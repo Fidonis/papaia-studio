@@ -191,8 +191,9 @@ cp -r deploy/papaia-addon addons/papaia-studio
 papaia-ctl addon install papaia-studio --path=addons/papaia-studio
 
 # 3. Fill the CHANGE_ME values in <papaia-config>/addons/papaia-studio/.env:
-#    the Studio URL (the core's host `studio`) and the keys
-#    (openssl rand -base64 32). The model key is made by the core. Leave
+#    the keys (openssl rand -base64 32). The Studio URL takes the core's
+#    host `studio` (STUDIO_HOST) unless you enter another, also in an install
+#    without questions. The model key is made by the core. Leave
 #    PAPAIA_STUDIO_USERCONTENT_URL empty: the console takes the core's `apps`
 #    host (INGRESS_APP_DOMAIN of the core, locally <env>.papaia-apps.localhost).
 #    If set, it must be the `apps` URL that `papaia-ctl proxy list` prints.

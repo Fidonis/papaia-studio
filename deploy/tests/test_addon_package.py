@@ -93,6 +93,17 @@ def test_ingress_declares_both_hosts(manifest: dict[str, Any], compose: dict[str
     assert not (ADDON_DIR / "integration" / "infra" / "nginx").exists()
 
 
+def test_studio_url_comes_from_the_core(manifest: dict[str, Any]) -> None:
+    """The core names the host `studio` itself; a non-interactive install takes that address."""
+    assert "studio" in {entry["host_key"] for entry in manifest["integration"]["nginx"]}
+    prompt = manifest["env_prompts"]["PAPAIA_STUDIO_PUBLIC_URL"]
+    assert prompt["default_from_core"] == "STUDIO_HOST"
+    assert re.fullmatch(prompt["pattern"], "https://studio.itest.papaia.localhost:57143")
+    assert re.search(
+        r"^PAPAIA_STUDIO_PUBLIC_URL=CHANGE_ME$", ENV_EXAMPLE.read_text(encoding="utf-8"), re.M
+    )
+
+
 def test_no_relay_containers(manifest: dict[str, Any], compose: dict[str, Any]) -> None:
     names = [name for name, _ in iter_services(compose)]
     assert not [name for name in names if name.startswith("papaia-studio-link-")]

@@ -1033,6 +1033,9 @@ papaia-connect.
 
 ### Fixed
 
+- The add-on's `PAPAIA_STUDIO_PUBLIC_URL` takes its default from the core
+  (`default_from_core: STUDIO_HOST`), the address the core gives the host `studio`, so an install
+  without questions no longer leaves it at `CHANGE_ME`.
 - The add-on passes the knowledge check of core 1.10.0 (contract generation 7,
   `lib/exposes.check_key_tools`; ADR-0044, amendment 2026-11-30). The knowledge source
   `papaia-studio.apps` names `find_apps` as its key tool, which the core accepts only as an

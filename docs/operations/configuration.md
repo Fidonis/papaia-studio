@@ -16,7 +16,7 @@ value. Durations are in seconds unless stated. Booleans are `true`/`false`.
 
 | Variable | Component(s) | Default | Description |
 |---|---|---|---|
-| `PAPAIA_STUDIO_PUBLIC_URL` | gateway, console, app-host, builder-mcp | — (required) | Shell origin, e.g. `https://tools.example.com`. Also the `iss` of every gateway STS token and principal assertion |
+| `PAPAIA_STUDIO_PUBLIC_URL` | gateway, console, app-host, builder-mcp | — (required; the papAIa add-on's install takes the core's host `studio`, `STUDIO_HOST`) | Shell origin, e.g. `https://tools.example.com`. Also the `iss` of every gateway STS token and principal assertion |
 | `PAPAIA_STUDIO_USERCONTENT_URL` | console, gateway (and the reverse proxy) | — (required standalone; optional in the papAIa add-on, empty = `https://apps.<base domain>`) | User-content origin; a separate registrable domain is recommended, never the shell origin. The gateway derives the same app origin as the console and refuses every write whose `Origin` is that origin, a host below it or `null` (security event `app_origin_write`) |
 | `PAPAIA_STUDIO_DOCTOR_EDGE_ORIGIN` | `papaia-studio-doctor` (papAIa add-on action `doctor`) | add-on: `https://nginx-proxy-manager:443`; empty = public names | Edge proxy the doctor connects to when it reads the cookies of the platform hosts (`studio_app_domain`, [app domain](app-domain.md)); `Host` and TLS name stay public |
 | `PAPAIA_STUDIO_DOCTOR_CONSOLE_ORIGIN` | `papaia-studio-doctor` (papAIa add-on action `doctor`) | `http://papaia-studio-console:8080` | Console the doctor asks for `HEAD /assets/<entry>` of the gateway's console manifest (`studio_console_manifest`, ADR-0084); any answer but `200` means gateway and console images come from different builds |

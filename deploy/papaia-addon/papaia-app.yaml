@@ -119,9 +119,11 @@ env_prompts:
     type: url
 
   # ── Public hosts ──────────────────────────────────────────────────────────
+  # The address the core gives the host key `studio` (STUDIO_HOST).
   PAPAIA_STUDIO_PUBLIC_URL:
     label: "Studio URL"
-    hint: "Console and gateway origin, the host `studio` of the installation, e.g. https://studio.example.com"
+    hint: "Console and gateway origin, the host `studio` of the installation as STUDIO_HOST, e.g. https://studio.example.com"
+    default_from_core: STUDIO_HOST
     type: url
     pattern: "^https://[^/]+$"
 

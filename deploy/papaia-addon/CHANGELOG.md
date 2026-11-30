@@ -137,6 +137,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - `collections` on the Paperless connector: it never restricted anything and is
   now refused. Use `document_classification` (commented example).
 
+### Fixed
+- `PAPAIA_STUDIO_PUBLIC_URL` takes its default from the core (`default_from_core: STUDIO_HOST`),
+  the address the core gives the host `studio`: an install without questions no longer leaves it
+  at `CHANGE_ME`. A value already set in the add-on `.env` stays.
+
 ### Upgrade notes
 - Remove `PAPAIA_BACKUP_DIR` from the add-on `.env`. The control plane now runs as the account of
   the configuration directory; the first start hands it the volumes. Under the security profile
