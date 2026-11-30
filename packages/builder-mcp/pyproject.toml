@@ -16,7 +16,7 @@ dependencies = [
     "papaia-studio-core",
     "papaia-studio-cli",
     "mcp>=2.3,<3",
-    "httpx>=0.28,<1",
+    "httpx>=0.29.0,<1",
     "starlette>=0.47",
     "uvicorn>=0.35",
 ]
