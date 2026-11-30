@@ -1,0 +1,227 @@
+/**
+ * Blocks over connector tools (ADR-0070): documents, page and ask.
+ *
+ * Every call goes through the SDK and the gateway (`data.call`), which checks
+ * the manifest permission, the person's rights and the data class. Results are
+ * shown as text only: nothing from a source is ever parsed as HTML, and links
+ * open through the shell, which asks the person first.
+ */
+import { Component, type ComponentChild } from "preact";
+
+import type { AskBlock, DocumentsBlock, PageBlock } from "../types.js";
+import { html, uid, type Env } from "./env.js";
+import { errorKey, formatCell, isKilled, type DataRow } from "./format.js";
+import type { MessageKey } from "./i18n.js";
+import { Empty, Failure, Loading, SourceBlock, type SourceState } from "./source-block.js";
+
+/** Text of a field; objects and lists are not shown as text. */
+export function fieldText(row: DataRow | undefined, field: string | undefined): string {
+  if (row === undefined || field === undefined) return "";
+  const value = row[field];
+  if (typeof value === "string") return value;
+  if (typeof value === "number" || typeof value === "boolean") return String(value);
+  return "";
+}
+
+/** Paragraphs of a plain text: blank lines separate them. */
+export function paragraphs(text: string): string[] {
+  return text
+    .split(/\n\s*\n/u)
+    .map((p) => p.trim())
+    .filter((p) => p !== "");
+}
+
+/** Only https links are offered; everything else is shown without a link. */
+export function safeLink(value: string): string | undefined {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Titles of a citations field: strings, or objects with a `title` or `name`. */
+export function citations(row: DataRow | undefined, field: string | undefined): string[] {
+  if (row === undefined || field === undefined) return [];
+  const value = row[field];
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((item: unknown) => {
+      if (typeof item === "string") return item;
+      if (typeof item === "object" && item !== null) {
+        const record = item as Record<string, unknown>;
+        const title = record["title"] ?? record["name"];
+        return typeof title === "string" ? title : "";
+      }
+      return "";
+    })
+    .filter((t) => t !== "")
+    .slice(0, 20);
+}
+
+interface DocumentsState extends SourceState {
+  readonly query: string;
+  readonly searched: boolean;
+}
+
+export class Documents extends SourceBlock<DocumentsBlock, { query: string; searched: boolean }> {
+  override state: DocumentsState = { status: "loading", rows: [], error: undefined, query: "", searched: false };
+  private readonly ids = { title: uid("docs"), search: uid("docs-search") };
+  private searchGeneration = 0;
+
+  private search = (event: Event): void => {
+    event.preventDefault();
+    const { block, env } = this.props;
+    const query = this.state.query.trim();
+    if (query === "" || block.searchArg === undefined) {
+      this.load(true);
+      this.setState({ searched: false });
+      return;
+    }
+    const generation = ++this.searchGeneration;
+    this.setState({ status: "loading", error: undefined, searched: true });
+    env.hub.callTool(block.source, { [block.searchArg]: query }).then(
+      (rows) => {
+        if (generation === this.searchGeneration) this.setState({ status: "ready", rows, error: undefined });
+      },
+      (error: unknown) => {
+        if (generation !== this.searchGeneration) return;
+        if (isKilled(error)) env.killed();
+        this.setState({ status: "error", error: errorKey(error, "error.load") });
+      },
+    );
+  };
+
+  private open(url: string): void {
+    void this.props.env.hub.client.ui.openLink(url).catch(() => undefined);
+  }
+
+  override render(): ComponentChild {
+    const { block, env } = this.props;
+    const rows = this.state.rows.slice(0, block.pageSize ?? 10);
+    const title = block.title ?? env.t("documents.title");
+    let body = this.stateView();
+    if (body === undefined) {
+      body =
+        rows.length === 0
+          ? html`<${Empty} text=${env.t(this.state.searched ? "empty.search" : "empty.rows")} />`
+          : html`<ul class="pb-docs">
+              ${rows.map((row) => {
+                const name = fieldText(row, block.titleField) || env.t("documents.untitled");
+                const link = safeLink(fieldText(row, block.linkField));
+                const date = block.dateField === undefined ? "" : formatCell(row[block.dateField], undefined, env.locale, env.t);
+                const text = fieldText(row, block.textField);
+                return html`<li class="pb-doc">
+                  ${link === undefined
+                    ? html`<p class="pb-doc-title">${name}</p>`
+                    : html`<button type="button" class="pb-link pb-doc-title" onClick=${() => {
+                        this.open(link);
+                      }}>${name}</button>`}
+                  ${date === "" ? null : html`<p class="pb-doc-meta">${date}</p>`}
+                  ${text === "" ? null : html`<p class="pb-doc-text">${text.slice(0, 400)}</p>`}
+                </li>`;
+              })}
+            </ul>`;
+    }
+    return html`<section class="pb-card pb-docs-block" aria-labelledby=${this.ids.title}>
+      <${env.heading(1)} class="pb-card-title" id=${this.ids.title}>${title}<//>
+      ${block.searchArg === undefined
+        ? null
+        : html`<form class="pb-search pb-toolbar" role="search" onSubmit=${this.search}>
+            <label for=${this.ids.search}>${env.t("table.search")}</label>
+            <input id=${this.ids.search} class="pb-input" type="search" autocomplete="off" maxlength="200" value=${this.state.query} onInput=${(e: Event) => {
+              this.setState({ query: (e.currentTarget as HTMLInputElement).value });
+            }} />
+            <button type="submit" class="pb-button">${env.t("documents.search")}</button>
+          </form>`}
+      <div aria-live="polite">${body}</div>
+    </section>`;
+  }
+}
+
+export class Page extends SourceBlock<PageBlock> {
+  override state: SourceState = { status: "loading", rows: [], error: undefined };
+  private readonly titleId = uid("page");
+
+  override render(): ComponentChild {
+    const { block, env } = this.props;
+    const row = this.state.rows[0];
+    const title = block.title ?? (fieldText(row, block.titleField) || env.t("page.title"));
+    const text = paragraphs(fieldText(row, block.field));
+    const body =
+      this.stateView() ??
+      (text.length === 0 ? html`<${Empty} text=${env.t("page.empty")} />` : html`<div class="pb-text">${text.map((p) => html`<p>${p}</p>`)}</div>`);
+    return html`<section class="pb-card pb-page" aria-labelledby=${this.titleId}>
+      <${env.heading(1)} class="pb-card-title" id=${this.titleId}>${title}<//>
+      ${body}
+    </section>`;
+  }
+}
+
+interface AskState {
+  readonly question: string;
+  readonly status: "idle" | "loading" | "ready" | "error";
+  readonly answer: DataRow | undefined;
+  readonly error: MessageKey | undefined;
+}
+
+export class Ask extends Component<{ readonly block: AskBlock; readonly env: Env }, AskState> {
+  override state: AskState = { question: "", status: "idle", answer: undefined, error: undefined };
+  private readonly ids = { title: uid("ask"), input: uid("ask-input") };
+  private generation = 0;
+
+  override componentWillUnmount(): void {
+    this.generation += 1;
+  }
+
+  private submit = (event: Event): void => {
+    event.preventDefault();
+    const { block, env } = this.props;
+    const question = this.state.question.trim();
+    if (question === "" || env.editor || env.isKilled) return;
+    const generation = ++this.generation;
+    this.setState({ status: "loading", error: undefined });
+    env.hub.callTool(block.source, { [block.questionArg]: question }).then(
+      (rows) => {
+        if (generation === this.generation) this.setState({ status: "ready", answer: rows[0], error: undefined });
+      },
+      (error: unknown) => {
+        if (generation !== this.generation) return;
+        if (isKilled(error)) env.killed();
+        this.setState({ status: "error", error: errorKey(error, "error.generic") });
+      },
+    );
+  };
+
+  override render(): ComponentChild {
+    const { block, env } = this.props;
+    const answer = paragraphs(fieldText(this.state.answer, block.answerField));
+    const sources = citations(this.state.answer, block.citationsField);
+    let result: ComponentChild = null;
+    if (this.state.status === "loading") result = html`<${Loading} env=${env} />`;
+    else if (this.state.status === "error") result = html`<${Failure} env=${env} error=${this.state.error ?? "error.generic"} />`;
+    else if (this.state.status === "ready")
+      result =
+        answer.length === 0
+          ? html`<${Empty} text=${env.t("ask.none")} />`
+          : html`<div class="pb-answer">
+              ${answer.map((p) => html`<p>${p}</p>`)}
+              ${sources.length === 0
+                ? null
+                : html`<p class="pb-doc-meta">${env.t("ask.sources")}</p>
+                    <ul class="pb-citations">${sources.map((s) => html`<li>${s}</li>`)}</ul>`}
+            </div>`;
+    return html`<section class="pb-card pb-ask" aria-labelledby=${this.ids.title}>
+      <${env.heading(1)} class="pb-card-title" id=${this.ids.title}>${block.label ?? env.t("ask.title")}<//>
+      <form class="pb-ask-form" onSubmit=${this.submit}>
+        <label for=${this.ids.input}>${env.t("ask.question")}</label>
+        <textarea id=${this.ids.input} class="pb-input" rows="2" maxlength="1000" value=${this.state.question} onInput=${(e: Event) => {
+          this.setState({ question: (e.currentTarget as HTMLTextAreaElement).value });
+        }}></textarea>
+        <button type="submit" class="pb-button pb-button-primary" disabled=${this.state.status === "loading" || env.isKilled}>${env.t("ask.submit")}</button>
+      </form>
+      <div aria-live="polite">${result}</div>
+    </section>`;
+  }
+}

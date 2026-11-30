@@ -1,0 +1,302 @@
+# Rights-proof overlay (M2, ADR-0034): the real papaia MCP servers behind the
+# standalone stack, so the suite tests/e2e/rights-proof/ can show that the
+# *source* refuses what a person may not see.
+#
+#   docker compose -f docker-compose.yml \
+#     -f rights-proof/docker-compose.rights-proof.yml \
+#     --profile dev --profile rights-proof up -d --wait
+#   ... run --rm rights-proof-seed          # synthetic data and access lists
+#
+# `make rights-proof-up` does both. Add `--profile rights-proof-wiki` and set
+# PAPAIA_STUDIO_RP_WIKI_MCP_CONTEXT to a checkout of the wiki MCP server for
+# the wiki leg: its image is not publicly pullable, so without the build
+# context the suite reports the wiki leg as skipped, never as passed.
+#
+# Test harness only: synthetic users (rp-alice, rp-bob) and synthetic
+# documents. Third-party images run with their own users and file systems
+# (Paperless needs root for its init); every image is pinned by digest.
+# Keycloak imports the realm only into an empty database: start from a fresh
+# stack (`docker compose down -v`) when switching between overlay and plain
+# dev profile.
+
+x-rp-oidc: &rp-oidc
+  OIDC_ISSUER_URL: http://auth.localhost:${KEYCLOAK_HTTP_PORT:-8180}/realms/papaia-studio
+  OIDC_JWKS_CACHE_TTL: "300"
+  LOG_LEVEL: INFO
+
+x-rp-health: &rp-health
+  test:
+    - CMD
+    - python
+    - -c
+    - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health',timeout=3).status==200 else 1)"
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 20s
+
+services:
+  keycloak:
+    volumes:
+      - ./rights-proof/realm-papaia-studio.json:/opt/keycloak/data/import/realm-papaia-studio.json:ro
+    environment:
+      PAPAIA_STUDIO_RP_WIKI_CLIENT_SECRET: ${PAPAIA_STUDIO_RP_WIKI_CLIENT_SECRET:-rights-proof-wiki-unused}
+    networks:
+      rights-proof:
+        aliases:
+          - auth.localhost
+
+  control-plane:
+    volumes:
+      - ./rights-proof/catalog:/etc/papaia-studio/catalog-seed:ro
+
+  migrate:
+    volumes:
+      - ./rights-proof/catalog:/etc/papaia-studio/catalog-seed:ro
+
+  rp-paperless-redis:
+    image: docker.io/valkey/valkey:8.1.4-alpine@sha256:e706d1213aaba6896c162bb6a3a9e1894e1a435f28f8f856d14fab2e10aa098b
+    profiles: [rights-proof]
+    networks: [rights-proof]
+    read_only: true
+    tmpfs: [/data]
+    healthcheck:
+      test: [CMD, valkey-cli, ping]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rp-paperless:
+    image: ghcr.io/paperless-ngx/paperless-ngx:2.18.4@sha256:3421ebe06ed27662d014046cf5089e612de853aae0c676a2bc72f73b38080e57
+    profiles: [rights-proof]
+    depends_on:
+      rp-paperless-redis: {condition: service_healthy}
+    networks: [rights-proof]
+    environment:
+      PAPERLESS_REDIS: redis://rp-paperless-redis:6379
+      PAPERLESS_SECRET_KEY: ${PAPAIA_STUDIO_RP_PAPERLESS_SECRET:-rights-proof-only-not-a-secret}
+      PAPERLESS_ADMIN_USER: rp-admin
+      PAPERLESS_ADMIN_PASSWORD: ${PAPAIA_STUDIO_RP_PAPERLESS_ADMIN_PASSWORD:-rights-proof-admin}
+      PAPERLESS_URL: http://rp-paperless:8000
+      PAPERLESS_ALLOWED_HOSTS: rp-paperless,localhost
+      # Remote-user header auth exactly as the papaia add-on configures it:
+      # the MCP server forwards the person's preferred_username.
+      PAPERLESS_ENABLE_HTTP_REMOTE_USER: "true"
+      PAPERLESS_ENABLE_HTTP_REMOTE_USER_API: "true"
+      PAPERLESS_HTTP_REMOTE_USER_HEADER_NAME: HTTP_X_PAPAIA_REMOTE_USER
+      PAPERLESS_OCR_LANGUAGE: eng
+      PAPERLESS_OCR_MODE: skip
+      PAPERLESS_TASK_WORKERS: "1"
+      PAPERLESS_THREADS_PER_WORKER: "1"
+    volumes:
+      - rp-paperless-data:/usr/src/paperless/data
+      - rp-paperless-media:/usr/src/paperless/media
+    healthcheck:
+      test: [CMD, curl, -fs, http://localhost:8000/api/]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    mem_limit: 2g
+
+  rp-paperless-mcp:
+    image: ghcr.io/fidonis/paperless-mcp-rbac:0.1.1@sha256:8fca5007fc2516e14e5e0954d0890f3dd234f511227e68fc23906aade0df73cf
+    profiles: [rights-proof]
+    depends_on:
+      rp-paperless: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    networks: [rights-proof, connectors]
+    environment:
+      <<: *rp-oidc
+      OIDC_AUDIENCE: mcp-paperless
+      PAPERLESS_URL: http://rp-paperless:8000
+      PAPERLESS_REMOTE_USER_HEADER: X-Papaia-Remote-User
+      PAPERLESS_USERNAME_CLAIM: preferred_username
+      MCP_PORT: "8000"
+      MCP_PATH: /mcp
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck: *rp-health
+    mem_limit: 256m
+
+  rp-qdrant:
+    image: docker.io/qdrant/qdrant:v1.17.0@sha256:f1c7272cdac52b38c1a0e89313922d940ba50afd90d593a1605dbbc214e66ffb
+    profiles: [rights-proof]
+    networks: [rights-proof]
+    environment:
+      QDRANT__SERVICE__API_KEY: ${PAPAIA_STUDIO_RP_QDRANT_KEY:-rights-proof-qdrant-key}
+      QDRANT__SERVICE__JWT_RBAC: "true"
+      QDRANT__TELEMETRY_DISABLED: "true"
+    volumes:
+      - rp-qdrant-data:/qdrant/storage
+    healthcheck:
+      test: [CMD-SHELL, "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  rp-qdrant-mcp:
+    image: ghcr.io/fidonis/qdrant-mcp-rbac:0.4.2@sha256:aa1181d4e2f03f22ee5ee95c294b4cdc03cc0244b5e060897774c32f78ea8462
+    profiles: [rights-proof]
+    depends_on:
+      rp-qdrant: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    networks: [rights-proof, connectors]
+    environment:
+      <<: *rp-oidc
+      OIDC_AUDIENCE: mcp-qdrant
+      QDRANT_URL: http://rp-qdrant:6333
+      QDRANT_JWT_SECRET: ${PAPAIA_STUDIO_RP_QDRANT_KEY:-rights-proof-qdrant-key}
+      # No embedding backend: the suite uses get_collection_info, which needs none.
+      EMBEDDING_API_URL: http://127.0.0.1:9/v1
+      RBAC_ACL_CACHE_TTL: "60"
+      MCP_PORT: "8000"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck: *rp-health
+    mem_limit: 256m
+
+  # MediaWiki 1.44.6 (pinned) plus Extension:OAuth, built from mediawiki/.
+  rp-mediawiki:
+    build:
+      context: ./rights-proof/mediawiki
+    image: papaia-studio-rp/mediawiki-oauth:local
+    profiles: [rights-proof-wiki]
+    networks: [rights-proof]
+    entrypoint: [/bin/bash, /rp/wiki-init.sh]
+    environment:
+      RP_WIKI_ADMIN_PASSWORD: ${PAPAIA_STUDIO_RP_WIKI_ADMIN_PASSWORD:-rights-proof-wiki-admin}
+      RP_WIKI_BOT_PASSWORD: ${PAPAIA_STUDIO_RP_WIKI_BOT_PASSWORD:-rightsproofbotpassword0000000000}
+      # Extension:OAuth accepts only HTTPS callbacks (except loopback); it is
+      # <MCP_BASE_URL>/wiki/link/callback. The suite never links an account
+      # (it proves reads), and nothing serves TLS on that origin here.
+      RP_WIKI_MCP_CALLBACK: https://rp-wiki-mcp:8000/wiki/link/callback
+    volumes:
+      - ./rights-proof/wiki-init.sh:/rp/wiki-init.sh:ro
+      - rp-wiki-data:/var/www/data
+      - rp-wiki-oauth:/var/www/oauth
+    healthcheck:
+      test: [CMD, curl, -fs, "http://localhost:8080/api.php?action=query&meta=siteinfo&format=json"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    mem_limit: 512m
+
+  rp-wiki-mcp:
+    build:
+      context: ${PAPAIA_STUDIO_RP_WIKI_MCP_CONTEXT:-./rights-proof/wiki-context-missing}
+      dockerfile: docker/Dockerfile
+    image: papaia-studio-rp/mediawiki-mcp-rbac:local
+    profiles: [rights-proof-wiki]
+    depends_on:
+      rp-mediawiki: {condition: service_healthy}
+      rp-wiki-acl: {condition: service_completed_successfully}
+      keycloak: {condition: service_healthy}
+    networks: [rights-proof, connectors]
+    # The OAuth consumer is created by rp-mediawiki on first start; its id and
+    # secret are read from the shared volume, then the server starts as usual.
+    entrypoint:
+      - python
+      - -c
+      - >-
+        import json, os;
+        c = json.load(open('/oauth/consumer.json'));
+        os.environ['WIKI_OAUTH_CLIENT_ID'] = c['client_id'];
+        os.environ['WIKI_OAUTH_CLIENT_SECRET'] = c['client_secret'];
+        os.execvp('python', ['python', 'main.py'])
+    environment:
+      <<: *rp-oidc
+      OIDC_AUDIENCE: wiki-mcp
+      OIDC_CLIENT_SECRET: ${PAPAIA_STUDIO_RP_WIKI_CLIENT_SECRET:-rights-proof-wiki-unused}
+      WIKI_API_URL: http://rp-mediawiki:8080/api.php
+      # As in production (M3): writes only as the person's own wiki account;
+      # reads, which this suite proves, run as the bot under the prefix ACL.
+      WIKI_ATTRIBUTION: per_user_required
+      WIKI_READ_AS: bot
+      WIKI_BOT_USERNAME: Admin@rp
+      WIKI_BOT_PASSWORD: ${PAPAIA_STUDIO_RP_WIKI_BOT_PASSWORD:-rightsproofbotpassword0000000000}
+      WIKI_OAUTH_TOKEN_KEY: ${PAPAIA_STUDIO_RP_WIKI_TOKEN_KEY:-cmlnaHRzLXByb29mLXdpa2ktdG9rZW4ta2V5LTAwMDA=}
+      WIKI_OAUTH_DB_PATH: /data/wiki-links.sqlite
+      # Only used to build the URLs of the server's own OAuth endpoints, which
+      # must be HTTPS; the gateway calls http://rp-wiki-mcp:8000/mcp (catalog).
+      MCP_BASE_URL: https://rp-wiki-mcp:8000
+      RBAC_ACL_CACHE_TTL: "60"
+      # The server's OAuth login proxy keeps state under the user data
+      # directory (~/.local/share by default); the root file system is read-only.
+      XDG_DATA_HOME: /tmp/xdg
+    volumes:
+      - rp-wiki-acl:/data
+      - rp-wiki-oauth:/oauth:ro
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck: *rp-health
+    mem_limit: 256m
+
+  # Prefix access lists of the wiki server (sqlite in its data volume).
+  rp-wiki-acl:
+    image: papaia-studio-rp/mediawiki-mcp-rbac:local
+    profiles: [rights-proof-wiki]
+    entrypoint:
+      - python
+      - -c
+      - |
+        import sqlite3
+        db = sqlite3.connect("/data/acl.sqlite")
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS acl_grants (role TEXT NOT NULL, prefix TEXT NOT NULL,"
+            " access TEXT NOT NULL CHECK (access IN ('r', 'rw')), PRIMARY KEY (role, prefix))"
+        )
+        db.executemany("INSERT OR REPLACE INTO acl_grants VALUES (?, ?, 'r')", [("rp-finance", "Finance/"), ("rp-sales", "Sales/")])
+        db.commit()
+    volumes:
+      - rp-wiki-acl:/data
+    network_mode: none
+    restart: "no"
+
+  # One-shot: synthetic Paperless documents and the Qdrant collection with
+  # its access list. Idempotent; run with `run --rm rights-proof-seed`.
+  rights-proof-seed:
+    image: docker.io/library/python:3.13-alpine3.22@sha256:e81548ac35b07a3bd4805f275107592ef458b1e893c0e04d45aedaa19416cca5
+    profiles: [rights-proof]
+    networks: [rights-proof]
+    entrypoint: [python, /rp/seed.py]
+    # On a fresh volume the sources start after the seed would; without these
+    # the seed fails on name resolution and the suite runs on an empty stack.
+    depends_on:
+      rp-paperless:
+        condition: service_healthy
+      rp-qdrant:
+        condition: service_healthy
+    environment:
+      RP_PAPERLESS_URL: http://rp-paperless:8000
+      RP_PAPERLESS_ADMIN: rp-admin
+      RP_PAPERLESS_ADMIN_PASSWORD: ${PAPAIA_STUDIO_RP_PAPERLESS_ADMIN_PASSWORD:-rights-proof-admin}
+      RP_QDRANT_URL: http://rp-qdrant:6333
+      RP_QDRANT_KEY: ${PAPAIA_STUDIO_RP_QDRANT_KEY:-rights-proof-qdrant-key}
+    volumes:
+      - ./rights-proof/seed.py:/rp/seed.py:ro
+    read_only: true
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: "no"
+
+networks:
+  rights-proof:
+    internal: true
+
+volumes:
+  rp-paperless-data:
+  rp-paperless-media:
+  rp-qdrant-data:
+  rp-wiki-data:
+  rp-wiki-acl:
+  rp-wiki-oauth:

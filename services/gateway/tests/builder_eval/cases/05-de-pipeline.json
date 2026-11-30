@@ -1,0 +1,60 @@
+{
+  "id": "05-de-pipeline",
+  "locale": "de",
+  "description": "Unsere Vertriebs-Pipeline: Gesamtwert, Anzahl Deals und ein Diagramm nach Phase.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "pipeline": {
+          "kind": "view",
+          "view": "sales-pipeline"
+        }
+      },
+      "screens": [
+        {
+          "id": "pipeline",
+          "title": "Sales pipeline",
+          "blocks": [
+            {
+              "id": "value",
+              "type": "kpi",
+              "width": "half",
+              "source": "pipeline",
+              "label": "Pipeline value",
+              "aggregate": "sum",
+              "field": "value",
+              "format": "currency"
+            },
+            {
+              "id": "deals",
+              "type": "kpi",
+              "width": "half",
+              "source": "pipeline",
+              "label": "Deals"
+            },
+            {
+              "id": "by-stage",
+              "type": "chart",
+              "source": "pipeline",
+              "title": "Value by stage",
+              "x": "stage",
+              "y": "value",
+              "aggregate": "sum"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "sales-pipeline"
+    ],
+    "block_types": [
+      "kpi",
+      "chart"
+    ],
+    "tier": "G"
+  }
+}

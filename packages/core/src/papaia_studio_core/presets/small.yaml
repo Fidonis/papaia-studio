@@ -1,0 +1,82 @@
+# Size profile "small" (up to about 50 people, ADR-0037). Team and high-tier
+# releases may go live first and are reviewed by a colleague within 14 days;
+# an overdue review turns the release back to private. Critical apps (tier K)
+# are blocked altogether. Whether an author may approve her own version is
+# not decided here but by the platform's second-person setting (E-18).
+name: small
+description: >-
+  Small organisations (up to about 50 people). A colleague reviews team apps,
+  the data owner reviews high-tier apps, both within 14 days after going live;
+  critical apps are not possible. Fewer administration areas are shown.
+size_profile: small
+visible_classes:
+  - public
+  - internal
+  - partner_contact
+  - personal
+  - employee
+  - confidential
+llm_routing:
+  public: [local, eu, third_country]
+  internal: [local, eu, third_country]
+  partner_contact: [local, eu]
+  personal: [local, eu]
+  employee: [local, eu]
+  confidential: [local, eu]
+  special: [local]
+  professional_secret: [local]
+export_rules:
+  public: allow
+  internal: allow
+  partner_contact: allow
+  personal: allow
+  employee: aggregate_only
+  confidential: aggregate_only
+  special: deny
+  professional_secret: deny
+egress_max_class: personal
+max_tier: H
+review_matrix:
+  T:
+    approver_roles: [peer]
+    sla_working_days: 3
+  H:
+    approver_roles: [data_owner]
+    sla_working_days: 5
+review_sample_rate: 0.1
+testgroup_max: 5
+reach_review_threshold: 25
+qualification:
+  q1_automatic: true
+  validity_months: {Q1: null, Q2: 24, Q3: 24, Q4: 12}
+  grace_days: 30
+  reminder_days: [30, 7]
+  short_share_module: true
+post_review:
+  enabled: true
+  days: 14
+  tiers: [T, H]
+  on_overdue: revert_private
+works_council:
+  enabled: false
+  objection_period_days: 14
+  allowed:
+    - absence_statistics_aggregated
+    - training_overview_aggregated
+  case_by_case:
+    - workforce_planning
+  forbidden:
+    - employee_ranking
+    - employee_scoring
+    - llm_employee_evaluation
+    - emotion_inference
+    - recruitment_screening
+k_min: 5
+employee_data_views_only: true
+role_minimums: {platform_admin: 1, killswitch: 1}
+# Yearly inventory reminder only; no per-tier recertification.
+recertification_months: {G: null, T: null, H: null, K: null}
+required_fields_from_team: purpose_owner
+ui_hidden_areas: [data-flows, quotas, security-events, llm-models, policies]
+builder_clients_enabled: true
+service_view_max_class: internal

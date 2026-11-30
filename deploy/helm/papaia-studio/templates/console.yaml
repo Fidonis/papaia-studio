@@ -1,0 +1,69 @@
+{{- $c := dict "root" . "component" "console" "values" .Values.console }}
+{{- $v := .Values.console }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      {{- include "papaia-studio.selectorLabels" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "papaia-studio.selectorLabels" $c | nindent 8 }}
+      {{- with $v.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "papaia-studio.podDefaults" . | nindent 6 }}
+      {{- include "papaia-studio.schedulingHA" $c | nindent 6 }}
+      containers:
+        - name: console
+          image: {{ include "papaia-studio.image" $c }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            {{- include "papaia-studio.commonEnv" . | nindent 12 }}
+            # Every document path goes to the gateway, which renders the kit
+            # frame (ADR-0084). nginx resolves the name per request through
+            # the cluster DNS, which does not apply search domains: full name.
+            - name: PAPAIA_STUDIO_GATEWAY_UPSTREAM
+              value: {{ printf "%s.%s.svc.cluster.local:8080" (include "papaia-studio.componentName" (dict "root" . "component" "gateway")) .Release.Namespace | quote }}
+            {{- with $v.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        {{- include "papaia-studio.tmpVolume" . | nindent 8 }}
+---
+{{ include "papaia-studio.service" $c }}
+{{- include "papaia-studio.pdb" $c }}

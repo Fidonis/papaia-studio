@@ -1,0 +1,64 @@
+[project]
+name = "papaia-studio-gateway"
+version = "0.2.0"
+description = "Policy-enforcing gateway: BFF session, token service, SDK RPC and connector proxy."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Fidonis GmbH and contributors" }]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "papaia-studio-core",
+    # Platform contract package: token exchange (one audience per token).
+    # Vendored wheel, bound by path and hash in the workspace root (kit.lock).
+    "papaia-kit==0.1.0",
+    "fastapi>=0.115,<1",
+    "uvicorn>=0.34,<1",
+    "httpx>=0.28,<1",
+    "pydantic>=2.11,<3",
+    "PyJWT[crypto]>=2.10,<3",
+    "cryptography>=44",
+    "psycopg[binary,pool]>=3.3.9,<4",
+    "mcp>=2.3,<3",
+    # Transport of the MCP SDK; imported directly to configure timeouts and headers.
+    "httpx2>=2.10,<3",
+    "openpyxl>=3.1.5,<4",
+    "reportlab>=5.1.0,<6",
+    "redis>=8.1,<9",
+    # MS SQL data views (M7): pure-Python TDS driver, no ODBC stack in the image.
+    "python-tds>=1.16,<2",
+    # TLS for python-tds (it encrypts TDS connections through pyOpenSSL).
+    "pyopenssl>=24.2",
+]
+
+[project.scripts]
+papaia-studio-gateway = "papaia_studio_gateway.__main__:main"
+papaia-studio-doctor = "papaia_studio_gateway.doctor:main"
+
+[project.urls]
+Homepage = "https://github.com/Fidonis/papaia-studio"
+Issues = "https://github.com/Fidonis/papaia-studio/issues"
+
+[dependency-groups]
+dev = [
+    "respx>=0.22",
+    # Local SMTP server for the outbound mail tests (S12).
+    "aiosmtpd>=1.4.6",
+    "types-openpyxl>=3.1",
+    "types-reportlab>=4.2",
+]
+
+[tool.uv.sources]
+papaia-studio-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling>=1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/papaia_studio_gateway"]

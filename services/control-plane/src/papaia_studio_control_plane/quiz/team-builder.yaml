@@ -1,0 +1,59 @@
+# Built-in placement test for the team builder level (Q2).
+#
+# The control plane stores only the outcome as qualification evidence (level,
+# achieved_at, source=quiz, module_version, valid_until) and never answers,
+# scores, attempts or durations (spec section 6.1). Evidence from this module
+# is capped at Q2 whatever "level" says, because data-builder and reviewer
+# levels need evidence from the IdP or an LMS.
+id: team-builder
+version: "2026.11-1"
+level: Q2
+pass_ratio_percent: 80
+title:
+  en: Team builder placement test
+  de: Einstufungstest Team-Builder
+questions:
+  - id: q-classes
+    text:
+      en: Which data class may a team builder (Q2) use in a shared app?
+      de: Welche Datenklasse darf ein Team-Builder (Q2) in einer geteilten App verwenden?
+    options:
+      - {id: a, en: "Internal and partner contact data", de: "Interne Daten und Partnerkontaktdaten"}
+      - {id: b, en: "Employee data", de: "Beschäftigtendaten"}
+      - {id: c, en: "Special categories (GDPR Art. 9)", de: "Besondere Kategorien (Art. 9 DSGVO)"}
+    correct: [a]
+  - id: q-secrets
+    text:
+      en: Where do credentials for company systems belong?
+      de: Wohin gehören Zugangsdaten zu Firmensystemen?
+    options:
+      - {id: a, en: "In the app code, encrypted", de: "Verschlüsselt in den App-Code"}
+      - id: b
+        en: "Nowhere in the app: the platform connects on your behalf"
+        de: "Nirgends in der App: die Plattform verbindet stellvertretend"
+      - {id: c, en: "In a fixture file", de: "In eine Fixture-Datei"}
+    correct: [b]
+  - id: q-fixtures
+    text:
+      en: What may test fixtures and expectation tables contain?
+      de: Was dürfen Test-Fixtures und Erwartungstabellen enthalten?
+    options:
+      - {id: a, en: "Real customer records, if anonymised by hand", de: "Echte Kundendaten, wenn von Hand anonymisiert"}
+      - {id: b, en: "Synthetic or demo data only", de: "Nur synthetische oder Demodaten"}
+    correct: [b]
+  - id: q-share
+    text:
+      en: What happens when a new version adds a capability (for example a new data source)?
+      de: Was passiert, wenn eine neue Version eine Fähigkeit hinzufügt (z. B. eine neue Datenquelle)?
+    options:
+      - {id: a, en: "It needs a new review at the computed tier", de: "Sie braucht eine neue Prüfung in der berechneten Stufe"}
+      - {id: b, en: "Nothing, the app was already approved", de: "Nichts, die App war schon freigegeben"}
+    correct: [a]
+  - id: q-owner
+    text:
+      en: Who must be named for an app shared with a team?
+      de: Wer muss für eine mit dem Team geteilte App benannt sein?
+    options:
+      - {id: a, en: "An accountable person and a deputy", de: "Eine verantwortliche Person und eine Vertretung"}
+      - {id: b, en: "Only the team", de: "Nur das Team"}
+    correct: [a]

@@ -1,0 +1,105 @@
+{{- $c := dict "root" . "component" "app-host" "values" .Values.appHost }}
+{{- $v := .Values.appHost }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      {{- include "papaia-studio.selectorLabels" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "papaia-studio.selectorLabels" $c | nindent 8 }}
+      {{- with $v.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "papaia-studio.podDefaults" . | nindent 6 }}
+      {{- include "papaia-studio.schedulingHA" $c | nindent 6 }}
+      # Drain (ADR-0067): readiness turns 503, then in-flight requests finish.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: app-host
+          image: {{ include "papaia-studio.image" $c }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            {{- include "papaia-studio.commonEnv" . | nindent 12 }}
+            - name: PAPAIA_STUDIO_SHELL_ORIGIN
+              value: {{ include "papaia-studio.publicUrl" . | quote }}
+            - name: PAPAIA_STUDIO_CSP_TEMPLATE
+              value: {{ $v.cspTemplate | quote }}
+            - name: PAPAIA_STUDIO_APP_HOST_HOST
+              value: "0.0.0.0"
+            - name: PAPAIA_STUDIO_APP_HOST_PORT
+              value: "8080"
+            # Kill list (ADR-0012): polled from the control plane's internal
+            # API; killed releases stop loading within the poll interval.
+            - name: PAPAIA_STUDIO_CONTROL_PLANE_URL
+              value: {{ include "papaia-studio.serviceUrl" (dict "root" . "component" "control-plane") | quote }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_INTERNAL_SECRET" "key" "app-host-internal-secret") | nindent 12 }}
+            {{- if .Values.internalTls.enabled }}
+            # Client certificate towards the control plane (ADR-0073).
+            - name: PAPAIA_STUDIO_INTERNAL_MTLS_CERT
+              value: /etc/papaia-studio/tls/client.crt
+            - name: PAPAIA_STUDIO_INTERNAL_MTLS_KEY
+              value: /etc/papaia-studio/tls/client.key
+            - name: PAPAIA_STUDIO_INTERNAL_MTLS_CA
+              value: /etc/papaia-studio/tls/ca.crt
+            {{- end }}
+            - name: PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL
+              value: {{ .Values.killSwitch.pollInterval | quote }}
+            - name: PAPAIA_STUDIO_APP_HOST_KILLLIST_MAX_STALENESS
+              value: {{ $v.killListMaxStaleness | quote }}
+            - name: PAPAIA_STUDIO_BUNDLE_STORAGE
+              value: {{ .Values.bundles.storage | quote }}
+            - name: PAPAIA_STUDIO_BUNDLE_PATH
+              value: /var/lib/papaia-studio/bundles
+            {{- with $v.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- include "papaia-studio.probes" . | nindent 10 }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.internalTls.enabled }}
+            {{- include "papaia-studio.internalTlsMount" . | nindent 12 }}
+            {{- end }}
+            {{- if eq .Values.bundles.storage "filesystem" }}
+            # Bundles are immutable; the app-host only ever reads them.
+            - name: bundles
+              mountPath: /var/lib/papaia-studio/bundles
+              readOnly: true
+            {{- end }}
+      volumes:
+        {{- include "papaia-studio.tmpVolume" . | nindent 8 }}
+        {{- if .Values.internalTls.enabled }}
+        {{- include "papaia-studio.internalTlsVolume" (dict "root" . "key" "appHost") | nindent 8 }}
+        {{- end }}
+        {{- if eq .Values.bundles.storage "filesystem" }}
+        - name: bundles
+          persistentVolumeClaim:
+            claimName: {{ include "papaia-studio.bundlesClaim" . }}
+            readOnly: true
+        {{- end }}
+---
+{{ include "papaia-studio.service" $c }}
+{{- include "papaia-studio.pdb" $c }}

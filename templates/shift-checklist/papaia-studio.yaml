@@ -1,0 +1,44 @@
+# Starter app: shift handover checklist for shared terminals and phones
+# (contract section 5 S9 kiosk mode, section 6 C2 offline inserts).
+#
+# One record per shift handover, not per person: the table holds no names,
+# so the app stays usable at kiosk terminals and in co-determined plants
+# without becoming a performance record. The form clears itself after each
+# handover, so the next person never sees the previous entry in the form.
+#
+# `spec.offline` lets the shell queue new handovers when a phone loses its
+# connection (insert only, class internal at most). On kiosk devices the
+# platform refuses offline queuing; there the app simply needs the network.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: shift-checklist
+  name: Shift handover
+  description: Checklist and notes for handing over a shift, usable on shared terminals and offline phones.
+  team: example-team
+  purpose: Hand over machine and area status between shifts
+  criticality: medium
+  report_relevant: false
+  labels: [template, checklist, kiosk]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: store
+      tables: [handovers]
+  store:
+    tables:
+      - name: handovers
+        class: internal
+        columns:
+          - {name: area, type: text}
+          - {name: shift, type: text}
+          - {name: checks_done, type: integer}
+          - {name: checks_total, type: integer}
+          - {name: open_points, type: text}
+          - {name: recorded_at, type: datetime}
+  offline:
+    tables: [handovers]

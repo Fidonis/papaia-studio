@@ -1,0 +1,206 @@
+/**
+ * The hand-written types in src/types.ts against the contract: every object
+ * definition must list exactly the schema's properties (with the same
+ * required ones), and every enum the same values. The key records below are
+ * typed so that tsc fails when a property is added to or removed from a type
+ * without updating them; the test fails when the schema changes.
+ */
+import { join } from "node:path";
+
+import { describe, expect, it } from "vitest";
+
+import {
+  BLOCK_TYPES,
+  COLUMN_TYPES,
+  DATA_CLASSES,
+  WIDTHS,
+  type ChartBlock,
+  type ChecklistBlock,
+  type Column,
+  type AskBlock,
+  type CustomBlock,
+  type DocumentsBlock,
+  type PageBlock,
+  type ToolSource,
+  type DataSource,
+  type DataFilter,
+  type FormBlock,
+  type FormField,
+  type HeadingBlock,
+  type KpiBlock,
+  type Screen,
+  type ScreensV1,
+  type Table,
+  type TableAction,
+  type TableBlock,
+  type TableColumnRef,
+  type TableSource,
+  type TextBlock,
+  type ViewSource,
+} from "../src/types.js";
+import { CORE_SCHEMA_DIR, readJson } from "./helpers.js";
+
+type Schema = Record<string, unknown>;
+
+function at<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`missing ${what}`);
+  return value;
+}
+
+/** Every key of T, with whether it is required. Missing or extra keys are type errors. */
+type Keys<T> = { [K in keyof T]-?: object extends Pick<T, K> ? "optional" : "required" };
+
+const schema = readJson(join(CORE_SCHEMA_DIR, "screens.v1.json")) as Schema;
+const defs = schema["$defs"] as Record<string, Schema>;
+
+function shape(node: Schema): Record<string, "required" | "optional"> {
+  const required = new Set((node["required"] as string[] | undefined) ?? []);
+  return Object.fromEntries(Object.keys(node["properties"] as Schema).map((k) => [k, required.has(k) ? "required" : "optional"]));
+}
+
+function def(name: string): Schema {
+  const node = defs[name];
+  if (node === undefined) throw new Error(`no $def ${name}`);
+  return node;
+}
+
+function prop(node: Schema, name: string): Schema {
+  return at((node["properties"] as Record<string, Schema | undefined>)[name], name);
+}
+
+function items(node: Schema, property: string): Schema {
+  return at((node["properties"] as Record<string, Schema | undefined>)[property], property)["items"] as Schema;
+}
+
+function enumOf(node: Schema): unknown[] {
+  return node["enum"] as unknown[];
+}
+
+const sources = (def("Source")["oneOf"] as Schema[]);
+
+const CASES: [string, Schema, Record<string, string>][] = [
+  ["ScreensV1", schema, { version: "required", sources: "optional", tables: "optional", screens: "required" } satisfies Keys<ScreensV1>],
+  ["ViewSource", at(sources[0], "source 0"), { kind: "required", view: "required", params: "optional" } satisfies Keys<ViewSource>],
+  ["TableSource", at(sources[1], "source 1"), { kind: "required", table: "required" } satisfies Keys<TableSource>],
+  ["ToolSource", at(sources[2], "source 2"), { kind: "required", connector: "required", tool: "required", args: "optional", rows: "optional" } satisfies Keys<ToolSource>],
+  ["DataSource", at(sources[3], "source 3"), { kind: "required", metric: "required", dimensions: "optional", filters: "optional" } satisfies Keys<DataSource>],
+  ["DataFilter", def("DataFilter"), { field: "required", op: "required", value: "optional", viewer_changeable: "required" } satisfies Keys<DataFilter>],
+  ["Table", def("Table"), { name: "required", label: "optional", class: "optional", columns: "required" } satisfies Keys<Table>],
+  ["Column", def("Column"), { name: "required", label: "optional", type: "required", options: "optional", required: "optional", personal: "optional" } satisfies Keys<Column>],
+  ["Screen", def("Screen"), { id: "required", title: "required", mode: "optional", blocks: "required" } satisfies Keys<Screen>],
+  ["HeadingBlock", def("HeadingBlock"), { id: "required", type: "required", width: "optional", text: "required", level: "optional" } satisfies Keys<HeadingBlock>],
+  ["TextBlock", def("TextBlock"), { id: "required", type: "required", width: "optional", text: "required" } satisfies Keys<TextBlock>],
+  [
+    "KpiBlock",
+    def("KpiBlock"),
+    { id: "required", type: "required", width: "optional", source: "required", label: "required", aggregate: "optional", field: "optional", format: "optional", unit: "optional" } satisfies Keys<KpiBlock>,
+  ],
+  [
+    "ChartBlock",
+    def("ChartBlock"),
+    { id: "required", type: "required", width: "optional", source: "required", title: "optional", chart: "optional", x: "required", y: "optional", aggregate: "optional" } satisfies Keys<ChartBlock>,
+  ],
+  [
+    "TableBlock",
+    def("TableBlock"),
+    {
+      id: "required",
+      type: "required",
+      width: "optional",
+      source: "required",
+      title: "optional",
+      columns: "optional",
+      search: "optional",
+      editable: "optional",
+      export: "optional",
+      pageSize: "optional",
+      action: "optional",
+    } satisfies Keys<TableBlock>,
+  ],
+  [
+    "TableAction",
+    at((def("TableBlock")["properties"] as Record<string, Schema | undefined>)["action"], "action"),
+    { label: "required", connector: "required", tool: "required", access: "optional", undo: "optional", args: "required" } satisfies Keys<TableAction>,
+  ],
+  ["TableColumnRef", items(def("TableBlock"), "columns"), { field: "required", label: "optional" } satisfies Keys<TableColumnRef>],
+  [
+    "FormBlock",
+    def("FormBlock"),
+    {
+      id: "required",
+      type: "required",
+      width: "optional",
+      table: "required",
+      title: "optional",
+      fields: "required",
+      submitLabel: "optional",
+      successMessage: "optional",
+      clearAfterSubmit: "optional",
+    } satisfies Keys<FormBlock>,
+  ],
+  ["FormField", items(def("FormBlock"), "fields"), { column: "required", label: "optional", help: "optional", default: "optional" } satisfies Keys<FormField>],
+  [
+    "ChecklistBlock",
+    def("ChecklistBlock"),
+    { id: "required", type: "required", width: "optional", table: "required", title: "optional", items: "required", period: "optional", notes: "optional" } satisfies Keys<ChecklistBlock>,
+  ],
+  [
+    "DocumentsBlock",
+    def("DocumentsBlock"),
+    {
+      id: "required",
+      type: "required",
+      width: "optional",
+      source: "required",
+      title: "optional",
+      titleField: "required",
+      textField: "optional",
+      dateField: "optional",
+      linkField: "optional",
+      searchArg: "optional",
+      pageSize: "optional",
+    } satisfies Keys<DocumentsBlock>,
+  ],
+  ["PageBlock", def("PageBlock"), { id: "required", type: "required", width: "optional", source: "required", title: "optional", titleField: "optional", field: "required" } satisfies Keys<PageBlock>],
+  [
+    "AskBlock",
+    def("AskBlock"),
+    { id: "required", type: "required", width: "optional", source: "required", label: "optional", questionArg: "required", answerField: "required", citationsField: "optional" } satisfies Keys<AskBlock>,
+  ],
+  ["CustomBlock", def("CustomBlock"), { id: "required", type: "required", width: "optional", module: "required", sources: "optional", tables: "optional" } satisfies Keys<CustomBlock>],
+];
+
+describe("types match screens.v1.json", () => {
+  it.each(CASES)("%s has the schema's properties", (_, node, keys) => {
+    expect(keys).toEqual(shape(node));
+  });
+
+  it("block types follow the Block oneOf", () => {
+    const types = (def("Block")["oneOf"] as Schema[]).map((ref) => {
+      const name = (ref["$ref"] as string).split("/").pop() ?? "";
+      return prop(def(name), "type")["const"];
+    });
+    expect(types).toEqual([...BLOCK_TYPES]);
+  });
+
+  it("enums are the same", () => {
+    expect(enumOf(def("Width"))).toEqual([...WIDTHS]);
+    expect(enumOf(def("DataClass"))).toEqual([...DATA_CLASSES]);
+    expect(enumOf(prop(def("Column"), "type"))).toEqual([...COLUMN_TYPES]);
+    const kpi = def("KpiBlock");
+    expect(enumOf(prop(kpi, "aggregate"))).toEqual(["count", "sum", "avg", "min", "max"] satisfies KpiBlock["aggregate"][]);
+    expect(enumOf(prop(kpi, "format"))).toEqual(["number", "currency", "percent"] satisfies KpiBlock["format"][]);
+    const chart = def("ChartBlock");
+    expect(enumOf(prop(chart, "chart"))).toEqual(["bar", "line", "pie"] satisfies ChartBlock["chart"][]);
+    expect(enumOf(prop(chart, "aggregate"))).toEqual(["count", "sum", "avg"] satisfies ChartBlock["aggregate"][]);
+    const checklist = def("ChecklistBlock");
+    expect(enumOf(prop(checklist, "period"))).toEqual(["day", "shift", "none"] satisfies ChecklistBlock["period"][]);
+    expect(enumOf(prop(def("Screen"), "mode"))).toEqual(["normal", "floor"] satisfies Screen["mode"][]);
+    expect(enumOf(prop(def("HeadingBlock"), "level"))).toEqual([1, 2] satisfies HeadingBlock["level"][]);
+  });
+
+  it("parameter bindings are one of from_claim and value", () => {
+    expect(Object.keys(def("ParamBinding")["properties"] as Schema)).toEqual(["from_claim", "value"]);
+    expect(def("ParamBinding")["maxProperties"]).toBe(1);
+  });
+});

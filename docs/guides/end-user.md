@@ -1,0 +1,120 @@
+# Using apps
+
+*German version: [de/anwender.md](de/anwender.md).*
+
+This guide is for everyone who uses apps on papaia Studio. You do not need any training to use apps.
+
+## Finding an app
+
+![Catalog](../screenshots/en/catalog-light-desktop.png)
+
+- Open the start page (your organisation's papaia Studio address) and look in the **catalog**. Search by
+  name, description or what the app is for; narrow by department, team, data source, data class and
+  risk tier under **Filters**.
+- Results appear while you type. Word order, case, umlauts and hyphens do not matter; every word
+  must appear; small typos in longer words ("bngo" for "bingo") are tolerated. Matches in the app's
+  name come first.
+- When nothing is found, the catalog suggests a spelling ("Did you mean …?"), built only from the
+  apps you may open anyway.
+- The **star** on an app card or in the bar above an app makes it a **favourite**. Favourites and
+  your recently used apps appear at the top of the catalog on every device you sign in on. Only you
+  see these lists; they record which apps you starred or opened last, not when or how often.
+  **My data** shows the counts and clears the "recently used" list.
+- Apps can also be opened from links in e-mails, chat messages or bookmarks. The link opens the
+  app directly after you sign in.
+
+## The bar at the top
+
+![App runner with the frame bar](../screenshots/en/runner-light-desktop.png)
+
+Every app is shown below a bar that belongs to the platform, not to the app. The app cannot change
+or hide it. On a phone the bar is a single line (back, app name, the "language model" notice where it
+applies, connection state and **Details**); Details opens a sheet with everything below and the
+actions. It tells you:
+
+| In the bar | Meaning |
+|---|---|
+| App name and owner | Who is responsible for this app |
+| Status **Draft** | Someone is still building it. Be careful, it has not been checked |
+| Status **Team** | Shared within a team; checked by a team reviewer where needed |
+| Status **Reviewed** | Checked by the responsible people before release |
+| Data access | What the app may read or change, in plain words, e.g. "reads your supplier list" |
+| "Uses a language model" | The app produces automatic answers. They can be wrong. Check them |
+| **Report problem** | Sends a message to the app's owner |
+
+**Important:** apps never ask for your password. If an app asks for a password, a sign-in, your
+bank details or anything that seems out of place, do not enter it and click *Report problem*.
+
+After sending, the dialog says what happens next: the app's owners receive the report without
+learning who sent it; for a suspicious app the security team is informed as well. **My reports**
+(`/me/reports`, also linked from "My data") shows only you your reports with support code and
+status ("Being handled" or "Resolved"). Your text is not shown there. If it is urgent, call the
+helpdesk and give the support code.
+
+## When something does not work
+
+You may see a short message instead of the app. It always says what happened and what you can do.
+
+| Message (short) | What it means |
+|---|---|
+| "This app is paused" | Someone stopped the app on purpose, for example for safety. Try again later |
+| "You can read but not change entries" | The app is in read-only mode, for example because it is being handed over to a new owner |
+| "You do not have access to this data" | The app needs data you are not allowed to see. Ask for access in the usual way |
+| "Too many requests" | Wait a moment and try again |
+
+Each message shows a **support code**. Give it to the helpdesk if you call them. It contains no
+personal data.
+
+## Downloads and copying
+
+Downloads (Excel, CSV, PDF) are created by the platform, not by the app. They have a cover sheet
+saying which app created them and how sensitive the data is. Some apps may not allow downloads of
+personal data. The app tells you before you try.
+
+## What is recorded about you
+
+- papaia Studio does **not** record what you type or what you see in an app.
+- It records that an app accessed data, in a form that does not directly name you. Only in a
+  security incident can this be linked to a person, and then the data protection officer and —
+  where one exists — the works council are informed automatically.
+- App owners and managers only see how many people use an app, and only if at least five people
+  use it.
+- Apps can store entries you make (for example a request with your name). This is part of the app's
+  purpose and is described in the app's data sheet.
+
+To see what the platform holds about you, open **My data** in the user menu (top right). It shows
+your profile, your qualification, the apps you own, and in which apps how many entries refer to
+you (only the number, never the content); members of the works council also see their mail
+reminder settings and the (masked) address it uses. From there you can **request a copy** or **request
+erasure**; the privacy coordinator handles the request, and you see its status on the same page.
+
+## Taking photos in forms
+
+Some forms let you add a photo (for example of a defect). Tap **Take photo**: the platform, not the
+app, asks for the camera, shows a preview and lets you retake the picture. The photo is stored with
+the entry, like the other fields, and shown only to the people who may see the entry. If you
+cancel, nothing is stored.
+
+## Shared terminals (kiosk)
+
+On a shared terminal in a hall or warehouse you always sign in yourself, even if someone else used
+the terminal a minute ago. When you are done, press **Switch person**. If you walk away, the
+terminal signs you out after a short time without activity (a countdown warns you). Downloads,
+copying and links to other sites are not available on kiosk terminals.
+
+## Without a connection
+
+On a phone or tablet, some apps let you **add** entries while you are offline (for example a shift
+handover in a basement). The app then says "saved on this device, will be sent automatically". The
+entry is sent as soon as you are online and signed in again. Reading lists, changing or deleting
+entries needs a connection. Entries that could not be sent within 72 hours are discarded, and you
+are told.
+
+Apps themselves cannot be opened or reloaded without a connection. The catalog cards then say
+**Needs a connection**, and the header says **No connection**. Opening papaia Studio without a
+connection shows a short explanation with a "try again" link instead of the browser's error page.
+On a phone you can add papaia Studio to the start screen; it appears with its own icon.
+
+## Building your own app
+
+If you want to build something yourself, see [builder.md](builder.md).

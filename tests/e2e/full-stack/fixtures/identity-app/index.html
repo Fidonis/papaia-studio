@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Identity check</title>
+    <link rel="stylesheet" href="base.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Identity check</h1>
+      <h2>Gateway token (gateway_sts)</h2>
+      <p>Seen subject: <output id="sts-sub">-</output></p>
+      <p>Records: <output id="sts-records">-</output></p>
+      <h2>Exchanged token (token_exchange)</h2>
+      <p>Seen subject: <output id="tx-sub">-</output></p>
+      <p>Records: <output id="tx-records">-</output></p>
+      <h2>Data view (service_view)</h2>
+      <p>Seen identity: <output id="view-identity">-</output></p>
+      <button type="button" id="reload">Reload</button>
+    </main>
+  </body>
+</html>

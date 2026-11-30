@@ -1,0 +1,24 @@
+# Role mapping (config-as-code): IdP groups or role claims -> papaia Studio roles.
+# papaia Studio keeps no user database; this mapping is the only role source.
+# Keep at least two holders of platform_admin and killswitch. Do not combine
+# iso_breakglass with platform_admin in co-determined organisations.
+apiVersion: papaia-studio/v1
+kind: RoleMapping
+spec:
+  roles:
+    platform_admin: {groups: [tooling-admins]}
+    connector_admin: {groups: [tooling-connectors]}
+    reviewer: {groups: [tooling-reviewers]}
+    data_owner: {groups: [data-owners]}
+    dpo: {groups: [dpo]}
+    works_council: {groups: [works-council]}
+    iso: {groups: [iso]}
+    killswitch: {groups: [security-oncall]}
+    iso_breakglass: {groups: [iso-breakglass]}
+    privacy_coordinator: {groups: [privacy-office]}
+    helpdesk: {groups: [servicedesk-l1]}
+    auditor: {groups: [internal-audit]}
+  qualification:
+    # Claim with the level (0-4), or a group pattern as fallback.
+    claim: ty_qual
+    group_pattern: "papaia-studio-q(?P<level>[0-4])"

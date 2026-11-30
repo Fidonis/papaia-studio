@@ -1,0 +1,73 @@
+{
+  "id": "20-en-training-tracker",
+  "locale": "en",
+  "description": "Track which team members finished the forklift training, with the date.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "trainings_src": {
+          "kind": "table",
+          "table": "trainings"
+        }
+      },
+      "tables": [
+        {
+          "name": "trainings",
+          "columns": [
+            {
+              "name": "person",
+              "type": "text",
+              "required": true,
+              "personal": true
+            },
+            {
+              "name": "finished_on",
+              "type": "date",
+              "required": true
+            }
+          ]
+        }
+      ],
+      "screens": [
+        {
+          "id": "training",
+          "title": "Forklift training",
+          "blocks": [
+            {
+              "id": "add",
+              "type": "form",
+              "table": "trainings",
+              "fields": [
+                {
+                  "column": "person"
+                },
+                {
+                  "column": "finished_on"
+                }
+              ]
+            },
+            {
+              "id": "done",
+              "type": "kpi",
+              "source": "trainings_src",
+              "label": "Trained"
+            },
+            {
+              "id": "list",
+              "type": "table",
+              "source": "trainings_src"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tables": [
+      "trainings"
+    ],
+    "tier": "H",
+    "data_class": "personal"
+  }
+}

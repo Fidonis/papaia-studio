@@ -1,0 +1,516 @@
+/**
+ * `@papaia-studio/sdk/mock`: an in-memory stand-in for the gateway.
+ *
+ * Used by the local development runner (`papaia-studio dev`), by template tests and by
+ * app unit tests. It speaks exactly the wire format of `POST /gw/v1/rpc`, so code
+ * that works against the mock works against the gateway, minus policy: the mock
+ * only emulates the "undeclared scope" decision when `scopes` is given. It is not a
+ * security boundary and must never be wired to real data.
+ */
+import { errorPayload } from "../errors.js";
+import { ERROR_CODES, isPlainObject, isRpcErrorPayload, type RpcErrorPayload, type RpcResponse } from "../protocol.js";
+import type { BridgeTransport, GatewayCall } from "../bridge/types.js";
+import type { JsonValue, Row, Where } from "../types.js";
+import { matchesWhere } from "../where.js";
+
+/** Programmatic handler; its return value becomes the `result`. */
+export type MockHandler = (params: Readonly<Record<string, unknown>>, call: GatewayCall) => unknown;
+
+/** One argument-matched answer. `match` compares top-level arguments for equality. */
+export interface MockCase {
+  readonly match?: Readonly<Record<string, JsonValue>>;
+  readonly result?: JsonValue;
+  readonly error?: RpcErrorPayload;
+}
+
+/** How the mock answers one tool or view. All but `MockHandler` are JSON-friendly. */
+export type MockEntry =
+  | { readonly result: JsonValue }
+  | { readonly error: RpcErrorPayload }
+  | { readonly cases: readonly MockCase[]; readonly fallback?: MockCase }
+  | MockHandler;
+
+/** Fixture set for {@link createMockTransport}; JSON-serialisable unless handlers are used. */
+export interface MockFixtures {
+  /** Result of `user.me` (wire format). */
+  readonly user?: { readonly display_name: string; readonly locale: string };
+  /** Result of `app.info` (wire format). */
+  readonly app?: { readonly slug: string; readonly name: string; readonly version: string; readonly status: "draft" | "team" | "reviewed" };
+  /** Connector tools keyed by `"<connector>/<tool>"`. */
+  readonly data?: Readonly<Record<string, MockEntry>>;
+  /** Data views keyed by view name. */
+  readonly views?: Readonly<Record<string, MockEntry>>;
+  /**
+   * Answers of `data.metric` (wire format) keyed by `"<metric id>@<version>"`.
+   * Cases match the selection's `dimensions` and `filters`.
+   */
+  readonly metrics?: Readonly<Record<string, MockEntry>>;
+  /** Answer for `llm.chat` (a wire `ChatResult`). Default: a deterministic echo. */
+  readonly llm?: MockEntry;
+  /** Initial rows per store table. Only listed tables exist. */
+  readonly store?: Readonly<Record<string, readonly Row[]>>;
+  /**
+   * Declared scopes, as in the manifest (`tool:<c>/<t>:<access>`, `view:<v>`,
+   * `llm:<model>`, `store:<table>`, `export:<format>`). When set, calls outside
+   * these scopes fail with `undeclared`, mirroring the gateway's rule 2.
+   */
+  readonly scopes?: readonly string[];
+  /** Artificial latency per call in milliseconds. */
+  readonly latencyMs?: number;
+  /**
+   * Stored photos for `media.read`, keyed by attachment id: base64 JPEG data
+   * and size. A mock capture host adds more with {@link MockTransport.addPhoto}.
+   */
+  readonly media?: Readonly<Record<string, MockPhoto>>;
+}
+
+/** A stored photo of the mock gateway (wire format of `media.read`, without the id). */
+export interface MockPhoto {
+  /** Base64 JPEG bytes. */
+  readonly data: string;
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The mock transport plus test helpers. */
+export interface MockTransport extends BridgeTransport {
+  /** Every call received, in order. */
+  readonly calls: readonly GatewayCall[];
+  /** Current contents of a store table (a copy). */
+  table(name: string): Row[];
+}
+
+/** Photo storage of the mock gateway, for a mock capture host. */
+export interface MockPhotoStore {
+  /** Stores a photo as the gateway's attachment upload would; returns its id. */
+  addPhoto(photo: MockPhoto): string;
+}
+
+const DEFAULT_USER = { display_name: "Demo User", locale: "en" } as const;
+const DEFAULT_APP = { slug: "demo-app", name: "Demo app", version: "dev", status: "draft" } as const;
+const DEFAULT_QUERY_LIMIT = 100;
+
+function ok(result: unknown): RpcResponse {
+  return { ok: true, result };
+}
+
+function fail(code: string): RpcResponse {
+  return { ok: false, error: errorPayload(code) };
+}
+
+function abortable(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(signal.reason as Error);
+    };
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+function caseMatches(c: MockCase, args: Readonly<Record<string, unknown>>): boolean {
+  return Object.entries(c.match ?? {}).every(([k, v]) => JSON.stringify(args[k]) === JSON.stringify(v));
+}
+
+function fromCase(c: MockCase): RpcResponse {
+  return c.error === undefined ? ok(c.result ?? null) : { ok: false, error: c.error };
+}
+
+async function answer(
+  entry: MockEntry | undefined,
+  args: Readonly<Record<string, unknown>>,
+  call: GatewayCall,
+): Promise<RpcResponse> {
+  if (entry === undefined) {
+    return fail(ERROR_CODES.notFound);
+  }
+  if (typeof entry === "function") {
+    return ok(await entry(args, call));
+  }
+  if ("cases" in entry) {
+    const hit = entry.cases.find((c) => caseMatches(c, args)) ?? entry.fallback;
+    return hit === undefined ? fail(ERROR_CODES.notFound) : fromCase(hit);
+  }
+  return "error" in entry ? { ok: false, error: entry.error } : ok(entry.result);
+}
+
+/** Scope string a call needs, or `undefined` for calls that need none. */
+function requiredScope(call: GatewayCall): string | undefined {
+  const p = call.params;
+  switch (call.method) {
+    case "data.call":
+      return `tool:${String(p["connector"])}/${String(p["tool"])}:`;
+    case "data.view":
+      return `view:${String(p["view"])}`;
+    case "llm.chat":
+      return `llm:${String(p["model"])}`;
+    case "store.query":
+    case "store.insert":
+    case "store.update":
+    case "store.delete":
+      return `store:${String(p["table"])}`;
+    case "export.create":
+      return `export:${String(p["format"])}`;
+    case "media.read":
+      return "media:photo";
+    case "egress.send":
+      return `egress:${String(p["channel"])}/${String(p["target"])}`;
+    case "flow.run":
+      return `egress:flow/${String(p["target"])}`;
+    default:
+      return undefined;
+  }
+}
+
+function covered(scopes: readonly string[], needed: string): boolean {
+  // Tool scopes carry an access suffix; the mock does not know a tool's access
+  // level, so any declared access for the tool counts. `llm:<m>:data` covers `llm:<m>`.
+  return scopes.some((s) => s === needed || s.startsWith(needed.endsWith(":") ? needed : `${needed}:`));
+}
+
+const FORMULA_PREFIX = /^[=+\-@\t\r]/u;
+
+/** CSV cell with spreadsheet formula-injection escaping, as the platform exporter does. */
+function csvCell(value: unknown): string {
+  let text: string;
+  if (value === null || value === undefined) {
+    text = "";
+  } else if (typeof value === "string") {
+    text = value;
+  } else if (typeof value === "number" || typeof value === "boolean") {
+    text = String(value);
+  } else {
+    text = JSON.stringify(value);
+  }
+  if (FORMULA_PREFIX.test(text)) {
+    text = `'${text}`;
+  }
+  return /[",\n\r]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
+/** Renders rows as RFC 4180 CSV with a header line. */
+export function toCsv(rows: readonly Row[], columns?: readonly string[]): string {
+  const cols = columns ?? Object.keys(rows[0] ?? {});
+  const lines = [cols.map(csvCell).join(","), ...rows.map((r) => cols.map((c) => csvCell(r[c])).join(","))];
+  return `${lines.join("\r\n")}\r\n`;
+}
+
+function lastUserMessage(params: Readonly<Record<string, unknown>>): string {
+  const messages = Array.isArray(params["messages"]) ? (params["messages"] as unknown[]) : [];
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i];
+    if (isPlainObject(m) && m["role"] === "user" && typeof m["content"] === "string") {
+      return m["content"];
+    }
+  }
+  return "";
+}
+
+/**
+ * Creates an in-memory gateway transport.
+ *
+ * @param fixtures answers per tool/view, store seed data and optional scope list.
+ */
+export function createMockTransport(fixtures: MockFixtures = {}): MockTransport & MockPhotoStore {
+  const calls: GatewayCall[] = [];
+  const tables = new Map<string, Row[]>(
+    Object.entries(fixtures.store ?? {}).map(([name, rows]) => [name, rows.map((r) => ({ ...r }))]),
+  );
+  let nextId = 1;
+  const photos = new Map<string, MockPhoto>(Object.entries(fixtures.media ?? {}));
+  let exportCount = 0;
+
+  const withTable = (name: unknown, fn: (rows: Row[]) => RpcResponse): RpcResponse => {
+    const rows = typeof name === "string" ? tables.get(name) : undefined;
+    return rows === undefined ? fail(ERROR_CODES.notFound) : fn(rows);
+  };
+
+  async function dispatch(call: GatewayCall): Promise<RpcResponse> {
+    const p = call.params;
+    switch (call.method) {
+      case "user.me":
+        return ok(fixtures.user ?? DEFAULT_USER);
+      case "app.info":
+        return ok(fixtures.app ?? DEFAULT_APP);
+      case "data.call":
+        return answer(fixtures.data?.[`${String(p["connector"])}/${String(p["tool"])}`], p["args"] as Record<string, unknown>, call);
+      case "data.view":
+        return answer(fixtures.views?.[String(p["view"])], p["params"] as Record<string, unknown>, call);
+      case "data.metric": {
+        const metric = p["metric"] as Readonly<Record<string, unknown>>;
+        return answer(fixtures.metrics?.[`${String(metric["id"])}@${String(metric["version"])}`], p, call);
+      }
+      case "llm.chat": {
+        if (fixtures.llm !== undefined) {
+          return answer(fixtures.llm, p, call);
+        }
+        const content = `Mock reply to: ${lastUserMessage(p).slice(0, 200)}`;
+        return ok({
+          message: { role: "assistant", content },
+          model: p["model"],
+          finish_reason: "stop",
+          usage: { prompt_tokens: 0, completion_tokens: content.split(/\s+/u).length },
+        });
+      }
+      case "store.query":
+        return withTable(p["table"], (rows) => {
+          const where = (p["where"] ?? {}) as Where;
+          const order = (p["order_by"] ?? []) as readonly { column: string; direction?: "asc" | "desc" }[];
+          const matched = rows.filter((r) => matchesWhere(r, where));
+          matched.sort((a, b) => {
+            for (const o of order) {
+              const x = a[o.column];
+              const y = b[o.column];
+              if (x !== y) {
+                const cmp = x === null || x === undefined ? -1 : y === null || y === undefined ? 1 : x < y ? -1 : 1;
+                return o.direction === "desc" ? -cmp : cmp;
+              }
+            }
+            return 0;
+          });
+          const offset = typeof p["page_token"] === "string" ? Number.parseInt(p["page_token"], 10) || 0 : 0;
+          const limit = typeof p["limit"] === "number" ? p["limit"] : DEFAULT_QUERY_LIMIT;
+          const page = matched.slice(offset, offset + limit);
+          const next = offset + limit < matched.length ? String(offset + limit) : null;
+          return ok({ rows: page, next_page_token: next });
+        });
+      case "store.insert":
+        return withTable(p["table"], (rows) => {
+          const ids: string[] = [];
+          for (const row of p["rows"] as Row[]) {
+            const id = typeof row["id"] === "string" ? row["id"] : `mock-${String(nextId++)}`;
+            rows.push({ ...row, id });
+            ids.push(id);
+          }
+          return ok({ ids });
+        });
+      case "store.update":
+        return withTable(p["table"], (rows) => {
+          let count = 0;
+          rows.forEach((row, i) => {
+            if (matchesWhere(row, p["where"] as Where)) {
+              rows[i] = { ...row, ...(p["set"] as Row) };
+              count += 1;
+            }
+          });
+          return ok({ count });
+        });
+      case "store.delete":
+        return withTable(p["table"], (rows) => {
+          const keep = rows.filter((r) => !matchesWhere(r, p["where"] as Where));
+          const count = rows.length - keep.length;
+          rows.splice(0, rows.length, ...keep);
+          return ok({ count });
+        });
+      case "egress.send":
+        // The mock never sends anything; it answers like a delivered send.
+        if (p["channel"] === "flow") {
+          const signal = typeof (p["payload"] as Record<string, unknown> | undefined)?.["correlation"] === "string";
+          return ok(signal ? { delivered: true, woken: 1 } : { delivered: true, run_id: "1", state: "running" });
+        }
+        return ok(p["channel"] === "mail" ? { delivered: true, recipients: 1 } : { delivered: true, status: 204 });
+      case "flow.run":
+        return ok({ run_id: String(p["run_id"]), state: "waiting", status: "waiting" });
+      case "task.context":
+        // A mock approval step; the shell binds a real frame to one Flow task.
+        return ok({
+          task_id: "1",
+          run_id: "1",
+          workflow: "mock-workflow",
+          kind: "approval",
+          state: "open",
+          title: "Mock approval",
+          outcomes: ["approve", "reject"],
+          form: null,
+          input: {},
+          due_at: null,
+        });
+      case "task.complete":
+        return ok({ completed: true, task_id: "1" });
+      case "media.read": {
+        const id = String(p["attachment_id"]);
+        const photo = photos.get(id);
+        return photo === undefined
+          ? fail(ERROR_CODES.notFound)
+          : ok({ attachment_id: id, mime: "image/jpeg", width: photo.width, height: photo.height, bytes: Math.floor((photo.data.length * 3) / 4), data: photo.data });
+      }
+      case "export.create": {
+        if (p["format"] !== "csv") {
+          // Producing real XLSX/PDF needs the server-side exporter; the mock only
+          // emulates CSV and says so instead of returning a fake file.
+          return fail(ERROR_CODES.unsupported);
+        }
+        const source =
+          p["table"] === undefined
+            ? ok(p["rows"])
+            : withTable(p["table"], (rows) => ok(rows.filter((r) => matchesWhere(r, (p["where"] ?? {}) as Where))));
+        if (!source.ok) {
+          return source;
+        }
+        const csv = toCsv(source.result as Row[], p["columns"] as string[] | undefined);
+        const filename = typeof p["filename"] === "string" ? p["filename"] : "export.csv";
+        exportCount += 1;
+        return ok({
+          filename: filename.endsWith(".csv") ? filename : `${filename}.csv`,
+          format: "csv",
+          size: new TextEncoder().encode(csv).byteLength,
+          download_url: `data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`,
+          export_id: `mock-export-${String(exportCount).padStart(8, "0")}`,
+        });
+      }
+    }
+  }
+
+  async function handle(call: GatewayCall, signal: AbortSignal): Promise<RpcResponse> {
+    calls.push(call);
+    if (fixtures.latencyMs !== undefined && fixtures.latencyMs > 0) {
+      await abortable(fixtures.latencyMs, signal);
+    }
+    if (signal.aborted) {
+      throw signal.reason as Error;
+    }
+    const needed = requiredScope(call);
+    if (fixtures.scopes !== undefined && needed !== undefined && !covered(fixtures.scopes, needed)) {
+      return fail(ERROR_CODES.undeclared);
+    }
+    return dispatch(call);
+  }
+
+  return {
+    calls,
+    table: (name) => (tables.get(name) ?? []).map((r) => ({ ...r })),
+    addPhoto: (photo) => {
+      const n = String(nextId++).padStart(12, "0");
+      const id = `00000000-0000-4000-8000-${n}`;
+      photos.set(id, photo);
+      return id;
+    },
+    call: handle,
+    async stream(call, signal, onChunk): Promise<RpcResponse> {
+      const response = await handle(call, signal);
+      if (response.ok && isPlainObject(response.result)) {
+        const message = response.result["message"];
+        const content = isPlainObject(message) && typeof message["content"] === "string" ? message["content"] : "";
+        for (const piece of content.match(/\S+\s*/gu) ?? []) {
+          if (signal.aborted) {
+            throw signal.reason as Error;
+          }
+          onChunk({ delta: piece });
+        }
+      }
+      return response;
+    },
+  };
+}
+
+function fixtureError(path: string, expected: string): TypeError {
+  return new TypeError(`Invalid mock fixtures at ${path}: expected ${expected}.`);
+}
+
+function checkEntry(value: unknown, path: string): void {
+  if (!isPlainObject(value)) {
+    throw fixtureError(path, "an object with result, error or cases");
+  }
+  const checkCase = (c: unknown, p: string): void => {
+    if (!isPlainObject(c) || (c["match"] !== undefined && !isPlainObject(c["match"])) || (c["error"] !== undefined && !isRpcErrorPayload(c["error"]))) {
+      throw fixtureError(p, "a case {match?, result?, error?}");
+    }
+  };
+  if ("cases" in value) {
+    if (!Array.isArray(value["cases"])) {
+      throw fixtureError(`${path}.cases`, "an array");
+    }
+    value["cases"].forEach((c: unknown, i) => {
+      checkCase(c, `${path}.cases[${String(i)}]`);
+    });
+    if (value["fallback"] !== undefined) {
+      checkCase(value["fallback"], `${path}.fallback`);
+    }
+  } else if ("error" in value) {
+    if (!isRpcErrorPayload(value["error"])) {
+      throw fixtureError(`${path}.error`, "{code, message_key, retry_after?}");
+    }
+  } else if (!("result" in value)) {
+    throw fixtureError(path, "an object with result, error or cases");
+  }
+}
+
+/**
+ * Validates fixtures loaded from JSON (for example by the development runner) and
+ * returns them typed. Throws a `TypeError` naming the offending path.
+ */
+export function parseMockFixtures(json: unknown): MockFixtures {
+  if (!isPlainObject(json)) {
+    throw fixtureError("$", "an object");
+  }
+  for (const key of ["data", "views"] as const) {
+    const section = json[key];
+    if (section === undefined) {
+      continue;
+    }
+    if (!isPlainObject(section)) {
+      throw fixtureError(`$.${key}`, "an object");
+    }
+    for (const [name, entry] of Object.entries(section)) {
+      checkEntry(entry, `$.${key}["${name}"]`);
+    }
+  }
+  if (json["llm"] !== undefined) {
+    checkEntry(json["llm"], "$.llm");
+  }
+  const store = json["store"];
+  if (store !== undefined) {
+    if (!isPlainObject(store)) {
+      throw fixtureError("$.store", "an object of row arrays");
+    }
+    for (const [name, rows] of Object.entries(store)) {
+      if (!Array.isArray(rows) || !rows.every(isPlainObject)) {
+        throw fixtureError(`$.store["${name}"]`, "an array of row objects");
+      }
+    }
+  }
+  const scopes = json["scopes"];
+  if (scopes !== undefined && (!Array.isArray(scopes) || !scopes.every((s) => typeof s === "string"))) {
+    throw fixtureError("$.scopes", "an array of strings");
+  }
+  const latency = json["latencyMs"];
+  if (latency !== undefined && (typeof latency !== "number" || latency < 0)) {
+    throw fixtureError("$.latencyMs", "a non-negative number");
+  }
+  const user = json["user"];
+  if (user !== undefined && (!isPlainObject(user) || typeof user["display_name"] !== "string" || typeof user["locale"] !== "string")) {
+    throw fixtureError("$.user", "{display_name, locale}");
+  }
+  const app = json["app"];
+  if (
+    app !== undefined &&
+    (!isPlainObject(app) ||
+      typeof app["slug"] !== "string" ||
+      typeof app["name"] !== "string" ||
+      typeof app["version"] !== "string" ||
+      !["draft", "team", "reviewed"].includes(app["status"] as string))
+  ) {
+    throw fixtureError("$.app", "{slug, name, version, status}");
+  }
+  const media = json["media"];
+  if (media !== undefined) {
+    if (!isPlainObject(media)) {
+      throw fixtureError("$.media", "an object of photos");
+    }
+    for (const [id, photo] of Object.entries(media)) {
+      if (
+        !isPlainObject(photo) ||
+        typeof photo["data"] !== "string" ||
+        typeof photo["width"] !== "number" ||
+        typeof photo["height"] !== "number"
+      ) {
+        throw fixtureError(`$.media["${id}"]`, "{data, width, height}");
+      }
+    }
+  }
+  return json;
+}

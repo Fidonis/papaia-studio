@@ -1,0 +1,144 @@
+{
+  "user": {
+    "display_name": "Demo User",
+    "locale": "de-DE"
+  },
+  "app": {
+    "slug": "christmas-bingo",
+    "name": "Weihnachts-Bingo",
+    "version": "dev",
+    "status": "draft"
+  },
+  "store": {
+    "rounds": [
+      {
+        "id": "round-demo",
+        "name": "Zimtstern 17",
+        "status": "open",
+        "host_hash": "",
+        "next_round_id": "",
+        "started_at": "2026-12-18T19:30:00Z",
+        "closed_at": null
+      }
+    ],
+    "players": [
+      {
+        "id": "player-demo-1",
+        "round_id": "round-demo",
+        "nickname": "Rudi Rentier",
+        "emoji": "🦌",
+        "seed": "c0ffee00c0ffee11c0ffee22c0ffee33",
+        "joined_at": "2026-12-18T19:31:00Z"
+      },
+      {
+        "id": "player-demo-2",
+        "round_id": "round-demo",
+        "nickname": "Keksmonster",
+        "emoji": "🍪",
+        "seed": "5ca1ab1e5ca1ab1e0000111122223333",
+        "joined_at": "2026-12-18T19:32:00Z"
+      },
+      {
+        "id": "player-demo-3",
+        "round_id": "round-demo",
+        "nickname": "Schneeflocke",
+        "emoji": "❄️",
+        "seed": "decaf000decaf000decaf111decaf111",
+        "joined_at": "2026-12-18T19:33:00Z"
+      }
+    ],
+    "draws": [
+      {
+        "id": "draw-demo-1",
+        "round_id": "round-demo",
+        "seq": 1,
+        "number": 7,
+        "drawn_at": "2026-12-18T19:40:00Z"
+      },
+      {
+        "id": "draw-demo-2",
+        "round_id": "round-demo",
+        "seq": 2,
+        "number": 22,
+        "drawn_at": "2026-12-18T19:40:30Z"
+      },
+      {
+        "id": "draw-demo-3",
+        "round_id": "round-demo",
+        "seq": 3,
+        "number": 41,
+        "drawn_at": "2026-12-18T19:41:00Z"
+      },
+      {
+        "id": "draw-demo-4",
+        "round_id": "round-demo",
+        "seq": 4,
+        "number": 53,
+        "drawn_at": "2026-12-18T19:41:30Z"
+      },
+      {
+        "id": "draw-demo-5",
+        "round_id": "round-demo",
+        "seq": 5,
+        "number": 68,
+        "drawn_at": "2026-12-18T19:42:00Z"
+      },
+      {
+        "id": "draw-demo-6",
+        "round_id": "round-demo",
+        "seq": 6,
+        "number": 3,
+        "drawn_at": "2026-12-18T19:42:30Z"
+      },
+      {
+        "id": "draw-demo-7",
+        "round_id": "round-demo",
+        "seq": 7,
+        "number": 30,
+        "drawn_at": "2026-12-18T19:43:00Z"
+      },
+      {
+        "id": "draw-demo-8",
+        "round_id": "round-demo",
+        "seq": 8,
+        "number": 47,
+        "drawn_at": "2026-12-18T19:43:30Z"
+      },
+      {
+        "id": "draw-demo-9",
+        "round_id": "round-demo",
+        "seq": 9,
+        "number": 61,
+        "drawn_at": "2026-12-18T19:44:00Z"
+      },
+      {
+        "id": "draw-demo-10",
+        "round_id": "round-demo",
+        "seq": 10,
+        "number": 12,
+        "drawn_at": "2026-12-18T19:44:30Z"
+      },
+      {
+        "id": "draw-demo-11",
+        "round_id": "round-demo",
+        "seq": 11,
+        "number": 35,
+        "drawn_at": "2026-12-18T19:45:00Z"
+      },
+      {
+        "id": "draw-demo-12",
+        "round_id": "round-demo",
+        "seq": 12,
+        "number": 58,
+        "drawn_at": "2026-12-18T19:45:30Z"
+      }
+    ],
+    "claims": []
+  },
+  "scopes": [
+    "store:rounds",
+    "store:players",
+    "store:draws",
+    "store:claims"
+  ]
+}

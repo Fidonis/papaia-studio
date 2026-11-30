@@ -1,0 +1,24 @@
+apiVersion: v2
+name: papaia-studio
+description: >-
+  Self-hosted platform for governed internal apps: console, policy-enforcing
+  gateway, control plane, sandboxed app host and demo connector.
+type: application
+version: 0.2.0
+appVersion: "0.2.0"
+kubeVersion: ">=1.28.0-0"
+home: https://github.com/Fidonis/papaia-studio
+sources:
+  - https://github.com/Fidonis/papaia-studio
+license: MIT
+keywords:
+  - governance
+  - internal-tools
+  - low-code
+  - mcp
+  - oidc
+maintainers:
+  - name: Fidonis GmbH and contributors
+    url: https://github.com/Fidonis/papaia-studio
+annotations:
+  artifacthub.io/license: MIT

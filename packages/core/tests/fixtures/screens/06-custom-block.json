@@ -1,0 +1,70 @@
+{
+  "description": "A custom block reads a view and uses a table through its context; both are derived like ordinary blocks.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "plan": {
+        "kind": "view",
+        "view": "production-plan"
+      }
+    },
+    "tables": [
+      {
+        "name": "notes",
+        "columns": [
+          {
+            "name": "text",
+            "type": "longtext"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Plan",
+        "blocks": [
+          {
+            "id": "gantt",
+            "type": "custom",
+            "module": "blocks/gantt.js",
+            "sources": [
+              "plan"
+            ],
+            "tables": [
+              "notes"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "view",
+        "view": "production-plan"
+      },
+      {
+        "kind": "store",
+        "tables": [
+          "notes"
+        ]
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "notes",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "text",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

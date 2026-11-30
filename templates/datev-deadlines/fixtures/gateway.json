@@ -1,0 +1,21 @@
+{
+  "user": { "display_name": "Demo Advisor", "locale": "de-DE" },
+  "app": { "slug": "datev-deadlines", "name": "Deadlines from DATEV", "version": "dev", "status": "draft" },
+  "views": {
+    "datev-deadlines": {
+      "result": {
+        "columns": ["client_no", "kind", "period", "due"],
+        "rows": [
+          { "client_no": "10001", "kind": "VAT advance return", "period": "2026-10", "due": "2026-11-10" },
+          { "client_no": "10002", "kind": "Payroll tax return", "period": "2026-10", "due": "2026-11-10" },
+          { "client_no": "10007", "kind": "VAT advance return", "period": "2026-10", "due": "2026-11-20" },
+          { "client_no": "10011", "kind": "Payroll tax return", "period": "2026-11", "due": "2026-12-10" },
+          { "client_no": "10002", "kind": "Annual financial statements", "period": "2025", "due": "2026-12-31" }
+        ],
+        "truncated": false,
+        "meta": { "as_of": "2026-11-15T05:10:00Z", "stale_after_hours": 26 }
+      }
+    }
+  },
+  "scopes": ["view:datev-deadlines"]
+}

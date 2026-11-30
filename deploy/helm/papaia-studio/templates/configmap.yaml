@@ -1,0 +1,42 @@
+{{- if not .Values.governance.existingConfigMap }}
+# Config-as-code applied by the control plane on start (connectors, views,
+# LLM catalog, role mapping). Policy-relevant kinds still need a second
+# administrator's confirmation inside the platform (four eyes).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "config") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "control-plane") | nindent 4 }}
+data:
+  preset.yaml: |
+    apiVersion: papaia-studio/v1
+    kind: PresetSelection
+    spec:
+      preset: {{ .Values.governance.preset }}
+  {{- range $name, $content := .Values.governance.configFiles }}
+  {{ $name }}: |
+    {{- $content | nindent 4 }}
+  {{- end }}
+{{- end }}
+---
+# Catalog seed (ADR-0035): governance.catalogSeed rendered as
+# <tenant>/<collection>/<name>.yaml through the volume's item paths (ConfigMap
+# keys cannot contain slashes). Mounted read-only into the control plane.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "catalog-seed") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "control-plane") | nindent 4 }}
+data:
+  {{- range $tenant, $collections := .Values.governance.catalogSeed }}
+  {{- range $collection, $entries := $collections }}
+  {{- range $name, $content := $entries }}
+  {{ printf "%s.%s.%s.yaml" $tenant $collection $name }}: |
+    {{- $content | nindent 4 }}
+  {{- end }}
+  {{- end }}
+  {{- end }}

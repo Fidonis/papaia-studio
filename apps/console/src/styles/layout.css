@@ -1,0 +1,273 @@
+/* Application shell: sidebar, top bar, main region.
+ *
+ * The sidebar follows the other papaia apps: brand block at the top, rows of
+ * icon and label, collapse row, light/dark row and user at the bottom. The
+ * look follows the website's sidebar: white, a warm hairline, mono group
+ * labels, and the active row marked by a short accent bar on a light tint
+ * with ink text (not a filled pill).
+ *
+ * States: expanded (full width, pushes the content), collapsed (an icon rail;
+ * pointing at it or moving keyboard focus into it peeks it open over the
+ * content) and, below the drawer breakpoint, a modal drawer (AppLayout).
+ * All the geometry is CSS: the rail is the sidebar at its narrow width, and
+ * the rows react to that width through a container query, so hover peek
+ * needs no JavaScript and every row changes in one place.
+ */
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  transition: grid-template-columns var(--duration-base) var(--ease-standard);
+}
+.shell--collapsed { grid-template-columns: var(--sidebar-width-collapsed) minmax(0, 1fr); }
+@media (max-width: 63.99rem) {
+  .shell, .shell--collapsed { grid-template-columns: minmax(0, 1fr); }
+}
+.shell__body { display: flex; flex-direction: column; min-width: 0; }
+
+/* Sidebar ----------------------------------------------------------------- */
+.sidebar {
+  container: sidebar / inline-size;
+  position: sticky;
+  top: 0;
+  width: var(--sidebar-width);
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface-raised);
+  border-right: 1px solid var(--color-border-subtle);
+  z-index: var(--z-sidebar);
+  min-width: 0;
+  transition: width var(--duration-base) var(--ease-standard), box-shadow var(--duration-base) var(--ease-standard);
+}
+.shell--collapsed .sidebar { width: var(--sidebar-width-collapsed); }
+/* Peek: wider than its grid track, so it lies over the content. */
+@media (hover: hover) {
+  .shell--collapsed .sidebar:hover { width: var(--sidebar-width); box-shadow: var(--shadow-peek); }
+}
+.shell--collapsed .sidebar:has(:focus-visible) { width: var(--sidebar-width); box-shadow: var(--shadow-peek); }
+
+.sidebar__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  height: var(--topbar-height);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border-subtle);
+  flex-shrink: 0;
+}
+.sidebar__nav { flex: 1; overflow-x: hidden; overflow-y: auto; padding: var(--space-4) var(--space-3); scrollbar-width: thin; }
+.sidebar__section + .sidebar__section { margin-top: var(--space-4); }
+.sidebar__heading {
+  font-family: var(--font-label);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-1-5);
+  padding: 0 var(--space-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar__nav ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-0-5); }
+
+/* One row: nav link, footer action, user. Icon + label, label clipped. */
+.sidebar .sidebar__row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 2.5rem;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  box-shadow: none;
+  color: var(--color-text-muted);
+  position: relative;
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-tight);
+  text-align: start;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--duration-fast), color var(--duration-fast);
+}
+.sidebar .sidebar__row:hover { background: var(--color-surface-hover); color: var(--color-text); }
+.sidebar .sidebar__row:active { transform: none; }
+.sidebar__link.is-active,
+.sidebar__link.is-active:hover { background: var(--color-primary-surface); color: var(--color-text); font-weight: var(--weight-semibold); }
+.sidebar__link.is-active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 3px;
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  /* The navigation colour (gold in light, the manager's light blue in dark). */
+  background: var(--color-primary-text);
+}
+.sidebar__link.is-active .sidebar__icon { color: var(--color-primary-text); }
+.sidebar__icon { color: inherit; flex-shrink: 0; }
+/* Labels wrap instead of being cut off, also with larger text spacing (WCAG 1.4.12). */
+.sidebar__label { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+/* Open tasks next to "Meine Aufgaben" (ADR-0066); the number is also in the link's name. */
+.sidebar__count { margin-inline-start: auto; min-width: 1.25rem; padding: 0 var(--space-1-5); border-radius: var(--radius-full); background: var(--color-primary); color: var(--color-on-primary); font-size: var(--text-xs); font-weight: var(--weight-semibold); line-height: 1.25rem; text-align: center; }
+.sidebar__value { margin-left: auto; font-size: var(--text-xs); font-weight: var(--weight-regular); color: var(--color-text-muted); }
+
+.sidebar__bottom { display: flex; flex-direction: column; gap: var(--space-0-5); padding: var(--space-3); border-top: 1px solid var(--color-border-subtle); }
+.sidebar__bottom .menu-anchor,
+.sidebar__account .menu-anchor { display: flex; width: 100%; }
+.sidebar__account { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--color-border-subtle); }
+.sidebar .sidebar__user { min-height: 3rem; padding: 0 var(--space-2); color: var(--color-text); }
+.sidebar__user-text { display: flex; flex-direction: column; flex: 1; text-align: start; }
+.sidebar__user-name { font-size: var(--text-sm); font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; }
+.sidebar__user-meta { font-size: var(--text-xs); font-weight: var(--weight-regular); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; }
+.sidebar__user-chevron { color: var(--color-text-muted); flex: none; }
+
+/* The rail: whenever the sidebar is narrow (collapsed and not peeking). */
+@container sidebar (max-width: 8rem) {
+  .sidebar .sidebar__label { display: none; }
+  .sidebar .sidebar__count { position: absolute; top: 0.125rem; inset-inline-end: 0.125rem; min-width: 1rem; padding: 0 var(--space-0-5); line-height: 1rem; }
+  .sidebar .sidebar__row { justify-content: center; padding: 0; }
+  .sidebar .sidebar__user { padding: 0; }
+  .sidebar__top { justify-content: center; padding-left: 0; padding-right: 0; }
+  .sidebar__heading {
+    /* Hidden but still the name of its list. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    clip-path: inset(50%);
+  }
+  .sidebar__nav, .sidebar__bottom, .sidebar__account { padding-left: var(--space-2); padding-right: var(--space-2); }
+  .sidebar__section + .sidebar__section { margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--color-border-subtle); }
+}
+
+.sidebar--drawer { position: static; width: 100%; height: 100%; border: 0; }
+dialog.mobile-nav { width: min(18rem, 86vw); padding: 0; }
+
+/* Brand ------------------------------------------------------------------- */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-1);
+  border-radius: var(--radius);
+  color: var(--color-text);
+  text-decoration: none;
+}
+.brand:hover { color: var(--color-text); }
+.brand__mark { width: 2rem; height: 2rem; flex-shrink: 0; }
+/* A tenant logo (ADR-0059): shown as an image only, fitted into the mark's square. */
+.brand__logo { width: 2rem; height: 2rem; flex-shrink: 0; object-fit: contain; border-radius: var(--radius-sm); }
+.brand__mark-ink { fill: var(--color-brand-ink); }
+.brand__mark-gold { fill: var(--color-brand-gold); }
+.brand__text { display: flex; flex-direction: column; line-height: var(--leading-tight); }
+.brand__name { font-family: var(--font-heading); font-size: var(--text-md); font-weight: var(--weight-extrabold); letter-spacing: -0.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.brand__byline { font-family: var(--font-label); font-size: var(--text-2xs); font-weight: var(--weight-regular); letter-spacing: 0.06em; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Top bar ----------------------------------------------------------------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--topbar-height);
+  padding: 0 var(--space-8);
+  background: var(--color-surface-raised);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+@media (max-width: 63.99rem) {
+  .topbar { padding: 0 var(--space-3); gap: var(--space-2); }
+}
+.topbar__tenant {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-family: var(--font-label);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+.topbar__search {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 1 22rem;
+  min-width: 0;
+  height: var(--control-md);
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.topbar__search:hover { border-color: var(--color-border); color: var(--color-text); }
+.topbar__search-text { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 40rem) {
+  .topbar__search { flex: 0 0 auto; width: var(--control-md); padding: 0; justify-content: center; }
+  .topbar__search .kbd { display: none; }
+  /* Icon only on phones; the word stays the button's name (WCAG 4.1.2). */
+  .topbar__search-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .topbar__tenant { display: none; }
+  /* Room for the product name next to the tools on a phone. */
+  .topbar .brand { gap: var(--space-2); }
+  .topbar .brand__mark, .topbar .brand__logo { width: 1.75rem; height: 1.75rem; }
+  .topbar .brand__name { font-size: var(--text-base); }
+  .topbar__user > .icon:last-of-type { display: none; }
+}
+.topbar__tools { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
+.topbar__user { gap: var(--space-2); padding: 0 var(--space-1-5) 0 var(--space-1); }
+.topbar__user-name { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 48rem) {
+  .topbar__user-name { display: none; }
+}
+.user-card { display: flex; gap: var(--space-3); align-items: flex-start; min-width: 15rem; }
+.user-card__name { font-weight: var(--weight-semibold); margin: 0; }
+.user-card__meta { font-size: var(--text-xs); color: var(--color-text-muted); margin: 0; }
+.user-card__roles { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-2) 0 0; }
+.user-card__role { font-family: var(--font-mono); font-size: var(--text-2xs); padding: 0.05rem 0.35rem; border-radius: var(--radius-xs); background: var(--color-neutral-surface); color: var(--color-neutral-text); }
+
+/* Single-domain notice (S-08 Nr. 7): above every page, same gutters as the main region. */
+.app-domain-notice { padding: var(--space-4) var(--space-8) 0; }
+.app-domain-notice .alert { max-width: var(--content-max); margin: 0 auto; }
+.app-domain-notice .alert__body p { margin: 0 0 var(--space-1); }
+.app-domain-notice a { color: inherit; text-decoration: underline; font-weight: var(--weight-semibold); }
+@media (max-width: 63.99rem) {
+  .app-domain-notice { padding: var(--space-3) var(--space-4) 0; }
+}
+
+/* Main -------------------------------------------------------------------- */
+.main { flex: 1; min-width: 0; padding: var(--space-8) var(--space-8) var(--space-16); }
+.main:focus { outline: none; }
+.main__inner { max-width: var(--content-max); margin: 0 auto; }
+@media (max-width: 63.99rem) {
+  .main { padding: var(--space-5) var(--space-4) var(--space-12); }
+}
+
+/* Touch screens (ADR-0063): sidebar rows reach the 44 px target. */
+@media (pointer: coarse) {
+  .sidebar .sidebar__row { min-height: var(--target-touch); }
+}

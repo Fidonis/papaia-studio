@@ -1,0 +1,21 @@
+{
+  "name": "@papaia-studio/templates",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Starter apps for papaia Studio (form approval, KPI dashboard, calculator, document search, checklist, summary assistant, inspection with photos, DATEV deadlines, shift handover, Christmas bingo, block app), the prompt pack and the vetted libraries.",
+  "license": "MIT",
+  "author": "Fidonis GmbH and contributors",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "prevendor": "npm run build --prefix ../packages/blocks",
+    "vendor": "node scripts/vendor-sdk.mjs && node scripts/vendor-blocks.mjs",
+    "sync": "node scripts/sync-shared.mjs",
+    "pretypecheck": "npm run build --prefix ../packages/sdk && npm run build --prefix ../packages/blocks",
+    "typecheck": "node scripts/sync-shared.mjs --check && node scripts/vendor-sdk.mjs && node scripts/vendor-sdk.mjs prompt-pack/examples/dashboard prompt-pack/examples/form && node scripts/vendor-blocks.mjs && tsc --noEmit -p tsconfig.json && tsc --noEmit -p scripts/tsconfig.json",
+    "precheck": "npm run build --prefix ../packages/sdk && npm run build --prefix ../packages/blocks",
+    "check": "node scripts/vendor-sdk.mjs && node scripts/vendor-sdk.mjs prompt-pack/examples/dashboard prompt-pack/examples/form && node scripts/vendor-blocks.mjs && uv run --package papaia-studio-core python scripts/check_templates.py"
+  }
+}

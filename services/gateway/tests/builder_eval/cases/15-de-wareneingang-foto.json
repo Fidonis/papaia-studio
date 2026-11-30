@@ -1,0 +1,73 @@
+{
+  "id": "15-de-wareneingang-foto",
+  "locale": "de",
+  "description": "Wareneingang erfassen: Lieferant, Lieferscheinnummer, Foto vom Lieferschein, Menge.",
+  "responses": [
+    {
+      "version": 1,
+      "tables": [
+        {
+          "name": "wareneingang",
+          "columns": [
+            {
+              "name": "lieferant",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "lieferschein",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "foto",
+              "type": "photo"
+            },
+            {
+              "name": "menge",
+              "type": "integer"
+            }
+          ]
+        }
+      ],
+      "screens": [
+        {
+          "id": "wareneingang",
+          "title": "Wareneingang",
+          "blocks": [
+            {
+              "id": "erfassen",
+              "type": "form",
+              "table": "wareneingang",
+              "fields": [
+                {
+                  "column": "lieferant"
+                },
+                {
+                  "column": "lieferschein"
+                },
+                {
+                  "column": "foto"
+                },
+                {
+                  "column": "menge"
+                }
+              ]
+            }
+          ],
+          "mode": "floor"
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tables": [
+      "wareneingang"
+    ],
+    "permissions": [
+      "store",
+      "media"
+    ],
+    "tier": "G"
+  }
+}

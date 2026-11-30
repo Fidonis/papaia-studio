@@ -1,0 +1,79 @@
+{
+  "id": "19-de-reklamationen-vertraulich",
+  "locale": "de",
+  "description": "Reklamationen erfassen und bearbeiten, die Daten sind vertraulich.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "rekl": {
+          "kind": "table",
+          "table": "reklamationen"
+        }
+      },
+      "tables": [
+        {
+          "name": "reklamationen",
+          "class": "confidential",
+          "columns": [
+            {
+              "name": "kunde",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "grund",
+              "type": "longtext"
+            },
+            {
+              "name": "status",
+              "type": "choice",
+              "options": [
+                "offen",
+                "in Arbeit",
+                "erledigt"
+              ]
+            }
+          ]
+        }
+      ],
+      "screens": [
+        {
+          "id": "reklamationen",
+          "title": "Reklamationen",
+          "blocks": [
+            {
+              "id": "neu",
+              "type": "form",
+              "table": "reklamationen",
+              "fields": [
+                {
+                  "column": "kunde"
+                },
+                {
+                  "column": "grund"
+                },
+                {
+                  "column": "status"
+                }
+              ]
+            },
+            {
+              "id": "alle",
+              "type": "table",
+              "source": "rekl",
+              "editable": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tables": [
+      "reklamationen"
+    ],
+    "tier": "H",
+    "data_class": "confidential"
+  }
+}

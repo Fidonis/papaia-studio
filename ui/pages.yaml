@@ -1,0 +1,436 @@
+# Pages of the Studio console, by feature (papaia.pages-part/1, contract/pages.md
+# of the kit; S-24, oberfl 3.9).
+#
+# Every client route of the console (apps/console/src/App.tsx and
+# src/features/*/routes.tsx) is listed here, except the redirect /drafts and
+# the development style guide; apps/console/test/kitPages.test.ts keeps both
+# in step. Paths follow S-25; the gateway answers the old ones with 308
+# (services/gateway/src/papaia_studio_gateway/console_paths.py). A row with
+# `target` is a named target of Studio's catalog entry
+# (deploy/papaia-addon/papaia-app.yaml); `primary_action_key` is the message
+# key of the action the page shows first. A title_key is the console's message key in the kit's key
+# form (each camelCase segment in snake_case, "myApps.title" -> "my_apps.title");
+# the same test resolves every key in the German catalog.
+#
+# The design gate (scripts/design-check.sh, CI job design) runs pk-conform
+# --design on every page without a placeholder; ui/design-known.yaml names its
+# findings by these paths. Every part rule of the kit holds
+# (tests/repo/test_kit_pages.py); /help and /_kit/specimen are pages of the
+# gateway.
+#
+# signed_off_by: the product owner of Studio replaces this entry with name and
+# date when signing the list off; until then it names the open sign-off.
+format: papaia.pages-part/1
+module: studio
+signed_off_by: {name: Sign-off by the product owner pending, date: "2026-11-23"}
+pages:
+  # --- overview (S-25, S-28 Nr. 1) ---------------------------------------------
+  # Start page: the welcome on the first visit and the first app in three steps.
+  - module: studio
+    path: /
+    title_key: home.title
+    primary_action_key: nav.new_app
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+
+  # --- search (S-24 Nr. 3) -------------------------------------------------------
+  - module: studio
+    path: /search
+    title_key: search.title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+
+  # --- catalog -----------------------------------------------------------------
+  - module: studio
+    path: /catalog
+    title_key: catalog.title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+
+  # --- my apps -----------------------------------------------------------------
+  - module: studio
+    path: /apps
+    title_key: my_apps.title
+    primary_action_key: nav.new_app
+    kinds: [tabelle, zustand]
+    needs_neighbours: false
+    person: anna
+  # The developers' way in: upload or a code template (not a page of S-25).
+  - module: studio
+    path: /apps/new
+    title_key: new_app.title
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/apps/{app_id}"
+    target: app
+    title_key: manage.loading_title
+    primary_action_key: browse.open
+    kinds: [liste, zerstörend]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/apps/{app_id}/versions"
+    title_key: versions.title
+    primary_action_key: versions.compare_short
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+
+  # --- building ----------------------------------------------------------------
+  - module: studio
+    path: /build/new
+    title_key: simple.start.title
+    primary_action_key: new_app.no_template
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /build/developers
+    title_key: gallery.title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/build/{draft_id}"
+    target: draft
+    title_key: studio.loading_title
+    primary_action_key: sharing.share
+    kinds: [bau-editor, formular]
+    needs_neighbours: false
+    person: anna
+  # Handover of an analysis from Data into a new app (S-15); it leads on to the draft.
+  - module: studio
+    path: "/handover/{handover_id}"
+    target: handover
+    title_key: handover.title
+    kinds: [zustand]
+    needs_neighbours: true
+    person: anna
+
+  # --- tasks and reviews -------------------------------------------------------
+  - module: studio
+    path: /tasks
+    target: tasks
+    title_key: inbox.title
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /reviews
+    title_key: reviews.title
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/reviews/{review_id}"
+    title_key: desk.risk_title
+    primary_action_key: review.approve
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+
+  # --- qualification and deputies (the deputies section is part of /qualification) --
+  - module: studio
+    path: /qualification
+    title_key: qualification.title
+    kinds: [liste, formular]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/qualification/quiz/{module_id}"
+    title_key: quiz.title
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+
+  # --- my data -----------------------------------------------------------------
+  - module: studio
+    path: /me/data
+    title_key: my_data.title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /me/reports
+    title_key: my_reports.title
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+
+  # --- inventory ---------------------------------------------------------------
+  - module: studio
+    path: /inventory
+    title_key: inventory.title
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/inventory/{app_id}"
+    title_key: nav.inventory
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+
+  # --- admin -------------------------------------------------------------------
+  - module: studio
+    path: /admin
+    title_key: admin_area.overview.title
+    nav_group: nav.admin
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/overview
+    title_key: admin_area.overview.title
+    nav_group: nav.admin
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/setup
+    title_key: admin_area.setup.title
+    nav_group: nav.admin
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/access
+    title_key: admin_area.access.title
+    nav_group: nav.admin
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/data-paths
+    title_key: admin_area.flows.title
+    nav_group: nav.admin
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/security-events
+    title_key: admin_area.security.title
+    nav_group: nav.admin
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/emergency-stop
+    target: admin
+    title_key: admin_area.kill.title
+    nav_group: nav.admin
+    kinds: [zerstörend]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/tool-changes
+    title_key: admin_area.tool_changes.title
+    primary_action_key: admin_area.tool_changes.approve
+    nav_group: nav.admin
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  # The data catalog (connectors, views, models) below "Anbindungen freischalten".
+  - module: studio
+    path: /admin/integrations/catalog
+    title_key: admin_area.catalog.title
+    nav_group: nav.admin
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/integrations
+    title_key: admin_area.sources.title
+    nav_group: nav.admin
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/policies
+    title_key: admin_area.policies.title
+    primary_action_key: common.save
+    nav_group: nav.admin
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/kiosk-devices
+    title_key: admin_area.kiosk.title
+    nav_group: nav.admin
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /admin/settings
+    title_key: admin_area.settings.title
+    nav_group: nav.admin
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  # The admin pages show this state to a person without the role.
+  - module: studio
+    state: no_access
+    title_key: admin_area.common.no_access_title
+    kinds: [zustand]
+    needs_neighbours: false
+    person: carla
+
+  # --- works council and compliance --------------------------------------------
+  - module: studio
+    path: /compliance/works-council
+    title_key: works_council.title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /compliance/privacy
+    title_key: privacy.title
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /compliance/audit
+    title_key: audit.title
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /compliance/metrics
+    title_key: metrics.title
+    kinds: [tabelle]
+    needs_neighbours: false
+    person: anna
+
+  # --- explainer ---------------------------------------------------------------
+  - module: studio
+    path: /about/manager-visibility
+    title_key: explainer.title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /help/why
+    title_key: why_not.title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+
+  # --- running apps, tasks, kiosk and device sign-in (outside the shell) ------
+  # The upload of an app (features/upload) is a dialog of /apps/new, not a page.
+  - module: studio
+    path: "/a/{slug}"
+    title_key: runner.loading_title
+    kinds: [zustand]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/run/{app_id}"
+    target: app_run
+    title_key: runner.loading_title
+    kinds: [zustand]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: "/tasks/{task_id}"
+    target: task
+    title_key: runner.task.unavailable
+    kinds: [formular]
+    needs_neighbours: true
+    person: anna
+  - module: studio
+    path: /kiosk
+    title_key: kiosk.enrol_title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /kiosk/enrol
+    title_key: kiosk.enrol_title
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+  - module: studio
+    path: /device
+    title_key: device.title
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
+
+  # --- help, offline and specimen ----------------------------------------------
+  # Help of the gateway in the frame: Studio's terms from the kit glossary, the
+  # version and the contact point (oberflaeche 3.5).
+  - module: studio
+    path: /help
+    title_key: help.title
+    kinds: [liste]
+    needs_neighbours: false
+    person: anna
+  # Static page of the service worker without a connection (ADR-0063).
+  - module: studio
+    path: /offline.html
+    title_key: offline.title
+    kinds: [zustand]
+    needs_neighbours: false
+    person: anna
+  # Reference document of the vendored kit (kit README, "UI conformance").
+  - module: studio
+    path: /_kit/specimen
+    title_key: specimen.title
+    kinds: [zustand]
+    needs_neighbours: false
+    person: anna
+
+leitweg:
+  - name: studio.first_app
+    steps:
+      - step: 1
+        action: Open the catalog and look for a similar app
+        path: /catalog
+      - step: 2
+        action: Start a new app in the builder
+        path: /build/new
+      - step: 3
+        action: Build the app
+        path: "/build/{draft_id}"
+      - step: 4
+        action: Find the app under my apps
+        path: /apps
+  # Guided paths of S-25 (oberflaeche 3.9).
+  - name: studio.template_share
+    steps:
+      - step: 1
+        action: "Neue App"
+        path: /build/new
+      - step: 2
+        action: Choose a template
+        path: "/build/{draft_id}"
+      - step: 3
+        action: "Spalte hinzufügen, choose a field; Teilen, choose a group, Einreichen"
+        path: "/build/{draft_id}"
+      - step: 4
+        action: The app after submitting
+        path: "/apps/{app_id}"
+  - name: studio.handover
+    steps:
+      - step: 1
+        action: Landing page of the handover from Data
+        path: "/handover/{handover_id}"
+      - step: 2
+        action: Automatically on to the draft (303)
+        path: "/build/{draft_id}"
+      - step: 3
+        action: "Teilen, choose a group, Einreichen"
+        path: "/apps/{app_id}"
+  - name: studio.use_app
+    steps:
+      - step: 1
+        action: "App ansehen in Meine Aufgaben, or the link of the notification"
+        path: "/run/{app_id}"
+      - step: 2
+        action: "Fill in and Absenden; Zurück zu Studio"
+        path: /catalog

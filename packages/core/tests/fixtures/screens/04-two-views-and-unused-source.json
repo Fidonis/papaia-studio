@@ -1,0 +1,67 @@
+{
+  "description": "Two views are read (sorted by name in the manifest); a declared source no block reads requests nothing.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "stock": {
+        "kind": "view",
+        "view": "stock-levels"
+      },
+      "deliveries": {
+        "kind": "view",
+        "view": "deliveries-week",
+        "params": {
+          "plant": {
+            "value": "north"
+          }
+        }
+      },
+      "unused": {
+        "kind": "view",
+        "view": "absence-stats"
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Logistics",
+        "blocks": [
+          {
+            "id": "stock",
+            "type": "table",
+            "source": "stock",
+            "width": "half"
+          },
+          {
+            "id": "deliveries",
+            "type": "chart",
+            "source": "deliveries",
+            "x": "day",
+            "chart": "line",
+            "width": "half"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "view",
+        "view": "deliveries-week",
+        "params": {
+          "plant": {
+            "value": "north"
+          }
+        }
+      },
+      {
+        "kind": "view",
+        "view": "stock-levels"
+      }
+    ],
+    "store": {
+      "tables": []
+    }
+  }
+}

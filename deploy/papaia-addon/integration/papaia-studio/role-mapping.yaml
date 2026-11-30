@@ -1,0 +1,22 @@
+# papAIa realm roles (integration/infra/keycloak/papaia-studio-realm-roles.json)
+# to papaia Studio roles. Qualification from the ty_qual user attribute or a
+# papaia-studio-q<level> group.
+apiVersion: papaia-studio/v1
+kind: RoleMapping
+spec:
+  roles:
+    platform_admin: {roles: [platform_admin]}
+    connector_admin: {roles: [connector_admin]}
+    reviewer: {roles: [reviewer]}
+    data_owner: {roles: [data_owner]}
+    dpo: {roles: [dpo]}
+    works_council: {roles: [works_council]}
+    iso: {roles: [iso]}
+    killswitch: {roles: [killswitch]}
+    iso_breakglass: {roles: [iso_breakglass]}
+    privacy_coordinator: {roles: [privacy_coordinator]}
+    helpdesk: {roles: [helpdesk]}
+    auditor: {roles: [auditor]}
+  qualification:
+    claim: ty_qual
+    group_pattern: "papaia-studio-q(?P<level>[0-4])"

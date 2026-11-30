@@ -1,0 +1,35 @@
+# Starter app: a shared checklist kept in the app store.
+#
+# One internal table, no personal columns, no connectors: a fresh copy stays
+# in a low risk tier. Every template starts with private reach; widen
+# spec.visibility deliberately (for example to the team that works the list).
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: checklist
+  name: Checklist
+  description: A grouped checklist with progress, for recurring procedures.
+  team: example-team
+  purpose: Track the steps of recurring team procedures
+  criticality: low
+  report_relevant: false
+  labels: [template, checklist]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: store
+      tables: [items]
+  store:
+    tables:
+      - name: items
+        class: internal
+        columns:
+          - {name: title, type: text}
+          - {name: section, type: text}
+          - {name: done, type: boolean}
+          - {name: position, type: integer}
+          - {name: created_at, type: datetime}

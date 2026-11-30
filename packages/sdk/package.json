@@ -1,0 +1,55 @@
+{
+  "name": "@papaia-studio/sdk",
+  "version": "0.2.0",
+  "description": "In-app client for papaia Studio apps: postMessage RPC to the shell bridge, plus typings.",
+  "license": "MIT",
+  "author": "Fidonis GmbH and contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fidonis/papaia-studio.git",
+    "directory": "packages/sdk"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./bridge": {
+      "types": "./dist/bridge/index.d.ts",
+      "import": "./dist/bridge/index.js"
+    },
+    "./mock": {
+      "types": "./dist/mock/index.d.ts",
+      "import": "./dist/mock/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "PROTOCOL.md",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint --max-warnings=0 .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^5.1.0",
+    "happy-dom": "^21.0.4"
+  },
+  "keywords": [
+    "papaia-studio",
+    "sdk",
+    "postmessage",
+    "sandbox",
+    "iframe"
+  ]
+}

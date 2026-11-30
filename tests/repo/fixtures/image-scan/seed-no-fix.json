@@ -1,0 +1,42 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "example.invalid/seed:1",
+  "ArtifactType": "container_image",
+  "Results": [
+    {
+      "Target": "example.invalid/seed:1 (debian 13.2)",
+      "Class": "os-pkgs",
+      "Type": "debian",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2099-20001",
+          "PkgName": "seedlib-critical",
+          "InstalledVersion": "1.0.0-1",
+          "Status": "affected",
+          "Severity": "CRITICAL",
+          "Title": "seeded title that the gate never prints"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-20002",
+          "PkgName": "seedlib-high",
+          "InstalledVersion": "2.0.0-1",
+          "FixedVersion": "",
+          "Status": "will_not_fix",
+          "Severity": "HIGH"
+        },
+        {
+          "VulnerabilityID": "CVE-2099-20003",
+          "PkgName": "seedlib-low",
+          "InstalledVersion": "4.0.0-1",
+          "Status": "affected",
+          "Severity": "LOW"
+        }
+      ]
+    },
+    {
+      "Target": "usr/local/bin/seed",
+      "Class": "lang-pkgs",
+      "Type": "gobinary"
+    }
+  ]
+}

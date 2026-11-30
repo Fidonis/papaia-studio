@@ -1,0 +1,23 @@
+# Included in every location: nginx does not inherit add_header into a block
+# that sets its own headers.
+#
+# Content Security Policy: no inline code, no eval, network only to the shell
+# origin (gateway under /gw), frames only from the user-content origin.
+# style-src: React sets styles via CSSOM, which CSP does not treat as inline
+# style. CodeMirror mounts its base styles as one <style> element; it carries
+# the per-response nonce ($request_id, 128 random bits) that console.conf
+# writes into index.html (<meta name="papaia-csp-nonce">). No 'unsafe-inline'.
+# worker-src 'self' admits the shell's own service worker (/sw.js, contract
+# C2), which caches static files only; the app frame is sandboxed without
+# allow-same-origin and its own origin denies workers, so no app code ever
+# registers one.
+add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'nonce-$request_id'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src ${PAPAIA_STUDIO_USERCONTENT_URL}; child-src ${PAPAIA_STUDIO_USERCONTENT_URL}; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; worker-src 'self'; manifest-src 'self'" always;
+add_header X-Frame-Options "DENY" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header Referrer-Policy "no-referrer" always;
+add_header Cross-Origin-Opener-Policy "same-origin" always;
+add_header Cross-Origin-Resource-Policy "same-origin" always;
+# camera=(self): the shell's photo dialog (contract S6) may use the camera;
+# no frame may, because the app iframe's allow attribute says camera 'none'
+# and the app-host denies it from the inside.
+add_header Permissions-Policy "accelerometer=(), camera=(self), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), clipboard-read=()" always;

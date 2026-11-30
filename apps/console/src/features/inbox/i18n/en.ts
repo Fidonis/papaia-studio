@@ -1,0 +1,38 @@
+import type { inboxDe } from "./de";
+
+/** English texts of the task inbox (`inbox.*`, ADR-0066). */
+export const inboxEn: typeof inboxDe = {
+  title: "My tasks",
+  intro: "Everything that waits for you – from Studio, Flow and Data, in the same list and with the same number as in the other modules. Decisions are always made where the task leads, with all the facts.",
+  listTitle: "From Studio, Flow and Data",
+  emptyHint: "New tasks appear here as soon as someone submits something you may confirm or review.",
+  opensNewTab: "(opens in a new tab)",
+  opensIn: "(opens {module} in a new tab)",
+  doneIn: "to be done in {module}",
+  from: "From:",
+  assignRoles: "Assign roles (in Manager)",
+  noDue: "No deadline",
+  since: "since {date}",
+  count: "{count} open",
+  badge: "{count} open tasks",
+  kinds: {
+    review: "Review",
+    deputy_review: "Deputy",
+    kill_confirmation: "Emergency stop",
+    policy_change: "Rule set",
+    config_change: "Configuration",
+    branding_change: "Branding",
+    catalog_change: "Data catalog",
+    tool_change: "Function change",
+    privacy_request: "Subject request",
+    app_view: "View app",
+    build_request: "Build right",
+    run_approval: "Approval",
+    run_form: "Form",
+    run_review: "Run review",
+    run_reauth: "Sign in again",
+    release_slot: "Release",
+    studio_app: "Studio app",
+    task: "Task",
+  },
+};

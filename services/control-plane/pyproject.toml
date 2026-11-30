@@ -1,0 +1,62 @@
+[project]
+name = "papaia-studio-control-plane"
+version = "0.2.0"
+description = "Control plane: registry, versions, reviews, qualification, inventory and governance trail."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Fidonis GmbH and contributors" }]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Framework :: FastAPI",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "papaia-studio-core",
+    # Reader of the platform group directory (platform/groups.json, RE-14).
+    "papaia-kit==0.1.0",
+    "fastapi>=0.122,<1",
+    "uvicorn>=0.35,<1",
+    "pydantic>=2.11,<3",
+    "pydantic-settings>=2.8,<3",
+    "SQLAlchemy[asyncio]>=2.0.40,<3",
+    "asyncpg>=0.30,<1",
+    "alembic>=1.15,<2",
+    "dulwich>=0.22,<2",
+    "PyJWT[crypto]>=2.10,<3",
+    "cryptography>=44",
+    "httpx>=0.28,<1",
+    "PyYAML>=6.0.2,<7",
+    # multipart/form-data parsing for ZIP and folder uploads (M5).
+    "python-multipart>=0.0.20,<1",
+    # Erasure journal and start check (sicherheit §4.9). Vendored wheel, bound
+    # by path and hash in the workspace root (kit.lock).
+    "papaia-kit==0.1.0",
+]
+
+[project.scripts]
+papaia-studio-control-plane = "papaia_studio_control_plane.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/Fidonis/papaia-studio"
+Issues = "https://github.com/Fidonis/papaia-studio/issues"
+
+[tool.uv.sources]
+papaia-studio-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling>=1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/papaia_studio_control_plane"]
+
+[tool.ruff]
+extend = "../../pyproject.toml"
+
+[tool.ruff.lint]
+# Same rationale as the workspace-wide PLR0913 ignore: service functions take
+# (context, session, actor, target, payload...) by design.
+extend-ignore = ["PLR0917"]

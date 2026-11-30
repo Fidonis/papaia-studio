@@ -1,0 +1,16 @@
+{
+  "user": { "display_name": "Demo User", "locale": "en-GB" },
+  "app": { "slug": "summary-assistant", "name": "Summary assistant", "version": "dev", "status": "draft" },
+  "llm": {
+    "result": {
+      "message": {
+        "role": "assistant",
+        "content": "The facility team moves the quarterly fire drill to 14 November.\n\n- The drill starts at 10:00 and takes about 20 minutes.\n- All staff leave the building through the nearest marked exit.\n- Meeting point is the north car park.\n\nOpen point: the text does not say who informs visitors."
+      },
+      "model": "default",
+      "finish_reason": "stop",
+      "usage": { "prompt_tokens": 412, "completion_tokens": 64 }
+    }
+  },
+  "scopes": ["llm:default"]
+}

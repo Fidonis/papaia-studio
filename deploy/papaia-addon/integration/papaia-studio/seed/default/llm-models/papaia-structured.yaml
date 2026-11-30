@@ -1,0 +1,13 @@
+# Catalog seed document (ADR-0035): model alias `papaia-structured` for tenant
+# `default`. The builder ("from description", PAPAIA_STUDIO_BUILDER_LLM_ALIAS):
+# structured output; its context is never above `internal` (ADR-0008). Same
+# gateway and key as `papaia-chat`.
+---
+alias: papaia-structured
+backends:
+  - id: papaia-litellm
+    base_url: http://litellm:4000/v1
+    model: papaia-structured
+    api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
+    location: local
+    max_class: internal

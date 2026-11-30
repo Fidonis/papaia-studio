@@ -1,0 +1,87 @@
+# Mock Entra ID overlay (S7): the standalone stack signs in against a mock of
+# Microsoft Entra ID and Microsoft Graph instead of Keycloak, so the gateway's
+# Entra code paths (subject = oid, group overage through Graph, on-behalf-of
+# token exchange) run end to end. Test only: the mock never ships in a
+# product image and must never face real people.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.entra-mock.yml \
+#     --profile dev --profile entra-mock up -d --wait
+#
+# `make entra-mock-up` does the same. Keycloak still starts with the dev
+# profile (the CLI and other suites use it) but the gateway no longer trusts
+# it. Users: entra-user (groups in the token), entra-overage (more than 200
+# groups, resolved through Graph) and entra-admin (app roles platform_admin and
+# connector_admin); password PAPAIA_STUDIO_DEV_USER_PASSWORD.
+# The suite is tests/e2e/entra/entra.spec.ts (PAPAIA_STUDIO_E2E_ENTRA=1).
+
+x-entra-issuer: &entra-issuer >-
+  http://entra.localhost:${MOCK_ENTRA_PORT:-8099}/${MOCK_ENTRA_TENANT:-11111111-2222-4333-8444-555555555555}/v2.0
+
+services:
+  mock-entra:
+    image: docker.io/library/python:3.13-alpine3.22@sha256:e81548ac35b07a3bd4805f275107592ef458b1e893c0e04d45aedaa19416cca5
+    profiles: [entra-mock]
+    entrypoint: [python, /mock/mock_entra.py]
+    environment:
+      MOCK_ENTRA_TENANT: ${MOCK_ENTRA_TENANT:-11111111-2222-4333-8444-555555555555}
+      MOCK_ENTRA_PUBLIC_URL: http://entra.localhost:${MOCK_ENTRA_PORT:-8099}
+      MOCK_ENTRA_PORT: ${MOCK_ENTRA_PORT:-8099}
+      MOCK_ENTRA_CLIENT_ID: ${PAPAIA_STUDIO_OIDC_CLIENT_ID:?required}
+      MOCK_ENTRA_CLIENT_SECRET: ${PAPAIA_STUDIO_OIDC_CLIENT_SECRET:?required}
+      MOCK_ENTRA_USER_PASSWORD: ${PAPAIA_STUDIO_DEV_USER_PASSWORD:?required}
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./mock-entra/mock_entra.py:/mock/mock_entra.py:ro
+    networks:
+      egress:
+        aliases:
+          - entra.localhost
+    # Browsers reach the login form directly, as with the development Keycloak.
+    ports:
+      - "${PAPAIA_STUDIO_BIND_ADDRESS:-127.0.0.1}:${MOCK_ENTRA_PORT:-8099}:${MOCK_ENTRA_PORT:-8099}"
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import os,urllib.request,sys;
+          sys.exit(0 if urllib.request.urlopen('http://localhost:'+os.environ['MOCK_ENTRA_PORT']+'/health',timeout=3).status==200 else 1)
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+    mem_limit: 128m
+
+  gateway:
+    environment:
+      PAPAIA_STUDIO_OIDC_ISSUER: *entra-issuer
+      PAPAIA_STUDIO_OIDC_SCOPES: openid profile email offline_access
+      # Entra's sub differs per application; oid is the person.
+      PAPAIA_STUDIO_CLAIM_SUBJECT: oid
+      PAPAIA_STUDIO_CLAIM_GROUPS: groups
+      PAPAIA_STUDIO_ENTRA_GROUP_OVERAGE: "true"
+      PAPAIA_STUDIO_GRAPH_BASE_URL: http://entra.localhost:${MOCK_ENTRA_PORT:-8099}/v1.0
+    depends_on:
+      mock-entra:
+        condition: service_healthy
+
+  # The identity probe behind an on-behalf-of connector (mock-entra/catalog/).
+  control-plane:
+    volumes:
+      - ./mock-entra/catalog:/etc/papaia-studio/catalog-seed:ro
+
+  migrate:
+    volumes:
+      - ./mock-entra/catalog:/etc/papaia-studio/catalog-seed:ro
+
+  identity-probe:
+    environment:
+      PROBE_IDP_ISSUER: *entra-issuer
+      PROBE_IDP_JWKS_URL: >-
+        http://entra.localhost:${MOCK_ENTRA_PORT:-8099}/${MOCK_ENTRA_TENANT:-11111111-2222-4333-8444-555555555555}/discovery/v2.0/keys
+      PROBE_TX_AUDIENCE: api://identity-probe

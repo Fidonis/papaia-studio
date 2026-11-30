@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Shift handover</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1 data-i18n="title">Shift handover</h1>
+    </header>
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <main>
+      <form id="handover" class="card" novalidate aria-labelledby="form-heading">
+        <h2 id="form-heading" data-i18n="form.heading">New handover</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="area" data-i18n="form.area">Area or line</label>
+            <select id="area" required aria-describedby="area-error">
+              <option value="" data-i18n="form.choose">Please choose</option>
+            </select>
+            <p id="area-error" class="field-error" hidden></p>
+          </div>
+          <fieldset class="shifts">
+            <legend data-i18n="form.shift">Shift</legend>
+            <div class="choice"><input type="radio" id="shift-early" name="shift" value="early" /><label for="shift-early" data-i18n="shift.early">Early</label></div>
+            <div class="choice"><input type="radio" id="shift-late" name="shift" value="late" /><label for="shift-late" data-i18n="shift.late">Late</label></div>
+            <div class="choice"><input type="radio" id="shift-night" name="shift" value="night" /><label for="shift-night" data-i18n="shift.night">Night</label></div>
+            <p id="shift-error" class="field-error" hidden></p>
+          </fieldset>
+        </div>
+
+        <fieldset class="checks">
+          <legend data-i18n="form.checks">Checks</legend>
+          <div id="checks"></div>
+        </fieldset>
+
+        <div class="field">
+          <label for="open" data-i18n="form.open">Open points for the next shift</label>
+          <textarea id="open" rows="4" maxlength="2000" aria-describedby="open-hint"></textarea>
+          <p id="open-hint" class="hint" data-i18n="form.open_hint">Describe machines and tasks, not people.</p>
+        </div>
+
+        <button type="submit" class="primary large" data-i18n="form.submit">Hand over shift</button>
+      </form>
+
+      <section class="card" aria-labelledby="last-heading">
+        <h2 id="last-heading" data-i18n="last.heading">Last handovers</h2>
+        <ul id="last" class="last"></ul>
+        <p id="last-empty" class="empty" data-i18n="last.empty" hidden>No handovers yet.</p>
+      </section>
+    </main>
+  </body>
+</html>

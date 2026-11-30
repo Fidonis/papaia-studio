@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="referrer" content="same-origin" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Kit version stamp (PLT-83) and the kit stylesheet, before the own styles. -->
+    <meta name="papaia-kit" content="0.1.0" />
+    <!-- Replaced per response by the console's web server with the CSP style nonce (CodeMirror's style element). -->
+    <meta name="papaia-csp-nonce" content="__PAPAIA_CSP_NONCE__" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f8fa" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101214" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="stylesheet" href="/_kit/0.1.0/css/papaia-kit.css" />
+    <title>papaia Studio</title>
+  </head>
+  <body>
+    <!-- Vite dev server entry only. In production the gateway renders every
+         document in the kit frame and the console mounts into its main#pk-main
+         (ADR-0084). -->
+    <main id="pk-main" tabindex="-1"></main>
+    <noscript>papaia Studio needs JavaScript. / papaia Studio benötigt JavaScript.</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

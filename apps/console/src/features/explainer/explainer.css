@@ -1,0 +1,18 @@
+/* "Why can't I ...?" explainer. Tokens only (tokens.css). */
+.why-principles { padding: var(--space-4); border-radius: var(--radius-lg); background: var(--color-primary-surface); color: var(--color-text); }
+.why-principles h2 { margin-top: 0; font-size: var(--text-lg); }
+.why-principles ol { margin: 0; padding-left: var(--space-5, 1.25rem); display: grid; gap: var(--space-2); }
+.why-search { display: flex; flex-direction: column; gap: var(--space-1); max-width: 32rem; }
+.why-grid { display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr)); }
+.why { padding: var(--space-4); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-surface-raised); scroll-margin-top: calc(var(--topbar-height, 3.5rem) + var(--space-4)); }
+.why:focus { outline: none; }
+.why:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.why--current { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); }
+.why__title { margin: 0 0 var(--space-2); font-size: var(--text-md); }
+.why p { margin: 0 0 var(--space-2); }
+.why__action { display: flex; gap: var(--space-2); align-items: flex-start; }
+.why__action svg { flex: none; margin-top: 0.15rem; color: var(--color-primary-text); }
+.explainer-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); }
+.explainer-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.explainer-list li { display: flex; gap: var(--space-2); align-items: flex-start; }
+.explainer-list svg { flex: none; margin-top: 0.15rem; }

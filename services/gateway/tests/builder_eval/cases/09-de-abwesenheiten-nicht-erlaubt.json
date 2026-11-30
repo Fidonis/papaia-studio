@@ -1,0 +1,45 @@
+{
+  "id": "09-de-abwesenheiten-nicht-erlaubt",
+  "locale": "de",
+  "description": "Übersicht der Abwesenheiten je Abteilung pro Monat.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "absence": {
+          "kind": "view",
+          "view": "absence-stats"
+        }
+      },
+      "screens": [
+        {
+          "id": "abwesenheit",
+          "title": "Abwesenheiten",
+          "blocks": [
+            {
+              "id": "titel",
+              "type": "heading",
+              "text": "Abwesenheiten"
+            },
+            {
+              "id": "chart",
+              "type": "chart",
+              "source": "absence",
+              "x": "month",
+              "y": "absence_days",
+              "aggregate": "sum"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [],
+    "notes": 1,
+    "summary_contains": "Qualifikation",
+    "block_types": [
+      "heading"
+    ]
+  }
+}

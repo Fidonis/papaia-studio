@@ -1,0 +1,19 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "declaration": false,
+    "types": ["vite/client"],
+    "paths": {
+      "@papaia-studio/sdk": ["../../packages/sdk/src/index.ts"],
+      "@papaia-studio/sdk/bridge": ["../../packages/sdk/src/bridge/index.ts"],
+      "@papaia-studio/blocks": ["../../packages/blocks/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", "vite.config.ts", "vitest.config.ts", "eslint.config.js"]
+}

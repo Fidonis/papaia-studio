@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Invoice dashboard</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="section-head">
+        <div>
+          <h1 data-i18n="title">Invoice dashboard</h1>
+          <p class="muted" id="as-of"></p>
+        </div>
+        <div class="toolbar">
+          <button type="button" id="refresh" data-i18n="action.refresh">Refresh</button>
+          <button type="button" id="export" data-i18n="action.export">Export CSV</button>
+        </div>
+      </div>
+    </header>
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <main>
+      <section aria-labelledby="kpi-heading">
+        <h2 id="kpi-heading" class="visually-hidden" data-i18n="kpi.heading">Key figures</h2>
+        <ul id="kpis" class="kpis"></ul>
+      </section>
+
+      <section class="card" aria-labelledby="trend-heading">
+        <h2 id="trend-heading" data-i18n="trend.heading">Revenue per month</h2>
+        <figure class="chart">
+          <svg id="chart" role="img" aria-labelledby="chart-title chart-desc" viewBox="0 0 720 280">
+            <title id="chart-title"></title>
+            <desc id="chart-desc"></desc>
+          </svg>
+          <figcaption class="hint" data-i18n="trend.caption">The table below contains the same figures.</figcaption>
+        </figure>
+        <details>
+          <summary data-i18n="trend.table">Show figures as table</summary>
+          <div class="table-scroll" role="region" aria-labelledby="table-caption" tabindex="0">
+            <table>
+              <caption id="table-caption" data-i18n="trend.heading">Revenue per month</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="col.month">Month</th>
+                  <th scope="col" class="number" data-i18n="col.revenue">Revenue</th>
+                  <th scope="col" class="number" data-i18n="col.invoices">Invoices</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    </main>
+  </body>
+</html>

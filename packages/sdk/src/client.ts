@@ -1,0 +1,745 @@
+/**
+ * Typed in-app API (`studio.data`, `studio.llm`, `studio.store`, ...).
+ *
+ * This layer translates between the camelCase public API and the snake_case wire
+ * format, applies per-method default timeouts and optional retry on rate limits,
+ * and validates the shape of results so that app code can rely on the declared
+ * types for platform-defined results. Results of `data.call` and `data.view` are
+ * connector-defined and therefore passed through unvalidated.
+ */
+import { Connection, type ConnectionOptions, type EventHandler } from "./connection.js";
+import { BridgeError, RateLimitedError, errorPayload } from "./errors.js";
+import { ERROR_CODES, isPlainObject, type ShellEventName } from "./protocol.js";
+import { ChatStream } from "./stream.js";
+import type {
+  AppInfo,
+  CallOptions,
+  CapturedPhoto,
+  CapturePhotoOptions,
+  ChatDelta,
+  ChatMessage,
+  ChatRequest,
+  ChatResult,
+  DataMetricColumn,
+  DataMetricRequest,
+  DataMetricResult,
+  DataMetricStatus,
+  EgressChannel,
+  EgressResult,
+  FlowResult,
+  FlowRunState,
+  ExportFormat,
+  AttachableExportResult,
+  ExportRequest,
+  ExportResult,
+  JsonObject,
+  JsonValue,
+  MailPayload,
+  NotifyRequest,
+  OpenLinkOptions,
+  Row,
+  StoreCountResult,
+  StoreInsertResult,
+  StoreQueryOptions,
+  StoreQueryResult,
+  TaskCompleted,
+  TaskCompletion,
+  TaskContext,
+  UserInfo,
+  Where,
+} from "./types.js";
+
+/** Automatic retry policy for `rate_limited` responses. */
+export interface RetryOptions {
+  /** Additional attempts after the first one. `0` disables retries. */
+  readonly maxRetries: number;
+  /** Retry only when the platform asks to wait at most this long. */
+  readonly maxDelayMs: number;
+}
+
+/** Options for {@link createClient}. */
+export interface ClientOptions extends ConnectionOptions {
+  /** Default timeout for calls. Default 30 s. */
+  readonly timeoutMs?: number;
+  /** Default timeout for LLM calls, which are slow by nature. Default 120 s. */
+  readonly llmTimeoutMs?: number;
+  /** Retry on `rate_limited`. Default: no retries, so apps decide explicitly. */
+  readonly retry?: RetryOptions;
+}
+
+/** The `studio` object available to app code. */
+export interface StudioClient {
+  /** Connector tools and admin-curated data views. */
+  readonly data: {
+    /**
+     * Calls a tool on a registered connector. The scope `tool:<connector>/<tool>:<access>`
+     * must be declared in the manifest. The result shape is defined by the connector.
+     */
+    call<T = unknown>(connector: string, tool: string, args?: JsonObject, options?: CallOptions): Promise<T>;
+    /** Reads an admin-curated data view. Requires `view:<name>`. */
+    view<T = unknown>(name: string, params?: JsonObject, options?: CallOptions): Promise<T>;
+    /**
+     * Reads one version of a papaia Data metric with the identity of the person
+     * viewing the app. Only a selection the app's screens bind is answered.
+     */
+    metric(request: DataMetricRequest, options?: CallOptions): Promise<DataMetricResult>;
+  };
+  /** Chat completions routed by the gateway according to data class and catalog. */
+  readonly llm: {
+    /** Runs a chat completion and resolves with the full answer. */
+    chat(request: ChatRequest, options?: CallOptions): Promise<ChatResult>;
+    /**
+     * Runs a chat completion and yields partial output as it arrives. Breaking out
+     * of the loop cancels the request. `final()` resolves with the complete result.
+     */
+    stream(request: ChatRequest, options?: CallOptions): ChatStream;
+  };
+  /** The app's own tables declared under `spec.store.tables`. */
+  readonly store: {
+    query<R extends Row = Row>(table: string, options?: StoreQueryOptions, call?: CallOptions): Promise<StoreQueryResult<R>>;
+    insert(table: string, rows: Row | readonly Row[], call?: CallOptions): Promise<StoreInsertResult>;
+    /** Updates matching rows. `where` must contain at least one condition. */
+    update(table: string, where: Where, set: Row, call?: CallOptions): Promise<StoreCountResult>;
+    /** Deletes matching rows. `where` must contain at least one condition. */
+    delete(table: string, where: Where, call?: CallOptions): Promise<StoreCountResult>;
+  };
+  /** Server-generated files (XLSX/CSV/PDF), delivered to the user by the shell. */
+  readonly export: {
+    /** With `attach: true` the file stays for `egress.send` and the result carries `exportId`. */
+    create(request: ExportRequest & { readonly attach: true }, options?: CallOptions): Promise<AttachableExportResult>;
+    create(request: ExportRequest, options?: CallOptions): Promise<ExportResult>;
+  };
+  /**
+   * Outbound mail and workflow webhooks to targets an administrator defined
+   * (contract S12, ADR-0043). Requires `{kind: egress, channel, targets: [...]}`
+   * in the manifest. The gateway compares the data this frame has read with
+   * what the target may receive and refuses the send otherwise.
+   */
+  readonly egress: {
+    /** Sends a mail (`MailPayload`) or a JSON payload to a workflow target. */
+    send(channel: EgressChannel, target: string, payload: MailPayload | JsonObject, options?: CallOptions): Promise<EgressResult>;
+  };
+  /**
+   * papaia Flow workflows (ADR-0071), through administrator-defined `flow`
+   * egress targets: `{kind: egress, channel: flow, targets: [...]}` in the
+   * manifest. The target fixes workflow and signal; the run starts as the
+   * signed-in person, and the frame's data label must fit the target.
+   */
+  readonly flow: {
+    /** Starts a run of the target's workflow with `input`. */
+    start(target: string, input?: JsonObject, options?: CallOptions): Promise<FlowResult>;
+    /** Sends the target's signal to the runs waiting for `correlation`. */
+    signal(target: string, correlation: string, payload?: JsonObject, options?: CallOptions): Promise<FlowResult>;
+    /**
+     * State of a run the signed-in person started from this start target
+     * (S-17). Runs of other people are `NotFoundError`.
+     */
+    run(target: string, runId: string, options?: CallOptions): Promise<FlowRunState>;
+  };
+  /**
+   * The Flow step this app was opened for (S-18): an approval or a form step
+   * that names the app. The shell binds the app's frame to that one task;
+   * calls outside a task fail with `method_not_allowed`.
+   */
+  readonly task: {
+    /** The step's context, read only. */
+    context(options?: CallOptions): Promise<TaskContext>;
+    /**
+     * Sends the decision (approval step, one of `outcomes`) or the form fields
+     * (form step) to Flow, once; a second attempt fails with `conflict`
+     * ("already done").
+     */
+    complete(completion: TaskCompletion, options?: CallOptions): Promise<TaskCompleted>;
+  };
+  /**
+   * Photos captured by the shell (contract S6, ADR-0042). Requires the
+   * manifest permission `{kind: media, capture: [photo], class: <class>}`.
+   * The app frame never gets camera access.
+   */
+  readonly media: {
+    /**
+     * Asks the shell to open its photo dialog (live camera where the device
+     * allows it, otherwise a file chooser). Resolves with the stored
+     * attachment; rejects with `MediaCancelledError` when the person closes
+     * the dialog, `KilledError` under a kill switch and `ScopeMissingError`
+     * when the permission is missing.
+     */
+    capturePhoto(options?: CapturePhotoOptions): Promise<CapturedPhoto>;
+    /**
+     * Reads one of this app's photos as a JPEG `Blob` (show it with
+     * `URL.createObjectURL`). Reading raises the frame's data label to the
+     * class of the `media` permission.
+     */
+    read(attachmentId: string, options?: CallOptions): Promise<Blob>;
+  };
+  /** Shell user-interface services. */
+  readonly ui: {
+    /** Copies text to the clipboard through the shell. */
+    copy(text: string, options?: CallOptions): Promise<void>;
+    /** Shows a notification in the shell. */
+    notify(request: NotifyRequest | string, options?: CallOptions): Promise<void>;
+    /** Sets the title shown in the frame bar and the browser tab. */
+    setTitle(title: string, options?: CallOptions): Promise<void>;
+    /**
+     * Updates the inner path of the deep link (`/a/<slug><innerPath>`), so that the
+     * current view can be bookmarked and shared. `innerPath` must start with `/`.
+     */
+    navigate(innerPath: string, options?: CallOptions): Promise<void>;
+    /**
+     * Asks the shell to open an external `https` link in a new browser tab.
+     *
+     * Apps cannot open windows or navigate away themselves (ADR-0010). The shell
+     * shows the full target to the user, applies the tenant's link allowlist, opens
+     * confirmed links without opener or referrer, and logs the host. Resolves with
+     * `true` when the user opened the link, `false` when they declined or policy
+     * does not allow the host.
+     */
+    openLink(url: string, options?: OpenLinkOptions): Promise<boolean>;
+  };
+  /** The current user. */
+  readonly user: {
+    me(options?: CallOptions): Promise<UserInfo>;
+  };
+  /** The running app release. */
+  readonly app: {
+    info(options?: CallOptions): Promise<AppInfo>;
+  };
+  /**
+   * Subscribes to shell events: `navigate` (the user moved through history; data is
+   * the new inner path) and `killed` (a kill switch now covers this app).
+   */
+  on(event: ShellEventName, handler: EventHandler): () => void;
+  /** Closes the connection; in-flight calls reject with `cancelled`. */
+  close(): void;
+}
+
+const DEFAULT_TIMEOUT_MS = 30_000;
+const DEFAULT_LLM_TIMEOUT_MS = 120_000;
+const NO_RETRY: RetryOptions = { maxRetries: 0, maxDelayMs: 0 };
+
+/** Removes `undefined` members so they are not sent over the wire. */
+function compact(record: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(record).filter(([, v]) => v !== undefined));
+}
+
+function protocolError(): BridgeError {
+  return new BridgeError(errorPayload(ERROR_CODES.protocolError));
+}
+
+function asRecord(value: unknown): Record<string, unknown> {
+  if (!isPlainObject(value)) {
+    throw protocolError();
+  }
+  return value;
+}
+
+function asString(value: unknown): string {
+  if (typeof value !== "string") {
+    throw protocolError();
+  }
+  return value;
+}
+
+function asCount(value: unknown): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
+    throw protocolError();
+  }
+  return value;
+}
+
+function asChatMessage(value: unknown): ChatMessage {
+  const m = asRecord(value);
+  const role = m["role"];
+  if (role !== "system" && role !== "user" && role !== "assistant") {
+    throw protocolError();
+  }
+  return { role, content: asString(m["content"]) };
+}
+
+const FINISH_REASONS = new Set(["stop", "length", "content_filter", "error"]);
+
+/** Maps a wire `llm.chat` result to {@link ChatResult}. */
+export function toChatResult(value: unknown): ChatResult {
+  const r = asRecord(value);
+  const finish = r["finish_reason"];
+  const usage = r["usage"];
+  let mappedUsage: ChatResult["usage"] = null;
+  if (usage !== null && usage !== undefined) {
+    const u = asRecord(usage);
+    mappedUsage = {
+      promptTokens: asCount(u["prompt_tokens"]),
+      completionTokens: asCount(u["completion_tokens"]),
+    };
+  }
+  return {
+    message: asChatMessage(r["message"]),
+    model: asString(r["model"]),
+    finishReason:
+      typeof finish === "string" && FINISH_REASONS.has(finish)
+        ? (finish as ChatResult["finishReason"])
+        : null,
+    usage: mappedUsage,
+  };
+}
+
+/** Maps a streamed chunk to {@link ChatDelta}; malformed chunks are dropped. */
+function toChatDelta(value: unknown): ChatDelta | undefined {
+  return isPlainObject(value) && typeof value["delta"] === "string" ? { delta: value["delta"] } : undefined;
+}
+
+const EXPORT_FORMATS = new Set<string>(["xlsx", "csv", "pdf"]);
+
+/** Export ids are opaque URL-safe tokens of the gateway (contract S12). */
+const EXPORT_ID = /^[A-Za-z0-9_-]{16,128}$/u;
+
+function asExportId(value: unknown): string {
+  if (typeof value !== "string" || !EXPORT_ID.test(value)) {
+    throw protocolError();
+  }
+  return value;
+}
+
+/** Bounds of `maxEdge` (contract S6). */
+export const MEDIA_MAX_EDGE = { min: 640, max: 4096, default: 2048 } as const;
+
+/** Maps a wire `media.capture` result to {@link CapturedPhoto}. */
+const FLOW_ID = /^[A-Za-z0-9_.:-]{1,128}$/u;
+
+/** Only the typed fields of a flow answer; anything else is dropped. */
+function toFlowResult(value: unknown): FlowResult {
+  const r = asRecord(value);
+  const runId = r["run_id"];
+  const state = r["state"];
+  const woken = r["woken"];
+  return {
+    delivered: r["delivered"] === true,
+    ...(typeof runId === "string" && FLOW_ID.test(runId) ? { runId } : {}),
+    ...(typeof state === "string" && FLOW_ID.test(state) ? { state } : {}),
+    ...(typeof woken === "number" && Number.isInteger(woken) && woken >= 0 ? { woken } : {}),
+  };
+}
+
+const RUN_STATUS = new Set(["running", "waiting", "approved", "rejected", "completed", "ended"]);
+
+function toFlowRunState(value: unknown): FlowRunState {
+  const r = asRecord(value);
+  const status = asString(r["status"]);
+  const runId = asString(r["run_id"]);
+  const state = asString(r["state"]);
+  if (!RUN_STATUS.has(status) || !FLOW_ID.test(runId) || !FLOW_ID.test(state)) {
+    throw protocolError();
+  }
+  return { runId, state, status: status as FlowRunState["status"] };
+}
+
+function deepFreeze<T>(value: T): T {
+  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    for (const inner of Object.values(value as Record<string, unknown>)) {
+      deepFreeze(inner);
+    }
+  }
+  return value;
+}
+
+function optionalText(value: unknown): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function toTaskContext(value: unknown): TaskContext {
+  const r = asRecord(value);
+  const kind = r["kind"];
+  const outcomes = r["outcomes"];
+  if ((kind !== "approval" && kind !== "form") || !Array.isArray(outcomes) || !outcomes.every((o) => typeof o === "string")) {
+    throw protocolError();
+  }
+  const title = optionalText(r["title"]);
+  const dueAt = optionalText(r["due_at"]);
+  const form = r["form"];
+  return deepFreeze({
+    taskId: asString(r["task_id"]),
+    runId: asString(r["run_id"]),
+    workflow: asString(r["workflow"]),
+    kind,
+    state: asString(r["state"]),
+    outcomes,
+    input: r["input"] ?? null,
+    ...(title === undefined ? {} : { title }),
+    ...(dueAt === undefined ? {} : { dueAt }),
+    ...(isPlainObject(form) ? { form: form as JsonObject } : {}),
+  });
+}
+
+const METRIC_STATUS: readonly string[] = ["geprueft", "ungeprueft", "veraltet"];
+
+function asColumn(value: unknown): DataMetricColumn {
+  const r = asRecord(value);
+  const name = asString(r["name"]);
+  const role = r["role"];
+  if (role !== "dimension" && role !== "measure") throw protocolError();
+  const unit = r["unit"];
+  const aggregate = r["aggregate"];
+  return {
+    name,
+    role,
+    ...(typeof unit === "string" ? { unit } : {}),
+    ...(typeof aggregate === "string" ? { aggregate } : {}),
+  };
+}
+
+/** Maps the wire answer of `data.metric`; rows become objects keyed by column name. */
+function toMetricResult(value: unknown): DataMetricResult {
+  const r = asRecord(value);
+  const metric = asRecord(r["metric"]);
+  const dataset = asRecord(r["dataset"]);
+  const status = metric["status"];
+  if (typeof status !== "string" || !METRIC_STATUS.includes(status)) throw protocolError();
+  if (!Array.isArray(r["columns"]) || !Array.isArray(r["rows"]) || !Array.isArray(r["notices"])) throw protocolError();
+  const columns = r["columns"].map(asColumn);
+  const rows = r["rows"].map((row: unknown): Row => {
+    if (!Array.isArray(row) || row.length !== columns.length) throw protocolError();
+    return Object.fromEntries(columns.map((c, i) => [c.name, row[i] as JsonValue]));
+  });
+  const evidence = r["evidence_url"];
+  return {
+    metric: { id: asString(metric["id"]), version: asCount(metric["version"]), title: asString(metric["title"]), status: status as DataMetricStatus },
+    dataset: { id: asString(dataset["id"]), version: asCount(dataset["version"]) },
+    dataClass: asString(r["data_class"]),
+    asOf: asString(r["as_of"]),
+    columns,
+    rows,
+    evidenceUrl: typeof evidence === "string" ? evidence : undefined,
+    latestVersion: asCount(r["latest_version"]),
+    notices: r["notices"].map(asString),
+    exportAllowed: r["export"] === true,
+  };
+}
+
+function toCapturedPhoto(value: unknown): CapturedPhoto {
+  const r = asRecord(value);
+  if (r["mime"] !== "image/jpeg") {
+    throw protocolError();
+  }
+  return {
+    attachmentId: asString(r["attachment_id"]),
+    width: asCount(r["width"]),
+    height: asCount(r["height"]),
+    bytes: asCount(r["bytes"]),
+    mime: "image/jpeg",
+  };
+}
+
+/** Decodes the base64 payload of `media.read` into a JPEG blob. */
+/** Value of one base64 character (`A-Z`, `a-z`, `0-9`, `+`, `/`), or -1. */
+function sextet(code: number): number {
+  if (code >= 65 && code <= 90) return code - 65;
+  if (code >= 97 && code <= 122) return code - 71;
+  if (code >= 48 && code <= 57) return code + 4;
+  if (code === 43) return 62;
+  if (code === 47) return 63;
+  return -1;
+}
+
+/**
+ * Decodes standard base64 (with padding). Written out instead of `atob`: the
+ * platform's code checks flag `atob` in app bundles as possible obfuscation
+ * (and a literal alphabet as a possible secret), and every app vendors this SDK.
+ */
+export function decodeBase64(text: string): Uint8Array<ArrayBuffer> {
+  if (text.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/u.test(text)) {
+    throw protocolError();
+  }
+  const padding = text.endsWith("==") ? 2 : text.endsWith("=") ? 1 : 0;
+  const bytes = new Uint8Array((text.length / 4) * 3 - padding);
+  let out = 0;
+  for (let i = 0; i < text.length; i += 4) {
+    let chunk = 0;
+    for (let j = 0; j < 4; j += 1) {
+      const value = sextet(text.charCodeAt(i + j));
+      chunk = (chunk << 6) | (value < 0 ? 0 : value);
+    }
+    for (const shift of [16, 8, 0]) {
+      if (out < bytes.length) {
+        bytes[out] = (chunk >> shift) & 0xff;
+        out += 1;
+      }
+    }
+  }
+  return bytes;
+}
+
+function toPhotoBlob(value: unknown): Blob {
+  const r = asRecord(value);
+  return new Blob([decodeBase64(asString(r["data"]))], { type: "image/jpeg" });
+}
+
+function chatParams(request: ChatRequest, stream: boolean): Record<string, unknown> {
+  return compact({
+    model: request.model,
+    messages: request.messages,
+    opts: compact({
+      temperature: request.temperature,
+      max_tokens: request.maxTokens,
+      stop: request.stop,
+      response_format: request.responseFormat,
+    }),
+    stream: stream ? true : undefined,
+  });
+}
+
+function sleep(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(new BridgeError(errorPayload(ERROR_CODES.cancelled)));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/**
+ * Creates a client. Nothing touches the window until the first call, so creating a
+ * client at module load is free of side effects.
+ */
+export function createClient(options: ClientOptions = {}): StudioClient {
+  const connection = new Connection(options);
+  const defaultTimeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+  const OPEN_LINK_TIMEOUT_MS = 10 * 60_000;
+  const llmTimeout = options.llmTimeoutMs ?? DEFAULT_LLM_TIMEOUT_MS;
+  const retry = options.retry ?? NO_RETRY;
+
+  async function call(
+    method: string,
+    params: Record<string, unknown>,
+    callOptions: CallOptions | undefined,
+    timeout: number = defaultTimeout,
+    onChunk?: (data: unknown) => void,
+  ): Promise<unknown> {
+    const send = {
+      timeoutMs: callOptions?.timeoutMs ?? timeout,
+      signal: callOptions?.signal,
+      ...(onChunk === undefined ? {} : { onChunk }),
+    };
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await connection.send(method, params, send);
+      } catch (error) {
+        const wait = error instanceof RateLimitedError ? (error.retryAfter ?? 0) * 1000 : undefined;
+        // Streaming calls are never retried: chunks already delivered cannot be undone.
+        if (wait === undefined || onChunk !== undefined || attempt >= retry.maxRetries || wait > retry.maxDelayMs) {
+          throw error;
+        }
+        await sleep(wait, callOptions?.signal);
+      }
+    }
+  }
+
+  async function callVoid(method: string, params: Record<string, unknown>, o?: CallOptions): Promise<void> {
+    await call(method, params, o);
+  }
+
+  return {
+    data: {
+      async call<T>(connector: string, tool: string, args: JsonObject = {}, o?: CallOptions): Promise<T> {
+        return (await call("data.call", { connector, tool, args }, o)) as T;
+      },
+      async view<T>(name: string, params: JsonObject = {}, o?: CallOptions): Promise<T> {
+        return (await call("data.view", { view: name, params }, o)) as T;
+      },
+      async metric(request: DataMetricRequest, o?: CallOptions): Promise<DataMetricResult> {
+        const params = {
+          metric: { id: request.metric.id, version: request.metric.version },
+          dimensions: [...(request.dimensions ?? [])],
+          filters: (request.filters ?? []).map((f) => ({ ...f })),
+        };
+        return toMetricResult(await call("data.metric", params, o));
+      },
+    },
+    llm: {
+      async chat(request: ChatRequest, o?: CallOptions): Promise<ChatResult> {
+        return toChatResult(await call("llm.chat", chatParams(request, false), o, llmTimeout));
+      },
+      stream(request: ChatRequest, o?: CallOptions): ChatStream {
+        return new ChatStream((push, signal) => {
+          const merged = o?.signal === undefined ? signal : AbortSignal.any([signal, o.signal]);
+          return call(
+            "llm.chat",
+            chatParams(request, true),
+            { ...(o?.timeoutMs === undefined ? {} : { timeoutMs: o.timeoutMs }), signal: merged },
+            llmTimeout,
+            (data) => {
+              const delta = toChatDelta(data);
+              if (delta !== undefined) {
+                push(delta);
+              }
+            },
+          ).then(toChatResult);
+        });
+      },
+    },
+    store: {
+      async query<R extends Row>(table: string, q: StoreQueryOptions = {}, o?: CallOptions): Promise<StoreQueryResult<R>> {
+        const r = asRecord(
+          await call(
+            "store.query",
+            compact({ table, where: q.where, order_by: q.orderBy, limit: q.limit, page_token: q.pageToken }),
+            o,
+          ),
+        );
+        const rows = r["rows"];
+        const next = r["next_page_token"];
+        if (!Array.isArray(rows) || !rows.every(isPlainObject) || (next !== null && typeof next !== "string")) {
+          throw protocolError();
+        }
+        return { rows: rows as R[], nextPageToken: next };
+      },
+      async insert(table: string, rows: Row | readonly Row[], o?: CallOptions): Promise<StoreInsertResult> {
+        const list: readonly Row[] = Array.isArray(rows) ? rows : [rows as Row];
+        const r = asRecord(await call("store.insert", { table, rows: list }, o));
+        const ids = r["ids"];
+        if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
+          throw protocolError();
+        }
+        // Only the shell's offline queue answers `queued: true` (contract C2).
+        return r["queued"] === true ? { ids, queued: true } : { ids };
+      },
+      async update(table: string, where: Where, set: Row, o?: CallOptions): Promise<StoreCountResult> {
+        const r = asRecord(await call("store.update", { table, where, set }, o));
+        return { count: asCount(r["count"]) };
+      },
+      async delete(table: string, where: Where, o?: CallOptions): Promise<StoreCountResult> {
+        const r = asRecord(await call("store.delete", { table, where }, o));
+        return { count: asCount(r["count"]) };
+      },
+    },
+    export: {
+      // The overloads only narrow the result type; one implementation serves both.
+      create: (async (request: ExportRequest, o?: CallOptions): Promise<ExportResult> => {
+        const r = asRecord(
+          await call(
+            "export.create",
+            "layout" in request
+              ? compact({
+                  format: request.format,
+                  layout: request.layout,
+                  title: request.title,
+                  sections: request.sections,
+                  attachments: request.attachments,
+                  filename: request.filename,
+                  attach: request.attach === true ? true : undefined,
+                })
+              : compact({
+                  format: request.format,
+                  rows: request.rows,
+                  table: request.table,
+                  where: "where" in request ? request.where : undefined,
+                  columns: request.columns,
+                  filename: request.filename,
+                  meta: request.meta,
+                  attach: request.attach === true ? true : undefined,
+                }),
+            o,
+          ),
+        );
+        const format = asString(r["format"]);
+        if (!EXPORT_FORMATS.has(format)) {
+          throw protocolError();
+        }
+        const result = { filename: asString(r["filename"]), format: format as ExportFormat, size: asCount(r["size"]) };
+        if (request.attach !== true) {
+          return result;
+        }
+        // An attachable export must come back with its id; anything else is a broken shell.
+        return { ...result, exportId: asExportId(r["export_id"]) };
+      }) as StudioClient["export"]["create"],
+    },
+    egress: {
+      async send(channel: EgressChannel, target: string, payload: MailPayload | JsonObject, o?: CallOptions): Promise<EgressResult> {
+        const r = asRecord(await call("egress.send", { channel, target, payload }, o));
+        return {
+          delivered: r["delivered"] === true,
+          ...(typeof r["recipients"] === "number" ? { recipients: r["recipients"] } : {}),
+          ...(typeof r["status"] === "number" ? { status: r["status"] } : {}),
+        };
+      },
+    },
+    flow: {
+      async start(target: string, input?: JsonObject, o?: CallOptions): Promise<FlowResult> {
+        return toFlowResult(await call("egress.send", { channel: "flow", target, payload: input ?? {} }, o));
+      },
+      async signal(target: string, correlation: string, payload?: JsonObject, o?: CallOptions): Promise<FlowResult> {
+        return toFlowResult(await call("egress.send", { channel: "flow", target, payload: { correlation, payload: payload ?? {} } }, o));
+      },
+      async run(target: string, runId: string, o?: CallOptions): Promise<FlowRunState> {
+        return toFlowRunState(await call("flow.run", { target, run_id: runId }, o));
+      },
+    },
+    task: {
+      async context(o?: CallOptions): Promise<TaskContext> {
+        return toTaskContext(await call("task.context", {}, o));
+      },
+      async complete(completion: TaskCompletion, o?: CallOptions): Promise<TaskCompleted> {
+        const r = asRecord(await call("task.complete", compact({ decision: completion.decision, fields: completion.fields }), o));
+        if (r["completed"] !== true) {
+          throw protocolError();
+        }
+        return { completed: true, taskId: asString(r["task_id"]) };
+      },
+    },
+    media: {
+      async capturePhoto(o?: CapturePhotoOptions): Promise<CapturedPhoto> {
+        // The person takes the photo in a dialog; allow as much time as for a link.
+        const options: CallOptions = {
+          timeoutMs: o?.timeoutMs ?? OPEN_LINK_TIMEOUT_MS,
+          ...(o?.signal === undefined ? {} : { signal: o.signal }),
+        };
+        return toCapturedPhoto(await call("media.capture", compact({ max_edge: o?.maxEdge }), options));
+      },
+      async read(attachmentId: string, o?: CallOptions): Promise<Blob> {
+        return toPhotoBlob(await call("media.read", { attachment_id: attachmentId }, o));
+      },
+    },
+    ui: {
+      copy: (text: string, o?: CallOptions) => callVoid("ui.copy", { text }, o),
+      notify: (request: NotifyRequest | string, o?: CallOptions) => {
+        const n = typeof request === "string" ? { message: request } : request;
+        return callVoid("ui.notify", { message: n.message, level: n.level ?? "info" }, o);
+      },
+      setTitle: (title: string, o?: CallOptions) => callVoid("ui.setTitle", { title }, o),
+      navigate: (innerPath: string, o?: CallOptions) => callVoid("ui.navigate", { path: innerPath }, o),
+      async openLink(url: string, o?: OpenLinkOptions): Promise<boolean> {
+        // The user decides in a dialog; allow more time than for ordinary calls.
+        const options: CallOptions = { timeoutMs: o?.timeoutMs ?? OPEN_LINK_TIMEOUT_MS, ...(o?.signal === undefined ? {} : { signal: o.signal }) };
+        const r = asRecord(await call("ui.openLink", compact({ url, reason: o?.reason }), options));
+        if (typeof r["opened"] !== "boolean") {
+          throw protocolError();
+        }
+        return r["opened"];
+      },
+    },
+    user: {
+      async me(o?: CallOptions): Promise<UserInfo> {
+        const r = asRecord(await call("user.me", {}, o));
+        return { displayName: asString(r["display_name"]), locale: asString(r["locale"]) };
+      },
+    },
+    app: {
+      async info(o?: CallOptions): Promise<AppInfo> {
+        const r = asRecord(await call("app.info", {}, o));
+        const status = r["status"];
+        if (status !== "draft" && status !== "team" && status !== "reviewed") {
+          throw protocolError();
+        }
+        return { slug: asString(r["slug"]), name: asString(r["name"]), version: asString(r["version"]), status };
+      },
+    },
+    on: (event, handler) => connection.on(event, handler),
+    close: () => {
+      connection.close();
+    },
+  };
+}

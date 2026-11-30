@@ -1,0 +1,26 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright Fidonis GmbH and contributors
+ *
+ * Styles specific to the summary assistant template; shared rules are in base.css.
+ */
+
+@media (min-width: 64rem) {
+  main {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.notice {
+  border-left: 4px solid var(--warning-border);
+  background: var(--warning-surface);
+  padding: 0.5rem 0.75rem;
+}
+
+.output {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-height: 6rem;
+  margin-bottom: 0.75rem;
+}

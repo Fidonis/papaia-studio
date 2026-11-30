@@ -1,0 +1,246 @@
+/**
+ * Types of the shell-side bridge.
+ */
+import type { BlockedApi, GatewayMethod, Method, RpcResponse, ShellEventName } from "../protocol.js";
+import type { ExportFormat, NotifyLevel } from "../types.js";
+import type { LinkDecision, LinkPolicy } from "./link.js";
+import type { TransportResponse, WriteConfirmRequest, WriteDone } from "./write.js";
+
+/**
+ * Identity of the app release running in the iframe, as resolved by the shell.
+ * This is the only source of `app_id`/`version` the bridge ever sends upstream.
+ */
+export interface AppContext {
+  readonly appId: string;
+  readonly appSlug: string;
+  /** Release identifier. */
+  readonly version: string;
+}
+
+/** A call the bridge forwards to the gateway. */
+export interface GatewayCall {
+  /** Correlation id chosen by the app; unique among in-flight calls on the port. */
+  readonly id: string;
+  readonly method: GatewayMethod;
+  /** Validated, JSON-only parameters. */
+  readonly params: Readonly<Record<string, unknown>>;
+  /** Injected from the bridge's {@link AppContext}, never from the app. */
+  readonly app: AppContext;
+  /** The shell's confirmation token of a write (envelope `confirm`); never from the app. */
+  readonly confirm?: string;
+}
+
+/**
+ * Upstream of the bridge. Production uses `createFetchTransport`; tests and the
+ * local runner use `createMockTransport`.
+ *
+ * Implementations resolve with an error envelope for every expected failure and
+ * reject only when `signal` was aborted or on programming errors.
+ */
+export interface BridgeTransport {
+  /** May carry the shell-only parts of a write (`confirmation`, `receipt`). */
+  call(call: GatewayCall, signal: AbortSignal): Promise<TransportResponse>;
+  /**
+   * Optional streaming variant used for `llm.chat` with `stream: true`. Chunks are
+   * passed to `onChunk` before the promise resolves with the final envelope. When
+   * absent, the bridge falls back to `call` and emits the whole answer as a single
+   * chunk.
+   */
+  stream?(call: GatewayCall, signal: AbortSignal, onChunk: (data: unknown) => void): Promise<RpcResponse>;
+}
+
+/** A file produced by `export.create`, ready to hand to the user. */
+export interface ExportDownload {
+  /** Download URL on the gateway origin (session-bound, short-lived). */
+  readonly url: string;
+  readonly filename: string;
+  readonly format: ExportFormat;
+  readonly size: number;
+}
+
+/**
+ * Shell services the bridge delegates to. Every member is optional; a method
+ * whose handler is missing fails with `unsupported`.
+ */
+export interface BridgeHost {
+  copy?(text: string): Promise<void> | void;
+  notify?(notification: { readonly message: string; readonly level: NotifyLevel }): void;
+  setTitle?(title: string): void;
+  /** Receives a validated inner path that starts with a single `/`. */
+  navigate?(innerPath: string): void;
+  /** Delivers an export to the user. Required for `export.create`. */
+  download?(file: ExportDownload): Promise<void> | void;
+  /**
+   * Shows the link request to the user and opens confirmed links in a new tab
+   * without opener and referrer. Receives the policy decision; for `block` the
+   * shell only explains why. Resolves `true` when a tab was opened. Required for
+   * `ui.openLink`.
+   */
+  openLink?(request: LinkRequest): Promise<boolean> | boolean;
+  /**
+   * Opens the shell's own photo dialog for `media.capture` (contract S6,
+   * ADR-0042): live camera on the shell origin or a file chooser, scaling and
+   * JPEG re-encoding in the shell (which drops EXIF data such as the
+   * location), upload to the gateway. The app frame never touches the
+   * camera. `signal` aborts when the app cancels the request; the dialog
+   * then closes. Required for `media.capture`.
+   */
+  capturePhoto?(request: CaptureRequest, signal: AbortSignal): Promise<CaptureOutcome>;
+  /**
+   * Shows the shell's own confirmation of a write into a connection (pattern
+   * 4, pattern 5 for deletes) outside the app frame. Resolves `true` only when
+   * the person confirmed; without it nothing is sent (S-04 no. 3). `signal`
+   * aborts when the app gives up waiting. Required for writing `data.call`s.
+   */
+  confirmWrite?(request: WriteConfirmRequest, signal: AbortSignal): Promise<boolean>;
+  /** A confirmed write was carried out: show the receipt and, if offered, "Undo". */
+  onWriteDone?(done: WriteDone): void;
+  /** The connection refused the person ("Dafür fehlt Ihnen das Recht in <connection>"). */
+  onWriteRefused?(refused: WriteConfirmRequest): void;
+  /** Called once when the gateway reports `killed` for this app. */
+  onKilled?(): void;
+  /** Receives security-relevant observations; never contains payloads. */
+  onSecurityEvent?(event: SecurityEvent): void;
+  /**
+   * The person used the app: an activity signal from the frame (input events
+   * inside the sandbox) or any valid message on the port. Called at most once
+   * per second; kiosk shells restart their idle timer with it.
+   */
+  onActivity?(): void;
+}
+
+/** What the app asked for in `media.capture`. */
+export interface CaptureRequest {
+  /** Longest edge of the stored photo in pixels (640 to 4096; default 2048). */
+  readonly maxEdge: number;
+}
+
+/** A stored photo as the gateway confirmed it. */
+export interface CapturedAttachment {
+  readonly attachmentId: string;
+  readonly width: number;
+  readonly height: number;
+  readonly bytes: number;
+}
+
+/**
+ * Result of the shell's capture dialog. `refused` carries a protocol error
+ * code (for example `undeclared` without the `media` permission, `killed`
+ * under a kill switch, or the gateway's refusal of the upload).
+ */
+export type CaptureOutcome =
+  | { readonly status: "captured"; readonly photo: CapturedAttachment }
+  | { readonly status: "cancelled" }
+  | { readonly status: "refused"; readonly code: string; readonly retryAfter?: number };
+
+/** A link request after policy evaluation, as shown to the user. */
+export interface LinkRequest {
+  readonly decision: LinkDecision;
+  /** The URL as requested by the app (for display only; never opened when blocked). */
+  readonly requested: string;
+  /** The app's explanation, if any (app-controlled text). */
+  readonly reason?: string;
+}
+
+/** Kinds of security observations reported by the bridge. */
+export type SecurityEventKind =
+  | "foreign_source"
+  | "foreign_origin"
+  | "duplicate_handshake"
+  | "handshake_mismatch"
+  | "malformed_message"
+  | "unsupported_protocol"
+  | "method_not_allowed"
+  | "payload_too_large"
+  | "invalid_params"
+  | "too_many_in_flight"
+  | "request_rate"
+  | "duplicate_id"
+  | "replayed_id"
+  | "blocked_api"
+  | "link_blocked"
+  | "link_opened"
+  | "frame_navigation";
+
+/** A security observation. Deliberately free of payload data (spec §7). */
+export interface SecurityEvent {
+  readonly kind: SecurityEventKind;
+  /** The method concerned, only when it is a known protocol method. */
+  readonly method?: Method;
+  /** For `blocked_api`: which API the app tried (closed vocabulary). */
+  readonly api?: BlockedApi;
+  /** For link events: the target host (never path, query or fragment). */
+  readonly host?: string;
+}
+
+/** Minimal event target the bridge listens on for the handshake. */
+export interface MessageTarget {
+  addEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+  removeEventListener(type: "message", listener: (event: MessageEvent) => void): void;
+}
+
+/** Options for `createBridge`. */
+export interface BridgeOptions {
+  /**
+   * The app iframe. Only messages whose `source` is its `contentWindow` count.
+   * When it is an event target (a real `HTMLIFrameElement`), the bridge also
+   * watches its `load` events to notice the app navigating its own frame.
+   */
+  readonly iframe: {
+    readonly contentWindow: unknown;
+    addEventListener?(type: "load", listener: () => void): void;
+    removeEventListener?(type: "load", listener: () => void): void;
+  };
+  readonly appContext: AppContext;
+  readonly transport: BridgeTransport;
+  readonly host?: BridgeHost;
+  /** Where to listen for the handshake. Defaults to the global `window`. */
+  readonly window?: MessageTarget;
+  /**
+   * Further restricts the methods this app may use, for example to switch off
+   * `ui.copy` by policy. It cannot add methods beyond protocol v1.
+   */
+  readonly allowedMethods?: readonly Method[];
+  /** Maximum serialised size of `params` in bytes. Default 1 MiB. */
+  readonly maxPayloadBytes?: number;
+  /** Maximum concurrent requests per app. Default 32. */
+  readonly maxInFlight?: number;
+  /**
+   * Accepted `event.origin` values for the handshake. Default `["null"]`, the
+   * opaque origin of a correctly sandboxed iframe: if someone drops the sandbox,
+   * the bridge refuses to talk instead of silently running a less isolated app.
+   */
+  readonly allowedOrigins?: readonly string[];
+  /** Upper bound for one upstream call. Default 130 s (above the LLM timeout). */
+  readonly transportTimeoutMs?: number;
+  /**
+   * Frame nonce the shell put into the iframe's `name` (`ty:<nonce>`). When set,
+   * hellos and prelude reports must carry it.
+   */
+  readonly nonce?: string;
+  /**
+   * `<tenant>/<digest>` of the bundle the shell framed. When set, only a hello
+   * from the platform prelude of exactly that bundle is accepted, so app code
+   * that navigates the frame elsewhere cannot get a channel under this app's
+   * identity.
+   */
+  readonly expectedBundle?: string;
+  /** Request rate limit per frame: sustained requests per second and burst. Default 20/s, burst 60. */
+  readonly rateLimit?: { readonly perSecond: number; readonly burst: number };
+  /** How many completed request ids are remembered to refuse replays. Default 4096. */
+  readonly replayWindow?: number;
+  /** Tenant link policy for `ui.openLink`. Default: every link refused. */
+  readonly linkPolicy?: LinkPolicy;
+  /** Clock for the rate limiter (milliseconds); tests inject a fake. */
+  readonly now?: () => number;
+}
+
+/** A running bridge. */
+export interface Bridge {
+  /** True once a handshake was accepted and until `dispose()`. */
+  readonly connected: boolean;
+  /** Pushes an event to the app (for example `navigate` after browser history moves). */
+  emit(event: ShellEventName, data: unknown): void;
+  /** Stops listening, aborts in-flight calls and closes the port. Idempotent. */
+  dispose(): void;
+}

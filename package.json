@@ -1,0 +1,44 @@
+{
+  "name": "papaia-studio-monorepo",
+  "version": "0.2.0",
+  "private": true,
+  "description": "papaia Studio: self-hosted platform for governed internal apps (npm workspace root).",
+  "license": "MIT",
+  "author": "Fidonis GmbH and contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fidonis/papaia-studio.git"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "packages/sdk",
+    "packages/blocks",
+    "apps/console",
+    "tests/e2e",
+    "templates"
+  ],
+  "scripts": {
+    "prelint": "npm run build -w @papaia-studio/sdk && npm run build -w @papaia-studio/blocks",
+    "lint": "eslint --max-warnings=0 .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test -w @papaia-studio/sdk -w @papaia-studio/blocks -w @papaia-studio/console --if-present",
+    "e2e": "npm run e2e -w @papaia-studio/e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.15.0",
+    "globals": "^17.14.0",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.72.2",
+    "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.8"
+    }
+  }
+}

@@ -1,0 +1,68 @@
+# Exceptions of this repository from `papaia-kit conformance static`
+# (`make check-static`, contract package: contract/conformance.md).
+#
+# One entry per place: rule, file (relative to the repository root), the
+# function or class the finding is in (`within`), the subject the suite
+# reports and, when the place holds more than one finding, their `count`.
+# `input` says where the excepted text takes its parts from: `fixed`
+# (literals and constants of this repository) or `operator-config`
+# (configuration of the installation). A value a person, an event or a model
+# can feed is never an exception: such places are built as SQL constructs
+# instead (services/subjects.py of the control plane).
+#
+# Entries whose approved_by says "countersignature pending" hold until the
+# joint acceptance, which requires the security officer's countersignature
+# for every entry.
+
+version = 1
+
+[[exception]]
+rule = "query-build"
+path = "services/control-plane/src/papaia_studio_control_plane/migrations/versions/0001_initial_schema.py"
+within = "upgrade"
+subject = "query"
+count = 2
+input = "fixed"
+reason = "Creates the append-only and no-truncate triggers for each table named in the module constant _PROTECTED; table names and events are literals of the migration."
+expires = 2027-05-31
+approved_by = "studio maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "query-build"
+path = "services/gateway/src/papaia_studio_gateway/decisions.py"
+within = "PostgresDecisionLog.query"
+subject = "query"
+input = "fixed"
+reason = "Joins WHERE clauses chosen from a fixed list of column names and literal conditions; every filter value is a bound parameter (%s)."
+expires = 2027-05-31
+approved_by = "studio maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "query-build"
+path = "services/gateway/src/papaia_studio_gateway/oauth.py"
+within = "PostgresOAuthStore._device"
+subject = "query"
+input = "fixed"
+reason = "The column is one of two literals passed by the store's own lookups (device_hash, user_code); the looked-up value is a bound parameter."
+expires = 2027-05-31
+approved_by = "studio maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "query-build"
+path = "services/gateway/src/papaia_studio_gateway/sessions.py"
+within = "PostgresSessionStore._delete_returning"
+subject = "query"
+input = "fixed"
+reason = "The WHERE clause is one of the literal clauses of the store's revocation methods; tenant, session and subject values are bound parameters."
+expires = 2027-05-31
+approved_by = "studio maintainers (security officer countersignature pending)"
+
+[[exception]]
+rule = "query-build"
+path = "services/gateway/src/papaia_studio_gateway/sql/mssql.py"
+within = "MssqlDriver._run"
+subject = "query"
+input = "operator-config"
+reason = "SET LOCK_TIMEOUT takes no parameter; the value is the data source's statement_timeout_ms from the catalog, an integer checked at the API boundary (100 to 600000) and passed through int()."
+expires = 2027-05-31
+approved_by = "studio maintainers (security officer countersignature pending)"

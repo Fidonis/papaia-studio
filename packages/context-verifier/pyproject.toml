@@ -1,0 +1,34 @@
+[project]
+name = "papaia-studio-context-verifier"
+version = "0.2.0"
+description = "Verifier for the papaia Studio app context assertion (X-Papaia-Studio-Context) for MCP servers behind the gateway."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Fidonis GmbH and contributors" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+# Deliberately one dependency: MCP servers in other repositories vendor or
+# install this package, and every extra dependency is one more thing for them
+# to review.
+dependencies = [
+    "pyjwt[crypto]>=2.9,<3",
+]
+
+[project.urls]
+Homepage = "https://github.com/Fidonis/papaia-studio"
+Issues = "https://github.com/Fidonis/papaia-studio/issues"
+
+[build-system]
+requires = ["hatchling>=1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/papaia_studio_context_verifier"]
+
+[tool.hatch.build.targets.wheel.force-include]
+"vectors/v1.json" = "papaia_studio_context_verifier/vectors/v1.json"

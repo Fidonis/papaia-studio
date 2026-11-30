@@ -1,0 +1,37 @@
+# Writing actions of papaia Studio and their class (PLT-72, UXA-B08 / PLT-59-A1).
+#
+# Classes:
+#   reversible      after the action, "Undo" stands for at least 10 s (the kit's
+#                   undo window, 15 s) and restores the previous state
+#   final           a dialog names the object and says it is deleted for good
+#   affects_others  the dialog names who else the change reaches
+#
+# Scope of this list: writes from apps into connections (S-04). The class of a
+# connection function follows from its declaration (`write_actions` of the
+# connector, see papaia_studio_core.write_actions): a delete is final, a write
+# with a declared undo function is reversible, every other write affects
+# others. Nothing is written before the shell's confirmation (pattern 4;
+# pattern 5 for final actions); cancelling by button, Escape or a click beside
+# the dialog changes nothing, and the default focus is on "Cancel".
+version: 1
+actions:
+  - id: connection.write.reversible
+    action: Kennzeichen setzen (Funktion mit Gegenoperation, z. B. set_tag / remove_tag)
+    surface: app runner, shell dialog
+    class: reversible
+  - id: connection.write
+    action: Eintrag anlegen (Funktion ohne Gegenoperation, z. B. Eintrag in einer Sammlung)
+    surface: app runner, shell dialog
+    class: affects_others
+  - id: connection.send
+    action: Senden über eine Anbindung (Wirkung send)
+    surface: app runner, shell dialog
+    class: affects_others
+  - id: connection.delete
+    action: Löschen über eine Anbindung (Wirkung delete)
+    surface: app runner, shell dialog
+    class: final
+  - id: connection.undo
+    action: Rückgängig nach einer umkehrbaren Änderung
+    surface: receipt in the shell
+    class: reversible

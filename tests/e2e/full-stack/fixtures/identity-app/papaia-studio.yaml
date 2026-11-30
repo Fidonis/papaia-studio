@@ -1,0 +1,33 @@
+# Identity app of the user-story suite (user-story-identity.spec.ts). It
+# reads the identity probe through both connector auth modes and through a
+# data view, and shows what the downstream system saw. `__SLUG__`, `__TEAM__`
+# and `__GROUP__` are replaced per browser run.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: __SLUG__
+  name: Identity check __RUN__
+  description: Shows which identity the downstream system saw for the signed-in person.
+  team: __TEAM__
+  purpose: Prove that downstream systems always see the signed-in person
+  criticality: low
+  report_relevant: false
+  labels: [e2e]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: team
+    groups: [__GROUP__]
+  permissions:
+    - kind: tool
+      connector: idp-sts
+      tools: [team_records, observed_calls]
+      access: read
+    - kind: tool
+      connector: idp-tx
+      tools: [team_records, observed_calls]
+      access: read
+    - kind: view
+      view: idp-team-summary

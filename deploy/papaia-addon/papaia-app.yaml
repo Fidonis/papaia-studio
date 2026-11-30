@@ -1,0 +1,749 @@
+name: papaia-studio
+version: 0.2.0
+addon_repo: papaia-studio
+requires:
+  # Contract generations of the core this manifest builds on. Generations are
+  # additive; every module of the platform requires 12, and a core whose window
+  # ends below it refuses the install instead of ignoring sections. Of the
+  # earlier ones only the part this manifest uses is named.
+  #  2  `networks.app_network` may be the `${PAPAIA_PROJECT:-papaia}-<name>-net` template
+  #  4  `requires.addons`, managed Keycloak clients
+  #  6  `knowledge:`
+  #  7  `exposes:` with `models.needs` (the core makes Studio's model key);
+  #     `keycloak`, `litellm` attachable
+  # 11  `pki:`, internal TLS under the `kritis` security profile
+  # 12  add-on ingress `integration.nginx`
+  # 13  `volumes[]` with `backup: include|exclude` and a reason, read by `backup`
+  # 14  reserved action `erasure-replay`, run by `restore` before the add-on starts
+  addon_api: [14]
+  # Data is an optional neighbour: without it Studio runs and offers no
+  # handover; with both installed, `upgrade` updates Data first.
+  addons:
+    - {id: papaia-data, optional: true}
+# Fallback for cores that do not read `requires` yet: 1.10.0 is the first core
+# serving generation 12.
+papaia_compat: ">=1.10.0"
+description: "Governed internal apps: catalog, review, policy-enforcing gateway and sandboxed app host"
+
+# The software this add-on packages. `version` above counts the add-on itself;
+# each entry's `version` is the default tag of its `image_var` in
+# docker-compose.yml. Every default names its digest as well
+# (scripts/ci/release_check.py).
+components:
+  - id: papaia-studio-gateway
+    name: papaia Studio gateway
+    role: primary
+    kind: fidonis
+    image_var: PAPAIA_STUDIO_GATEWAY_IMAGE
+    version: "0.2.0"
+    source: https://github.com/Fidonis/papaia-studio
+  - id: papaia-studio-control-plane
+    name: papaia Studio control plane
+    role: primary
+    kind: fidonis
+    image_var: PAPAIA_STUDIO_CONTROL_PLANE_IMAGE
+    version: "0.2.0"
+    source: https://github.com/Fidonis/papaia-studio
+  - id: papaia-studio-console
+    name: papaia Studio console
+    role: primary
+    kind: fidonis
+    image_var: PAPAIA_STUDIO_CONSOLE_IMAGE
+    version: "0.2.0"
+    source: https://github.com/Fidonis/papaia-studio
+  - id: papaia-studio-app-host
+    name: papaia Studio app host
+    role: primary
+    kind: fidonis
+    image_var: PAPAIA_STUDIO_APP_HOST_IMAGE
+    version: "0.2.0"
+    source: https://github.com/Fidonis/papaia-studio
+  - id: papaia-studio-builder-mcp
+    name: papaia Studio builder MCP server
+    role: sidecar
+    kind: fidonis
+    image_var: PAPAIA_STUDIO_BUILDER_MCP_IMAGE
+    version: "0.2.0"
+    source: https://github.com/Fidonis/papaia-studio
+  - id: papaia-studio-demo-connector
+    name: papaia Studio demo connector
+    role: sidecar
+    kind: fidonis
+    image_var: PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE
+    version: "0.2.0"
+    source: https://github.com/Fidonis/papaia-studio
+  - id: postgres
+    name: PostgreSQL
+    role: sidecar
+    kind: upstream
+    image_var: PAPAIA_STUDIO_POSTGRES_IMAGE
+    version: "16.16-alpine"
+    source: https://www.postgresql.org
+
+networks:
+  # Resolved by papaia-ctl against the core .env, matching the add-on's own
+  # compose network name.
+  app_network: "${PAPAIA_PROJECT:-papaia}-papaia-studio-net"
+  # Every network of the add-on is internal: Studio has no route off the host
+  # (STU-13). What it needs of the platform is attached here instead.
+  # nginx-proxy-manager serves the two hosts of `integration.nginx`; keycloak
+  # answers the gateway's sign-in, token and key calls on its internal origin
+  # (https://keycloak:8443); litellm is the model gateway, called by alias with
+  # Studio's own key; librechat reaches the builder MCP server at the public
+  # studio URL and joins for the internal fallback URL (README).
+  # qdrant-mcp (core profile `rag`) and knowledge-map-mcp (core profile
+  # `knowledge-map`) are MCP servers of the core: attached, the gateway reaches
+  # them directly. Without the profile the core only warns and the attachment
+  # is a no-op.
+  attach: [nginx-proxy-manager, keycloak, librechat, litellm, qdrant-mcp, knowledge-map-mcp]
+
+# Cleared by papaia-ctl via a generated override when
+# auth_provider=external_oidc, where $PAPAIA_CONFIG_DIR/certs is absent.
+local_ca_env:
+  papaia-studio-gateway: [SSL_CERT_FILE]
+  papaia-studio-doctor: [SSL_CERT_FILE]
+
+env_prompts:
+
+  # ── Core ──────────────────────────────────────────────────────────────────
+  PAPAIA_CONFIG_DIR:
+    label: "papAIa config directory"
+    hint: "Path to the directory created by the core setup (PAPAIA_CONFIG_DIR)"
+    default_from_core: PAPAIA_CONFIG_DIR
+    type: text
+
+  OIDC_ISSUER:
+    label: "Keycloak issuer URL"
+    hint: "Browser-facing URL, must match OIDC_ISSUER from the core setup"
+    default_from_core: OIDC_ISSUER
+    type: url
+
+  # ── Public hosts ──────────────────────────────────────────────────────────
+  PAPAIA_STUDIO_PUBLIC_URL:
+    label: "Studio URL"
+    hint: "Console and gateway origin, the host `studio` of the installation, e.g. https://studio.example.com"
+    type: url
+    pattern: "^https://[^/]+$"
+
+  PAPAIA_STUDIO_USERCONTENT_URL:
+    label: "App domain (optional)"
+    hint: >-
+      Origin of the app host; leave empty. Empty takes the core's `apps` host:
+      its second domain INGRESS_APP_DOMAIN (recommended, e.g. example-apps.com;
+      locally <env>.papaia-apps.localhost), without one https://apps.<base domain>.
+      Set, it must be the `apps` URL from `papaia-ctl proxy list`. Never the
+      Studio URL itself.
+    type: url
+    pattern: "^(https://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?)?$"
+
+  PAPAIA_STUDIO_NET_SUBNET:
+    label: "Subnet of the app network"
+    hint: >-
+      IPv4 CIDR of the add-on's app network, on which the proxy reaches Studio.
+      The gateway believes X-Forwarded-For only from it. One subnet per
+      deployment on a Docker host, used by no other network there.
+    type: text
+    pattern: "^([0-9]{1,3}[.]){3}[0-9]{1,3}/(1[6-9]|2[0-8])$"
+
+  # ── Secrets ───────────────────────────────────────────────────────────────
+  PAPAIA_STUDIO_POSTGRES_PASSWORD:
+    label: "Database superuser password"
+    secret: true
+
+  PAPAIA_STUDIO_CONTROL_PLANE_DB_PASSWORD:
+    label: "Database password of the control plane"
+    secret: true
+
+  PAPAIA_STUDIO_GATEWAY_DB_PASSWORD:
+    label: "Database password of the gateway"
+    secret: true
+
+  PAPAIA_STUDIO_INTERNAL_SECRET:
+    label: "Internal shared secret"
+    hint: "Authenticates gateway calls to the control plane"
+    secret: true
+
+  PAPAIA_STUDIO_APP_HOST_INTERNAL_SECRET:
+    label: "App-host internal secret"
+    hint: "Lets the app-host read the kill list; nothing else"
+    secret: true
+
+  PAPAIA_STUDIO_OIDC_CLIENT_SECRET:
+    label: "Keycloak client secret (papaia-studio-gateway)"
+    secret: true
+
+  PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:
+    label: "Builder MCP client secret"
+    hint: "Client of the builder MCP server at the papaia Studio gateway"
+    secret: true
+
+  PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY:
+    label: "Session encryption key"
+    hint: "32 random bytes, base64: openssl rand -base64 32"
+    secret: true
+    pattern: "^[A-Za-z0-9+/]{43}=$"
+
+  PAPAIA_STUDIO_PSEUDONYM_KEY:
+    label: "Access-log pseudonym key"
+    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    secret: true
+    pattern: "^[A-Za-z0-9+/]{43}=$"
+
+  PAPAIA_STUDIO_TRAIL_MAPPING_KEY:
+    label: "Trail actor mapping key"
+    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    secret: true
+    pattern: "^[A-Za-z0-9+/]{43}=$"
+
+  # ── Knowledge map ─────────────────────────────────────────────────────────
+  PAPAIA_STUDIO_KNOWLEDGE_MAP_URL:
+    label: "Knowledge map REST base for builder hints"
+    hint: "http://knowledge-map-mcp:8200 with the core profile knowledge-map; empty turns hints off"
+    type: text
+
+  # ── Runtime ───────────────────────────────────────────────────────────────
+  PAPAIA_STUDIO_LOG_LEVEL:
+    label: "Log level"
+    hint: "One of: debug, info, warning, error"
+    type: text
+    pattern: "^(debug|info|warning|error)$"
+
+  PAPAIA_STUDIO_TENANT_DEFAULT:
+    label: "Tenant id"
+    type: text
+    pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
+
+  PAPAIA_STUDIO_PRESET:
+    label: "Governance preset"
+    hint: "small, professional, midsize, codetermined, large, strict, public_sector or association"
+    type: text
+    pattern: "^(small|professional|midsize|codetermined|large|strict|public_sector|association)$"
+
+  PAPAIA_STUDIO_ROLE_DENYLIST:
+    label: "Roles never forwarded downstream"
+    hint: "Added to the platform roles, which are always denied"
+    type: text
+
+  PAPAIA_STUDIO_SSL_CERT_FILE:
+    label: "CA file for the identity provider's internal certificate"
+    hint: "Empty takes /certs/local-ca.crt, the core's local CA that signs https://keycloak:8443"
+    type: text
+
+# The surface Studio offers the platform (contract generation 7). Its model
+# needs make the core create Studio's own key for exactly these two aliases
+# (`PAPAIA_MODEL_KEY` in the add-on .env): `papaia-chat` for apps' `llm.chat`,
+# `papaia-structured` for the builder ("from description"). The key reaches no
+# model by name and no other alias; the platform's main key never reaches
+# Studio. No role is declared here: the tile names Studio's registered member
+# role, which the realm sync maps once it exists.
+exposes:
+  - id: papaia-studio
+    kind: ui
+    title: {de: "Studio", en: "Studio"}
+    description:
+      de: "Eigene Apps bauen, prüfen lassen und teilen."
+      en: "Build your own apps, have them reviewed and share them."
+    identity: [person]
+    ui:
+      - id: studio
+        title: {de: "Studio", en: "Studio"}
+        summary:
+          de: "Eigene Apps ohne Programmieren"
+          en: "Your own apps without programming"
+        icon: studio
+        order: 40
+        host_key: studio
+        path: /
+        visible_for_roles: [studio-member]
+        # Named targets of the address scheme (S-25); addresses carry ids only.
+        # The gateway answers the old paths with 308 and serves a target with
+        # an object only when its owner confirms the object for the person
+        # (services/gateway/src/papaia_studio_gateway/console_paths.py).
+        targets:
+          app: {pattern: "/apps/{app_id}"}
+          app_run: {pattern: "/run/{app_id}"}
+          draft: {pattern: "/build/{draft_id}"}
+          handover: {pattern: "/handover/{handover_id}"}
+          tasks: {pattern: /tasks}
+          task: {pattern: "/tasks/{task_id}", after_done: /tasks}
+        # The target `admin` resolves to it: the emergency stop comes first.
+        admin_url: /admin/emergency-stop
+        opens_in: same_tab
+    models:
+      needs:
+        # Apps' `llm.chat`: conversation, JSON answers on request.
+        - alias: papaia-chat
+          features: [chat, json_object]
+          min_context: 8192
+          max_class: confidential
+        # The builder: structured output against the screens schema, JSON
+        # object as the only fallback; its context is never above `internal`.
+        - alias: papaia-structured
+          features: [chat, json_schema, json_object]
+          min_context: 32768
+          max_class: internal
+
+  # Module API for the personal area ("Mein Bereich", contract version 2,
+  # `personal_settings` below): the gateway serves it for persons with
+  # Studio's own audience; the personal area exchanges the person's token for
+  # it and calls with nothing else.
+  - id: studio.me
+    kind: me
+    title: {de: "Studio in Mein Bereich", en: "Studio in my area"}
+    address: {service: papaia-studio-gateway, port: 8080, path: /api/v1/me/section}
+    audience: papaia-studio-me
+    identity: [person]
+
+  # The builder MCP server for chat clients (contract generation 7, kit
+  # exposes v1, ADR-0044). Every tool is an operation, so the knowledge map's
+  # key tool `find_apps` (knowledge below) is one of Studio's own operations,
+  # as core 1.10.0 checks. Persons sign in once from the chat client's MCP menu
+  # at the Studio gateway, which issues tokens for the resource
+  # <PAPAIA_STUDIO_PUBLIC_URL>/builder/mcp; papaia-studio-builder-mcp is the
+  # registered audience of that resource server (realm client of the same
+  # name, which the core's realm sync creates). The server reaches nothing
+  # above `internal` (ADR-0008) and never
+  # publishes: `request_publish` returns a console link. `describe_access` and
+  # `check_access` are the standard operations of a person-serving entry: the
+  # apps the person owns, by address, with `read` and `write`; never `delete`.
+  - id: studio.builder
+    kind: mcp
+    title: {de: "Studio-Builder", en: "Studio builder"}
+    description:
+      de: "Entwürfe eigener Apps aus dem Chat anlegen und prüfen; veröffentlichen kann nur eine Person in Studio."
+      en: "Create and check drafts of your own apps from the chat; only a person publishes them in Studio."
+    address: {service: papaia-studio-builder-mcp, port: 8090, path: /mcp}
+    audience: papaia-studio-builder-mcp
+    identity: [person]
+    standard_operations: [describe_access, check_access]
+    operations:
+      - name: list_templates
+        version: 1
+        title: {de: "Vorlagen auflisten", en: "List templates"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: get_manifest_schema
+        version: 1
+        title: {de: "Manifest-Schema lesen", en: "Read the manifest schema"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: get_build_rules
+        version: 1
+        title: {de: "Bauregeln lesen", en: "Read the build rules"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          properties:
+            locale: {enum: [en, de], default: en}
+        output_schema: {type: object}
+        data_class_max: internal
+        rights_check: server
+      - name: find_apps
+        version: 1
+        title: {de: "Ähnliche Apps finden", en: "Find similar apps"}
+        description:
+          de: "Vorhandene Apps mit ähnlichem Zweck, die die Person öffnen darf: Name, Zweck, Team und Verweis."
+          en: "Existing apps with a similar purpose that the person may open: name, purpose, team and link."
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [purpose]
+          properties:
+            purpose: {type: string, minLength: 3, maxLength: 500}
+            limit: {type: integer, minimum: 1, maximum: 25, default: 10}
+        output_schema:
+          type: object
+          required: [format, items, legacy_tools, note]
+          properties:
+            format: {const: papaia.find/1}
+            items: {type: array, maxItems: 25}
+            legacy_tools: {type: integer, minimum: 0}
+            note: {type: string}
+        data_class_max: internal
+        rights_check: server
+      - name: create_draft
+        version: 1
+        title: {de: "Entwurf anlegen", en: "Create a draft"}
+        via: tools
+        effect: write
+        retry: at_most_once
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [template, slug]
+          properties:
+            template: {type: string}
+            slug: {type: string}
+            name: {type: [string, "null"]}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: app}
+        rights_check: server
+      - name: read_file
+        version: 1
+        title: {de: "Datei eines Entwurfs lesen", en: "Read a file of a draft"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [app, draft_id, path]
+          properties:
+            app: {type: string}
+            draft_id: {type: string}
+            path: {type: string}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: app, id_field: app}
+        rights_check: server
+      - name: apply_patch
+        version: 1
+        title: {de: "Änderung am Entwurf übernehmen", en: "Apply a change to a draft"}
+        via: tools
+        effect: write
+        retry: at_most_once
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [app, draft_id, patch, message]
+          properties:
+            app: {type: string}
+            draft_id: {type: string}
+            patch: {type: string}
+            message: {type: string}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: app, id_field: app}
+        rights_check: server
+      - name: run_check
+        version: 1
+        title: {de: "Entwurf prüfen", en: "Check a draft"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [app, draft_id]
+          properties:
+            app: {type: string}
+            draft_id: {type: string}
+        output_schema: {type: object}
+        data_class_max: internal
+        resource: {type: app, id_field: app}
+        rights_check: server
+      - name: request_publish
+        version: 1
+        title: {de: "Verweis zum Veröffentlichen", en: "Link to publish"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [app, draft_id]
+          properties:
+            app: {type: string}
+            draft_id: {type: string}
+        output_schema:
+          type: object
+          required: [console_url, published]
+          properties:
+            console_url: {type: string}
+            published: {const: false}
+        data_class_max: internal
+        resource: {type: app, id_field: app}
+        rights_check: server
+      - name: describe_access
+        version: 1
+        title: {de: "Eigene Rechte anzeigen", en: "Describe own access"}
+        via: tools
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema:
+          type: object
+          additionalProperties: false
+          required: [scopes, as_of]
+          properties:
+            scopes:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [resource_type, ids_or_pattern, rights]
+                properties:
+                  resource_type: {const: app}
+                  ids_or_pattern: {type: array, items: {type: string}}
+                  rights: {type: array, items: {enum: [read, write]}}
+            as_of: {type: string}
+        data_class_max: internal
+        rights_check: server
+      - name: check_access
+        version: 1
+        title: {de: "Rechte prüfen", en: "Check access"}
+        via: tools
+        effect: check
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [resources, right]
+          properties:
+            resources:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [type, id]
+                properties:
+                  type: {const: app}
+                  id: {type: string, maxLength: 64}
+            right: {enum: [read, write, delete]}
+        output_schema:
+          type: object
+          additionalProperties: false
+          required: [results]
+          properties:
+            results:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                required: [type, id, allowed]
+                properties:
+                  type: {type: string}
+                  id: {type: string}
+                  allowed: {type: boolean}
+        data_class_max: internal
+        resource: {type: app, id_field: resources}
+        rights_check: server
+
+# What Studio keeps for each person, for the personal area (contract version
+# 2). The same mapping is papaia_studio_control_plane.services.me_declaration
+# .DECLARATION, which the control plane answers from; the tests keep both equal.
+personal_settings:
+  api: 2
+  module: papaia-studio
+  title: {de: "Studio", en: "Studio"}
+  exposes: studio.me
+  data:
+    summary: /api/v1/me/section/data/summary
+    export: /api/v1/me/section/data/export
+    erasure: self
+    categories:
+      - {id: favourites, erasure: self, erasure_endpoint: /api/v1/me/section/data/favourites/erase}
+      - {id: recent_apps, erasure: self, erasure_endpoint: /api/v1/me/section/data/recent_apps/erase}
+      - {id: owned_apps, erasure: none}
+      - {id: app_rows, erasure: request, erasure_endpoint: /api/v1/me/section/data/app_rows/erasure-request}
+      - {id: profile, erasure: none}
+      - {id: qualifications, erasure: none}
+      - {id: legacy_tools, erasure: none}
+      - {id: problem_reports, erasure: none}
+      - {id: deputies, erasure: none}
+  groups:
+    - id: apps
+      title: {de: "Apps", en: "Apps"}
+      description:
+        de: "Was sich Studio über Ihre Nutzung von Apps merkt."
+        en: "What Studio remembers about your use of apps."
+      data_class: personal
+      settings:
+        - key: remember_recent
+          type: boolean
+          default: true
+          title: {de: "Zuletzt genutzte Apps merken", en: "Remember recently used apps"}
+          hint:
+            de: "Ausgeschaltet leert Studio die Liste und führt sie nicht weiter."
+            en: "Switched off, Studio empties the list and stops keeping it."
+    - id: works_council_digest
+      title: {de: "Mail-Erinnerung Betriebsrat", en: "Works council mail reminder"}
+      description:
+        de: "Nur für Mitglieder des Betriebsrats: Mails zu vorgelegten Apps."
+        en: "Works council members only: mails about apps presented to you."
+      data_class: personal
+      settings:
+        - key: enabled
+          type: boolean
+          default: true
+          title: {de: "Mail-Erinnerung senden", en: "Send mail reminders"}
+        - key: cadence
+          type: choice
+          default: weekly
+          options:
+            - {value: weekly, title: {de: "Wöchentlich", en: "Weekly"}}
+            - {value: daily, title: {de: "Täglich", en: "Daily"}}
+          title: {de: "Übersicht", en: "Overview"}
+        - key: immediate
+          type: boolean
+          default: true
+          title: {de: "Neue Vorlagen sofort melden", en: "Announce new items at once"}
+        - key: language
+          type: choice
+          default: auto
+          options:
+            - {value: auto, title: {de: "Wie meine Anmeldung", en: "As my sign-in"}}
+            - {value: de, title: {de: "Deutsch", en: "German"}}
+            - {value: en, title: {de: "Englisch", en: "English"}}
+          title: {de: "Sprache der Mails", en: "Language of the mails"}
+
+# Knowledge map: one entry for the platform as a whole, never one per app.
+# Which apps exist is answered live by the builder MCP server's `find_apps`
+# with the asking person's own rights (only apps that person may open), so
+# the map stays a directory and reveals nothing. No owner names are returned,
+# hence personal_data: none. `key_tools` names operations of `exposes` only:
+# `find_apps` is one of the entry studio.builder above (core 1.10.0 refuses
+# any other name, lib/exposes.check_key_tools).
+knowledge:
+  sources:
+    - id: papaia-studio.apps
+      system: "Internal apps (papaia Studio)"
+      access:
+        - via: mcp
+          # Server key of the builder MCP server in the add-on's LibreChat configuration.
+          target: "papaia Studio"
+          key_tools: [find_apps]
+          best_for: "which self-built app, calculator, form or dashboard already exists"
+          freshness: live
+      coverage: >-
+        Self-built internal apps of the staff (calculators, forms, dashboards,
+        checklists) with purpose, team and review status, plus a count of
+        registered legacy tools (spreadsheets, desktop databases) for the same
+        purpose. Answers need a one-time sign-in to papaia Studio from the chat
+        client's MCP menu.
+      topics:
+        - id: tools.internal-apps
+          label: "Internal apps & tools"
+          synonyms: [calculator, form, dashboard, tool, macro, app, Rechner, Formular, Werkzeug, Anwendung]
+      not_covered:
+        - {what: "the business data the apps work on (documents, customers, invoices)"}
+        - {what: "how-tos and process documentation"}
+      example_queries:
+        - "is there already a travel expense calculator"
+        - "where do I record a purchase request"
+      counter_examples:
+        - "what does invoice 4711 say"
+      required_roles: []
+      governance_proposal: {classification: internal, personal_data: none}
+
+# Certificates this add-on asks the suite PKI for (docs/contracts/platform-pki.md,
+# ADR-0073). The PKI writes them to <PAPAIA_PKI_DIR>/papaia-studio/<name>/ with
+# the directory and keys owned by `uid`; without `uid` by the account of the
+# configuration directory, which the control plane runs as (ADR-0087). Server certificates carry `dns` as
+# subjectAltName; client certificates carry `name` as subject CN, which is how
+# the control plane tells the gateway from the app-host. Cores without a PKI
+# ignore the key; the add-on then runs without TLS between its services.
+pki:
+  services:
+    - name: papaia-studio-gateway
+      uid: 10001
+      server: {dns: [papaia-studio-gateway]}
+      client: true
+    - name: papaia-studio-control-plane
+      server: {dns: [papaia-studio-control-plane]}
+    - name: papaia-studio-app-host
+      uid: 10001
+      client: true
+    - name: papaia-studio-postgres
+      # The PostgreSQL image's user; the server refuses a key it does not own.
+      uid: 70
+      server: {dns: [papaia-studio-postgres]}
+
+integration:
+  # The realm client papaia-studio-builder-mcp is not shipped: it is Studio's
+  # register client and the audience of studio.builder, which the core's realm
+  # sync creates and keeps itself.
+  keycloak:
+    clients:
+      - integration/infra/keycloak/papaia-studio-gateway.json
+    client_secrets:
+      integration/infra/keycloak/papaia-studio-gateway.json:
+        secret_env: PAPAIA_STUDIO_OIDC_CLIENT_SECRET
+        root_url_env: PAPAIA_STUDIO_PUBLIC_URL
+  # Web interfaces (generation 12). The core names the hosts and creates the
+  # proxy hosts: `studio` on the platform domain; `apps` on the second domain
+  # when one is configured, otherwise under the base domain. The console is the
+  # one upstream of the studio host and passes the gateway's and the builder
+  # MCP server's paths on (apps/console/nginx/routes.conf.template).
+  nginx:
+    - host_key: studio
+      service: papaia-studio-console
+      port: 8080
+      max_body: 25m
+    - host_key: apps
+      service: papaia-studio-app-host
+      port: 8080
+
+# What `papaia-ctl backup` archives (contract generation 13). Every volume of
+# docker-compose.yml is named here (deploy/tests/test_addon_erasure_journal.py
+# keeps the lists equal). The database is dumped before the bundles and the
+# version history are archived (STU-37-A1).
+volumes:
+  - name: papaia-studio-pgdata
+    backup: include
+    reason: "database: apps, versions, reviews, trail and app data"
+  - name: papaia-studio-bundles
+    backup: include
+    reason: "release bundles, addressed by the digests in the database"
+  - name: papaia-studio-git
+    backup: include
+    reason: "internal version history of every app"
+  - name: papaia-studio-sts-keys
+    backup: include
+    reason: "signing keys of the gateway STS; the backup is encrypted"
+  - name: papaia-erasure
+    backup: exclude
+    reason: "local copy of the erasure journal; the journal is kept at the backup target"
+  - name: papaia-studio-erasure-key
+    backup: exclude
+    reason: "copy of the installation key erasure-hmac; the backup holds it in the config directory"
+
+# Actions. `erasure-replay` is the reserved restore action (contract
+# generation 14): `papaia-ctl restore` and `rollback` run it with the database
+# up and before any Studio service starts, as `docker compose run` of the
+# control plane, which migrates the restored database and applies every
+# journal line after its applied seq again. Being the service of this action
+# makes the control plane a writer service: the core binds the erasure journal
+# into it (ADR-0087). `addon run` does not offer it. Studio holds no
+# delegations, so there is no `post-restore` step; the core start gate reaches
+# both actions over POST /internal/lifecycle (mTLS).
+actions:
+  erasure-replay:
+    service: papaia-studio-control-plane
+    args: ["erasure-replay"]
+  # Maintenance action (generation 4). Fixed arguments only.
+  doctor:
+    service: papaia-studio-doctor
+    args: []
+    description: >-
+      Check studio_app_domain: ok with a second domain for apps, warn without one
+      (apps below the base domain), fail when a platform cookie covers the app hosts;
+      read only, no credential
+
+install_notes:
+  - >-
+    Create the realm roles listed in integration/infra/keycloak/papaia-studio-realm-roles.json
+    and assign them (at least two platform_admin and two killswitch holders).
+  - "Give users the ty_qual attribute (0-4) or a papaia-studio-q<level> group; without it everyone is Q1."
+  - >-
+    A second domain only for apps is recommended (the core's INGRESS_APP_DOMAIN);
+    leave PAPAIA_STUDIO_USERCONTENT_URL empty and the console follows the core's apps host.

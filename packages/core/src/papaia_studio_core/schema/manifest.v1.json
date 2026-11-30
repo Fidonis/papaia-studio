@@ -1,0 +1,1378 @@
+{
+  "$defs": {
+    "Access": {
+      "description": "Access mode of a connector tool. Ordered read < write < delete.",
+      "enum": [
+        "read",
+        "write",
+        "delete"
+      ],
+      "title": "Access",
+      "type": "string"
+    },
+    "ArgumentConstraint": {
+      "additionalProperties": false,
+      "description": "Restriction on one call argument, enforced by the gateway.\n\n``in`` and ``eq`` are mutually exclusive. ``prefix`` applies to string\narguments; ``max_rows`` caps an integer row-limit argument and is also\nreturned as an obligation so that the gateway truncates results.",
+      "properties": {
+        "eq": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eq"
+        },
+        "in": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "maxItems": 256,
+              "minItems": 1,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "In"
+        },
+        "max_rows": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Rows"
+        },
+        "prefix": {
+          "anyOf": [
+            {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prefix"
+        }
+      },
+      "title": "ArgumentConstraint",
+      "type": "object"
+    },
+    "AssistantBinding": {
+      "additionalProperties": false,
+      "description": "Where a parameter value comes from: a claim of the person, an input or a fixed value.\n\nClaims are authoritative: the person cannot override them by what they type.",
+      "properties": {
+        "from_claim": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_.:-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From Claim"
+        },
+        "from_input": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From Input"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "title": "AssistantBinding",
+      "type": "object"
+    },
+    "AssistantExamples": {
+      "additionalProperties": false,
+      "description": "Example phrases a person might say to an assistant, per language.",
+      "properties": {
+        "de": {
+          "default": [],
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "De",
+          "type": "array"
+        },
+        "en": {
+          "default": [],
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 12,
+          "title": "En",
+          "type": "array"
+        }
+      },
+      "title": "AssistantExamples",
+      "type": "object"
+    },
+    "AssistantGroupSummary": {
+      "additionalProperties": false,
+      "description": "What a group room may see when not every member may see the answer (ADR-0072).\n\nThe owner decided: in a group room an assistant shows only what every\nmember may see. When one member lacks the right, the answer is abstracted\nto what the query declares safe here: the number of rows (``count``) and\na few columns the author names as not sensitive, for example the place of\na new report (\"Neue Meldung in Halle 2\"). The columns must be selected by\nthe query and are checked against the data class at check time and again\nper call. Without a summary, such an answer is only a link to the app.",
+      "properties": {
+        "columns": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "type": "string"
+          },
+          "maxItems": 3,
+          "title": "Columns",
+          "type": "array"
+        },
+        "count": {
+          "default": true,
+          "title": "Count",
+          "type": "boolean"
+        }
+      },
+      "title": "AssistantGroupSummary",
+      "type": "object"
+    },
+    "AssistantInput": {
+      "additionalProperties": false,
+      "description": "One value the person gives when asking (typed and bounded).",
+      "properties": {
+        "max_length": {
+          "default": 80,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Length",
+          "type": "integer"
+        },
+        "maximum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Maximum"
+        },
+        "minimum": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "title": {
+          "$ref": "#/$defs/LocalText"
+        },
+        "type": {
+          "$ref": "#/$defs/AssistantInputType",
+          "default": "string"
+        },
+        "values": {
+          "default": [],
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "title"
+      ],
+      "title": "AssistantInput",
+      "type": "object"
+    },
+    "AssistantInputType": {
+      "description": "Type of a value the person types (flat, as the assistants' forms allow).",
+      "enum": [
+        "string",
+        "integer",
+        "number",
+        "boolean"
+      ],
+      "title": "AssistantInputType",
+      "type": "string"
+    },
+    "AssistantQuery": {
+      "additionalProperties": false,
+      "description": "A read-only question an assistant may ask the app for a person (ADR-0072).\n\nIt only *selects and narrows* what the app already reads: the source must\nbe a view or table the app declares with a permission, the columns are a\nprojection and the rows are capped. Title, description and examples are\nthe author's text; assistants treat them as such.",
+      "properties": {
+        "columns": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "type": "string"
+          },
+          "maxItems": 20,
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "description": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LocalDescription"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "examples": {
+          "$ref": "#/$defs/AssistantExamples"
+        },
+        "group_summary": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssistantGroupSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "inputs": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AssistantInput"
+          },
+          "maxItems": 12,
+          "title": "Inputs",
+          "type": "array"
+        },
+        "max_rows": {
+          "default": 20,
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Max Rows",
+          "type": "integer"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{1,30}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "params": {
+          "maxProperties": 16,
+          "patternProperties": {
+            "^[a-z][a-z0-9_]{0,62}$": {
+              "$ref": "#/$defs/AssistantBinding"
+            }
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "source": {
+          "$ref": "#/$defs/AssistantSource"
+        },
+        "title": {
+          "$ref": "#/$defs/LocalText"
+        }
+      },
+      "required": [
+        "name",
+        "title",
+        "source",
+        "columns"
+      ],
+      "title": "AssistantQuery",
+      "type": "object"
+    },
+    "AssistantSource": {
+      "additionalProperties": false,
+      "description": "What a query reads: one data view or one store table of the app.",
+      "properties": {
+        "table": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Table"
+        },
+        "view": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "View"
+        }
+      },
+      "title": "AssistantSource",
+      "type": "object"
+    },
+    "AssistantSpec": {
+      "additionalProperties": false,
+      "description": "What the app offers to assistants of the suite (opt-in, ADR-0072).",
+      "properties": {
+        "queries": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/AssistantQuery"
+          },
+          "maxItems": 16,
+          "title": "Queries",
+          "type": "array"
+        }
+      },
+      "title": "AssistantSpec",
+      "type": "object"
+    },
+    "ColumnType": {
+      "description": "Column types for app store tables.",
+      "enum": [
+        "text",
+        "integer",
+        "decimal",
+        "boolean",
+        "date",
+        "datetime",
+        "principal",
+        "json",
+        "attachment"
+      ],
+      "title": "ColumnType",
+      "type": "string"
+    },
+    "Criticality": {
+      "description": "Business criticality of an app (spec section 6.4).",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "Criticality",
+      "type": "string"
+    },
+    "DataClass": {
+      "description": "Ordered data classification.\n\n``public < internal < partner_contact < personal < employee < confidential\n< special < professional_secret``.\n\n``employee`` covers personal data of employees (works council relevant),\n``special`` is GDPR Art. 9 data and ``professional_secret`` data protected\nby section 203 of the German Criminal Code.",
+      "enum": [
+        "public",
+        "internal",
+        "partner_contact",
+        "personal",
+        "employee",
+        "confidential",
+        "special",
+        "professional_secret"
+      ],
+      "title": "DataClass",
+      "type": "string"
+    },
+    "EgressChannel": {
+      "description": "Egress channels; each is its own classified permission (principle 4).",
+      "enum": [
+        "workflow",
+        "mail",
+        "web_search",
+        "flow"
+      ],
+      "title": "EgressChannel",
+      "type": "string"
+    },
+    "EgressPermission": {
+      "additionalProperties": false,
+      "description": "Data leaving the platform through a channel to named targets.",
+      "properties": {
+        "channel": {
+          "$ref": "#/$defs/EgressChannel"
+        },
+        "kind": {
+          "const": "egress",
+          "title": "Kind",
+          "type": "string"
+        },
+        "targets": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "title": "Targets",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "channel",
+        "targets"
+      ],
+      "title": "EgressPermission",
+      "type": "object"
+    },
+    "ExportFormat": {
+      "description": "Server-side export formats produced by the gateway exporter.",
+      "enum": [
+        "xlsx",
+        "csv",
+        "pdf"
+      ],
+      "title": "ExportFormat",
+      "type": "string"
+    },
+    "ExportPermission": {
+      "additionalProperties": false,
+      "description": "Server-side export of data into files.",
+      "properties": {
+        "formats": {
+          "items": {
+            "$ref": "#/$defs/ExportFormat"
+          },
+          "minItems": 1,
+          "title": "Formats",
+          "type": "array"
+        },
+        "kind": {
+          "const": "export",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "formats"
+      ],
+      "title": "ExportPermission",
+      "type": "object"
+    },
+    "GrantSubject": {
+      "additionalProperties": false,
+      "description": "The subject of a table grant: the owner or one group (with its display name).",
+      "properties": {
+        "id": {
+          "anyOf": [
+            {
+              "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]{0,254}[^\\s\\x00-\\x1f\\x7f])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "kind": {
+          "$ref": "#/$defs/GrantSubjectKind"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "GrantSubject",
+      "type": "object"
+    },
+    "GrantSubjectKind": {
+      "description": "Who a table grant is for (spec S-10).",
+      "enum": [
+        "owner",
+        "group"
+      ],
+      "title": "GrantSubjectKind",
+      "type": "string"
+    },
+    "LlmPermission": {
+      "additionalProperties": false,
+      "description": "Use of logical LLM model aliases from the LLM catalog.\n\n``with_data`` allows connector/view data in prompts. ``tool_use`` lets the\nmodel invoke the app's declared tool scopes (see ADR-0006); together with\na write-capable tool this is a critical-tier trigger.",
+      "properties": {
+        "kind": {
+          "const": "llm",
+          "title": "Kind",
+          "type": "string"
+        },
+        "models": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Models",
+          "type": "array"
+        },
+        "tool_use": {
+          "default": false,
+          "title": "Tool Use",
+          "type": "boolean"
+        },
+        "with_data": {
+          "default": false,
+          "title": "With Data",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "kind",
+        "models"
+      ],
+      "title": "LlmPermission",
+      "type": "object"
+    },
+    "LlmSpec": {
+      "additionalProperties": false,
+      "description": "LLM configuration; system prompts are versioned and part of review.",
+      "properties": {
+        "system_prompts": {
+          "default": [],
+          "items": {
+            "pattern": "^[A-Za-z0-9_.\\-][A-Za-z0-9_.\\-/]{0,254}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "System Prompts",
+          "type": "array"
+        }
+      },
+      "title": "LlmSpec",
+      "type": "object"
+    },
+    "LocalDescription": {
+      "additionalProperties": false,
+      "description": "A longer description in German and/or English.",
+      "properties": {
+        "de": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "De"
+        },
+        "en": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "En"
+        }
+      },
+      "title": "LocalDescription",
+      "type": "object"
+    },
+    "LocalText": {
+      "additionalProperties": false,
+      "description": "A short text in German and/or English; at least one language is required.",
+      "properties": {
+        "de": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "De"
+        },
+        "en": {
+          "anyOf": [
+            {
+              "maxLength": 80,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "En"
+        }
+      },
+      "title": "LocalText",
+      "type": "object"
+    },
+    "MediaCapture": {
+      "description": "Device media an app may ask the shell to capture (ADR-0042).",
+      "enum": [
+        "photo"
+      ],
+      "title": "MediaCapture",
+      "type": "string"
+    },
+    "MediaPermission": {
+      "additionalProperties": false,
+      "description": "Capture of device media through the shell, never inside the app frame.\n\nThe frame keeps ``allow`` empty; the shell opens its own dialog, strips\nlocation and device data and uploads the result (ADR-0042). ``class`` is\nhow sensitive the author expects the captured content to be; it labels\nevery attachment. It is optional in the model so that a missing class is\nreported as the dedicated, explainable finding ``manifest.media_class_missing``\ninstead of a generic schema error.",
+      "properties": {
+        "capture": {
+          "items": {
+            "$ref": "#/$defs/MediaCapture"
+          },
+          "maxItems": 4,
+          "minItems": 1,
+          "title": "Capture",
+          "type": "array"
+        },
+        "class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "kind": {
+          "const": "media",
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "capture"
+      ],
+      "title": "MediaPermission",
+      "type": "object"
+    },
+    "Metadata": {
+      "additionalProperties": false,
+      "description": "Descriptive and governance metadata.",
+      "properties": {
+        "audit_relevant": {
+          "default": false,
+          "title": "Audit Relevant",
+          "type": "boolean"
+        },
+        "criticality": {
+          "$ref": "#/$defs/Criticality",
+          "default": "low"
+        },
+        "description": {
+          "default": "",
+          "maxLength": 2000,
+          "title": "Description",
+          "type": "string"
+        },
+        "labels": {
+          "default": [],
+          "items": {
+            "pattern": "^[a-z0-9][a-z0-9_.-]{0,62}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Labels",
+          "type": "array"
+        },
+        "name": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "purpose": {
+          "anyOf": [
+            {
+              "maxLength": 500,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Purpose"
+        },
+        "purpose_category": {
+          "anyOf": [
+            {
+              "pattern": "^[a-z0-9][a-z0-9_.-]{0,62}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Purpose Category"
+        },
+        "report_relevant": {
+          "default": false,
+          "title": "Report Relevant",
+          "type": "boolean"
+        },
+        "retention_days": {
+          "anyOf": [
+            {
+              "maximum": 36500,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retention Days"
+        },
+        "slug": {
+          "pattern": "^[a-z0-9-]{3,40}$",
+          "title": "Slug",
+          "type": "string"
+        },
+        "team": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+          "title": "Team",
+          "type": "string"
+        }
+      },
+      "required": [
+        "slug",
+        "name",
+        "team"
+      ],
+      "title": "Metadata",
+      "type": "object"
+    },
+    "OfflineSpec": {
+      "additionalProperties": false,
+      "description": "Store tables whose inserts may be queued offline by the shell (C2).\n\nInsert only: no offline reads, updates or deletes. The table class must\nstay at or below the preset's ``offline_max_class`` (checked by the\nmanifest lint and again by the gateway).",
+      "properties": {
+        "tables": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Tables",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tables"
+      ],
+      "title": "OfflineSpec",
+      "type": "object"
+    },
+    "ParamBinding": {
+      "additionalProperties": false,
+      "description": "Binds a data-view parameter to a claim of the caller or a fixed value.",
+      "properties": {
+        "from_claim": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z_][A-Za-z0-9_.:-]{0,63}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "From Claim"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "title": "ParamBinding",
+      "type": "object"
+    },
+    "Reach": {
+      "description": "Who can run the app. Ordered by audience size.",
+      "enum": [
+        "private",
+        "testgroup",
+        "team",
+        "department",
+        "org"
+      ],
+      "title": "Reach",
+      "type": "string"
+    },
+    "RowScope": {
+      "description": "Which rows a table grant reaches.",
+      "enum": [
+        "all",
+        "own"
+      ],
+      "title": "RowScope",
+      "type": "string"
+    },
+    "Spec": {
+      "additionalProperties": false,
+      "description": "Technical specification of the app.",
+      "properties": {
+        "assistant": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AssistantSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "entry": {
+          "default": "index.html",
+          "pattern": "^[A-Za-z0-9_.\\-][A-Za-z0-9_.\\-/]{0,254}$",
+          "title": "Entry",
+          "type": "string"
+        },
+        "llm": {
+          "$ref": "#/$defs/LlmSpec"
+        },
+        "offline": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OfflineSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "permissions": {
+          "default": [],
+          "items": {
+            "discriminator": {
+              "mapping": {
+                "egress": "#/$defs/EgressPermission",
+                "export": "#/$defs/ExportPermission",
+                "llm": "#/$defs/LlmPermission",
+                "media": "#/$defs/MediaPermission",
+                "store": "#/$defs/StorePermission",
+                "tool": "#/$defs/ToolPermission",
+                "view": "#/$defs/ViewPermission"
+              },
+              "propertyName": "kind"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/$defs/ToolPermission"
+              },
+              {
+                "$ref": "#/$defs/ViewPermission"
+              },
+              {
+                "$ref": "#/$defs/LlmPermission"
+              },
+              {
+                "$ref": "#/$defs/StorePermission"
+              },
+              {
+                "$ref": "#/$defs/ExportPermission"
+              },
+              {
+                "$ref": "#/$defs/EgressPermission"
+              },
+              {
+                "$ref": "#/$defs/MediaPermission"
+              }
+            ]
+          },
+          "maxItems": 128,
+          "title": "Permissions",
+          "type": "array"
+        },
+        "runtime": {
+          "const": "static",
+          "default": "static",
+          "title": "Runtime",
+          "type": "string"
+        },
+        "sdk": {
+          "default": "^1.0",
+          "pattern": "^[\\^~]?\\d+(?:\\.\\d+){0,2}$",
+          "title": "Sdk",
+          "type": "string"
+        },
+        "store": {
+          "$ref": "#/$defs/StoreSpec"
+        },
+        "tests": {
+          "$ref": "#/$defs/TestsSpec"
+        },
+        "visibility": {
+          "$ref": "#/$defs/Visibility"
+        }
+      },
+      "title": "Spec",
+      "type": "object"
+    },
+    "StoreColumn": {
+      "additionalProperties": false,
+      "description": "A column of an app store table.",
+      "properties": {
+        "class": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DataClass"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "max_bytes": {
+          "anyOf": [
+            {
+              "maximum": 10485760,
+              "minimum": 1024,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Bytes"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "personal": {
+          "default": false,
+          "title": "Personal",
+          "type": "boolean"
+        },
+        "type": {
+          "$ref": "#/$defs/ColumnType"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "title": "StoreColumn",
+      "type": "object"
+    },
+    "StoreGrant": {
+      "additionalProperties": false,
+      "description": "Rights of one subject on one app table (spec S-10).\n\nEvery right defaults to ``false``: a grant names what it allows.",
+      "properties": {
+        "delete": {
+          "default": false,
+          "title": "Delete",
+          "type": "boolean"
+        },
+        "insert": {
+          "default": false,
+          "title": "Insert",
+          "type": "boolean"
+        },
+        "read": {
+          "default": false,
+          "title": "Read",
+          "type": "boolean"
+        },
+        "rows": {
+          "$ref": "#/$defs/RowScope",
+          "default": "all"
+        },
+        "update": {
+          "default": false,
+          "title": "Update",
+          "type": "boolean"
+        },
+        "who": {
+          "$ref": "#/$defs/GrantSubject"
+        }
+      },
+      "required": [
+        "who"
+      ],
+      "title": "StoreGrant",
+      "type": "object"
+    },
+    "StorePermission": {
+      "additionalProperties": false,
+      "description": "Access to app store tables declared in ``spec.store``.",
+      "properties": {
+        "kind": {
+          "const": "store",
+          "title": "Kind",
+          "type": "string"
+        },
+        "tables": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Tables",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "tables"
+      ],
+      "title": "StorePermission",
+      "type": "object"
+    },
+    "StoreSpec": {
+      "additionalProperties": false,
+      "description": "App store declaration.",
+      "properties": {
+        "tables": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StoreTable"
+          },
+          "maxItems": 64,
+          "title": "Tables",
+          "type": "array"
+        }
+      },
+      "title": "StoreSpec",
+      "type": "object"
+    },
+    "StoreTable": {
+      "additionalProperties": false,
+      "description": "An app store table; its class is the floor for every row.\n\n``grants`` decide who may read and change the table's rows. Without\ngrants only the app's owners may do anything; everybody else nothing.",
+      "properties": {
+        "class": {
+          "$ref": "#/$defs/DataClass",
+          "default": "internal"
+        },
+        "columns": {
+          "items": {
+            "$ref": "#/$defs/StoreColumn"
+          },
+          "maxItems": 256,
+          "minItems": 1,
+          "title": "Columns",
+          "type": "array"
+        },
+        "grants": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StoreGrant"
+          },
+          "maxItems": 64,
+          "title": "Grants",
+          "type": "array"
+        },
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "columns"
+      ],
+      "title": "StoreTable",
+      "type": "object"
+    },
+    "TestsSpec": {
+      "additionalProperties": false,
+      "description": "Expectation tables (e.g. calculator target values).",
+      "properties": {
+        "expectations": {
+          "default": [],
+          "items": {
+            "pattern": "^[A-Za-z0-9_.\\-][A-Za-z0-9_.\\-/]{0,254}$",
+            "type": "string"
+          },
+          "maxItems": 32,
+          "title": "Expectations",
+          "type": "array"
+        }
+      },
+      "title": "TestsSpec",
+      "type": "object"
+    },
+    "ToolPermission": {
+      "additionalProperties": false,
+      "description": "Access to tools of a registered connector.",
+      "properties": {
+        "access": {
+          "$ref": "#/$defs/Access",
+          "default": "read"
+        },
+        "connector": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+          "title": "Connector",
+          "type": "string"
+        },
+        "constraints": {
+          "patternProperties": {
+            "^[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*$": {
+              "$ref": "#/$defs/ArgumentConstraint"
+            }
+          },
+          "title": "Constraints",
+          "type": "object"
+        },
+        "kind": {
+          "const": "tool",
+          "title": "Kind",
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Tools",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "connector",
+        "tools"
+      ],
+      "title": "ToolPermission",
+      "type": "object"
+    },
+    "ViewPermission": {
+      "additionalProperties": false,
+      "description": "Access to an admin-curated data view.",
+      "properties": {
+        "kind": {
+          "const": "view",
+          "title": "Kind",
+          "type": "string"
+        },
+        "params": {
+          "patternProperties": {
+            "^[A-Za-z_][A-Za-z0-9_.:-]{0,63}$": {
+              "$ref": "#/$defs/ParamBinding"
+            }
+          },
+          "title": "Params",
+          "type": "object"
+        },
+        "view": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+          "title": "View",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "view"
+      ],
+      "title": "ViewPermission",
+      "type": "object"
+    },
+    "Visibility": {
+      "additionalProperties": false,
+      "description": "Reach of the app. ``users`` lists subjects of a test group.",
+      "properties": {
+        "groups": {
+          "default": [],
+          "items": {
+            "pattern": "^[^\\s\\x00-\\x1f\\x7f](?:[^\\x00-\\x1f\\x7f]{0,254}[^\\s\\x00-\\x1f\\x7f])?$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Groups",
+          "type": "array"
+        },
+        "reach": {
+          "$ref": "#/$defs/Reach",
+          "default": "private"
+        },
+        "users": {
+          "default": [],
+          "items": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Users",
+          "type": "array"
+        }
+      },
+      "title": "Visibility",
+      "type": "object"
+    }
+  },
+  "$id": "urn:papaia-studio:schema:manifest:v1",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Root of ``papaia-studio.yaml``.",
+  "properties": {
+    "apiVersion": {
+      "const": "papaia-studio/v1",
+      "title": "Apiversion",
+      "type": "string"
+    },
+    "kind": {
+      "const": "App",
+      "title": "Kind",
+      "type": "string"
+    },
+    "metadata": {
+      "$ref": "#/$defs/Metadata"
+    },
+    "spec": {
+      "$ref": "#/$defs/Spec"
+    }
+  },
+  "required": [
+    "apiVersion",
+    "kind",
+    "metadata",
+    "spec"
+  ],
+  "title": "papaia Studio app manifest (papaia-studio/v1)",
+  "type": "object"
+}

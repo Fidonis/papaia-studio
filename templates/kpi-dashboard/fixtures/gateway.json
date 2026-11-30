@@ -1,0 +1,31 @@
+{
+  "user": {"display_name": "Demo User", "locale": "de-DE"},
+  "app": {"slug": "kpi-dashboard", "name": "Invoice dashboard", "version": "dev", "status": "draft"},
+  "views": {
+    "invoice-kpis": {
+      "result": {
+        "columns": ["kpi", "current", "previous", "month", "revenue", "invoices", "currency", "as_of", "n"],
+        "rows": [
+          {"kpi": "revenue", "current": 1284500, "previous": 1192300, "month": null, "revenue": null, "invoices": null, "currency": "EUR", "as_of": "2026-10-31", "n": 25},
+          {"kpi": "open_invoices", "current": 37, "previous": 42, "month": null, "revenue": null, "invoices": null, "currency": "EUR", "as_of": "2026-10-31", "n": 25},
+          {"kpi": "overdue_amount", "current": 48200, "previous": 39750, "month": null, "revenue": null, "invoices": null, "currency": "EUR", "as_of": "2026-10-31", "n": 25},
+          {"kpi": "days_to_pay", "current": 23.4, "previous": 25.1, "month": null, "revenue": null, "invoices": null, "currency": "EUR", "as_of": "2026-10-31", "n": 25},
+          {"kpi": null, "current": null, "previous": null, "month": "2025-11", "revenue": 98400, "invoices": 61, "currency": "EUR", "as_of": "2026-10-31", "n": 61},
+          {"kpi": null, "current": null, "previous": null, "month": "2025-12", "revenue": 121900, "invoices": 70, "currency": "EUR", "as_of": "2026-10-31", "n": 70},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-01", "revenue": 87300, "invoices": 55, "currency": "EUR", "as_of": "2026-10-31", "n": 55},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-02", "revenue": 93100, "invoices": 58, "currency": "EUR", "as_of": "2026-10-31", "n": 58},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-03", "revenue": 110250, "invoices": 66, "currency": "EUR", "as_of": "2026-10-31", "n": 66},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-04", "revenue": 104800, "invoices": 63, "currency": "EUR", "as_of": "2026-10-31", "n": 63},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-05", "revenue": 99650, "invoices": 60, "currency": "EUR", "as_of": "2026-10-31", "n": 60},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-06", "revenue": 115400, "invoices": 69, "currency": "EUR", "as_of": "2026-10-31", "n": 69},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-07", "revenue": 102300, "invoices": 62, "currency": "EUR", "as_of": "2026-10-31", "n": 62},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-08", "revenue": 89900, "invoices": 54, "currency": "EUR", "as_of": "2026-10-31", "n": 54},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-09", "revenue": 128700, "invoices": 74, "currency": "EUR", "as_of": "2026-10-31", "n": 74},
+          {"kpi": null, "current": null, "previous": null, "month": "2026-10", "revenue": 132800, "invoices": 77, "currency": "EUR", "as_of": "2026-10-31", "n": 77}
+        ],
+        "truncated": false
+      }
+    }
+  },
+  "scopes": ["view:invoice-kpis", "export:csv"]
+}

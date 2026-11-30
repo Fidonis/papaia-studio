@@ -1,0 +1,74 @@
+/**
+ * What every pane of the simple workspace shares: the current screens, the
+ * one way to change them (with a plain-language label for the history), and
+ * what the author may bind to (manifest options).
+ */
+import { createContext, useCallback, useContext } from "react";
+
+import type { ManifestOptions } from "../../../api/types";
+import { useI18n } from "../../../i18n";
+import type { Reach } from "../manifestEdit";
+import type { Block, Screens } from "./model";
+
+export interface Editor {
+  readonly screens: Screens;
+  readonly change: (label: string, fn: (screens: Screens) => Screens, options?: { readonly separate?: boolean }) => void;
+  readonly options: ManifestOptions | undefined;
+  /** Known fields of a data view (empty when the catalog does not say). */
+  readonly viewFields: (view: string) => readonly string[];
+  readonly select: (blockId: string | undefined) => void;
+  /** Who can use the app (manifest reach); decides which data classes the author may mark. */
+  readonly reach: Reach;
+  /**
+   * A block was just added (palette click or drop): the workspace shows it,
+   * marks it as new and offers to take it back. `step` is the history label.
+   */
+  readonly added?: ((blockId: string, step: string) => void) | undefined;
+  /** The block added last, while it is marked as new. */
+  readonly fresh?: string | undefined;
+  /** The app being edited (asks where a draft from papaia Data came from, S-15). */
+  readonly appId?: string | undefined;
+}
+
+/** Level that personal data needs from its author (spec 6.1: personal and above need Q3). */
+export const PERSONAL_DATA_LEVEL = 3;
+
+/** Numeric qualification level ("Q2" → 2); 0 when unknown. */
+export function levelNumber(level: string | undefined): number {
+  const match = /^Q([0-4])$/u.exec(level ?? "");
+  return match === null ? 0 : Number(match[1]);
+}
+
+export const EditorContext = createContext<Editor | null>(null);
+
+export function useEditor(): Editor {
+  const value = useContext(EditorContext);
+  if (value === null) throw new Error("useEditor outside the simple workspace");
+  return value;
+}
+
+/** Longest own text in a block's name; longer texts end at a word with "…". */
+const NAME_MAX = 60;
+
+export function shorten(text: string): string {
+  if (text.length <= NAME_MAX) return text;
+  const cut = text.slice(0, NAME_MAX);
+  const space = cut.lastIndexOf(" ");
+  return `${(space > NAME_MAX / 2 ? cut.slice(0, space) : cut).trimEnd()}…`;
+}
+
+/** A block's name for people: its title or label, else its kind ("Diagramm"). Never cut mid-word. */
+export function useBlockName(): (block: Block) => string {
+  const { t } = useI18n();
+  return useCallback((block: Block) => {
+    const kind = t(`simple.blocks.${block.type}`);
+    let own: string | undefined;
+    if (block.type === "heading" || block.type === "text") own = block.text.split("\n")[0];
+    else if (block.type === "kpi") own = block.label;
+    else if (block.type === "ask") own = block.label;
+    else if (block.type === "workflow") own = block.title ?? block.label;
+    else if (block.type !== "custom") own = block.title;
+    own = own === undefined ? undefined : shorten(own.trim());
+    return own === undefined || own === "" ? kind : `${kind}: ${own}`;
+  }, [t]);
+}

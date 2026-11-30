@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Summary assistant</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1 data-i18n="title">Summary assistant</h1>
+      <p class="muted" data-i18n="subtitle">Paste a text and get a short summary.</p>
+    </header>
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+
+    <main>
+      <section class="card" aria-labelledby="input-heading">
+        <h2 id="input-heading" data-i18n="input.heading">Text</h2>
+        <p class="notice" id="data-notice" data-i18n="input.notice">
+          Only paste texts you are allowed to process with the language model provided by your organisation.
+        </p>
+        <form id="summary-form" novalidate>
+          <div class="field">
+            <label for="source" data-i18n="input.label">Text to summarise</label>
+            <textarea id="source" rows="10" maxlength="20000" required aria-describedby="data-notice source-count source-error"></textarea>
+            <p id="source-count" class="hint"></p>
+            <p id="source-error" class="field-error" hidden></p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="length" data-i18n="input.length">Length</label>
+              <select id="length">
+                <option value="short" data-i18n="length.short">Short (3 points)</option>
+                <option value="medium" selected data-i18n="length.medium">Medium (5 points)</option>
+                <option value="detailed" data-i18n="length.detailed">Detailed (up to 10 points)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="language" data-i18n="input.language">Language of the summary</label>
+              <select id="language">
+                <option value="auto" data-i18n="language.auto">Same as the text</option>
+                <option value="en" data-i18n="language.en">English</option>
+                <option value="de" data-i18n="language.de">German</option>
+              </select>
+            </div>
+          </div>
+          <div class="toolbar">
+            <button type="submit" class="primary" id="run" data-i18n="action.run">Summarise</button>
+            <button type="button" id="stop" data-i18n="action.stop" hidden>Stop</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="output-heading">
+        <h2 id="output-heading" data-i18n="output.heading">Summary</h2>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <div id="output" class="output" aria-busy="false"></div>
+        <p id="output-meta" class="hint"></p>
+        <button type="button" id="copy" data-i18n="action.copy" disabled>Copy summary</button>
+      </section>
+    </main>
+  </body>
+</html>

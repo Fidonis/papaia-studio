@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="harness-config" content="%HARNESS_CONFIG%" />
+    <title>papaia Studio test shell</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/shell.css" />
+    <script type="module" src="/shell.js"></script>
+  </head>
+  <body>
+    <header id="frame-bar" class="frame-bar">
+      <strong id="app-title">App</strong>
+      <span id="app-status" class="status-chip">draft</span>
+    </header>
+    <div id="kill-notice" class="kill-notice" role="alert" hidden></div>
+    <main id="app-area" class="app-area"></main>
+    <section class="harness-log" aria-label="Harness log">
+      <h2>Security events</h2>
+      <ol id="security-events"></ol>
+      <h2>Notifications</h2>
+      <ol id="notifications"></ol>
+    </section>
+  </body>
+</html>

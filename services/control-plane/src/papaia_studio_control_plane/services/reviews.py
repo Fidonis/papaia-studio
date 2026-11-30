@@ -1,0 +1,785 @@
+"""Review queue, claim, approve, reject and delegate (spec 6.2, 6.3).
+
+Who may act under an approver role:
+
+* ``team_reviewer``: holders of the ``team_reviewer`` role, or Q4 reviewers
+  who are members of the app's team (the "champion").
+* ``data_owner``, ``iso``, ``dpo``, ``works_council``: holders of the role.
+* anyone a role holder delegated the role to *for this review*.
+
+``team_reviewer`` and ``data_owner`` approvals are builder-facing reviews and
+additionally need a valid Q4 that covers the release's data class ("approve
+up to own class"). ``iso``, ``dpo`` and ``works_council`` are functional
+offices that decide by role (recorded in ADR-0017).
+
+Separation of duties is enforced with :func:`papaia_studio_core.sod.check_separation_of_duties`
+on every approval *and* rejection: the approver is neither the requester nor
+any commit author in the reviewed range (newly added commits since the last
+release; for the first release of a fork also the commits of the fork
+origin), people are matched by identity key across accounts, and delegation
+from an involved person does not help. Several required roles need distinct
+people (:func:`papaia_studio_core.sod.distinct_approvers`).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import uuid
+from collections.abc import Sequence
+from datetime import datetime
+
+from sqlalchemy import Select, and_, or_, select
+from sqlalchemy.dialects.postgresql import array
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from papaia_studio_control_plane.auth import Actor
+from papaia_studio_control_plane.context import AppContext
+from papaia_studio_control_plane.errors import (
+    ProblemError,
+    conflict,
+    denied,
+    forbidden,
+    not_found,
+    unprocessable,
+)
+from papaia_studio_control_plane.governance_trail import TrailEventType
+from papaia_studio_control_plane.models import (
+    App,
+    Commit,
+    Release,
+    Review,
+    ReviewDecision,
+    ReviewDelegation,
+)
+from papaia_studio_control_plane.roles import COMPLIANCE_READERS, approver_platform_role
+from papaia_studio_control_plane.services import (
+    deputies,
+    four_eyes,
+    shares,
+    studio_notices,
+    works_council,
+)
+from papaia_studio_control_plane.services.apps import (
+    AppState,
+    ReleaseStatus,
+    promote_unless_held,
+    set_frozen,
+)
+from papaia_studio_control_plane.services.common import authorize
+from papaia_studio_control_plane.services.notifications import notify
+from papaia_studio_control_plane.services.policies import active_preset
+from papaia_studio_control_plane.services.principals import (
+    identity_links,
+    is_team_member,
+    principal_from_cache,
+)
+from papaia_studio_core.classes import parse_data_class
+from papaia_studio_core.decision import ReasonCode
+from papaia_studio_core.four_eyes import (
+    KIT_SELF_REVIEW_CODE,
+    SELF_REVIEW_CODE,
+    SELF_REVIEW_MESSAGE_KEY,
+    self_approval_detail,
+    waivable,
+)
+from papaia_studio_core.manifest import manifest_from_mapping
+from papaia_studio_core.presets import Preset
+from papaia_studio_core.principal import Principal
+from papaia_studio_core.qualification import (
+    AuthorAction,
+    AuthorActionKind,
+    QualificationLevel,
+    authorize_author_action,
+)
+from papaia_studio_core.risk import ApproverRole
+from papaia_studio_core.sod import (
+    CommitRef,
+    SodContext,
+    SodViolation,
+    check_separation_of_duties,
+)
+
+__all__ = [
+    "actionable_roles",
+    "approve",
+    "claim",
+    "delegate",
+    "get_review",
+    "may_read_release_under_review",
+    "queue_query",
+    "reject",
+    "release_team",
+    "request_changes",
+]
+
+_QUALIFIED_ROLES = frozenset({ApproverRole.TEAM_REVIEWER, ApproverRole.DATA_OWNER})
+
+
+async def get_review(
+    session: AsyncSession, tenant: str, review_id: uuid.UUID, *, for_update: bool = False
+) -> Review:
+    """Review of ``tenant`` or 404."""
+    query = select(Review).where(Review.tenant_id == tenant, Review.id == review_id)
+    if for_update:
+        query = query.with_for_update()
+    review = (await session.execute(query)).scalar_one_or_none()
+    if review is None:
+        raise not_found("review")
+    return review
+
+
+def _parse_role(value: str) -> ApproverRole:
+    try:
+        return ApproverRole(value)
+    except ValueError as exc:
+        raise unprocessable("unknown_role", "Unknown approver role.") from exc
+
+
+async def _delegation(
+    session: AsyncSession, review: Review, role: ApproverRole, sub: str
+) -> ReviewDelegation | None:
+    return (
+        await session.execute(
+            select(ReviewDelegation).where(
+                ReviewDelegation.tenant_id == review.tenant_id,
+                ReviewDelegation.review_id == review.id,
+                ReviewDelegation.role == role.value,
+                ReviewDelegation.to_sub == sub,
+            )
+        )
+    ).scalar_one_or_none()
+
+
+def peer_qualified(principal: Principal, release: Release, preset: Preset, now: datetime) -> bool:
+    """Whether ``principal`` may approve as a peer: qualified to share at the release's reach.
+
+    A peer is "any other person" who could have shared the release themselves
+    (Q2 for team reach); the separation-of-duties check that follows keeps the
+    author and everyone who contributed out.
+    """
+    manifest = manifest_from_mapping(release.manifest)
+    decision = authorize_author_action(
+        principal,
+        AuthorAction(
+            AuthorActionKind.SHARE,
+            data_class=parse_data_class(release.data_class),
+            reach=manifest.spec.visibility.reach,
+        ),
+        preset.author_context(now),
+    )
+    return decision.allow
+
+
+def release_team(release: Release, app: App) -> str:
+    """The team a release belongs to: its own manifest's, else the app record's.
+
+    A release that moves the app to another team is reviewed by that team's
+    reviewers; the record follows only when the release goes live (ADR-0060).
+    """
+    metadata = (release.manifest or {}).get("metadata")
+    team = metadata.get("team") if isinstance(metadata, dict) else None
+    return team if isinstance(team, str) and team else app.team
+
+
+async def _holds_role(  # noqa: PLR0913 - role facts
+    session: AsyncSession,
+    principal: Principal,
+    team: str,
+    role: ApproverRole,
+    now_level: int,
+    peer: bool = False,
+) -> bool:
+    if role is ApproverRole.PEER:
+        return peer
+    platform_role = approver_platform_role(role)
+    if platform_role is not None and platform_role.value in principal.roles:
+        return True
+    return (
+        role is ApproverRole.TEAM_REVIEWER
+        and now_level >= QualificationLevel.Q4
+        and await is_team_member(session, principal.tenant, team, principal)
+    )
+
+
+async def _eligibility(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    review: Review,
+    app: App,
+    release: Release,
+    role: ApproverRole,
+) -> str | None:
+    """Check that the caller may act as ``role``; returns the delegating subject, if any."""
+    if role.value not in review.required_roles:
+        raise unprocessable("role_not_required", "This review does not need that role.")
+    preset = await active_preset(ctx, session, actor.tenant)
+    now = ctx.clock()
+    level = actor.principal.qualification(
+        now, baseline=preset.baseline_level, grace_days=preset.qualification.grace_days
+    ).level
+    delegated_from: str | None = None
+    peer = role is ApproverRole.PEER and peer_qualified(actor.principal, release, preset, now)
+    if not await _holds_role(
+        session, actor.principal, release_team(release, app), role, level, peer
+    ):
+        delegation = await _delegation(session, review, role, actor.sub)
+        if delegation is None:
+            raise forbidden("role_required", "You cannot act under this approver role.")
+        delegated_from = delegation.from_sub
+    if role in _QUALIFIED_ROLES:
+        authorize(
+            actor.principal,
+            AuthorAction(AuthorActionKind.APPROVE, data_class=parse_data_class(release.data_class)),
+            preset,
+            now,
+        )
+    return delegated_from
+
+
+async def may_read_release_under_review(
+    ctx: AppContext, session: AsyncSession, actor: Actor, app: App, release: Release
+) -> bool:
+    """Whether the caller is a reviewer of an open review of exactly this release.
+
+    The reviewer must see what they decide on, also while the app is private
+    or still belongs to another team (a release that moves the app is
+    reviewed by the new team, ADR-0060, but the app's live release is only
+    visible to the old one). Reviewer means: claimed the review, was
+    delegated a role for it, or passes :func:`_eligibility` for one of its
+    required roles, the same check as claim and approve. Being in the review
+    queue is not enough, and this opens neither other releases of the app
+    nor its drafts or history.
+    """
+    reviews = (
+        (
+            await session.execute(
+                select(Review).where(
+                    Review.tenant_id == actor.tenant,
+                    Review.release_id == release.id,
+                    Review.status == "open",
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for review in reviews:
+        if review.claimed_by == actor.sub:
+            return True
+        for role in review.required_roles:
+            try:
+                await _eligibility(ctx, session, actor, review, app, release, ApproverRole(role))
+            except (ProblemError, ValueError):
+                continue
+            return True
+    return False
+
+
+async def actionable_roles(
+    ctx: AppContext, session: AsyncSession, actor: Actor, review: Review, app: App, release: Release
+) -> list[str]:
+    """Required roles of an open review the caller may act under now.
+
+    Runs :func:`_eligibility` per role, so delegation, Q4 team membership and
+    peers count exactly as on claim and approve. The requester never gets a
+    role (separation of duties); commit authorship is only checked on the
+    decision itself, because it needs the repository.
+    """
+    if review.status != "open" or release.requested_by == actor.sub:
+        return []
+    decided = set(
+        (
+            await session.execute(
+                select(ReviewDecision.role).where(
+                    ReviewDecision.tenant_id == review.tenant_id,
+                    ReviewDecision.review_id == review.id,
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    roles: list[str] = []
+    for role in review.required_roles:
+        if role in decided:
+            continue
+        try:
+            await _eligibility(ctx, session, actor, review, app, release, ApproverRole(role))
+        except (ProblemError, ValueError):
+            continue
+        roles.append(role)
+    return roles
+
+
+async def _commit_refs(
+    session: AsyncSession, tenant: str, app_id: uuid.UUID, shas: Sequence[str]
+) -> tuple[CommitRef, ...]:
+    if not shas:
+        return ()
+    rows = (
+        (
+            await session.execute(
+                select(Commit).where(
+                    Commit.tenant_id == tenant, Commit.app_id == app_id, Commit.sha.in_(shas)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    known = {row.sha for row in rows}
+    refs = [
+        CommitRef(
+            author_sub=row.author_sub,
+            co_author_subs=frozenset(str(s) for s in row.co_author_subs),
+        )
+        for row in rows
+    ]
+    if known != set(shas):
+        # A commit without an index entry has an unknown author, so separation
+        # of duties cannot be shown: fail closed.
+        raise conflict("history_incomplete", "The commit history of this release is incomplete.")
+    return tuple(refs)
+
+
+async def _sod(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    review: Review,
+    app: App,
+    release: Release,
+    delegated_from: str | None,
+) -> dict[str, bool]:
+    """Separation of duties for one decision; returns the audit detail of a self-approval."""
+    previous = (
+        await session.get(Release, release.previous_release_id)
+        if release.previous_release_id
+        else None
+    )
+    shas = await asyncio.to_thread(
+        ctx.git.commits_between,
+        app.tenant_id,
+        str(app.id),
+        release.commit_sha,
+        previous.commit_sha if previous is not None else None,
+    )
+    commits = await _commit_refs(session, app.tenant_id, app.id, shas)
+    origin: tuple[CommitRef, ...] = ()
+    if app.forked_from_app_id is not None and app.forked_from_commit and previous is None:
+        origin_shas = await asyncio.to_thread(
+            ctx.git.commits_between,
+            app.tenant_id,
+            str(app.forked_from_app_id),
+            app.forked_from_commit,
+            None,
+        )
+        origin = await _commit_refs(session, app.tenant_id, app.forked_from_app_id, origin_shas)
+    decisions = (
+        (
+            await session.execute(
+                select(ReviewDecision).where(
+                    ReviewDecision.tenant_id == review.tenant_id,
+                    ReviewDecision.review_id == review.id,
+                    ReviewDecision.decision == "approve",
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    involved = {
+        release.requested_by,
+        actor.sub,
+        *(s for c in (*commits, *origin) for s in c.subjects),
+        *(d.approver_sub for d in decisions),
+    }
+    if delegated_from:
+        involved.add(delegated_from)
+    links = await identity_links(session, app.tenant_id, involved)
+    result = check_separation_of_duties(
+        actor.principal,
+        SodContext(
+            requester_sub=release.requested_by,
+            commits=commits,
+            fork_origin_commits=origin,
+            identity_links=links,
+            delegated_from=delegated_from,
+        ),
+    )
+    setting = four_eyes.current(ctx.settings)
+    found: tuple[SodViolation, ...] = result.violations
+    self_approval = not setting.required and waivable(found)
+    if self_approval:
+        found = ()
+    violations = [v.value for v in found]
+    my_key = actor.principal.identity_key
+    for decision in decisions:
+        other = links.get(decision.approver_sub)
+        other_key = f"person:{other}" if other else f"sub:{decision.approver_sub}"
+        if decision.approver_sub == actor.sub or other_key == my_key:
+            violations.append("approver_not_distinct")
+            break
+    if violations:
+        own_version = any(v is not SodViolation.NON_PERSONAL_ACCOUNT for v in found)
+        error = denied(
+            ReasonCode.SEPARATION_OF_DUTIES,
+            message_key=SELF_REVIEW_MESSAGE_KEY if own_version else None,
+            violations=sorted(set(violations)),
+        )
+        if own_version:
+            # STUDIO-REVIEW-001 names the missing second person (S-14 Nr. 2).
+            error.extra.update({"error_code": SELF_REVIEW_CODE, "kit_code": KIT_SELF_REVIEW_CODE})
+        error.audit.append(
+            {
+                "tenant": review.tenant_id,
+                "event_type": TrailEventType.REVIEW_SOD_DENIED,
+                "actor_sub": actor.sub,
+                "now": ctx.clock(),
+                "subject": {"review_id": str(review.id), "release_id": str(release.id)},
+                "data": {"violations": sorted(set(violations)), "four_eyes": setting.value},
+            }
+        )
+        raise error
+    return dict(self_approval_detail(setting, self_approval=self_approval))
+
+
+async def _load(
+    session: AsyncSession, actor: Actor, review_id: uuid.UUID
+) -> tuple[Review, App, Release]:
+    review = await get_review(session, actor.tenant, review_id, for_update=True)
+    app = await session.get(App, review.app_id)
+    release = await session.get(Release, review.release_id)
+    if app is None or release is None:  # pragma: no cover - foreign keys
+        raise not_found("review")
+    if review.status != "open":
+        raise conflict("review_closed", "The review is already decided.")
+    return review, app, release
+
+
+async def claim(
+    ctx: AppContext, session: AsyncSession, actor: Actor, review_id: uuid.UUID, role: str
+) -> Review:
+    """Claim an open review (signals work in progress; grants nothing)."""
+    review, app, release = await _load(session, actor, review_id)
+    approver_role = _parse_role(role)
+    await _eligibility(ctx, session, actor, review, app, release, approver_role)
+    if review.claimed_by not in {None, actor.sub} and not await deputies.is_deputy(
+        session, review.tenant_id, str(review.claimed_by), actor.sub, role, ctx.clock()
+    ):
+        # A named deputy may take over (S2); eligibility was checked above.
+        raise conflict("review_claimed", "Someone else is working on this review.")
+    review.claimed_by = actor.sub
+    review.claimed_at = ctx.clock()
+    await ctx.trail.append(
+        session,
+        tenant=review.tenant_id,
+        event_type=TrailEventType.REVIEW_CLAIMED,
+        actor_sub=actor.sub,
+        now=ctx.clock(),
+        subject={"review_id": str(review.id)},
+        data={"role": approver_role.value},
+    )
+    await session.flush()
+    return review
+
+
+async def approve(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    review_id: uuid.UUID,
+    role: str,
+    comment: str | None,
+) -> Review:
+    """Approve under one role; the review completes when every role approved."""
+    review, app, release = await _load(session, actor, review_id)
+    approver_role = _parse_role(role)
+    delegated_from = await _eligibility(ctx, session, actor, review, app, release, approver_role)
+    self_approval = await _sod(ctx, session, actor, review, app, release, delegated_from)
+    done = (
+        (
+            await session.execute(
+                select(ReviewDecision.role).where(
+                    ReviewDecision.tenant_id == review.tenant_id,
+                    ReviewDecision.review_id == review.id,
+                    ReviewDecision.decision == "approve",
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    if approver_role.value in done:
+        raise conflict("role_already_approved", "This role has already approved.")
+    now = ctx.clock()
+    session.add(
+        ReviewDecision(
+            tenant_id=review.tenant_id,
+            review_id=review.id,
+            approver_sub=actor.sub,
+            role=approver_role.value,
+            decision="approve",
+            reason=comment,
+            delegated_from=delegated_from,
+        )
+    )
+    await ctx.trail.append(
+        session,
+        tenant=review.tenant_id,
+        event_type=TrailEventType.REVIEW_APPROVED,
+        actor_sub=actor.sub,
+        now=now,
+        subject={"review_id": str(review.id), "release_id": str(release.id)},
+        data={
+            "role": approver_role.value,
+            "delegated": delegated_from is not None,
+            **self_approval,
+        },
+    )
+    if set(review.required_roles) <= {*done, approver_role.value}:
+        review.status = "approved"
+        review.closed_at = now
+        release.reviewed = True
+        # Shares waiting for review take effect with the approved version (S-13 no. 3).
+        activated = await shares.activate_pending(ctx, session, app, release, actor.sub, now)
+        # One notice to the author, one to the people the shares newly reach (S-14 no. 5, 6).
+        labels, organisation = await studio_notices.queue_app_shared(
+            session, app, release, actor.sub, activated
+        )
+        await studio_notices.queue_review_result(
+            session,
+            app,
+            release,
+            actor.sub,
+            approved=True,
+            shared_with=labels,
+            shared_with_organisation=organisation,
+        )
+        if review.kind == "pre":
+            release.status = ReleaseStatus.APPROVED
+            await works_council.mirror_review_approval(session, release, now)
+            if release.promote_on_approval:
+                await promote_unless_held(ctx, session, app, release, release.requested_by, now)
+            elif app.state == AppState.IN_REVIEW:
+                app.state = AppState.RELEASED if app.current_release_id else AppState.DRAFT
+        await notify(
+            session,
+            review.tenant_id,
+            release.requested_by,
+            "review.approved",
+            app_id=app.id,
+            data={"release_id": str(release.id)},
+        )
+    await session.flush()
+    return review
+
+
+async def reject(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    review_id: uuid.UUID,
+    role: str,
+    reason: str,
+) -> Review:
+    """Reject with a reason. A rejected post/sample review freezes the live release."""
+    review, app, release = await _load(session, actor, review_id)
+    approver_role = _parse_role(role)
+    delegated_from = await _eligibility(ctx, session, actor, review, app, release, approver_role)
+    await _sod(ctx, session, actor, review, app, release, delegated_from)
+    now = ctx.clock()
+    session.add(
+        ReviewDecision(
+            tenant_id=review.tenant_id,
+            review_id=review.id,
+            approver_sub=actor.sub,
+            role=approver_role.value,
+            decision="reject",
+            reason=reason,
+            delegated_from=delegated_from,
+        )
+    )
+    review.status = "rejected"
+    review.closed_at = now
+    if review.kind == "pre":
+        release.status = ReleaseStatus.REJECTED
+        if app.state == AppState.IN_REVIEW:
+            app.state = AppState.RELEASED if app.current_release_id else AppState.DRAFT
+    elif app.current_release_id == release.id:
+        await set_frozen(
+            ctx, session, app, frozen=True, actor_sub=actor.sub, reason="review_rejected"
+        )
+    await ctx.trail.append(
+        session,
+        tenant=review.tenant_id,
+        event_type=TrailEventType.REVIEW_REJECTED,
+        actor_sub=actor.sub,
+        now=now,
+        subject={"review_id": str(review.id), "release_id": str(release.id)},
+        data={"role": approver_role.value, "kind": review.kind},
+    )
+    # The reason stays in Studio; the notice says only where to read it (S-14 no. 5).
+    await studio_notices.queue_review_result(session, app, release, actor.sub, approved=False)
+    await notify(
+        session,
+        review.tenant_id,
+        release.requested_by,
+        "review.rejected",
+        app_id=app.id,
+        data={"release_id": str(release.id)},
+    )
+    await session.flush()
+    return review
+
+
+async def request_changes(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    review_id: uuid.UUID,
+    role: str,
+    comment: str,
+) -> Review:
+    """Send a pre-release review back to the author with a comment (ADR-0065).
+
+    Same eligibility and separation of duties as a rejection. The review is
+    closed as ``returned`` and the release does not go live; the author
+    answers with a new version, which gets a new review. Post and sample
+    reviews concern a live release and still need approve or reject, so a
+    reviewer cannot close them without a verdict.
+    """
+    review, app, release = await _load(session, actor, review_id)
+    if review.kind != "pre":
+        raise conflict(
+            "review_not_returnable", "Only reviews before release can be sent back for changes."
+        )
+    approver_role = _parse_role(role)
+    delegated_from = await _eligibility(ctx, session, actor, review, app, release, approver_role)
+    await _sod(ctx, session, actor, review, app, release, delegated_from)
+    now = ctx.clock()
+    session.add(
+        ReviewDecision(
+            tenant_id=review.tenant_id,
+            review_id=review.id,
+            approver_sub=actor.sub,
+            role=approver_role.value,
+            decision="changes",
+            reason=comment,
+            delegated_from=delegated_from,
+        )
+    )
+    review.status = "returned"
+    review.closed_at = now
+    release.status = ReleaseStatus.RETURNED
+    if app.state == AppState.IN_REVIEW:
+        app.state = AppState.RELEASED if app.current_release_id else AppState.DRAFT
+    await ctx.trail.append(
+        session,
+        tenant=review.tenant_id,
+        event_type=TrailEventType.REVIEW_CHANGES_REQUESTED,
+        actor_sub=actor.sub,
+        now=now,
+        subject={"review_id": str(review.id), "release_id": str(release.id)},
+        data={"role": approver_role.value, "delegated": delegated_from is not None},
+    )
+    await notify(
+        session,
+        review.tenant_id,
+        release.requested_by,
+        "review.changes_requested",
+        app_id=app.id,
+        data={"release_id": str(release.id), "comment": comment},
+    )
+    await session.flush()
+    return review
+
+
+async def delegate(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    review_id: uuid.UUID,
+    role: str,
+    to_sub: str,
+) -> ReviewDelegation:
+    """Delegate one role of one review to another active person."""
+    review, app, release = await _load(session, actor, review_id)
+    approver_role = _parse_role(role)
+    preset = await active_preset(ctx, session, actor.tenant)
+    level = actor.principal.qualification(
+        ctx.clock(), baseline=preset.baseline_level, grace_days=preset.qualification.grace_days
+    ).level
+    peer = approver_role is ApproverRole.PEER and peer_qualified(
+        actor.principal, release, preset, ctx.clock()
+    )
+    if role not in review.required_roles or not await _holds_role(
+        session, actor.principal, release_team(release, app), approver_role, level, peer
+    ):
+        raise forbidden("role_required", "Only holders of the role can delegate it.")
+    if to_sub == actor.sub:
+        raise unprocessable("delegate_to_self", "Delegate to another person.")
+    target = await principal_from_cache(session, ctx.signer, actor.tenant, to_sub)
+    if target is None:
+        raise unprocessable("delegate_unknown", "The delegate must be an active, known account.")
+    row = ReviewDelegation(
+        tenant_id=review.tenant_id,
+        review_id=review.id,
+        role=approver_role.value,
+        from_sub=actor.sub,
+        to_sub=to_sub,
+    )
+    session.add(row)
+    await ctx.trail.append(
+        session,
+        tenant=review.tenant_id,
+        event_type=TrailEventType.REVIEW_DELEGATED,
+        actor_sub=actor.sub,
+        now=ctx.clock(),
+        subject={"review_id": str(review.id), "release_id": str(release.id)},
+        data={
+            "role": approver_role.value,
+            "to": await ctx.trail.pseudonymize(session, actor.tenant, to_sub),
+        },
+    )
+    await notify(
+        session,
+        review.tenant_id,
+        to_sub,
+        "review.delegated",
+        app_id=app.id,
+        data={"review_id": str(review.id), "role": approver_role.value},
+    )
+    await session.flush()
+    return row
+
+
+def queue_query(actor: Actor, status: str | None, *, q4: bool, q2: bool = False) -> Select[Review]:
+    """Reviews the caller can act on (compliance readers see all).
+
+    ``q2``: the caller is qualified to share with a team, so reviews that a
+    peer may decide are listed too (the exact reach is checked on decision).
+    """
+    query = select(Review).where(Review.tenant_id == actor.tenant)
+    if status:
+        query = query.where(Review.status == status)
+    if actor.has_role(*COMPLIANCE_READERS):
+        return query
+    roles = [
+        r.value
+        for r in ApproverRole
+        if (platform := approver_platform_role(r)) is not None
+        and platform.value in actor.principal.roles
+    ]
+    if q4 and ApproverRole.TEAM_REVIEWER.value not in roles:
+        roles.append(ApproverRole.TEAM_REVIEWER.value)
+    if q2:
+        roles.append(ApproverRole.PEER.value)
+    delegated = select(ReviewDelegation.review_id).where(
+        ReviewDelegation.tenant_id == actor.tenant, ReviewDelegation.to_sub == actor.sub
+    )
+    conditions = [Review.id.in_(delegated), Review.claimed_by == actor.sub]
+    if roles:
+        conditions.append(Review.required_roles.op("?|")(array(roles)))
+    return query.where(and_(or_(*conditions)))

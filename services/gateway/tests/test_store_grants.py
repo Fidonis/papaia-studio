@@ -1,0 +1,130 @@
+"""Rights per app table and role, enforced by the gateway (STU-08, spec S-10).
+
+These tests need no database: the gateway decides about the table right
+before it touches the storage, so a refused call never reaches it. The row
+rule ``rows: own`` is covered against PostgreSQL in
+``test_store_grants_postgres.py``.
+"""
+
+from __future__ import annotations
+
+import copy
+from collections.abc import AsyncIterator
+from typing import Any
+
+import pytest
+from gateway_testkit import (
+    FakeControlPlane,
+    Harness,
+    build_harness,
+    default_identity,
+    manifest_dict,
+    release_doc,
+)
+
+from papaia_studio_gateway.errors import ErrorCode, RpcError, store_grant_error
+
+
+def grants_manifest(grants: list[dict[str, Any]] | None) -> dict[str, Any]:
+    """The test manifest with ``grants`` on its ``requests`` table (``None``: no grants)."""
+    manifest = copy.deepcopy(manifest_dict())
+    table = manifest["spec"]["store"]["tables"][0]
+    if grants is None:
+        table.pop("grants", None)
+    else:
+        table["grants"] = grants
+    return manifest
+
+
+SALES_READS = [
+    {"who": {"kind": "owner"}, "read": True, "insert": True, "update": True, "delete": True},
+    {"who": {"kind": "group", "id": "vertrieb", "label": "Vertrieb"}, "read": True},
+]
+
+
+async def _harness(grants: list[dict[str, Any]] | None) -> Harness:
+    cp = FakeControlPlane()
+    cp.add_release(release_doc(manifest=grants_manifest(grants)))
+    h = build_harness(cp)
+    await h.gateway.state.poll_once()
+    return h
+
+
+@pytest.fixture
+async def sales() -> AsyncIterator[Harness]:
+    h = await _harness(SALES_READS)
+    await h.login(default_identity(sub="u-ben", groups=frozenset({"vertrieb"})))
+    yield h
+    await h.client.aclose()
+
+
+def _refused(body: dict[str, Any]) -> None:
+    assert body["ok"] is False, body
+    error = body["error"]
+    assert error["code"] == "forbidden_or_not_found"
+    assert error["module_code"] == "STUDIO-STORE-001"
+    assert "store_no_grant" in error["reason_codes"]
+
+
+@pytest.mark.parametrize(
+    ("method", "params"),
+    [
+        ("store.insert", {"table": "requests", "rows": [{"title": "x"}]}),
+        ("store.update", {"table": "requests", "where": {"title": "x"}, "set": {"title": "y"}}),
+        ("store.delete", {"table": "requests", "where": {"title": "x"}}),
+    ],
+)
+async def test_role_without_right_gets_forbidden_or_not_found(
+    sales: Harness, method: str, params: dict[str, Any]
+) -> None:
+    """A group that may only read is refused every write, before the storage is used."""
+    _refused((await sales.rpc(method, params)).json())
+
+
+async def test_reading_is_allowed_to_the_reading_group(sales: Harness) -> None:
+    # The right is granted; without a configured storage the call gets as far
+    # as the storage and reports it unavailable, not forbidden.
+    body = (await sales.rpc("store.query", {"table": "requests"})).json()
+    assert body["error"]["code"] == "unavailable"
+
+
+async def test_people_outside_every_grant_may_not_read_or_export() -> None:
+    h = await _harness(SALES_READS)
+    try:
+        await h.login(default_identity(sub="u-carla", groups=frozenset({"einkauf"})))
+        _refused((await h.rpc("store.query", {"table": "requests"})).json())
+        _refused((await h.rpc("export.create", {"format": "csv", "table": "requests"})).json())
+    finally:
+        await h.client.aclose()
+
+
+async def test_without_grants_only_the_owner_may_use_the_table() -> None:
+    h = await _harness(None)
+    try:
+        await h.login(default_identity())  # u-alice is no owner of the app
+        _refused((await h.rpc("store.query", {"table": "requests"})).json())
+        await h.login(default_identity(sub="u-author"))
+        body = (await h.rpc("store.query", {"table": "requests"})).json()
+        assert body["error"]["code"] == "unavailable"
+    finally:
+        await h.client.aclose()
+
+
+async def test_a_refusal_is_recorded_in_the_decision_log(sales: Harness) -> None:
+    await sales.rpc("store.insert", {"table": "requests", "rows": [{"title": "x"}]})
+    denies = [r for r in sales.sink.access() if r.get("decision") == "deny"]
+    assert denies, sales.sink.records
+    assert denies[-1]["reason_code"] == "store_no_grant"
+    assert denies[-1]["method"] == "store.insert"
+    assert "u-ben" not in str(denies[-1])
+
+
+def test_the_error_carries_class_and_module_code() -> None:
+    error = store_grant_error()
+    assert isinstance(error, RpcError)
+    assert error.code is ErrorCode.FORBIDDEN_OR_NOT_FOUND
+    envelope = error.envelope()["error"]
+    assert isinstance(envelope, dict)
+    assert envelope["module_code"] == "STUDIO-STORE-001"
+    # The message never names the table or the person.
+    assert error.message_key == "gateway.store_no_grant"

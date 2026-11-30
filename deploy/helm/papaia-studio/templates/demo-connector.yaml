@@ -1,0 +1,75 @@
+{{- if .Values.demoConnector.enabled }}
+{{- $c := dict "root" . "component" "demo-connector" "values" .Values.demoConnector }}
+{{- $v := .Values.demoConnector }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "papaia-studio.selectorLabels" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "papaia-studio.selectorLabels" $c | nindent 8 }}
+      {{- with $v.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "papaia-studio.podDefaults" . | nindent 6 }}
+      {{- include "papaia-studio.scheduling" $v | nindent 6 }}
+      containers:
+        - name: demo-connector
+          image: {{ include "papaia-studio.image" $c }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8090
+              protocol: TCP
+          env:
+            - name: PAPAIA_STUDIO_LOG_LEVEL
+              value: {{ .Values.global.logLevel | quote }}
+            - name: PAPAIA_STUDIO_LOG_FORMAT
+              value: {{ .Values.global.logFormat | quote }}
+            - name: PAPAIA_STUDIO_DEMO_HOST
+              value: "0.0.0.0"
+            - name: PAPAIA_STUDIO_DEMO_PORT
+              value: "8090"
+            # Connector conformance: trust only the gateway as token issuer
+            # and check audience, ty_app and ty_scope (spec section 4).
+            - name: PAPAIA_STUDIO_GATEWAY_ISSUER
+              value: {{ include "papaia-studio.publicUrl" . | quote }}
+            - name: PAPAIA_STUDIO_GATEWAY_JWKS_URL
+              value: {{ printf "%s/.well-known/jwks.json" (include "papaia-studio.serviceUrl" (dict "root" . "component" "gateway")) | quote }}
+            - name: PAPAIA_STUDIO_DEMO_AUDIENCE
+              value: {{ $v.audience | quote }}
+            - name: PAPAIA_STUDIO_DEMO_PUBLIC_URL
+              value: {{ printf "%s/mcp" (include "papaia-studio.serviceUrl" $c) | quote }}
+            # DNS-rebinding protection: only the Service name the gateway uses.
+            - name: PAPAIA_STUDIO_DEMO_ALLOWED_HOSTS
+              value: {{ printf "%s:8080" (include "papaia-studio.componentName" $c) | quote }}
+            - name: PAPAIA_STUDIO_MIN_GROUP_SIZE
+              value: {{ .Values.privacy.minGroupSize | quote }}
+            {{- with $v.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- include "papaia-studio.livenessProbes" . | nindent 10 }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        {{- include "papaia-studio.tmpVolume" . | nindent 8 }}
+---
+{{ include "papaia-studio.service" $c }}
+{{- end }}

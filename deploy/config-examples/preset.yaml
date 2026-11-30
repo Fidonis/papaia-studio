@@ -1,0 +1,21 @@
+# Governance preset selection (config-as-code).
+#
+# Built-in presets (packages/core, docs/governance/presets.md):
+#   small          small organisations; post-review for T/H allowed
+#   midsize        default
+#   codetermined   organisations with a works council and a framework agreement
+#   strict         regulated environments; local LLMs only for business data
+#   public_sector  public administration
+#   association    clubs and associations run by volunteers
+#
+# A preset can only be tightened, never loosened below the floors in
+# papaia_studio_core.presets (k >= 5, no third-country processing for special
+# categories, mandatory forbidden purposes, ...). Changing the preset is a
+# policy change and needs a second administrator (four eyes).
+apiVersion: papaia-studio/v1
+kind: PresetSelection
+spec:
+  preset: codetermined
+  # Version of the works-council framework agreement the configuration
+  # implements; shown in the compliance views and recorded in the trail.
+  framework_agreement: "BV-IT-2026-03"

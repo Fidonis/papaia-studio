@@ -1,0 +1,121 @@
+# Prometheus rules for papaia Studio (ADR-0069).
+#
+# Availability objective: 99.95 % of gateway requests a month answer without a
+# server error (size class L). For size class M (99.9 %) replace the error
+# budget 0.0005 by 0.001 in the alerts. Shed requests (429) and client errors are
+# not errors of the objective; probes and /metrics are not counted.
+#
+# Multi-window burn-rate alerts: fast burns page, slow burns open a ticket.
+# The scrape job of the gateway must be named "papaia-studio-gateway" (adjust
+# the selector otherwise). Runbooks: docs/operations/runbooks/.
+groups:
+  - name: papaia-studio-slo-recording
+    rules:
+      - record: papaia_studio:gateway_errors:ratio_rate5m
+        expr: |
+          sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",status_class="5xx",route!~"/healthz|/readyz|/metrics"}[5m]))
+          /
+          clamp_min(sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",route!~"/healthz|/readyz|/metrics"}[5m])), 1e-9)
+      - record: papaia_studio:gateway_errors:ratio_rate30m
+        expr: |
+          sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",status_class="5xx",route!~"/healthz|/readyz|/metrics"}[30m]))
+          /
+          clamp_min(sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",route!~"/healthz|/readyz|/metrics"}[30m])), 1e-9)
+      - record: papaia_studio:gateway_errors:ratio_rate1h
+        expr: |
+          sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",status_class="5xx",route!~"/healthz|/readyz|/metrics"}[1h]))
+          /
+          clamp_min(sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",route!~"/healthz|/readyz|/metrics"}[1h])), 1e-9)
+      - record: papaia_studio:gateway_errors:ratio_rate2h
+        expr: |
+          sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",status_class="5xx",route!~"/healthz|/readyz|/metrics"}[2h]))
+          /
+          clamp_min(sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",route!~"/healthz|/readyz|/metrics"}[2h])), 1e-9)
+      - record: papaia_studio:gateway_errors:ratio_rate6h
+        expr: |
+          sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",status_class="5xx",route!~"/healthz|/readyz|/metrics"}[6h]))
+          /
+          clamp_min(sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",route!~"/healthz|/readyz|/metrics"}[6h])), 1e-9)
+      - record: papaia_studio:gateway_errors:ratio_rate1d
+        expr: |
+          sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",status_class="5xx",route!~"/healthz|/readyz|/metrics"}[1d]))
+          /
+          clamp_min(sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",route!~"/healthz|/readyz|/metrics"}[1d])), 1e-9)
+      - record: papaia_studio:gateway_errors:ratio_rate3d
+        expr: |
+          sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",status_class="5xx",route!~"/healthz|/readyz|/metrics"}[3d]))
+          /
+          clamp_min(sum(rate(papaia_studio_http_requests_total{job="papaia-studio-gateway",route!~"/healthz|/readyz|/metrics"}[3d])), 1e-9)
+  - name: papaia-studio-slo-alerts
+    rules:
+      - alert: PapaiaStudioErrorBudgetBurnFast
+        expr: |
+          papaia_studio:gateway_errors:ratio_rate1h > (14.4 * 0.0005)
+          and
+          papaia_studio:gateway_errors:ratio_rate5m > (14.4 * 0.0005)
+        labels:
+          severity: page
+        annotations:
+          summary: "papaia Studio burns 2 % of the monthly error budget in one hour (burn rate 14.4)."
+          runbook_url: docs/operations/runbooks/error-budget-burn.md
+      - alert: PapaiaStudioErrorBudgetBurnMedium
+        expr: |
+          papaia_studio:gateway_errors:ratio_rate6h > (6 * 0.0005)
+          and
+          papaia_studio:gateway_errors:ratio_rate30m > (6 * 0.0005)
+        labels:
+          severity: page
+        annotations:
+          summary: "papaia Studio burns 5 % of the monthly error budget in six hours (burn rate 6)."
+          runbook_url: docs/operations/runbooks/error-budget-burn.md
+      - alert: PapaiaStudioErrorBudgetBurnSlow
+        expr: |
+          papaia_studio:gateway_errors:ratio_rate1d > (3 * 0.0005)
+          and
+          papaia_studio:gateway_errors:ratio_rate2h > (3 * 0.0005)
+        labels:
+          severity: ticket
+        annotations:
+          summary: "papaia Studio burns 10 % of the monthly error budget in a day (burn rate 3)."
+          runbook_url: docs/operations/runbooks/error-budget-burn.md
+      - alert: PapaiaStudioErrorBudgetBurnSteady
+        expr: |
+          papaia_studio:gateway_errors:ratio_rate3d > (1 * 0.0005)
+          and
+          papaia_studio:gateway_errors:ratio_rate6h > (1 * 0.0005)
+        labels:
+          severity: ticket
+        annotations:
+          summary: "papaia Studio burns the monthly error budget at the rate it is spent (burn rate 1)."
+          runbook_url: docs/operations/runbooks/error-budget-burn.md
+      - alert: PapaiaStudioLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (rate(
+            papaia_studio_http_request_duration_seconds_bucket{job="papaia-studio-gateway",route!~"/healthz|/readyz|/metrics"}[10m]
+          ))) > 1
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "95 % of gateway requests take longer than 1 s."
+          runbook_url: docs/operations/runbooks/latency.md
+      - alert: PapaiaStudioShedding
+        expr: |
+          sum(rate(papaia_studio_overload_shed_total{job="papaia-studio-gateway"}[5m])) > 0
+        for: 10m
+        labels:
+          severity: ticket
+        annotations:
+          summary: "The gateway sheds load (429 overloaded) for ten minutes."
+          runbook_url: docs/operations/runbooks/overload.md
+      - alert: PapaiaStudioTrailExportBehind
+        expr: |
+          papaia_studio_trail_export_backlog_events > 0
+          and
+          time() - papaia_studio_trail_export_last_success_timestamp_seconds > 900
+        for: 15m
+        labels:
+          severity: page
+        annotations:
+          summary: "The governance trail has not reached the SIEM for 15 minutes."
+          runbook_url: docs/operations/runbooks/trail-export.md

@@ -1,0 +1,17 @@
+{
+  "user": { "display_name": "Demo User", "locale": "de-DE" },
+  "app": { "slug": "form-capture", "name": "Inspection with photos", "version": "dev", "status": "draft" },
+  "store": {
+    "inspections": [
+      { "id": "in-1", "object": "Press line 2", "location": "Hall B", "signed_by": "Alex Example", "signed_at": "2026-11-10T07:42:00Z", "defects": 0 },
+      { "id": "in-2", "object": "Forklift 7", "location": "Warehouse", "signed_by": "Sam Sample", "signed_at": "2026-11-12T13:05:00Z", "defects": 1 }
+    ],
+    "findings": [
+      { "id": "fi-1", "inspection": "in-2", "point": "leaks", "result": "defect", "note": "Hydraulic hose damp at the joint", "photo": null }
+    ]
+  },
+  "scopes": ["store:inspections", "store:findings", "media:photo", "export:pdf"],
+  "media": {
+    "4b3c2a10-7d6e-4f5a-9b8c-0d1e2f3a4b5c": { "width": 16, "height": 12, "data": "/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAMABADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDAooor70+JP//Z" }
+  }
+}

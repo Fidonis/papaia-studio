@@ -1,0 +1,13 @@
+{
+  "id": "18-en-fenced-answer",
+  "locale": "en",
+  "description": "A simple page with stock levels.",
+  "responses": [
+    "Here is the app:\n```json\n{\"version\": 1, \"sources\": {\"stock\": {\"kind\": \"view\", \"view\": \"stock-levels\"}}, \"screens\": [{\"id\": \"s\", \"title\": \"Stock\", \"blocks\": [{\"id\": \"t\", \"type\": \"table\", \"source\": \"stock\"}]}]}\n```"
+  ],
+  "expect": {
+    "views": [
+      "stock-levels"
+    ]
+  }
+}

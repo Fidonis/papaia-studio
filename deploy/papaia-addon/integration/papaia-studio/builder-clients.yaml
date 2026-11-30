@@ -1,0 +1,12 @@
+# LibreChat as registered builder client of the builder MCP server
+# (ADR-0008). External clients see demo data, schemas and fixtures only, up to
+# class `internal`, even though LibreChat in papAIa runs on local models.
+apiVersion: papaia-studio/v1
+kind: BuilderClient
+metadata:
+  name: librechat
+spec:
+  description: LibreChat of the papAIa stack
+  # LibreChat signs each user in at the papaia Studio gateway (MCP authorization)
+  # for the resource <PAPAIA_STUDIO_PUBLIC_URL>/builder/mcp.
+  max_class: internal

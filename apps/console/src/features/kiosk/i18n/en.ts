@@ -1,0 +1,23 @@
+/** English texts of the kiosk shell (`kiosk.*`, contract §5 S9). */
+export const kioskEn = {
+  deviceAt: "Device: {device}",
+  welcome: "Welcome",
+  signInIntro: "Sign in with your own account. After you, the next person signs in afresh.",
+  signIn: "Sign in",
+  signedInAs: "Signed in as {name}",
+  switchPerson: "Switch person",
+  noApps: "No apps are released for this device.",
+  notKiosk: "Kiosk",
+  notKioskText: "This browser is not an enrolled kiosk device. You see your usual apps.",
+  idleTitle: "Session ending soon",
+  idleText: "Without input you will be signed out in {seconds} seconds.",
+  continue: "Continue",
+  enrolTitle: "Enrol device",
+  enrolIntro: "Enter the enrolment code the platform administration created for this device.",
+  code: "Enrolment code",
+  codeHint: "Two groups of four characters, for example {example}.",
+  codeInvalid: "The code has the form {example}.",
+  enrol: "Enrol",
+  enrolled: "The device is enrolled.",
+  toStart: "Go to the start page",
+};

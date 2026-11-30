@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Approval requests</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1 data-i18n="title">Approval requests</h1>
+      <p class="muted" data-i18n="subtitle">Submit a request and follow its approval.</p>
+    </header>
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <main>
+      <section class="card" aria-labelledby="new-heading">
+        <h2 id="new-heading" data-i18n="new.heading">New request</h2>
+        <form id="request-form" novalidate>
+          <div class="field">
+            <label for="title" data-i18n="field.title">Title</label>
+            <input id="title" name="title" required maxlength="120" autocomplete="off" aria-describedby="title-error" />
+            <p id="title-error" class="field-error" hidden></p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="category" data-i18n="field.category">Category</label>
+              <select id="category" name="category">
+                <option value="hardware" data-i18n="category.hardware">Hardware</option>
+                <option value="software" data-i18n="category.software">Software</option>
+                <option value="training" data-i18n="category.training">Training</option>
+                <option value="travel" data-i18n="category.travel">Travel</option>
+                <option value="other" data-i18n="category.other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="amount" data-i18n="field.amount">Amount (EUR)</label>
+              <input
+                id="amount"
+                name="amount"
+                inputmode="decimal"
+                required
+                autocomplete="off"
+                aria-describedby="amount-hint amount-error"
+              />
+              <p id="amount-hint" class="hint" data-i18n="field.amount_hint">For example 1250.00</p>
+              <p id="amount-error" class="field-error" hidden></p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="justification" data-i18n="field.justification">Justification</label>
+            <textarea id="justification" name="justification" maxlength="2000" rows="3"></textarea>
+          </div>
+          <button type="submit" class="primary" data-i18n="new.submit">Submit request</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="list-heading">
+        <div class="section-head">
+          <h2 id="list-heading" data-i18n="list.heading">Requests</h2>
+          <div class="toolbar">
+            <div class="field compact">
+              <label for="filter" data-i18n="list.filter">Show</label>
+              <select id="filter">
+                <option value="open" data-i18n="status.open">Open</option>
+                <option value="approved" data-i18n="status.approved">Approved</option>
+                <option value="rejected" data-i18n="status.rejected">Rejected</option>
+                <option value="all" data-i18n="list.all">All</option>
+              </select>
+            </div>
+            <button type="button" id="export" data-i18n="list.export">Export CSV</button>
+          </div>
+        </div>
+        <div class="table-scroll" role="region" aria-labelledby="list-caption" tabindex="0">
+          <table>
+            <caption id="list-caption" class="visually-hidden" data-i18n="list.caption">Requests and their status</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="col.title">Title</th>
+                <th scope="col" data-i18n="col.category">Category</th>
+                <th scope="col" class="number" data-i18n="col.amount">Amount</th>
+                <th scope="col" data-i18n="col.requester">Requested by</th>
+                <th scope="col" data-i18n="col.created">Created</th>
+                <th scope="col" data-i18n="col.status">Status</th>
+                <th scope="col" data-i18n="col.actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="empty" class="empty" data-i18n="list.empty" hidden>No requests in this view.</p>
+        <button type="button" id="more" data-i18n="list.more" hidden>Load more</button>
+      </section>
+    </main>
+
+    <dialog id="decision" aria-labelledby="decision-heading">
+      <form id="decision-form" novalidate>
+        <h2 id="decision-heading"></h2>
+        <p id="decision-subject" class="muted"></p>
+        <div class="field">
+          <label for="decision-note" data-i18n="decision.note">Note (optional)</label>
+          <textarea id="decision-note" maxlength="1000" rows="3"></textarea>
+        </div>
+        <div class="toolbar">
+          <button type="submit" class="primary" id="decision-confirm"></button>
+          <button type="button" id="decision-cancel" data-i18n="decision.cancel">Cancel</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

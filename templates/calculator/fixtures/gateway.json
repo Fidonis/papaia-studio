@@ -1,0 +1,5 @@
+{
+  "user": { "display_name": "Demo User", "locale": "de-DE" },
+  "app": { "slug": "calculator", "name": "Price calculator", "version": "dev", "status": "draft" },
+  "scopes": []
+}

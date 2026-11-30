@@ -1,0 +1,642 @@
+# Default values for the papaia Studio chart.
+#
+# Every key is documented here and validated by values.schema.json. Secrets
+# are never set through values: the chart references an existing Secret
+# (`existingSecret`), created by your secret manager (External Secrets, Sealed
+# Secrets, Vault injector, ...).
+
+# -- Override the chart name used in resource names.
+nameOverride: ""
+# -- Override the full resource name prefix.
+fullnameOverride: ""
+
+global:
+  # -- Registry and organisation of the papaia Studio images.
+  imageRegistry: ghcr.io/fidonis
+  # -- Pull secrets for private registries or mirrors.
+  imagePullSecrets: []
+  # -- Default tag of all papaia Studio images; empty means the chart appVersion.
+  imageTag: ""
+  # -- Image pull policy of all papaia Studio images.
+  imagePullPolicy: IfNotPresent
+  # -- Security profile of all components: standard or kritis (ADR-0068). Under
+  #    kritis every component refuses to start with a weakening setting.
+  securityProfile: standard
+  # -- Log level of all components: debug, info, warning, error.
+  logLevel: info
+  # -- Log format: json (production) or text (development only).
+  logFormat: json
+  # -- Tenant id for single-tenant deployments.
+  tenantDefault: default
+  # -- Longest deputy period in days (ADR-0074), a customer setting from 1 to
+  #    1095 (three years, e.g. parental leave). Suite-wide: give papaia-flow the
+  #    same value (PAPAIA_DEPUTY_MAX_DAYS) so both modules accept the same periods.
+  deputyMaxDays: 90
+  # -- Extra labels added to every resource.
+  commonLabels: {}
+
+# Public host names. A user-content host on a second domain of its own is
+# recommended (e.g. example-apps.com); without one, use apps.<base domain>.
+# It never equals the shell host.
+hosts:
+  # -- Shell host: console at /, gateway at /gw and /.well-known/jwks.json.
+  shell: tools.example.com
+  # -- User-content host: immutable app bundles served by the app-host.
+  usercontent: example-apps.com
+
+# -- Name of an existing Secret with the keys listed below (required).
+#   database-url-control-plane  SQLAlchemy URL of the control-plane role,
+#                               postgresql+asyncpg://user:pass@host:5432/db
+#   database-url-gateway        PostgreSQL URL of the gateway role
+#   internal-secret             shared secret for /internal/v1/* calls
+#   app-host-internal-secret    separate app-host secret (kill list only)
+#   oidc-client-secret          OIDC client secret of the gateway
+#   session-encryption-key      32 random bytes, base64 (AES-GCM)
+#   pseudonym-key               32 random bytes, base64 (access-log HMAC)
+#   trail-pseudonym-key         32 random bytes, base64 (trail actor pseudonyms)
+#   trail-mapping-key           32 random bytes, base64 (trail actor mapping)
+#   attribute-signing-key       32 random bytes, base64 (qualification evidence)
+#   data-encryption-key         32 random bytes, base64 (control-plane data at rest)
+#   builder-client-secret       optional; only read when builderMcp.enabled is true
+#   redis-url                   optional; only read when redis.external is true
+#   smtp-password               optional; only read when mail.enabled is true and
+#                               mail.username is set (env:PAPAIA_STUDIO_SECRET_SMTP)
+existingSecret: ""
+
+# High availability (C1, docs/operations/high-availability.md). Several
+# replicas of every component are supported: the gateway keeps sessions and
+# rate limits in PostgreSQL and Redis, the control plane serialises Git writes
+# per app with a PostgreSQL advisory lock (single writer) and runs its jobs
+# only on the replica that holds the job-leader lock. Bundles and Git
+# repositories live on shared ReadWriteMany volumes.
+highAvailability:
+  # -- Spread replicas of a component across nodes when its own `affinity`
+  #    is empty: `preferred` (default, schedulable on one node), `required`
+  #    (refuses to co-locate; needs as many nodes as replicas) or `none`.
+  podAntiAffinity: preferred
+  # -- Topology key of the anti-affinity term.
+  topologyKey: kubernetes.io/hostname
+
+storage:
+  # -- StorageClass for the shared ReadWriteMany claims (bundles, Git
+  #    repositories) when their own storageClass is empty. Empty: the
+  #    cluster default.
+  sharedClass: ""
+
+ingress:
+  # -- Create Ingress resources for the shell and user-content hosts.
+  enabled: true
+  # -- IngressClass name.
+  className: ""
+  # -- Annotations applied to both Ingress resources.
+  annotations: {}
+  shell:
+    # -- Extra annotations for the shell Ingress (e.g. cert-manager issuer).
+    annotations: {}
+    # -- TLS Secret for the shell host; empty disables the tls block.
+    tlsSecretName: ""
+  usercontent:
+    # -- Extra annotations for the user-content Ingress.
+    annotations: {}
+    # -- TLS Secret for the user-content host (a separate certificate).
+    tlsSecretName: ""
+  builder:
+    # -- Extra annotations for the builder MCP Ingress (builderMcp.enabled).
+    annotations: {}
+    # -- TLS Secret for builderMcp.host; empty disables the tls block.
+    tlsSecretName: ""
+
+oidc:
+  # -- Issuer URL of the identity provider (required).
+  issuer: ""
+  # -- Client id of the gateway at the identity provider.
+  clientId: papaia-studio-gateway
+  # -- Requested scopes.
+  scopes: openid profile email
+  claims:
+    # -- Claim carrying group membership.
+    groups: groups
+    # -- Claim carrying roles.
+    roles: roles
+    # -- Claim (or group pattern) carrying the qualification level.
+    qualification: ty_qual
+    # -- Claim carrying the department; empty disables.
+    department: ""
+    # -- Claim carrying the tenant; empty for single-tenant deployments.
+    tenant: ""
+    # -- Claim carrying the suite-wide person id (the IdP user id, never an
+    #    editable attribute); empty disables. A token carrying it together
+    #    with `client_id` is refused.
+    personId: ""
+    # -- Claim identifying a person; `oid` for Entra ID directly, whose `sub`
+    #    differs per application.
+    subject: sub
+  # -- Resolve Microsoft Entra ID group overage via Graph.
+  entraGroupOverage: false
+  # -- Graph base URL for group overage (tests point it at a mock).
+  graphBaseUrl: https://graph.microsoft.com/v1.0
+  # -- Roles never copied into downstream tokens.
+  roleDenylist:
+    - platform_admin
+    - iso
+    - killswitch
+    - iso_breakglass
+
+# Outbound control (ADR-0035). One value feeds the gateway (enforcement) and
+# the control plane (early validation).
+outbound:
+  # -- Token endpoints `token_exchange` connectors may use (absolute HTTPS
+  #    URLs, compared exactly). Empty: only the token endpoint discovered
+  #    from oidc.issuer.
+  tokenEndpointAllowlist: []
+  # -- Optional allowlist of outbound hosts (names or `*.domain` patterns)
+  #    for connectors, data sources, LLM backends and egress targets. Empty:
+  #    refused address ranges only.
+  allowHosts: []
+
+# Identity lifecycle (ADR-0036).
+identity:
+  # -- CLI and builder grants re-read the person from the control plane at
+  #    least this often (seconds, 60-3600).
+  grantRefreshSeconds: 900
+
+connectors:
+  # -- Lifetime of the app context assertion sent with token-exchange calls
+  #    (seconds, 10-60; ADR-0034).
+  contextAssertionTtl: 60
+
+kiosk:
+  # -- acr_values sent when a person signs in on a kiosk device (badge or
+  #    smart card configured in the IdP). Empty: none.
+  acrValues: ""
+
+knowledgeMap:
+  # -- REST base of the papaia knowledge map for builder hints. Empty: off.
+  url: ""
+
+flowTasks:
+  # -- Merge open items of the workflow module into "Meine Aufgaben" (ADR-0066).
+  enabled: false
+  # -- API base of the workflow module.
+  url: ""
+  # -- https base of the workflow module's console.
+  consoleUrl: ""
+  # -- Audience of the token exchange.
+  audience: flow
+  # -- https token endpoint of the exchange (must pass the allowlist).
+  tokenEndpoint: ""
+  clientId: ""
+  # -- Reference to the client secret (env:PAPAIA_STUDIO_SECRET_<NAME> or file:/path).
+  clientSecretRef: ""
+
+dataHandover:
+  # -- Accept handovers from papaia Data (POST /api/v1/handover, S-15).
+  enabled: false
+  # -- Issuer of the handover tokens; empty: the sign-in issuer.
+  issuer: ""
+  # -- JWKS of that issuer; empty: from its discovery document.
+  jwksUrl: ""
+  # -- The one audience a handover token must carry.
+  audience: papaia-studio
+  # -- Clients (azp) that may send a handover, comma separated.
+  parties: papaia-data-ui
+  # -- API base of papaia Data. With the exchange settings below, dashboards
+  # read Data metrics as the viewing person (S-16), also without handovers.
+  dataUrl: ""
+  # -- Audience the person's session token is exchanged for to ask Data.
+  dataAudience: papaia-data
+  # -- https token endpoint of the exchange (must pass the allowlist).
+  tokenEndpoint: ""
+  clientId: ""
+  # -- Reference to the client secret (env:PAPAIA_STUDIO_SECRET_<NAME> or file:/path).
+  clientSecretRef: ""
+  # -- Highest class of Data figures an app may export; the same value as
+  # Data's DATA_EXPORT_CLASS_MAX.
+  exportClassMax: internal
+  # -- https console of papaia Data: "Zurück zu Data" of a refusal without a handover.
+  consoleUrl: ""
+
+dataSources:
+  # -- Power BI REST base for `kind: powerbi` sources.
+  powerbiBaseUrl: https://api.powerbi.com
+  fileSources:
+    # -- Mount a read-only claim with file-backed data views (DATEV CSV).
+    enabled: false
+    # -- Existing claim holding the export files (required when enabled).
+    existingClaim: ""
+
+# Outbound mail as a checked sink (ADR-0043).
+mail:
+  # -- Allow mail targets. Off by default.
+  enabled: false
+  # -- SMTP relay host and port.
+  host: ""
+  port: 587
+  # -- STARTTLS on the submission port; false only with tls: implicit (465).
+  starttls: true
+  # -- `implicit` for TLS from the first byte (port 465); empty otherwise.
+  tls: ""
+  # -- SMTP user; its password is the `smtp-password` key of existingSecret.
+  username: ""
+  # -- Fixed sender of every mail.
+  from: ""
+  # -- ConfigMap with key `ca.pem` holding the relay's CA (company CA); empty: system store.
+  caConfigMap: ""
+  # Works-council mail digest (ADR-0056): the control plane composes, the
+  # gateway delivers through the relay above (needs host and from, not `enabled`).
+  worksCouncilDigest:
+    # -- Compose and deliver the digest.
+    enabled: false
+    # -- Weekly overview from this ISO weekday (1 = Monday) and hour (UTC).
+    weekday: 1
+    hour: 7
+    # -- Seconds between the gateway's checks for composed mails.
+    pollSeconds: 60
+  # -- Egress rules of the gateway to the relay (NetworkPolicy to/ports).
+  egress:
+    - ports:
+        - port: 587
+          protocol: TCP
+
+sts:
+  # -- Lifetime of downstream tokens in seconds (maximum 300).
+  tokenTtl: 300
+  # -- Signing key rotation period in days.
+  rotationDays: 30
+  # -- Existing Secret with the ES256 signing keys, one PEM file per key id
+  #    (required). Every gateway replica must sign with the same keys, so they
+  #    cannot live in a per-pod volume. Rotate by adding the new key, waiting
+  #    for one JWKS cache period, then removing the old key after the token
+  #    lifetime (two keys are active during rotation, spec section 4).
+  keysSecret: ""
+
+session:
+  # -- Session lifetime in seconds.
+  ttl: 28800
+
+killSwitch:
+  # -- Seconds between kill-switch version polls (spec section 6.5).
+  pollInterval: 1
+
+privacy:
+  # -- Minimum group size k for aggregated reporting (at least 5).
+  minGroupSize: 5
+
+# -- Internal TLS from the suite PKI (ADR-0073, docs/contracts/platform-pki.md).
+#    Enabled, the control plane serves TLS 1.3 and admits the gateway and the
+#    app-host by their client certificates (auth mode mtls), and the gateway
+#    serves its STS keys to the control plane on a TLS port (8081). Each
+#    Secret holds one service's files of the contract layout: ca.crt, tls.crt,
+#    tls.key, client.crt, client.key. Add sslmode=verify-full and
+#    sslrootcert=/etc/papaia-studio/tls/ca.crt to the gateway's database URL
+#    and ssl=verify-full to the control plane's (PGSSLROOTCERT is set);
+#    under kritis a URL without verify-full is refused.
+internalTls:
+  enabled: false
+  secrets:
+    # -- Server (tls.*, SAN = the gateway Service name) and client (client.*,
+    #    CN papaia-studio-gateway) certificate of the gateway.
+    gateway: ""
+    # -- Server certificate (SAN = the control-plane Service name).
+    controlPlane: ""
+    # -- Client certificate (CN papaia-studio-app-host).
+    appHost: ""
+
+telemetry:
+  # -- RFC 5424 export target, e.g. tcp+tls://siem.internal:6514.
+  syslogTarget: ""
+  # -- OpenTelemetry endpoint for logs and metrics.
+  otlpEndpoint: ""
+
+governance:
+  # -- Preset applied on first start: small, professional, midsize,
+  #    codetermined, large, strict, public_sector, association.
+  preset: midsize
+  # -- Config-as-code files (connectors, views, LLM catalog, role mapping)
+  #    rendered into a ConfigMap for `papaia-studio admin apply`. Keys are
+  #    file names, values YAML documents as strings.
+  configFiles: {}
+  # -- Catalog seed (ADR-0035), mounted read-only as
+  #    PAPAIA_STUDIO_CP_CATALOG_SEED_DIR: tenant -> collection (connectors,
+  #    data-sources, views, llm-models) -> name -> YAML body of the matching
+  #    API route. Missing entries are created at start-up without a second
+  #    person; existing entries are never changed.
+  catalogSeed: {}
+  #  default:
+  #    connectors:
+  #      documents: |
+  #        url: http://paperless-mcp.papaia.svc:8000/mcp
+  #        auth_mode: token_exchange
+  #        audience: mcp-paperless
+  # -- Use an existing ConfigMap instead of configFiles.
+  existingConfigMap: ""
+
+bundles:
+  # -- Bundle store. Only `filesystem` (shared volume) is implemented; `s3`
+  #    is reserved and refused by the chart.
+  storage: filesystem
+  persistence:
+    # -- Use an existing PersistentVolumeClaim (must be ReadWriteMany when
+    #    control plane and app-host run on different nodes).
+    existingClaim: ""
+    # -- StorageClass of the created claim; empty uses the cluster default.
+    storageClass: ""
+    # -- Access modes of the created claim.
+    accessModes:
+      - ReadWriteMany
+    # -- Size of the created claim.
+    size: 20Gi
+  s3:
+    # -- S3-compatible endpoint URL.
+    endpoint: ""
+    # -- Bucket name.
+    bucket: ""
+
+# App Git repositories of the control plane (one per app, spec principle 8).
+gitRepos:
+  persistence:
+    # -- Use an existing PersistentVolumeClaim (ReadWriteMany when several
+    #    control-plane replicas run on different nodes).
+    existingClaim: ""
+    # -- StorageClass of the created claim; empty uses the cluster default.
+    storageClass: ""
+    # -- Access modes of the created claim.
+    accessModes:
+      - ReadWriteMany
+    # -- Size of the created claim.
+    size: 10Gi
+
+# Shared security contexts (Pod Security Standard "restricted").
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+
+serviceAccount:
+  # -- Create a ServiceAccount for the papaia Studio pods.
+  create: true
+  # -- Name of the ServiceAccount; generated when empty.
+  name: ""
+  # -- Annotations (e.g. workload identity for KMS or object storage).
+  annotations: {}
+
+# -- Size limit of the /tmp emptyDir of every container.
+tmpSizeLimit: 64Mi
+
+console:
+  # -- Image repository name below global.imageRegistry.
+  image: papaia-studio-console
+  # -- Image tag override.
+  tag: ""
+  # -- Replicas.
+  replicas: 2
+  resources:
+    requests: {cpu: 50m, memory: 32Mi}
+    limits: {cpu: 500m, memory: 128Mi}
+  pdb:
+    # -- Create a PodDisruptionBudget.
+    enabled: true
+    # -- Minimum available pods during voluntary disruptions.
+    minAvailable: 1
+  # -- Extra environment variables.
+  extraEnv: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  podAnnotations: {}
+
+gateway:
+  image: papaia-studio-gateway
+  tag: ""
+  # -- Replicas when the HPA is disabled.
+  replicas: 2
+  # -- Proxies whose X-Forwarded-For the gateway believes. "*" is safe while
+  # the network policies admit only the ingress controller and platform
+  # components; without them, set the ingress controller's network.
+  forwardedAllowIps: "*"
+  resources:
+    requests: {cpu: 250m, memory: 256Mi}
+    limits: {cpu: "2", memory: 1Gi}
+  autoscaling:
+    # -- Create a HorizontalPodAutoscaler for the gateway.
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 10
+    # -- Target average CPU utilisation in percent.
+    targetCPUUtilizationPercentage: 70
+    # -- Target average memory utilisation in percent; null disables.
+    targetMemoryUtilizationPercentage: null
+  pdb:
+    enabled: true
+    minAvailable: 1
+  extraEnv: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  podAnnotations: {}
+
+controlPlane:
+  image: papaia-studio-control-plane
+  tag: ""
+  # -- Studio-only override of global.deputyMaxDays; null follows the suite value.
+  deputyMaxDays: null
+  # -- https page of the Manager where roles are assigned (filtered to Studio);
+  #    build-request tasks link there. Empty: the task carries no link.
+  managerRolesUrl: ""
+  # -- Replicas when the HPA is disabled. Every replica serves the API; Git
+  #    writes per app and the jobs runner are single-writer through
+  #    PostgreSQL locks, so replicas never conflict.
+  replicas: 2
+  autoscaling:
+    # -- Create a HorizontalPodAutoscaler for the control plane.
+    enabled: false
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 75
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {cpu: "1", memory: 768Mi}
+  pdb:
+    enabled: true
+    minAvailable: 1
+  extraEnv: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  podAnnotations: {}
+
+appHost:
+  image: papaia-studio-app-host
+  tag: ""
+  replicas: 2
+  # -- Tenant CSP template; connect-src is always forced to 'none'.
+  cspTemplate: ""
+  # -- Seconds after which a kill list that could not be refreshed makes the
+  #    app-host answer 503 (fail closed, ADR-0012).
+  killListMaxStaleness: 30
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: "1", memory: 256Mi}
+  pdb:
+    enabled: true
+    minAvailable: 1
+  extraEnv: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  topologySpreadConstraints: []
+  podAnnotations: {}
+
+demoConnector:
+  # -- Deploy the demo connector with synthetic data (previews, training).
+  enabled: true
+  image: papaia-studio-demo-connector
+  tag: ""
+  replicas: 1
+  # -- Token audience the demo connector accepts.
+  audience: demo
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+  extraEnv: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+
+builderMcp:
+  # -- Deploy the builder MCP server. It gets its own host (no path rewrite
+  #    needed on any ingress controller) and is published at https://<host>/mcp.
+  enabled: false
+  # -- Public host of the builder MCP server (required when enabled); its
+  #    URL https://<host>/mcp is the token audience.
+  host: ""
+  # -- Client id of the builder MCP server at the gateway; its secret is the
+  #    `builder-client-secret` key of existingSecret.
+  clientId: papaia-studio-builder-mcp
+  image: papaia-studio-builder-mcp
+  tag: ""
+  replicas: 1
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 256Mi}
+  extraEnv: []
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+  podAnnotations: {}
+
+redis:
+  # -- Deploy a Valkey instance for rate limits shared by gateway replicas.
+  #    Required (or redis.external) whenever the gateway runs more than one
+  #    replica or autoscales: per-replica limits would multiply every limit
+  #    by the replica count.
+  enabled: true
+  # -- Use an external Redis-protocol server; the URL is read from the
+  #    `redis-url` key of existingSecret.
+  external: false
+  image:
+    repository: docker.io/valkey/valkey
+    tag: 8.1.4-alpine
+  resources:
+    requests: {cpu: 25m, memory: 64Mi}
+    limits: {cpu: 500m, memory: 192Mi}
+
+migrations:
+  # -- Run the control-plane schema migration (Alembic) as a
+  #    pre-install/pre-upgrade hook Job.
+  enabled: true
+  # -- Command of the migration container.
+  command:
+    - python
+    - -m
+    - papaia_studio_control_plane
+    - migrate
+  # -- Seconds after which a hung migration is aborted.
+  activeDeadlineSeconds: 600
+  backoffLimit: 1
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {cpu: 500m, memory: 512Mi}
+
+backup:
+  # -- Schedule a pg_dump CronJob (logical backup of the whole database).
+  enabled: false
+  # -- Cron schedule (cluster time zone unless timeZone is set).
+  schedule: "15 2 * * *"
+  # -- IANA time zone of the schedule.
+  timeZone: Etc/UTC
+  # -- Delete dumps older than this many days from the backup volume.
+  retentionDays: 14
+  # -- Existing Secret with key `database-url`: a role that can read every
+  #    schema (control_plane, gateway, app_*).
+  existingSecret: ""
+  image:
+    repository: docker.io/library/postgres
+    tag: 16.16-alpine
+  persistence:
+    # -- Existing claim for the dumps; empty creates one.
+    existingClaim: ""
+    storageClass: ""
+    size: 50Gi
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {cpu: "1", memory: 512Mi}
+
+networkPolicy:
+  # -- Create NetworkPolicies (default deny plus explicit allows).
+  enabled: true
+  # -- Peers allowed to reach console, gateway and app-host: the ingress
+  #    controller pods.
+  ingressControllerPeers:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: ingress-nginx
+  # -- Peers for DNS lookups.
+  dnsPeers:
+    - namespaceSelector:
+        matchLabels:
+          kubernetes.io/metadata.name: kube-system
+      podSelector:
+        matchLabels:
+          k8s-app: kube-dns
+  postgres:
+    # -- Port of the external PostgreSQL server.
+    port: 5432
+    # -- Peers of the PostgreSQL server (ipBlock or selectors). Empty allows
+    #    the port to any destination; set it to tighten.
+    peers: []
+  # -- Egress rules of the gateway beyond in-chart targets: identity
+  #    provider, LLM backends and connectors. Each entry is a NetworkPolicy
+  #    egress rule (to/ports). The default allows HTTPS to any destination;
+  #    replace it with the concrete peers.
+  gatewayEgress:
+    - ports:
+        - port: 443
+          protocol: TCP
+  # -- Egress rules of the builder MCP server. It calls the gateway and the
+  #    API at the public shell URL (https), i.e. through the ingress
+  #    controller. Replace the default with the ingress controller's address.
+  builderEgress:
+    - ports:
+        - port: 443
+          protocol: TCP
+  # -- Egress rules of the control plane beyond PostgreSQL and DNS (e.g.
+  #    object storage, SIEM).
+  controlPlaneEgress: []

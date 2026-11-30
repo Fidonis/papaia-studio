@@ -1,0 +1,118 @@
+/* Local development shell of `papaia-studio dev`: frame bar plus full-size app frame. */
+:root {
+  color-scheme: light dark;
+  --bar-bg: #1f2937;
+  --bar-fg: #f9fafb;
+  --muted: #9ca3af;
+  --problem-bg: #fef3c7;
+  --problem-fg: #78350f;
+  --focus: #60a5fa;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: Canvas;
+  color: CanvasText;
+}
+
+.frame-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background: var(--bar-bg);
+  color: var(--bar-fg);
+  font-size: 0.9rem;
+}
+
+.frame-bar .app-name {
+  font-weight: 600;
+}
+
+.frame-bar .status {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+}
+
+.frame-bar .reload {
+  margin-left: auto;
+  color: var(--muted);
+}
+
+.frame-bar details ul {
+  position: absolute;
+  z-index: 10;
+  margin: 0.25rem 0 0;
+  padding: 0.5rem 1.5rem;
+  background: var(--bar-bg);
+  font-family: ui-monospace, monospace;
+}
+
+.frame-bar summary:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.problems {
+  padding: 0.5rem 1rem;
+  background: var(--problem-bg);
+  color: var(--problem-fg);
+}
+
+.problems ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.notices {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.notice {
+  padding: 0.5rem 1rem;
+  border-radius: 0.375rem;
+  background: var(--bar-bg);
+  color: var(--bar-fg);
+}
+
+.notice-error {
+  background: #b91c1c;
+}
+
+.notice-warning {
+  background: #b45309;
+}
+
+.notice-success {
+  background: #15803d;
+}
+
+.stage {
+  flex: 1;
+  display: flex;
+}
+
+.app-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}

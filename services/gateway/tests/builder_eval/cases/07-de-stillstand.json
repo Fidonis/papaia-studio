@@ -1,0 +1,55 @@
+{
+  "id": "07-de-stillstand",
+  "locale": "de",
+  "description": "Stillstandszeiten je Maschine als Balkendiagramm und die Ursachen als Liste.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "downtime": {
+          "kind": "view",
+          "view": "machine-downtime"
+        }
+      },
+      "screens": [
+        {
+          "id": "stillstand",
+          "title": "Stillstände",
+          "blocks": [
+            {
+              "id": "minuten",
+              "type": "chart",
+              "source": "downtime",
+              "title": "Minuten je Maschine",
+              "x": "machine",
+              "y": "minutes",
+              "aggregate": "sum"
+            },
+            {
+              "id": "ursachen",
+              "type": "table",
+              "source": "downtime",
+              "columns": [
+                {
+                  "field": "machine"
+                },
+                {
+                  "field": "day"
+                },
+                {
+                  "field": "cause"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "machine-downtime"
+    ],
+    "tier": "G"
+  }
+}

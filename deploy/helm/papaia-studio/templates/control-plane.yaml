@@ -1,0 +1,128 @@
+{{- $c := dict "root" . "component" "control-plane" "values" .Values.controlPlane }}
+{{- $v := .Values.controlPlane }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+spec:
+  {{- if not $v.autoscaling.enabled }}
+  replicas: {{ $v.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      {{- include "papaia-studio.selectorLabels" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "papaia-studio.selectorLabels" $c | nindent 8 }}
+      annotations:
+        # Roll the pods when the config-as-code files change.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- with $v.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- include "papaia-studio.podDefaults" . | nindent 6 }}
+      {{- include "papaia-studio.schedulingHA" $c | nindent 6 }}
+      # Drain (ADR-0067): readiness turns 503, then in-flight requests finish.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: control-plane
+          image: {{ include "papaia-studio.image" $c }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            {{- include "papaia-studio.controlPlaneEnv" . | nindent 12 }}
+            {{- with $v.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- if .Values.internalTls.enabled }}
+          # The listener speaks TLS (ADR-0073); the kubelet does not verify it.
+          {{- include "papaia-studio.probes" . | replace "port: http}" "port: http, scheme: HTTPS}" | nindent 10 }}
+          {{- else }}
+          {{- include "papaia-studio.probes" . | nindent 10 }}
+          {{- end }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: git
+              mountPath: /var/lib/papaia-studio/git
+            - name: catalog-seed
+              mountPath: /etc/papaia-studio/catalog-seed
+              readOnly: true
+            {{- if .Values.internalTls.enabled }}
+            {{- include "papaia-studio.internalTlsMount" . | nindent 12 }}
+            {{- end }}
+            {{- if eq .Values.bundles.storage "filesystem" }}
+            - name: bundles
+              mountPath: /var/lib/papaia-studio/bundles
+            {{- end }}
+      volumes:
+        {{- include "papaia-studio.tmpVolume" . | nindent 8 }}
+        {{- if .Values.internalTls.enabled }}
+        {{- include "papaia-studio.internalTlsVolume" (dict "root" . "key" "controlPlane") | nindent 8 }}
+        {{- end }}
+        - name: git
+          persistentVolumeClaim:
+            claimName: {{ include "papaia-studio.gitClaim" . }}
+        - name: catalog-seed
+          configMap:
+            name: {{ include "papaia-studio.componentName" (dict "root" . "component" "catalog-seed") }}
+            items:
+              {{- range $tenant, $collections := .Values.governance.catalogSeed }}
+              {{- range $collection, $entries := $collections }}
+              {{- range $name, $_ := $entries }}
+              - key: {{ printf "%s.%s.%s.yaml" $tenant $collection $name }}
+                path: {{ printf "%s/%s/%s.yaml" $tenant $collection $name }}
+              {{- end }}
+              {{- end }}
+              {{- end }}
+        {{- if eq .Values.bundles.storage "filesystem" }}
+        - name: bundles
+          persistentVolumeClaim:
+            claimName: {{ include "papaia-studio.bundlesClaim" . }}
+        {{- end }}
+---
+{{ include "papaia-studio.service" $c }}
+{{- include "papaia-studio.pdb" $c }}
+{{- if $v.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "papaia-studio.componentName" $c }}
+  minReplicas: {{ $v.autoscaling.minReplicas }}
+  maxReplicas: {{ $v.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $v.autoscaling.targetCPUUtilizationPercentage }}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+{{- end }}

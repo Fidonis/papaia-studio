@@ -1,0 +1,33 @@
+# The model gateway (LiteLLM) of the papAIa stack as chat completions backend.
+#
+# Studio calls models by the platform's aliases only, with its own module key
+# (PAPAIA_MODEL_KEY, made by the core for the aliases of `exposes[].models` in
+# papaia-app.yaml). Which model answers behind an alias is decided in the
+# platform (`papaia-ctl`), never here. The catalog seed (seed/default/llm-models/)
+# creates both aliases at the first start; this file is the same content for
+# `papaia-studio admin apply`.
+---
+apiVersion: papaia-studio/v1
+kind: LlmBackend
+metadata:
+  name: papaia-litellm
+spec:
+  description: Model gateway of the papAIa stack (platform aliases).
+  base_url: http://litellm:4000/v1
+  # Resolved by the gateway from its environment variable PAPAIA_STUDIO_SECRET_LITELLM,
+  # which carries Studio's module key.
+  credential_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
+  models:
+    # Catalog alias -> gateway alias of the same name.
+    papaia-chat: papaia-chat
+    papaia-structured: papaia-structured
+  location: local
+  # Not above the default class of the platform catalog (`internal`). The
+  # gateway bounds every backend by the class of its route in the catalog
+  # (`models` in platform/services.json); a higher value here would be shown
+  # as bounded by the platform in 'Verwaltung'.
+  max_class: internal
+  training_use: none
+  budgets:
+    per_app_month_eur: 0
+    warn_at: 0.8

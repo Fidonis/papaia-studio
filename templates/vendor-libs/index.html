@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      Sandbox probe for the vetted libraries (tests/e2e/vetted-libs.spec.ts).
+      The meta policy adds the app-host's Trusted Types directives on top of the
+      harness CSP, so every library is exercised under the production policy.
+    -->
+    <meta http-equiv="Content-Security-Policy" content="require-trusted-types-for 'script'; trusted-types 'none'" />
+    <title>Vetted library probe</title>
+    <script src="violations.js"></script>
+    <link rel="stylesheet" href="uplot@1.6.31/uPlot.min.css" />
+    <link rel="stylesheet" href="@picocss/pico@2.0.6/pico.min.css" />
+    <script src="chart.js@4.4.4/chart.umd.js"></script>
+    <script type="module" src="probe.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Vetted library probe</h1>
+      <p id="status" role="status" aria-live="polite"></p>
+      <div id="stage"></div>
+    </main>
+  </body>
+</html>

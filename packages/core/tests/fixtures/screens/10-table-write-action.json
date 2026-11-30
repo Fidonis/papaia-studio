@@ -1,0 +1,99 @@
+{
+  "description": "Write without code (S-04): a table of documents with a row action that sets a tag in the connection, with its undo, and one that deletes. Each connector and access gets one tool permission after the read ones; the shell confirms every call.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "documents": {
+        "kind": "tool",
+        "connector": "paperless",
+        "tool": "list_documents",
+        "rows": "results"
+      },
+      "drafts": {
+        "kind": "tool",
+        "connector": "paperless",
+        "tool": "list_drafts"
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Belege",
+        "blocks": [
+          {
+            "id": "docs",
+            "type": "table",
+            "source": "documents",
+            "columns": [
+              {
+                "field": "title"
+              }
+            ],
+            "action": {
+              "label": "Geprüft",
+              "connector": "paperless",
+              "tool": "set_tag",
+              "undo": "remove_tag",
+              "args": {
+                "document_id": {
+                  "field": "id"
+                },
+                "tag": {
+                  "value": "geprüft"
+                }
+              }
+            }
+          },
+          {
+            "id": "drafts",
+            "type": "table",
+            "source": "drafts",
+            "action": {
+              "label": "Löschen",
+              "connector": "paperless",
+              "tool": "delete_draft",
+              "access": "delete",
+              "args": {
+                "draft_id": {
+                  "field": "id"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "tool",
+        "connector": "paperless",
+        "tools": [
+          "list_documents",
+          "list_drafts"
+        ]
+      },
+      {
+        "kind": "tool",
+        "connector": "paperless",
+        "tools": [
+          "delete_draft"
+        ],
+        "access": "delete"
+      },
+      {
+        "kind": "tool",
+        "connector": "paperless",
+        "tools": [
+          "remove_tag",
+          "set_tag"
+        ],
+        "access": "write"
+      }
+    ],
+    "store": {
+      "tables": []
+    }
+  }
+}

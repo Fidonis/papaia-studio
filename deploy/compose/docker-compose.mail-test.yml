@@ -1,0 +1,99 @@
+# Mail and workflow test overlay (S12, M8; ADR-0043, ADR-0056): outbound mail
+# and webhooks end to end over TLS, as in production.
+#
+#   deploy/compose/mailpit/make-test-cert.sh
+#   docker compose -f docker-compose.yml -f docker-compose.mail-test.yml \
+#     --profile dev up -d --wait
+#
+# `make mail-test-up` does the same. What changes against the dev profile:
+#
+# - Mailpit requires STARTTLS with a certificate of a throw-away test CA
+#   (mailpit/make-test-cert.sh, ignored by Git). The gateway submits on port
+#   1025 with STARTTLS and validates certificate and host name against that CA
+#   (PAPAIA_STUDIO_SMTP_CA_FILE), like a company relay with its own CA.
+# - The gateway delivers app mail (`egress.send("mail", …)`) and workflow
+#   webhooks, and the works-council digest the control plane composes.
+# - `workflow-sink` stands in for an n8n webhook over HTTPS (same test CA); it
+#   verifies the gateway token and lists accepted deliveries on a published
+#   port for the suite. Like mailpit it joins `testhost` for that port
+#   (ADR-0054); nothing else changes networks.
+# - The control plane runs its jobs every 5 seconds so the digest arrives
+#   while a test waits.
+#
+# The suite is tests/e2e/full-stack/mail.spec.ts (PAPAIA_STUDIO_E2E_MAIL=1).
+# Test only: never a deployment.
+
+services:
+  mailpit:
+    environment:
+      MP_SMTP_TLS_CERT: /etc/papaia-mail-tls/server.pem
+      MP_SMTP_TLS_KEY: /etc/papaia-mail-tls/server.key
+      MP_SMTP_REQUIRE_STARTTLS: "true"
+      # Plain-text login is refused without TLS from now on.
+      MP_SMTP_AUTH_ALLOW_INSECURE: "false"
+    volumes:
+      - ./mailpit/tls:/etc/papaia-mail-tls:ro
+
+  gateway:
+    environment:
+      PAPAIA_STUDIO_EGRESS_ENABLED: "true"
+      PAPAIA_STUDIO_EGRESS_MAIL_ENABLED: "true"
+      PAPAIA_STUDIO_SMTP_HOST: mailpit
+      PAPAIA_STUDIO_SMTP_PORT: "1025"
+      PAPAIA_STUDIO_SMTP_STARTTLS: "true"
+      PAPAIA_STUDIO_SMTP_TLS: ""
+      PAPAIA_STUDIO_SMTP_FROM: noreply@papaia-studio.example
+      PAPAIA_STUDIO_SMTP_CA_FILE: /etc/papaia-mail-tls/ca.pem
+      PAPAIA_STUDIO_NOTICE_MAIL_ENABLED: "true"
+      PAPAIA_STUDIO_NOTICE_MAIL_INTERVAL: "5"
+      # Trust store of the webhook client: the test CA only. The stack's other
+      # outbound connections of the dev profile (Keycloak, demo connector,
+      # identity probe) are plain HTTP inside the Compose networks.
+      SSL_CERT_FILE: /etc/papaia-mail-tls/ca.pem
+    volumes:
+      - ./mailpit/tls/ca.pem:/etc/papaia-mail-tls/ca.pem:ro
+    depends_on:
+      mailpit: {condition: service_healthy}
+      workflow-sink: {condition: service_healthy}
+
+  control-plane:
+    environment:
+      PAPAIA_STUDIO_CP_WC_DIGEST_ENABLED: "true"
+      PAPAIA_STUDIO_CP_SCHEDULER_INTERVAL_SECONDS: "5"
+
+  workflow-sink:
+    profiles: [dev]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    entrypoint: ["python", "/sink/sink.py"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    environment:
+      SINK_GATEWAY_ISSUER: ${PAPAIA_STUDIO_PUBLIC_URL:?required}
+      SINK_GATEWAY_JWKS_URL: http://gateway:8080/.well-known/jwks.json
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./workflow-sink/sink.py:/sink/sink.py:ro
+      - ./mailpit/tls:/tls:ro
+    ports:
+      - "${PAPAIA_STUDIO_BIND_ADDRESS:-127.0.0.1}:${WORKFLOW_SINK_PORT:-8444}:8443"
+    networks: [connectors, testhost]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >-
+          import ssl,sys,urllib.request as u;
+          c=ssl.create_default_context(cafile='/tls/ca.pem');
+          sys.exit(0 if u.urlopen('https://localhost:8443/healthz', timeout=3, context=c).status == 200 else 1)
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 128M}

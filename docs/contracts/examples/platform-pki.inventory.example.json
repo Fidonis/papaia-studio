@@ -1,0 +1,38 @@
+{
+  "format": "papaia.platform-pki/1",
+  "generated_at": "2026-11-20T08:00:00Z",
+  "ca": [
+    {
+      "subject": "CN=papaia internal CA example-installation",
+      "sha256": "3f9c1e0b7a5d4c2e8f6a1b3d5c7e9f0a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d0e",
+      "not_after": "2036-11-18T08:00:00Z",
+      "source": "pki"
+    }
+  ],
+  "services": [
+    {
+      "module": "papaia-studio",
+      "name": "papaia-studio-gateway",
+      "uid": 10001,
+      "generation": 4,
+      "server": {
+        "dns": ["papaia-studio-gateway", "localhost"],
+        "not_after": "2027-02-18T08:00:00Z"
+      },
+      "client": {
+        "cn": "papaia-studio-gateway",
+        "not_after": "2027-02-18T08:00:00Z"
+      }
+    },
+    {
+      "module": "papaia-studio",
+      "name": "papaia-studio-postgres",
+      "uid": 70,
+      "generation": 4,
+      "server": {
+        "dns": ["papaia-studio-postgres", "localhost"],
+        "not_after": "2027-02-18T08:00:00Z"
+      }
+    }
+  ]
+}

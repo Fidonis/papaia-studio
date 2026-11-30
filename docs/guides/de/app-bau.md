@@ -1,0 +1,283 @@
+# Apps bauen
+
+*English version: [../builder.md](../builder.md).*
+
+Diese Anleitung ist für alle, die Apps bauen, ohne Softwareentwickler zu sein. Entwicklerinnen
+finden Kommandozeile und SDK in [../developer.md](../developer.md) (Englisch).
+
+## Der erste Besuch
+
+Die **Übersicht** ist die Startseite von Studio. Beim ersten Besuch steht dort die Begrüßung mit
+**Führung starten** und **Überspringen**; sie erscheint nur einmal, die Führung können Sie
+jederzeit abbrechen und später über die Befehlssuche erneut starten. Darunter zeigt **Ihre erste
+App** den Weg in drei Schritten: Vorlage wählen, Spalte ergänzen, teilen und einreichen. Mit
+**Neue App** beginnen Sie.
+
+Dürfen Sie noch keine Apps bauen, sagt die Übersicht das in einem Satz und bietet **Baurecht
+anfragen** an; die Anfrage geht an die Verwaltung.
+
+## In wenigen Minuten starten
+
+Eine App **für sich selbst** können Sie sofort bauen: ohne Kurs, ohne Ticket, ohne Prüfung.
+
+![Neue App aus einer Vorlage](../../screenshots/de/new-app-light-desktop.png)
+
+1. Öffnen Sie **App bauen** im Menü.
+2. Beschreiben Sie in einem Satz, was die App tun soll, oder wählen Sie einen Startpunkt
+   (*Dashboard*, *Formular / Erfassung*, *Checkliste*, *Liste / Tabelle*) oder eine fertige
+   **Vorlage** (*Auftragsübersicht*, *Mängelmeldung*, *Schichtcheckliste*, *Inventar*). Vorlagen
+   enthalten Beispielinhalte; ersetzen Sie sie durch Ihre eigenen.
+   Sobald Sie etwas beschrieben haben, schlägt der Baukasten einen **Namen** vor, den Sie ändern
+   können, und zeigt Apps mit ähnlichem Zweck: Vielleicht gibt es Ihre App schon.
+   Ist auf Ihrer Plattform keine Bauhilfe eingerichtet, steht das gleich über dem Feld. Nennen Sie
+   dann unter **Was wird erfasst?** die Felder, durch Kommas getrennt (zum Beispiel *Gerät,
+   Ausgeliehen von, Rückgabe am*); daraus entsteht der erste Entwurf. Startpunkte beginnen neutral
+   mit Ihrer Beschreibung; nur Vorlagen bringen Beispielinhalte mit.
+3. Passen Sie die App im Baukasten mit Bausteinen an. Die Vorschau zeigt das Ergebnis mit
+   **Beispieldaten**. Code-Vorlagen und die Kommandozeile finden Sie unter **Für Entwickler**.
+4. Nutzen Sie die App. Private Apps landen automatisch im Inventar, damit nichts verloren geht.
+
+Ihre Entwürfe finden Sie unter **Meine Apps** mit dem Filter *Entwürfe und in Prüfung*.
+
+Der Baukasten speichert jede Änderung nach kurzer Zeit selbst. Ob alles gespeichert ist, steht in
+der Leiste oben, die beim Scrollen sichtbar bleibt, zusammen mit **Rückgängig**, der Ampel und
+**Zur Freigabe einreichen**; schlägt das Speichern fehl, steht es ebenfalls dort. Wollen Sie ihn verlassen, solange
+noch etwas ungespeichert ist, fragt er nach: *Speichern und verlassen*, *Ohne Speichern verlassen*
+oder bleiben.
+
+**Fehlt eine Angabe**, sagt das Feld es sofort. Leeren Sie etwa einen Spaltennamen, gilt der
+bisherige Name weiter, bis Sie einen neuen eingeben; die App bleibt dabei speicherbar. Fehlt etwas,
+das sich nicht so überbrücken lässt (zum Beispiel die Spalte für eine Summe), steht über der
+Vorschau **„… Angaben fehlen noch“** mit einer Liste. Jeder Punkt führt direkt zum Feld; die Ampel
+ist rot, und gespeichert wird erst wieder, wenn nichts mehr fehlt.
+
+Die Bauhilfe teilt nie etwas und gibt einer App nie mehr Rechte. Das können nur Sie, mit
+einer Schaltfläche im eigenen Dialog der Plattform.
+
+**Verlauf.** Unter *Verlauf* stehen die Schritte dieser Sitzung (rückgängig zu machen) und, auch
+nach einem Neuladen, die früher gespeicherten Schritte. Einen früheren gespeicherten Stand holen Sie
+unter **Versionen** zurück. Fügen Sie einen Baustein hinzu, meldet der Baukasten das mit
+**Rückgängig**, markiert den Baustein im Aufbau als *Neu* und zeigt ihn in der Vorschau. Eine neue
+Spalte erscheint automatisch in den Formularen, die in ihre Tabelle speichern.
+
+## Mit der Tastatur bauen
+
+- In der Vorschau ist jeder Baustein **ein** Tabulator-Halt: Mit den Pfeiltasten (sowie Pos1 und
+  Ende) wechseln Sie zwischen Bausteinen, mit Enter wählen Sie einen aus. Bildschirmleser nennen
+  ihn wie in der Gliederung, z. B. „Formular: Neue Meldung“, und sagen, welcher ausgewählt ist.
+- Felder und Schaltflächen der Vorschau reagieren erst, wenn Sie **Ausprobieren** einschalten.
+- In der Gliederung verschieben die Pfeil-Schaltflächen einen Baustein auf der Seite; die
+  Schaltfläche mit dem Pfeil nach rechts verschiebt ihn **auf eine andere Seite**.
+- **Rückgängig** (Strg+Z, ⌘Z) und **Wiederholen** (Strg+Umschalt+Z, Strg+Y) sagen an, was sie
+  rückgängig gemacht oder wiederholt haben.
+- Auf dem Smartphone stehen Bausteine und Gliederung oben; der Link **Zur Vorschau** springt direkt
+  zur Vorschau.
+
+## Echte Daten verwenden
+
+| Sie möchten | Sie brauchen | Prüfung |
+|---|---|---|
+| Beispieldaten nutzen | nichts | keine |
+| Eine eigene Tabelle hochladen | nichts | keine, aber die Datei bleibt **privat** und wird nach 30 Tagen gelöscht |
+| Interne Daten lesen, auf die Sie ohnehin Zugriff haben | Stufe *Für mich bauen* (automatisch) | keine bei privaten Apps |
+| Mit dem Team teilen | Stufe *Fürs Team bauen* (30 Minuten) | Prüferin im Team, ≤ 2 Arbeitstage |
+| Personenbezogene oder vertrauliche Daten, Daten schreiben, Modell mit Daten | Stufe *Mit Daten bauen* | Dateneigentümer, ≤ 5 Arbeitstage |
+| Beschäftigtendaten, besondere Kategorien | *Mit Daten bauen* plus Zusatzberechtigung | Dateneigentümer und Datenschutz (und Betriebsrat) |
+
+Stoßen Sie an eine Grenze, sagt die Plattform, welche Stufe Sie brauchen und wie lange das Modul
+dauert. Ihr Entwurf bleibt erhalten.
+
+**Personenbezogene Spalten im privaten Entwurf.** Solange nur Sie die App nutzen, dürfen Sie eine
+Spalte als *Personenbezogen* markieren, auch ohne Stufe *Mit Daten bauen*. Bitte markieren Sie
+ehrlich: Die Markierung schützt die Daten. Zum Teilen oder Aktivieren brauchen Sie dann die
+Stufe *Mit Daten bauen*; der Teilen-Dialog sagt es Ihnen und verlinkt die Qualifikationsseite. In
+einer bereits geteilten App lässt sich die Markierung ohne diese Stufe nicht setzen.
+
+Wird eine Änderung nicht gespeichert, sagt die Plattform, warum, und bietet an, nur diesen letzten
+Schritt zurückzunehmen. Alle anderen Änderungen bleiben erhalten.
+
+### Warum Ihr Upload nicht geteilt werden kann
+
+Hochgeladene Dateien sind oft Exporte aus anderen Systemen mit schützenswerten Daten. Deshalb
+bleiben Uploads privat. Braucht Ihr Team die Daten, bitten Sie den **Dateneigentümer** der Quelle,
+sie als *Datensicht* bereitzustellen. Dann lassen sie sich sicher teilen und bleiben aktuell.
+
+### Wenn noch keine Anbindung freigeschaltet ist
+
+Ist für Apps noch keine Anbindung freigeschaltet, steht im Reiter **Daten** unter *Verbundene
+Systeme* der Satz „Für Apps ist noch keine Anbindung freigeschaltet.“ mit der Ansprechstelle Ihrer
+Installation. Mit **Freischaltung anfragen** geht eine Aufgabe an alle, die Anbindungen
+freischalten; sie bleibt offen, bis eine Anbindung für Apps freigeschaltet ist. Eigene Tabellen
+können Sie trotzdem anlegen.
+
+## Aus Dateien starten
+
+Haben Sie eine App schon als Ordner oder ZIP-Datei (zum Beispiel mit einem KI-Chat
+erstellt), wählen Sie auf der Seite „Neue App“ **Aus Dateien starten** und laden sie hoch. Die
+Plattform führt dieselben Prüfungen aus wie bei jeder App und zeigt einen Bericht in einfacher
+Sprache. Viele Befunde haben eine Schaltfläche **Beheben** (zum Beispiel „Diagrammbibliothek aus
+der geprüften Kopie laden statt aus dem Internet“). Durch das Hochladen wird nichts veröffentlicht.
+
+Damit ein KI-Chat außerhalb der Plattform etwas erzeugt, das die Prüfungen besteht, geben
+Sie ihm das **Prompt-Paket** ([templates/prompt-pack](../../../templates/prompt-pack/)): die
+Bauregeln auf Deutsch und Englisch, einen Systemprompt, zwei Beispiel-Apps und die Liste der
+**geprüften Bibliotheken** (Chart.js, uPlot, Preact mit htm, Pico CSS), die Apps als Dateien
+mitbringen dürfen. Geben Sie nie echte Daten in einen externen KI-Chat ein.
+
+Lieber direkt in LibreChat bauen: siehe [builder-chat-clients.md](../builder-chat-clients.md)
+(englisch).
+
+## Neue Vorlagen in 0.2
+
+| Vorlage | Wofür | Hinweis |
+|---|---|---|
+| `form-capture` | Prüfungen und Mängelmeldungen mit Fotos und PDF-Ausdruck | Das Foto kommt aus dem Aufnahmedialog der Plattform; das PDF erzeugt die Plattform |
+| `shift-checklist` | Schichtübergaben an gemeinsamen Terminals und auf Smartphones | Große Schaltflächen, keine Namen gespeichert, Einträge auch offline |
+| `datev-deadlines` | Fristenlisten aus einem nächtlichen DATEV-Export | Zeigt „Datenstand …“ und warnt, wenn der Export veraltet ist |
+| `christmas-bingo` | Bingo auf der Weihnachtsfeier | Spielleitung am Beamer, Karten auf dem Handy, gemeinsamer Stand im App-Speicher, nur Spitznamen, Runden verfallen nach 30 Tagen |
+
+**Fotos** brauchen die Berechtigung `media` mit `capture: [photo]` und eine Datenklasse. Fotos von
+Personen oder ihren Arbeitsplätzen sind mindestens `personal`; das bedeutet eine Prüfung auf Stufe H.
+**Offline-Eingabe** braucht `spec.offline.tables` und geht nur für Tabellen bis `internal`.
+
+## Teilen
+
+1. Klicken Sie im Baukasten auf **Zur Freigabe einreichen**. Der erste Schritt fragt: **Wer soll die
+   App nutzen?** – *Nur ich*, *Mein Team*, *Meine Abteilung* oder *Alle im Unternehmen*. Jede Karte
+   sagt, was die Wahl bedeutet und ob jemand die App vorher prüft. Reicht Ihre Stufe für eine Wahl
+   noch nicht, steht dort, welche Stufe Sie brauchen. Eine Testgruppe (bis 5 Personen) legen Sie
+   unter *Einstellungen* fest. Dort stehen im Baukasten nur Name, Beschreibung, Team, Bedeutung für
+   den Betrieb, Reichweite und Aufbewahrung; jede Reichweite sagt, wer vorher prüft. Kurzname,
+   Schlagwörter, Zweckkategorie und Prüfkennzeichen finden Sie in der Code-Ansicht.
+2. Danach zeigt die Plattform:
+   - was sich beim Datenzugriff geändert hat,
+   - ein kurzes **Datenblatt**: Sie beantworten *Wofür ist die App?* und *Wie lange müssen Einträge
+     aufbewahrt werden?*,
+   - die Prüfergebnisse (Ampel).
+3. **Einreichen.** Die Bestätigung nennt, wer die App nutzen kann. Ist die App gleich freigegeben,
+   öffnen Sie sie mit **App öffnen** oder kopieren den Link mit **Link kopieren**.
+
+### Teilen nach Gruppe und Zurücknehmen
+
+Unter **Meine Apps** › App › **Teilen** steht, wer die App öffnen darf. **Teilen** öffnet den
+Dialog mit vier Wahlen: *Nur ich*, *Benannte Personen*, *Gruppen aus dem Verzeichnis* (mit
+Anzeigenamen aus der Benutzerverwaltung; technische Gruppen erscheinen nicht) und *Ganze
+Organisation*. Ihre eigenen Gruppen stehen zuerst; bei mehr als zwölf Gruppen suchen Sie nach dem
+Namen. Liest die App aus Anbindungen, steht im Dialog: „Jede Person sieht in dieser App nur die
+Daten, die sie in … selbst sehen darf. Ihre Daten werden nicht weitergegeben.“ Je App-Tabelle steht
+eine Zeile, wer lesen und wer schreiben darf.
+
+- Eine **Erweiterung** (neue Gruppe, Person oder die ganze Organisation) wird mit der nächsten
+  Prüfung wirksam. Reichen Sie dazu eine Version ein.
+- **Nur ich** und **Teilen zurücknehmen** wirken sofort, ohne Prüfung. Wer nur über das
+  zurückgenommene Teilen Zugriff hatte, verliert ihn binnen einer Minute. Die Daten der App
+  bleiben erhalten.
+- Das Teilen hängt an der Kennung der Gruppe, nicht an ihrem Namen. Benennt die Verwaltung eine
+  Gruppe um, bleibt das Teilen bestehen.
+- Verlässt die verantwortliche Person das Unternehmen, bleibt die App für die Empfänger nutzbar und
+  ist als „Eigentümer nicht mehr aktiv“ gekennzeichnet. Teilen *an* deaktivierte Konten wirkt
+  nicht mehr.
+- Bis zum ersten wirksamen Teilen gilt die Reichweite aus dem Manifest. Danach entscheidet nur noch
+  die Liste unter **Teilen**; die Reichweite im Manifest wird beim ersten Teilen übernommen.
+
+Wartet die Einreichung auf eine Freigabe, zeigt die Ampel im Baukasten *Eingereicht am …, wartet auf
+Freigabe* und für wen die App danach nutzbar ist. Mit **Einreichung zurückziehen** nehmen Sie die
+Anfrage selbst zurück, etwa weil Sie noch etwas ändern wollen; sie verschwindet aus der Liste der
+Prüfenden, und Sie können später neu einreichen. Unter *Meine Apps* sehen Sie, ob eine freigegebene
+Version weiterläuft, während eine neue Version wartet. Bei einer Ablehnung sehen Sie den Grund.
+
+**Kritikalität:** Ab Team-Apps geben Sie an, wie schlimm ein Ausfall der App wäre (*niedrig*,
+*mittel*, *hoch*). Bei *hoch* nennen Sie eine Notfallkontaktperson.
+
+## Für Assistant bereitstellen
+
+Assistant (zum Beispiel in Teams) kann Ihrer App Fragen stellen, wenn Sie das erlauben. Unter
+*Einstellungen → Für Assistant bereitstellen* steht jede Datensicht, die Ihre App liest, und jede
+eigene Tabelle mit Zugriff. Ein Häkchen erlaubt **eine lesende Frage** dazu; ohne Häkchen bleibt
+die App für Assistant unsichtbar.
+
+- Assistant antwortet immer für eine Person und nur mit Zeilen, die diese Person selbst sehen
+  darf, und ändert nichts.
+- In Gruppenräumen bis 100 Mitglieder sieht der Raum nur, was jedes Mitglied sehen darf. Darf
+  das nicht jedes Mitglied, zeigt Assistant nur eine Zusammenfassung und einen Link zur App.
+  Was in die Zusammenfassung darf, legen Sie im vollen Baukasten fest (`group_summary`: die
+  Anzahl und höchstens drei Spalten bis „intern“). In größeren Gruppenräumen gehen nur
+  öffentliche Daten hinaus.
+- Ihr Regelwerk legt fest, wie sensibel Antworten höchstens sein dürfen (Vorgabe: intern). Darüber
+  lässt sich das Häkchen nicht setzen.
+- Das Bereitstellen braucht eine Prüfung, mindestens Stufe T (bei personenbezogenen Daten Stufe H).
+  Ändern Sie die Frage später, wird sie neu geprüft.
+
+Im vollen Baukasten geben Sie der Frage einen Namen in einfachen Worten, Beispielsätze („Welche
+Mängel sind offen?“) und die höchste Zeilenzahl (1 bis 50). Beispielsätze helfen Assistant,
+Ihre App zu finden. Fehlen sie, zeigt die Prüfung einen Hinweis.
+
+In der Datei sieht eine Frage so aus:
+
+```yaml
+spec:
+  assistant:
+    queries:
+      - name: open_defects
+        title: { de: Offene Mängel }
+        examples: { de: ["Welche Mängel sind offen?"] }
+        source: { table: defects }
+        params: { site: { from_input: site } }
+        inputs:
+          - { name: site, title: { de: Standort }, values: [Nord, Süd] }
+        columns: [title, status, due]
+        max_rows: 20
+        group_summary: { columns: [status] }   # optional, für Gruppenräume
+```
+
+Werte aus der Anmeldung (`from_claim`) kann die fragende Person nicht überschreiben.
+`group_summary` nennt, was ein Gruppenraum sieht, wenn nicht jedes Mitglied die Zeilen sehen darf:
+die Anzahl (`count`, Vorgabe an) und höchstens drei der ausgewählten Spalten, keine über „intern“.
+Ohne `group_summary` bekommt der Raum dann nur den Link zur App.
+
+**Aus dem Chat bauen:** Assistant kann aus Ihrer Beschreibung einen Entwurf vorbereiten und
+schickt Ihnen einen Link. Öffnen Sie ihn, sehen Sie unter *Neue App* den Vorschlag; erst mit
+**Entwurf anlegen** entsteht eine private App. Teilen geht wie immer über die Prüfung.
+
+## Eine App ändern
+
+Jede Änderung ergibt eine neue Version. Betrifft sie nur Texte oder Gestaltung, geht sie ohne neue
+Prüfung live (manche werden stichprobenartig nachgeprüft). Ändert sie, welche Daten die App nutzt,
+kommen speichernde Formularfelder hinzu oder ändert sich der Nutzerkreis, prüft jemand erneut.
+
+Unter **Versionen** können Sie jederzeit zu einer früheren Version zurück. Hat eine neuere Version
+die Tabellenstruktur geändert, warnt die Plattform und sichert die Daten vorher.
+
+## Abläufe starten
+
+Ein Baustein „Ablauf starten“ schickt die eingegebenen Werte an einen Ablauf in papaia Flow, zum
+Beispiel einen Urlaubsantrag. Welche Abläufe es gibt, legt die Verwaltung fest; Ihre App nennt nur
+den freigeschalteten Namen. Der Ablauf startet im Namen der Person, die auf den Knopf drückt, und die
+App erfährt nur die Vorgangsnummer. Enthält die App vertraulichere Daten, als das Ziel erlaubt,
+wird nichts gesendet.
+
+## Rechner: Sollwert-Tabellen
+
+Rechner-Apps brauchen eine Tabelle mit Beispielen und erwarteten Ergebnissen („für diese Eingaben
+muss das Ergebnis ... sein“). Sie läuft nach jeder Änderung. Bricht eine Änderung ein Ergebnis,
+sehen Sie es sofort. Lassen Sie die Tabelle von jemandem prüfen, der die fachliche Regel kennt.
+
+## Regeln
+
+- Keine Passwörter oder Anmeldemasken in Apps. Sie werden blockiert.
+- Keine echten personenbezogenen Daten in Beispielen oder Testtabellen, nur erfundene Daten.
+- Manche Zwecke sind ganz verboten, zum Beispiel Kolleginnen und Kollegen zu bewerten oder in eine
+  Rangfolge zu bringen.
+- Apps mit Modell zeigen den Nutzenden automatisch einen Hinweis.
+
+## Verantwortung
+
+Geteilte Apps brauchen eine verantwortliche Person **und** eine Vertretung, beide mit passender
+Stufe. Wechseln Sie die Stelle oder verlassen Sie die Organisation, bekommt Ihr Team eine
+Übergabeaufgabe. Einmal im Jahr (bei sensiblen Apps zweimal) bestätigen Sie, dass die App noch
+gebraucht wird und stimmt.
+
+## Lernen
+
+Die Module für jede Stufe sind kurz (10 bis 30 Minuten) und finden in der Arbeitszeit statt. Siehe
+[../../training/curriculum.md](../../training/curriculum.md).

@@ -1,0 +1,301 @@
+"""Configuration as code: generic documents, diffs and the four-eyes queue (ADR-0023).
+
+``papaia-studio admin apply`` sends one document per call to
+``PUT /api/v1/config/{collection}/{name}``. Collections backed by their own
+tables (connectors, data sources, views, LLM backends, presets) are adapted in
+:mod:`papaia_studio_control_plane.api.config`; collections without a table of
+their own (role mappings, builder clients, qualification courses, tenant
+settings) are stored here as validated JSON documents.
+
+Every apply is:
+
+* **idempotent**: the canonical form of the document is compared with the
+  canonical export of what is in force; equal means ``unchanged`` and
+  nothing is written, not even a trail event;
+* **explained**: the answer carries a unified diff of the canonical YAML;
+* **trailed**: each effective change appends ``config.applied`` (or
+  ``config.proposed`` for four-eyes collections) to the governance trail,
+  which also bumps the tenant's policy version so gateways refetch;
+* **four-eyes where it grants power**: role mappings and builder clients
+  wait in ``config_changes`` until a second administrator (another person,
+  compared by identity key) approves.
+"""
+
+from __future__ import annotations
+
+import difflib
+import hashlib
+import json
+import uuid
+from collections.abc import Awaitable, Callable, Mapping
+from typing import Any
+
+import yaml
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from papaia_studio_control_plane.auth import Actor
+from papaia_studio_control_plane.context import AppContext
+from papaia_studio_control_plane.errors import conflict, forbidden, not_found
+from papaia_studio_control_plane.governance_trail import TrailEventType
+from papaia_studio_control_plane.models import ConfigChange, ConfigDocument
+from papaia_studio_control_plane.services.principals import identity_links
+from papaia_studio_core.four_eyes import SELF_APPROVAL_FLAG
+
+__all__ = [
+    "canonical_hash",
+    "decide_change",
+    "get_document",
+    "identity_key",
+    "list_documents",
+    "propose_change",
+    "store_document",
+    "unified_diff",
+]
+
+
+def canonical(spec: Mapping[str, Any]) -> str:
+    """Canonical JSON of a spec (sorted keys, no whitespace)."""
+    return json.dumps(spec, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+
+
+def canonical_hash(spec: Mapping[str, Any]) -> str:
+    """SHA-256 of the canonical JSON."""
+    return hashlib.sha256(canonical(spec).encode("utf-8")).hexdigest()
+
+
+def _yaml(spec: Mapping[str, Any] | None) -> list[str]:
+    if spec is None:
+        return []
+    text = yaml.safe_dump(
+        json.loads(canonical(spec)), sort_keys=True, allow_unicode=True, default_flow_style=False
+    )
+    return text.splitlines(keepends=True)
+
+
+def unified_diff(
+    collection: str, name: str, current: Mapping[str, Any] | None, new: Mapping[str, Any]
+) -> str:
+    """Unified diff of the canonical YAML (empty when equal)."""
+    return "".join(
+        difflib.unified_diff(
+            _yaml(current),
+            _yaml(new),
+            fromfile=f"{collection}/{name} (in force)",
+            tofile=f"{collection}/{name} (document)",
+        )
+    )
+
+
+async def get_document(
+    session: AsyncSession, tenant: str, collection: str, name: str
+) -> ConfigDocument | None:
+    """Stored document or ``None``."""
+    return (
+        await session.execute(
+            select(ConfigDocument).where(
+                ConfigDocument.tenant_id == tenant,
+                ConfigDocument.collection == collection,
+                ConfigDocument.name == name,
+            )
+        )
+    ).scalar_one_or_none()
+
+
+async def list_documents(
+    session: AsyncSession, tenant: str, collection: str
+) -> list[ConfigDocument]:
+    """Documents of one collection, by name."""
+    return list(
+        (
+            await session.execute(
+                select(ConfigDocument)
+                .where(ConfigDocument.tenant_id == tenant, ConfigDocument.collection == collection)
+                .order_by(ConfigDocument.name)
+            )
+        ).scalars()
+    )
+
+
+async def store_document(  # noqa: PLR0913 - document facts
+    ctx: AppContext,
+    session: AsyncSession,
+    tenant: str,
+    collection: str,
+    name: str,
+    spec: Mapping[str, Any],
+    actor_sub: str,
+    *,
+    event: TrailEventType = TrailEventType.CONFIG_APPLIED,
+    change_id: uuid.UUID | None = None,
+) -> ConfigDocument:
+    """Insert or replace a document and trail it."""
+    now = ctx.clock()
+    digest = canonical_hash(spec)
+    row = await get_document(session, tenant, collection, name)
+    if row is None:
+        row = ConfigDocument(
+            tenant_id=tenant,
+            collection=collection,
+            name=name,
+            spec=dict(spec),
+            content_hash=digest,
+            version=1,
+            updated_by=actor_sub,
+            updated_at=now,
+        )
+        session.add(row)
+    else:
+        row.spec = dict(spec)
+        row.content_hash = digest
+        row.version += 1
+        row.updated_by = actor_sub
+        row.updated_at = now
+    await session.flush()
+    await ctx.trail.append(
+        session,
+        tenant=tenant,
+        event_type=event,
+        actor_sub=actor_sub,
+        now=now,
+        subject={"collection": collection, "name": name},
+        data={
+            "content_hash": digest,
+            "version": row.version,
+            **({"change_id": str(change_id)} if change_id else {}),
+        },
+    )
+    return row
+
+
+async def propose_change(  # noqa: PLR0913 - change facts
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    collection: str,
+    name: str,
+    spec: Mapping[str, Any],
+    diff: str,
+) -> ConfigChange:
+    """Queue a change for a second administrator; an older pending change is superseded."""
+    now = ctx.clock()
+    await session.execute(
+        update(ConfigChange)
+        .where(
+            ConfigChange.tenant_id == actor.tenant,
+            ConfigChange.collection == collection,
+            ConfigChange.name == name,
+            ConfigChange.status == "pending",
+        )
+        .values(status="superseded", decided_at=now)
+    )
+    row = ConfigChange(
+        tenant_id=actor.tenant,
+        collection=collection,
+        name=name,
+        spec=dict(spec),
+        diff=diff,
+        content_hash=canonical_hash(spec),
+        status="pending",
+        proposed_by=actor.sub,
+    )
+    session.add(row)
+    await session.flush()
+    await ctx.trail.append(
+        session,
+        tenant=actor.tenant,
+        event_type=TrailEventType.CONFIG_PROPOSED,
+        actor_sub=actor.sub,
+        now=now,
+        subject={"collection": collection, "name": name, "change_id": str(row.id)},
+        data={"content_hash": row.content_hash},
+    )
+    return row
+
+
+async def identity_key(session: AsyncSession, tenant: str, sub: str) -> str:
+    """Person key of ``sub`` (``person:<id>`` when linked, else ``sub:<sub>``) for four eyes."""
+    person = (await identity_links(session, tenant, [sub])).get(sub)
+    return f"person:{person}" if person else f"sub:{sub}"
+
+
+_identity_key = identity_key
+
+
+async def decide_change(
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    change_id: uuid.UUID,
+    *,
+    approve: bool,
+    reason: str | None = None,
+    apply: Callable[[ConfigChange], Awaitable[None]] | None = None,
+    self_approval_allowed: bool = False,
+) -> ConfigChange:
+    """Approve (apply) or reject a pending change; the proposer may do neither.
+
+    ``apply`` writes changes of table-backed collections (connectors, views,
+    ...) through their typed route; document collections are stored here.
+    ``self_approval_allowed`` (connections while the platform four-eyes
+    setting is off, E-18) lets the proposer *approve*; the approval is then
+    flagged ``selbstfreigabe: true`` in the trail.
+    """
+    row = (
+        await session.execute(
+            select(ConfigChange)
+            .where(ConfigChange.tenant_id == actor.tenant, ConfigChange.id == change_id)
+            .with_for_update()
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise not_found("configuration change")
+    if row.status != "pending":
+        raise conflict("not_pending", "The change is no longer pending.")
+    proposer = await _identity_key(session, actor.tenant, row.proposed_by)
+    own = row.proposed_by == actor.sub or proposer == actor.principal.identity_key
+    # Only typed (catalog) collections apply through a route that can carry the flag.
+    if own and not (approve and self_approval_allowed and apply is not None):
+        raise forbidden("four_eyes_required", "A second person must decide this change.")
+    flag = {SELF_APPROVAL_FLAG: True} if own else {}
+    now = ctx.clock()
+    row.decided_by = actor.sub
+    row.decided_at = now
+    row.decision_reason = reason
+    if approve and apply is not None:
+        row.status = "approved"
+        await apply(row)
+        await ctx.trail.append(
+            session,
+            tenant=actor.tenant,
+            event_type=TrailEventType.CONFIG_APPROVED,
+            actor_sub=actor.sub,
+            now=now,
+            subject={"collection": row.collection, "name": row.name, "change_id": str(row.id)},
+            data={"content_hash": row.content_hash, **flag},
+        )
+    elif approve:
+        row.status = "approved"
+        await store_document(
+            ctx,
+            session,
+            actor.tenant,
+            row.collection,
+            row.name,
+            row.spec,
+            actor.sub,
+            event=TrailEventType.CONFIG_APPROVED,
+            change_id=row.id,
+        )
+    else:
+        row.status = "rejected"
+        await ctx.trail.append(
+            session,
+            tenant=actor.tenant,
+            event_type=TrailEventType.CONFIG_REJECTED,
+            actor_sub=actor.sub,
+            now=now,
+            subject={"collection": row.collection, "name": row.name, "change_id": str(row.id)},
+            data={"reason": reason},
+        )
+    return row

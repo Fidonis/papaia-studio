@@ -1,0 +1,71 @@
+{
+  "id": "02-en-mahnliste",
+  "locale": "en",
+  "description": "A dunning list: overdue invoices sorted by days overdue, with CSV export for the accounting team.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "overdue": {
+          "kind": "view",
+          "view": "overdue-invoices"
+        }
+      },
+      "screens": [
+        {
+          "id": "dunning",
+          "title": "Dunning list",
+          "blocks": [
+            {
+              "id": "open",
+              "type": "kpi",
+              "width": "third",
+              "source": "overdue",
+              "label": "Overdue amount",
+              "aggregate": "sum",
+              "field": "amount",
+              "format": "currency"
+            },
+            {
+              "id": "list",
+              "type": "table",
+              "source": "overdue",
+              "export": true,
+              "columns": [
+                {
+                  "field": "customer"
+                },
+                {
+                  "field": "invoice_no"
+                },
+                {
+                  "field": "due_date"
+                },
+                {
+                  "field": "amount"
+                },
+                {
+                  "field": "days_overdue"
+                },
+                {
+                  "field": "dunning_level"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "overdue-invoices"
+    ],
+    "tier": "T",
+    "permissions": [
+      "view",
+      "export"
+    ],
+    "reason_contains": "business partners"
+  }
+}

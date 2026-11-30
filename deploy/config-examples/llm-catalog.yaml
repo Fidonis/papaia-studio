@@ -1,0 +1,44 @@
+# LLM catalog (config-as-code). Backends are chat completions compatible
+# endpoints. The gateway routes every request to a backend whose max_class
+# covers the highest data class in the request context, and whose location the
+# active preset allows for that class; if none qualifies, the call is denied.
+---
+apiVersion: papaia-studio/v1
+kind: LlmBackend
+metadata:
+  name: local-default
+spec:
+  description: On-premises inference server; the only backend for sensitive data.
+  base_url: https://llm.internal.example.com/v1
+  # Bearer token, resolved by the gateway from its environment.
+  credential_ref: env:PAPAIA_STUDIO_SECRET_LLM_LOCAL
+  models:
+    default: local-general-model
+    summarize: local-general-model
+    embed: local-embedding-model
+  location: local
+  max_class: professional_secret
+  training_use: none
+  budgets:
+    per_app_month_eur: 50
+    warn_at: 0.8
+---
+apiVersion: papaia-studio/v1
+kind: LlmBackend
+metadata:
+  name: eu-hosted
+spec:
+  description: Hosted provider with EU data residency under a processor agreement.
+  base_url: https://llm-eu.provider.example.com/v1
+  credential_ref: env:PAPAIA_STUDIO_SECRET_LLM_EU
+  models:
+    default-eu: eu-general-model
+  location: eu
+  # Never above confidential: special categories and professional secrets
+  # stay local regardless of the preset.
+  max_class: confidential
+  training_use: none
+  processor_agreement: true
+  budgets:
+    per_app_month_eur: 100
+    warn_at: 0.8

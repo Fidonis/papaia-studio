@@ -1,0 +1,655 @@
+# =============================================================================
+# papaia Studio - papAIa add-on - Docker Compose
+#
+# Governed internal apps on a papAIa stack: console, policy-enforcing gateway,
+# control plane, sandboxed app host, builder MCP server for LibreChat and a
+# demo connector, with a dedicated PostgreSQL.
+#
+# Networks (all internal: no service has a route off the host, STU-13)
+#   ${PAPAIA_PROJECT:-papaia}-papaia-studio-net  add-on app network (subnet
+#       PAPAIA_STUDIO_NET_SUBNET); papaia-ctl attaches nginx-proxy-manager
+#       (the two hosts of `integration.nginx`: console and app-host), keycloak
+#       (sign-in, tokens and keys for the gateway), librechat (builder MCP
+#       server), litellm (model gateway) and the MCP servers of the core
+#       profiles `rag` and `knowledge-map`.
+#   papaia-studio-backend    gateway, control plane, migration, database
+#   papaia-studio-killlist   app-host and control plane (kill list, ADR-0012)
+#   papaia-studio-connectors gateway and demo connector
+#
+# The public addresses stay what the protocols compare: the gateway calls the
+# issuer (OIDC_ISSUER) on Keycloak's internal origin, the builder MCP server
+# calls the Studio URL on the gateway's internal origin; path and Host header
+# are unchanged (PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN,
+# PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN).
+#
+# No service publishes a port on the host: the platform proxy reaches the
+# console (studio host, which passes the gateway's and the builder MCP server's
+# paths on) and the app-host (apps host) on the app network. The gateway and
+# the builder MCP server believe X-Forwarded-For only from that network.
+#
+# Every service: read-only root filesystem, cap_drop ALL, no-new-privileges,
+# non-root numeric user, healthcheck, resource limits. The control plane runs as
+# the account of the core's configuration directory instead, which owns the
+# erasure journal the core binds in (below).
+#
+# Internal TLS (ADR-0073): with PAPAIA_PKI_DIR set (the suite PKI,
+# docs/contracts/platform-pki.md) every internal link speaks TLS 1.3 with
+# certificates from <PAPAIA_PKI_DIR>/papaia-studio/<service>/, mounted
+# read-only into that service only: gateway and app-host authenticate to the
+# control plane with client certificates, the control plane fetches the STS
+# keys over https, PostgreSQL requires TLS and the clients verify its name
+# (verify-full). Every switch below is `${PAPAIA_PKI_DIR:+...}`: unset or
+# empty, the add-on runs as before without TLS between its services.
+#
+# env_file reads from .env in the same directory as this file, materialized
+# from the config bundle by `papaia-ctl addon start papaia-studio`.
+# =============================================================================
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  init: true
+  user: "10001:10001"
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+  labels:
+    de.fidonis.module: papaia-studio
+
+x-common-env: &common-env
+  # standard | kritis (ADR-0068), from the platform-wide setting.
+  PAPAIA_STUDIO_SECURITY_PROFILE: ${PAPAIA_SECURITY_PROFILE:-standard}
+  PAPAIA_STUDIO_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
+  PAPAIA_STUDIO_LOG_FORMAT: json
+  PAPAIA_STUDIO_PUBLIC_URL: ${PAPAIA_STUDIO_PUBLIC_URL}
+  PAPAIA_STUDIO_USERCONTENT_URL: ${PAPAIA_STUDIO_USERCONTENT_URL}
+  PAPAIA_STUDIO_TENANT_DEFAULT: ${PAPAIA_STUDIO_TENANT_DEFAULT:-default}
+
+x-python-healthcheck: &python-healthcheck
+  test:
+    - CMD
+    - python
+    - -c
+    - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8080/readyz', timeout=3).status == 200 else 1)"
+  interval: 15s
+  timeout: 5s
+  retries: 6
+  start_period: 30s
+
+# The control plane's listener speaks TLS when the suite PKI is present.
+x-control-plane-healthcheck: &control-plane-healthcheck
+  test:
+    - CMD
+    - python
+    - -c
+    - >-
+      import os,ssl,sys,urllib.request as u;
+      t=bool(os.environ.get('PAPAIA_STUDIO_CP_TLS_CERT_FILE'));
+      c=ssl.create_default_context(cafile=os.environ['PAPAIA_STUDIO_CP_TLS_CA_FILE']) if t else None;
+      sys.exit(0 if u.urlopen(('https://localhost' if t else 'http://127.0.0.1')
+      + ':8080/readyz', timeout=3, context=c).status == 200 else 1)
+  interval: 15s
+  timeout: 5s
+  retries: 6
+  start_period: 30s
+
+x-python-readiness-8090: &python-readiness-8090
+  test:
+    - CMD
+    - python
+    - -c
+    - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8090/readyz', timeout=3).status == 200 else 1)"
+  interval: 15s
+  timeout: 5s
+  retries: 6
+  start_period: 20s
+
+x-python-liveness: &python-liveness
+  test:
+    - CMD
+    - python
+    - -c
+    - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8090/healthz', timeout=3).status == 200 else 1)"
+  interval: 15s
+  timeout: 5s
+  retries: 6
+  start_period: 20s
+
+# The control plane reads only PAPAIA_STUDIO_CP_* variables.
+# Erasure journal (sicherheit §4.9, ADR-0087): the control plane, which also
+# runs the restore action `erasure-replay`, writes and reads
+# <PAPAIA_BACKUP_DIR>/erasure-journal/papaia-studio.jsonl, keeps the local copy
+# in papaia-erasure and names persons only by HMAC under the core's
+# installation key erasure-hmac (copied by papaia-studio-erasure-key). Neither
+# the copy nor the key is ever backed up. This file mounts nothing of the
+# backup target (contract generation 14): with its profile `lifecycle` the core
+# creates papaia-studio.jsonl (mode 0600, owned by the account of the
+# configuration directory) and binds that one file into an empty folder of its
+# own at /var/lib/papaia-backup/erasure-journal of the writer services, the
+# service of `erasure-replay` (the control plane) and the one of the personal
+# area (the gateway, which never opens it). So the control plane runs as that
+# account (UID and GID of the core's .env).
+x-erasure-env: &erasure-env
+  PAPAIA_STUDIO_CP_ERASURE_KEY_FILE: /run/papaia-studio/erasure/erasure-hmac
+  PAPAIA_STUDIO_CP_ERASURE_TARGET_DIR: /var/lib/papaia-backup/erasure-journal
+  PAPAIA_STUDIO_CP_ERASURE_LOCAL_DIR: /var/lib/papaia-studio/erasure
+
+x-control-plane-env: &control-plane-env
+  PAPAIA_STUDIO_CP_SECURITY_PROFILE: ${PAPAIA_SECURITY_PROFILE:-standard}
+  PAPAIA_STUDIO_CP_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
+  PAPAIA_STUDIO_CP_LOG_FORMAT: json
+  # asyncpg spells libpq's sslmode as `ssl`; the CA bundle comes from PGSSLROOTCERT.
+  PAPAIA_STUDIO_CP_DATABASE_URL: >-
+    postgresql+asyncpg://papaia_studio_control_plane:${PAPAIA_STUDIO_CONTROL_PLANE_DB_PASSWORD}@papaia-studio-postgres:5432/papaia_studio${PAPAIA_PKI_DIR:+?ssl=verify-full}
+  PGSSLROOTCERT: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/ca.crt}
+  PAPAIA_STUDIO_CP_DEFAULT_TENANT: ${PAPAIA_STUDIO_TENANT_DEFAULT:-default}
+  PAPAIA_STUDIO_CP_DEFAULT_PRESET: ${PAPAIA_STUDIO_PRESET:-midsize}
+  # Part of the papaia stack: audit is read in papaia-audit only, the trail
+  # answers no read request (GV-01, ISB-P16).
+  PAPAIA_STUDIO_CP_MODE: suite
+  # Longest deputy period in days (ADR-0074): the suite-wide value, shared with papaia-flow.
+  PAPAIA_STUDIO_CP_DEPUTY_MAX_DAYS: ${PAPAIA_STUDIO_CP_DEPUTY_MAX_DAYS:-${PAPAIA_DEPUTY_MAX_DAYS:-90}}
+  # Principal assertions come from the gateway STS (issuer = public URL).
+  PAPAIA_STUDIO_CP_PRINCIPAL_ISSUER: ${PAPAIA_STUDIO_PUBLIC_URL}
+  # The gateway's internal listener (8081): only the keys and the probes.
+  PAPAIA_STUDIO_CP_PRINCIPAL_JWKS_URL: http${PAPAIA_PKI_DIR:+s}://papaia-studio-gateway:8081/.well-known/jwks.json
+  PAPAIA_STUDIO_CP_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET}
+  # Suite PKI present: TLS listener, callers authenticated by the subject CN of
+  # their client certificate (papaia-studio-gateway, papaia-studio-app-host).
+  # Empty: shared secrets as before.
+  PAPAIA_STUDIO_CP_INTERNAL_AUTH_MODE: ${PAPAIA_PKI_DIR:+mtls}
+  PAPAIA_STUDIO_CP_TLS_CERT_FILE: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/tls.crt}
+  PAPAIA_STUDIO_CP_TLS_KEY_FILE: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/tls.key}
+  PAPAIA_STUDIO_CP_TLS_CA_FILE: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/ca.crt}
+  PAPAIA_STUDIO_CP_INTERNAL_APP_HOST_SECRET: ${PAPAIA_STUDIO_APP_HOST_INTERNAL_SECRET}
+  PAPAIA_STUDIO_CP_TRAIL_PSEUDONYM_KEY: ${PAPAIA_STUDIO_TRAIL_PSEUDONYM_KEY}
+  PAPAIA_STUDIO_CP_TRAIL_MAPPING_KEY: ${PAPAIA_STUDIO_TRAIL_MAPPING_KEY}
+  PAPAIA_STUDIO_CP_ATTRIBUTE_SIGNING_KEY: ${PAPAIA_STUDIO_ATTRIBUTE_SIGNING_KEY}
+  PAPAIA_STUDIO_CP_DATA_ENCRYPTION_KEY: ${PAPAIA_STUDIO_DATA_ENCRYPTION_KEY}
+  PAPAIA_STUDIO_CP_BUNDLE_ROOT: /var/lib/papaia-studio/bundles
+  PAPAIA_STUDIO_CP_GIT_ROOT: /var/lib/papaia-studio/git
+  PAPAIA_STUDIO_CP_PORT: "8080"
+  PAPAIA_STUDIO_CP_RUN_MIGRATIONS: "false"
+  # Catalog seed (ADR-0035): integration/papaia-studio/seed, mounted read-only.
+  # It holds the model aliases only (connections come from the platform
+  # catalog); missing aliases are created at start-up without a second person,
+  # existing ones are never changed.
+  PAPAIA_STUDIO_CP_CATALOG_SEED_DIR: /etc/papaia-studio/catalog-seed
+  # Token endpoint of connectors made from catalog entries.
+  PAPAIA_STUDIO_CP_OIDC_ISSUER: ${OIDC_ISSUER}
+  # Platform catalog of the core (S-03), mounted read-only and read every 30 s:
+  # the only source of connections in the papaia stack. An entry is offered
+  # under "Verwaltung > Anbindungen", never active on its own.
+  PAPAIA_STUDIO_CP_PLATFORM_SERVICES_FILE: /run/papaia/platform/services.json
+  # Group directory of the core (RE-14), same read-only mount: group ids,
+  # paths and display names, no members. Absent file = only "only me", named
+  # people and the whole organisation can be chosen when sharing an app.
+  PAPAIA_STUDIO_CP_PLATFORM_GROUPS_FILE: /run/papaia/platform/groups.json
+  # Same value as the gateway's PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST.
+  PAPAIA_STUDIO_CP_TOKEN_ENDPOINT_ALLOWLIST: ${PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST:-}
+  PAPAIA_STUDIO_CP_SCIM_TOKENS: ${PAPAIA_STUDIO_SCIM_TOKENS:-}
+  # Works-council mail digest (ADR-0056); the gateway delivers it.
+  PAPAIA_STUDIO_CP_WC_DIGEST_ENABLED: ${PAPAIA_STUDIO_WC_DIGEST_ENABLED:-false}
+  PAPAIA_STUDIO_CP_WC_DIGEST_WEEKDAY: ${PAPAIA_STUDIO_WC_DIGEST_WEEKDAY:-1}
+  PAPAIA_STUDIO_CP_WC_DIGEST_HOUR: ${PAPAIA_STUDIO_WC_DIGEST_HOUR:-7}
+
+services:
+
+  papaia-studio-console:
+    <<: *hardening
+    image: ${PAPAIA_STUDIO_CONSOLE_IMAGE:-ghcr.io/fidonis/papaia-studio-console:0.2.0@sha256:4031399b41aaf9839d2ba50c992c1fd133094f0928b640c74044e759c69503bb}  # yamllint disable-line rule:line-length
+    environment:
+      <<: *common-env
+      # The one upstream of the studio host: the console passes these paths on
+      # (apps/console/nginx/routes.conf.template), and every console document to
+      # the gateway, which renders the kit frame (ADR-0084).
+      PAPAIA_STUDIO_GATEWAY_UPSTREAM: papaia-studio-gateway:8080
+      PAPAIA_STUDIO_BUILDER_MCP_UPSTREAM: papaia-studio-builder-mcp:8090
+      # The core's second domain for apps, from its root .env (papaia-ctl passes
+      # that file to this compose call): the core serves the `apps` host there,
+      # so the console's app origin follows it (apps/console/usercontent-origin.sh).
+      PAPAIA_STUDIO_CORE_APP_DOMAIN: ${INGRESS_APP_DOMAIN:-}
+    networks:
+      - papaia-studio-net
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 128M}
+
+  # ---------------------------------------------------------------------------
+  # Gateway: reaches Keycloak (on its internal origin), the model gateway and
+  # the attached MCP servers of the core on the app network; nothing outside.
+  # ---------------------------------------------------------------------------
+  papaia-studio-gateway:
+    <<: *hardening
+    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.2.0@sha256:fe6fc89feb946b9b427e32ced90847f929dc1a4fb3bef4f56229a7291ee68da3}  # yamllint disable-line rule:line-length
+    environment:
+      <<: *common-env
+      PAPAIA_STUDIO_DATABASE_URL: >-
+        postgresql://papaia_studio_gateway:${PAPAIA_STUDIO_GATEWAY_DB_PASSWORD}@papaia-studio-postgres:5432/papaia_studio${PAPAIA_PKI_DIR:+?sslmode=verify-full&sslrootcert=/etc/papaia-studio/tls/ca.crt}
+      PAPAIA_STUDIO_CONTROL_PLANE_URL: http${PAPAIA_PKI_DIR:+s}://papaia-studio-control-plane:8080
+      # Part of the papaia stack: the decision log refuses a person filter to
+      # everyone without the auditor role (PLT-64-A1, ISB-P16).
+      PAPAIA_STUDIO_MODE: suite
+      # The core's second domain for apps (as for the console): the gateway
+      # derives the same app origin and refuses writes from it (security §4.1).
+      PAPAIA_STUDIO_CORE_APP_DOMAIN: ${INGRESS_APP_DOMAIN:-}
+      # Internal TLS (ADR-0073): client certificate towards the control plane,
+      # and the internal listener that serves the STS keys to it.
+      PAPAIA_STUDIO_INTERNAL_MTLS_CERT: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/client.crt}
+      PAPAIA_STUDIO_INTERNAL_MTLS_KEY: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/client.key}
+      PAPAIA_STUDIO_INTERNAL_MTLS_CA: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/ca.crt}
+      PAPAIA_STUDIO_INTERNAL_LISTENER_PORT: "8081"
+      PAPAIA_STUDIO_INTERNAL_LISTENER_TLS_CERT: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/tls.crt}
+      PAPAIA_STUDIO_INTERNAL_LISTENER_TLS_KEY: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/tls.key}
+      # Sign-in rate limits need the real client address: X-Forwarded-For is
+      # believed only from the app network, where the proxy and the console
+      # (studio host) are; never from any peer.
+      PAPAIA_STUDIO_FORWARDED_ALLOW_IPS: ${PAPAIA_STUDIO_NET_SUBNET:-10.252.17.0/24}
+      PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET}
+      PAPAIA_STUDIO_OIDC_ISSUER: ${OIDC_ISSUER}
+      # Module API for the personal area (exposes entry studio.me, S-23):
+      # person tokens of papaia-me for the audience papaia-studio-me.
+      PAPAIA_STUDIO_ME_ENABLED: "true"
+      # Discovery, token, key and exchange calls to the issuer's origin connect
+      # to Keycloak on the platform network (attached); the issuer stays public.
+      PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN: ${PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN:-https://keycloak:8443}
+      PAPAIA_STUDIO_OIDC_CLIENT_ID: papaia-studio-gateway
+      PAPAIA_STUDIO_OIDC_CLIENT_SECRET: ${PAPAIA_STUDIO_OIDC_CLIENT_SECRET}
+      PAPAIA_STUDIO_OIDC_SCOPES: openid profile email
+      PAPAIA_STUDIO_CLAIM_GROUPS: groups
+      PAPAIA_STUDIO_CLAIM_ROLES: roles
+      PAPAIA_STUDIO_CLAIM_QUALIFICATION: ty_qual
+      PAPAIA_STUDIO_CLAIM_DEPARTMENT: department
+      # Suite-wide person id = the Keycloak user id (CORE-P01); separation of
+      # duties compares it, and a token with it and client_id is refused.
+      PAPAIA_STUDIO_CLAIM_PERSON_ID: person_id
+      PAPAIA_STUDIO_ROLE_DENYLIST: ${PAPAIA_STUDIO_ROLE_DENYLIST:-platform_admin,iso,killswitch,iso_breakglass,admin}
+      PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY: ${PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY}
+      PAPAIA_STUDIO_STS_KEYS_DIR: /var/lib/papaia-studio/sts-keys
+      PAPAIA_STUDIO_STS_TOKEN_TTL: "300"
+      PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL: "1"
+      PAPAIA_STUDIO_PSEUDONYM_KEY: ${PAPAIA_STUDIO_PSEUDONYM_KEY}
+      PAPAIA_STUDIO_MIN_GROUP_SIZE: "5"
+      # Credentials referenced from the policy bundle as env:PAPAIA_STUDIO_SECRET_<NAME>
+      # (only this prefix can be resolved by the gateway). The model key is
+      # Studio's own: the core makes it for the aliases of `exposes[].models`
+      # and writes it to the add-on .env; empty until the core has made it.
+      PAPAIA_STUDIO_SECRET_LITELLM: ${PAPAIA_MODEL_KEY:-}
+      # The builder ("from description") routes this catalog alias like an
+      # app's llm.chat (seeded from integration/papaia-studio/seed).
+      PAPAIA_STUDIO_BUILDER_LLM_ALIAS: papaia-structured
+      # Token endpoints of `token_exchange` connectors (ADR-0035). Empty: only
+      # the token endpoint of OIDC_ISSUER, which covers every papAIa MCP server.
+      PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST: ${PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST:-}
+      PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS: ${PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS:-}
+      PAPAIA_STUDIO_GRANT_REFRESH_SECONDS: ${PAPAIA_STUDIO_GRANT_REFRESH_SECONDS:-900}
+      PAPAIA_STUDIO_KIOSK_ACR_VALUES: ${PAPAIA_STUDIO_KIOSK_ACR_VALUES:-}
+      # Builder hints from the knowledge map: the map server's REST base, e.g.
+      # http://knowledge-map-mcp:8200 (core profile `knowledge-map`, attached).
+      PAPAIA_STUDIO_KNOWLEDGE_MAP_URL: ${PAPAIA_STUDIO_KNOWLEDGE_MAP_URL:-}
+      PAPAIA_STUDIO_FILE_SOURCES_DIR: /var/lib/papaia-studio/file-sources
+      # Platform catalog of the core (module switcher, module names and brand of
+      # the console frame, ADR-0084), read by the kit's reader; the folder is
+      # mounted read-only below.
+      PAPAIA_STUDIO_PLATFORM_CATALOG: /run/papaia/platform/services.json
+      # Platform halt (papaia-ctl halt set|clear): the core's state folder,
+      # read-only; the folder, never the file, because the file is replaced
+      # by a rename (spec S-06 no. 3).
+      PAPAIA_STUDIO_HALT_DIR: /run/papaia-halt
+      # Outbound mail as a checked sink (ADR-0043), off by default.
+      PAPAIA_STUDIO_EGRESS_MAIL_ENABLED: ${PAPAIA_STUDIO_EGRESS_MAIL_ENABLED:-false}
+      PAPAIA_STUDIO_SMTP_HOST: ${PAPAIA_STUDIO_SMTP_HOST:-}
+      PAPAIA_STUDIO_SMTP_PORT: ${PAPAIA_STUDIO_SMTP_PORT:-587}
+      PAPAIA_STUDIO_SMTP_STARTTLS: ${PAPAIA_STUDIO_SMTP_STARTTLS:-true}
+      PAPAIA_STUDIO_SMTP_TLS: ${PAPAIA_STUDIO_SMTP_TLS:-}
+      PAPAIA_STUDIO_SMTP_USERNAME: ${PAPAIA_STUDIO_SMTP_USERNAME:-}
+      PAPAIA_STUDIO_SMTP_PASSWORD_REF: ${PAPAIA_STUDIO_SMTP_PASSWORD_REF:-}
+      # Resolved through PAPAIA_STUDIO_SMTP_PASSWORD_REF=env:PAPAIA_STUDIO_SECRET_SMTP.
+      PAPAIA_STUDIO_SECRET_SMTP: ${PAPAIA_STUDIO_SMTP_PASSWORD:-}
+      PAPAIA_STUDIO_SMTP_FROM: ${PAPAIA_STUDIO_SMTP_FROM:-}
+      PAPAIA_STUDIO_SMTP_CA_FILE: ${PAPAIA_STUDIO_SMTP_CA_FILE:-}
+      # Works-council mail digest (ADR-0056): the gateway delivers it.
+      PAPAIA_STUDIO_NOTICE_MAIL_ENABLED: ${PAPAIA_STUDIO_WC_DIGEST_ENABLED:-false}
+      # CA of Keycloak's internal certificate: the core's local CA; see README
+      # "TLS trust".
+      SSL_CERT_FILE: ${PAPAIA_STUDIO_SSL_CERT_FILE:-/certs/local-ca.crt}
+    volumes:
+      - papaia-studio-sts-keys:/var/lib/papaia-studio/sts-keys
+      - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
+      - ${PAPAIA_PKI_DIR:-./pki}/papaia-studio/papaia-studio-gateway:/etc/papaia-studio/tls:ro
+      - ${PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR:-./file-sources}:/var/lib/papaia-studio/file-sources:ro
+      # The catalog folder, never the file: the core replaces the file by a rename.
+      - ${PAPAIA_CONFIG_DIR}/platform:/run/papaia/platform:ro
+      # Created by the core before `up`; Compose must not create an empty one.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/state
+        target: /run/papaia-halt
+        read_only: true
+        bind: {create_host_path: false}
+    networks:
+      - papaia-studio-net
+      - papaia-studio-backend
+      - papaia-studio-connectors
+    depends_on:
+      papaia-studio-control-plane: {condition: service_healthy}
+    # Drain on SIGTERM (ADR-0067): readiness turns 503, then in-flight requests finish.
+    stop_grace_period: 30s
+    healthcheck: *python-healthcheck
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 1G}
+
+  papaia-studio-control-plane:
+    <<: *hardening
+    # The account of the configuration directory: the owner of the erasure
+    # journal the core binds in (ADR-0087). The restore action runs as it too.
+    user: "${UID:-1000}:${GID:-1000}"
+    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:cc12585a7245295118280283bb7c0530f6a1088a955e3183bc6e352872b84a25}  # yamllint disable-line rule:line-length
+    environment:
+      <<: [*control-plane-env, *erasure-env]
+    volumes:
+      - papaia-studio-bundles:/var/lib/papaia-studio/bundles
+      - papaia-studio-git:/var/lib/papaia-studio/git
+      - &erasure-local {type: volume, source: papaia-erasure, target: /var/lib/papaia-studio/erasure}
+      - &erasure-key
+        type: volume
+        source: papaia-studio-erasure-key
+        target: /run/papaia-studio/erasure
+        read_only: true
+      # No mount of the backup target: the core binds papaia-studio.jsonl alone
+      # (overrides/addons/docker-compose.papaia-studio-erasure-journal.override.yml).
+      - ${PAPAIA_PKI_DIR:-./pki}/papaia-studio/papaia-studio-control-plane:/etc/papaia-studio/tls:ro
+      - ./integration/papaia-studio/seed:/etc/papaia-studio/catalog-seed:ro
+      - ${PAPAIA_CONFIG_DIR}/platform:/run/papaia/platform:ro
+    networks:
+      - papaia-studio-backend
+      - papaia-studio-killlist
+    depends_on:
+      papaia-studio-migrate: {condition: service_completed_successfully}
+      papaia-studio-erasure-key: {condition: service_completed_successfully}
+    # Drain on SIGTERM (ADR-0067): readiness turns 503, then in-flight requests finish.
+    stop_grace_period: 30s
+    healthcheck: *control-plane-healthcheck
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 768M}
+
+  # One-shot schema migration before any control-plane replica starts.
+  papaia-studio-migrate:
+    <<: *hardening
+    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:cc12585a7245295118280283bb7c0530f6a1088a955e3183bc6e352872b84a25}  # yamllint disable-line rule:line-length
+    restart: "no"
+    # The image entrypoint is the control-plane CLI; `migrate` applies the
+    # schema and exits.
+    command: ["migrate"]
+    environment: *control-plane-env
+    volumes:
+      - ./integration/papaia-studio/seed:/etc/papaia-studio/catalog-seed:ro
+      # Only the CA bundle is read here (verify-full towards the database).
+      - ${PAPAIA_PKI_DIR:-./pki}/papaia-studio/papaia-studio-control-plane:/etc/papaia-studio/tls:ro
+    networks:
+      - papaia-studio-backend
+    depends_on:
+      papaia-studio-postgres: {condition: service_healthy}
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 256M}
+
+  # Hands a copy of the core's installation key erasure-hmac (mode 0600 for the
+  # owner of the config directory) and the control plane's volumes (bundles,
+  # version history, local copy of the journal; the image creates them for uid
+  # 10001) to the account of the configuration directory, which the control
+  # plane runs as (ADR-0087). The only service that starts as root: one-shot,
+  # no network, read-only, two capabilities (read the key and the volumes, give
+  # them to that account), nothing else mounted. Modes are set while root still
+  # owns a file: without FOWNER root cannot chmod a file it gave away
+  # (`install -o 10001 -m 0400` fails with EPERM). The staged copy replaces an
+  # earlier one by rename; the bundle folder stays readable for the app-host
+  # (uid 10001), which mounts it read-only.
+  papaia-studio-erasure-key:
+    <<: *hardening
+    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:cc12585a7245295118280283bb7c0530f6a1088a955e3183bc6e352872b84a25}  # yamllint disable-line rule:line-length
+    restart: "no"
+    user: "0:0"
+    cap_add: [CHOWN, DAC_READ_SEARCH]
+    network_mode: none
+    environment:
+      PAPAIA_STUDIO_OWNER: "${UID:-1000}:${GID:-1000}"
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        set -eu;
+        owner="$$PAPAIA_STUDIO_OWNER";
+        dst=/run/papaia-studio/erasure/erasure-hmac;
+        rm -f "$$dst.new";
+        install -m 0400 /run/core/erasure-hmac "$$dst.new";
+        chown "$$owner" "$$dst.new";
+        mv -f "$$dst.new" "$$dst";
+        chown 0:0 /var/lib/papaia-studio/bundles;
+        chmod 0755 /var/lib/papaia-studio/bundles;
+        find /var/lib/papaia-studio/bundles /var/lib/papaia-studio/git
+        /var/lib/papaia-studio/erasure \( ! -user "$${owner%%:*}" -o ! -group "$${owner#*:}" \)
+        -exec chown -h "$$owner" {} +
+    volumes:
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR}/security/erasure-hmac
+        target: /run/core/erasure-hmac
+        read_only: true
+        bind:
+          create_host_path: false
+      - {type: volume, source: papaia-studio-erasure-key, target: /run/papaia-studio/erasure}
+      - papaia-studio-bundles:/var/lib/papaia-studio/bundles
+      - papaia-studio-git:/var/lib/papaia-studio/git
+      - {type: volume, source: papaia-erasure, target: /var/lib/papaia-studio/erasure}
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits: {cpus: "0.1", memory: 32M}
+
+  # App bundles on the apps host (second domain or apps.<base domain>),
+  # published through nginx-proxy-manager. No route off the host (internal
+  # networks only).
+  papaia-studio-app-host:
+    <<: *hardening
+    image: ${PAPAIA_STUDIO_APP_HOST_IMAGE:-ghcr.io/fidonis/papaia-studio-app-host:0.2.0@sha256:f13cd6d629ac1608339ba848b50b42638600899e7833adde8e59a8f867623d3e}  # yamllint disable-line rule:line-length
+    environment:
+      <<: *common-env
+      PAPAIA_STUDIO_BUNDLE_STORAGE: filesystem
+      PAPAIA_STUDIO_BUNDLE_PATH: /var/lib/papaia-studio/bundles
+      PAPAIA_STUDIO_SHELL_ORIGIN: ${PAPAIA_STUDIO_PUBLIC_URL}
+      PAPAIA_STUDIO_APP_HOST_HOST: 0.0.0.0
+      PAPAIA_STUDIO_APP_HOST_PORT: "8080"
+      # Kill list (ADR-0012), polled from the control plane.
+      PAPAIA_STUDIO_CONTROL_PLANE_URL: http${PAPAIA_PKI_DIR:+s}://papaia-studio-control-plane:8080
+      # Own credential: it opens only the kill list, not the gateway's routes.
+      # With the suite PKI it is the client certificate (CN papaia-studio-app-host).
+      PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_APP_HOST_INTERNAL_SECRET}
+      PAPAIA_STUDIO_INTERNAL_MTLS_CERT: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/client.crt}
+      PAPAIA_STUDIO_INTERNAL_MTLS_KEY: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/client.key}
+      PAPAIA_STUDIO_INTERNAL_MTLS_CA: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/ca.crt}
+      PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL: "1"
+    volumes:
+      - papaia-studio-bundles:/var/lib/papaia-studio/bundles:ro
+      - ${PAPAIA_PKI_DIR:-./pki}/papaia-studio/papaia-studio-app-host:/etc/papaia-studio/tls:ro
+    networks:
+      - papaia-studio-net
+      - papaia-studio-killlist
+    depends_on:
+      papaia-studio-control-plane: {condition: service_healthy}
+    # Drain on SIGTERM (ADR-0067): readiness turns 503, then in-flight requests finish.
+    stop_grace_period: 30s
+    healthcheck: *python-healthcheck
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 256M}
+
+  # Builder MCP server, registered in LibreChat. The papaia Studio gateway is its
+  # OAuth authorization server: each user signs in once from LibreChat's MCP
+  # menu. It never returns data above class `internal` (ADR-0008).
+  papaia-studio-builder-mcp:
+    <<: *hardening
+    image: ${PAPAIA_STUDIO_BUILDER_MCP_IMAGE:-ghcr.io/fidonis/papaia-studio-builder-mcp:0.2.0@sha256:2b123f9fdc3fbd0fcac4d7af57415d07ac4c9ff810d7163094d04ebfcb3d4d99}  # yamllint disable-line rule:line-length
+    environment:
+      <<: *common-env
+      # Gateway and control-plane API at PAPAIA_STUDIO_PUBLIC_URL (the issuer
+      # must match exactly); the calls connect to the gateway on the app
+      # network, path and Host header unchanged.
+      PAPAIA_STUDIO_BUILDER_RESOURCE_URL: ${PAPAIA_STUDIO_PUBLIC_URL}/builder/mcp
+      PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN: http://papaia-studio-gateway:8080
+      PAPAIA_STUDIO_BUILDER_CLIENT_ID: papaia-studio-builder-mcp
+      PAPAIA_STUDIO_BUILDER_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET}
+      PAPAIA_STUDIO_BUILDER_HOST: 0.0.0.0
+      PAPAIA_STUDIO_BUILDER_PORT: "8090"
+      # Reached through the proxy and the console on the app network only.
+      PAPAIA_STUDIO_BUILDER_FORWARDED_ALLOW_IPS: ${PAPAIA_STUDIO_NET_SUBNET:-10.252.17.0/24}
+    networks:
+      - papaia-studio-net
+    depends_on:
+      papaia-studio-gateway: {condition: service_healthy}
+    # Drain on SIGTERM (ADR-0067): readiness turns 503, then in-flight requests finish.
+    stop_grace_period: 30s
+    healthcheck: *python-readiness-8090
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 256M}
+
+  # Synthetic customers, invoices and employees for previews and training.
+  papaia-studio-demo-connector:
+    <<: *hardening
+    image: ${PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE:-ghcr.io/fidonis/papaia-studio-demo-connector:0.2.0@sha256:3929c8689e145787f011541110ed869342aa9870bcbc662a7df064dfcf7f063b}  # yamllint disable-line rule:line-length
+    environment:
+      PAPAIA_STUDIO_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
+      PAPAIA_STUDIO_LOG_FORMAT: json
+      PAPAIA_STUDIO_DEMO_PORT: "8090"
+      PAPAIA_STUDIO_GATEWAY_ISSUER: ${PAPAIA_STUDIO_PUBLIC_URL}
+      PAPAIA_STUDIO_GATEWAY_JWKS_URL: http://papaia-studio-gateway:8080/.well-known/jwks.json
+      PAPAIA_STUDIO_DEMO_AUDIENCE: demo
+      PAPAIA_STUDIO_DEMO_PUBLIC_URL: http://papaia-studio-demo-connector:8090/mcp
+      PAPAIA_STUDIO_DEMO_ALLOWED_HOSTS: papaia-studio-demo-connector:8090
+      PAPAIA_STUDIO_MIN_GROUP_SIZE: "5"
+    networks:
+      - papaia-studio-connectors
+    healthcheck: *python-liveness
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 256M}
+
+  # Add-on action `doctor` (papaia-ctl addon run papaia-studio doctor; BE-26):
+  # `studio_app_domain` reports the operating mode of the app host (S-08 Nr. 7)
+  # and, without a second domain, reads the cookies the platform hosts set
+  # for an anonymous browser (security §4.1 (1)). One-shot, read-only, no
+  # credential: it reaches the platform hosts through the edge proxy the core
+  # attaches to the app network, with the public host name as Host and TLS name.
+  papaia-studio-doctor:
+    <<: *hardening
+    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.2.0@sha256:fe6fc89feb946b9b427e32ced90847f929dc1a4fb3bef4f56229a7291ee68da3}  # yamllint disable-line rule:line-length
+    entrypoint: ["papaia-studio-doctor"]
+    profiles: [actions]
+    restart: "no"
+    environment:
+      PAPAIA_STUDIO_PUBLIC_URL: ${PAPAIA_STUDIO_PUBLIC_URL}
+      PAPAIA_STUDIO_USERCONTENT_URL: ${PAPAIA_STUDIO_USERCONTENT_URL}
+      PAPAIA_STUDIO_CORE_APP_DOMAIN: ${INGRESS_APP_DOMAIN:-}
+      PAPAIA_STUDIO_DOCTOR_EDGE_ORIGIN: ${PAPAIA_STUDIO_DOCTOR_EDGE_ORIGIN:-https://nginx-proxy-manager:443}
+      # The edge's certificates of a local install come from the core's local CA.
+      SSL_CERT_FILE: ${PAPAIA_STUDIO_SSL_CERT_FILE:-/certs/local-ca.crt}
+    volumes:
+      - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
+      - ${PAPAIA_CONFIG_DIR}/platform:/run/papaia/platform:ro
+    networks:
+      - papaia-studio-net
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 128M}
+
+  papaia-studio-postgres:
+    <<: *hardening
+    # Pinned by tag and digest (scripts/ci/release_check.py).
+    image: ${PAPAIA_STUDIO_POSTGRES_IMAGE:-docker.io/library/postgres:16.16-alpine@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857}  # yamllint disable-line rule:line-length
+    user: "70:70"
+    # Both files include the configuration initdb wrote. postgresql-tls.conf
+    # (suite PKI present) adds TLS 1.3 with the certificate below and a
+    # pg_hba that accepts only TLS connections from the network.
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/papaia-studio/postgres/postgresql${PAPAIA_PKI_DIR:+-tls}.conf
+    environment:
+      POSTGRES_USER: papaia_studio
+      POSTGRES_DB: papaia_studio
+      POSTGRES_PASSWORD: ${PAPAIA_STUDIO_POSTGRES_PASSWORD}
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=trust --data-checksums"
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      PGDATA: /var/lib/postgresql/data/pgdata
+      PAPAIA_STUDIO_CONTROL_PLANE_DB_PASSWORD: ${PAPAIA_STUDIO_CONTROL_PLANE_DB_PASSWORD}
+      PAPAIA_STUDIO_GATEWAY_DB_PASSWORD: ${PAPAIA_STUDIO_GATEWAY_DB_PASSWORD}
+    volumes:
+      - papaia-studio-pgdata:/var/lib/postgresql/data
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+      - ./postgres/conf:/etc/papaia-studio/postgres:ro
+      - ${PAPAIA_PKI_DIR:-./pki}/papaia-studio/papaia-studio-postgres:/etc/papaia-studio/tls:ro
+    tmpfs:
+      - /var/run/postgresql:size=1m,mode=1777
+      - /tmp:size=64m,mode=1777
+    shm_size: 256m
+    networks:
+      - papaia-studio-backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U papaia_studio -d papaia_studio"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 1G}
+
+networks:
+  papaia-studio-net:
+    driver: bridge
+    # No route off the host: the proxy, Keycloak and the model gateway are
+    # attached by the core.
+    internal: true
+    # Scoped to the deployment; papaia-ctl resolves the same value when it
+    # generates the attach override.
+    name: ${PAPAIA_PROJECT:-papaia}-papaia-studio-net
+    # A fixed subnet, so that the gateway can name the proxy's network as the
+    # only source of forwarding headers (PAPAIA_STUDIO_FORWARDED_ALLOW_IPS).
+    ipam:
+      config:
+        - subnet: ${PAPAIA_STUDIO_NET_SUBNET:-10.252.17.0/24}
+  papaia-studio-backend:
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-papaia-studio-backend
+  papaia-studio-killlist:
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-papaia-studio-killlist
+  papaia-studio-connectors:
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-papaia-studio-connectors
+
+volumes:
+  papaia-studio-pgdata:
+  papaia-studio-bundles:
+  papaia-studio-git:
+  papaia-studio-sts-keys:
+  # Local copy of the erasure journal and the copy of the installation key:
+  # never backed up (papaia-app.yaml `volumes`).
+  papaia-erasure:
+  papaia-studio-erasure-key:

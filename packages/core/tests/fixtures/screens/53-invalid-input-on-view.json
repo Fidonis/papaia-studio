@@ -1,0 +1,44 @@
+{
+  "description": "A question box and a search need a tool source: data views and tables take no input.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "stock": {
+        "kind": "view",
+        "view": "stock-levels"
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Lager",
+        "blocks": [
+          {
+            "id": "ask",
+            "type": "ask",
+            "source": "stock",
+            "questionArg": "question",
+            "answerField": "answer"
+          },
+          {
+            "id": "docs",
+            "type": "documents",
+            "source": "stock",
+            "titleField": "name",
+            "searchArg": "query"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "ask_needs_tool",
+      "path": "/screens/0/blocks/0/source"
+    },
+    {
+      "code": "search_needs_tool",
+      "path": "/screens/0/blocks/1/searchArg"
+    }
+  ]
+}

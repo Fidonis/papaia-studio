@@ -1,0 +1,62 @@
+{
+  "id": "16-en-quality-checklist",
+  "locale": "en",
+  "description": "Daily quality checklist with notes: surface ok, dimensions checked, label readable.",
+  "responses": [
+    {
+      "version": 1,
+      "tables": [
+        {
+          "name": "quality_checks",
+          "columns": [
+            {
+              "name": "item",
+              "type": "text"
+            },
+            {
+              "name": "done",
+              "type": "boolean"
+            },
+            {
+              "name": "period",
+              "type": "text"
+            },
+            {
+              "name": "note",
+              "type": "longtext"
+            }
+          ]
+        }
+      ],
+      "screens": [
+        {
+          "id": "liste",
+          "title": "Daily quality",
+          "blocks": [
+            {
+              "id": "check",
+              "type": "checklist",
+              "table": "quality_checks",
+              "items": [
+                "Surface ok",
+                "Dimensions checked",
+                "Label readable"
+              ],
+              "period": "day",
+              "notes": true
+            }
+          ],
+          "mode": "floor"
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tables": [
+      "quality_checks"
+    ],
+    "block_types": [
+      "checklist"
+    ]
+  }
+}

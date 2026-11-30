@@ -1,0 +1,115 @@
+# Upgrades
+
+## Versioning
+
+- Platform releases follow Semantic Versioning. Before 1.0, minor releases may contain breaking
+  changes; they are listed in `CHANGELOG.md` under "Breaking".
+- The SDK (`@papaia-studio/sdk`) and the gateway RPC protocol are versioned separately. The gateway
+  supports the current and the previous SDK major version (N-1, OPS-03). Apps declare their range
+  in `spec.sdk`.
+- The manifest has an `apiVersion` (`papaia-studio/v1`); new versions are added, never changed in place.
+
+## Verify images
+
+Images are signed with the release key, not keylessly. Verify each image by digest with the
+release public key (`cosign.pub`, named in the suite bill of materials); the digests are listed
+in the release notes. Details and a check without cosign: [release.md](release.md#signature-and-sbom).
+
+```bash
+export COSIGN_REPOSITORY=ghcr.io/fidonis/papaia-signatures
+cosign verify --key cosign.pub --insecure-ignore-tlog=true \
+  ghcr.io/fidonis/papaia-studio-gateway@sha256:<digest>
+```
+
+Keep the SBOM of the deployed version with your records (CRA, NIS2 supply chain).
+
+## Install and upgrade as a papAIa add-on
+
+Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.10.0). A German operator guide
+with the same steps is [docs/guides/de/betrieb-installation-aktualisierung.md](../guides/de/betrieb-installation-aktualisierung.md).
+
+**Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon`
+asks for the values listed in `papaia-app.yaml` (`env_prompts`), generates the secrets, creates
+the realm clients and the two proxy hosts (`studio`, `apps`) and starts the add-on. The one-shot
+service `papaia-studio-migrate` creates the schema before the control plane starts; the gateway
+creates its own schema when it starts. Running the install again changes nothing: values already
+in the add-on's `.env` are kept, no secret is generated anew, and both schemas are already at
+their newest version.
+
+**Upgrade.** Upgrade the core and the modules with the staged upgrade of the core:
+
+```bash
+tools/papaia-ctl upgrade --version=<core version> \
+  --addon-path=papaia-data=<new data checkout>/deploy/papaia-addon \
+  --addon-path=papaia-studio=<new studio checkout>/deploy/papaia-addon -y
+```
+
+The core takes restore point R0, switches the write lock on, upgrades itself and then the
+modules in the order `me`, `data`, `studio`, `flow`, `assist`. Studio declares Data as an
+optional required add-on (`requires.addons`), so a run that names stages explicitly
+(`--stage=`) cannot upgrade Studio before Data. A Studio upgrade on its own is
+`tools/papaia-ctl addon upgrade papaia-studio --path=<new checkout>/deploy/papaia-addon`.
+
+**Migrations.** Both services migrate on start, each under a PostgreSQL advisory lock against a
+second replica starting at the same time:
+
+- Control plane: Alembic revisions in `services/control-plane/.../migrations/versions`, applied
+  by `papaia-studio-migrate` before any control-plane replica starts.
+- Gateway: numbered steps in `services/gateway/.../db.py` (`gateway.schema_migrations`).
+
+All pending migrations of one start run in **one** transaction. They are forward-only, and the
+migrations of a release are never edited afterwards (the test suite pins those of 0.2.0 by
+hash). Data written by the previous release stays as it is: the upgrade test migrates a 0.2.0
+database with an app, three versions and 20 trail events and compares checksums and the trail's
+hash chain before and after. A second start changes nothing.
+
+**When a migration fails.** The transaction is rolled back, so the database stays at the version
+it had before the start. The service does not start and prints one line, for example
+
+```text
+papaia-studio-control-plane: start refused: migration 0022 (...) failed: <reason>; the database is still at revision 0021
+papaia-studio-gateway: start refused: gateway migration 7 failed: <reason>; the database is still at version 6
+```
+
+and exits with status 3. `papaia-studio-migrate` then ends with that status and the control
+plane is not started. The core's upgrade stops at the `studio` stage with the write lock still
+on. The way back is the one the core prints: `tools/papaia-ctl rollback -y` (or, step by step,
+`git checkout` of the previous core tag, `tools/papaia-ctl restore --restore-point=R0`,
+`tools/papaia-ctl upgrade --release-lock -y`). After it, Studio runs the previous release on
+the data of R0.
+
+**Take out and bring back.** Studio keeps its state only in the named volumes
+`papaia-studio-pgdata`, `papaia-studio-bundles`, `papaia-studio-git` and
+`papaia-studio-sts-keys`. The add-on's secrets (database passwords, data, session and trail
+keys) live in its config bundle `addons/papaia-studio/.env` of the core; the database roles get
+their passwords when the volume is first initialised, and encrypted columns can only be read
+with the same keys. Hence:
+
+- `papaia-ctl addon remove papaia-studio` deactivates Studio and keeps volumes **and** the
+  config bundle; `papaia-ctl addon install papaia-studio` later brings it back with all apps,
+  versions, data and the trail.
+- `papaia-ctl addon uninstall papaia-studio` also removes containers, networks, proxy hosts,
+  realm clients and the config bundle. The volumes stay, but a new install generates new
+  secrets that do not open them. Use `remove` when Studio is to come back with its data.
+- `papaia-ctl addon uninstall papaia-studio --purge-data` removes the volumes as well.
+
+## Standalone procedure
+
+1. Read the release notes and the "Breaking" section.
+2. Back up ([backup-restore.md](backup-restore.md)).
+3. Pull images, `docker compose up -d` (or `helm upgrade`). Database migrations run on start as
+   described above; a failed migration leaves the database unchanged and the service stopped.
+4. Run the smoke test from the installation checklist.
+
+## Rollback
+
+Migrations are forward-only. To go back to the previous release, restore the backup taken before
+the upgrade and start the previous images; as a papAIa add-on, `papaia-ctl rollback -y` does
+this for the whole installation.
+
+## Connector updates
+
+A connector update can change tool schemas. Releases pin schemas by hash (DAT-02); after an update,
+affected apps are denied with `schema_drift` until an administrator re-pins and — if the
+capability diff is non-empty — a reviewer approves. Check the drift reports of
+`/api/v1/connectors/{id}/tools` after connector updates.

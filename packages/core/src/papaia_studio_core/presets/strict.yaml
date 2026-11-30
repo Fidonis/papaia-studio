@@ -1,0 +1,73 @@
+# Regulated organisations (NIS2 entities, ISO/IEC 27001 certified). Even
+# private building needs the short module, the security officer reviews every
+# high and critical release, qualifications expire faster, more sampling.
+name: strict
+description: >-
+  Regulated organisations (NIS2, ISO/IEC 27001). Q1 requires a short module,
+  security officer in high and critical reviews, 12-month qualification
+  validity, local-only processing from confidential upwards, 25 percent
+  sampling.
+visible_classes:
+  - public
+  - internal
+  - partner_contact
+  - personal
+  - employee
+  - confidential
+  - special
+  - professional_secret
+llm_routing:
+  public: [local, eu]
+  internal: [local, eu]
+  partner_contact: [local, eu]
+  personal: [local, eu]
+  employee: [local]
+  confidential: [local]
+  special: [local]
+  professional_secret: [local]
+export_rules:
+  public: allow
+  internal: allow
+  partner_contact: allow
+  personal: aggregate_only
+  employee: aggregate_only
+  confidential: deny
+  special: deny
+  professional_secret: deny
+egress_max_class: internal
+review_matrix:
+  H:
+    approver_roles: [data_owner, iso]
+    sla_working_days: 5
+  K:
+    approver_roles: [data_owner, dpo, iso]
+    sla_working_days: 10
+review_sample_rate: 0.25
+testgroup_max: 5
+reach_review_threshold: 25
+qualification:
+  q1_automatic: false
+  validity_months: {Q1: 24, Q2: 12, Q3: 12, Q4: 12}
+  grace_days: 14
+  reminder_days: [30, 7]
+post_review:
+  enabled: false
+  days: 0
+  tiers: []
+works_council:
+  objection_period_days: 14
+  allowed:
+    - absence_statistics_aggregated
+  case_by_case:
+    - training_overview_aggregated
+    - shift_coverage_aggregated
+    - workforce_planning
+  forbidden:
+    - employee_ranking
+    - employee_scoring
+    - llm_employee_evaluation
+    - emotion_inference
+    - recruitment_screening
+    - access_monitoring
+k_min: 5
+employee_data_views_only: true

@@ -1,0 +1,67 @@
+{
+  "id": "04-en-shift-checklist",
+  "locale": "en",
+  "description": "Shift checklist for the packaging line: guard closed, glue level checked, labels loaded, emergency stop tested. Starts empty every shift.",
+  "responses": [
+    {
+      "version": 1,
+      "tables": [
+        {
+          "name": "shift_checks",
+          "columns": [
+            {
+              "name": "item",
+              "type": "text"
+            },
+            {
+              "name": "done",
+              "type": "boolean"
+            },
+            {
+              "name": "period",
+              "type": "text"
+            },
+            {
+              "name": "note",
+              "type": "longtext"
+            }
+          ]
+        }
+      ],
+      "screens": [
+        {
+          "id": "liste",
+          "title": "Shift start",
+          "blocks": [
+            {
+              "id": "check",
+              "type": "checklist",
+              "table": "shift_checks",
+              "items": [
+                "Guard closed",
+                "Glue level checked",
+                "Labels loaded",
+                "Emergency stop tested"
+              ],
+              "period": "shift",
+              "notes": true
+            }
+          ],
+          "mode": "floor"
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tables": [
+      "shift_checks"
+    ],
+    "block_types": [
+      "checklist"
+    ],
+    "tier": "G",
+    "permissions": [
+      "store"
+    ]
+  }
+}

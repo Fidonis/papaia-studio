@@ -1,0 +1,26 @@
+# Built-in short module for the private builder level (Q1), used by presets
+# that do not grant Q1 automatically. Stores the outcome only (spec 6.1).
+id: private-builder
+version: "2026.11-1"
+level: Q1
+pass_ratio_percent: 100
+title:
+  en: Private builder basics
+  de: Grundlagen privater Builder
+questions:
+  - id: q-demo
+    text:
+      en: Which data may a private app (Q1) use?
+      de: Welche Daten darf eine private App (Q1) verwenden?
+    options:
+      - {id: a, en: "Demo data, own uploads and data up to class internal", de: "Demodaten, eigene Uploads und Daten bis Klasse intern"}
+      - {id: b, en: "Any data I can see", de: "Alle Daten, die ich sehen kann"}
+    correct: [a]
+  - id: q-report
+    text:
+      en: An app behaves unexpectedly. What do you do?
+      de: Eine App verhält sich unerwartet. Was tun Sie?
+    options:
+      - {id: a, en: "Use \"report problem\" in the frame bar", de: "„Problem melden“ in der Rahmenleiste nutzen"}
+      - {id: b, en: "Copy the data to a spreadsheet and fix it there", de: "Daten in eine Tabelle kopieren und dort korrigieren"}
+    correct: [a]

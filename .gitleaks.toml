@@ -1,0 +1,65 @@
+# Secret scan configuration (CI: .github/workflows/security.yml).
+#
+# The default rules apply. The allowlists below cover synthetic values that
+# exist on purpose in named files only; anything else is still reported.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Synthetic credentials the app secret scanner is tested against, and signed conformance vectors"
+paths = [
+  '''^packages/core/tests/test_checks_secrets_fixtures\.py$''',
+  '''^packages/context-verifier/vectors/v1\.json$''',
+]
+
+[[allowlists]]
+description = "Single synthetic test values in named test files"
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^packages/core/tests/test_checks_pipeline\.py$''',
+  '''^services/gateway/tests/test_components\.py$''',
+  '''^packages/sdk/test/bridge\.security\.test\.ts$''',
+  '''^services/gateway/tests/test_assistant_auth\.py$''',
+]
+regexes = [
+  # AWS documentation-style example key the check pipeline must flag.
+  '''AKIAABCDEFGHIJKLMNOP''',
+  # base64 of "too-short", a deliberately invalid encryption key.
+  '''dG9vLXNob3J0''',
+  # base64 of the bytes 0x00..0x1f, a synthetic 32-byte session key.
+  '''AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=''',
+  # Fixed idempotency key (a UUID).
+  '''idempotency_key: "0b5c7a7e-1d2f-4c3b-9a8e-7f6d5c4b3a21"''',
+]
+
+[[allowlists]]
+description = "Fixed idempotency key (a UUID) of the data handover tests"
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''^packages/core/tests/test_handover\.py$''',
+  '''^services/control-plane/tests/test_data_handovers\.py$''',
+  '''^services/gateway/tests/test_data_handover\.py$''',
+  '''^services/control-plane/tests/test_build_requests\.py$''',
+]
+regexes = [
+  '''^\s*("idempotency_key": |KEY = )"6f1c2a8e-2b0d-4c51-9a63-3c1b7d2f4e10",?\s*$''',
+]
+
+[[allowlists]]
+description = "Fixed idempotency key (a UUID) of the me module API route tests"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^services/gateway/tests/test_me_routes\.py$''']
+regexes = [
+  '''^\s*"Idempotency-Key": "5b0c2f3e-8a41-4c7e-9a8f-0d6e1b2c3a4f",?\s*$''',
+]
+
+[[allowlists]]
+description = "Pinned git commit of MediaWiki Extension:OAuth (rights-proof test image)"
+condition = "AND"
+regexTarget = "line"
+paths = ['''^deploy/compose/rights-proof/mediawiki/Dockerfile$''']
+regexes = ['''ARG (OAUTH_REF|EXTENSION_OAUTH_COMMIT)=[0-9a-f]{40}\s*$''']

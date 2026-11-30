@@ -1,0 +1,49 @@
+/* Harness shell: just enough layout to make the frame visible and testable. */
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #ffffff;
+  color: #1b1f24;
+}
+
+.frame-bar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid #6b7280;
+}
+
+.status-chip {
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0 0.5rem;
+}
+
+.kill-notice {
+  margin: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid #92400e;
+  background: #fffbeb;
+  font-weight: 600;
+}
+
+.app-area iframe {
+  display: block;
+  width: 100%;
+  height: 70vh;
+  border: 0;
+}
+
+.app-area iframe.foreign {
+  height: 4rem;
+}
+
+.harness-log {
+  font-size: 0.8rem;
+  padding: 0 1rem;
+}
+
+[hidden] {
+  display: none !important;
+}

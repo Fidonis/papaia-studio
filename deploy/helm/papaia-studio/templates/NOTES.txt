@@ -1,0 +1,22 @@
+papaia Studio {{ .Chart.AppVersion }} is deployed as release "{{ .Release.Name }}" in namespace "{{ .Release.Namespace }}".
+
+  Shell:         {{ include "papaia-studio.publicUrl" . }}
+  User content:  {{ include "papaia-studio.usercontentUrl" . }}
+
+Next steps:
+  1. Label the namespace for the restricted Pod Security Standard:
+       kubectl label namespace {{ .Release.Namespace }} pod-security.kubernetes.io/enforce=restricted
+  2. Check that both hosts are served with valid TLS and that the user-content
+     host returns "connect-src 'none'" in its Content-Security-Policy.
+  3. Register the OIDC redirect URI {{ include "papaia-studio.publicUrl" . }}/gw/v1/auth/callback at the IdP.
+  4. Apply configuration as code: papaia-studio admin apply -f <config-dir>
+{{- if not .Values.networkPolicy.enabled }}
+
+WARNING: networkPolicy.enabled is false. The app-host then has egress and the
+demo connector is reachable from every pod in the cluster.
+{{- end }}
+{{- if and (gt (int .Values.gateway.replicas) 1) (not (or .Values.redis.enabled .Values.redis.external)) }}
+
+NOTE: several gateway replicas without Redis keep rate limits per replica.
+Enable redis.enabled or redis.external for cluster-wide limits.
+{{- end }}

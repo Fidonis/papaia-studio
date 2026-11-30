@@ -1,0 +1,25 @@
+# LibreChat registration of the papaia Studio builder MCP server.
+#
+# The papaia Studio gateway is the OAuth authorization server of the builder MCP
+# server (MCP authorization, RFC 9728 metadata). Each user connects once from
+# the MCP menu: LibreChat opens the papaia Studio sign-in (papAIa Keycloak), and
+# every tool call then runs as that user, with the user's qualification and
+# never above class `internal` (ADR-0008).
+#
+# The URL must be the public resource URL <PAPAIA_STUDIO_PUBLIC_URL>/builder/mcp,
+# because the token audience is checked against it. Replace the placeholder
+# host below and the allowedDomains entry in the customer overlay of
+# librechat.yaml (same relative path below $PAPAIA_CONFIG_DIR/overlay).
+mcpServers:
+  papaia Studio:
+    title: 'papaia Studio builder'
+    description: 'Draft, patch and check papaia Studio apps. Publishing stays a human click in the papaia Studio console.'
+    type: streamable-http
+    url: https://tools.example.com/builder/mcp
+    # OAuth sign-in per user; nothing to connect at LibreChat start.
+    requiresOAuth: true
+    startup: false
+
+mcpSettings:
+  allowedDomains:
+    - "tools.example.com"

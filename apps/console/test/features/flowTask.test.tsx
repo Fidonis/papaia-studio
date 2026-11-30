@@ -1,0 +1,68 @@
+/**
+ * A Flow step served by a Studio app (S-18): `/tasks/:taskId` asks the
+ * gateway whether the person is an assignee and which app serves the step,
+ * then starts that app with a frame bound to the task.
+ */
+import { screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+
+import { frameSource } from "../../src/features/runner/frameToken";
+import { TaskPage } from "../../src/features/runner/TaskPage";
+import { axe, json, LAUNCH, renderWithProviders } from "../utils";
+
+const TASK = { task_id: "7", kind: "approval", state: "open", app_slug: "purchase-requests", min_release: 2 };
+const PATTERN = "/tasks/:taskId";
+
+describe("TaskPage", () => {
+  it("starts the app that serves the task", async () => {
+    const { calls } = renderWithProviders(<TaskPage />, {
+      pattern: PATTERN,
+      path: "/tasks/7",
+      routes: {
+        "GET /gw/v1/tasks/7": TASK,
+        "GET /api/v1/apps/purchase-requests/launch": LAUNCH,
+      },
+    });
+    expect(await screen.findByRole("region", { name: "Purchase requests" })).toBeInTheDocument();
+    expect(calls.map((c) => `${c.method} ${c.url.split("?")[0] ?? ""}`)).toEqual(
+      expect.arrayContaining(["GET /gw/v1/tasks/7", "GET /api/v1/apps/purchase-requests/launch"]),
+    );
+  });
+
+  it("refuses a person who is not assigned without showing anything of the step", async () => {
+    const refusal = json(
+      { ok: false, error: { code: "user_forbidden", message_key: "gateway.flow_task_not_assigned", reason_codes: ["flow_task_not_assigned"] } },
+      403,
+    );
+    const { calls, container } = renderWithProviders(<TaskPage />, { pattern: PATTERN, path: "/tasks/7", routes: { "GET /gw/v1/tasks/7": refusal } });
+    const heading = await screen.findByRole("heading", { name: "This task cannot be opened" });
+    expect(heading).toHaveFocus();
+    expect(screen.getByText(/not assigned to you/u)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to my tasks" })).toHaveAttribute("href", "/tasks");
+    expect(calls.some((c) => c.url.includes("/launch"))).toBe(false);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("says a decided task is done and an unreachable Flow keeps it open", async () => {
+    renderWithProviders(<TaskPage />, { pattern: PATTERN, path: "/tasks/7", routes: { "GET /gw/v1/tasks/7": { ...TASK, state: "decided" } } });
+    expect(await screen.findByText(/already done/u)).toBeInTheDocument();
+    renderWithProviders(<TaskPage />, { pattern: PATTERN, path: "/tasks/8", routes: { "GET /gw/v1/tasks/8": json({ ok: false, error: { code: "unavailable" } }, 503) } });
+    // Pattern 8 names the module the page reads from (kit `states.stopped`).
+    const alert = await screen.findByRole("alert");
+    expect(alert.querySelector("[data-pk-part=what]")?.textContent).toBe("Flow is currently not reachable.");
+  });
+
+  it("asks nothing for a malformed task id", async () => {
+    const { calls } = renderWithProviders(<TaskPage />, { pattern: PATTERN, path: "/tasks/x1" });
+    expect(await screen.findByRole("heading", { name: "This task cannot be opened" })).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("/tasks/"))).toBe(false);
+  });
+});
+
+describe("frameSource for a task", () => {
+  it("binds the frame to the task", async () => {
+    const createFrame = vi.fn(() => Promise.resolve({ frame: "f1", expires_at: "2026-11-14T12:00:00Z", label: { class: "public" as const, readers: [] } }));
+    await frameSource({ createFrame }, "purchase-requests", "r1", "7")();
+    expect(createFrame).toHaveBeenCalledWith("purchase-requests", "r1", "7");
+  });
+});

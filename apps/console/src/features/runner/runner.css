@@ -1,0 +1,55 @@
+/* Runner additions: frame bar layout, app information panel, launch failure.
+   Base frame-bar styles live in styles/features.css. Tokens only. */
+.frame-bar__back { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.frame-bar__identity { min-width: 0; }
+.frame-bar__status { display: inline-flex; align-items: center; gap: var(--space-2); }
+.frame-bar__notice { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); border: 1px solid currentColor; border-radius: var(--radius-md); }
+.frame-bar__classes-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.frame-bar__classes { margin: 0; list-style: none; padding: 0 !important; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.frame-bar__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+@media (max-width: 40rem) { .frame-bar__actions { margin-left: 0; width: 100%; } }
+
+/* Phones (FrameBar COMPACT_QUERY, ADR-0063): one line of about 48 px; the
+   rest opens in a bottom sheet. */
+.frame-bar--compact { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: var(--space-1); padding: var(--space-0-5, 0.125rem) var(--space-2); min-height: 3rem; }
+.frame-bar__line { display: flex; align-items: center; gap: var(--space-1); min-width: 0; flex: 1 1 auto; }
+.frame-bar--compact .frame-bar__back { flex: none; min-width: var(--target-touch); min-height: var(--target-touch); justify-content: center; }
+.frame-bar--compact .frame-bar__title { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-base); }
+.frame-bar__notice--short { flex: none; padding: 0 var(--space-1-5); min-height: 1.75rem; font-size: var(--text-xs); white-space: nowrap; }
+.frame-bar__details-button { flex: none; position: relative; min-width: var(--target-touch); min-height: var(--target-touch); }
+.frame-bar__details-count { position: absolute; top: 0.25rem; right: 0.125rem; min-width: 1.125rem; padding: 0 0.25rem; border-radius: var(--radius-full); background: var(--color-warning-surface); color: var(--color-warning-text); font-size: var(--text-xs); line-height: 1.125rem; }
+.frame-bar__sheet { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+.frame-bar__sheet .frame-bar__actions { margin-left: 0; width: 100%; }
+.frame-bar__sheet .frame-bar__actions .btn { flex: 1 1 10rem; }
+
+.access-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.access-row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); }
+.access-row__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.access-row__what { flex: 1 1 12rem; min-width: 0; }
+.access-row__why { font-size: var(--text-sm); color: var(--color-text-muted); }
+.protection-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.protection-list li { display: flex; gap: var(--space-2); align-items: flex-start; }
+.protection-list svg { flex: none; margin-top: 0.15rem; color: var(--color-success-text); }
+
+.launch-failure { text-align: start; }
+.launch-failure .illustration { max-width: 10rem; margin-bottom: var(--space-4); }
+.launch-failure h1:focus { outline: none; }
+.launch-failure h1:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+/* Photo dialog of the shell (S6) and the offline status (C2). */
+.capture { display: grid; gap: var(--space-3); }
+.capture__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.capture__hint { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.capture__stage { display: grid; gap: var(--space-2); }
+.capture__stage[hidden] { display: none; }
+.capture__video,
+.capture__preview { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: var(--radius-md); background: var(--color-border-subtle); }
+.capture__result { margin: 0; display: grid; gap: var(--space-2); }
+.capture__result figcaption { font-size: var(--text-sm); color: var(--color-text-muted); }
+.offline-status { display: inline-flex; align-items: center; }
+.offline-status__text { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-sm); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-warning-text); }
+
+/* "What happens now" after a problem report (ADR-0063). */
+.report-next { display: grid; gap: var(--space-3); }
+.report-next__title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.report-next__steps { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); }

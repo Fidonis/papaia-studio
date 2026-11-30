@@ -1,0 +1,43 @@
+name: Feature request
+description: Propose new functionality or an improvement.
+title: "[Feature]: "
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: >-
+        Which problem does this solve, and for whom (builder, reviewer, administrator,
+        data protection officer, works council, ...)?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should papaia Studio do? Describe behaviour, not implementation.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+    validations:
+      required: false
+  - type: checkboxes
+    id: impact
+    attributes:
+      label: Governance and security impact
+      description: Tick what applies; changes to these areas need an architecture decision record.
+      options:
+        - label: Changes permissions, data classes, scopes or the effective-rights evaluation
+        - label: Changes the sandbox, the SDK protocol or the app manifest
+        - label: Adds a new egress channel (export, LLM, webhook, mail, web search)
+        - label: Affects logging, pseudonymisation or works-council relevant data
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+    validations:
+      required: false

@@ -1,0 +1,366 @@
+"""Effective access of a principal to an app release (spec section 5.3).
+
+One place turns a stored release into the core's
+:class:`~papaia_studio_core.policy.ReleaseContext` and asks
+:func:`papaia_studio_core.policy.evaluate` per scope. The launch descriptor, the
+access simulator and the data-flow register all use it, so the console, the
+administrators' "why" and the gateway's enforcement can never disagree: they
+run the same rule order on the same facts.
+
+Two questions are answered separately because the gateway answers them
+separately:
+
+* **Visibility** (may the principal open the app at all?) follows the
+  release's reach, groups and test group, plus the owners' right to see their
+  own app. The gateway asks the control plane this through
+  ``/internal/v1/releases/resolve``.
+* **Per-scope decisions** follow the core rule order: kill switch, declared,
+  approved, user right, author ceiling, data-class policy, constraints.
+
+Constraints on call arguments can only be decided per call. A scope whose
+only failing rule is ``constraint`` (because no arguments were given) is
+reported as ``granted_with_constraints``: the gateway will allow calls whose
+arguments satisfy the manifest constraints and deny the others.
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from papaia_studio_control_plane.crypto import AttributeSigner
+from papaia_studio_control_plane.models import App, AppOwner, PrincipalRecord, Release
+from papaia_studio_control_plane.services.principals import is_team_member
+from papaia_studio_control_plane.services.qualifications import load_valid_evidence
+from papaia_studio_control_plane.services.shares import ShareFacts, share_verdict
+from papaia_studio_core.catalog import CatalogView
+from papaia_studio_core.classes import DataClass, parse_data_class
+from papaia_studio_core.decision import Decision, ReasonCode
+from papaia_studio_core.manifest import Manifest, Reach, manifest_from_mapping
+from papaia_studio_core.policy import CallRequest, KillSwitchSet, ReleaseContext, evaluate
+from papaia_studio_core.presets import Preset
+from papaia_studio_core.principal import AccountType, Principal
+from papaia_studio_core.qualification import Evidence, EvidenceSource, QualificationLevel
+from papaia_studio_core.scopes import Scope, ScopeError, ScopeKind, format_scope, parse_scope
+
+__all__ = [
+    "RULE_ORDER",
+    "ReleaseFacts",
+    "ScopeVerdict",
+    "cached_principal",
+    "decide_scopes",
+    "load_release_facts",
+    "principal_from_snapshot",
+    "principal_sees",
+    "rule_trace",
+]
+
+#: Rules of :func:`papaia_studio_core.policy.evaluate` in their order, with the
+#: reason code each one produces when it denies.
+RULE_ORDER: tuple[tuple[str, ReasonCode], ...] = (
+    ("tenant", ReasonCode.TENANT_MISMATCH),
+    ("kill_switch", ReasonCode.KILLED),
+    ("declared", ReasonCode.UNDECLARED),
+    ("approved", ReasonCode.UNAPPROVED),
+    ("schema_pinned", ReasonCode.SCHEMA_DRIFT),
+    ("user_right", ReasonCode.USER_FORBIDDEN),
+    ("author_ceiling", ReasonCode.AUTHOR_CEILING),
+    ("class_policy", ReasonCode.CLASS_POLICY),
+    ("constraints", ReasonCode.CONSTRAINT),
+    ("rate_limit", ReasonCode.RATE_LIMITED),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseFacts:
+    """A stored release with everything the policy evaluation needs."""
+
+    app: App
+    release: Release
+    manifest: Manifest
+    context: ReleaseContext
+    owners: frozenset[str]
+
+
+@dataclass(frozen=True, slots=True)
+class ScopeVerdict:
+    """Decision for one declared scope."""
+
+    scope: Scope
+    data_class: DataClass
+    decision: Decision
+    #: ``granted``, ``granted_with_constraints`` or ``denied``.
+    outcome: str
+    trace: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+
+    @property
+    def granted(self) -> bool:
+        """True when calls may succeed (possibly subject to argument constraints)."""
+        return self.outcome != "denied"
+
+
+def principal_from_snapshot(snapshot: Mapping[str, Any]) -> Principal:
+    """Rebuild the author principal stored on a release (``author_snapshot``)."""
+    evidence: list[Evidence] = []
+    for item in snapshot.get("qualifications") or []:
+        try:
+            evidence.append(
+                Evidence(
+                    level=QualificationLevel(int(item["level"])),
+                    source=EvidenceSource(str(item["source"])),
+                    achieved_at=datetime.fromisoformat(str(item["achieved_at"])),
+                    valid_until=(
+                        datetime.fromisoformat(str(item["valid_until"]))
+                        if item.get("valid_until")
+                        else None
+                    ),
+                    module_version=item.get("module_version"),
+                )
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+    try:
+        account_type = AccountType(str(snapshot.get("account_type", "personal")))
+    except ValueError:
+        account_type = AccountType.SHARED
+    return Principal(
+        sub=str(snapshot["sub"]),
+        tenant=str(snapshot["tenant"]),
+        groups=frozenset(str(g) for g in snapshot.get("groups") or []),
+        roles=frozenset(str(r) for r in snapshot.get("roles") or []),
+        qualifications=tuple(evidence),
+        attributes={str(k): str(v) for k, v in (snapshot.get("attributes") or {}).items()},
+        person_id=snapshot.get("person_id"),
+        account_type=account_type,
+    )
+
+
+async def cached_principal(
+    session: AsyncSession, signer: AttributeSigner, tenant: str, sub: str
+) -> tuple[Principal, PrincipalRecord] | None:
+    """Principal of a known (active or inactive) subject from the principal cache.
+
+    Qualification evidence comes from the signed attribute store only;
+    levels the IdP asserts per session are not cached (spec section 4: no
+    user database beyond the cache row), which the simulator states.
+    """
+    record = (
+        await session.execute(
+            select(PrincipalRecord).where(
+                PrincipalRecord.tenant_id == tenant, PrincipalRecord.sub == sub
+            )
+        )
+    ).scalar_one_or_none()
+    if record is None:
+        return None
+    evidence = await load_valid_evidence(session, signer, tenant, sub)
+    try:
+        account_type = AccountType(record.account_type)
+    except ValueError:
+        account_type = AccountType.SHARED
+    attributes = {"department": record.department} if record.department else {}
+    principal = Principal(
+        sub=sub,
+        tenant=tenant,
+        groups=frozenset(str(g) for g in record.groups),
+        roles=frozenset(str(r) for r in record.roles),
+        qualifications=evidence,
+        attributes=attributes,
+        person_id=record.person_id,
+        account_type=account_type,
+    )
+    return principal, record
+
+
+async def load_release_facts(
+    session: AsyncSession, app: App, release_id: uuid.UUID | None = None
+) -> ReleaseFacts | None:
+    """Facts of ``release_id`` (default: the current release) of ``app``."""
+    target = release_id or app.current_release_id
+    if target is None:
+        return None
+    release = (
+        await session.execute(
+            select(Release).where(
+                Release.tenant_id == app.tenant_id, Release.app_id == app.id, Release.id == target
+            )
+        )
+    ).scalar_one_or_none()
+    if release is None:
+        return None
+    owners = frozenset(
+        (
+            await session.execute(
+                select(AppOwner.sub).where(
+                    AppOwner.tenant_id == app.tenant_id, AppOwner.app_id == app.id
+                )
+            )
+        ).scalars()
+    )
+    manifest = manifest_from_mapping(release.manifest)
+    approved: set[Scope] = set()
+    for text in release.approved_scopes:
+        try:
+            approved.add(parse_scope(str(text)))
+        except ScopeError:
+            continue
+    context = ReleaseContext(
+        tenant=app.tenant_id,
+        app_id=str(app.id),
+        release_id=str(release.id),
+        manifest=manifest,
+        approved_scopes=frozenset(approved),
+        reviewed=release.reviewed,
+        author=principal_from_snapshot(release.author_snapshot),
+        owners=owners,
+    )
+    return ReleaseFacts(app, release, manifest, context, owners)
+
+
+async def principal_sees(  # noqa: PLR0911 - one return per visibility rule
+    session: AsyncSession,
+    principal: Principal,
+    app: App,
+    manifest: Manifest,
+    owners: frozenset[str],
+    shares: Sequence[ShareFacts] | None = None,
+) -> tuple[bool, str]:
+    """Whether ``principal`` may open the app, with a stable reason.
+
+    ``shares`` are the app's shares in force when the caller read them for
+    many apps at once (catalog); otherwise they are read here.
+
+    Reasons: ``owner``, ``shared``, ``reach_org``, ``group_member``,
+    ``testgroup_member``, and for refusals ``not_shared``, ``private``,
+    ``not_in_testgroup``, ``not_in_groups``, ``tenant_mismatch``. Once an app
+    has shares in force they alone decide (spec S-09, S-13).
+    """
+    if principal.tenant != app.tenant_id:
+        return False, "tenant_mismatch"
+    if principal.sub in owners:
+        return True, "owner"
+    shared = await share_verdict(session, principal, app, shares)
+    if shared is not None:
+        return (True, "shared") if shared else (False, "not_shared")
+    visibility = manifest.spec.visibility
+    if visibility.reach is Reach.ORG:
+        return True, "reach_org"
+    if visibility.reach is Reach.PRIVATE:
+        return False, "private"
+    if visibility.reach is Reach.TESTGROUP:
+        return (
+            (True, "testgroup_member")
+            if principal.sub in visibility.users
+            else (
+                False,
+                "not_in_testgroup",
+            )
+        )
+    if {app.team, *visibility.groups} & principal.groups or await is_team_member(
+        session, app.tenant_id, app.team, principal
+    ):
+        return True, "group_member"
+    return False, "not_in_groups"
+
+
+def rule_trace(reason: ReasonCode) -> tuple[tuple[str, str], ...]:
+    """Pass/fail per rule for a decision (first deny wins, later rules not evaluated)."""
+    trace: list[tuple[str, str]] = []
+    failed = False
+    for rule, code in RULE_ORDER:
+        if failed:
+            trace.append((rule, "not_evaluated"))
+        elif code is reason:
+            trace.append((rule, "fail"))
+            failed = True
+        else:
+            trace.append((rule, "pass"))
+    return tuple(trace)
+
+
+def _scope_class(
+    catalog: CatalogView, manifest: Manifest, scope: Scope, app_class: DataClass
+) -> DataClass:
+    if scope.kind in {ScopeKind.TOOL, ScopeKind.VIEW, ScopeKind.STORE}:
+        return catalog.class_of(scope, manifest)
+    if scope.kind is ScopeKind.LLM and not scope.with_data:
+        return DataClass.PUBLIC
+    return app_class
+
+
+def decide_scopes(  # noqa: PLR0913 - the evaluation inputs of spec section 5.3
+    principal: Principal,
+    facts: ReleaseFacts,
+    catalog: CatalogView,
+    preset: Preset,
+    kills: KillSwitchSet,
+    now: datetime,
+    *,
+    scopes: Sequence[Scope] | None = None,
+    arguments: Mapping[str, Mapping[str, Any]] | None = None,
+    drifted: frozenset[str] = frozenset(),
+) -> list[ScopeVerdict]:
+    """Decide every declared scope (or ``scopes``) for ``principal``.
+
+    ``arguments`` maps a scope string to call arguments for constraint
+    checks; ``drifted`` lists ``connector/tool`` pins whose schema drifted.
+    """
+    app_class = catalog.data_class_of_manifest(facts.manifest)
+    wanted = sorted(scopes if scopes is not None else facts.context.declared_scopes)
+    verdicts: list[ScopeVerdict] = []
+    for scope in wanted:
+        text = format_scope(scope)
+        args = dict((arguments or {}).get(text, {}))
+        drift = scope.kind is ScopeKind.TOOL and f"{scope.connector}/{scope.tool_name}" in drifted
+        decision = evaluate(
+            principal,
+            facts.context,
+            catalog,
+            CallRequest(scope=scope, arguments=args, schema_drift=drift),
+            preset,
+            now=now,
+            kill_switches=kills,
+        )
+        if decision.allow:
+            outcome = "granted"
+        elif decision.reason_code is ReasonCode.CONSTRAINT and not args:
+            outcome = "granted_with_constraints"
+        else:
+            outcome = "denied"
+        verdicts.append(
+            ScopeVerdict(
+                scope=scope,
+                data_class=_scope_class(catalog, facts.manifest, scope, app_class),
+                decision=decision,
+                outcome=outcome,
+                trace=rule_trace(decision.reason_code),
+            )
+        )
+    return verdicts
+
+
+def session_label_ceiling(verdicts: Sequence[ScopeVerdict]) -> DataClass:
+    """Highest class the app instance can receive for this principal (IFC session label).
+
+    Labels only rise during a session (ADR-0020); the ceiling is the class of
+    the most sensitive *source* (tool, view or store) the principal is
+    granted. Sinks are checked against this ceiling in the data-flow
+    register and the simulator.
+    """
+    sources = [
+        v.data_class
+        for v in verdicts
+        if v.granted and v.scope.kind in {ScopeKind.TOOL, ScopeKind.VIEW, ScopeKind.STORE}
+    ]
+    return max(sources, default=DataClass.PUBLIC)
+
+
+def parse_class(value: str | None) -> DataClass | None:
+    """Data class from storage, ``None`` for ``None``."""
+    return parse_data_class(value) if value else None

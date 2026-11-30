@@ -1,0 +1,60 @@
+# Vetted libraries (S3, ADR-0038). The platform owns this list and the hashes;
+# the files themselves are vendored under templates/vendor-libs/<name>@<version>/
+# together with their licence files. A bundle file under
+# vendor/<name>@<version>/<path> whose SHA-384 matches an entry here is reported
+# as dependency.vetted_library (info) and not scanned again; a file under such a
+# folder with any other content blocks the release
+# (dependency.vetted_hash_mismatch).
+#
+# The hashes are those of the files in the published npm packages of exactly
+# these versions (the "source" field names the file inside the package). A
+# library joins this list only when tests/e2e/vetted-libs.spec.ts shows it
+# rendering in the app sandbox with Trusted Types and zero CSP reports.
+- name: chart.js
+  version: 4.4.4
+  license: MIT
+  purpose: charts (canvas)
+  trusted_types_safe: true
+  files:
+    - path: chart.umd.js
+      source: package/dist/chart.umd.js
+      sha384: 1b8dfaf99da7940f3e3cda1e46f59dc4a6ef39ff04ff2fa5631aa1b76881c0d1d3403579089af7f801958fc7c6662e6d
+- name: uplot
+  version: 1.6.31
+  license: MIT
+  purpose: fast time-series charts (canvas)
+  trusted_types_safe: true
+  files:
+    - path: uPlot.esm.js
+      source: package/dist/uPlot.esm.js
+      sha384: 59f3dc11ec48168188d2e0fa0ab529bfe363bc1a01f1cb5111aef8a59024f22209d988b786af139d642002ac0fc3c497
+    - path: uPlot.min.css
+      source: package/dist/uPlot.min.css
+      sha384: 21f57407b308398b8ef7990ef46e7248a3f3ffce73a8534e02cf22cb8b642b9cddf62ce124007c6fb947af062aaa6604
+- name: preact
+  version: 10.24.3
+  license: MIT
+  purpose: user interface components without HTML strings
+  trusted_types_safe: true
+  files:
+    - path: preact.module.js
+      source: package/dist/preact.module.js
+      sha384: b82e7084e7710962f9c2e5decb181273a6e64c45b178968677967969a20f0e1c473b8a7f9bf6ee9fd64eab2188509950
+- name: htm
+  version: 3.1.1
+  license: Apache-2.0
+  purpose: tagged templates for preact (no HTML parsing from strings)
+  trusted_types_safe: true
+  files:
+    - path: htm.module.js
+      source: package/dist/htm.module.js
+      sha384: 93bfcfcb1717390ff37c9ab5bf44ccfc27012d0da6d8dcc6836b5f1de85d8091aa718ed107020fe187beb2c1be40ad48
+- name: "@picocss/pico"
+  version: 2.0.6
+  license: MIT
+  purpose: base styles (CSS only)
+  trusted_types_safe: true
+  files:
+    - path: pico.min.css
+      source: package/css/pico.min.css
+      sha384: ecfd0d55ef4b3c36d408017e7c7d91f04830cf5baa347f3736cfdb7c96347cdd9708304c508d92f601b320e21104ab00

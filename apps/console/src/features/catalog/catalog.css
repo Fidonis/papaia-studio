@@ -1,0 +1,101 @@
+/* Catalog: search bar, facet sidebar, card grid. Tokens only (tokens.css). */
+.catalog__search { margin-bottom: var(--space-4); }
+.catalog__search-form { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.catalog__search-form .input-wrap { flex: 1 1 18rem; min-width: 0; }
+.catalog__search-form .input { width: 100%; }
+
+.catalog { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-6); align-items: start; }
+@media (min-width: 64rem) { .catalog { grid-template-columns: 15rem minmax(0, 1fr); } }
+.catalog__sidebar { position: sticky; top: calc(var(--topbar-height, 3.5rem) + var(--space-4)); }
+.catalog__sidebar-title { font-family: var(--font-label); font-size: var(--text-2xs); font-weight: var(--weight-medium); color: var(--color-text-muted); text-transform: uppercase; letter-spacing: var(--tracking-label); margin: 0 0 var(--space-3); }
+.catalog__facets { display: flex; flex-direction: column; gap: var(--space-3); }
+
+.catalog__results { min-width: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.catalog__results-head { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-2) var(--space-4); }
+.catalog__results-title { font-size: var(--text-lg); font-weight: var(--weight-extrabold); letter-spacing: -0.03em; margin: 0; }
+.catalog__results-head [role="status"] { margin: 0; flex: 1 1 auto; }
+.catalog__order { margin: 0; min-width: 12rem; }
+.catalog__more { display: flex; justify-content: center; }
+
+.catalog__chips { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.chip {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--control-sm); padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-sm);
+  background: var(--color-surface); color: var(--color-text);
+  font: inherit; font-size: var(--text-sm);
+}
+.chip:hover { background: var(--color-surface-hover); }
+.chip__key { color: var(--color-text-muted); }
+
+.catalog__grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr)); }
+.catalog__grid > li { display: flex; }
+
+.app-card {
+  flex: 1; display: flex; flex-direction: column; gap: var(--space-3);
+  padding: var(--space-5); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg);
+  background: var(--color-surface-raised); box-shadow: var(--shadow-xs);
+  transition: box-shadow var(--duration-base) var(--ease-standard), border-color var(--duration-base) var(--ease-standard), transform var(--duration-base) var(--ease-standard);
+}
+.app-card { position: relative; cursor: pointer; }
+/* The whole card opens the app (stretched title link, ADR-0063); the other
+   controls on the card sit above the stretched area and stay separate targets. */
+.app-card__title a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.app-card__title a:focus-visible { outline: none; }
+.app-card:has(.app-card__title a:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.app-card__actions, .app-card__extra { position: relative; z-index: 1; }
+.app-card:hover, .app-card:focus-within { border-color: var(--color-border-strong); box-shadow: var(--shadow-md); }
+.app-card:hover { transform: translateY(-2px); }
+.app-card__head { display: flex; gap: var(--space-3); align-items: flex-start; }
+.app-card__mark {
+  flex: none; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border-subtle); background: var(--color-surface); color: var(--color-primary-text);
+  font-family: var(--font-heading); font-weight: var(--weight-extrabold); font-size: var(--text-lg);
+}
+.app-card__titles { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.app-card__title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-extrabold); letter-spacing: -0.025em; line-height: var(--leading-tight, 1.3); overflow-wrap: anywhere; }
+.app-card__title a { color: var(--color-text); text-decoration: none; }
+.app-card__title a:hover { text-decoration: underline; }
+.app-card__team { margin: 0; font-family: var(--font-label); font-size: var(--text-2xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--color-text-muted); }
+.app-card__description { margin: 0; color: var(--color-text-muted); display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.app-card__facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.app-card__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); align-items: center; margin-top: auto; font-size: var(--text-sm); }
+.app-card__owner { display: inline-flex; align-items: center; gap: var(--space-2); }
+.app-card__actions { display: flex; gap: var(--space-2); flex-wrap: wrap; border-top: 1px solid var(--color-border-subtle); padding-top: var(--space-3); }
+.app-card--skeleton { min-height: 13rem; }
+/* F8: compact cards on phones. Owner and version stay in the details; name, purpose, who checked
+   the app and the actions remain, so more apps fit on one screen. */
+@media (max-width: 40rem) {
+  .app-card { padding: var(--space-4); gap: var(--space-2); }
+  .app-card__mark { width: 2rem; height: 2rem; font-size: var(--text-md); }
+  .app-card__description { -webkit-line-clamp: 2; line-clamp: 2; }
+  .app-card__foot { display: none; }
+  .app-card__actions { padding-top: var(--space-2); }
+}
+
+@media (prefers-reduced-motion: reduce) { .app-card { transition: none; } .app-card:hover { transform: none; } }
+
+/* Empty search result: "did you mean …" and tips (ADR-0063). */
+.catalog__suggestion { margin: var(--space-3) 0 0; font-weight: var(--weight-medium); }
+.catalog__tips { margin-top: var(--space-4); text-align: start; }
+.catalog__tips-title { margin: 0 0 var(--space-1); font-size: var(--text-base); font-weight: var(--weight-semibold); }
+.catalog__tips ul { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); }
+
+/* Favourites and recently used (ADR-0063). */
+.personal-strips { display: grid; gap: var(--space-4); margin-bottom: var(--space-5); }
+.personal-strip__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-2); }
+.personal-strip__title { margin: 0; font-size: var(--text-md); font-weight: var(--weight-semibold); }
+.personal-strip__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.personal-strip__app {
+  display: inline-flex; align-items: center; gap: var(--space-2); max-width: 16rem;
+  min-height: var(--control-md); padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md);
+  background: var(--color-surface-raised); color: var(--color-text); text-decoration: none;
+}
+.personal-strip__app:hover { border-color: var(--color-border-strong); }
+.personal-strip__mark { flex: none; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border-radius: var(--radius-sm); background: var(--color-surface); color: var(--color-primary-text); font-weight: var(--weight-extrabold); }
+.personal-strip__name { min-width: 0; overflow-wrap: anywhere; }
+.favourite-toggle svg { fill: none; }
+.favourite-toggle.is-on { color: var(--color-highlight); }
+.favourite-toggle.is-on svg { fill: currentColor; }
+.app-card__star { margin-left: auto; }

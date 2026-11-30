@@ -1,0 +1,658 @@
+"""``/api/v1/config``: configuration as code with server-side dry run and diff (ADR-0023).
+
+``PUT /config/{collection}/{name}[?dry_run=true]`` takes one document (the
+``spec`` of an ``apiVersion``/``kind``/``metadata``/``spec`` envelope),
+validates it with the same model as the typed route, compares its canonical
+form with the canonical form of what is in force and answers with a unified
+YAML diff:
+
+* ``unchanged``: nothing written, no trail event (idempotent);
+* ``dry_run``: the diff of what would change, nothing written;
+* ``applied``: written through the typed route's own function (same checks,
+  same trail event) or, for document collections, stored and trailed as
+  ``config.applied``;
+* ``pending_confirmation`` (HTTP 202): collections that grant power wait for
+  a second administrator (``POST /config-changes/{id}:approve``); presets
+  become a proposed policy version approved under ``/policies``.
+
+Collections and who may apply them:
+
+====================  =====================  ===========================================
+collection            stored in              four eyes
+====================  =====================  ===========================================
+connectors            connectors table       yes, for protection-relevant fields (ADR-0030)
+data-sources          data_sources table     yes, for protection-relevant fields
+views                 data_views table       yes, for protection-relevant fields
+llm-models            llm_models table       yes, for protection-relevant fields
+presets               policy versions        yes (policy approval)
+role-mappings         config documents       yes
+builder-clients       config documents       yes
+egress-targets        config documents       yes
+clearances            config documents       yes
+qualification-courses config documents       no
+tenant-settings       config documents       yes, when links, budgets or the anomaly
+                                             response get weaker (name ``default``)
+====================  =====================  ===========================================
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Awaitable, Callable, Mapping
+from dataclasses import dataclass
+from typing import Annotated, Any, Literal
+
+import yaml
+from fastapi import APIRouter, Path, Query, Response, status
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from papaia_studio_control_plane.api import catalog as catalog_api
+from papaia_studio_control_plane.api.schemas import (
+    ConnectorIn,
+    DataSourceIn,
+    Input,
+    LlmModelIn,
+    ViewIn,
+)
+from papaia_studio_control_plane.api.schemas_admin import (
+    ApplyResultOut,
+    ConfigChangeOut,
+    ConfigDecisionIn,
+    ConfigDocumentOut,
+)
+from papaia_studio_control_plane.auth import Actor
+from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
+from papaia_studio_control_plane.errors import unprocessable
+from papaia_studio_control_plane.models import (
+    ConfigChange,
+    Connector,
+    DataSource,
+    DataView,
+    LlmModel,
+)
+from papaia_studio_control_plane.pagination import Page, PageDep, paginate
+from papaia_studio_control_plane.roles import Role
+from papaia_studio_control_plane.services import (
+    branding_changes,
+    configdocs,
+    four_eyes,
+    platform_sources,
+    policies,
+)
+from papaia_studio_control_plane.services.qualifications import COURSES_COLLECTION, QuizModule
+from papaia_studio_control_plane.services.tenant_settings import (
+    SETTINGS_COLLECTION,
+    SETTINGS_NAME,
+    TenantSettings,
+    load_tenant_settings,
+    weakens_protection,
+)
+from papaia_studio_core.classes import DataClass, parse_data_class
+from papaia_studio_core.presets import PresetError, parse_preset
+
+router = APIRouter(prefix="/config", tags=["config"])
+
+Collection = Literal[
+    "connectors",
+    "data-sources",
+    "views",
+    "llm-models",
+    "presets",
+    "role-mappings",
+    "builder-clients",
+    "egress-targets",
+    "clearances",
+    "qualification-courses",
+    "tenant-settings",
+]
+DocName = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9._-]{0,127}$")]
+
+
+class ConfigDocumentIn(Input):
+    """A configuration document; ``spec`` is required, the envelope fields are optional."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    api_version: str | None = Field(default=None, alias="apiVersion", max_length=64)
+    kind: str | None = Field(default=None, max_length=64)
+    metadata: dict[str, Any] | None = None
+    spec: dict[str, Any]
+
+
+# -- document specs ----------------------------------------------------------------------------
+
+_PLATFORM_ROLES = tuple(r.value for r in Role)
+
+
+class _Spec(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class RoleMappingSpec(_Spec):
+    """IdP groups whose members receive platform roles (and optionally a qualification)."""
+
+    idp_groups: list[Annotated[str, Field(min_length=1, max_length=255)]] = Field(
+        min_length=1, max_length=64
+    )
+    roles: list[Annotated[str, Field(min_length=1, max_length=64)]] = Field(
+        default_factory=list, max_length=32
+    )
+    qualification: Annotated[str, Field(pattern=r"^Q[0-4]$")] | None = None
+
+
+class BuilderClientSpec(_Spec):
+    """An external builder client (ADR-0008): never above ``internal``."""
+
+    name: Annotated[str, Field(min_length=1, max_length=120)]
+    class_ceiling: Literal["public", "internal"] = "internal"
+    enabled: bool = True
+
+
+class EgressTargetSpec(_Spec):
+    """An allowlisted egress target (gateway ``EgressTargetConfig``)."""
+
+    channel: Literal["workflow", "mail", "web_search", "flow"]
+    target: Annotated[str, Field(min_length=1, max_length=255)]
+    #: ``https`` for webhooks; a ``flow`` target may name the internal Flow API over ``http``.
+    url: Annotated[str, Field(pattern=r"^https?://\S+$", max_length=2000)] | None = None
+    max_class: Annotated[str, Field(max_length=32)] | None = None
+    audience_groups: list[Annotated[str, Field(min_length=1, max_length=255)]] = Field(
+        default_factory=list, max_length=64
+    )
+    #: Fixed recipients of a mail target (S12); apps never choose addresses.
+    recipients: list[
+        Annotated[str, Field(pattern=r"^[^@\s<>,;\"]{1,64}@[A-Za-z0-9.-]{1,253}$")]
+    ] = Field(default_factory=list, max_length=50)
+    max_per_hour: Annotated[int, Field(ge=1, le=500)] | None = None
+    #: ``flow`` targets (ADR-0071): the connector whose token exchange reaches Flow as the
+    #: person, the Flow workflow, and whether apps start runs or send one named signal.
+    connector: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")] | None = None
+    workflow: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")] | None = None
+    mode: Literal["start", "signal"] | None = None
+    signal: Annotated[str, Field(pattern=r"^[A-Za-z0-9._-]{1,64}$")] | None = None
+
+
+_FLOW_ONLY = ("connector", "workflow", "mode", "signal")
+
+
+def _check_flow_target(spec: dict[str, Any]) -> None:
+    """A Flow target names connector, workflow and mode; only it may use plain http."""
+    if spec["channel"] != "flow":
+        if any(spec.get(k) for k in _FLOW_ONLY):
+            raise unprocessable("egress_flow_fields", "Only flow targets name a workflow.")
+        if spec.get("url") and not str(spec["url"]).startswith("https://"):
+            raise unprocessable("egress_url_https", "Webhook targets need an https URL.")
+        return
+    missing = [k for k in ("url", "connector", "workflow", "mode") if not spec.get(k)]
+    if missing:
+        raise unprocessable("egress_flow_incomplete", "A flow target needs " + ", ".join(missing))
+    if (spec["mode"] == "signal") != bool(spec.get("signal")):
+        raise unprocessable(
+            "egress_flow_signal", "Signal targets name exactly one signal; start targets none."
+        )
+
+
+async def _check_egress_target(
+    ctx: AppContext, session: AsyncSession, tenant: str, spec: dict[str, Any]
+) -> None:
+    """Mail floors of S12: fixed recipients, no special data, external recipients capped."""
+    _check_flow_target(spec)
+    if spec["channel"] != "mail":
+        if spec.get("recipients"):
+            raise unprocessable(
+                "egress_recipients_not_allowed", "Only mail targets have recipients."
+            )
+        return
+    if not spec.get("recipients"):
+        raise unprocessable("egress_recipients_required", "Mail targets need fixed recipients.")
+    if spec.get("url"):
+        raise unprocessable("egress_url_not_allowed", "Mail targets have no URL.")
+    preset = await policies.active_preset(ctx, session, tenant)
+    wanted = parse_data_class(spec.get("max_class") or preset.egress_max_class.value)
+    if wanted >= DataClass.SPECIAL:
+        raise unprocessable("egress_class_exceeds_mail_max", "Special categories never go to mail.")
+    domains = set((await load_tenant_settings(session, tenant)).internal_mail_domains)
+    external = [r for r in spec["recipients"] if r.rsplit("@", 1)[1].lower() not in domains]
+    if external and wanted > preset.mail_external_max_class:
+        raise unprocessable(
+            "egress_class_exceeds_mail_max",
+            "Recipients outside the organisation's mail domains may receive at most "
+            f"{preset.mail_external_max_class.value} data.",
+        )
+
+
+class ClearanceSpec(_Spec):
+    """Members of ``groups`` may see data up to ``max_class`` (IFC clearance)."""
+
+    groups: list[Annotated[str, Field(min_length=1, max_length=255)]] = Field(
+        min_length=1, max_length=64
+    )
+    max_class: Annotated[str, Field(min_length=1, max_length=32)]
+
+
+class PresetSpec(_Spec):
+    """A preset as YAML text (proposed as a policy version)."""
+
+    content: Annotated[str, Field(min_length=1, max_length=200_000)]
+
+
+# -- collection adapters -----------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class _Typed:
+    """A collection backed by its own table and typed route."""
+
+    model: type[Input]
+    key: str
+    current: Callable[[AsyncSession, str, str], Awaitable[dict[str, Any] | None]]
+    apply: Callable[..., Awaitable[Any]]
+    readers: tuple[Role, ...]
+
+
+_CATALOG_ADMINS = (Role.CONNECTOR_ADMIN, Role.PLATFORM_ADMIN)
+_TYPED: dict[str, _Typed] = {
+    "connectors": _Typed(
+        ConnectorIn,
+        "name",
+        catalog_api.current_connector,
+        catalog_api.apply_connector,
+        _CATALOG_ADMINS,
+    ),
+    "data-sources": _Typed(
+        DataSourceIn,
+        "name",
+        catalog_api.current_source,
+        catalog_api.apply_source,
+        _CATALOG_ADMINS,
+    ),
+    "views": _Typed(
+        ViewIn, "name", catalog_api.current_view, catalog_api.apply_view, _CATALOG_ADMINS
+    ),
+    "llm-models": _Typed(
+        LlmModelIn,
+        "alias",
+        catalog_api.current_model,
+        catalog_api.apply_model,
+        (Role.PLATFORM_ADMIN,),
+    ),
+}
+
+#: Document collections: spec model and whether a second administrator must approve.
+_DOCUMENTS: dict[str, tuple[type[BaseModel], bool]] = {
+    "role-mappings": (RoleMappingSpec, True),
+    "builder-clients": (BuilderClientSpec, True),
+    "egress-targets": (EgressTargetSpec, True),
+    "clearances": (ClearanceSpec, True),
+    COURSES_COLLECTION: (QuizModule, False),
+    SETTINGS_COLLECTION: (TenantSettings, False),
+}
+
+
+def _normalize(model: type[BaseModel], spec: Mapping[str, Any]) -> dict[str, Any]:
+    try:
+        return model.model_validate(dict(spec)).model_dump(mode="json", exclude_none=True)
+    except ValidationError as exc:
+        raise unprocessable(
+            "invalid_document",
+            "The document does not match the collection schema.",
+            errors=[
+                {"loc": [str(p) for p in e["loc"]], "msg": e["msg"]}
+                for e in exc.errors(include_url=False, include_context=False)
+            ],
+        ) from exc
+
+
+def _check_name(body: ConfigDocumentIn, name: str) -> None:
+    meta_name = (body.metadata or {}).get("name")
+    if meta_name is not None and meta_name != name:
+        raise unprocessable("name_mismatch", "metadata.name must match the path.")
+
+
+def _result(
+    response: Response,
+    collection: str,
+    name: str,
+    result: Literal["applied", "unchanged", "dry_run", "pending_confirmation"],
+    diff: str,
+    change_id: uuid.UUID | None = None,
+) -> ApplyResultOut:
+    if result == "pending_confirmation":
+        response.status_code = status.HTTP_202_ACCEPTED
+    return ApplyResultOut(
+        collection=collection,
+        name=name,
+        status=result,
+        changed=bool(diff),
+        diff=diff,
+        change_id=change_id,
+    )
+
+
+def _validate_roles(spec: dict[str, Any]) -> None:
+    unknown = sorted(set(spec.get("roles", [])) - set(_PLATFORM_ROLES))
+    if unknown:
+        raise unprocessable("unknown_role", f"Unknown platform roles: {', '.join(unknown)}.")
+
+
+@router.put("/{collection}/{name}", response_model=ApplyResultOut)
+async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913 - one outcome per branch; path, query, body
+    collection: Collection,
+    name: DocName,
+    body: ConfigDocumentIn,
+    response: Response,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+    dry_run: Annotated[bool, Query()] = False,
+) -> ApplyResultOut:
+    """Apply one document (see the module documentation for the outcomes)."""
+    _check_name(body, name)
+    if collection in _TYPED:
+        typed = _TYPED[collection]
+        actor.require_role(*typed.readers)
+        spec = {**body.spec, typed.key: name}
+        new = _normalize(typed.model, spec)
+        current_raw = await typed.current(session, actor.tenant, name)
+        current = _normalize(typed.model, current_raw) if current_raw is not None else None
+        diff = configdocs.unified_diff(collection, name, current, new)
+        if not diff:
+            return _result(response, collection, name, "unchanged", "")
+        if dry_run:
+            return _result(response, collection, name, "dry_run", diff)
+        applied = await typed.apply(name, typed.model.model_validate(spec), ctx, session, actor)
+        pending = getattr(applied, "pending_change_id", None)
+        if pending is not None:
+            # Protection-relevant change: waits for a second person (ADR-0030).
+            return _result(response, collection, name, "pending_confirmation", diff, pending)
+        return _result(response, collection, name, "applied", diff)
+    if collection == "presets":
+        actor.require_role(Role.PLATFORM_ADMIN)
+        content = _normalize(PresetSpec, body.spec)["content"]
+        try:
+            proposed = parse_preset(content)
+        except PresetError as exc:
+            raise unprocessable("invalid_preset", str(exc)[:2000]) from exc
+        if proposed.name != name:
+            raise unprocessable("name_mismatch", "The preset name must match the path.")
+        active = await policies.active_preset(ctx, session, actor.tenant)
+        diff = configdocs.unified_diff(
+            collection, name, active.model_dump(mode="json"), proposed.model_dump(mode="json")
+        )
+        if not diff:
+            return _result(response, collection, name, "unchanged", "")
+        if dry_run:
+            return _result(response, collection, name, "dry_run", diff)
+        row = await policies.propose(ctx, session, actor, content)
+        return _result(response, collection, name, "pending_confirmation", diff, row.id)
+    model, four_eyes = _DOCUMENTS[collection]
+    actor.require_role(Role.PLATFORM_ADMIN)
+    if collection == SETTINGS_COLLECTION and name != SETTINGS_NAME:
+        raise unprocessable("invalid_name", "Tenant settings have the single name 'default'.")
+    spec = body.spec
+    if collection == COURSES_COLLECTION:
+        spec = {**spec, "id": name}
+    new = _normalize(model, spec)
+    if collection == "role-mappings":
+        _validate_roles(new)
+    if collection == "egress-targets":
+        await _check_egress_target(ctx, session, actor.tenant, new)
+    stored = await configdocs.get_document(session, actor.tenant, collection, name)
+    diff = configdocs.unified_diff(collection, name, stored.spec if stored else None, new)
+    if not diff:
+        return _result(response, collection, name, "unchanged", "")
+    if dry_run:
+        return _result(response, collection, name, "dry_run", diff)
+    if collection == SETTINGS_COLLECTION:
+        four_eyes = weakens_protection(
+            TenantSettings.model_validate(stored.spec if stored else {}),
+            TenantSettings.model_validate(new),
+        )
+    if four_eyes:
+        change = await configdocs.propose_change(ctx, session, actor, collection, name, new, diff)
+        return _result(response, collection, name, "pending_confirmation", diff, change.id)
+    await configdocs.store_document(ctx, session, actor.tenant, collection, name, new, actor.sub)
+    return _result(response, collection, name, "applied", diff)
+
+
+@router.get("/{collection}", response_model=list[ConfigDocumentOut])
+async def export_collection(
+    collection: Collection, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> list[ConfigDocumentOut]:
+    """Documents of a collection as they are in force (canonical specs, for export)."""
+    if collection in _TYPED:
+        typed = _TYPED[collection]
+        actor.require_role(*typed.readers)
+        table = {
+            "connectors": (Connector.tenant_id, Connector.name, Connector.state),
+            "data-sources": (DataSource.tenant_id, DataSource.name, DataSource.state),
+            "views": (DataView.tenant_id, DataView.name, None),
+            "llm-models": (LlmModel.tenant_id, LlmModel.alias, LlmModel.state),
+        }[collection]
+        query = select(table[1]).where(table[0] == actor.tenant).order_by(table[1])
+        if table[2] is not None:
+            # Export what is in force: creations waiting for approval are not.
+            query = query.where(table[2] == "active")
+        names = (await session.execute(query)).scalars()
+        items: list[ConfigDocumentOut] = []
+        for item in names:
+            raw = await typed.current(session, actor.tenant, str(item))
+            if raw is None:  # pragma: no cover - read in the same transaction
+                continue
+            spec = _normalize(typed.model, raw)
+            items.append(
+                ConfigDocumentOut(
+                    collection=collection,
+                    name=str(item),
+                    spec=spec,
+                    version=None,
+                    content_hash=configdocs.canonical_hash(spec),
+                    updated_at=None,
+                )
+            )
+        return items
+    actor.require_role(Role.PLATFORM_ADMIN)
+    if collection == "presets":
+        active = await policies.active_preset(ctx, session, actor.tenant)
+        version = await policies.active_preset_version(session, actor.tenant)
+        content = yaml.safe_dump(active.model_dump(mode="json"), sort_keys=True)
+        return [
+            ConfigDocumentOut(
+                collection=collection,
+                name=active.name,
+                spec={"content": content},
+                version=version.version if version is not None else None,
+                content_hash=configdocs.canonical_hash({"content": content}),
+                updated_at=version.decided_at if version is not None else None,
+            )
+        ]
+    return [
+        ConfigDocumentOut(
+            collection=collection,
+            name=d.name,
+            spec=dict(d.spec),
+            version=d.version,
+            content_hash=d.content_hash,
+            updated_at=d.updated_at,
+        )
+        for d in await configdocs.list_documents(session, actor.tenant, collection)
+    ]
+
+
+changes_router = APIRouter(prefix="/config-changes", tags=["config"])
+
+
+def _change_out(row: ConfigChange, actor: Actor) -> ConfigChangeOut:
+    return ConfigChangeOut(
+        id=row.id,
+        collection=row.collection,
+        name=row.name,
+        diff=row.diff,
+        status=row.status,
+        proposed_at=row.created_at,
+        decided_at=row.decided_at,
+        is_own=row.proposed_by == actor.sub,
+        waiting_for=platform_sources.approval_state(row)
+        if row.status == "pending" and row.approvals
+        else [],
+    )
+
+
+#: Who sees pending changes: platform administrators, plus data owners and
+#: connector administrators for the catalog changes they approve or propose.
+_CHANGE_READERS = (Role.PLATFORM_ADMIN, *catalog_api.CATALOG_APPROVERS, Role.CONNECTOR_ADMIN)
+#: The only configuration collection that follows the platform four-eyes setting.
+CONNECTION_COLLECTION = "connectors"
+
+
+@changes_router.get("", response_model=Page[ConfigChangeOut])
+async def list_changes(
+    session: SessionDep,
+    actor: ActorDep,
+    page: PageDep,
+    pending: bool = Query(True, description="Only changes waiting for a decision"),
+) -> Page[ConfigChangeOut]:
+    """Configuration changes that wait for (or received) a second administrator's decision."""
+    actor.require_role(*_CHANGE_READERS)
+    query = select(ConfigChange).where(ConfigChange.tenant_id == actor.tenant)
+    if not actor.has_role(Role.PLATFORM_ADMIN):
+        query = query.where(ConfigChange.collection.in_(list(catalog_api.APPLIERS)))
+    if pending:
+        query = query.where(ConfigChange.status == "pending")
+    rows, token = await paginate(session, query, ConfigChange.created_at, ConfigChange.id, page)
+    return Page[ConfigChangeOut](items=[_change_out(r, actor) for r in rows], next_page_token=token)
+
+
+async def _require_decider(session: SessionDep, actor: Actor, change_id: uuid.UUID) -> None:
+    """Catalog changes may be decided by data owners too; everything else by platform admins."""
+    collection = (
+        await session.execute(
+            select(ConfigChange.collection).where(
+                ConfigChange.tenant_id == actor.tenant, ConfigChange.id == change_id
+            )
+        )
+    ).scalar_one_or_none()
+    if collection in catalog_api.APPLIERS:
+        actor.require_role(*catalog_api.CATALOG_APPROVERS)
+    else:
+        actor.require_role(Role.PLATFORM_ADMIN)
+
+
+async def _data_owner_of(session: SessionDep, actor: Actor, change_id: uuid.UUID) -> str | None:
+    """Data owner a pending connector change needs (ADR-0070), if any."""
+    change = (
+        await session.execute(
+            select(ConfigChange).where(
+                ConfigChange.tenant_id == actor.tenant, ConfigChange.id == change_id
+            )
+        )
+    ).scalar_one_or_none()
+    if change is None or change.status != "pending":
+        return None
+    return await platform_sources.required_owner(session, actor.tenant, change)
+
+
+def _typed_applier(ctx: AppContext, session: SessionDep, actor: Actor) -> Any:
+    async def apply(row: ConfigChange) -> None:
+        applier = catalog_api.APPLIERS.get(row.collection)
+        if applier is None:  # pragma: no cover - only called for catalog collections
+            raise unprocessable("invalid_document", "Not a catalog collection.")
+        typed = _TYPED[row.collection]
+        await applier(
+            row.name, typed.model.model_validate(dict(row.spec)), ctx, session, actor, approved=True
+        )
+
+    return apply
+
+
+def _applier(ctx: AppContext, session: SessionDep, actor: Actor, collection: str | None) -> Any:
+    """Typed collections apply through their route; documents are stored by configdocs."""
+    if collection in catalog_api.APPLIERS:
+        return _typed_applier(ctx, session, actor)
+    if collection == branding_changes.COLLECTION:
+
+        async def apply(row: ConfigChange) -> None:
+            await branding_changes.apply_change(ctx, session, actor, row)
+
+        return apply
+    return None
+
+
+@changes_router.post("/{change_id}:approve", response_model=ConfigChangeOut)
+async def approve_change(
+    change_id: uuid.UUID,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+    response: Response,
+    body: ConfigDecisionIn | None = None,
+) -> ConfigChangeOut:
+    """A second person applies the change (catalog changes: platform admin or data owner).
+
+    A connector change that names a data owner needs two approvals (ADR-0070):
+    a catalog approver and that data owner, two people other than the proposer.
+    The first one is recorded (HTTP 202); the second applies the change.
+
+    Connections follow the platform four-eyes setting (E-18): while it is off
+    (never in ``kritis``) the proposer may approve her own connection and one
+    person may give both approvals; the trail flags it ``selbstfreigabe``.
+    Every other configuration keeps its second person.
+    """
+    reason = body.reason if body is not None else None
+    collection = (
+        await session.execute(
+            select(ConfigChange.collection).where(
+                ConfigChange.tenant_id == actor.tenant, ConfigChange.id == change_id
+            )
+        )
+    ).scalar_one_or_none()
+    self_allowed = (
+        collection == CONNECTION_COLLECTION and not four_eyes.current(ctx.settings).required
+    )
+    owner = await _data_owner_of(session, actor, change_id)
+    if owner is not None:
+        change, complete = await platform_sources.record_approval(
+            ctx, session, actor, change_id, owner, self_approval_allowed=self_allowed
+        )
+        if not complete:
+            response.status_code = 202
+            return _change_out(change, actor)
+    else:
+        await _require_decider(session, actor, change_id)
+    row = await configdocs.decide_change(
+        ctx,
+        session,
+        actor,
+        change_id,
+        approve=True,
+        reason=reason,
+        apply=_applier(ctx, session, actor, collection),
+        self_approval_allowed=self_allowed,
+    )
+    return _change_out(row, actor)
+
+
+@changes_router.post("/{change_id}:reject", response_model=ConfigChangeOut)
+async def reject_change(
+    change_id: uuid.UUID,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+    body: ConfigDecisionIn | None = None,
+) -> ConfigChangeOut:
+    """A second person rejects the change; a rejected creation removes its placeholder.
+
+    The data owner a connector change waits for may reject it too.
+    """
+    owner = await _data_owner_of(session, actor, change_id)
+    if owner is None or not platform_sources.owner_matches(owner, actor):
+        await _require_decider(session, actor, change_id)
+    reason = body.reason if body is not None else None
+    row = await configdocs.decide_change(
+        ctx, session, actor, change_id, approve=False, reason=reason
+    )
+    await catalog_api.discard_pending_creation(ctx, session, actor, row.collection, row.name)
+    await branding_changes.discard_change(session, actor.tenant, row)
+    return _change_out(row, actor)

@@ -1,0 +1,25 @@
+name: Documentation
+description: Report missing, wrong or unclear documentation.
+title: "[Docs]: "
+labels: ["type: documentation"]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Location
+      description: File path or URL of the affected documentation.
+      placeholder: docs/architecture/spec.md#4-identity-sessions-tokens
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong or missing?
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested improvement
+    validations:
+      required: false

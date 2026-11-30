@@ -1,0 +1,80 @@
+{
+  "description": "Choice without options, a form field and a chart axis that are no columns, a sum over text.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "t": {
+        "kind": "table",
+        "table": "orders"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          {
+            "name": "status",
+            "type": "choice"
+          },
+          {
+            "name": "customer",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "x",
+        "blocks": [
+          {
+            "id": "f",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "status"
+              },
+              {
+                "column": "amount"
+              }
+            ]
+          },
+          {
+            "id": "k",
+            "type": "kpi",
+            "source": "t",
+            "label": "Sum",
+            "aggregate": "sum",
+            "field": "customer"
+          },
+          {
+            "id": "c",
+            "type": "chart",
+            "source": "t",
+            "x": "region"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "choice_without_options",
+      "path": "/tables/0/columns/0"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/0/fields/1/column"
+    },
+    {
+      "code": "field_not_numeric",
+      "path": "/screens/0/blocks/1/field"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/2/x"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Document search</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1 data-i18n="title">Document search</h1>
+      <p class="muted" data-i18n="subtitle">Search the archive by title, content or correspondent.</p>
+    </header>
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+
+    <main>
+      <form id="search-form" class="card search" role="search" novalidate>
+        <label for="query" data-i18n="search.label">Search term</label>
+        <div class="search-row">
+          <input id="query" name="query" type="search" maxlength="200" autocomplete="off" enterkeyhint="search" />
+          <button type="submit" class="primary" data-i18n="search.submit">Search</button>
+        </div>
+      </form>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+
+      <div class="layout">
+        <section class="card" aria-labelledby="results-heading">
+          <h2 id="results-heading" data-i18n="results.heading">Results</h2>
+          <ol id="results" class="results"></ol>
+          <p id="empty" class="empty" data-i18n="results.empty" hidden>No documents found.</p>
+        </section>
+        <section class="card" id="detail" aria-labelledby="detail-heading" tabindex="-1" hidden>
+          <h2 id="detail-heading"></h2>
+          <dl class="meta">
+            <dt data-i18n="detail.correspondent">Correspondent</dt>
+            <dd id="detail-correspondent"></dd>
+            <dt data-i18n="detail.created">Date</dt>
+            <dd id="detail-created"></dd>
+            <dt data-i18n="detail.tags">Tags</dt>
+            <dd id="detail-tags"></dd>
+          </dl>
+          <h3 data-i18n="detail.content">Content</h3>
+          <p id="detail-content" class="content"></p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

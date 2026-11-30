@@ -1,0 +1,62 @@
+{
+  "id": "12-en-repair-round",
+  "locale": "en",
+  "description": "Pipeline overview with total value.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "pipeline": {
+          "kind": "view",
+          "view": "sales-pipeline"
+        }
+      },
+      "screens": [
+        {
+          "id": "p",
+          "title": "Pipeline",
+          "blocks": [
+            {
+              "id": "v",
+              "type": "kpi",
+              "source": "pipeline",
+              "aggregate": "sum",
+              "field": "value"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "version": 1,
+      "sources": {
+        "pipeline": {
+          "kind": "view",
+          "view": "sales-pipeline"
+        }
+      },
+      "screens": [
+        {
+          "id": "p",
+          "title": "Pipeline",
+          "blocks": [
+            {
+              "id": "v",
+              "type": "kpi",
+              "source": "pipeline",
+              "label": "Total value",
+              "aggregate": "sum",
+              "field": "value"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "sales-pipeline"
+    ],
+    "repair_rounds": 1
+  }
+}

@@ -1,0 +1,1298 @@
+"""App table storage (spec section 9, ``studio.store``).
+
+Each app gets its own PostgreSQL schema ``app_<id>``; the tables declared in
+the manifest (``spec.store.tables``) live there. Apps never write SQL: filters
+are the closed operator set of the bridge protocol (PROTOCOL.md section 4.2),
+compiled into parameterised SQL with quoted identifiers, and every identifier
+is checked against the manifest first.
+
+**Forward-only migrations.** When a release is first used, its tables are
+created and new columns added. Columns are never dropped or retyped: a
+column removed from the manifest stays in the database but is no longer
+readable or writable through the gateway (data is not lost by a careless
+release). Changing the type of an existing column is refused with
+``conflict``; the owner has to add a new column instead.
+
+**System columns.** ``id`` (UUID primary key, returned to the app),
+``_tenant`` (spec principle 10), ``_created_at``, ``_updated_at``,
+``_created_by`` (the creator's pseudonym, so retention and erasure tooling can
+find rows without storing identities) and ``_owner_sub`` (the creator's
+``sub``, for ``rows: own`` grants; never returned to the app). Manifest columns cannot start with an
+underscore (manifest grammar) and may not be named ``id``.
+
+**Class tracking.** ``gateway.app_tables`` records the declared class and the
+highest class *observed* in the request context of writes;
+``effective_class = max(declared, observed)`` feeds LLM routing and export
+rules for data read back from the table.
+
+**Subject requests.** The control plane's database role (``erasure_role``)
+is granted ``USAGE`` on each app schema and ``SELECT, DELETE`` on its tables
+(including tables created later, via default privileges), so GDPR export,
+erasure and journal re-application work although the gateway owns the
+schemas. It gets no ``INSERT`` or ``UPDATE``.
+
+**Row labels (ADR-0020).** Every row carries ``_label`` (data class) and
+``_readers`` (reader clauses, JSON list of group lists) from the writing
+frame's information-flow label. Reads, updates, deletes and exports only see
+rows whose label the caller satisfies (:class:`RowAccess`): clearance at least
+the row's class and at least one group of every clause. Updates raise a row's
+label to include the writer's frame label. Tables created before labels
+existed get the columns on first use; their old rows are labelled with the
+table's effective class and no clauses, which is what every reader could see
+before.
+
+**Probe labels (ADR-0030).** The *answer* to a filtered operation depends on
+every row the filter was evaluated against, not only on the rows that came
+back: an empty result, a row count, a page token or an export size all say
+something about rows that did not match. Every read, update, delete and export
+therefore reports the join of the labels of *all rows the caller may see* in
+the table (``LabelledRows.label``, ``WriteResult.label``), computed in the same
+``REPEATABLE READ`` snapshot as the operation itself, and the gateway raises
+the frame to it. Rows the caller cannot see do not take part in any predicate,
+so they contribute nothing.
+
+**Rows of one person (spec S-10).** Every row carries ``_owner_sub``, the
+``sub`` of the person who inserted it. When a table grant reaches only own
+rows (``rows: own``), :class:`RowAccess` adds ``_owner_sub = <sub>`` to every
+statement, after the app's own filter, so no filter can widen it. As a second
+line, each table has a PostgreSQL row-level policy on ``_owner_sub`` that
+applies while the transaction sets ``papaia.owner_sub`` (the gateway does for
+own-rows access; without the setting, for example for erasure and retention,
+the policy lets every row through). Rows from before the column existed keep
+``_owner_sub = NULL`` and are only reachable through ``rows: all``.
+
+**Retention.** :meth:`AppStore.enforce_retention` deletes rows older than the
+manifest's ``retention_days``; the gateway runs it periodically.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import contextlib
+import datetime as dt
+import hashlib
+import json
+import math
+import re
+import uuid
+from collections.abc import AsyncIterator, Mapping, Sequence
+from decimal import Decimal, InvalidOperation
+from typing import Any
+
+from psycopg import errors as pg_errors
+from psycopg import sql
+from psycopg.types.json import Jsonb
+from psycopg_pool import AsyncConnectionPool
+
+from papaia_studio_core.classes import DataClass, parse_data_class
+from papaia_studio_core.manifest import ColumnType, Manifest, StoreColumn, StoreTable
+from papaia_studio_gateway.ifc import Label, classes_up_to
+from papaia_studio_gateway.views import json_value
+
+__all__ = [
+    "AppStore",
+    "LabelledRows",
+    "RowAccess",
+    "StoreConflictError",
+    "StoreParamError",
+    "StoreWriteDownError",
+    "WriteResult",
+    "compile_order",
+    "compile_where",
+    "decode_page_token",
+    "encode_page_token",
+    "schema_name",
+]
+
+MAX_WHERE_COLUMNS = 32
+MAX_IN_ITEMS = 1_000
+MAX_ORDER_BY = 8
+MAX_TEXT_LENGTH = 100_000
+MAX_OFFSET = 1_000_000
+RESERVED_COLUMNS = frozenset({"id"})
+_INT64 = 2**63
+
+PG_TYPES: dict[ColumnType, str] = {
+    ColumnType.TEXT: "text",
+    ColumnType.INTEGER: "bigint",
+    ColumnType.DECIMAL: "numeric",
+    ColumnType.BOOLEAN: "boolean",
+    ColumnType.DATE: "date",
+    ColumnType.DATETIME: "timestamp with time zone",
+    ColumnType.PRINCIPAL: "text",
+    ColumnType.JSON: "jsonb",
+    #: Attachment ids (S6). The gateway checks before every insert or update
+    #: that each id names an attachment of the same app.
+    ColumnType.ATTACHMENT: "uuid",
+}
+
+
+class StoreParamError(ValueError):
+    """The app's store request is malformed (``invalid_params``)."""
+
+
+class StoreConflictError(RuntimeError):
+    """The manifest cannot be applied to the existing tables (``conflict``)."""
+
+
+class StoreWriteDownError(RuntimeError):
+    """An update or delete would change rows that readers below the frame label can see.
+
+    Changing or removing a row is a signal to everyone who can see the row:
+    a frame that holds HR data must not be able to make a public row appear
+    different, or disappear, depending on that data ("no write-down"). The
+    caller raises the frame to :attr:`label` before reporting the refusal,
+    because the refusal itself depends on the rows the predicate matched.
+    """
+
+    def __init__(self, label: Label) -> None:
+        super().__init__("rows below the frame label")
+        self.label = label
+
+
+class WriteResult:
+    """Outcome of an update or delete: the row count plus the label it depends on."""
+
+    __slots__ = ("count", "label")
+
+    def __init__(self, count: int, label: Label) -> None:
+        self.count = count
+        self.label = label
+
+
+_APP_ID_PATTERN = re.compile(r"^[a-z0-9-]{1,58}$")
+_ROLE_PATTERN = re.compile(r"^[a-z_][a-z0-9_]{0,62}$")
+
+
+def schema_name(app_id: str) -> str:
+    """Schema of an app: ``app_`` plus the id with ``-`` written as ``_``.
+
+    The mapping must be injective, otherwise two apps would share one schema
+    and see each other's rows. App ids are therefore restricted to lower-case
+    letters, digits and ``-`` (UUIDs and slugs qualify); since ``_`` cannot
+    occur in an id, replacing ``-`` by ``_`` cannot merge two ids.
+    """
+    if not _APP_ID_PATTERN.fullmatch(app_id):
+        raise ValueError("app id cannot be mapped to a schema name")
+    return "app_" + app_id.replace("-", "_")
+
+
+# ---------------------------------------------------------------------------
+# Value coercion
+# ---------------------------------------------------------------------------
+
+_MISMATCH = object()
+
+
+def _coerce(column: StoreColumn, value: Any) -> Any:  # noqa: PLR0911, PLR0912 - one branch per type
+    """Python value for ``column`` or ``_MISMATCH``; ``None`` stays ``None``."""
+    if value is None:
+        return None
+    kind = column.type
+    if kind in {ColumnType.TEXT, ColumnType.PRINCIPAL}:
+        limit = MAX_TEXT_LENGTH if kind is ColumnType.TEXT else 255
+        if isinstance(value, str) and len(value) <= limit and "\x00" not in value:
+            return value
+        return _MISMATCH
+    if kind is ColumnType.INTEGER:
+        if isinstance(value, int) and not isinstance(value, bool) and -_INT64 <= value < _INT64:
+            return value
+        return _MISMATCH
+    if kind is ColumnType.DECIMAL:
+        if isinstance(value, bool):
+            return _MISMATCH
+        if isinstance(value, int):
+            return Decimal(value)
+        if isinstance(value, float):
+            return Decimal(repr(value)) if math.isfinite(value) else _MISMATCH
+        if isinstance(value, str) and len(value) <= 100:  # noqa: PLR2004
+            try:
+                number = Decimal(value)
+            except InvalidOperation:
+                return _MISMATCH
+            return number if number.is_finite() else _MISMATCH
+        return _MISMATCH
+    if kind is ColumnType.BOOLEAN:
+        return value if isinstance(value, bool) else _MISMATCH
+    if kind is ColumnType.DATE:
+        if isinstance(value, str):
+            try:
+                return dt.date.fromisoformat(value)
+            except ValueError:
+                return _MISMATCH
+        return _MISMATCH
+    if kind is ColumnType.DATETIME:
+        if isinstance(value, str):
+            try:
+                moment = dt.datetime.fromisoformat(value)
+            except ValueError:
+                return _MISMATCH
+            return moment if moment.tzinfo is not None else _MISMATCH
+        return _MISMATCH
+    if kind is ColumnType.ATTACHMENT:
+        if isinstance(value, str):
+            try:
+                return uuid.UUID(value)
+            except ValueError:
+                return _MISMATCH
+        return _MISMATCH
+    # JSON: any JSON value; size is bounded by the request size limit.
+    return Jsonb(value)
+
+
+def _column_map(table: StoreTable) -> dict[str, StoreColumn]:
+    return {c.name: c for c in table.columns}
+
+
+_ID_COLUMN = StoreColumn(name="id", type=ColumnType.TEXT)
+
+
+def _filter_column(table: StoreTable, name: Any) -> StoreColumn:
+    if not isinstance(name, str):
+        raise StoreParamError("filter keys must be column names")
+    if name == "id":
+        return _ID_COLUMN
+    column = _column_map(table).get(name)
+    if column is None:
+        raise StoreParamError("unknown column")
+    return column
+
+
+# ---------------------------------------------------------------------------
+# Filter and order compilation
+# ---------------------------------------------------------------------------
+
+_OPERATORS = frozenset({"eq", "ne", "lt", "lte", "gt", "gte", "in", "is_null", "contains"})
+_COMPARISON = {"lt": "<", "lte": "<=", "gt": ">", "gte": ">="}
+_FALSE = sql.SQL("FALSE")
+
+
+def _ident(column: StoreColumn) -> sql.Composable:
+    if column is _ID_COLUMN:
+        return sql.SQL("id::text")
+    return sql.Identifier(column.name)
+
+
+def _is_scalar(value: Any) -> bool:
+    return value is None or isinstance(value, str | int | float | bool)
+
+
+def _ordered_ok(column: StoreColumn, value: Any) -> bool:
+    if column.type in {ColumnType.INTEGER, ColumnType.DECIMAL}:
+        return isinstance(value, int | float) and not isinstance(value, bool)
+    if column.type in {ColumnType.TEXT, ColumnType.PRINCIPAL, ColumnType.DATE, ColumnType.DATETIME}:
+        return isinstance(value, str)
+    return False
+
+
+def _condition(  # noqa: PLR0911, PLR0912 - one branch per operator
+    column: StoreColumn, condition: Any, params: list[Any]
+) -> sql.Composable:
+    col = _ident(column)
+    if not isinstance(condition, dict):
+        if not _is_scalar(condition):
+            raise StoreParamError("condition must be a scalar or an operator object")
+        condition = {"eq": condition}
+    if len(condition) != 1:
+        raise StoreParamError("an operator object needs exactly one operator")
+    ((op, operand),) = condition.items()
+    if op not in _OPERATORS:
+        raise StoreParamError("unknown filter operator")
+    if op in {"eq", "ne"}:
+        if not _is_scalar(operand):
+            raise StoreParamError("eq/ne need a scalar")
+        if operand is None:
+            return sql.SQL("{} IS NULL" if op == "eq" else "{} IS NOT NULL").format(col)
+        if column.type is ColumnType.JSON:
+            return _FALSE
+        value = _coerce(column, operand)
+        if value is _MISMATCH:
+            return _FALSE
+        params.append(value)
+        return sql.SQL("{} = %s" if op == "eq" else "{} IS DISTINCT FROM %s").format(col)
+    if op in _COMPARISON:
+        if not isinstance(operand, str | int | float) or isinstance(operand, bool):
+            raise StoreParamError("ordered comparison needs a string or a number")
+        if not _ordered_ok(column, operand):
+            return _FALSE
+        value = _coerce(column, operand)
+        if value is _MISMATCH:
+            return _FALSE
+        params.append(value)
+        return sql.SQL("{} " + _COMPARISON[op] + " %s").format(col)
+    if op == "in":
+        if not isinstance(operand, list) or len(operand) > MAX_IN_ITEMS:
+            raise StoreParamError("in needs a list of at most 1000 scalars")
+        if not all(_is_scalar(item) and item is not None for item in operand):
+            raise StoreParamError("in needs non-null scalars")
+        values = [] if column.type is ColumnType.JSON else [_coerce(column, i) for i in operand]
+        values = [v for v in values if v is not _MISMATCH]
+        if not values:
+            return _FALSE
+        params.extend(values)
+        return sql.SQL("{} IN ({})").format(col, sql.SQL(", ").join([sql.SQL("%s")] * len(values)))
+    if op == "is_null":
+        if not isinstance(operand, bool):
+            raise StoreParamError("is_null needs a boolean")
+        return sql.SQL("{} IS NULL" if operand else "{} IS NOT NULL").format(col)
+    # contains
+    if not isinstance(operand, str) or len(operand) > MAX_TEXT_LENGTH:
+        raise StoreParamError("contains needs a string")
+    if column.type not in {ColumnType.TEXT, ColumnType.PRINCIPAL} and column is not _ID_COLUMN:
+        return _FALSE
+    escaped = operand.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    params.append(f"%{escaped}%")
+    return sql.SQL("{} ILIKE %s ESCAPE '\\'").format(col)
+
+
+def compile_where(
+    table: StoreTable, where: Any, params: list[Any], *, required: bool = False
+) -> sql.Composable:
+    """Compile a protocol filter into SQL; appends bound values to ``params``."""
+    if where is None:
+        where = {}
+    if not isinstance(where, dict):
+        raise StoreParamError("where must be an object")
+    if required and not where:
+        raise StoreParamError("this operation needs a non-empty filter")
+    if len(where) > MAX_WHERE_COLUMNS:
+        raise StoreParamError("too many filter columns")
+    parts = [_condition(_filter_column(table, name), cond, params) for name, cond in where.items()]
+    if not parts:
+        return sql.SQL("TRUE")
+    return sql.SQL(" AND ").join(sql.SQL("({})").format(p) for p in parts)
+
+
+def compile_order(table: StoreTable, order_by: Any) -> sql.Composable:
+    """``ORDER BY`` clause; ``id`` is always the final tie breaker (stable paging)."""
+    if order_by is None:
+        order_by = []
+    if not isinstance(order_by, list) or len(order_by) > MAX_ORDER_BY:
+        raise StoreParamError("order_by must be a list of at most 8 entries")
+    parts: list[sql.Composable] = []
+    for entry in order_by:
+        if not isinstance(entry, dict) or set(entry) - {"column", "direction"}:
+            raise StoreParamError("order_by entries are {column, direction}")
+        column = _filter_column(table, entry.get("column"))
+        direction = entry.get("direction", "asc")
+        if direction not in {"asc", "desc"}:
+            raise StoreParamError("direction must be asc or desc")
+        parts.append(
+            sql.SQL("{} {}").format(
+                _ident(column), sql.SQL("ASC" if direction == "asc" else "DESC")
+            )
+        )
+    parts.append(sql.SQL("id ASC"))
+    return sql.SQL(", ").join(parts)
+
+
+def _fingerprint(table: str, where: Any, order_by: Any) -> str:
+    material = json.dumps([table, where, order_by], sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
+
+
+def encode_page_token(offset: int, table: str, where: Any, order_by: Any) -> str:
+    """Opaque token for the next page, bound to the query it belongs to."""
+    raw = json.dumps({"o": offset, "f": _fingerprint(table, where, order_by)}).encode("utf-8")
+    return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
+
+
+def decode_page_token(token: str | None, table: str, where: Any, order_by: Any) -> int:
+    """Offset from a page token; rejects tokens of another query."""
+    if token is None:
+        return 0
+    try:
+        data = json.loads(base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)))
+    except (binascii.Error, ValueError) as exc:
+        raise StoreParamError("invalid page token") from exc
+    if (
+        not isinstance(data, dict)
+        or data.get("f") != _fingerprint(table, where, order_by)
+        or not isinstance(data.get("o"), int)
+        or not 0 <= data["o"] <= MAX_OFFSET
+    ):
+        raise StoreParamError("invalid page token")
+    return int(data["o"])
+
+
+def _rows_digest(table: str, rows: Sequence[Any]) -> bytes:
+    """SHA-256 of a batch: an idempotency key belongs to exactly these rows."""
+    material = json.dumps([table, list(rows)], sort_keys=True, default=str, separators=(",", ":"))
+    return hashlib.sha256(material.encode("utf-8")).digest()
+
+
+def _row_values(table: StoreTable, row: Any) -> dict[str, Any]:
+    if not isinstance(row, dict) or not row:
+        raise StoreParamError("rows must be non-empty objects")
+    columns = _column_map(table)
+    values: dict[str, Any] = {}
+    for name, value in row.items():
+        column = columns.get(name)
+        if column is None:
+            raise StoreParamError("unknown or read-only column")
+        coerced = _coerce(column, value)
+        if coerced is _MISMATCH:
+            raise StoreParamError("value does not match the column type")
+        values[name] = coerced
+    return values
+
+
+# ---------------------------------------------------------------------------
+# Row labels
+# ---------------------------------------------------------------------------
+
+_CLASS_ORDER = sql.SQL("ARRAY[{}]::text[]").format(
+    sql.SQL(", ").join(sql.Literal(c.value) for c in DataClass.ordered())
+)
+
+
+class RowAccess:
+    """Who reads: the classes up to their clearance, their groups and, for
+    ``rows: own``, the person whose rows alone are reachable."""
+
+    __slots__ = ("classes", "clearance", "groups", "owner_sub")
+
+    def __init__(
+        self, clearance: DataClass, groups: frozenset[str], owner_sub: str | None = None
+    ) -> None:
+        self.clearance = clearance
+        self.classes = classes_up_to(clearance)
+        self.groups = sorted(groups)
+        self.owner_sub = owner_sub
+
+    def label_predicate(self, params: list[Any]) -> sql.Composable:
+        """SQL condition "this row's label is satisfied by the reader"."""
+        params.extend([self.classes, self.groups])
+        return sql.SQL(
+            "(_label = ANY(%s::text[]) AND NOT EXISTS ("
+            "SELECT 1 FROM jsonb_array_elements(_readers) AS ty_c(clause) "
+            "WHERE NOT (ty_c.clause ?| %s::text[])))"
+        )
+
+    def owner_predicate(self, params: list[Any]) -> sql.Composable:
+        """SQL condition "this row is within the person's row scope"."""
+        if self.owner_sub is None:
+            return sql.SQL("TRUE")
+        params.append(self.owner_sub)
+        return sql.SQL("_owner_sub = %s")
+
+    def predicate(self, params: list[Any]) -> sql.Composable:
+        """Both conditions: the row scope and the label."""
+        scope = self.owner_predicate(params)
+        return sql.SQL("({} AND {})").format(scope, self.label_predicate(params))
+
+    async def bind(self, conn: Any) -> None:
+        """Set the row-level policy's person for this transaction (own rows only)."""
+        if self.owner_sub is not None:
+            await conn.execute("SELECT set_config('papaia.owner_sub', %s, true)", (self.owner_sub,))
+
+
+#: Row-level policy on ``_owner_sub``: active only while the transaction names
+#: a person (``papaia.owner_sub``), see :meth:`RowAccess.bind`.
+_OWNER_POLICY = "papaia_own_rows"
+_OWNER_RULE = sql.SQL(
+    "COALESCE(current_setting('papaia.owner_sub', true), '') = '' "
+    "OR _owner_sub = current_setting('papaia.owner_sub', true)"
+)
+
+#: Every statement of one store operation sees the same snapshot, so the probe
+#: label covers exactly the rows the operation's predicate was evaluated on.
+_SNAPSHOT = sql.SQL("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
+
+
+@contextlib.asynccontextmanager
+async def _serialized() -> AsyncIterator[None]:
+    """Report a concurrent change to the same rows as a conflict the app may retry."""
+    try:
+        yield
+    except pg_errors.SerializationFailure as exc:
+        raise StoreConflictError("concurrent change, retry") from exc
+
+
+class LabelledRows:
+    """Rows returned to an app plus the label the answer depends on."""
+
+    __slots__ = ("label", "next_token", "probe_label", "rows", "truncated", "withheld")
+
+    def __init__(
+        self,
+        rows: list[dict[str, Any]],
+        label: Label,
+        *,
+        withheld: int = 0,
+        next_token: str | None = None,
+        truncated: bool = False,
+    ) -> None:
+        self.rows = rows
+        self.label = label
+        self.withheld = withheld
+        self.next_token = next_token
+        self.truncated = truncated
+        self.probe_label = label
+
+
+def _split_labels(names: list[str], raw: Sequence[Any]) -> tuple[list[dict[str, Any]], Label]:
+    """Strip the system label columns from rows and join their labels."""
+    label = Label()
+    rows: list[dict[str, Any]] = []
+    for record in raw:
+        row = dict(zip(names, record, strict=True))
+        label = label.join(
+            Label.from_json({"class": row.pop("_label"), "readers": row.pop("_readers")})
+        )
+        rows.append({n: json_value(v) for n, v in row.items()})
+    return rows, label
+
+
+# ---------------------------------------------------------------------------
+# Store
+# ---------------------------------------------------------------------------
+
+
+class AppStore:
+    """Executes store operations for apps."""
+
+    def __init__(self, pool: AsyncConnectionPool[Any], *, erasure_role: str | None = None) -> None:
+        """``erasure_role``: database role granted read and delete on every app schema.
+
+        GDPR subject requests (Art. 15 export, Art. 17 erasure, deletion
+        journal re-application) run in the control plane under its own login
+        role. The gateway owns the ``app_<id>`` schemas, so without an
+        explicit grant the control plane gets ``permission denied``.
+        """
+        if erasure_role is not None and not _ROLE_PATTERN.fullmatch(erasure_role):
+            raise ValueError("invalid erasure role name")
+        self._pool = pool
+        self._erasure_role = erasure_role
+        self._migrated: set[tuple[str, str, str]] = set()
+
+    async def _erasure_grantee(self, conn: Any) -> str | None:
+        """The erasure role if it exists and is not the gateway's own role."""
+        if self._erasure_role is None:
+            return None
+        result = await conn.execute(
+            "SELECT 1 FROM pg_roles WHERE rolname = %s AND rolname <> current_user",
+            (self._erasure_role,),
+        )
+        if await result.fetchone() is None:
+            return None
+        return self._erasure_role
+
+    async def _grant(self, conn: Any, schema: str, grantee: str) -> None:
+        role = sql.Identifier(grantee)
+        ident = sql.Identifier(schema)
+        await conn.execute(sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(ident, role))
+        await conn.execute(
+            sql.SQL("GRANT SELECT, DELETE ON ALL TABLES IN SCHEMA {} TO {}").format(ident, role)
+        )
+        await conn.execute(
+            sql.SQL(
+                "ALTER DEFAULT PRIVILEGES IN SCHEMA {} GRANT SELECT, DELETE ON TABLES TO {}"
+            ).format(ident, role)
+        )
+
+    async def grant_erasure_access(self) -> int:
+        """(Re-)grant the erasure role on every known app schema; returns the count.
+
+        Run at start-up so that schemas created before the grant existed (or
+        restored from a backup) become reachable for subject requests.
+        """
+        async with self._pool.connection() as conn, conn.transaction():
+            grantee = await self._erasure_grantee(conn)
+            if grantee is None:
+                return 0
+            result = await conn.execute(
+                """
+                SELECT DISTINCT t.schema_name FROM gateway.app_tables t
+                JOIN pg_namespace n ON n.nspname = t.schema_name
+                """
+            )
+            schemas = [row[0] for row in await result.fetchall()]
+            for schema in schemas:
+                await self._grant(conn, schema, grantee)
+        return len(schemas)
+
+    async def ensure_release(
+        self, *, tenant: str, app_id: str, release_id: str, manifest: Manifest
+    ) -> None:
+        """Apply the release's store declaration (idempotent, forward only)."""
+        key = (tenant, app_id, release_id)
+        if key in self._migrated or not manifest.spec.store.tables:
+            return
+        schema = schema_name(app_id)
+        async with self._pool.connection() as conn, conn.transaction():
+            await conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (schema,))
+            result = await conn.execute(
+                """
+                SELECT 1 FROM gateway.app_releases
+                WHERE tenant_id = %s AND app_id = %s AND release_id = %s
+                """,
+                key,
+            )
+            if await result.fetchone() is None:
+                await conn.execute(
+                    sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(sql.Identifier(schema))
+                )
+                for table in manifest.spec.store.tables:
+                    await self._migrate_table(
+                        conn,
+                        tenant=tenant,
+                        app_id=app_id,
+                        schema=schema,
+                        table=table,
+                        manifest=manifest,
+                    )
+                grantee = await self._erasure_grantee(conn)
+                if grantee is not None:
+                    await self._grant(conn, schema, grantee)
+                await conn.execute(
+                    """
+                    INSERT INTO gateway.app_releases (tenant_id, app_id, release_id)
+                    VALUES (%s, %s, %s) ON CONFLICT DO NOTHING
+                    """,
+                    key,
+                )
+            for table in manifest.spec.store.tables:
+                await self._ensure_label_columns(
+                    conn, tenant=tenant, app_id=app_id, schema=schema, table=table
+                )
+                await self._ensure_owner_rows(conn, schema=schema, table=table)
+        self._migrated.add(key)
+
+    async def _ensure_label_columns(
+        self, conn: Any, *, tenant: str, app_id: str, schema: str, table: StoreTable
+    ) -> None:
+        """Add ``_label``/``_readers`` to tables created before row labels existed.
+
+        Old rows get the table's effective class (declared or observed,
+        whichever is higher) and no reader clauses: exactly the visibility
+        they had before, never more.
+        """
+        result = await conn.execute(
+            """
+            SELECT column_name FROM information_schema.columns
+            WHERE table_schema = %s AND table_name = %s
+            """,
+            (schema, table.name),
+        )
+        present = {row[0] for row in await result.fetchall()}
+        if not present or {"_label", "_readers"} <= present:
+            return
+        qualified = sql.Identifier(schema, table.name)
+        observed = await conn.execute(
+            """
+            SELECT observed_class FROM gateway.app_tables
+            WHERE tenant_id = %s AND app_id = %s AND table_name = %s
+            """,
+            (tenant, app_id, table.name),
+        )
+        row = await observed.fetchone()
+        effective = table.effective_class
+        if row is not None:
+            effective = max(effective, parse_data_class(row[0]))
+        if "_label" not in present:
+            await conn.execute(sql.SQL("ALTER TABLE {} ADD COLUMN _label text").format(qualified))
+            await conn.execute(
+                sql.SQL("UPDATE {} SET _label = %s").format(qualified), (effective.value,)
+            )
+            await conn.execute(
+                sql.SQL("ALTER TABLE {} ALTER COLUMN _label SET NOT NULL").format(qualified)
+            )
+        if "_readers" not in present:
+            await conn.execute(
+                sql.SQL(
+                    "ALTER TABLE {} ADD COLUMN _readers jsonb NOT NULL DEFAULT '[]'::jsonb"
+                ).format(qualified)
+            )
+
+    async def _ensure_owner_rows(self, conn: Any, *, schema: str, table: StoreTable) -> None:
+        """``_owner_sub`` and the row-level policy on it (idempotent).
+
+        Tables created before the column existed get it empty: their rows stay
+        unassigned and are only reachable through ``rows: all`` grants.
+        """
+        result = await conn.execute(
+            """
+            SELECT
+                EXISTS (SELECT 1 FROM information_schema.columns
+                        WHERE table_schema = %s AND table_name = %s),
+                EXISTS (SELECT 1 FROM information_schema.columns
+                        WHERE table_schema = %s AND table_name = %s
+                          AND column_name = '_owner_sub'),
+                EXISTS (SELECT 1 FROM pg_policies
+                        WHERE schemaname = %s AND tablename = %s AND policyname = %s)
+            """,
+            (schema, table.name, schema, table.name, schema, table.name, _OWNER_POLICY),
+        )
+        row = await result.fetchone()
+        exists, has_column, has_policy = row if row is not None else (False, False, False)
+        if not exists:
+            return
+        qualified = sql.Identifier(schema, table.name)
+        if not has_column:
+            await conn.execute(
+                sql.SQL("ALTER TABLE {} ADD COLUMN _owner_sub text").format(qualified)
+            )
+        if not has_policy:
+            await conn.execute(
+                sql.SQL("ALTER TABLE {} ENABLE ROW LEVEL SECURITY").format(qualified)
+            )
+            await conn.execute(sql.SQL("ALTER TABLE {} FORCE ROW LEVEL SECURITY").format(qualified))
+            await conn.execute(
+                sql.SQL("CREATE POLICY {} ON {} USING ({}) WITH CHECK ({})").format(
+                    sql.Identifier(_OWNER_POLICY), qualified, _OWNER_RULE, _OWNER_RULE
+                )
+            )
+
+    async def _migrate_table(
+        self,
+        conn: Any,
+        *,
+        tenant: str,
+        app_id: str,
+        schema: str,
+        table: StoreTable,
+        manifest: Manifest,
+    ) -> None:
+        if RESERVED_COLUMNS & {c.name for c in table.columns}:
+            raise StoreConflictError("a store column uses a reserved name")
+        qualified = sql.Identifier(schema, table.name)
+        result = await conn.execute(
+            """
+            SELECT column_name, data_type FROM information_schema.columns
+            WHERE table_schema = %s AND table_name = %s
+            """,
+            (schema, table.name),
+        )
+        existing = {name: kind for name, kind in await result.fetchall()}
+        if not existing:
+            definitions = [
+                sql.SQL("id uuid PRIMARY KEY DEFAULT gen_random_uuid()"),
+                sql.SQL("_tenant text NOT NULL"),
+                sql.SQL("_created_at timestamptz NOT NULL DEFAULT now()"),
+                sql.SQL("_updated_at timestamptz NOT NULL DEFAULT now()"),
+                sql.SQL("_created_by text"),
+                sql.SQL("_owner_sub text"),
+                sql.SQL("_label text NOT NULL"),
+                sql.SQL("_readers jsonb NOT NULL DEFAULT '[]'::jsonb"),
+            ] + [
+                sql.SQL("{} {}").format(sql.Identifier(c.name), sql.SQL(PG_TYPES[c.type]))
+                for c in table.columns
+            ]
+            await conn.execute(
+                sql.SQL("CREATE TABLE {} ({})").format(qualified, sql.SQL(", ").join(definitions))
+            )
+            await conn.execute(
+                sql.SQL("CREATE INDEX ON {} (_tenant, _created_at)").format(qualified)
+            )
+        else:
+            for column in table.columns:
+                current = existing.get(column.name)
+                if current is None:
+                    await conn.execute(
+                        sql.SQL("ALTER TABLE {} ADD COLUMN {} {}").format(
+                            qualified,
+                            sql.Identifier(column.name),
+                            sql.SQL(PG_TYPES[column.type]),
+                        )
+                    )
+                elif current != PG_TYPES[column.type]:
+                    raise StoreConflictError("a store column changed its type")
+        declared = table.effective_class
+        await conn.execute(
+            """
+            INSERT INTO gateway.app_tables
+                (tenant_id, app_id, table_name, schema_name, declared_class, observed_class,
+                 retention_days, columns, updated_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, now())
+            ON CONFLICT (tenant_id, app_id, table_name) DO UPDATE SET
+                declared_class = EXCLUDED.declared_class,
+                retention_days = EXCLUDED.retention_days,
+                columns = gateway.app_tables.columns || EXCLUDED.columns,
+                updated_at = now()
+            """,
+            (
+                tenant,
+                app_id,
+                table.name,
+                schema,
+                declared.value,
+                declared.value,
+                manifest.metadata.retention_days,
+                Jsonb({c.name: c.type.value for c in table.columns}),
+            ),
+        )
+
+    async def effective_class(self, *, tenant: str, app_id: str, table: StoreTable) -> DataClass:
+        """``max(declared, observed)`` of a table."""
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                """
+                SELECT observed_class FROM gateway.app_tables
+                WHERE tenant_id = %s AND app_id = %s AND table_name = %s
+                """,
+                (tenant, app_id, table.name),
+            )
+            row = await result.fetchone()
+        observed = parse_data_class(row[0]) if row is not None else DataClass.PUBLIC
+        return max(table.effective_class, observed)
+
+    async def observe_class(
+        self, *, tenant: str, app_id: str, table: str, data_class: DataClass
+    ) -> None:
+        """Raise the observed class of a table (writes carry the context class)."""
+        async with self._pool.connection() as conn, conn.transaction():
+            result = await conn.execute(
+                """
+                SELECT observed_class FROM gateway.app_tables
+                WHERE tenant_id = %s AND app_id = %s AND table_name = %s FOR UPDATE
+                """,
+                (tenant, app_id, table),
+            )
+            row = await result.fetchone()
+            if row is None or parse_data_class(row[0]) >= data_class:
+                return
+            await conn.execute(
+                """
+                UPDATE gateway.app_tables SET observed_class = %s, updated_at = now()
+                WHERE tenant_id = %s AND app_id = %s AND table_name = %s
+                """,
+                (data_class.value, tenant, app_id, table),
+            )
+
+    def _select_list(self, table: StoreTable) -> sql.Composable:
+        return sql.SQL(", ").join(
+            [sql.SQL("id::text AS id")]
+            + [sql.Identifier(c.name) for c in table.columns]
+            + [sql.SQL("_label, _readers")]
+        )
+
+    async def _withheld(
+        self,
+        conn: Any,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        access: RowAccess,
+    ) -> int:
+        """Rows matching the filter that the reader may not see (for the decision log)."""
+        params: list[Any] = [tenant]
+        condition = compile_where(table, where, params)
+        scope = access.owner_predicate(params)
+        hidden = access.label_predicate(params)
+        statement = sql.SQL(
+            "SELECT count(*) FROM {} WHERE _tenant = %s AND {} AND {} AND NOT {}"
+        ).format(sql.Identifier(schema_name(app_id), table.name), condition, scope, hidden)
+        result = await conn.execute(statement, params)
+        row = await result.fetchone()
+        return int(row[0]) if row is not None else 0
+
+    async def _labels(
+        self,
+        conn: Any,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        access: RowAccess,
+        where: Any = None,
+    ) -> list[Label]:
+        """Distinct labels of the visible rows (all of them, or those matching ``where``)."""
+        params: list[Any] = [tenant]
+        condition = compile_where(table, where, params) if where is not None else sql.SQL("TRUE")
+        visible = access.predicate(params)
+        statement = sql.SQL(
+            "SELECT DISTINCT _label, _readers FROM {} WHERE _tenant = %s AND {} AND {}"
+        ).format(sql.Identifier(schema_name(app_id), table.name), condition, visible)
+        result = await conn.execute(statement, params)
+        return [
+            Label.from_json({"class": cls, "readers": readers})
+            for cls, readers in await result.fetchall()
+        ]
+
+    async def _probe_label(
+        self, conn: Any, *, tenant: str, app_id: str, table: StoreTable, access: RowAccess
+    ) -> Label:
+        """Join of every visible row's label: what any filtered answer may depend on."""
+        label = Label()
+        for item in await self._labels(
+            conn, tenant=tenant, app_id=app_id, table=table, access=access
+        ):
+            label = label.join(item)
+        return label
+
+    async def query(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        order_by: Any,
+        limit: int,
+        page_token: str | None,
+        access: RowAccess,
+    ) -> LabelledRows:
+        """One page of the rows the reader may see, the probe label and the next token.
+
+        The label is the join of *every* visible row of the table, not only of
+        the returned ones: an empty page or a missing page token answers a
+        question about the rows that did not match.
+        """
+        offset = decode_page_token(page_token, table.name, where, order_by)
+        params: list[Any] = [tenant]
+        condition = compile_where(table, where, params)
+        visible = access.predicate(params)
+        order = compile_order(table, order_by)
+        params.extend([limit + 1, offset])
+        statement = sql.SQL(
+            "SELECT {} FROM {} WHERE _tenant = %s AND {} AND {} ORDER BY {} LIMIT %s OFFSET %s"
+        ).format(
+            self._select_list(table),
+            sql.Identifier(schema_name(app_id), table.name),
+            condition,
+            visible,
+            order,
+        )
+        async with self._pool.connection() as conn, conn.transaction():
+            await conn.execute(_SNAPSHOT)
+            await access.bind(conn)
+            result = await conn.execute(statement, params)
+            names = [d.name for d in result.description or []]
+            raw = await result.fetchall()
+            withheld = await self._withheld(
+                conn, tenant=tenant, app_id=app_id, table=table, where=where, access=access
+            )
+            probe = await self._probe_label(
+                conn, tenant=tenant, app_id=app_id, table=table, access=access
+            )
+        rows, label = _split_labels(names, raw[:limit])
+        next_token = (
+            encode_page_token(offset + limit, table.name, where, order_by)
+            if len(raw) > limit and offset + limit <= MAX_OFFSET
+            else None
+        )
+        return LabelledRows(rows, label.join(probe), withheld=withheld, next_token=next_token)
+
+    async def select_all(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        max_rows: int,
+        access: RowAccess,
+    ) -> LabelledRows:
+        """Rows for an export (``max_rows`` cap, truncation flag), visible rows only.
+
+        ``label`` is the join of the exported rows (the file's content);
+        ``probe_label`` additionally covers every visible row, because the
+        file's size and row count depend on rows the filter excluded.
+        """
+        params: list[Any] = [tenant]
+        condition = compile_where(table, where, params)
+        visible = access.predicate(params)
+        params.append(max_rows + 1)
+        statement = sql.SQL(
+            "SELECT {} FROM {} WHERE _tenant = %s AND {} AND {} ORDER BY _created_at, id LIMIT %s"
+        ).format(
+            self._select_list(table),
+            sql.Identifier(schema_name(app_id), table.name),
+            condition,
+            visible,
+        )
+        async with self._pool.connection() as conn, conn.transaction():
+            await conn.execute(_SNAPSHOT)
+            await access.bind(conn)
+            result = await conn.execute(statement, params)
+            names = [d.name for d in result.description or []]
+            raw = await result.fetchall()
+            withheld = await self._withheld(
+                conn, tenant=tenant, app_id=app_id, table=table, where=where, access=access
+            )
+            probe = await self._probe_label(
+                conn, tenant=tenant, app_id=app_id, table=table, access=access
+            )
+        rows, label = _split_labels(names, raw[:max_rows])
+        selected = LabelledRows(rows, label, withheld=withheld, truncated=len(raw) > max_rows)
+        selected.probe_label = label.join(probe)
+        return selected
+
+    async def insert(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        rows: Sequence[Any],
+        created_by: str,
+        label: Label,
+        owner_sub: str,
+    ) -> list[str]:
+        """Insert rows labelled with the writer's frame label; returns ids in input order."""
+        prepared = [_row_values(table, row) for row in rows]
+        async with self._pool.connection() as conn, conn.transaction():
+            return await self._insert_rows(
+                conn,
+                tenant=tenant,
+                app_id=app_id,
+                table=table,
+                prepared=prepared,
+                created_by=created_by,
+                label=label,
+                owner_sub=owner_sub,
+            )
+
+    async def insert_once(  # noqa: PLR0913 - one argument per insert fact
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        rows: Sequence[Any],
+        created_by: str,
+        label: Label,
+        owner_sub: str,
+        key: uuid.UUID,
+        now: dt.datetime,
+    ) -> tuple[list[str], bool]:
+        """Insert at most once per ``(tenant, app, key)``; returns ``(ids, duplicate)``.
+
+        The shell sends the same key for the first (online) attempt and for a
+        replay from its offline queue (C2). The receipt in
+        ``gateway.offline_receipts`` is written in the same transaction as the
+        rows, so a crash between the two leaves neither, and a concurrent
+        second request with the same key waits on the receipt's primary key
+        and then answers with the first request's ids instead of inserting.
+        A key reused for different rows is refused (``StoreParamError``).
+        """
+        prepared = [_row_values(table, row) for row in rows]
+        digest = _rows_digest(table.name, rows)
+        async with self._pool.connection() as conn, conn.transaction():
+            claimed = await conn.execute(
+                """
+                INSERT INTO gateway.offline_receipts
+                    (tenant_id, app_id, entry_id, received_at, rows_digest)
+                VALUES (%s, %s, %s, %s, %s) ON CONFLICT DO NOTHING
+                """,
+                (tenant, app_id, key, now, digest),
+            )
+            if not claimed.rowcount:
+                result = await conn.execute(
+                    """
+                    SELECT ids, rows_digest FROM gateway.offline_receipts
+                    WHERE tenant_id = %s AND app_id = %s AND entry_id = %s
+                    """,
+                    (tenant, app_id, key),
+                )
+                row = await result.fetchone()
+                if row is None:  # pragma: no cover - purged between the two statements
+                    raise StoreConflictError("idempotency receipt vanished")
+                stored_ids, stored_digest = row
+                if stored_digest is not None and bytes(stored_digest) != digest:
+                    raise StoreParamError("idempotency key reused for different rows")
+                return [str(i) for i in (stored_ids or [])], True
+            ids = await self._insert_rows(
+                conn,
+                tenant=tenant,
+                app_id=app_id,
+                table=table,
+                prepared=prepared,
+                created_by=created_by,
+                label=label,
+                owner_sub=owner_sub,
+            )
+            await conn.execute(
+                """
+                UPDATE gateway.offline_receipts SET ids = %s
+                WHERE tenant_id = %s AND app_id = %s AND entry_id = %s
+                """,
+                (Jsonb(ids), tenant, app_id, key),
+            )
+            return ids, False
+
+    async def _insert_rows(  # noqa: PLR0913 - one argument per insert fact
+        self,
+        conn: Any,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        prepared: Sequence[dict[str, Any]],
+        created_by: str,
+        label: Label,
+        owner_sub: str,
+    ) -> list[str]:
+        """The inserts of one batch inside the caller's transaction."""
+        ids: list[str] = []
+        qualified = sql.Identifier(schema_name(app_id), table.name)
+        label_json = label.to_json()
+        for values in prepared:
+            names = list(values)
+            statement = sql.SQL(
+                "INSERT INTO {} (_tenant, _created_by, _owner_sub, _label, _readers{})"
+                " VALUES (%s, %s, %s, %s, %s{}) RETURNING id::text"
+            ).format(
+                qualified,
+                sql.SQL("").join(sql.SQL(", {}").format(sql.Identifier(n)) for n in names),
+                sql.SQL("").join(sql.SQL(", %s") for _ in names),
+            )
+            result = await conn.execute(
+                statement,
+                [
+                    tenant,
+                    created_by,
+                    owner_sub,
+                    label_json["class"],
+                    Jsonb(label_json["readers"]),
+                    *values.values(),
+                ],
+            )
+            row = await result.fetchone()
+            if row is None:  # pragma: no cover - RETURNING always yields a row
+                raise StoreConflictError("insert returned no id")
+            ids.append(str(row[0]))
+        return ids
+
+    async def _check_write_down(
+        self,
+        conn: Any,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        access: RowAccess,
+        label: Label,
+    ) -> Label:
+        """Probe label joined with the frame; refuses when a matched row is readable below it."""
+        probe = label.join(
+            await self._probe_label(conn, tenant=tenant, app_id=app_id, table=table, access=access)
+        )
+        matched = await self._labels(
+            conn, tenant=tenant, app_id=app_id, table=table, access=access, where=where
+        )
+        if any(not probe.flows_to(row) for row in matched):
+            raise StoreWriteDownError(probe)
+        return probe
+
+    async def update(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        values: Mapping[str, Any],
+        access: RowAccess,
+        label: Label,
+    ) -> WriteResult:
+        """Update matching rows the writer may see; their labels rise to include the label.
+
+        The count depends on every visible row, so the result carries the
+        probe label (frame label joined with every visible row). Rows whose
+        own label is below that are refused (:class:`StoreWriteDownError`):
+        changing them would signal the frame's data to their readers.
+        """
+        prepared = _row_values(table, dict(values))
+        compile_where(table, where, [], required=True)  # validate before reading labels
+        async with _serialized(), self._pool.connection() as conn, conn.transaction():
+            await conn.execute(_SNAPSHOT)
+            await access.bind(conn)
+            probe = await self._check_write_down(
+                conn,
+                tenant=tenant,
+                app_id=app_id,
+                table=table,
+                where=where,
+                access=access,
+                label=label,
+            )
+            params: list[Any] = list(prepared.values())
+            label_json = probe.to_json()
+            rank = DataClass.ordered().index(probe.data_class) + 1
+            params.extend([rank, Jsonb(label_json["readers"])])
+            assignments = sql.SQL(", ").join(
+                [sql.SQL("{} = %s").format(sql.Identifier(n)) for n in prepared]
+                + [
+                    sql.SQL("_updated_at = now()"),
+                    sql.SQL(
+                        "_label = ({order})[GREATEST("
+                        "COALESCE(array_position({order}, _label), {top}), %s)]"
+                    ).format(order=_CLASS_ORDER, top=sql.Literal(len(DataClass.ordered()))),
+                    sql.SQL(
+                        "_readers = (SELECT COALESCE(jsonb_agg(DISTINCT ty_e.e ORDER BY ty_e.e), "
+                        "'[]'::jsonb) FROM (SELECT jsonb_array_elements(_readers) "
+                        "UNION SELECT jsonb_array_elements(%s::jsonb)) AS ty_e(e))"
+                    ),
+                ]
+            )
+            params.append(tenant)
+            condition = compile_where(table, where, params, required=True)
+            visible = access.predicate(params)
+            statement = sql.SQL("UPDATE {} SET {} WHERE _tenant = %s AND {} AND {}").format(
+                sql.Identifier(schema_name(app_id), table.name), assignments, condition, visible
+            )
+            result = await conn.execute(statement, params)
+            return WriteResult(int(result.rowcount), probe)
+
+    async def delete(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        access: RowAccess,
+        label: Label,
+    ) -> WriteResult:
+        """Delete matching rows the caller may see (probe label and write-down as update)."""
+        compile_where(table, where, [], required=True)  # validate before reading labels
+        async with _serialized(), self._pool.connection() as conn, conn.transaction():
+            await conn.execute(_SNAPSHOT)
+            await access.bind(conn)
+            probe = await self._check_write_down(
+                conn,
+                tenant=tenant,
+                app_id=app_id,
+                table=table,
+                where=where,
+                access=access,
+                label=label,
+            )
+            params: list[Any] = [tenant]
+            condition = compile_where(table, where, params, required=True)
+            visible = access.predicate(params)
+            statement = sql.SQL("DELETE FROM {} WHERE _tenant = %s AND {} AND {}").format(
+                sql.Identifier(schema_name(app_id), table.name), condition, visible
+            )
+            result = await conn.execute(statement, params)
+            return WriteResult(int(result.rowcount), probe)
+
+    async def enforce_retention(self) -> int:
+        """Delete rows older than their app's retention period; returns rows deleted."""
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                """
+                SELECT tenant_id, schema_name, table_name, retention_days
+                FROM gateway.app_tables WHERE retention_days IS NOT NULL
+                """
+            )
+            targets = await result.fetchall()
+        deleted = 0
+        for tenant, schema, table, days in targets:
+            statement = sql.SQL(
+                "DELETE FROM {} WHERE _tenant = %s"
+                " AND _created_at < now() - make_interval(days => %s)"
+            ).format(sql.Identifier(schema, table))
+            async with self._pool.connection() as conn:
+                try:
+                    result = await conn.execute(statement, (tenant, days))
+                except pg_errors.UndefinedTable:
+                    continue
+                deleted += result.rowcount
+        return deleted

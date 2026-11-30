@@ -1,0 +1,11 @@
+{
+  "user": { "display_name": "Demo User", "locale": "de-DE" },
+  "app": { "slug": "block-app", "name": "Defect report", "version": "dev", "status": "draft" },
+  "store": {
+    "reports": [
+      { "id": "re-1", "subject": "Tor zu Halle 2 schließt nicht", "area": "Halle 2", "priority": "Hoch", "description": "Das Rolltor bleibt auf halber Höhe stehen.", "noticed_on": "2026-11-12", "photo": null },
+      { "id": "re-2", "subject": "Leuchte im Lager defekt", "area": "Lager", "priority": "Mittel", "description": "Gang 4, zweite Leuchte von links.", "noticed_on": "2026-11-14", "photo": null }
+    ]
+  },
+  "scopes": ["store:reports", "media:photo"]
+}

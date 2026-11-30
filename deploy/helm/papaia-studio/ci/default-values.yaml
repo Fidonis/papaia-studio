@@ -1,0 +1,9 @@
+# Minimal values for `helm lint` / `helm template` in CI.
+hosts:
+  shell: tools.example.com
+  usercontent: example-apps.com
+existingSecret: papaia-studio-secrets
+oidc:
+  issuer: https://idp.example.com/realms/example
+sts:
+  keysSecret: papaia-studio-sts-keys

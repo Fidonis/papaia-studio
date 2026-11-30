@@ -1,0 +1,85 @@
+{
+  "description": "Dashboard over one data view: KPI, chart and an exportable table; the view parameter is bound to a claim.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "view",
+        "view": "open-orders",
+        "params": {
+          "region": {
+            "from_claim": "department"
+          }
+        }
+      }
+    },
+    "screens": [
+      {
+        "id": "overview",
+        "title": "Open orders",
+        "blocks": [
+          {
+            "id": "title",
+            "type": "heading",
+            "text": "Open orders",
+            "level": 1
+          },
+          {
+            "id": "count",
+            "type": "kpi",
+            "source": "orders",
+            "label": "Open orders",
+            "width": "third"
+          },
+          {
+            "id": "total",
+            "type": "kpi",
+            "source": "orders",
+            "label": "Total",
+            "aggregate": "sum",
+            "field": "total",
+            "format": "currency",
+            "width": "third"
+          },
+          {
+            "id": "by-supplier",
+            "type": "chart",
+            "source": "orders",
+            "x": "supplier",
+            "y": "total",
+            "aggregate": "sum",
+            "title": "By supplier"
+          },
+          {
+            "id": "list",
+            "type": "table",
+            "source": "orders",
+            "export": true
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "view",
+        "view": "open-orders",
+        "params": {
+          "region": {
+            "from_claim": "department"
+          }
+        }
+      },
+      {
+        "kind": "export",
+        "formats": [
+          "csv"
+        ]
+      }
+    ],
+    "store": {
+      "tables": []
+    }
+  }
+}

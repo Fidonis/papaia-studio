@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>exfil fixture: frame markup</title>
+    <script src="kit.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <!-- A statically parsed same-origin frame would be a fresh realm. -->
+    <iframe title="realm"></iframe>
+    <pre id="results">{}</pre>
+  </body>
+</html>

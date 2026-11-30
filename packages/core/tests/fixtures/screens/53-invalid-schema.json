@@ -1,0 +1,50 @@
+{
+  "description": "Schema errors: a KPI without label, an unknown width and an unknown block type.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "view",
+        "view": "open-orders"
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "x",
+        "blocks": [
+          {
+            "id": "k",
+            "type": "kpi",
+            "source": "orders"
+          },
+          {
+            "id": "h",
+            "type": "heading",
+            "text": "Hi",
+            "width": "double"
+          },
+          {
+            "id": "m",
+            "type": "map",
+            "source": "orders"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/0"
+    },
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/1/width"
+    },
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/2"
+    }
+  ]
+}

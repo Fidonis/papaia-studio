@@ -1,0 +1,4 @@
+{
+  "user": { "display_name": "Kill Demo User", "locale": "en" },
+  "store": { "notes": [{ "id": "n-1", "text": "first note" }] }
+}

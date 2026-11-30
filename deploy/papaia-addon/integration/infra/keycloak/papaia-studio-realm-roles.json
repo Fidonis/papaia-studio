@@ -1,0 +1,72 @@
+{
+  "_comment": "Reference only: realm roles and the gateway's token scope are not part of the add-on integration contract and are not imported automatically. 1) Create each entry of `roles` in the Keycloak Admin UI (Realm roles -> Create role) or POST it to /admin/realms/<realm>/roles, then assign them; keep at least two holders of platform_admin and killswitch. 2) Map every role into the token scope of papaia-studio-gateway, as listed under `scopeMappings` (Keycloak's realm export format): Clients -> papaia-studio-gateway -> Client scopes -> papaia-studio-gateway-dedicated -> Scope -> Assign role, or POST the role representations to /admin/realms/<realm>/clients/<client uuid>/scope-mappings/realm. The client has fullScopeAllowed false, so its `roles` mapper emits only roles in its token scope; without this step the claim is empty and approvals, platform administration and the kill switch are refused for everyone.",
+  "roles": [
+    {
+      "name": "reviewer",
+      "description": "papaia Studio: approves app releases up to the own qualification and data class"
+    },
+    {
+      "name": "data_owner",
+      "description": "papaia Studio: approves access to data of owned connectors and views"
+    },
+    {
+      "name": "dpo",
+      "description": "papaia Studio: data protection officer, approves tier K"
+    },
+    {
+      "name": "works_council",
+      "description": "papaia Studio: works council, reads registry and aggregated usage"
+    },
+    {
+      "name": "iso",
+      "description": "papaia Studio: information security officer, approves egress"
+    },
+    {
+      "name": "killswitch",
+      "description": "papaia Studio: triggers and lifts kill switches"
+    },
+    {
+      "name": "platform_admin",
+      "description": "papaia Studio: configures the platform (four eyes for policy)"
+    },
+    {
+      "name": "connector_admin",
+      "description": "papaia Studio: registers connectors and views"
+    },
+    {
+      "name": "privacy_coordinator",
+      "description": "papaia Studio: subject search and erasure (four eyes)"
+    },
+    {
+      "name": "iso_breakglass",
+      "description": "papaia Studio: re-identifies pseudonyms with justification"
+    },
+    {
+      "name": "helpdesk",
+      "description": "papaia Studio: diagnostics without business data"
+    },
+    {
+      "name": "auditor",
+      "description": "papaia Studio: read-only registry, approvals and trail"
+    }
+  ],
+  "scopeMappings": [
+    {
+      "client": "papaia-studio-gateway",
+      "roles": [
+        "reviewer",
+        "data_owner",
+        "dpo",
+        "works_council",
+        "iso",
+        "killswitch",
+        "platform_admin",
+        "connector_admin",
+        "privacy_coordinator",
+        "iso_breakglass",
+        "helpdesk",
+        "auditor"
+      ]
+    }
+  ]
+}

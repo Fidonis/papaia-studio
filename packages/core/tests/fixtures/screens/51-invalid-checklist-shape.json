@@ -1,0 +1,43 @@
+{
+  "description": "A checklist table without the done and note columns.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "checks",
+        "columns": [
+          {
+            "name": "item",
+            "type": "text"
+          },
+          {
+            "name": "period",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "x",
+        "blocks": [
+          {
+            "id": "c",
+            "type": "checklist",
+            "table": "checks",
+            "items": [
+              "a"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "checklist_table_shape",
+      "path": "/screens/0/blocks/0/table"
+    }
+  ]
+}

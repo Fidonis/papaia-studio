@@ -1,0 +1,31 @@
+# Prompt-pack example: a small form that stores entries in the app store.
+# No personal columns, so the app stays in a low review tier.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: example-form
+  name: Room booking requests
+  description: Collects requests for meeting rooms.
+  team: example-team
+  purpose: Collect meeting room requests for the office team
+  criticality: low
+  report_relevant: false
+  labels: [example, form]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: store
+      tables: [requests]
+  store:
+    tables:
+      - name: requests
+        class: internal
+        columns:
+          - {name: room, type: text}
+          - {name: day, type: date}
+          - {name: seats, type: integer}
+          - {name: created_at, type: datetime}

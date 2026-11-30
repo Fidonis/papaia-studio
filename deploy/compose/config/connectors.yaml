@@ -1,0 +1,24 @@
+# Demo connector with synthetic data (services/demo-connector). Reachable from
+# the gateway only (Compose network `connectors`).
+apiVersion: papaia-studio/v1
+kind: Connector
+metadata:
+  name: demo
+spec:
+  url: http://demo-connector:8090/mcp
+  transport: streamable_http
+  auth_mode: gateway_sts
+  audience: demo
+  processor_agreement: true
+  location: local
+  description: Synthetic customers, invoices, documents, purchase requests and absences.
+  tools:
+    - {name: search_customers, access: read, class: internal}
+    - {name: get_customer, access: read, class: partner_contact}
+    - {name: list_invoices, access: read, class: internal}
+    - {name: search_documents, access: read, class: internal}
+    - {name: get_document, access: read, class: internal}
+    - {name: list_purchase_requests, access: read, class: personal}
+    - {name: create_purchase_request, access: write, class: personal}
+    - {name: employee_absence_stats, access: read, class: employee}
+    - {name: list_employee_absences, access: read, class: employee}

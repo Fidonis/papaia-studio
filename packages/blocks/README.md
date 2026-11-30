@@ -1,0 +1,101 @@
+# @papaia-studio/blocks
+
+The vetted block runtime for papaia Studio block apps (ADR-0058). A block app
+is described by `app.screens.json` (schema `screens.v1.json` in
+`packages/core`); this package validates it, derives the manifest part that
+follows from it, and renders it inside the app sandbox.
+
+```ts
+validateScreens(input): { ok: true; value: ScreensV1 } | { ok: false; errors: { path; message }[] }
+deriveManifestSpec(screens): ManifestSpecPart          // spec.permissions + spec.store
+renderApp(root, screens, options): { update(screens, options?), destroy() }
+starterScreens("dashboard" | "form" | "checklist" | "list", { title?, locale? })
+sampleClient(screens, { viewSamples? })                // in-memory client for previews
+bootBlockApp({ root, client, screens, modules? })      // start-up used by block apps
+screensModule(screens)                                 // source of app.screens.js
+```
+
+## Validation
+
+Error paths are JSON Pointers into the screens file (`""` is the root).
+Beyond the schema, the validator checks references (sources, tables,
+columns, fields), duplicate ids, the reserved column name `id`, and that one
+view is not used with different parameters (the gateway binds parameters per
+view).
+
+## Derived manifest part
+
+- every view a block uses: `{kind: view, view, params}` (sorted, deduplicated);
+- every tool source a block uses: one `{kind: tool, connector, tools}` per
+  connector with read access (sorted). In `apply_manifest_spec` read tool
+  permissions are replaced by these; tool permissions with write or delete
+  access stay as written;
+- `store.tables`: all declared tables; `choice` and `longtext` become `text`,
+  `photo` becomes `attachment`; a table with a personal column is at least
+  `personal`;
+- one `{kind: store, tables}` with the tables blocks use;
+- `{kind: export, formats: [csv]}` when a table block has `export: true`;
+- `{kind: media, capture: [photo], class}` when a form has a photo field,
+  with the most sensitive class of those tables.
+
+The manifest has no `spec.media`; photo capture is only the `permissions`
+entry, and `ManifestSpecPart.media` is always undefined. The result is
+deterministic and valid against `manifest.v1.json`.
+
+## Tool sources and the documents, page and ask blocks
+
+A source `{kind: "tool", connector, tool, args?, rows?}` reads a pinned
+connector tool through `studio.data.call`, so the gateway checks the manifest
+permission, the person's rights, the data class and kill switches (including
+`source_missing` for a platform source that is gone, ADR-0070). `args` are
+fixed values only; who is asking reaches the connector through the gateway's
+token exchange, never as an argument. `rows` is the dotted path to the list
+in the result; without it the result itself, its `rows`, or a single object
+is used.
+
+- `documents {source, titleField, textField?, dateField?, linkField?, searchArg?, pageSize?}`:
+  a list; with `searchArg` (tool sources only) the search text is passed as
+  that argument. Only `https` links are offered, and they open through
+  `ui.openLink`, which asks the person.
+- `page {source, field, titleField?}`: the text of the first row, as paragraphs.
+- `ask {source, questionArg, answerField, citationsField?, label?}`: a question
+  box on a tool source; the tool is called only when the person submits.
+
+Results are rendered as text only; nothing from a source is parsed as HTML.
+
+## Workflow block
+
+`{type: "workflow", target, title?, label?, fields?, successMessage?}` starts a papaia Flow run
+through the flow egress target `target` (ADR-0071) with the entered fields (`text`, `longtext`,
+`number`, `date`; at most ten). The derivation adds `{kind: egress, channel: flow, targets}`. The
+run starts as the signed-in person; the block shows only the run number. In the editor preview
+nothing is sent.
+
+## Rendering
+
+Preact and htm, imported from the vetted files
+(`../preact@10.24.3/preact.module.js`, `../htm@3.1.1/htm.module.js` relative
+to `vendor/papaia-studio-blocks/blocks.js`). Chart.js 4.4.4 is a classic
+script the page loads; without it, charts show their data table. The runtime
+uses no `innerHTML`, no style attributes, no `eval` and no dynamic import, so
+it runs under the app CSP with Trusted Types.
+
+Options of `renderApp` beyond the client:
+
+| Option | Meaning |
+|---|---|
+| `screenId`, `onScreenChange` | Current screen and navigation callback. |
+| `locale` | `de` or `en` for the runtime's texts and number formats. |
+| `editor: { selected, onSelect }` | Builder preview: blocks are outlined and selectable; writes still go to the given client. |
+| `modules` | Custom block modules keyed by their `module` path; pages import them statically. |
+| `headingOffset` | Heading level of the screen title, default 1. Heading blocks of level 1/2 and card titles render one and two levels below (default h2/h3, card titles h2). A host page with its own h1, such as the console's builder preview, passes 2. |
+
+`update(screens, options?)` re-renders in place; `options` may change single
+options such as `editor.selected`.
+
+## Build
+
+`npm run build` writes `dist/blocks.js` (for apps, imports the vetted files),
+`dist/index.js` (bare imports, for bundlers), `dist/blocks.css` and types.
+`templates/scripts/vendor-blocks.mjs` copies the runtime and the vetted
+libraries into an app; see `templates/README.md`.

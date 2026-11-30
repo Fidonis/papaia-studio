@@ -1,0 +1,17 @@
+# Catalog seed document (ADR-0035): model alias `papaia-chat` for tenant `default`.
+# Apps' llm.chat. The platform's model gateway serves the alias of the same name;
+# the key is Studio's own module key (PAPAIA_MODEL_KEY, made by the core for the
+# aliases of `exposes[].models` in papaia-app.yaml). Which model answers is
+# decided in the platform, never here. The class of the route comes from the
+# platform catalog (`models` in platform/services.json, `internal` unless the
+# operator decides otherwise); this backend never claims more than that default.
+# A higher class set here later is accepted but bounded by the catalog.
+---
+alias: papaia-chat
+backends:
+  - id: papaia-litellm
+    base_url: http://litellm:4000/v1
+    model: papaia-chat
+    api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
+    location: local
+    max_class: internal

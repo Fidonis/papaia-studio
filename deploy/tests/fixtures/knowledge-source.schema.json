@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Local copy of the documented fields of one entry under knowledge.sources in an add-on manifest (papaia core ADR 0012 manifest key, ADR 0013 access paths, ADR 0014 governance metadata). Used only to validate this add-on's declaration; the core's renderer stays authoritative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "system", "coverage", "topics", "not_covered", "example_queries", "counter_examples", "required_roles"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*\\.[a-z0-9][a-z0-9._-]*$"},
+    "kind": {"enum": ["source", "reference", "mcp"]},
+    "system": {"type": "string", "minLength": 1, "maxLength": 120},
+    "mcp_server": {"type": "string", "minLength": 1},
+    "location": {"type": "string"},
+    "access": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["via", "target"],
+        "properties": {
+          "via": {"enum": ["mcp", "rag", "a2a", "none"]},
+          "target": {"type": "string", "minLength": 1},
+          "key_tools": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}},
+          "collection": {"type": "string"},
+          "skills": {"type": "array", "items": {"type": "string"}},
+          "best_for": {"type": "string", "minLength": 1},
+          "freshness": {"type": "string", "minLength": 1},
+          "location": {"type": "string"},
+          "required_roles": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "coverage": {"type": "string", "minLength": 1},
+    "topics": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$"},
+          "label": {"type": "string", "minLength": 1},
+          "synonyms": {"type": "array", "items": {"type": "string", "minLength": 1}}
+        }
+      }
+    },
+    "not_covered": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["what"],
+        "properties": {"what": {"type": "string", "minLength": 1}, "instead": {"type": "string"}}
+      }
+    },
+    "example_queries": {"type": "array", "minItems": 2, "maxItems": 5, "items": {"type": "string", "minLength": 1}},
+    "counter_examples": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"type": "string", "minLength": 1}},
+    "required_roles": {"type": "array", "items": {"type": "string"}},
+    "on_denied": {"enum": ["hidden", "acknowledge"]},
+    "source_of_truth_for": {"type": "array", "items": {"type": "string"}},
+    "key_tools": {"type": "array", "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"}},
+    "depends_on": {"type": "array", "items": {"type": "string"}},
+    "owner": {"type": "string"},
+    "governance_proposal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["classification", "personal_data"],
+      "properties": {
+        "classification": {"enum": ["public", "internal", "confidential", "strictly_confidential"]},
+        "personal_data": {"enum": ["none", "ordinary", "special", "unknown"]}
+      }
+    }
+  }
+}

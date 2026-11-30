@@ -1,0 +1,57 @@
+{
+  "name": "@papaia-studio/blocks",
+  "version": "0.2.0",
+  "description": "Vetted block runtime for papaia Studio block apps: validates and renders app.screens.json and derives the manifest permissions from it.",
+  "license": "MIT",
+  "author": "Fidonis GmbH and contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Fidonis/papaia-studio.git",
+    "directory": "packages/blocks"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./blocks.css": "./dist/blocks.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "lint": "eslint --max-warnings=0 .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "htm": "3.1.1",
+    "preact": "10.24.3"
+  },
+  "devDependencies": {
+    "@papaia-studio/sdk": "^0.2.0",
+    "@vitest/coverage-v8": "^5.1.0",
+    "ajv": "^8.17.1",
+    "axe-core": "^4.14.0",
+    "jsdom": "^31.0.1",
+    "rolldown": "^1.2.19",
+    "yaml": "^2.9.1"
+  },
+  "keywords": [
+    "papaia-studio",
+    "blocks",
+    "low-code",
+    "preact"
+  ]
+}

@@ -1,0 +1,22 @@
+# Prompt-pack example: the smallest useful dashboard a chat assistant should
+# produce. One aggregating data view, no other permissions, private reach.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: example-dashboard
+  name: Open orders by region
+  description: Shows open orders per region from a curated data view.
+  team: example-team
+  purpose: Give the sales team an overview of open orders per region
+  criticality: low
+  report_relevant: false
+  labels: [example, dashboard]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: view
+      view: invoice-kpis

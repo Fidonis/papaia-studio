@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Inspection with photos</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1 data-i18n="title">Inspection with photos</h1>
+      <p class="muted" data-i18n="intro">Check each point, add a photo where it helps, sign with your name and keep the PDF.</p>
+    </header>
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <main>
+      <form id="inspection" class="card" novalidate aria-labelledby="form-heading">
+        <h2 id="form-heading" data-i18n="form.heading">New inspection</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="object" data-i18n="form.object">Equipment or object</label>
+            <input id="object" required maxlength="120" autocomplete="off" aria-describedby="object-error" />
+            <p id="object-error" class="field-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="location" data-i18n="form.location">Location</label>
+            <input id="location" maxlength="120" autocomplete="off" />
+          </div>
+        </div>
+
+        <div id="points"></div>
+        <p id="media-unavailable" class="hint" data-i18n="photo.unavailable" hidden>
+          Photos need papaia Studio 0.2 or later; you can still complete the inspection.
+        </p>
+
+        <fieldset class="signature">
+          <legend data-i18n="sign.legend">Signature</legend>
+          <div class="field">
+            <label for="signer" data-i18n="sign.name">Your full name</label>
+            <input id="signer" required maxlength="120" autocomplete="name" aria-describedby="signer-hint signer-error" />
+            <p id="signer-hint" class="hint" data-i18n="sign.hint">Typing your name signs this record. The time of signing is stored with it.</p>
+            <p id="signer-error" class="field-error" hidden></p>
+          </div>
+          <div class="check">
+            <input type="checkbox" id="confirm" required aria-describedby="confirm-error" />
+            <label for="confirm" data-i18n="sign.confirm">I confirm that I carried out this inspection as recorded.</label>
+          </div>
+          <p id="confirm-error" class="field-error" hidden></p>
+        </fieldset>
+
+        <div class="toolbar">
+          <button type="submit" class="primary" data-i18n="form.save">Sign and save</button>
+          <button type="button" id="pdf" data-i18n="form.pdf" disabled>Download PDF</button>
+        </div>
+      </form>
+
+      <section class="card" aria-labelledby="recent-heading">
+        <h2 id="recent-heading" data-i18n="recent.heading">Recent inspections</h2>
+        <div class="table-scroll" role="region" aria-labelledby="recent-caption" tabindex="0">
+          <table>
+            <caption id="recent-caption" class="visually-hidden" data-i18n="recent.caption">Inspections, newest first</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="recent.object">Object</th>
+                <th scope="col" data-i18n="recent.signed">Signed</th>
+                <th scope="col" data-i18n="recent.defects">Defects</th>
+              </tr>
+            </thead>
+            <tbody id="recent"></tbody>
+          </table>
+        </div>
+        <p id="recent-empty" class="empty" data-i18n="recent.empty" hidden>No inspections yet.</p>
+      </section>
+    </main>
+  </body>
+</html>

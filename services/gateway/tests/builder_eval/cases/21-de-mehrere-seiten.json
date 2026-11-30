@@ -1,0 +1,52 @@
+{
+  "id": "21-de-mehrere-seiten",
+  "locale": "de",
+  "description": "Zwei Seiten: oben die Pipeline, auf der zweiten Seite die offenen Bestellungen.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "pipeline": {
+          "kind": "view",
+          "view": "sales-pipeline"
+        },
+        "orders": {
+          "kind": "view",
+          "view": "open-orders"
+        }
+      },
+      "screens": [
+        {
+          "id": "pipeline",
+          "title": "Pipeline",
+          "blocks": [
+            {
+              "id": "p",
+              "type": "chart",
+              "source": "pipeline",
+              "x": "stage"
+            }
+          ]
+        },
+        {
+          "id": "bestellungen",
+          "title": "Bestellungen",
+          "blocks": [
+            {
+              "id": "b",
+              "type": "table",
+              "source": "orders"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "open-orders",
+      "sales-pipeline"
+    ],
+    "summary_contains": "2 Seite(n)"
+  }
+}

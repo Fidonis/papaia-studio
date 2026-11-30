@@ -1,0 +1,36 @@
+# Starter app: deadlines from a DATEV export, read through a file-backed data
+# view (contract section 6 C3, docs/guides/datev-csv-pattern.md).
+#
+# The view `datev-deadlines` is defined by the data owner over a CSV file that
+# a scheduled DATEV export drops into the platform's read-only file folder.
+# The app shows "data as of" and warns when the file is stale, because a
+# deadline list that silently stopped updating is worse than none.
+#
+# The view parameter `staff` is bound to the signed-in person's user name, so
+# everyone sees only the clients they are responsible for. File views run
+# with the platform's identity, so they can never carry `professional_secret`
+# (a preset floor): in a tax or law firm the export must be an extract of
+# deadline types and dates per client number without names or amounts (see
+# docs/guides/datev-csv-pattern.md, section 4).
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: datev-deadlines
+  name: Deadlines from DATEV
+  description: Upcoming filing deadlines per client from the nightly DATEV export, with data freshness.
+  team: example-team
+  purpose: Show each tax advisor the upcoming filing deadlines of their own clients
+  criticality: medium
+  report_relevant: false
+  labels: [template, dashboard, datev]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: view
+      view: datev-deadlines
+      params:
+        staff: {from_claim: preferred_username}

@@ -1,0 +1,40 @@
+[project]
+name = "papaia-studio-demo-connector"
+version = "0.2.0"
+description = "MCP server with synthetic data for previews and training."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Fidonis GmbH and contributors" }]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "papaia-studio-core",
+    "mcp>=2.3,<3",
+    "starlette>=0.47,<2",
+    "uvicorn>=0.35,<1",
+    "httpx>=0.28,<1",
+    "pyjwt[crypto]>=2.10,<3",
+    "pydantic>=2.11,<3",
+]
+
+[project.scripts]
+papaia-studio-demo-connector = "papaia_studio_demo_connector.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/Fidonis/papaia-studio"
+Issues = "https://github.com/Fidonis/papaia-studio/issues"
+
+[tool.uv.sources]
+papaia-studio-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling>=1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/papaia_studio_demo_connector"]

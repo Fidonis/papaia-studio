@@ -1,0 +1,99 @@
+# Rendered by docker-entrypoint.sh after validating the environment.
+# Placeholders: ${PAPAIA_STUDIO_USERCONTENT_URL} ${PAPAIA_STUDIO_GATEWAY_UPSTREAM}
+#   ${PAPAIA_STUDIO_RESOLVER}
+#
+# nginx serves the console's build output and its static files. Every other
+# path, every document of the console above all, goes to the gateway, which
+# renders the kit frame around the console bundle (ADR-0084).
+
+server {
+    listen 8080;
+    listen [::]:8080;
+    server_name _;
+    root /usr/share/nginx/html;
+
+    # The console only reads; it never accepts uploads or form posts itself.
+    # Writes pass only on the paths routes.conf hands to the gateway or the
+    # builder MCP server ($papaia_studio_refuse, nginx.conf).
+    if ($papaia_studio_refuse) {
+        return 405;
+    }
+
+    # The gateway's name is resolved per request (the first nameserver of the
+    # container: Docker's embedded DNS or the cluster DNS), never once at load:
+    # the console starts before the gateway and follows a recreated container.
+    # proxy_pass takes a variable for that; without a URI part it passes the
+    # request URI unchanged.
+    resolver ${PAPAIA_STUDIO_RESOLVER} valid=10s ipv6=off;
+    resolver_timeout 5s;
+    set $papaia_studio_gateway http://${PAPAIA_STUDIO_GATEWAY_UPSTREAM};
+
+    # Paths of the gateway and the builder MCP server (add-on only; empty otherwise).
+    include /tmp/papaia-studio/routes.conf;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        add_header Cache-Control "no-store" always;
+        return 200 "ok\n";
+    }
+
+    # Runtime configuration, generated from the environment at start.
+    location = /config.json {
+        alias /tmp/papaia-studio/config.json;
+        default_type application/json;
+        include /tmp/papaia-studio/security-headers.conf;
+        add_header Cache-Control "no-store" always;
+    }
+
+    # Content-hashed build output: cache forever.
+    location /assets/ {
+        try_files $uri =404;
+        include /tmp/papaia-studio/security-headers.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+    }
+
+    # The shell's service worker (contract C2): always revalidated, so a new
+    # release replaces it at the next visit.
+    location = /sw.js {
+        include /tmp/papaia-studio/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    location = /manifest.webmanifest {
+        default_type application/manifest+json;
+        include /tmp/papaia-studio/security-headers.conf;
+        add_header Cache-Control "public, max-age=3600" always;
+    }
+
+    location = /favicon.svg {
+        include /tmp/papaia-studio/security-headers.conf;
+        add_header Cache-Control "public, max-age=86400" always;
+    }
+
+    # Shown by the service worker when a page cannot be reached offline.
+    location = /offline.html {
+        include /tmp/papaia-studio/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    location = /offline.css {
+        include /tmp/papaia-studio/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    # Home screen icons of the web app manifest.
+    location ~ ^/(apple-touch-icon|icon-192|icon-512|icon-maskable-512)\.png$ {
+        include /tmp/papaia-studio/security-headers.conf;
+        add_header Cache-Control "public, max-age=86400" always;
+    }
+
+    # Every other path is the gateway's: console documents in the kit frame,
+    # the kit's files under /_kit/ and the frame's forms. The gateway sets its
+    # own response headers; none of the console's are added here.
+    location / {
+        proxy_pass $papaia_studio_gateway;
+        include /etc/papaia-studio/proxy-headers.conf;
+        client_max_body_size 16k;
+    }
+}

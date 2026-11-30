@@ -1,0 +1,99 @@
+name: Rights proof (source level)
+
+# On demand: starts the MCP level of the rights-proof overlay
+# (deploy/compose/rights-proof/: Keycloak, Paperless, Qdrant and their papaia
+# MCP servers), seeds synthetic data and checks that the servers themselves
+# refuse what a person may not see (verify_sources.py). The end-to-end suite
+# through the gateway is `make rights-proof-up rights-proof-test` and needs
+# the platform images; see deploy/compose/rights-proof/README.md. The job
+# wiki-image builds the wiki test image and scans its Debian packages with the
+# image scan gate (no HIGH or CRITICAL finding with a fix; the rest is listed).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rights-proof-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sources:
+    name: MCP servers refuse at the source
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE_PROFILES: dev,rights-proof
+      # Unique per run.
+      RP_PROJECT: rp-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test environment file (generated secrets, synthetic users only)
+        working-directory: deploy/compose
+        run: |
+          secret() { openssl rand -hex 16; }
+          sed -E -e "s/=CHANGE_ME$/=$(secret)/" -e "s/=GENERATE_SECRET$/=$(secret)/" \
+            -e 's#^PAPAIA_STUDIO_PUBLIC_URL=.*#PAPAIA_STUDIO_PUBLIC_URL=https://papaia-studio.localhost#' \
+            -e 's#^PAPAIA_STUDIO_USERCONTENT_URL=.*#PAPAIA_STUDIO_USERCONTENT_URL=https://papaia-studio-apps.localhost#' \
+            .env.example > rp.env
+      - name: Start the MCP level of the overlay
+        working-directory: deploy/compose
+        run: >-
+          docker compose -p "${RP_PROJECT}" -f docker-compose.yml -f rights-proof/docker-compose.rights-proof.yml
+          --env-file rp.env up -d --wait rp-paperless-mcp rp-qdrant-mcp
+      - name: Seed synthetic data and access lists
+        working-directory: deploy/compose
+        run: >-
+          docker compose -p "${RP_PROJECT}" -f docker-compose.yml -f rights-proof/docker-compose.rights-proof.yml
+          --env-file rp.env run --rm rights-proof-seed
+      - name: Check refusals at the source
+        working-directory: deploy/compose
+        run: |
+          sleep 65  # the Qdrant server caches its access list for 60 s
+          set -a; source rp.env; set +a
+          docker run --rm --network "${RP_PROJECT}_rights-proof" -v "$PWD/rights-proof:/rp:ro" \
+            -e RP_USER_PASSWORD="$PAPAIA_STUDIO_DEV_USER_PASSWORD" \
+            -e RP_KEYCLOAK_ADMIN_PASSWORD="$KEYCLOAK_ADMIN_PASSWORD" \
+            docker.io/library/python:3.13-alpine3.22@sha256:e81548ac35b07a3bd4805f275107592ef458b1e893c0e04d45aedaa19416cca5 \
+            python /rp/verify_sources.py
+      - name: Logs on failure
+        if: failure()
+        working-directory: deploy/compose
+        run: >-
+          docker compose -p "${RP_PROJECT}" -f docker-compose.yml -f rights-proof/docker-compose.rights-proof.yml
+          --env-file rp.env logs --no-color --tail 200
+      - name: Remove the stack
+        if: always()
+        working-directory: deploy/compose
+        run: >-
+          docker compose -p "${RP_PROJECT}" -f docker-compose.yml -f rights-proof/docker-compose.rights-proof.yml
+          --env-file rp.env down -v
+
+  wiki-image:
+    name: Wiki test image has no fixable high finding
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Unique per run.
+      RP_WIKI_IMAGE: rp-mediawiki-${{ github.run_id }}-${{ github.run_attempt }}:scan
+      TRIVY_CACHE: rp-trivy-cache-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Python for the scan gate (scripts/ci/image_scan_gate.py).
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.28"
+          python-version: "3.12"
+      - name: Build and scan the wiki test image
+        run: make rights-proof-image-scan
+      - name: Remove the image and the scanner cache
+        if: always()
+        run: |
+          docker image rm -f "${RP_WIKI_IMAGE}" || true
+          docker volume rm -f "${TRIVY_CACHE}" || true

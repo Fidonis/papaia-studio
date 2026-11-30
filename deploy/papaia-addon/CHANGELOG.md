@@ -1,0 +1,211 @@
+# Changelog
+
+All notable changes to the `papaia-studio` add-on are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and the versions are the add-on's own `version` in `papaia-app.yaml`. Steps an
+operator has to do by hand are listed under `### Upgrade notes`.
+
+## [Unreleased]
+
+## [0.2.0] - 2026-11-30
+
+### Added
+- `exposes:` entry `studio.builder` (kind `mcp`): the builder MCP server with its nine tools and
+  the standard operations `describe_access` and `check_access` as operations, audience
+  `papaia-studio-builder-mcp`, identity `person`. Core 1.10.0 accepts the knowledge source's key
+  tool `find_apps` only as an operation of the add-on's own `exposes:` (ADR-0044).
+- Console frame from the gateway (ADR-0084): the gateway mounts the platform folder read-only at
+  `/run/papaia/platform` (`PAPAIA_STUDIO_PLATFORM_CATALOG`) for the module switcher, module names
+  and brand of the kit frame; the console passes every document to the gateway. The action
+  `doctor` gains `studio_console_manifest`: it reports `fail` when the console image does not
+  serve the entry script the gateway image's console manifest names (images of different builds).
+- Action `doctor` (`papaia-ctl addon run papaia-studio doctor`, service `papaia-studio-doctor`,
+  profile `actions`): `studio_app_domain` reports `ok` with a second domain for apps, `warn` without
+  one and `fail` when a platform cookie covers the app hosts. Read-only, no credential; it reaches
+  the platform hosts through the edge proxy (`PAPAIA_STUDIO_DOCTOR_EDGE_ORIGIN`, default
+  `https://nginx-proxy-manager:443`) and reads the platform catalog mounted read-only.
+- Platform emergency halt: the gateway mounts the core's `${PAPAIA_CONFIG_DIR}/state` folder
+  read-only at `/run/papaia-halt` (`PAPAIA_STUDIO_HALT_DIR`; Compose does not create it, the core
+  does before `up`). While `papaia-ctl halt set` holds, Studio refuses every write, send, delete,
+  model call and flow start and shows the fixed notice on every signed-in console surface
+  (shell, app runner, Flow task, kiosk).
+- Model needs in the manifest (`exposes:` entry `papaia-studio`, contract generation 7):
+  `papaia-chat` and `papaia-structured`. The core makes Studio's own model key for exactly these
+  aliases (`PAPAIA_MODEL_KEY`); the catalog seed creates both aliases at the first start
+  (`seed/default/llm-models/`), and the builder "from description" uses `papaia-structured`.
+- Upgrade and reinstall documented (`docs/operations/upgrades.md`): Data is upgraded before
+  Studio, `papaia-studio-migrate` and the gateway refuse the start with exit status 3 when a
+  migration fails and leave the database unchanged, and `addon remove` (not `uninstall`) keeps the
+  secrets that open the kept volumes.
+- Realm client `papaia-studio-builder-mcp`: Studio's register client and the audience of the
+  `exposes` entry `studio.builder`, which the core's realm sync creates and keeps (confidential,
+  PKCE S256, no token exchange, no `offline_access`, no service account, no redirect URI). The
+  add-on ships no definition of it: core 1.10.0 manages the client of a declared audience itself.
+- Internal TLS from the suite PKI (ADR-0073): with `PAPAIA_PKI_DIR` set, gateway and app-host reach
+  the control plane over TLS 1.3 with client certificates, the control plane fetches the STS keys
+  from the gateway's internal listener (`:8081`) over TLS, and PostgreSQL accepts only TLS with
+  `verify-full` clients. The manifest asks the PKI for the certificates (`pki:`). Unset, nothing
+  changes.
+- `PAPAIA_DEPUTY_MAX_DAYS` (suite-wide, default 90, 1 to 1095) sets the longest reviewer deputy
+  period (ADR-0074); `PAPAIA_STUDIO_CP_DEPUTY_MAX_DAYS` overrides it for Studio only. Leave both
+  unset to keep 90 days.
+- Catalog seed: `integration/papaia-studio/seed/` (`default/connectors/*.yaml`)
+  is mounted read-only into the control plane
+  (`PAPAIA_STUDIO_CP_CATALOG_SEED_DIR`) and creates missing connectors at
+  start-up; tools are pinned afterwards, and new connectors added later need a
+  second administrator (ADR-0035, ADR-0050). Optional seed documents for the
+  wiki and knowledge-map connectors are in `papaia-studio-optional/seed/`.
+- Token-endpoint and outbound-host allowlists, grant refresh, kiosk `acr_values`,
+  file-source mount, outbound mail and SCIM token variables.
+- Knowledge map: `knowledge:` declaration of the source `papaia-studio.apps`
+  (generation marker `@UNDECIDED@`, `requires.addon_api` stays 2), optional
+  connector and link `papaia-studio-link-knowledge-map` (profile
+  `knowledge-map`), audience mapper `mcp-knowledge-map`.
+- Audience mapper `wiki-mcp` and back-channel logout on the gateway client.
+
+### Changed
+- Erasure journal per the core's contract (contract generation 14, ADR-0087): the Compose file
+  mounts nothing of the backup target; the core binds `erasure-journal/papaia-studio.jsonl` into
+  the writer services. The control plane is the service of `erasure-replay` and runs as the
+  account of the configuration directory (`${UID:-1000}:${GID:-1000}`); its PKI entry has no
+  `uid`. `papaia-studio-erasure-key` hands that account the key copy and the volumes
+  `papaia-studio-bundles`, `papaia-studio-git` and `papaia-erasure`.
+- The six Studio images are pinned as `name:0.2.0@sha256:<digest>` in the compose file and in
+  `.env.example`; every entry of one image names the same digest (`scripts/release_images.py
+  check`). The digests are those of the build with the kit release v0.1.0, the erasure journal
+  the core binds in, the fixed zstd and zlib libraries and the builder's standard operations.
+- Apps on a separate origin in both operating modes (S-08, security §4.1): the app-host drops
+  incoming cookies and never sets one; the gateway receives `PAPAIA_STUDIO_CORE_APP_DOMAIN`
+  (`INGRESS_APP_DOMAIN`), derives the same app origin as the console and refuses writes from it
+  (security event `app_origin_write`).
+- The control plane mounts `${PAPAIA_CONFIG_DIR}/platform` read-only at `/run/papaia/platform`
+  and reads `services.json` every 30 seconds. The catalog seed
+  (`PAPAIA_STUDIO_CP_CATALOG_SEED_DIR`) now holds the model aliases only.
+- Contract generation 14: `requires.addon_api: [14]` (papaia >= 1.10.0, which serves 1 to 19):
+  `integration.nginx` (12), `volumes` (13) and the reserved action `erasure-replay` (14) are the
+  newest keys the manifest uses; a core with an older generation refuses the install. Data is declared as optional neighbour
+  (`requires.addons: [{id: papaia-data, optional: true}]`).
+- Hosts through add-on ingress (`integration.nginx`): the core creates the proxy hosts `studio`
+  (console, which passes the gateway's and the builder MCP server's paths on) and `apps`
+  (app-host, on the second domain when one is configured, otherwise under the base domain). The
+  reference file `integration/infra/nginx/papaia-studio.conf` is gone.
+- A second domain for apps is optional: `PAPAIA_STUDIO_USERCONTENT_URL` empty means the core's
+  `apps` host (`INGRESS_APP_DOMAIN` from the core's root `.env`, locally
+  `<env>.papaia-apps.localhost`, otherwise `https://apps.<base domain>`); a set value that differs
+  from the core's is refused at start. An app host equal to the Studio host or to the base
+  domain above it is refused.
+- The console resolves the gateway and the builder MCP server per request (Docker DNS), so it
+  starts before them and follows a recreated container.
+- The gateway and the builder MCP server believe `X-Forwarded-For` only from the app network's
+  subnet (`PAPAIA_STUDIO_NET_SUBNET`), never from any peer. No service publishes a host port.
+- Client `papaia-studio-gateway`: `fullScopeAllowed: false`, no fixed audience mappers, explicit
+  default scopes and no optional scope (no `offline_access`). The `aud-*` scopes it exchanges for
+  come from the confirmed pairings of the core's realm sync; the Studio realm roles are mapped
+  into its token scope (`scopeMappings` in `papaia-studio-realm-roles.json`).
+- A refused exchange for an ended session answers with message key `gateway.session_expired` and
+  reason code `identity_revoked`.
+- Wiki connector audience `mcp-wiki` instead of `wiki-mcp`.
+- PostgreSQL `16.16-alpine`, pinned by digest in `docker-compose.yml`
+  and `.env.example`; the manifest no longer marks PostgreSQL as floating.
+- The gateway reads `person_id` (`PAPAIA_STUDIO_CLAIM_PERSON_ID=person_id`), the Keycloak user id
+  that the suite uses for separation of duties (CORE-P01). The client template gains the property
+  mapper `person_id`.
+- All papaia Studio images (gateway, control plane, console, app host, builder
+  MCP server, demo connector) move to 0.2.0.
+- Wiki connector: tool names of the OIDC wiki MCP server (`wiki_*`), audience
+  `wiki-mcp`, read tools only (the server writes through one bot account).
+- Paperless and Qdrant connectors carry their `token_exchange` block and a
+  `knowledge_source` id.
+
+### Removed
+- The service `papaia-studio-lifecycle` (the restore action runs in the control plane) and the
+  prompt `PAPAIA_BACKUP_DIR` (the core binds the journal itself).
+- The network `papaia-studio-egress` and the `extra_hosts` entries: no service of the add-on has
+  a route off the host. The gateway reaches Keycloak on its internal origin (`keycloak` attached,
+  `PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN`), the builder MCP server the gateway on the app network
+  (`PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN`).
+- `PAPAIA_STUDIO_LITELLM_API_KEY`: the platform's main key of the model gateway is no longer asked
+  for.
+- Hand-written connections (S-03, V-10 step 7): `integration/papaia-studio/connectors.yaml`, the
+  seed documents `integration/papaia-studio/seed/default/connectors/*.yaml`, the opt-in directory
+  `integration/papaia-studio-optional/` and the placeholder `integration/papaia-studio-platform/`.
+  Connections now come only from the core's platform catalog.
+- The relay containers `papaia-studio-link-*` (socat), their Compose profiles and the variables
+  `PAPAIA_STUDIO_*_NETWORK`, `PAPAIA_STUDIO_*_MCP_TARGET`, `PAPAIA_STUDIO_LINK_IMAGE` and
+  `PAPAIA_STUDIO_FORWARDED_ALLOW_IPS`. Connectors call the MCP servers at their service names;
+  `knowledge-map-mcp` is attached like `qdrant-mcp`.
+- `collections` on the Paperless connector: it never restricted anything and is
+  now refused. Use `document_classification` (commented example).
+
+### Upgrade notes
+- Remove `PAPAIA_BACKUP_DIR` from the add-on `.env`. The control plane now runs as the account of
+  the configuration directory; the first start hands it the volumes. Under the security profile
+  `kritis` renew the certificates (`papaia-ctl certs renew`) so that the control plane's key
+  belongs to that account. A journal `studio.jsonl` of an earlier test installation is no longer
+  read: the journal is `papaia-studio.jsonl`, created by the core.
+- Delete `PAPAIA_STUDIO_LITELLM_API_KEY` from the add-on `.env`; `papaia-ctl addon start` writes
+  `PAPAIA_MODEL_KEY` (papaia with per-module model keys). Model aliases created by hand before
+  (`default` -> `local-default`) stay; point apps at `papaia-chat`, or delete them.
+- `PAPAIA_STUDIO_SSL_CERT_FILE` empty now means `/certs/local-ca.crt` (Keycloak's internal
+  certificate).
+- `auth_provider=external_oidc` is not supported by this release: the identity provider would be
+  outside the platform.
+- Remove `PAPAIA_STUDIO_PLATFORM_DIR` from the add-on environment. Connectors created earlier from
+  the seed stay as they are; the platform entries appear under "Verwaltung › Anbindungen" and can be
+  connected again with a proposal.
+- Delete the two hand-made proxy hosts of the previous release in nginx-proxy-manager before
+  starting; the core creates `studio` and `apps` itself. Set `PAPAIA_STUDIO_PUBLIC_URL` to the
+  `studio` host (`papaia-ctl proxy list`).
+- Remove `COMPOSE_PROFILES` and the link variables from the add-on `.env`. Connectors created from
+  the earlier seed keep their `papaia-studio-link-*` URL; change it to the server's service name
+  (`papaia-studio admin apply`).
+- If `10.252.17.0/24` overlaps a network on the host, set `PAPAIA_STUDIO_NET_SUBNET` before the
+  first start of this release.
+- The gateway opens a second, internal listener on port 8081 (STS keys and probes only), and
+  PostgreSQL starts with `config_file=/etc/papaia-studio/postgres/postgresql.conf`, which includes
+  the existing configuration unchanged.
+- Under `PAPAIA_SECURITY_PROFILE=kritis` set `PAPAIA_PKI_DIR`: a database URL without
+  `verify-full` is now refused.
+- On cores that do not manage the client, add the protocol mapper `person_id`
+  (`oidc-usermodel-property-mapper`, property `id`) to `papaia-studio-gateway`. Without it the
+  gateway falls back to the subject, as before.
+- Token exchange needs the `aud-*` scopes of the confirmed pairings at `papaia-studio-gateway`
+  (core realm sync). On cores without it, create `aud-mcp-paperless`, `aud-mcp-qdrant`,
+  `aud-mcp-wiki` and `aud-mcp-knowledge-map` with one audience mapper each, add them as optional
+  scopes and remove the old audience mappers from the client.
+- Run the wiki MCP server with `OIDC_AUDIENCE=mcp-wiki`.
+- Before upgrading, map every Studio realm role (`scopeMappings` in
+  `integration/infra/keycloak/papaia-studio-realm-roles.json`) into the token scope of
+  `papaia-studio-gateway` (README, Keycloak checklist item 3). With `fullScopeAllowed: false` the
+  `roles` claim otherwise stays empty, and approvals, platform administration and the kill switch
+  are refused for everyone. Check the mappings again after each `papaia-ctl realm sync`.
+- If you pinned images with the `PAPAIA_STUDIO_*_IMAGE` variables, move them to
+  the 0.2.0 tags; the one-shot `papaia-studio-migrate` service applies the
+  schema migrations before the control plane starts.
+- Replace the placeholder `token_endpoint` in `integration/papaia-studio/connectors.yaml`
+  with `<OIDC_ISSUER>/protocol/openid-connect/token`.
+- Existing installations keep their connectors (the seed never changes them);
+  remove `collections` from your own copies, otherwise `admin apply` refuses them.
+- On cores that do not apply client attributes from the template, set the
+  back-channel logout URL of `papaia-studio-gateway` by hand (README, step 6).
+
+## [0.1.0] - 2026-11-14
+
+### Added
+- First release: papaia Studio console, gateway, control plane, app host, builder
+  MCP server and demo connector (0.1.0) with a dedicated PostgreSQL
+  (16.14-alpine).
+- Managed Keycloak client `papaia-studio-gateway` (Authorization Code + PKCE,
+  device code, standard token exchange) and resource-server client
+  `papaia-studio-builder`; audience mapper on the LibreChat client.
+- LibreChat registration of the builder MCP server.
+- Nginx Proxy Manager reference for the shell and user-content hosts.
+- Catalog: papAIa Paperless and Qdrant MCP servers (`token_exchange`), demo
+  connector, LiteLLM as local LLM backend, role mapping, LibreChat as builder
+  client with class ceiling `internal`.
+
+### Upgrade notes
+- New installation: set `PAPAIA_STUDIO_PUBLIC_URL`, `PAPAIA_STUDIO_USERCONTENT_URL`
+  (different registrable domains), the three base64 keys and
+  `PAPAIA_STUDIO_LITELLM_API_KEY`; create the realm roles from
+  `integration/infra/keycloak/papaia-studio-realm-roles.json`.

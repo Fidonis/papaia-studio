@@ -1,0 +1,38 @@
+# Mandatory places of the glossary (stage W2 of the word check) and the keys
+# of i18n/export that carry them (scripts/i18n/export.mjs writes the export;
+# a key is "<catalogue file stem>:<path>"). The keys are the labels of the
+# console navigation (apps/console/src/layout/navigation.ts) and page titles.
+# Places the kit frame renders (module title, My area, language, appearance,
+# help, sign-out, notifications) take the kit's own texts and have no key in
+# the console. A difference from the glossary fails make check-glossary.
+version: 1
+module: studio
+map:
+  module_title: nicht vorhanden
+  mein_bereich: nicht vorhanden
+  sprache: nicht vorhanden
+  erscheinungsbild: nicht vorhanden
+  hilfe: nicht vorhanden
+  abmelden: nicht vorhanden
+  benachrichtigung: nicht vorhanden
+  uebersicht: "features/admin/i18n:adminArea.overview.title"
+  verwaltung: "i18n:base.nav.sections.admin"
+  einstellungen:
+    - "features/admin/i18n:adminArea.settings.title"
+    - "i18n:base.nav.settings"
+    - "features/builder/manifest/i18n:manifestForm.tabs.settings"
+    - "features/builder/simple/i18n:simple.tabs.settings"
+  aufgabe:
+    - "features/inbox/i18n:inbox.title"
+    - "features/tour/i18n:tour.steps.inbox.title"
+  audit_log: "i18n:base.audit.title"
+  not_aus: "features/admin/i18n:adminArea.kill.title"
+  anbindung: "features/admin/i18n/suite:suiteAdmin.adminArea.sources.title"
+  # Restricted entries used where they belong: the editor's own building
+  # blocks and the app kind "dashboard".
+  baustein:
+    - "features/builder/simple/i18n:simple.palette.title"
+    - "features/builder/simple/i18n:simple.tabs.block"
+    - "features/tour/i18n:tour.steps.builderWorkspace.title"
+  dashboard: "features/builder/simple/i18n:simple.start.kinds.dashboard.title"
+  freigabe: "features/tour/i18n:tour.steps.builderSubmit.title"

@@ -1,0 +1,84 @@
+# Size profile "large" (more than about 1000 people, often NIS2 entities,
+# ADR-0037). Dedicated team reviewers, the information security officer in
+# every critical review (and, as everywhere, for egress), a works council
+# with the information feed, more sampling, and no external builder clients.
+name: large
+size_profile: large
+description: >-
+  Large organisations (more than about 1000 people, NIS2). Team reviewers,
+  information security officer in critical reviews, works council feed,
+  20 percent sampling, external builder clients switched off.
+visible_classes:
+  - public
+  - internal
+  - partner_contact
+  - personal
+  - employee
+  - confidential
+  - special
+  - professional_secret
+llm_routing:
+  public: [local, eu, third_country]
+  internal: [local, eu]
+  partner_contact: [local, eu]
+  personal: [local, eu]
+  employee: [local]
+  confidential: [local]
+  special: [local]
+  professional_secret: [local]
+export_rules:
+  public: allow
+  internal: allow
+  partner_contact: allow
+  personal: allow
+  employee: aggregate_only
+  confidential: aggregate_only
+  special: deny
+  professional_secret: deny
+egress_max_class: personal
+max_tier: K
+review_matrix:
+  T:
+    approver_roles: [team_reviewer]
+    sla_working_days: 2
+  K:
+    approver_roles: [data_owner, dpo, iso]
+    sla_working_days: 10
+review_sample_rate: 0.2
+testgroup_max: 5
+reach_review_threshold: 25
+qualification:
+  q1_automatic: true
+  validity_months: {Q1: null, Q2: 24, Q3: 24, Q4: 12}
+  grace_days: 30
+  reminder_days: [30, 7]
+  short_share_module: false
+post_review:
+  enabled: false
+  days: 0
+  tiers: []
+works_council:
+  enabled: true
+  feed_mode: hold_until_deadline
+  objection_period_days: 14
+  allowed:
+    - absence_statistics_aggregated
+    - training_overview_aggregated
+    - shift_coverage_aggregated
+  case_by_case:
+    - workforce_planning
+    - performance_reporting
+    - access_monitoring
+  forbidden:
+    - employee_ranking
+    - employee_scoring
+    - llm_employee_evaluation
+    - emotion_inference
+    - recruitment_screening
+k_min: 5
+employee_data_views_only: true
+role_minimums: {platform_admin: 2, killswitch: 2}
+recertification_months: {G: 12, T: 12, H: 6, K: 6}
+required_fields_from_team: full
+builder_clients_enabled: false
+service_view_max_class: confidential

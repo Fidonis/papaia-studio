@@ -1,0 +1,36 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright Fidonis GmbH and contributors
+ *
+ * Styles specific to the calculator template; shared rules are in base.css.
+ */
+
+@media (min-width: 56rem) {
+  main {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.results dt {
+  font-weight: 400;
+}
+
+.results dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.results .strong {
+  font-weight: 700;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 0.5rem;
+}

@@ -1,0 +1,440 @@
+/**
+ * Public types of the `@papaia-studio/sdk` API surface and their wire counterparts.
+ *
+ * The public API uses camelCase; the wire format (shared with the Python gateway)
+ * uses snake_case. The mapping happens in exactly one place, `client.ts`, so the
+ * two vocabularies never mix inside app code.
+ */
+
+/** A JSON scalar. */
+export type Scalar = string | number | boolean | null;
+
+/** Any JSON-compatible value. Values crossing the bridge must be of this type. */
+export type JsonValue = Scalar | readonly JsonValue[] | JsonObject;
+
+/** A JSON object. */
+export interface JsonObject {
+  readonly [key: string]: JsonValue;
+}
+
+/** One row of tabular data, keyed by column name. */
+export type Row = Readonly<Record<string, JsonValue>>;
+
+// ---------------------------------------------------------------------------
+// Data metrics (papaia Data, read with the viewer's identity)
+// ---------------------------------------------------------------------------
+
+/** A filter condition of a bound Data metric; taken from the binding, never a result. */
+export interface DataMetricFilter {
+  readonly field: string;
+  readonly op: "eq" | "in" | "between" | "gte" | "lte";
+  readonly value?: string | number | boolean | readonly (string | number | boolean)[];
+  readonly viewer_changeable: boolean;
+}
+
+/** One selection of a Data metric version, exactly as the app's screens bind it. */
+export interface DataMetricRequest {
+  readonly metric: { readonly id: string; readonly version: number };
+  readonly dimensions?: readonly string[];
+  readonly filters?: readonly DataMetricFilter[];
+}
+
+/** A column of a Data answer: the dimensions first, then the one measure. */
+export interface DataMetricColumn {
+  readonly name: string;
+  readonly role: "dimension" | "measure";
+  readonly unit?: string;
+  readonly aggregate?: string;
+}
+
+/** Review status of a metric version as Data reports it. */
+export type DataMetricStatus = "geprueft" | "ungeprueft" | "veraltet";
+
+/**
+ * The figures of one metric version as the viewing person may see them. Values
+ * live only in the app's memory; nothing is stored by the platform.
+ */
+export interface DataMetricResult {
+  readonly metric: { readonly id: string; readonly version: number; readonly title: string; readonly status: DataMetricStatus };
+  readonly dataset: { readonly id: string; readonly version: number };
+  /** Data class of the figures (platform scale). */
+  readonly dataClass: string;
+  /** When Data read the figures (ISO 8601). */
+  readonly asOf: string;
+  readonly columns: readonly DataMetricColumn[];
+  /** One row per group, keyed by column name; decimals arrive as text. */
+  readonly rows: readonly Row[];
+  /** Data's page that shows how the figure is calculated, if Data named one. */
+  readonly evidenceUrl: string | undefined;
+  /** Newest version of the metric; above `metric.version` only for the app's owners. */
+  readonly latestVersion: number;
+  /** Fixed words: `ungeprueft`, `veraltet`, `neue_version`. */
+  readonly notices: readonly string[];
+  /** Whether the figures may leave the app as a file (Data's export limit). */
+  readonly exportAllowed: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Store
+// ---------------------------------------------------------------------------
+
+/**
+ * Condition on one column. A bare scalar means equality. All conditions in a
+ * `Where` are combined with AND; OR is intentionally not offered in v1 so that the
+ * gateway can translate filters into index-friendly, parameterised SQL.
+ */
+export type Condition =
+  | Scalar
+  | { readonly eq: Scalar }
+  | { readonly ne: Scalar }
+  | { readonly lt: string | number }
+  | { readonly lte: string | number }
+  | { readonly gt: string | number }
+  | { readonly gte: string | number }
+  | { readonly in: readonly Scalar[] }
+  | { readonly is_null: boolean }
+  | { readonly contains: string };
+
+/** Column conditions combined with AND. */
+export type Where = Readonly<Record<string, Condition>>;
+
+/** Sort key for `store.query`. */
+export interface OrderBy {
+  readonly column: string;
+  readonly direction?: "asc" | "desc";
+}
+
+/** Options for `studio.store.query`. */
+export interface StoreQueryOptions {
+  readonly where?: Where;
+  readonly orderBy?: readonly OrderBy[];
+  /** Page size, 1..1000. The gateway defaults to 100. */
+  readonly limit?: number;
+  /** Opaque page token from a previous page. */
+  readonly pageToken?: string;
+}
+
+/** One page of rows. */
+export interface StoreQueryResult<R extends Row = Row> {
+  readonly rows: readonly R[];
+  /** Token for the next page, or `null` on the last page. */
+  readonly nextPageToken: string | null;
+}
+
+/** Result of `store.insert`. */
+export interface StoreInsertResult {
+  /** Primary keys of the inserted rows, in input order. Empty when the insert was queued. */
+  readonly ids: readonly string[];
+  /**
+   * `true` when the shell had no connection and kept the insert in its offline
+   * queue (tables declared under `spec.offline`, contract C2). The rows are
+   * sent automatically once the device is online again and the same person is
+   * signed in; until then they are not in the store, so do not query for them.
+   */
+  readonly queued?: boolean;
+}
+
+/** Result of `store.update` and `store.delete`. */
+export interface StoreCountResult {
+  readonly count: number;
+}
+
+// ---------------------------------------------------------------------------
+// LLM
+// ---------------------------------------------------------------------------
+
+/** One chat message. Roles follow the chat-completions convention. */
+export interface ChatMessage {
+  readonly role: "system" | "user" | "assistant";
+  readonly content: string;
+}
+
+/** Request for `studio.llm.chat` / `studio.llm.stream`. */
+export interface ChatRequest {
+  /** Logical model alias from the LLM catalog, as declared in the manifest. */
+  readonly model: string;
+  readonly messages: readonly ChatMessage[];
+  readonly temperature?: number;
+  readonly maxTokens?: number;
+  readonly stop?: readonly string[];
+  /** Ask the model for a JSON object. The gateway does not validate the output. */
+  readonly responseFormat?: "text" | "json";
+}
+
+/** Token accounting, when the backend reports it. */
+export interface ChatUsage {
+  readonly promptTokens: number;
+  readonly completionTokens: number;
+}
+
+/** Final result of a chat completion. */
+export interface ChatResult {
+  readonly message: ChatMessage;
+  /** Model alias that served the request. */
+  readonly model: string;
+  readonly finishReason: "stop" | "length" | "content_filter" | "error" | null;
+  readonly usage: ChatUsage | null;
+}
+
+/** One streamed piece of assistant output. */
+export interface ChatDelta {
+  readonly delta: string;
+}
+
+// ---------------------------------------------------------------------------
+// Export
+// ---------------------------------------------------------------------------
+
+/** Formats the platform exporter produces. */
+export type ExportFormat = "xlsx" | "csv" | "pdf";
+
+/** Metadata printed on the cover page or metadata sheet. */
+export interface ExportMeta {
+  readonly title?: string;
+  readonly description?: string;
+  /** Additional key/value pairs; values are rendered verbatim and escaped. */
+  readonly fields?: Readonly<Record<string, string>>;
+}
+
+/** Whether the file goes to the person or stays for this app's `egress.send`. */
+interface ExportDelivery {
+  /**
+   * `true`: the shell does not hand the file to the person; the result carries
+   * `exportId`, which this app (and only this app, in this session) can attach
+   * to a mail with `studio.egress.send`. The id is single use and expires with
+   * the export. Default `false`: the person gets the file and no id is returned.
+   */
+  readonly attach?: boolean;
+}
+
+interface ExportBase extends ExportDelivery {
+  readonly format: ExportFormat;
+  /** Suggested file name without directory. The gateway sanitises it. */
+  readonly filename?: string;
+  readonly meta?: ExportMeta;
+}
+
+/** Export rows the app already holds. */
+export interface ExportRowsRequest extends ExportBase {
+  readonly rows: readonly Row[];
+  /** Column order; defaults to the keys of the first row. */
+  readonly columns?: readonly string[];
+  readonly table?: never;
+}
+
+/** Export (a filtered subset of) an app store table server-side. */
+export interface ExportTableRequest extends ExportBase {
+  readonly table: string;
+  readonly where?: Where;
+  readonly columns?: readonly string[];
+  readonly rows?: never;
+}
+
+/** One label/value pair of a form report. */
+export interface FormField {
+  readonly label: string;
+  readonly value: string;
+}
+
+/** One section of a form report. */
+export interface FormSection {
+  readonly heading: string;
+  readonly fields: readonly FormField[];
+}
+
+/**
+ * A PDF form report (`layout: "form"`): an A4 document with a cover naming
+ * the app, version, time of generation and data class, one block per section
+ * and the given photos (attachment ids of this app, see `studio.media`).
+ */
+export interface ExportFormRequest extends ExportDelivery {
+  readonly format: "pdf";
+  readonly layout: "form";
+  readonly title?: string;
+  readonly sections: readonly FormSection[];
+  /** Attachment ids from `studio.media.capturePhoto`, at most 50. */
+  readonly attachments?: readonly string[];
+  readonly filename?: string;
+  readonly rows?: never;
+  readonly table?: never;
+}
+
+/** Request for `studio.export.create`: rows, a table, or a PDF form report. */
+export type ExportRequest = ExportRowsRequest | ExportTableRequest | ExportFormRequest;
+
+/**
+ * Result of an export. The file itself is delivered to the user by the shell; the
+ * app never sees a download URL because it could not use it anyway.
+ */
+export interface ExportResult {
+  readonly filename: string;
+  readonly format: ExportFormat;
+  /** Size in bytes. */
+  readonly size: number;
+  /** Only with `attach: true`: the id to pass in `MailPayload.attachments`. */
+  readonly exportId?: string;
+}
+
+/** Result of an export created with `attach: true`. */
+export interface AttachableExportResult extends ExportResult {
+  readonly exportId: string;
+}
+
+// ---------------------------------------------------------------------------
+// Outbound mail and workflows (contract S12, ADR-0043)
+// ---------------------------------------------------------------------------
+
+/** Channel of an administrator-defined outbound target. */
+export type EgressChannel = "mail" | "workflow" | "flow";
+
+/**
+ * A mail to a fixed target. The administrator chose the recipients; the app
+ * only writes subject and plain text, and may attach this app's photos
+ * (attachment ids from `media.capturePhoto`) and its own exports (`exportId`
+ * of `export.create` with `attach: true`).
+ */
+export interface MailPayload {
+  readonly subject: string;
+  readonly text: string;
+  readonly attachments?: readonly string[];
+}
+
+/** Result of `studio.egress.send`. */
+export interface EgressResult {
+  readonly delivered: boolean;
+  /** Mail: number of fixed recipients. */
+  readonly recipients?: number;
+  /** Workflow: HTTP status the workflow answered with. */
+  readonly status?: number;
+}
+
+/**
+ * What an app learns from papaia Flow (ADR-0071): the started run, or how
+ * many waiting runs a signal woke. Nothing else of Flow's answer reaches the app.
+ */
+export interface FlowResult {
+  readonly delivered: boolean;
+  /** Start: id of the new run. */
+  readonly runId?: string;
+  /** Start: state of the new run (for example `running`). */
+  readonly state?: string;
+  /** Signal: number of runs that were waiting and woke up. */
+  readonly woken?: number;
+}
+
+/** What an app shows of a run the person started (S-17); nothing of its data. */
+export interface FlowRunState {
+  readonly runId: string;
+  /** Flow's own state of the run (for example `running`, `waiting`, `succeeded`). */
+  readonly state: string;
+  /** The state in plain terms: running, waiting for approval, approved, rejected, completed or ended. */
+  readonly status: "running" | "waiting" | "approved" | "rejected" | "completed" | "ended";
+}
+
+/**
+ * The Flow step an app was opened for (S-18), read only. The app cannot
+ * switch to another task; the gateway refuses any other task id.
+ */
+export interface TaskContext {
+  readonly taskId: string;
+  readonly runId: string;
+  readonly workflow: string;
+  /** `approval`: decide with one of `outcomes`; `form`: fill in `form`. */
+  readonly kind: "approval" | "form";
+  /** `open` while the step waits; anything else means it is done. */
+  readonly state: string;
+  readonly title?: string;
+  readonly outcomes: readonly string[];
+  /** JSON schema of a form step. */
+  readonly form?: JsonObject;
+  /** The step's input as Flow shows it to the assignee (frozen). */
+  readonly input: unknown;
+  readonly dueAt?: string;
+}
+
+/** `studio.task.complete`: a decision (approval step) and/or form fields. */
+export interface TaskCompletion {
+  readonly decision?: string;
+  readonly fields?: JsonObject;
+}
+
+/** Result of `studio.task.complete`. */
+export interface TaskCompleted {
+  readonly completed: true;
+  readonly taskId: string;
+}
+
+// ---------------------------------------------------------------------------
+// Media (photos captured by the shell, contract S6)
+// ---------------------------------------------------------------------------
+
+/** Options for `studio.media.capturePhoto`. */
+export interface CapturePhotoOptions extends CallOptions {
+  /** Longest edge of the stored photo in pixels, 640 to 4096. Default 2048. */
+  readonly maxEdge?: number;
+}
+
+/**
+ * A photo the shell captured and stored as an attachment of this app. The app
+ * never sees the camera or the original file: the shell scaled the image and
+ * re-encoded it as JPEG, which removes location and device data.
+ */
+export interface CapturedPhoto {
+  /** Attachment id; store it in a column of type `attachment` or pass it to a PDF form report. */
+  readonly attachmentId: string;
+  readonly width: number;
+  readonly height: number;
+  /** Size of the stored JPEG in bytes. */
+  readonly bytes: number;
+  readonly mime: "image/jpeg";
+}
+
+// ---------------------------------------------------------------------------
+// UI, user, app
+// ---------------------------------------------------------------------------
+
+/** Severity of a shell notification. */
+export type NotifyLevel = "info" | "success" | "warning" | "error";
+
+/** Request for `studio.ui.notify`. */
+export interface NotifyRequest {
+  readonly message: string;
+  readonly level?: NotifyLevel;
+}
+
+/** What an app may know about the current user (spec §9: display name and locale only). */
+export interface UserInfo {
+  readonly displayName: string;
+  /** BCP 47 language tag, for example `de-DE`. */
+  readonly locale: string;
+}
+
+/** Review status as shown in the frame bar. */
+export type AppStatus = "draft" | "team" | "reviewed";
+
+/** Information about the running app release. */
+export interface AppInfo {
+  readonly slug: string;
+  readonly name: string;
+  /** Release identifier. */
+  readonly version: string;
+  readonly status: AppStatus;
+}
+
+// ---------------------------------------------------------------------------
+// Call options
+// ---------------------------------------------------------------------------
+
+/** Per-call options accepted by every SDK method. */
+export interface CallOptions {
+  /** Overrides the client's default timeout for this call. */
+  readonly timeoutMs?: number;
+  /** Aborting sends a `cancel` to the shell and rejects with a `cancelled` error. */
+  readonly signal?: AbortSignal;
+}
+
+/** Options for `studio.ui.openLink`. */
+export interface OpenLinkOptions extends CallOptions {
+  /** Short explanation shown to the user next to the target (at most 200 characters). */
+  readonly reason?: string;
+}

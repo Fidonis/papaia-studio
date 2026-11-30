@@ -1,0 +1,925 @@
+{
+  "realm": "papaia-studio",
+  "displayName": "papaia Studio (development, synthetic users)",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 10,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "passwordPolicy": "length(12) and notUsername",
+  "roles": {
+    "realm": [
+      {
+        "name": "reviewer",
+        "description": "Approves app releases up to the own qualification and data class (Q4)."
+      },
+      {
+        "name": "data_owner",
+        "description": "Approves access to data of the owned connectors and views (tier H/K)."
+      },
+      {
+        "name": "dpo",
+        "description": "Data protection officer: approves tier K, reads registry and trail."
+      },
+      {
+        "name": "works_council",
+        "description": "Works council: reads registry, approvals and aggregated usage; handles co-determination items."
+      },
+      {
+        "name": "iso",
+        "description": "Information security officer: approves egress, receives security events."
+      },
+      {
+        "name": "killswitch",
+        "description": "Triggers and lifts kill switches."
+      },
+      {
+        "name": "platform_admin",
+        "description": "Configures the platform (four eyes for policy changes)."
+      },
+      {
+        "name": "connector_admin",
+        "description": "Registers connectors and data views, pins tool schemas."
+      },
+      {
+        "name": "privacy_coordinator",
+        "description": "Subject search and erasure requests (four eyes)."
+      },
+      {
+        "name": "iso_breakglass",
+        "description": "Re-identifies pseudonyms with justification; notifies DPO and works council."
+      },
+      {
+        "name": "helpdesk",
+        "description": "Diagnostics view without business data."
+      },
+      {
+        "name": "auditor",
+        "description": "Read-only access to registry, approvals and trail."
+      }
+    ]
+  },
+  "groups": [
+    {
+      "name": "purchasing",
+      "attributes": {
+        "description": [
+          "Department: purchasing"
+        ]
+      }
+    },
+    {
+      "name": "finance",
+      "attributes": {
+        "description": [
+          "Department: finance"
+        ]
+      }
+    },
+    {
+      "name": "hr",
+      "attributes": {
+        "description": [
+          "Department: human resources"
+        ]
+      }
+    },
+    {
+      "name": "sales",
+      "attributes": {
+        "description": [
+          "Department: sales"
+        ]
+      }
+    },
+    {
+      "name": "it",
+      "attributes": {
+        "description": [
+          "Department: IT"
+        ]
+      }
+    },
+    {
+      "name": "works-council",
+      "attributes": {
+        "description": [
+          "Works council members"
+        ]
+      }
+    },
+    {
+      "name": "privacy-office",
+      "attributes": {
+        "description": [
+          "Data protection office"
+        ]
+      }
+    },
+    {
+      "name": "security-oncall",
+      "attributes": {
+        "description": [
+          "Kill-switch holders"
+        ]
+      }
+    },
+    {
+      "name": "tooling-admins",
+      "attributes": {
+        "description": [
+          "Platform administrators"
+        ]
+      }
+    },
+    {
+      "name": "papaia-studio-q0",
+      "attributes": {
+        "description": [
+          "Qualification Q0 (use)"
+        ]
+      }
+    },
+    {
+      "name": "papaia-studio-q1",
+      "attributes": {
+        "description": [
+          "Qualification Q1 (private builder)"
+        ]
+      }
+    },
+    {
+      "name": "papaia-studio-q2",
+      "attributes": {
+        "description": [
+          "Qualification Q2 (team builder)"
+        ]
+      }
+    },
+    {
+      "name": "papaia-studio-q3",
+      "attributes": {
+        "description": [
+          "Qualification Q3 (data builder)"
+        ]
+      }
+    },
+    {
+      "name": "papaia-studio-q4",
+      "attributes": {
+        "description": [
+          "Qualification Q4 (reviewer)"
+        ]
+      }
+    },
+    {
+      "name": "production",
+      "attributes": {
+        "description": [
+          "Department: production (shared shift terminals)"
+        ]
+      }
+    }
+  ],
+  "clients": [
+    {
+      "clientId": "papaia-studio-gateway",
+      "name": "papaia Studio gateway",
+      "description": "Backend-for-frontend of the papaia Studio shell: Authorization Code + PKCE, device code for CLI and builder sign-in.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${PAPAIA_STUDIO_OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "frontchannelLogout": false,
+      "redirectUris": [
+        "${PAPAIA_STUDIO_PUBLIC_URL}/gw/v1/auth/callback"
+      ],
+      "webOrigins": [
+        "${PAPAIA_STUDIO_PUBLIC_URL}"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${PAPAIA_STUDIO_PUBLIC_URL}/##${PAPAIA_STUDIO_PUBLIC_URL}/_kit/signed-out",
+        "oauth2.device.authorization.grant.enabled": "true",
+        "standard.token.exchange.enabled": "true",
+        "use.refresh.tokens": "true",
+        "backchannel.logout.url": "http://gateway:8080/gw/v1/auth/backchannel-logout",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "acr.loa.map": "{\"password\": 1, \"badge\": 2}"
+      },
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "ty_qual",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "ty_qual",
+            "claim.name": "ty_qual",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "person_id",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "id",
+            "claim.name": "person_id",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "department",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "department",
+            "claim.name": "department",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "ty_special_categories",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "ty_special_categories",
+            "claim.name": "ty_special_categories",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "ty_professional_secret",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "ty_professional_secret",
+            "claim.name": "ty_professional_secret",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true",
+            "multivalued": "false"
+          }
+        },
+        {
+          "name": "identity-probe audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "identity-probe",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "identity-probe",
+      "name": "Identity probe (development)",
+      "description": "Downstream system of the end-to-end suite for auth_mode token_exchange. The gateway client exchanges the signed-in person's token for one with audience identity-probe (standard token exchange, RFC 8693). Resource server only: no sign-in flows.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "attributes": {}
+    }
+  ],
+  "users": [
+    {
+      "id": "840e32a8-2d47-58ec-a6ea-bd404475081f",
+      "username": "q0-user",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Quinn",
+      "lastName": "Zero",
+      "email": "q0-user@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "0"
+        ],
+        "department": [
+          "sales"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/sales",
+        "/papaia-studio-q0"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio"
+      ]
+    },
+    {
+      "id": "e1153e55-64cb-5e32-a24f-99680656aff9",
+      "username": "q1-builder",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ida",
+      "lastName": "One",
+      "email": "q1-builder@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "1"
+        ],
+        "department": [
+          "finance"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/finance",
+        "/papaia-studio-q1"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio"
+      ]
+    },
+    {
+      "id": "77868a0b-d1a1-50ea-a619-9fba8209fbcc",
+      "username": "q2-builder",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Tom",
+      "lastName": "Two",
+      "email": "q2-builder@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "2"
+        ],
+        "department": [
+          "purchasing"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/purchasing",
+        "/papaia-studio-q2"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio"
+      ]
+    },
+    {
+      "id": "88437543-2115-552e-ae1c-db6a0b78c881",
+      "username": "q3-builder",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Thea",
+      "lastName": "Three",
+      "email": "q3-builder@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "3"
+        ],
+        "department": [
+          "purchasing"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/purchasing",
+        "/papaia-studio-q3"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio"
+      ]
+    },
+    {
+      "id": "8397e008-e972-56fa-ac0b-fcda6e498f9f",
+      "username": "q3-builder-special",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Sam",
+      "lastName": "Special",
+      "email": "q3-builder-special@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "3"
+        ],
+        "department": [
+          "hr"
+        ],
+        "ty_special_categories": [
+          "true"
+        ],
+        "ty_professional_secret": [
+          "true"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/hr",
+        "/papaia-studio-q3"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio"
+      ]
+    },
+    {
+      "id": "805a8545-5275-5c6e-9fbf-3eaf0be85eec",
+      "username": "q4-reviewer",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Rita",
+      "lastName": "Review",
+      "email": "q4-reviewer@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "4"
+        ],
+        "department": [
+          "purchasing"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/purchasing",
+        "/papaia-studio-q4"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "reviewer"
+      ]
+    },
+    {
+      "id": "f4ce640b-178a-569d-bed8-373b03f526d4",
+      "username": "q4-reviewer-2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Rolf",
+      "lastName": "Second",
+      "email": "q4-reviewer-2@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "4"
+        ],
+        "department": [
+          "finance"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/finance",
+        "/papaia-studio-q4"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "reviewer"
+      ]
+    },
+    {
+      "id": "28d2c662-3e77-54a4-a43c-ede09b5042e5",
+      "username": "data-owner",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dora",
+      "lastName": "Owner",
+      "email": "data-owner@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "4"
+        ],
+        "department": [
+          "purchasing"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/purchasing",
+        "/papaia-studio-q4"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "data_owner"
+      ]
+    },
+    {
+      "id": "a7b7c703-dd42-536b-a998-7142b4c388fb",
+      "username": "dpo",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Dana",
+      "lastName": "Privacy",
+      "email": "dpo@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "1"
+        ],
+        "department": [
+          "privacy-office"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/privacy-office",
+        "/papaia-studio-q1"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "dpo",
+        "privacy_coordinator"
+      ]
+    },
+    {
+      "id": "5f1f774f-8251-5640-9a75-5f73faa4fa16",
+      "username": "works-council",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Wim",
+      "lastName": "Council",
+      "email": "works-council@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "0"
+        ],
+        "department": [
+          "works-council"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/papaia-studio-q0",
+        "/works-council"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "works_council"
+      ]
+    },
+    {
+      "id": "6ec42d67-df1b-5b27-b57a-5423f98b5f50",
+      "username": "iso",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Iris",
+      "lastName": "Security",
+      "email": "iso@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "1"
+        ],
+        "department": [
+          "it"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/it",
+        "/papaia-studio-q1"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "iso"
+      ]
+    },
+    {
+      "id": "bd5ab5a3-ceb9-54b0-8113-afe101698515",
+      "username": "killswitch-1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Kai",
+      "lastName": "Switch",
+      "email": "killswitch-1@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "1"
+        ],
+        "department": [
+          "it"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/it",
+        "/security-oncall",
+        "/papaia-studio-q1"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "killswitch"
+      ]
+    },
+    {
+      "id": "f1c40df2-7c67-5e77-a750-2e721f54579a",
+      "username": "killswitch-2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Kim",
+      "lastName": "Switch",
+      "email": "killswitch-2@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "1"
+        ],
+        "department": [
+          "it"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/it",
+        "/security-oncall",
+        "/papaia-studio-q1"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "killswitch"
+      ]
+    },
+    {
+      "id": "16e25433-6e66-5f76-ab65-c11583403d62",
+      "username": "platform-admin-1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Ada",
+      "lastName": "Admin",
+      "email": "platform-admin-1@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "1"
+        ],
+        "department": [
+          "it"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/it",
+        "/tooling-admins",
+        "/papaia-studio-q1"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "platform_admin",
+        "connector_admin"
+      ]
+    },
+    {
+      "id": "e1b48ac2-1de5-5e48-9001-1e3460d89c54",
+      "username": "platform-admin-2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Alan",
+      "lastName": "Admin",
+      "email": "platform-admin-2@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "1"
+        ],
+        "department": [
+          "it"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/it",
+        "/tooling-admins",
+        "/papaia-studio-q1"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio",
+        "platform_admin"
+      ]
+    },
+    {
+      "id": "0c180334-6ef7-57f2-8fd9-ec993e659346",
+      "username": "shift-worker-1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Kim",
+      "lastName": "Shift-A",
+      "email": "shift-worker-1@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "0"
+        ],
+        "department": [
+          "production"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/production",
+        "/papaia-studio-q0"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio"
+      ]
+    },
+    {
+      "id": "964a44c3-0300-5ab8-bf9e-96b35bce3d4c",
+      "username": "shift-worker-2",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Lee",
+      "lastName": "Shift-B",
+      "email": "shift-worker-2@papaia-studio.example",
+      "attributes": {
+        "ty_qual": [
+          "0"
+        ],
+        "department": [
+          "production"
+        ]
+      },
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${PAPAIA_STUDIO_DEV_USER_PASSWORD}",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/production",
+        "/papaia-studio-q0"
+      ],
+      "realmRoles": [
+        "default-roles-papaia-studio"
+      ]
+    }
+  ],
+  "components": {
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"Username\",\"validations\":{\"length\":{\"min\":3,\"max\":255},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"email\",\"displayName\":\"Email\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"firstName\",\"displayName\":\"First name\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"lastName\",\"displayName\":\"Last name\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]},\"multivalued\":false},{\"name\":\"ty_qual\",\"displayName\":\"papaia Studio qualification level (0-4)\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"department\",\"displayName\":\"Department\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"ty_special_categories\",\"displayName\":\"Cleared for special categories (GDPR Art. 9)\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"ty_professional_secret\",\"displayName\":\"Cleared for professional secrets\",\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[{\"name\":\"user-metadata\",\"displayHeader\":\"User metadata\",\"displayDescription\":\"Attributes, which refer to user metadata\"}],\"unmanagedAttributePolicy\":\"ADMIN_VIEW\"}"
+          ]
+        }
+      }
+    ]
+  }
+}

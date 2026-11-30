@@ -1,0 +1,268 @@
+/**
+ * Start page for building (`/build/new`): "What would you like to build?"
+ *
+ * Laid out like the hero of the Fidonis website: eyebrow, display heading
+ * and lead text, then one describe box as a form card and four starter tiles
+ * (dashboard, form, checklist, list) with an icon tile and a mono kicker.
+ * Choosing creates a private block app right away and opens the simple
+ * workspace; name, slug and team are inferred (the name can be edited as
+ * soon as there is a description, next to apps with a similar purpose). When
+ * the platform has no describe assistant, the box says so before anyone
+ * types and asks what the app records instead (M2). Below, a gallery of
+ * ready-made block templates (example apps with content) opens in the same
+ * simple workspace. Code templates, the code-first start and the command
+ * line live only under "For developers".
+ */
+import { type ReactNode, type SubmitEvent, useEffect, useState } from "react";
+import { Link, useSearchParams } from "react-router";
+
+import { useRead } from "../../../api/queries";
+import { Button, LinkButton } from "../../../components/Button";
+import { Card } from "../../../components/Card";
+import { Alert, ErrorState } from "../../../components/Feedback";
+import { TextArea, TextField } from "../../../components/Form";
+import { Icon, type IconName } from "../../../components/Icon";
+import { PageHeader } from "../../../components/PageHeader";
+import { useI18n } from "../../../i18n";
+import { DRAFTS_PATH } from "../../myapps/MyAppsPage";
+import { RecentApps } from "../BuilderHomePage";
+import { TemplateManifestError } from "../templates";
+import { templateName, useCreateBlockApp } from "./create";
+import { fieldsFrom, nameFrom, STARTER_KINDS, type StarterKind } from "./infer";
+import "../builder.css";
+import "./simple.css";
+
+const ICONS: Readonly<Record<StarterKind, IconName>> = { dashboard: "chart-column", form: "clipboard-check", checklist: "list-checks", list: "table-2" };
+
+/** Wait after the last key before asking for similar apps. */
+const SIMILAR_DEBOUNCE_MS = 500;
+/** Shortest description that is looked up for similar apps. */
+const SIMILAR_MIN = 8;
+
+/** Apps with a similar purpose, while the person describes theirs (M9). */
+function SimilarApps({ purpose }: { readonly purpose: string }): ReactNode {
+  const { t } = useI18n();
+  const [settled, setSettled] = useState(purpose);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSettled(purpose);
+    }, SIMILAR_DEBOUNCE_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [purpose]);
+  const query = settled.trim();
+  const similar = useRead("similarApps", [query], { enabled: query.length >= SIMILAR_MIN });
+  const items = query.length >= SIMILAR_MIN ? (similar.data?.items ?? []) : [];
+  if (items.length === 0) return null;
+  return (
+    <Alert tone="info" title={t("simple.start.similarTitle")} live="polite">
+      <p>{t("simple.start.similarIntro")}</p>
+      <ul>
+        {items.slice(0, 5).map((app) => (
+          <li key={app.id}>
+            <Link to={`/a/${encodeURIComponent(app.slug)}`}>{app.name}</Link>
+            {app.description === "" ? null : ` – ${app.description}`}
+          </li>
+        ))}
+      </ul>
+    </Alert>
+  );
+}
+
+export function SimpleStartPage(): ReactNode {
+  const { t, locale } = useI18n();
+  const [search] = useSearchParams();
+  // From the catalog: the search words as a first description.
+  const [description, setDescription] = useState(() => (search.get("describe") ?? "").slice(0, 1000));
+  const [chosen, setChosen] = useState<StarterKind | `template:${StarterKind}` | "describe" | undefined>();
+  const [error, setError] = useState<string | undefined>();
+  // The name follows the description until the person changes it.
+  const [ownName, setOwnName] = useState<string | undefined>();
+  const [fieldsText, setFieldsText] = useState("");
+  const options = useRead("manifestOptions", []);
+  const me = useRead("me", []);
+  // Known before anyone types: without an assistant the box asks what is recorded instead.
+  const status = useRead("builderStatus", []);
+  const guided = status.data?.available === false;
+  const create = useCreateBlockApp(options.data, me.data?.groups);
+  const described = description.trim().length >= 3;
+  const name = ownName ?? nameFrom(description);
+
+  const start = (kind: StarterKind | undefined): void => {
+    setChosen(kind ?? "describe");
+    const fields = guided && kind === undefined ? fieldsFrom(fieldsText) : [];
+    create.mutate({
+      description,
+      ...(kind === undefined ? {} : { kind }),
+      ...(described && name.trim() !== "" ? { name } : {}),
+      ...(fields.length > 0 ? { fields } : {}),
+      defaultName: t(`simple.start.kinds.${kind ?? "form"}.defaultName`),
+    });
+  };
+
+  const fromTemplate = (kind: StarterKind): void => {
+    setChosen(`template:${kind}`);
+    create.mutate({ description: "", template: kind, defaultName: templateName(kind, locale) });
+  };
+
+  const submit = (event: SubmitEvent): void => {
+    event.preventDefault();
+    if (!described && !(guided && fieldsFrom(fieldsText).length > 0)) {
+      setError(guided ? t("simple.start.guidedRequired") : t("simple.start.describeRequired"));
+      return;
+    }
+    setError(undefined);
+    start(undefined);
+  };
+
+  const busy = create.isPending;
+  return (
+    <>
+      <div className="simple-start">
+        <div className="simple-hero">
+          <PageHeader
+            hero
+            eyebrow={t("simple.start.eyebrow")}
+            title={t("simple.start.title")}
+            highlight={t("simple.start.titleHighlight")}
+            intro={t("simple.start.intro")}
+            actions={
+              <LinkButton to="/build/developers" icon="square-terminal" variant="ghost">
+                {t("simple.start.forDevelopers")}
+              </LinkButton>
+            }
+          />
+          <form className="simple-start__describe" onSubmit={submit} noValidate data-tour="builder-describe" aria-busy={busy && chosen === "describe" ? true : undefined}>
+            {guided ? (
+              <Alert tone="info">
+                <p>{t("simple.start.guidedNotice")}</p>
+              </Alert>
+            ) : null}
+            <TextArea
+              label={t("simple.start.describeLabel")}
+              hint={t("simple.start.describeHint")}
+              value={description}
+              onChange={setDescription}
+              rows={3}
+              maxLength={1000}
+              error={error}
+            />
+            {guided ? <TextField label={t("simple.start.fieldsLabel")} hint={t("simple.start.fieldsHint")} value={fieldsText} onChange={setFieldsText} maxLength={1000} /> : null}
+            {described ? (
+              <TextField
+                label={t("simple.start.nameLabel")}
+                hint={t("simple.start.nameHint")}
+                value={name}
+                onChange={setOwnName}
+                maxLength={80}
+              />
+            ) : null}
+            <SimilarApps purpose={description} />
+            <div className="btn-row">
+              <Button type="submit" variant="primary" size="lg" arrow busy={busy && chosen === "describe"} disabled={busy}>
+                {t("simple.start.describeSubmit")}
+              </Button>
+              {busy && chosen === "describe" ? (
+                <p className="meta" role="status">
+                  {t("simple.start.working")}
+                </p>
+              ) : null}
+            </div>
+          </form>
+        </div>
+
+        <section aria-labelledby="simple-start-kinds" className="stack">
+          <h2 id="simple-start-kinds" className="eyebrow simple-start__subtitle">
+            {t("simple.start.kindsTitle")}
+          </h2>
+          <ul className="starter-grid" data-tour="builder-starters">
+            {STARTER_KINDS.map((kind) => (
+              <li key={kind}>
+                <button
+                  type="button"
+                  className="starter-card"
+                  disabled={busy}
+                  aria-busy={busy && chosen === kind ? true : undefined}
+                  aria-describedby={`starter-${kind}-text`}
+                  onClick={() => {
+                    start(kind);
+                  }}
+                >
+                  <span className="starter-card__head" aria-hidden="true">
+                    <span className="icon-tile">
+                      <Icon name={ICONS[kind]} size={18} />
+                    </span>
+                    <span className="kicker">{t(`simple.start.kinds.${kind}.kicker`)}</span>
+                  </span>
+                  <span className="starter-card__title">{t(`simple.start.kinds.${kind}.title`)}</span>
+                  <span id={`starter-${kind}-text`} className="starter-card__text">
+                    {t(`simple.start.kinds.${kind}.text`)}
+                  </span>
+                  <span className="starter-card__go" aria-hidden="true">
+                    {t("simple.start.kindsGo")} <span className="btn__arrow">→</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <p className="meta">{t("simple.start.privateNote")}</p>
+        </section>
+
+        {create.isError ? (
+          create.error instanceof TemplateManifestError ? (
+            <Alert tone="danger" live="assertive">
+              <p>{t("gallery.templateBroken")}</p>
+            </Alert>
+          ) : (
+            <ErrorState error={create.error} triggered />
+          )
+        ) : null}
+
+        <section aria-labelledby="simple-start-templates" className="stack" id="templates">
+          <h2 id="simple-start-templates" className="eyebrow simple-start__subtitle">
+            {t("simple.start.templatesTitle")}
+          </h2>
+          <p className="meta">{t("simple.start.templatesIntro")}</p>
+          <ul className="starter-grid" data-tour="builder-templates">
+            {STARTER_KINDS.map((kind) => (
+              <li key={kind}>
+                <button
+                  type="button"
+                  className="starter-card"
+                  disabled={busy}
+                  aria-busy={busy && chosen === `template:${kind}` ? true : undefined}
+                  aria-describedby={`template-${kind}-text`}
+                  onClick={() => {
+                    fromTemplate(kind);
+                  }}
+                >
+                  <span className="starter-card__head" aria-hidden="true">
+                    <span className="icon-tile">
+                      <Icon name={ICONS[kind]} size={18} />
+                    </span>
+                    <span className="kicker">{t("simple.start.templateKicker")}</span>
+                  </span>
+                  <span className="starter-card__title">{templateName(kind, locale)}</span>
+                  <span id={`template-${kind}-text`} className="starter-card__text">
+                    {t(`simple.start.templates.${kind}`)}
+                  </span>
+                  <span className="starter-card__go" aria-hidden="true">
+                    {t("simple.start.templateGo")} <span className="btn__arrow">→</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <Card title={t("gallery.recentTitle")} icon="history" landmark>
+          <RecentApps />
+          <p>
+            <Link to={DRAFTS_PATH}>{t("gallery.allDrafts")}</Link>
+          </p>
+        </Card>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,129 @@
+{
+  "version": 1,
+  "sources": {
+    "reports": {
+      "kind": "table",
+      "table": "reports"
+    }
+  },
+  "tables": [
+    {
+      "name": "reports",
+      "label": "Meldungen",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "subject",
+          "label": "Betreff",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "area",
+          "label": "Bereich",
+          "type": "choice",
+          "options": [
+            "Halle 1",
+            "Halle 2",
+            "Lager",
+            "Büro"
+          ],
+          "required": true
+        },
+        {
+          "name": "priority",
+          "label": "Dringlichkeit",
+          "type": "choice",
+          "options": [
+            "Niedrig",
+            "Mittel",
+            "Hoch"
+          ]
+        },
+        {
+          "name": "description",
+          "label": "Beschreibung",
+          "type": "longtext"
+        },
+        {
+          "name": "noticed_on",
+          "label": "Festgestellt am",
+          "type": "date"
+        },
+        {
+          "name": "photo",
+          "label": "Foto",
+          "type": "photo"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "report",
+      "title": "Mängelmeldung",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Melden Sie Mängel und Schäden direkt hier. Beschreiben Sie Maschinen und Orte, nicht Personen."
+        },
+        {
+          "id": "report-form",
+          "type": "form",
+          "width": "half",
+          "table": "reports",
+          "title": "Neue Meldung",
+          "fields": [
+            {
+              "column": "subject",
+              "help": "Zum Beispiel: Tür zu Halle 2 schließt nicht"
+            },
+            {
+              "column": "area"
+            },
+            {
+              "column": "priority",
+              "default": "Mittel"
+            },
+            {
+              "column": "description"
+            },
+            {
+              "column": "noticed_on"
+            },
+            {
+              "column": "photo"
+            }
+          ],
+          "submitLabel": "Meldung absenden",
+          "successMessage": "Danke! Ihre Meldung ist eingegangen.",
+          "clearAfterSubmit": true
+        },
+        {
+          "id": "report-list",
+          "type": "table",
+          "width": "half",
+          "source": "reports",
+          "title": "Letzte Meldungen",
+          "columns": [
+            {
+              "field": "subject"
+            },
+            {
+              "field": "area"
+            },
+            {
+              "field": "priority"
+            },
+            {
+              "field": "noticed_on"
+            }
+          ],
+          "search": true,
+          "pageSize": 10
+        }
+      ]
+    }
+  ]
+}

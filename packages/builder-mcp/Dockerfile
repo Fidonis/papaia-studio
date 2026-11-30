@@ -1,0 +1,89 @@
+# syntax=docker/dockerfile:1
+# papaia-studio-builder-mcp: MCP server for chat clients that draft and check apps (spec section 11).
+# It never publishes. Build context is the repository root:
+#   docker build -f packages/builder-mcp/Dockerfile -t papaia-studio-builder-mcp .
+# Run with a read-only root filesystem; the service writes nothing to disk:
+#   docker run --read-only --cap-drop ALL --security-opt no-new-privileges \
+#     -e PAPAIA_STUDIO_PUBLIC_URL=https://tools.example.com \
+#     -e PAPAIA_STUDIO_BUILDER_CLIENT_SECRET_FILE=/run/secrets/builder_client_secret \
+#     papaia-studio-builder-mcp
+
+# Images are pinned by tag and digest in the ARGs below; hadolint cannot see through ARGs.
+# hadolint global ignore=DL3006
+ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df
+ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.11.28@sha256:0f36cb9361a3346885ca3677e3767016687b5a170c1a6b88465ec14aefec90aa
+
+FROM ${UV_IMAGE} AS uv
+
+FROM ${PYTHON_IMAGE} AS build
+# The release build sets the commit time (scripts/release_images.py); installers read it.
+ARG SOURCE_DATE_EPOCH
+COPY --from=uv /uv /usr/local/bin/uv
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/opt/venv
+WORKDIR /src
+COPY . .
+# uv_cache.json records the build time of the local packages (installer state,
+# not read at run time); dropping it and its RECORD line keeps the venv reproducible.
+# .dockerignore drops *.md, but the build backend validates the readme of every
+# workspace member; placeholders keep metadata valid without shipping docs.
+RUN find packages services -maxdepth 2 -name pyproject.toml -execdir touch README.md \; \
+ && uv sync --locked --no-dev --no-editable --package papaia-studio-builder-mcp \
+ && find /opt/venv -path '*.dist-info/uv_cache.json' -delete \
+ && find /opt/venv -path '*.dist-info/RECORD' -exec sed -i '/\.dist-info\/uv_cache\.json,/d' {} +
+
+FROM ${PYTHON_IMAGE}
+# The release build sets the commit time (scripts/release_images.py); installers read it.
+ARG SOURCE_DATE_EPOCH
+# CVE-2025-6020 (HIGH): the pinned base ships the pam packages at
+# 1.5.2-6+deb12u2; no digest of the tag carries the fixed 1.5.2-6+deb12u3 yet.
+# CVE-2026-124851 and CVE-2026-85091 (HIGH): it ships libzstd1 1.5.4+dfsg2-5
+# and zlib1g 1:1.2.13.dfsg-1; bookworm-security has the fixed +deb12u1, and the
+# newest digest of the tag carries neither fix either. This step upgrades
+# exactly these six packages from bookworm-security in the runtime stage and
+# goes away with the next base re-pin that includes them. It
+# removes the package lists, logs and caches apt and dpkg write, so two builds
+# of one commit still give the same image (docs/operations/release.md).
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends --only-upgrade \
+      libpam-modules=1.5.2-6+deb12u3 \
+      libpam-modules-bin=1.5.2-6+deb12u3 \
+      libpam-runtime=1.5.2-6+deb12u3 \
+      libpam0g=1.5.2-6+deb12u3 \
+      libzstd1=1.5.4+dfsg2-5+deb12u1 \
+      zlib1g=1:1.2.13.dfsg-1+deb12u1 \
+ && apt-get clean \
+ && rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /var/log/apt /var/log/dpkg.log \
+      /var/cache/debconf/*-old /var/lib/dpkg/*-old /var/cache/ldconfig/aux-cache
+# Version metadata (docs/operations/release.md): the build refuses to run without
+# VERSION and KIT_VERSION, so no image leaves without its labels.
+ARG VERSION
+ARG KIT_VERSION
+ARG REVISION=unknown
+LABEL org.opencontainers.image.title="papaia-studio-builder-mcp" \
+      org.opencontainers.image.description="MCP server that lets chat clients draft and check papaia Studio apps without publishing rights" \
+      org.opencontainers.image.licenses="MIT" \
+      org.opencontainers.image.vendor="Fidonis GmbH and contributors" \
+      org.opencontainers.image.source="https://github.com/Fidonis/papaia-studio" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      de.fidonis.papaia-kit.version="${KIT_VERSION}"
+RUN { [ -n "${VERSION}" ] && [ -n "${KIT_VERSION}" ]; } || { echo "build arguments VERSION and KIT_VERSION are required" >&2; exit 1; } \
+ && groupadd --system --gid 10001 papaia-studio \
+ && useradd --system --uid 10001 --gid papaia-studio --no-create-home --shell /usr/sbin/nologin papaia-studio
+COPY --from=build /opt/venv /opt/venv
+COPY LICENSE THIRD_PARTY_LICENSES.md /usr/share/doc/papaia-studio/
+COPY --from=build /src/templates /opt/papaia-studio/templates
+ENV PATH=/opt/venv/bin:$PATH \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PAPAIA_STUDIO_TEMPLATES_DIR=/opt/papaia-studio/templates \
+    PAPAIA_STUDIO_BUILDER_HOST=0.0.0.0 \
+    PAPAIA_STUDIO_BUILDER_PORT=8090
+USER 10001:10001
+EXPOSE 8090
+HEALTHCHECK --interval=10s --timeout=3s --retries=3 \
+  CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/healthz', timeout=2)"]
+ENTRYPOINT ["papaia-studio-builder-mcp"]

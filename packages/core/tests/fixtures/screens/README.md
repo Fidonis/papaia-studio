@@ -1,0 +1,31 @@
+# Shared block-app cases
+
+Each `*.json` file here is one case for the two implementations of the block-app rules
+(ADR-0058): `papaia_studio_core.screens` (Python) and `@papaia-studio/blocks` (TypeScript).
+Both test suites read the same files.
+
+```json
+{
+  "description": "What the case shows",
+  "screens": { "version": 1, "screens": [] },
+  "derived": { "permissions": [], "store": { "tables": [] } },
+  "issues": [{ "code": "unknown_source", "path": "/screens/0/blocks/0/source" }]
+}
+```
+
+- `screens` is the `app.screens.json` document.
+- A valid case has `derived`: the exact output of the derivation, order included. It may list
+  `issues` that are warnings (`"severity": "warning"`).
+- An invalid case has `issues` and no `derived`. Every listed issue must be reported with the
+  same `code` and JSON pointer `path`; schema errors carry the code `schema`. An implementation
+  may report further issues.
+
+Derivation rules (both implementations):
+
+| Screens | Manifest |
+|---|---|
+| a view source read by a block (`source`, or `sources` of a custom block) | `{kind: view, view, params}`, sorted by view name |
+| `tables` | `spec.store.tables` and one `{kind: store, tables}`; `choice`/`longtext` -> `text`, `photo` -> `attachment`; a `personal` column raises the table class to at least `personal` |
+| a table block with `export: true` | `{kind: export, formats: [csv]}` |
+| a photo column in a form | `{kind: media, capture: [photo], class}` with the highest class of those tables |
+| a `data` source (a metric version of papaia Data, S-15) | nothing: values are read from Data with the person's rights, so no view, store or export permission is derived |

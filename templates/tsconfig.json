@@ -1,0 +1,25 @@
+{
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "types": []
+  },
+  "include": [
+    "*/*.js",
+    "prompt-pack/examples/*/*.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "*/vendor/**",
+    "prompt-pack/examples/*/vendor/**",
+    "vendor-libs/*@*/**",
+    "vendor-libs/@*/**"
+  ]
+}

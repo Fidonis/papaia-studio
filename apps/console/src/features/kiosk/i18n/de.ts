@@ -1,0 +1,23 @@
+/** German texts of the kiosk shell (`kiosk.*`, contract §5 S9). */
+export const kioskDe = {
+  deviceAt: "Gerät: {device}",
+  welcome: "Willkommen",
+  signInIntro: "Melden Sie sich mit Ihrem eigenen Konto an. Nach Ihnen meldet sich die nächste Person neu an.",
+  signIn: "Anmelden",
+  signedInAs: "Angemeldet als {name}",
+  switchPerson: "Person wechseln",
+  noApps: "Für dieses Gerät sind keine Apps freigegeben.",
+  notKiosk: "Kiosk",
+  notKioskText: "Dieser Browser ist kein eingerichtetes Kiosk-Gerät. Sie sehen Ihre normalen Apps.",
+  idleTitle: "Sitzung endet gleich",
+  idleText: "Ohne Eingabe werden Sie in {seconds} Sekunden abgemeldet.",
+  continue: "Weiterarbeiten",
+  enrolTitle: "Gerät einrichten",
+  enrolIntro: "Geben Sie den Einrichtungscode ein, den die Plattformverwaltung für dieses Gerät erzeugt hat.",
+  code: "Einrichtungscode",
+  codeHint: "Zwei Gruppen aus je vier Zeichen, zum Beispiel {example}.",
+  codeInvalid: "Der Code hat das Format {example}.",
+  enrol: "Einrichten",
+  enrolled: "Das Gerät ist eingerichtet.",
+  toStart: "Zur Startseite",
+};

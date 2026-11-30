@@ -1,0 +1,38 @@
+{
+  "id": "11-de-mahnliste-falscher-name",
+  "locale": "de",
+  "description": "Mahnliste mit allen überfälligen Rechnungen.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "faellig": {
+          "kind": "view",
+          "view": "overdue_invoices"
+        }
+      },
+      "screens": [
+        {
+          "id": "mahnung",
+          "title": "Mahnliste",
+          "blocks": [
+            {
+              "id": "liste",
+              "type": "table",
+              "source": "faellig",
+              "export": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "overdue-invoices"
+    ],
+    "notes": 1,
+    "summary_contains": "korrigiert",
+    "tier": "T"
+  }
+}

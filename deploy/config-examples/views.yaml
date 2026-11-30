@@ -1,0 +1,57 @@
+# Data views (config-as-code): admin-curated, read-only queries with fixed
+# parameters and result schemas. Apps cannot send their own SQL.
+#
+# Employee data reaches apps only through aggregating views with
+# min_group_size >= 5 (spec section 6.2).
+---
+apiVersion: papaia-studio/v1
+kind: View
+metadata:
+  name: open-orders
+spec:
+  connector: erp-sql
+  query: |
+    SELECT region, supplier, count(*) AS orders, sum(amount) AS total
+    FROM purchasing.open_orders
+    WHERE region = :region
+    GROUP BY region, supplier
+  params:
+    region: {type: text}
+  result_schema:
+    - {name: region, type: text}
+    - {name: supplier, type: text}
+    - {name: orders, type: integer}
+    - {name: total, type: decimal}
+  class: internal
+  data_owner: {groups: [purchasing-leads]}
+  purpose: Purchasing overview per region
+  min_group_size: null
+  recertify_months: 12
+---
+apiVersion: papaia-studio/v1
+kind: View
+metadata:
+  name: absence-statistics
+spec:
+  connector: erp-sql
+  query: |
+    SELECT department, date_trunc('month', day) AS month, count(*) AS absence_days
+    FROM hr.absences
+    WHERE department = :department
+    GROUP BY department, date_trunc('month', day)
+    HAVING count(DISTINCT employee_id) >= 5
+  params:
+    department: {type: text}
+  result_schema:
+    - {name: department, type: text}
+    - {name: month, type: date}
+    - {name: absence_days, type: integer}
+  class: employee
+  aggregating: true
+  data_owner: {groups: [hr-leads]}
+  purpose: Aggregated absence statistics for capacity planning
+  # Works-council category `allowed` in the codetermined preset
+  # (absence_statistics_aggregated); groups below k are suppressed.
+  works_council_category: absence_statistics_aggregated
+  min_group_size: 5
+  recertify_months: 6

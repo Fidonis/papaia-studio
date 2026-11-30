@@ -1,0 +1,70 @@
+{{- if .Values.builderMcp.enabled }}
+{{- $c := dict "root" . "component" "builder-mcp" "values" .Values.builderMcp }}
+{{- $v := .Values.builderMcp }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+spec:
+  replicas: {{ $v.replicas }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "papaia-studio.selectorLabels" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "papaia-studio.selectorLabels" $c | nindent 8 }}
+      {{- with $v.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "papaia-studio.podDefaults" . | nindent 6 }}
+      {{- include "papaia-studio.scheduling" $v | nindent 6 }}
+      # Drain (ADR-0067): readiness turns 503, then in-flight requests finish.
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: builder-mcp
+          image: {{ include "papaia-studio.image" $c }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8090
+              protocol: TCP
+          env:
+            {{- include "papaia-studio.commonEnv" . | nindent 12 }}
+            # The gateway at the public URL is the OAuth authorization server
+            # (exact issuer match, https); the control-plane API is reached
+            # there too (PAPAIA_STUDIO_API_URL defaults to the public URL).
+            - name: PAPAIA_STUDIO_BUILDER_RESOURCE_URL
+              value: {{ printf "https://%s/mcp" $v.host | quote }}
+            - name: PAPAIA_STUDIO_BUILDER_CLIENT_ID
+              value: {{ $v.clientId | quote }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_BUILDER_CLIENT_SECRET" "key" "builder-client-secret") | nindent 12 }}
+            - name: PAPAIA_STUDIO_BUILDER_HOST
+              value: "0.0.0.0"
+            - name: PAPAIA_STUDIO_BUILDER_PORT
+              value: "8090"
+            # Only the ingress controller can reach the pod (NetworkPolicy).
+            - name: PAPAIA_STUDIO_BUILDER_FORWARDED_ALLOW_IPS
+              value: "*"
+            {{- with $v.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- include "papaia-studio.probes" . | nindent 10 }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        {{- include "papaia-studio.tmpVolume" . | nindent 8 }}
+---
+{{ include "papaia-studio.service" $c }}
+{{- end }}

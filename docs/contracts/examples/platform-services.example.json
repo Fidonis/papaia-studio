@@ -1,0 +1,233 @@
+{
+  "format": "papaia.platform-services/1",
+  "generated_at": "2026-11-20T09:00:00Z",
+  "addon_api": 12,
+  "security_profile": "standard",
+  "identity": {
+    "issuer": "https://auth.example.org/realms/papaia",
+    "token_endpoint_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/token",
+    "jwks_uri_internal": "http://keycloak:8080/realms/papaia/protocol/openid-connect/certs"
+  },
+  "models": [],
+  "services": [
+    {
+      "id": "paperless.documents",
+      "provider": "paperless",
+      "version": "0.2.0",
+      "kind": "mcp",
+      "state": "running",
+      "trust": "platform",
+      "title": {
+        "de": "Dokumente",
+        "en": "Documents"
+      },
+      "description": {
+        "de": "Dokumentenarchiv mit Personenrechten",
+        "en": "Document archive with personal rights"
+      },
+      "address": "http://paperless-mcp:8000/mcp",
+      "audience": "mcp-paperless",
+      "identity": [
+        "person"
+      ],
+      "standard_operations": [
+        "describe_access",
+        "check_access"
+      ],
+      "operations": [
+        {
+          "name": "search_documents",
+          "version": 1,
+          "title": {
+            "de": "Dokumente suchen",
+            "en": "Search documents"
+          },
+          "via": "tools",
+          "effect": "read",
+          "retry": "safe",
+          "input_schema": {
+            "type": "object"
+          },
+          "output_schema": {
+            "type": "object"
+          },
+          "data_class_max": "confidential",
+          "rights_check": "server"
+        },
+        {
+          "name": "add_note",
+          "version": 1,
+          "title": {
+            "de": "Notiz anfügen",
+            "en": "Add note"
+          },
+          "via": "tools",
+          "effect": "write",
+          "retry": "at_most_once",
+          "input_schema": {
+            "type": "object"
+          },
+          "output_schema": {
+            "type": "object"
+          },
+          "data_class_max": "confidential",
+          "rights_check": "server_and_check_access",
+          "resource": {
+            "type": "document",
+            "id_field": "document_id"
+          }
+        },
+        {
+          "name": "delete_note",
+          "version": 1,
+          "title": {
+            "de": "Notiz löschen",
+            "en": "Delete note"
+          },
+          "via": "tools",
+          "effect": "delete",
+          "retry": "at_most_once",
+          "input_schema": {
+            "type": "object"
+          },
+          "output_schema": {
+            "type": "object"
+          },
+          "data_class_max": "internal",
+          "rights_check": "server_and_check_access",
+          "resource": {
+            "type": "document",
+            "id_field": "document_id"
+          }
+        }
+      ],
+      "events": [
+        {
+          "name": "document.added",
+          "version": 1,
+          "title": {
+            "de": "Dokument hinzugefügt",
+            "en": "Document added"
+          },
+          "payload_schema": {
+            "type": "object"
+          },
+          "data_class_max": "internal"
+        }
+      ],
+      "content_hash": "sha256:fef29ab216f338dcac0d203eb45b137269ab75af06db38eec112fc8b3962dcee"
+    },
+    {
+      "id": "qdrant.collections",
+      "provider": "core:rag",
+      "version": "0.5.0",
+      "kind": "mcp",
+      "state": "running",
+      "trust": "platform",
+      "title": {
+        "de": "Wissenssammlungen",
+        "en": "Knowledge collections"
+      },
+      "address": "http://qdrant-mcp:8000/mcp",
+      "audience": "mcp-qdrant",
+      "identity": [
+        "person"
+      ],
+      "operations": [
+        {
+          "name": "search",
+          "version": 1,
+          "title": {
+            "de": "Sammlung durchsuchen",
+            "en": "Search collection"
+          },
+          "via": "tools",
+          "effect": "read",
+          "retry": "safe",
+          "input_schema": {
+            "type": "object"
+          },
+          "output_schema": {
+            "type": "object"
+          },
+          "data_class_max": "confidential",
+          "rights_check": "server"
+        }
+      ],
+      "content_hash": "sha256:d9fad5049b22376cf2ed0c19ac0caef561c31b298225deee6c68c0bd05bdf0d3"
+    },
+    {
+      "id": "flow.runs",
+      "provider": "papaia-flow",
+      "version": "2.0.0",
+      "kind": "rest",
+      "state": "running",
+      "trust": "platform",
+      "title": {
+        "de": "Abläufe starten",
+        "en": "Start flows"
+      },
+      "address": "http://flow-api:8080/api",
+      "audience": "flow",
+      "identity": [
+        "person"
+      ],
+      "operations": [
+        {
+          "name": "start_run",
+          "version": 1,
+          "title": {
+            "de": "Ablauf starten",
+            "en": "Start a flow"
+          },
+          "via": "rest",
+          "effect": "send",
+          "retry": "at_most_once",
+          "input_schema": {
+            "type": "object"
+          },
+          "output_schema": {
+            "type": "object"
+          },
+          "data_class_max": "internal",
+          "rights_check": "server",
+          "method": "POST",
+          "path": "/runs"
+        }
+      ],
+      "content_hash": "sha256:94e5ee67bbcf1b73362ad40eb21e6a421b72a4408ee4f03a7bafb81bcc61b998"
+    },
+    {
+      "id": "studio",
+      "provider": "papaia-studio",
+      "version": "0.2.0",
+      "kind": "ui",
+      "state": "running",
+      "trust": "platform",
+      "title": {
+        "de": "Studio",
+        "en": "Studio"
+      },
+      "identity": [
+        "person"
+      ],
+      "ui": [
+        {
+          "id": "studio",
+          "title": {
+            "de": "Studio",
+            "en": "Studio"
+          },
+          "icon": "studio",
+          "order": 20,
+          "public_url": "https://studio.example.org/",
+          "visible_for_roles": [
+            "studio-member"
+          ],
+          "opens_in": "same_tab"
+        }
+      ],
+      "content_hash": "sha256:7a7a0930d9811a57cbe2fd5f265929803a08bffeccba27912e5c1730eeb2cdfa"
+    }
+  ]
+}

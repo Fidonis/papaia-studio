@@ -1,0 +1,274 @@
+/*
+ * Design tokens of the console.
+ *
+ * The kit is the only source of colours, radii, fonts, font sizes, spacing and
+ * shadows (PLT-24-A2, STU-30-A2, STUDIO-034): every such variable below takes
+ * its value from a `--pk-*` variable of the kit stylesheet the console loads
+ * first (`/_kit/<version>/css/papaia-kit.css`), directly, mixed with
+ * `color-mix(in srgb, …)` or scaled with `calc`. The console never gives a kit
+ * variable a value (test/kitPrimary.test.ts), and no stylesheet of the console
+ * writes a colour literal or a font name (test/kitStatic.test.ts). What stays
+ * the console's own is layout: control sizes, the builder's widths, motion
+ * curves and layers.
+ *
+ * Themes: the kit switches its variables between light and dark (the frame's
+ * appearance, else the system setting), so the roles here have no theme
+ * blocks of their own. test/contrast.test.ts resolves every role with the
+ * kit's values of both themes and checks the WCAG 2.2 AA pairs (4.5:1 for
+ * text, 3:1 for UI boundaries and focus indicators).
+ *
+ * Surface contract, as in the other papaia modules:
+ *   --color-surface-raised   cards, popovers, dialogs (kit surface-raised)
+ *   --color-bg               page ground (kit surface-page)
+ *   --color-surface          panels and quiet fills
+ *   --color-surface-hover    hover, subtle fills
+ * `--color-primary` is a fill (buttons); text and icons in the primary hue use
+ * `--color-primary-text` (the kit's secondary), which reads on every surface.
+ */
+
+/* Scale tokens ------------------------------------------------------------ */
+:root {
+  /* The kit's type pairing: IBM Plex Sans for body copy, Manrope for headings
+     and the brand, IBM Plex Mono for labels and code. */
+  --font-sans: var(--pk-font-body);
+  --font-heading: var(--pk-font-brand);
+  --font-mono: var(--pk-font-mono);
+  /* Eyebrows, group labels and tags: small, upper case, spaced. */
+  --font-label: var(--pk-font-mono);
+  --font-features: normal;
+
+  /* Type scale of the kit (rem, so that browser zoom and font-size settings apply). */
+  /* 12 px: the smallest size for meaningful text (labels, eyebrows, badges). */
+  --text-2xs: var(--pk-text-xs);
+  --text-xs: var(--pk-text-xs);
+  --text-sm: var(--pk-text-sm);
+  --text-base: var(--pk-text-sm);
+  --text-md: var(--pk-text-base);
+  --text-lg: var(--pk-text-lg);
+  --text-xl: var(--pk-text-xl);
+  --text-2xl: var(--pk-text-2xl);
+  --text-3xl: var(--pk-text-2xl);
+  --leading-tight: 1.25;
+  --leading-snug: 1.4;
+  --leading-normal: 1.55;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;
+  --tracking-tight: -0.011em;
+  --tracking-caps: 0.06em;
+  --tracking-label: 0.14em;
+  --tracking-heading: -0.03em;
+
+  /* Spacing: the kit's 4 px scale. */
+  --space-0: var(--pk-space-0);
+  --space-px: 1px;
+  --space-0-5: var(--pk-space-0-5);
+  --space-1: var(--pk-space-1);
+  --space-1-5: var(--pk-space-1-5);
+  --space-2: var(--pk-space-2);
+  --space-2-5: var(--pk-space-2-5);
+  --space-3: var(--pk-space-3);
+  --space-4: var(--pk-space-4);
+  --space-5: var(--pk-space-5);
+  --space-6: var(--pk-space-6);
+  --space-8: var(--pk-space-8);
+  --space-10: var(--pk-space-10);
+  --space-12: var(--pk-space-12);
+  --space-16: var(--pk-space-16);
+
+  /* Radius of the kit: buttons and controls (`--radius`), boxes such as cards,
+     tables and dialogs (`--radius-lg`); small marks take half the control radius. */
+  --radius-xs: calc(var(--pk-radius-btn) / 2);
+  --radius-sm: var(--pk-radius-btn);
+  --radius: var(--pk-radius-btn);
+  --radius-md: var(--pk-radius-btn);
+  --radius-lg: var(--pk-radius-box);
+  --radius-full: 999px;
+
+  /* Sizes of controls: 2rem (32 px) default, 24 px minimum target (WCAG 2.5.8).
+     Coarse pointers (touch) raise every size to --target-touch, see below. */
+  --control-sm: 1.75rem;
+  --control-md: 2.125rem;
+  --control-lg: 2.5rem;
+  /* Minimum target on touch screens: 44 px (WCAG 2.5.5, ADR-0063). */
+  --target-touch: 2.75rem;
+  /* Kiosk terminals (S9, UI-12): every control at glove size, 56 px. */
+  --control-kiosk: 3.5rem;
+  --sidebar-width: var(--pk-sidebar-w);
+  --sidebar-width-collapsed: var(--pk-sidebar-rail);
+  --topbar-height: 4rem;
+  --content-max: 82rem;
+
+  /* Motion. Everything is disabled under prefers-reduced-motion (base.css). */
+  --duration-fast: 100ms;
+  --duration-base: var(--pk-duration-base);
+  --duration-slow: 240ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-emphasized: cubic-bezier(0.3, 0, 0, 1.15);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Layers. */
+  --z-sticky: 10;
+  --z-sidebar: 30;
+  --z-dropdown: 40;
+  --z-overlay: 50;
+  --z-toast: 60;
+  --z-skip: 100;
+}
+
+/* Touch screens: no control below 44 px (ADR-0063). Fine pointers keep the
+   compact sizes, so a desktop with a touch screen and a mouse stays dense
+   unless the primary pointer is a finger. */
+@media (pointer: coarse) {
+  :root {
+    --control-sm: var(--target-touch);
+    --control-md: var(--target-touch);
+    --control-lg: var(--target-touch);
+  }
+}
+
+/* Colour roles: each one a kit colour, in both themes ---------------------- */
+:root {
+  --color-bg: var(--pk-color-surface-page);
+  --color-surface: var(--pk-color-surface-page);
+  --color-surface-raised: var(--pk-color-surface-raised);
+  --color-surface-sunken: var(--pk-color-surface-sunken);
+  --color-surface-hover: var(--pk-color-surface-hover);
+  --color-text: var(--pk-color-text);
+  --color-text-muted: var(--pk-color-text-muted);
+  --color-text-inverse: var(--pk-color-surface-raised);
+  /* Hairlines between areas; form controls and boundaries need 3:1. */
+  --color-border-subtle: var(--pk-color-border);
+  --color-border: color-mix(in srgb, var(--pk-color-text-muted) 85%, var(--pk-color-surface-raised));
+  --color-border-strong: var(--pk-color-text-muted);
+  --color-primary: var(--pk-color-primary);
+  --color-primary-hover: var(--pk-color-primary-hover);
+  --color-on-primary: var(--pk-color-on-primary);
+  /* The active navigation row and selected choices, as in the frame. */
+  --color-primary-surface: var(--pk-color-nav-active-bg);
+  --color-primary-text: var(--pk-color-secondary);
+  /* Highlighted heading words and the eyebrow rule: the kit's gold, readable as text. */
+  --color-highlight: var(--pk-color-warning);
+  --color-focus: var(--pk-color-secondary);
+  --color-accent: var(--pk-color-accent);
+  --color-on-accent: var(--pk-color-on-accent);
+  /* The papaia mark: an ink tile and a gold tile. */
+  --color-brand-ink: var(--pk-color-primary);
+  --color-brand-gold: var(--pk-color-accent);
+  --color-danger: var(--pk-color-error);
+  --color-danger-hover: var(--pk-color-error-hover);
+  --color-on-danger: var(--pk-color-on-error);
+  /* The kit's error tint, halved towards the raised surface, so error text reads on it at 4.5:1. */
+  --color-danger-surface: color-mix(in srgb, var(--pk-color-error-subtle) 50%, var(--pk-color-surface-raised));
+  --color-warning-text: var(--pk-color-warning);
+  --color-warning-surface: var(--pk-color-warning-subtle);
+  --color-success-text: var(--pk-color-success);
+  --color-success-surface: var(--pk-color-success-subtle);
+  --color-info-text: var(--pk-color-info);
+  --color-info-surface: var(--pk-color-info-subtle);
+  --color-neutral-text: var(--pk-color-text-muted);
+  --color-neutral-surface: var(--pk-color-surface-sunken);
+  /* The bar above a running app (runner, kiosk). */
+  --color-frame-bar: var(--pk-color-primary);
+  --color-on-frame-bar: var(--pk-color-on-primary);
+  --color-diff-add: var(--pk-color-success-subtle);
+  --color-diff-remove: var(--color-danger-surface);
+  --color-diff-add-strong: var(--pk-color-success);
+  --color-diff-remove-strong: var(--pk-color-error);
+  --color-skeleton: var(--pk-color-surface-sunken);
+  --color-skeleton-shine: var(--pk-color-surface-page);
+  --color-backdrop: color-mix(in srgb, var(--pk-color-text) 70%, var(--pk-color-surface-sunken));
+  /* Lights of the check ampel; they sit in a frame-bar housing in both themes. */
+  --color-signal-off: var(--pk-color-neutral);
+  --color-signal-red: var(--pk-color-error);
+  --color-signal-yellow: var(--pk-color-accent);
+  --color-signal-green: var(--pk-color-success);
+
+  /* Risk tiers (spec §6.2): the kit's state colours. Text on its own surface. */
+  --color-tier-g-text: var(--pk-color-success);
+  --color-tier-g-surface: var(--pk-color-success-subtle);
+  --color-tier-t-text: var(--pk-color-info);
+  --color-tier-t-surface: var(--pk-color-info-subtle);
+  --color-tier-h-text: var(--pk-color-warning);
+  --color-tier-h-surface: var(--pk-color-warning-subtle);
+  --color-tier-k-text: var(--pk-color-error);
+  --color-tier-k-surface: var(--color-danger-surface);
+
+  /* Data classes (spec §5.1): a kit hue each; the text is the hue mixed with
+     the text colour, the surface the hue faint on the raised surface. */
+  --color-dc-public-text: var(--pk-color-text-muted);
+  --color-dc-public-surface: var(--pk-color-surface-sunken);
+  --color-dc-internal-text: var(--pk-color-secondary);
+  --color-dc-internal-surface: var(--pk-color-nav-active-bg);
+  --color-dc-partner-text: color-mix(in srgb, var(--pk-chart-2) 55%, var(--pk-color-text));
+  --color-dc-partner-surface: color-mix(in srgb, var(--pk-chart-2) 12%, var(--pk-color-surface-raised));
+  --color-dc-personal-text: color-mix(in srgb, var(--pk-chart-6) 70%, var(--pk-color-text));
+  --color-dc-personal-surface: color-mix(in srgb, var(--pk-chart-6) 12%, var(--pk-color-surface-raised));
+  --color-dc-employee-text: color-mix(in srgb, var(--pk-chart-3) 55%, var(--pk-color-text));
+  --color-dc-employee-surface: color-mix(in srgb, var(--pk-chart-3) 12%, var(--pk-color-surface-raised));
+  --color-dc-confidential-text: color-mix(in srgb, var(--pk-chart-1) 60%, var(--pk-color-text));
+  --color-dc-confidential-surface: color-mix(in srgb, var(--pk-chart-1) 12%, var(--pk-color-surface-raised));
+  --color-dc-special-text: var(--pk-color-error);
+  --color-dc-special-surface: var(--color-danger-surface);
+  --color-dc-secret-text: color-mix(in srgb, var(--pk-chart-4) 55%, var(--pk-color-text));
+  --color-dc-secret-surface: color-mix(in srgb, var(--pk-chart-4) 12%, var(--pk-color-surface-raised));
+
+  /* Avatars: six text/background pairs, picked by a hash of the name. */
+  --color-avatar-a-text: var(--pk-color-secondary);
+  --color-avatar-a-surface: var(--pk-color-nav-active-bg);
+  --color-avatar-b-text: color-mix(in srgb, var(--pk-chart-2) 55%, var(--pk-color-text));
+  --color-avatar-b-surface: color-mix(in srgb, var(--pk-chart-2) 16%, var(--pk-color-surface-raised));
+  --color-avatar-c-text: color-mix(in srgb, var(--pk-chart-6) 70%, var(--pk-color-text));
+  --color-avatar-c-surface: color-mix(in srgb, var(--pk-chart-6) 16%, var(--pk-color-surface-raised));
+  --color-avatar-d-text: color-mix(in srgb, var(--pk-chart-3) 55%, var(--pk-color-text));
+  --color-avatar-d-surface: color-mix(in srgb, var(--pk-chart-3) 16%, var(--pk-color-surface-raised));
+  --color-avatar-e-text: color-mix(in srgb, var(--pk-chart-4) 55%, var(--pk-color-text));
+  --color-avatar-e-surface: color-mix(in srgb, var(--pk-chart-4) 16%, var(--pk-color-surface-raised));
+  --color-avatar-f-text: var(--pk-color-success);
+  --color-avatar-f-surface: var(--pk-color-success-subtle);
+
+  /* Chart series: the kit's fixed order, never cycled. */
+  --color-chart-a: var(--pk-chart-0);
+  --color-chart-b: var(--pk-chart-1);
+  --color-chart-c: var(--pk-chart-2);
+  --color-chart-d: var(--pk-chart-3);
+  --color-chart-e: var(--pk-chart-4);
+  --color-chart-f: var(--pk-chart-5);
+  --color-chart-g: var(--pk-chart-6);
+  --color-chart-h: var(--pk-chart-other);
+  --color-chart-track: var(--pk-color-surface-sunken);
+
+  --shadow-xs: var(--pk-shadow-sm);
+  --shadow-sm: var(--pk-shadow-sm);
+  --shadow-md: var(--pk-shadow-md);
+  --shadow-lg: var(--pk-shadow-md);
+  --shadow-overlay: var(--pk-shadow-md);
+  /* The collapsed sidebar peeking open over the content. */
+  --shadow-peek: var(--pk-shadow-peek);
+  --backdrop-opacity: 45%;
+  /* The faint glow behind start-page heroes: the kit's gold and blue. */
+  --hero-glow-1: color-mix(in srgb, var(--pk-color-accent) 10%, transparent);
+  --hero-glow-2: color-mix(in srgb, var(--pk-color-secondary) 6%, transparent);
+}
+
+/* Higher contrast on request: stronger boundaries and muted text. */
+@media (prefers-contrast: more) {
+  :root {
+    --color-border: var(--pk-color-text-muted);
+    --color-border-subtle: var(--pk-color-text-muted);
+    --color-text-muted: var(--pk-color-text);
+  }
+}
+
+/*
+ * Accent preset "Fidonis blue" (tenant branding, ADR-0059): the highlight
+ * follows the kit's blue instead of its gold. lib/branding.tsx sets
+ * `data-accent="blue"` on <html>; test/contrast.test.ts checks the preset like
+ * the roles above.
+ */
+/* Accent blue */
+:root[data-accent="blue"] {
+  --color-highlight: var(--pk-color-secondary);
+}

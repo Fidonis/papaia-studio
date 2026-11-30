@@ -1,0 +1,166 @@
+# papaia Studio uv workspace root.
+#
+# The root is a virtual workspace: it is not a distributable package itself, it only
+# ties the Python members together, pins one lockfile (uv.lock) for all of them and
+# carries the shared lint/type/test configuration so every member is held to the
+# same quality bar.
+
+[tool.uv]
+# Members are listed explicitly (no globs) so that a stray directory under
+# services/ never silently becomes part of the build.
+package = false
+
+[tool.uv.workspace]
+members = [
+    "packages/core",
+    "packages/cli",
+    "packages/builder-mcp",
+    "packages/context-verifier",
+    "services/control-plane",
+    "services/gateway",
+    "services/app-host",
+    "services/demo-connector",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "pytest-asyncio>=1.1",
+    "pytest-cov>=6.2",
+    "ruff>=0.12",
+    "mypy>=1.17",
+    "types-PyYAML>=6.0",
+    "types-jsonschema>=4.23",
+    "yamllint>=1.37",
+    "respx>=0.22",
+    # Repository checks of the shared contract package: wording, licenses and
+    # the static suite (Makefile: check-words, check-licenses, check-static).
+    "papaia-kit==0.1.0",
+]
+
+[tool.uv.sources]
+# The contract package has no public package index yet. Its wheel is kept
+# under vendor/papaia-kit/<version>/ with its SHA-256 in kit.lock (and in
+# uv.lock); it is never resolved from an index.
+papaia-kit = { path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" }
+
+# ---------------------------------------------------------------------------
+# ruff
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = [
+    "packages/core/src",
+    "packages/cli/src",
+    "packages/builder-mcp/src",
+    "packages/context-verifier/src",
+    "services/control-plane/src",
+    "services/gateway/src",
+    "services/app-host/src",
+    "services/demo-connector/src",
+]
+extend-exclude = ["**/node_modules", "**/alembic/versions"]
+
+[tool.ruff.lint]
+select = [
+    "E",     # pycodestyle errors
+    "W",     # pycodestyle warnings
+    "F",     # pyflakes
+    "I",     # isort
+    "B",     # bugbear
+    "UP",    # pyupgrade
+    "N",     # pep8-naming
+    "RET",   # return statements
+    "SIM",   # simplify
+    "ASYNC", # async pitfalls
+    "S",     # bandit security rules
+    "PL",    # pylint
+]
+ignore = [
+    # Argument counts are dictated by the domain model (policy inputs), not by style.
+    "PLR0913",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests assert with plain `assert` and use literal fixture values on purpose.
+"**/tests/**/*.py" = ["S101", "S105", "S106", "PLR2004"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+    "papaia_studio_core",
+    "papaia_studio_cli",
+    "papaia_studio_builder_mcp",
+    "papaia_studio_context_verifier",
+    "papaia_studio_control_plane",
+    "papaia_studio_gateway",
+    "papaia_studio_app_host",
+    "papaia_studio_demo_connector",
+]
+
+[tool.ruff.format]
+quote-style = "double"
+line-ending = "lf"
+
+# ---------------------------------------------------------------------------
+# mypy (strict). Run per member, e.g.
+#   uv run --package papaia-studio-core mypy packages/core/src packages/core/tests
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
+# Run mypy once per member (see Makefile): every member has its own tests/
+# directory without __init__.py, which would collide as a top-level "tests"
+# module in a single run. With explicit package bases, source files are mapped
+# to modules relative to the roots below, so `src/papaia_studio_x/foo.py` is always
+# `papaia_studio_x.foo` and never `packages.x.src.papaia_studio_x.foo`.
+explicit_package_bases = true
+namespace_packages = true
+mypy_path = [
+    "packages/core/src",
+    "packages/cli/src",
+    "packages/builder-mcp/src",
+    "packages/context-verifier/src",
+    "services/control-plane/src",
+    "services/gateway/src",
+    "services/app-host/src",
+    "services/demo-connector/src",
+    # Shared test helpers of the gateway, imported as ``gateway_testkit``.
+    "services/gateway/tests",
+    # Contract-checked fake control plane shared by the CLI and builder tests.
+    "packages/cli/tests/support",
+]
+
+# ---------------------------------------------------------------------------
+# pytest / coverage
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+minversion = "8.0"
+# importlib mode lets each member keep a plain tests/ directory without
+# __init__.py files and without module-name clashes across members.
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config", "-ra"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+xfail_strict = true
+filterwarnings = ["error"]
+markers = [
+    "pairing: needs a live environment such as the MS SQL test server (pairing level, TS-11); deselected in the pull request run, run with `make test-pairing`",
+]
+
+[tool.coverage.run]
+branch = true
+relative_files = true
+# SQLAlchemy's asyncio layer runs ORM code inside greenlets; without this,
+# every line after the first awaited query reads as uncovered.
+concurrency = ["greenlet", "thread"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "raise NotImplementedError",
+    "@overload",
+]

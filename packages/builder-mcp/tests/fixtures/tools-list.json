@@ -1,0 +1,320 @@
+[
+  {
+    "name": "apply_patch",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "app": {
+          "description": "App address (slug), e.g. 'purchase-requests'.",
+          "title": "App",
+          "type": "string"
+        },
+        "draft_id": {
+          "description": "Draft id returned by create_draft or the console.",
+          "title": "Draft Id",
+          "type": "string"
+        },
+        "patch": {
+          "description": "Unified diff (---/+++ headers, @@ hunks), at most 256 KiB.",
+          "title": "Patch",
+          "type": "string"
+        },
+        "message": {
+          "description": "Short commit message describing the change.",
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "draft_id",
+        "patch",
+        "message"
+      ],
+      "type": "object",
+      "title": "apply_patchArguments"
+    }
+  },
+  {
+    "name": "check_access",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "resources": {
+          "description": "Apps to check, at most 100.",
+          "items": {
+            "$ref": "#/$defs/AccessResource"
+          },
+          "maxItems": 100,
+          "title": "Resources",
+          "type": "array"
+        },
+        "right": {
+          "description": "The right to check.",
+          "enum": [
+            "read",
+            "write",
+            "delete"
+          ],
+          "title": "Right",
+          "type": "string"
+        }
+      },
+      "required": [
+        "resources",
+        "right"
+      ],
+      "type": "object",
+      "$defs": {
+        "AccessResource": {
+          "additionalProperties": false,
+          "description": "One resource of check_access: an app by its address.",
+          "properties": {
+            "type": {
+              "const": "app",
+              "description": "Resource type; the builder knows apps only.",
+              "title": "Type",
+              "type": "string"
+            },
+            "id": {
+              "description": "App address (slug).",
+              "maxLength": 64,
+              "title": "Id",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ],
+          "title": "AccessResource",
+          "type": "object"
+        }
+      },
+      "title": "check_accessArguments"
+    }
+  },
+  {
+    "name": "create_draft",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "template": {
+          "description": "Template name from list_templates.",
+          "title": "Template",
+          "type": "string"
+        },
+        "slug": {
+          "description": "App address (slug), e.g. 'purchase-requests'.",
+          "title": "Slug",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Display name of the app.",
+          "title": "Name"
+        }
+      },
+      "required": [
+        "template",
+        "slug"
+      ],
+      "type": "object",
+      "title": "create_draftArguments"
+    }
+  },
+  {
+    "name": "describe_access",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "title": "describe_accessArguments"
+    }
+  },
+  {
+    "name": "find_apps",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "purpose": {
+          "description": "What the planned app is for, in a sentence.",
+          "maxLength": 500,
+          "minLength": 3,
+          "title": "Purpose",
+          "type": "string"
+        },
+        "limit": {
+          "default": 10,
+          "description": "Maximum number of matches.",
+          "maximum": 25,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "purpose"
+      ],
+      "type": "object",
+      "title": "find_appsArguments"
+    }
+  },
+  {
+    "name": "get_build_rules",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "locale": {
+          "default": "en",
+          "description": "Language of the rules: en or de.",
+          "enum": [
+            "en",
+            "de"
+          ],
+          "title": "Locale",
+          "type": "string"
+        }
+      },
+      "type": "object",
+      "title": "get_build_rulesArguments"
+    }
+  },
+  {
+    "name": "get_manifest_schema",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "title": "get_manifest_schemaArguments"
+    }
+  },
+  {
+    "name": "list_templates",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {},
+      "type": "object",
+      "title": "list_templatesArguments"
+    }
+  },
+  {
+    "name": "read_file",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "app": {
+          "description": "App address (slug), e.g. 'purchase-requests'.",
+          "title": "App",
+          "type": "string"
+        },
+        "draft_id": {
+          "description": "Draft id returned by create_draft or the console.",
+          "title": "Draft Id",
+          "type": "string"
+        },
+        "path": {
+          "description": "Relative path inside the app, e.g. app.js.",
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "draft_id",
+        "path"
+      ],
+      "type": "object",
+      "title": "read_fileArguments"
+    }
+  },
+  {
+    "name": "request_publish",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "app": {
+          "description": "App address (slug), e.g. 'purchase-requests'.",
+          "title": "App",
+          "type": "string"
+        },
+        "draft_id": {
+          "description": "Draft id returned by create_draft or the console.",
+          "title": "Draft Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "draft_id"
+      ],
+      "type": "object",
+      "title": "request_publishArguments"
+    }
+  },
+  {
+    "name": "run_check",
+    "annotations": {
+      "readOnlyHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "app": {
+          "description": "App address (slug), e.g. 'purchase-requests'.",
+          "title": "App",
+          "type": "string"
+        },
+        "draft_id": {
+          "description": "Draft id returned by create_draft or the console.",
+          "title": "Draft Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "app",
+        "draft_id"
+      ],
+      "type": "object",
+      "title": "run_checkArguments"
+    }
+  }
+]

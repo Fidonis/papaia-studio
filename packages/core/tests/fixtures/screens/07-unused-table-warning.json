@@ -1,0 +1,61 @@
+{
+  "description": "A table no block uses is still declared, with a warning.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "spare",
+        "columns": [
+          {
+            "name": "value",
+            "type": "integer"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Hello",
+        "blocks": [
+          {
+            "id": "t",
+            "type": "text",
+            "text": "Hello"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "spare"
+        ]
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "spare",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "value",
+              "type": "integer"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "issues": [
+    {
+      "code": "table_unused",
+      "path": "/tables/0",
+      "severity": "warning"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+# --- Python ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.python-venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# --- Node -----------------------------------------------------------------
+node_modules/
+*.tsbuildinfo
+.vite/
+coverage/
+npm-debug.log*
+
+# --- Kit assets ------------------------------------------------------------
+# Copied from the vendored wheel by apps/console/scripts/kit-assets.mjs before
+# every console build; the specimen page next to them is committed.
+apps/console/public/_kit/*/
+
+# --- Design check (scripts/design-check.sh, CI job design) ----------------
+# Unpacked kit package with its peers and the report of pk-conform --design.
+.pk/
+design-report.json
+
+# --- Playwright -----------------------------------------------------------
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# --- Secrets and local configuration -------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Editors and OS -------------------------------------------------------
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+.DS_Store
+Thumbs.db

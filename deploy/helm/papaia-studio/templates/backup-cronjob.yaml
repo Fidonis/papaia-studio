@@ -1,0 +1,92 @@
+{{- if .Values.backup.enabled }}
+{{- $c := dict "root" . "component" "backup" }}
+{{- $v := .Values.backup }}
+{{- $claim := default (include "papaia-studio.componentName" $c) $v.persistence.existingClaim }}
+{{- if not $v.persistence.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $claim }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes: [ReadWriteOnce]
+  {{- with $v.persistence.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ $v.persistence.size }}
+---
+{{- end }}
+# Logical backup (pg_dump, custom format) of the whole database, followed by
+# pruning of dumps older than backup.retentionDays. The bundle store is backed
+# up separately (docs/operations/backup-restore.md); copy both off-site.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+spec:
+  schedule: {{ $v.schedule | quote }}
+  timeZone: {{ $v.timeZone | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            {{- include "papaia-studio.selectorLabels" $c | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ include "papaia-studio.serviceAccountName" . }}
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+          containers:
+            - name: pg-dump
+              image: {{ printf "%s:%s" $v.image.repository $v.image.tag }}
+              imagePullPolicy: IfNotPresent
+              securityContext:
+                {{- toYaml .Values.containerSecurityContext | nindent 16 }}
+              env:
+                - name: DATABASE_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: {{ $v.existingSecret }}
+                      key: database-url
+                - name: RETENTION_DAYS
+                  value: {{ $v.retentionDays | quote }}
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+                  target="/backup/papaia-studio-${stamp}.dump"
+                  pg_dump --format=custom --no-owner --file="${target}.partial" "${DATABASE_URL}"
+                  mv "${target}.partial" "${target}"
+                  find /backup -name 'papaia-studio-*.dump' -type f -mtime "+${RETENTION_DAYS}" -delete
+                  echo "backup written: ${target}"
+              resources:
+                {{- toYaml $v.resources | nindent 16 }}
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: {{ $claim }}
+            {{- include "papaia-studio.tmpVolume" . | nindent 12 }}
+{{- end }}

@@ -1,0 +1,151 @@
+{{- if .Values.ingress.enabled }}
+{{- $shell := dict "root" . "component" "shell" }}
+{{- $uc := dict "root" . "component" "usercontent" }}
+# Shell host: console at /, gateway at /gw, /api and the JWKS document.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "papaia-studio.componentName" $shell }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $shell | nindent 4 }}
+  {{- with (merge (dict) .Values.ingress.shell.annotations .Values.ingress.annotations) }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.shell.tlsSecretName }}
+  tls:
+    - hosts: [{{ $.Values.hosts.shell | quote }}]
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.hosts.shell | quote }}
+      http:
+        paths:
+          - path: /gw
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" (dict "root" . "component" "gateway") }}
+                port: {name: http}
+          - path: /.well-known/jwks.json
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" (dict "root" . "component" "gateway") }}
+                port: {name: http}
+          # Security contact (RFC 9116, SUITE-P01).
+          - path: /.well-known/security.txt
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" (dict "root" . "component" "gateway") }}
+                port: {name: http}
+          # OAuth authorization-server metadata for device sign-in (ADR-0021).
+          - path: /.well-known/oauth-authorization-server
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" (dict "root" . "component" "gateway") }}
+                port: {name: http}
+          # Control-plane API (spec section 8), authenticated by the gateway.
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" (dict "root" . "component" "gateway") }}
+                port: {name: http}
+          # SCIM provisioning from the IdP (M6); the gateway passes it to the
+          # control plane, which checks the SCIM bearer token.
+          - path: /scim/v2
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" (dict "root" . "component" "gateway") }}
+                port: {name: http}
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" (dict "root" . "component" "console") }}
+                port: {name: http}
+---
+# User-content host: app bundles only. Kept as a separate Ingress so that it
+# can carry its own certificate and annotations (e.g. a stricter WAF profile).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "papaia-studio.componentName" $uc }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $uc | nindent 4 }}
+  {{- with (merge (dict) .Values.ingress.usercontent.annotations .Values.ingress.annotations) }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.usercontent.tlsSecretName }}
+  tls:
+    - hosts: [{{ $.Values.hosts.usercontent | quote }}]
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.hosts.usercontent | quote }}
+      http:
+        paths:
+          - path: /a
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" (dict "root" . "component" "app-host") }}
+                port: {name: http}
+{{- if .Values.builderMcp.enabled }}
+{{- $b := dict "root" . "component" "builder-mcp" }}
+---
+# Builder MCP server on its own host: /mcp and its OAuth protected-resource
+# metadata, no path rewrite needed.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "papaia-studio.componentName" $b }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $b | nindent 4 }}
+  {{- with (merge (dict) .Values.ingress.builder.annotations .Values.ingress.annotations) }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- with .Values.ingress.className }}
+  ingressClassName: {{ . }}
+  {{- end }}
+  {{- with .Values.ingress.builder.tlsSecretName }}
+  tls:
+    - hosts: [{{ $.Values.builderMcp.host | quote }}]
+      secretName: {{ . }}
+  {{- end }}
+  rules:
+    - host: {{ .Values.builderMcp.host | quote }}
+      http:
+        paths:
+          - path: /mcp
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" $b }}
+                port: {name: http}
+          - path: /.well-known/oauth-protected-resource/mcp
+            pathType: Exact
+            backend:
+              service:
+                name: {{ include "papaia-studio.componentName" $b }}
+                port: {name: http}
+{{- end }}
+{{- end }}

@@ -1,0 +1,50 @@
+{
+  "description": "Two sources read the same view with different parameters; a manifest has one permission per view.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "north": {
+        "kind": "view",
+        "view": "stock-levels",
+        "params": {
+          "plant": {
+            "value": "north"
+          }
+        }
+      },
+      "south": {
+        "kind": "view",
+        "view": "stock-levels",
+        "params": {
+          "plant": {
+            "value": "south"
+          }
+        }
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "x",
+        "blocks": [
+          {
+            "id": "a",
+            "type": "table",
+            "source": "north"
+          },
+          {
+            "id": "b",
+            "type": "table",
+            "source": "south"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "view_params_conflict",
+      "path": "/sources/south/params"
+    }
+  ]
+}

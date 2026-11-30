@@ -1,0 +1,194 @@
+/** Formatting and aggregation helpers shared by the blocks. */
+import type { ColumnType, KpiAggregate, KpiFormat } from "../types.js";
+import { localeTag, type Locale, type MessageKey, type Translate } from "./i18n.js";
+
+export type Value = string | number | boolean | null | undefined | object;
+export type DataRow = Readonly<Record<string, Value>>;
+
+/** No-break space between a figure and its unit. */
+const NBSP = String.fromCodePoint(0xa0);
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
+const ISO_MONTH = /^\d{4}-\d{2}$/u;
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/u;
+
+/** A number from a cell, or `undefined` when the cell is not numeric. */
+export function toNumber(value: Value): number | undefined {
+  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+  if (typeof value === "string" && value.trim() !== "") {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : undefined;
+  }
+  return undefined;
+}
+
+/** Aggregates one field over rows. `count` counts rows. */
+export function aggregate(rows: readonly DataRow[], kind: KpiAggregate, field: string | undefined): number | undefined {
+  if (kind === "count") return rows.length;
+  if (field === undefined) return undefined;
+  const numbers = rows.map((r) => toNumber(r[field])).filter((n): n is number => n !== undefined);
+  if (numbers.length === 0) return undefined;
+  switch (kind) {
+    case "sum":
+      return numbers.reduce((a, b) => a + b, 0);
+    case "avg":
+      return numbers.reduce((a, b) => a + b, 0) / numbers.length;
+    case "min":
+      return Math.min(...numbers);
+    case "max":
+      return Math.max(...numbers);
+  }
+}
+
+/** Formats a key figure. Percent values are ratios (0.25 is 25 %). */
+export function formatKpi(value: number, format: KpiFormat, unit: string | undefined, locale: Locale): string {
+  const tag = localeTag(locale);
+  if (format === "currency") {
+    const currency = unit !== undefined && /^[A-Z]{3}$/u.test(unit) ? unit : "EUR";
+    return new Intl.NumberFormat(tag, { style: "currency", currency, maximumFractionDigits: Math.abs(value) >= 1000 ? 0 : 2 }).format(value);
+  }
+  if (format === "percent") {
+    return new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 1 }).format(value);
+  }
+  const text = new Intl.NumberFormat(tag, { maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value);
+  return unit === undefined || unit === "" ? text : `${text}${NBSP}${unit}`;
+}
+
+export function formatNumber(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 2 }).format(value);
+}
+
+function formatDate(text: string, locale: Locale): string {
+  const [y, m, d] = text.split("-").map(Number);
+  const date = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1));
+  return new Intl.DateTimeFormat(localeTag(locale), { dateStyle: "medium", timeZone: "UTC" }).format(date);
+}
+
+function formatMonth(text: string, locale: Locale): string {
+  const [y, m] = text.split("-").map(Number);
+  const date = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, 1));
+  return new Intl.DateTimeFormat(localeTag(locale), { month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+}
+
+function formatDateTime(text: string, locale: Locale): string {
+  const date = new Date(text);
+  return Number.isNaN(date.getTime()) ? text : new Intl.DateTimeFormat(localeTag(locale), { dateStyle: "medium", timeStyle: "short" }).format(date);
+}
+
+/**
+ * Text for one cell. With a column type (app tables) the type decides; for
+ * data views the value itself does (numbers, ISO dates, booleans).
+ */
+export function formatCell(value: Value, type: ColumnType | undefined, locale: Locale, t: Translate): string {
+  if (value === null || value === undefined || value === "") return "";
+  if (type === "photo") return t("value.photo");
+  if (typeof value === "boolean") return t(value ? "value.yes" : "value.no");
+  if (typeof value === "number") return formatNumber(value, locale);
+  if (typeof value === "object") return JSON.stringify(value);
+  if ((type === "date" || type === undefined) && ISO_DATE.test(value)) return formatDate(value, locale);
+  if ((type === "datetime" || type === undefined) && ISO_DATETIME.test(value)) return formatDateTime(value, locale);
+  const number = type === "integer" || type === "decimal" ? toNumber(value) : undefined;
+  return number === undefined ? value : formatNumber(number, locale);
+}
+
+/** Label of a chart category (months and dates read as such). */
+export function formatCategory(value: Value, locale: Locale, t: Translate): string {
+  if (value === null || value === undefined || value === "") return t("chart.empty_label");
+  if (typeof value === "string" && ISO_MONTH.test(value)) return formatMonth(value, locale);
+  return formatCell(value, undefined, locale, t);
+}
+
+export function isDateLike(value: Value): boolean {
+  return typeof value === "string" && (ISO_DATE.test(value) || ISO_MONTH.test(value) || ISO_DATETIME.test(value));
+}
+
+/** Compares two cells for sorting: numbers numerically, everything else as text. */
+export function compareValues(a: Value, b: Value, locale: Locale): number {
+  const emptyA = a === null || a === undefined || a === "";
+  const emptyB = b === null || b === undefined || b === "";
+  if (emptyA || emptyB) return emptyA === emptyB ? 0 : emptyA ? 1 : -1;
+  const x = toNumber(a);
+  const y = toNumber(b);
+  if (x !== undefined && y !== undefined) return x - y;
+  const text = (v: Value): string => (typeof v === "object" ? JSON.stringify(v) : String(v));
+  return text(a).localeCompare(text(b), localeTag(locale), { numeric: true, sensitivity: "base" });
+}
+
+/** Plain-language message for an error thrown by the SDK (or anything else). */
+export function errorKey(error: unknown, fallback: MessageKey): MessageKey {
+  const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+  const messageKey = typeof error === "object" && error !== null && "messageKey" in error ? error.messageKey : undefined;
+  // The gateway refuses an export of figures above Data's export limit (STUDIO-DATA-004).
+  if (messageKey === "gateway.data_export_refused") return "error.data_export";
+  switch (code) {
+    case "killed":
+      return "error.killed";
+    case "data_metric":
+      return "error.data_metric";
+    case "data_unavailable":
+      return "error.data_unavailable";
+    case "data_withdrawn":
+      return "error.data_withdrawn";
+    case "data_refused":
+      return "error.data_refused";
+    case "undeclared":
+    case "unapproved":
+    case "user_forbidden":
+    case "author_ceiling":
+    case "data_class":
+    case "constraint":
+    case "forbidden_or_not_found":
+      return "error.scope";
+    case "rate_limited":
+    case "quota_exceeded":
+      return "error.rate";
+    case "not_embedded":
+    case "timeout":
+    case "transport_error":
+    case "unavailable":
+    case "session_expired":
+      return "error.offline";
+    case "invalid_params":
+    case "schema_drift":
+      return "error.invalid";
+    case "conflict":
+      return "error.conflict";
+    case "confirmation_required":
+      return "error.confirm";
+    default:
+      return fallback;
+  }
+}
+
+export function isKilled(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "code" in error && error.code === "killed";
+}
+
+/** Today as `YYYY-MM-DD` in local time. */
+export function localDate(now: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, "0");
+  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+export type Shift = "early" | "late" | "night";
+
+/** Shift of a moment: early 06–14, late 14–22, night 22–06 (counted to the day it started). */
+export function shiftOf(now: Date): { shift: Shift; date: string } {
+  const hour = now.getHours();
+  if (hour >= 6 && hour < 14) return { shift: "early", date: localDate(now) };
+  if (hour >= 14 && hour < 22) return { shift: "late", date: localDate(now) };
+  const start = new Date(now);
+  if (hour < 6) start.setDate(start.getDate() - 1);
+  return { shift: "night", date: localDate(start) };
+}
+
+/** Key stored in the `period` column of a checklist row. */
+export function periodKey(period: "day" | "shift" | "none", now: Date): string {
+  if (period === "none") return "all";
+  if (period === "day") return localDate(now);
+  const { shift, date } = shiftOf(now);
+  return `${date}/${shift}`;
+}
+
+export function formatDayLabel(date: string, locale: Locale): string {
+  return formatDate(date, locale);
+}

@@ -1,0 +1,177 @@
+{
+  "name": "papaia Studio: verify egress token (example)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "papaia-studio-purchase-approval",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "6f0d1c1e-0000-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "6f0d1c1e-0000-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "url": "https://tools.example.com/.well-known/jwks.json",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "6f0d1c1e-0000-4000-8000-000000000002",
+      "name": "Fetch gateway keys",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Verifies the papaia Studio gateway token (ES256) of an egress delivery.\n// Needs NODE_FUNCTION_ALLOW_BUILTIN=crypto in the n8n environment.\n// Configure the three constants; everything else is generic.\nconst ISSUER = 'https://tools.example.com';\nconst TARGET = 'n8n-purchase-approval';\nconst AUDIENCE = 'egress:workflow/' + TARGET;\nconst LEEWAY_SECONDS = 30;\n\nconst crypto = require('crypto');\nconst request = $('Webhook').first().json;\nconst header = String((request.headers || {}).authorization || '');\nconst jwks = $input.first().json;\n\nfunction fail(reason) {\n  return [{ json: { valid: false, reason } }];\n}\nfunction b64urlToBuffer(part) {\n  return Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64');\n}\n\nif (!header.startsWith('Bearer ')) return fail('missing token');\nconst parts = header.slice(7).split('.');\nif (parts.length !== 3) return fail('malformed');\nlet head, claims;\ntry {\n  head = JSON.parse(b64urlToBuffer(parts[0]).toString('utf8'));\n  claims = JSON.parse(b64urlToBuffer(parts[1]).toString('utf8'));\n} catch (error) {\n  return fail('malformed');\n}\nif (head.alg !== 'ES256') return fail('algorithm');\nconst jwk = (jwks.keys || []).find((key) => key.kid === head.kid && key.kty === 'EC' && key.crv === 'P-256');\nif (!jwk) return fail('unknown key');\nconst publicKey = crypto.createPublicKey({ key: jwk, format: 'jwk' });\nconst signed = Buffer.from(parts[0] + '.' + parts[1], 'ascii');\nconst signature = b64urlToBuffer(parts[2]);\nconst ok = crypto.verify('sha256', signed, { key: publicKey, dsaEncoding: 'ieee-p1363' }, signature);\nif (!ok) return fail('signature');\nconst now = Math.floor(Date.now() / 1000);\nif (claims.iss !== ISSUER) return fail('issuer');\nconst audiences = Array.isArray(claims.aud) ? claims.aud : [claims.aud];\nif (!audiences.includes(AUDIENCE)) return fail('audience');\nif (typeof claims.exp !== 'number' || claims.exp + LEEWAY_SECONDS < now) return fail('expired');\nif (typeof claims.nbf === 'number' && claims.nbf - LEEWAY_SECONDS > now) return fail('not yet valid');\n\nconst body = request.body || {};\nreturn [{\n  json: {\n    valid: true,\n    app: claims.ty_app,\n    release: claims.ty_ver,\n    data_class: body.data_class,\n    payload: body.payload,\n  },\n}];\n"
+      },
+      "id": "6f0d1c1e-0000-4000-8000-000000000003",
+      "name": "Verify token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6f0d1c1e-0000-4000-8000-000000000004",
+      "name": "Token valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 204
+        }
+      },
+      "id": "6f0d1c1e-0000-4000-8000-000000000005",
+      "name": "Accept",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "noData",
+        "options": {
+          "responseCode": 401
+        }
+      },
+      "id": "6f0d1c1e-0000-4000-8000-000000000006",
+      "name": "Refuse",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Fetch gateway keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch gateway keys": {
+      "main": [
+        [
+          {
+            "node": "Verify token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify token": {
+      "main": [
+        [
+          {
+            "node": "Token valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token valid?": {
+      "main": [
+        [
+          {
+            "node": "Accept",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refuse",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true
+  }
+}

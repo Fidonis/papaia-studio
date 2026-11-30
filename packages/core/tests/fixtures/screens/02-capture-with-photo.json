@@ -1,0 +1,139 @@
+{
+  "description": "Capture form with a photo and a personal column: attachment column, class raised to personal, media permission with the table class.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "defects": {
+        "kind": "table",
+        "table": "defects"
+      }
+    },
+    "tables": [
+      {
+        "name": "defects",
+        "label": "Defects",
+        "columns": [
+          {
+            "name": "machine",
+            "type": "choice",
+            "options": [
+              "Press 1",
+              "Press 2"
+            ],
+            "required": true
+          },
+          {
+            "name": "description",
+            "type": "longtext",
+            "required": true
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          },
+          {
+            "name": "reported_by",
+            "type": "text",
+            "personal": true
+          },
+          {
+            "name": "reported_on",
+            "type": "date"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "capture",
+        "title": "Report a defect",
+        "mode": "floor",
+        "blocks": [
+          {
+            "id": "form",
+            "type": "form",
+            "table": "defects",
+            "fields": [
+              {
+                "column": "machine"
+              },
+              {
+                "column": "description"
+              },
+              {
+                "column": "photo"
+              },
+              {
+                "column": "reported_by"
+              },
+              {
+                "column": "reported_on"
+              }
+            ]
+          },
+          {
+            "id": "recent",
+            "type": "table",
+            "source": "defects",
+            "columns": [
+              {
+                "field": "machine"
+              },
+              {
+                "field": "reported_on"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "defects"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "personal"
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "defects",
+          "class": "personal",
+          "columns": [
+            {
+              "name": "machine",
+              "type": "text"
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "photo",
+              "type": "attachment"
+            },
+            {
+              "name": "reported_by",
+              "type": "text",
+              "personal": true
+            },
+            {
+              "name": "reported_on",
+              "type": "date"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

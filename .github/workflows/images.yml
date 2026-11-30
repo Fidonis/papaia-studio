@@ -1,0 +1,471 @@
+name: Images
+
+# Pull requests: build every component image (amd64, no push) and scan it, so a
+# Dockerfile break or a HIGH or CRITICAL finding with a fix is caught before
+# merge. Pushes to a release branch and pull requests into one instead build
+# the six images reproducibly for both platforms with the pin check
+# (`make image-build`, scripts/release_images.py), scan both platforms and
+# write the built references and manifests into the step summary: a stale pin
+# fails at the change, and the release digests are the ones of this build. On
+# the first of each month and on demand the amd64 build and scan runs on the
+# branch for the monthly review of the findings without a fix. Published
+# releases: check the tag against the project version, build both platforms
+# with the pin check, push that build by digest and tag it only when the digest
+# is the pin, scan, sign each digest with the release key, attach the CycloneDX
+# SBOM as a signed attestation, verify both and list every digest in the
+# release notes (docs/operations/release.md). Nothing else publishes.
+
+on:
+  pull_request:
+    # Every image input (release_images.INPUTS), the build definition and the
+    # pins of the add-on: a change of any of them moves the digests, so a pull
+    # request into a release branch that touches one runs the pin check.
+    paths:
+      - ".dockerignore"
+      - ".gitignore"
+      - ".python-version"
+      - "LICENSE"
+      - "THIRD_PARTY_LICENSES.md"
+      - "apps/console/**"
+      - "kit.lock"
+      - "package-lock.json"
+      - "package.json"
+      - "packages/**"
+      - "pyproject.toml"
+      - "services/**"
+      - "templates/**"
+      - "tsconfig.base.json"
+      - "uv.lock"
+      - "vendor/**"
+      - "Makefile"
+      - "scripts/release_images.py"
+      - "deploy/papaia-addon/**"
+      - ".trivyignore.yaml"
+      - "scripts/ci/image_scan_gate.py"
+      - "scripts/ci/release_check.py"
+      - ".github/workflows/images.yml"
+  # Every push to a release branch, whatever it changes: the pins are checked there.
+  push:
+    branches: ["releases/**"]
+  release:
+    types: [published]
+  schedule:
+    - cron: "17 4 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  UV_VERSION: "0.11.28"
+  PYTHON_VERSION: "3.12"
+  TRIVY_VERSION: "0.70.0"
+  TRIVY_SHA256: "8b4376d5d6befe5c24d503f10ff136d9e0c49f9127a4279fd110b727929a5aa9"
+
+jobs:
+  discover:
+    name: Discover Dockerfiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.find.outputs.matrix }}
+      any: ${{ steps.find.outputs.any }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find component Dockerfiles
+        id: find
+        run: |
+          shopt -s nullglob
+          files=(services/*/Dockerfile apps/console/Dockerfile packages/builder-mcp/Dockerfile)
+          json="$(for f in "${files[@]}"; do
+            [[ -f "$f" ]] || continue
+            printf '{"component":"%s","dockerfile":"%s"}\n' "$(basename "$(dirname "$f")")" "$f"
+          done | jq -sc '{include: .}')"
+          echo "matrix=${json}" >> "$GITHUB_OUTPUT"
+          if [[ "$(jq '.include | length' <<< "${json}")" -gt 0 ]]; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "any=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "${json}" | jq .
+
+  # Release branches and pull requests into them: the six images for both
+  # platforms with the pin check (docs/operations/release.md, "Pin check on
+  # release branches"). Nothing is pushed; the job holds no secret.
+  pinned:
+    name: Images with the pin check (both platforms)
+    if: startsWith(github.ref, 'refs/heads/releases/') || startsWith(github.base_ref, 'releases/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    env:
+      # One builder per run and attempt; the runner serves several jobs at once.
+      IMAGE_BUILDER: studio-images-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Revision and time of the images come from the last commit of an input.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Build both platforms with the pin check
+        id: build
+        run: make image-build IMAGE_BUILD_FLAGS=--verify-pin
+
+      # Also after a failed pin check: the summary names the digests to pin.
+      - name: Built references and manifests
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        run: make image-summary >> "${GITHUB_STEP_SUMMARY}"
+
+      # Also after a failed pin check, like the scan.
+      - name: Install trivy
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        run: >-
+          scripts/ci/install-verified.sh
+          "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          "${TRIVY_SHA256}"
+          trivy
+
+      # The same scanner and gate as below, on one layout per image and
+      # platform of the archives just built.
+      - name: Scan both platforms (fixable high and critical findings fail)
+        if: ${{ !cancelled() && steps.build.outcome != 'skipped' }}
+        run: |
+          mkdir -p scan
+          layouts="$(make image-layouts)"
+          status=0
+          while read -r ref platform layout; do
+            report="scan/$(basename "${layout}").json"
+            echo "scan ${ref} (${platform})"
+            trivy image --input "${layout}" --scanners vuln --format json --output "${report}" \
+              || { status=1; continue; }
+            uv run --locked --only-group dev python scripts/ci/image_scan_gate.py \
+              --report "${report}" --image "${ref}" --platform "${platform}" \
+              --exceptions .trivyignore.yaml --no-fix scan/no-fix.txt \
+              --summary "${GITHUB_STEP_SUMMARY}" || status=1
+          done <<< "${layouts}"
+          exit "${status}"
+
+      - name: Upload the scan report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-scan-release-branch
+          path: scan/
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Remove the builder
+        if: always()
+        run: docker buildx rm "${IMAGE_BUILDER}" || true
+
+  build:
+    name: Image (${{ matrix.component }})
+    needs: discover
+    # Pull requests into other branches, the monthly review and releases.
+    if: >-
+      needs.discover.outputs.any == 'true'
+      && !startsWith(github.ref, 'refs/heads/releases/')
+      && !startsWith(github.base_ref, 'releases/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.discover.outputs.matrix) }}
+    permissions:
+      contents: read
+      packages: write # push images and signatures to GHCR (release only)
+    env:
+      PUSH: ${{ github.event_name == 'release' }}
+      COMPONENT: ${{ matrix.component }}
+      IMAGE: ghcr.io/fidonis/papaia-studio-${{ matrix.component }}
+      # The release build: one builder per component, run and attempt.
+      IMAGE_BUILDER: studio-${{ matrix.component }}-${{ github.run_id }}-${{ github.run_attempt }}
+      # The repository the core reads image signatures from (compat/image-signatures.yaml of the core).
+      COSIGN_REPOSITORY: ghcr.io/fidonis/papaia-signatures
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release build takes revision and time from the history.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Versions
+        id: version
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"$/\1/p' packages/core/pyproject.toml)"
+          kit="$(sed -n 's/^version = "\(.*\)"$/\1/p' kit.lock)"
+          [[ "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "${kit}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+            || { echo "unexpected version '${version}' or kit version '${kit}'" >&2; exit 1; }
+          echo "version=${version}" >> "$GITHUB_OUTPUT"
+          echo "kit=${kit}" >> "$GITHUB_OUTPUT"
+
+      # Python for the scan gate on every run; the release checks need the workspace.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install release checks
+        if: env.PUSH == 'true'
+        run: uv sync --locked --all-packages
+
+      # Tag = project version everywhere, dated CHANGELOG section, empty
+      # "Unreleased", decided ADRs; before anything is built or pushed.
+      - name: Check the release tag
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: uv run --locked python scripts/ci/release_check.py --tag "${TAG}"
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: env.PUSH != 'true'
+
+      # The Dockerfile labels carry version, revision and kit version; no
+      # generated labels override them.
+      - name: Build (amd64, no push)
+        if: env.PUSH != 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: false
+          load: true
+          tags: ${{ env.IMAGE }}:${{ steps.version.outputs.version }}
+          build-args: |
+            VERSION=${{ steps.version.outputs.version }}
+            KIT_VERSION=${{ steps.version.outputs.kit }}
+            REVISION=${{ github.sha }}
+          provenance: false
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+
+      # The reproducible build of both platforms (scripts/release_images.py);
+      # a digest other than the pin of the add-on fails before anything is
+      # pushed.
+      - name: Build with the pin check (release)
+        if: github.event_name == 'release'
+        run: make image-build IMAGE_BUILD_FLAGS="--verify-pin --component ${COMPONENT}"
+
+      - name: Log in to GHCR
+        if: env.PUSH == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The same build again (from the builder's cache), pushed by digest; the
+      # tag name:version is written only when that digest is the pin.
+      - name: Push the pinned build (release)
+        id: push
+        if: github.event_name == 'release'
+        env:
+          # The provenance of each platform goes into the build record (not
+          # into the index, which must stay the pinned one) and is attested
+          # with the release key below.
+          BUILDX_METADATA_PROVENANCE: max
+        run: |
+          ref="$(uv run --locked python scripts/release_images.py push --component "${COMPONENT}" \
+            --builder "${IMAGE_BUILDER}")"
+          digest="${ref##*@}"
+          [[ "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "unexpected digest" >&2; exit 1; }
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+
+      - name: Image reference
+        id: ref
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [[ "${PUSH}" == "true" ]]; then
+            [[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "unexpected digest" >&2; exit 1; }
+            echo "image=${IMAGE}@${DIGEST}" >> "$GITHUB_OUTPUT"
+          else
+            echo "image=${IMAGE}:${VERSION}" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The pinned trivy binary, checksum verified (same as the Security workflow).
+      - name: Install trivy
+        run: >-
+          scripts/ci/install-verified.sh
+          "https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}/trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+          "${TRIVY_SHA256}"
+          trivy
+
+      # The scanner writes the complete report (every severity, fixed and
+      # unfixed); the gate fails on CRITICAL and HIGH findings with a fix and
+      # lists those without one (no-fix.txt, step summary). Exceptions only as
+      # 14-day third-party entries in .trivyignore.yaml (PLT-36-A4,
+      # docs/operations/release.md). Every platform is scanned before the step
+      # fails.
+      - name: Scan image (fixable high and critical findings fail)
+        env:
+          REF: ${{ steps.ref.outputs.image }}
+        run: |
+          mkdir -p scan
+          platforms=(linux/amd64)
+          [[ "${PUSH}" == "true" ]] && platforms+=(linux/arm64)
+          # A release accepts only countersigned exception entries.
+          release=()
+          [[ "${PUSH}" == "true" ]] && release=(--release)
+          status=0
+          for platform in "${platforms[@]}"; do
+            report="scan/${COMPONENT}-${platform//\//-}.json"
+            echo "scan ${REF} (${platform})"
+            trivy image --platform "${platform}" --scanners vuln --format json --output "${report}" "${REF}"
+            uv run --locked --only-group dev python scripts/ci/image_scan_gate.py \
+              --report "${report}" --image "${REF}" --platform "${platform}" \
+              --exceptions .trivyignore.yaml --no-fix scan/no-fix.txt \
+              --summary "${GITHUB_STEP_SUMMARY}" "${release[@]}" || status=1
+          done
+          exit "${status}"
+
+      - name: Upload the scan report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: image-scan-${{ matrix.component }}
+          path: scan/
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: SBOM (CycloneDX, syft)
+        uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        with:
+          image: ${{ steps.ref.outputs.image }}
+          format: cyclonedx-json
+          output-file: sbom-${{ matrix.component }}.cdx.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Upload SBOM artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-${{ matrix.component }}
+          path: sbom-${{ matrix.component }}.cdx.json
+          retention-days: 30
+
+      # cosign 2 stores the signature under the tag sha256-<hex>.sig, the format
+      # the core verifies; the test fixture was made with this version.
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+        if: env.PUSH == 'true'
+        with:
+          cosign-release: v2.4.1
+
+      # Key from the environment only. No upload to the public transparency
+      # log: the images live in a private registry (E-07); the core checks the
+      # signature against the key of the bill of materials.
+      - name: Sign image and attest SBOM
+        if: github.event_name == 'release'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+          COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+        run: |
+          [[ "${DIGEST}" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "unexpected digest" >&2; exit 1; }
+          cosign sign --yes --tlog-upload=false --key env://COSIGN_PRIVATE_KEY "${IMAGE}@${DIGEST}"
+          cosign attest --yes --tlog-upload=false --key env://COSIGN_PRIVATE_KEY \
+            --type cyclonedx --predicate "sbom-${COMPONENT}.cdx.json" "${IMAGE}@${DIGEST}"
+          for predicate in dist/images/"${COMPONENT}".provenance.*.json; do
+            cosign attest --yes --tlog-upload=false --key env://COSIGN_PRIVATE_KEY \
+              --type slsaprovenance --predicate "${predicate}" "${IMAGE}@${DIGEST}"
+          done
+          cosign public-key --key env://COSIGN_PRIVATE_KEY > cosign.pub
+
+      - name: Verify signature and SBOM attestation
+        if: github.event_name == 'release'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: |
+          cosign verify --key cosign.pub --insecure-ignore-tlog=true "${IMAGE}@${DIGEST}" > /dev/null
+          cosign verify-attestation --key cosign.pub --insecure-ignore-tlog=true \
+            --type cyclonedx "${IMAGE}@${DIGEST}" > /dev/null
+          cosign verify-attestation --key cosign.pub --insecure-ignore-tlog=true \
+            --type slsaprovenance "${IMAGE}@${DIGEST}" > /dev/null
+          cosign download signature "${IMAGE}@${DIGEST}" > signatures.jsonl
+          uv run --locked python scripts/ci/verify_signature.py --key cosign.pub \
+            --digest "${DIGEST}" --reference "${IMAGE}" --download signatures.jsonl
+
+      - name: Record the digest
+        if: github.event_name == 'release'
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          fingerprint="$(openssl pkey -pubin -in cosign.pub -outform DER | sha256sum | cut -d' ' -f1)"
+          printf '| \140%s\140 | \140%s\140 | \140%s\140 |\n' "${IMAGE}:${VERSION}" "${DIGEST}" "${fingerprint}" \
+            > "digest-${COMPONENT}.md"
+          cat "digest-${COMPONENT}.md" >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload digest
+        if: github.event_name == 'release'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: digest-${{ matrix.component }}
+          path: digest-${{ matrix.component }}.md
+          retention-days: 30
+
+      - name: Remove the builder
+        if: always() && github.event_name == 'release'
+        run: docker buildx rm "${IMAGE_BUILDER}" || true
+
+  release-assets:
+    name: SBOMs and digests in the release
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # upload release assets, edit the release notes
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sbom-*
+          merge-multiple: true
+          path: sboms
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: digest-*
+          merge-multiple: true
+          path: digests
+      - name: Upload SBOMs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "${TAG}" sboms/*.cdx.json --clobber --repo "${GITHUB_REPOSITORY}"
+      # STU-27-A2: the digest of every image stands in the release notes.
+      - name: List the image digests in the release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json body --jq .body > notes.md
+          {
+            echo
+            echo "## Images"
+            echo
+            echo "Signed with the release key (SHA-256 of the DER public key in the last column);"
+            echo "each image carries a CycloneDX SBOM attestation."
+            echo
+            echo "| Image | Digest | Key fingerprint |"
+            echo "|---|---|---|"
+            sort digests/*.md
+          } >> notes.md
+          gh release edit "${TAG}" --repo "${GITHUB_REPOSITORY}" --notes-file notes.md

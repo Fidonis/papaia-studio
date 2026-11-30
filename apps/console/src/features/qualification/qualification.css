@@ -1,0 +1,21 @@
+/* Qualification overview and quiz. Tokens only. */
+.q-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); align-items: start; }
+.q-level { font-size: var(--text-lg); margin: 0 0 var(--space-3); }
+.q-ladder { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.q-ladder__step { display: flex; gap: var(--space-3); align-items: flex-start; }
+.q-ladder__badge { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-full); border: 1px solid var(--color-border); font-size: var(--text-xs); font-weight: var(--weight-semibold); color: var(--color-text-muted); background: var(--color-surface); }
+.q-ladder__step--reached .q-ladder__badge { background: var(--color-success-surface); color: var(--color-success-text); border-color: var(--color-success-text); }
+.q-ladder__step--current .q-ladder__badge { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+.q-ladder__body { min-width: 0; flex: 1; }
+.q-ladder__body p { margin: 0; }
+.q-ladder__title { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font-weight: var(--weight-semibold); }
+.q-ladder__progress { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+.q-ladder__progress progress { width: 8rem; height: 0.375rem; accent-color: var(--color-primary); }
+.q-modules { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr)); }
+.q-modules > li { display: flex; }
+.q-module { flex: 1; display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; padding: var(--space-4); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-surface-raised); }
+.q-module__head { display: flex; justify-content: space-between; gap: var(--space-2); width: 100%; align-items: flex-start; }
+.q-module h3 { margin: 0; font-size: var(--text-md); }
+.q-module p { margin: 0; }
+.quiz-progress { display: flex; align-items: center; gap: var(--space-3); }
+.quiz-progress progress { flex: 1; max-width: 20rem; height: 0.5rem; accent-color: var(--color-primary); }

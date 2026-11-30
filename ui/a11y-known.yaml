@@ -1,0 +1,16 @@
+# Known accessibility findings of the Studio console (PLT-61-A1, PLT-83).
+#
+# Read by the kit's `pk-conform --design --known ui/a11y-known.yaml` (and
+# `pk-audit`). Every entry is a violation of the levels "moderate" or "minor"
+# that may pass for now, with exactly the four fields rule (axe rule id), page
+# (a path of ui/pages.yaml), ticket (the ticket that removes it: STUDIO-022 or
+# STUDIO-034, an issue `<repo>#<number>` once it exists) and reason, for example:
+#
+#   - rule: region
+#     page: /catalog
+#     ticket: STUDIO-022
+#     reason: the tour hint sits outside a landmark until the shell adoption
+#
+# Violations of the levels "critical" and "serious" are never listed: they
+# block. An entry that no longer matches a violation is reported as stale and
+# is removed. The list is empty: no known violation is accepted.

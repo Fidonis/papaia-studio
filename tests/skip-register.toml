@@ -1,0 +1,250 @@
+# Every skipped or expected-to-fail test of this repository (PLT-38-A3).
+#
+# Checked by `make check-skips` (scripts/ci/skip_register.py) in every pull
+# request: the number of skip sites per file and kind must match. Kinds:
+#
+#   tool      a program the CI job provides (Docker, openssl, shellcheck,
+#             helm) is missing on a developer machine
+#   engine    the test does not apply to this browser engine, or one engine
+#             is enough for an engine-independent check
+#   opt-in    an end-to-end suite of the pairing level, enabled by its
+#             overlay (never part of the pull request run)
+#   import    a sibling workspace package is imported only when installed
+#             (always installed in this repository)
+#   checkout  an optional file is missing when a package is tested outside
+#             this repository (always present here)
+#   pending   work that is not done yet; needs an open ticket
+#
+# Tests that need a live environment do not skip: they are marked
+# `pairing`, the pull request run deselects them and `make test-pairing`
+# runs them (TS-11).
+
+# --- tool ------------------------------------------------------------------
+
+[[skip]]
+path = "deploy/tests/test_addon_internal_tls.py"
+count = 2
+kind = "tool"
+why = "openssl and a reachable Docker daemon; the deploy job provides both"
+
+[[skip]]
+path = "deploy/tests/test_addon_package.py"
+count = 1
+kind = "tool"
+why = "the docker CLI renders the add-on Compose file; the deploy job provides it"
+
+[[skip]]
+path = "deploy/tests/test_helm_ha.py"
+count = 1
+kind = "tool"
+why = "helm or a running Docker daemon for the helm container; the deploy job provides Docker"
+
+[[skip]]
+path = "deploy/tests/test_pentest_accounts_script.py"
+count = 1
+kind = "tool"
+why = "shellcheck; the deploy job installs the pinned release"
+
+[[skip]]
+path = "deploy/tests/test_rights_proof_stack.py"
+count = 2
+kind = "tool"
+why = "renders the overlay with docker compose config; the deploy job provides Docker"
+
+[[skip]]
+path = "services/control-plane/tests/conftest.py"
+count = 1
+kind = "tool"
+why = "PostgreSQL in a throwaway container when no database URL is given; CI provides Docker"
+
+[[skip]]
+path = "services/gateway/tests/gateway_testkit.py"
+count = 2
+kind = "tool"
+why = "PostgreSQL and Redis in throwaway containers; CI provides Docker"
+
+# --- checkout --------------------------------------------------------------
+
+[[skip]]
+path = "deploy/tests/test_pentest_accounts_script.py"
+count = 1
+kind = "checkout"
+why = "docs/security/pentest/test-accounts.md, present in this repository"
+
+[[skip]]
+path = "deploy/tests/test_addon_knowledge.py"
+count = 1
+kind = "checkout"
+why = "builder tool snapshot packages/builder-mcp/tests/fixtures/tools-list.json, present in this repository"
+
+[[skip]]
+path = "packages/cli/tests/test_templates_configdocs.py"
+count = 1
+kind = "checkout"
+why = "templates/ directory, present in this repository"
+
+[[skip]]
+path = "packages/core/tests/test_exfil_fixtures.py"
+count = 1
+kind = "checkout"
+why = "tests/e2e/exfil fixtures, present in this repository"
+
+[[skip]]
+path = "packages/core/tests/test_import_and_fixes.py"
+count = 1
+kind = "checkout"
+why = "templates/vendor-libs, present in this repository"
+
+[[skip]]
+path = "packages/core/tests/test_promptpack.py"
+count = 1
+kind = "checkout"
+why = "templates/prompt-pack, present in this repository"
+
+[[skip]]
+path = "packages/core/tests/test_release_02_rules.py"
+count = 1
+kind = "checkout"
+why = "docs/governance/knowledge-map.md, present in this repository"
+
+# --- import ----------------------------------------------------------------
+
+[[skip]]
+path = "packages/cli/tests/test_dev.py"
+count = 2
+kind = "import"
+why = "app-host headers and CSP, installed by uv sync --all-packages"
+
+[[skip]]
+path = "services/control-plane/tests/test_catalog_creation_four_eyes.py"
+count = 1
+kind = "import"
+why = "gateway control-plane client, installed by uv sync --all-packages"
+
+[[skip]]
+path = "services/control-plane/tests/test_consumer_contracts.py"
+count = 5
+kind = "import"
+why = "gateway and app-host consumers of the internal API, installed by uv sync --all-packages"
+
+[[skip]]
+path = "services/control-plane/tests/test_data_sources_kinds.py"
+count = 3
+kind = "import"
+why = "gateway control-plane client and SQL guard, installed by uv sync --all-packages"
+
+[[skip]]
+path = "services/control-plane/tests/test_store_erasure_contract.py"
+count = 3
+kind = "import"
+why = "gateway store, database and labels, installed by uv sync --all-packages"
+
+[[skip]]
+path = "services/gateway/tests/test_ifc_attacks.py"
+count = 1
+kind = "import"
+why = "control-plane internal API, installed by uv sync --all-packages"
+
+# --- engine ----------------------------------------------------------------
+
+[[skip]]
+path = "tests/e2e/vetted-libs.spec.ts"
+count = 1
+kind = "engine"
+why = "Trusted Types exist only in Chromium-based engines"
+
+[[skip]]
+path = "tests/e2e/full-stack/full-stack.spec.ts"
+count = 3
+kind = "engine"
+why = "CLI and governance trail are browser independent; one engine is enough"
+
+[[skip]]
+path = "tests/e2e/full-stack/mail.spec.ts"
+count = 1
+kind = "engine"
+why = "tenant-wide profile and feed; one engine at a time"
+
+[[skip]]
+path = "tests/e2e/full-stack/release-02.spec.ts"
+count = 3
+kind = "engine"
+why = "per-person deputies, CLI, SCIM and tenant-wide presets; one engine avoids overlaps"
+
+[[skip]]
+path = "tests/e2e/full-stack/screenshots.spec.ts"
+count = 1
+kind = "engine"
+why = "one engine is enough for documentation images"
+
+[[skip]]
+path = "tests/e2e/full-stack/ui-kiosk.spec.ts"
+count = 1
+kind = "engine"
+why = "texts are engine independent; one engine is enough"
+
+[[skip]]
+path = "tests/e2e/full-stack/ui-user.spec.ts"
+count = 2
+kind = "engine"
+why = "per-person deputies and a pending catalog change; one engine avoids overlaps"
+
+[[skip]]
+path = "tests/e2e/full-stack/ui-workscouncil.spec.ts"
+count = 1
+kind = "engine"
+why = "tenant-wide profile and feed; one engine at a time"
+
+# --- opt-in (pairing level, never in the pull request run) -----------------
+
+[[skip]]
+path = "tests/e2e/entra/entra.spec.ts"
+count = 1
+kind = "opt-in"
+why = "mock Entra overlay (make entra-mock-up, make entra-test)"
+
+[[skip]]
+path = "tests/e2e/full-stack/mail.spec.ts"
+count = 1
+kind = "opt-in"
+why = "mail overlay (make mail-test-up, make mail-test)"
+
+[[skip]]
+path = "tests/e2e/full-stack/release-02.spec.ts"
+count = 1
+kind = "opt-in"
+why = "SCIM tokens exist only in a development env file (init-env.sh --dev)"
+
+[[skip]]
+path = "tests/e2e/full-stack/screenshots.spec.ts"
+count = 2
+kind = "opt-in"
+why = "documentation images on request, after the full-stack suite created a probe app"
+
+[[skip]]
+path = "tests/e2e/full-stack/user-story-identity.spec.ts"
+count = 1
+kind = "opt-in"
+why = "waits for an access-token expiry; slow runs only"
+
+[[skip]]
+path = "tests/e2e/rights-proof/rights-proof.spec.ts"
+count = 1
+kind = "opt-in"
+why = "rights-proof overlay (make rights-proof-up, make rights-proof-test)"
+
+# --- pending ---------------------------------------------------------------
+
+[[skip]]
+path = "tests/e2e/rights-proof/rights-proof.spec.ts"
+count = 1
+kind = "pending"
+why = "context assertion leg waits for MCP server releases that verify the assertion"
+ticket = "Fidonis/papaia-studio#41"
+
+[[skip]]
+path = "tests/e2e/full-stack/ui-preset-editor.spec.ts"
+count = 1
+kind = "pending"
+why = "accessibility scan of the preset editor crashes Firefox; checked in the other engines"
+ticket = "Fidonis/papaia-studio#59"

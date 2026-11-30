@@ -1,0 +1,549 @@
+/**
+ * App runner: `/a/:slug/*` (spec §3) and `/run/:appId/*`, the catalog target
+ * `studio:app_run` (S-25).
+ *
+ * Resolves the release for the slug or the app id, renders the frame bar, and runs the app
+ * in a sandboxed iframe connected through the SDK bridge to the gateway RPC
+ * endpoint. App identity (`app_id`, `app_slug`, release) comes from the
+ * launch answer, never from the app.
+ */
+import {
+  type Bridge,
+  type BridgeHost,
+  type CaptureOutcome,
+  type BridgeTransport,
+  createFetchTransport,
+  isHostPattern,
+  type LinkPolicy,
+  type LinkRequest,
+  type MessageTarget,
+  type SecurityEvent,
+  type WriteConfirmRequest,
+} from "@papaia-studio/sdk/bridge";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
+
+import { useApi, useConfig, useCsrfToken, useFetchImpl, useMarkExpired } from "../../api/context";
+import { ApiError } from "../../api/http";
+import type { Api } from "../../api/endpoints";
+import { useRead } from "../../api/queries";
+import type { AppLaunch } from "../../api/types";
+import { Alert, Loading } from "../../components/Feedback";
+import type { Tone } from "../../components/Feedback";
+import { useToast } from "../../components/Toasts";
+import { useI18n } from "../../i18n";
+import { useFrameTitle } from "../../lib/frameHeader";
+import { FavouriteButton, useFavourites } from "../catalog/favourites";
+import { noteAppOpened } from "../tour/steps";
+import { AppFrame } from "./AppFrame";
+import { AppInfoDrawer } from "./AppInfoDrawer";
+import { CaptureDialog } from "./CaptureDialog";
+import { LaunchFailure } from "./LaunchFailure";
+import { appCeiling, copyDecision, FlowBound, guardLink, type GuardReason, initialBound } from "./flowGuard";
+import { BundleUrlError, bundleUrl, innerPathFrom, safeDownloadUrl } from "./frame";
+import { distinctPageTitle, FrameBar } from "./FrameBar";
+import { useFrameSource } from "./frameToken";
+import { createActivitySource } from "../kiosk/idle";
+import { KioskIdleGuard, useKiosk, useSwitchPerson } from "../kiosk/KioskIdle";
+import { KillNotice } from "./KillNotice";
+import { useOffline } from "../offline/OfflineProvider";
+import { withOfflineQueue } from "../offline/transport";
+import type { PreparedPhoto } from "./photo";
+import { LinkDialog } from "./LinkDialog";
+import { WriteConfirmDialog } from "./WriteConfirmDialog";
+import { type ProblemCategory, ReportProblemDialog } from "./ReportProblemDialog";
+
+const LEVEL_TONE: Readonly<Record<string, Tone>> = { info: "info", success: "success", warning: "warning", error: "danger" };
+
+/** Scope an app needs for photos (contract S6). */
+const MEDIA_SCOPE = "media:photo";
+
+/** A photo request waiting for the person in the capture dialog. */
+interface PendingCapture {
+  readonly maxEdge: number;
+  readonly resolve: (outcome: CaptureOutcome) => void;
+}
+
+/**
+ * Turns a failed upload into the app's answer. Network trouble and server
+ * errors are thrown, so the dialog stays open and the person can retry.
+ */
+export function uploadRefusal(error: unknown): CaptureOutcome {
+  if (error instanceof ApiError && error.status !== 0 && error.status < 500) {
+    const retryAfter = error.problem.retry_after;
+    return { status: "refused", code: error.code, ...(typeof retryAfter === "number" ? { retryAfter } : {}) };
+  }
+  throw error;
+}
+
+/** At most this many security events are forwarded per app session. */
+const MAX_SECURITY_EVENTS = 20;
+
+/**
+ * Wraps the gateway transport so that a `session_expired` answer also moves
+ * the console to the sign-in screen, not only the app.
+ */
+export function withSessionWatch(inner: BridgeTransport, onExpired: () => void): BridgeTransport {
+  return {
+    async call(call, signal) {
+      const response = await inner.call(call, signal);
+      if (!response.ok && response.error.code === "session_expired") {
+        onExpired();
+      }
+      return response;
+    },
+  };
+}
+
+/**
+ * Wraps the gateway transport so the shell's frame bound (see `flowGuard.ts`)
+ * rises with every gateway call. It rises before the call is sent: a failed
+ * or aborted call may still have delivered data or an informative error.
+ */
+export function withFlowBound(inner: BridgeTransport, onCall: () => void): BridgeTransport {
+  return {
+    call(call, signal) {
+      onCall();
+      return inner.call(call, signal);
+    },
+  };
+}
+
+/** Transient user activation of the shell document, if the browser exposes it. */
+function userActivation(): { readonly isActive: boolean } | undefined {
+  return (navigator as Navigator & { readonly userActivation?: { readonly isActive: boolean } }).userActivation;
+}
+
+/** Starts a browser download for a same-origin gateway URL. */
+function triggerDownload(url: string, filename: string): void {
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.append(a);
+  a.click();
+  a.remove();
+}
+
+function securityReporter(api: Api, launch: AppLaunch): (event: SecurityEvent) => void {
+  let sent = 0;
+  return (event) => {
+    if (sent >= MAX_SECURITY_EVENTS) {
+      return;
+    }
+    sent += 1;
+    api
+      .reportSecurityEvent({
+        kind: event.kind,
+        method: event.method ?? null,
+        app_slug: launch.slug,
+        version: launch.release_id,
+        ...(event.api === undefined ? {} : { api: event.api }),
+        ...(event.host === undefined ? {} : { host: event.host }),
+      })
+      .catch(() => undefined);
+  };
+}
+
+/**
+ * The tenant's link policy from the launch answer (tenant settings
+ * `link_allow_hosts` / `link_allow_unlisted`). Malformed entries are dropped
+ * (fail closed): the server validates them too, but the shell does not rely on it.
+ */
+export function linkPolicyOf(launch: AppLaunch): LinkPolicy {
+  const policy = launch.link_policy;
+  return {
+    allowHosts: policy.allow_hosts.filter((h) => isHostPattern(h)),
+    allowUnlisted: policy.allow_unlisted,
+  };
+}
+
+interface PendingWrite {
+  readonly request: WriteConfirmRequest;
+  readonly resolve: (confirmed: boolean) => void;
+}
+
+interface PendingLink {
+  readonly request: LinkRequest;
+  readonly guard: GuardReason | undefined;
+  readonly resolve: (opened: boolean) => void;
+}
+
+export interface RunnerViewProps {
+  readonly launch: AppLaunch;
+  /** Window the bridge listens on; tests inject a fake. */
+  readonly messageTarget?: MessageTarget;
+  /** Transport override for tests; production uses the gateway fetch transport. */
+  readonly transport?: BridgeTransport;
+  /** The Flow task this app serves (S-18): its frame is bound to that task. */
+  readonly taskId?: string;
+}
+
+/** Runner for a resolved launch. Exported for tests. */
+export function RunnerView({ launch, messageTarget, transport: transportOverride, taskId }: RunnerViewProps): ReactNode {
+  const tr = useI18n();
+  const api = useApi();
+  const config = useConfig();
+  const csrfToken = useCsrfToken();
+  const fetchImpl = useFetchImpl();
+  const markExpired = useMarkExpired();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const params = useParams();
+  const favourites = useFavourites();
+
+  const [killed, setKilled] = useState(launch.killed !== null);
+  const [pageTitle, setPageTitle] = useState<string | undefined>();
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportCategory, setReportCategory] = useState<ProblemCategory>("not_working");
+  const [infoOpen, setInfoOpen] = useState(false);
+  const kiosk = useKiosk();
+  const switchPerson = useSwitchPerson();
+  const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
+  const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
+  const [pendingWrite, setPendingWrite] = useState<PendingWrite | null>(null);
+  const offline = useOffline();
+  const linkPolicy = useMemo(() => linkPolicyOf(launch), [launch]);
+  const ceiling = useMemo(() => appCeiling(launch), [launch]);
+  const bridge = useRef<Bridge | undefined>(undefined);
+  // Input inside the sandboxed frame, reported by the bridge, for the kiosk idle timer (UI-02).
+  const [activity] = useState(createActivitySource);
+  // One frame for the lifetime of this runner (it is keyed by release, so a
+  // new release mounts a new iframe and a new frame).
+  const frame = useFrameSource(api, launch.slug, launch.release_id, taskId);
+
+  const inner = innerPathFrom(params["*"], location.search, location.hash);
+  const lastInner = useRef(inner);
+  // The deep link is applied once when the app loads; later moves go through `navigate` events.
+  const [initialInner] = useState(inner);
+  // Upper bound of the frame label for the shell-side sinks (links, clipboard).
+  const [bound] = useState(() => new FlowBound(initialBound(initialInner, ceiling), ceiling));
+
+  const src = useMemo(() => {
+    try {
+      // No released bundle (never promoted, or withdrawn): nothing to frame.
+      if (launch.bundle_path === null) return undefined;
+      return bundleUrl(config.usercontentOrigin, launch.bundle_path, initialInner);
+    } catch (error) {
+      if (error instanceof BundleUrlError) {
+        return undefined;
+      }
+      throw error;
+    }
+  }, [config.usercontentOrigin, launch.bundle_path, initialInner]);
+
+  const transport = useMemo(
+    () =>
+      withFlowBound(
+        withSessionWatch(
+          withOfflineQueue(
+            transportOverride ?? createFetchTransport({ endpoint: `${config.gatewayBase}/v1/rpc`, csrfToken, frame, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) }),
+            {
+              tables: launch.offline_tables ?? [],
+              offline,
+              app: { appId: launch.app_id, appSlug: launch.slug, releaseId: launch.release_id },
+              bound: () => bound.current,
+            },
+          ),
+          markExpired,
+        ),
+        () => {
+          bound.raise();
+        },
+      ),
+    [transportOverride, config.gatewayBase, csrfToken, fetchImpl, markExpired, bound, frame, launch.offline_tables, launch.app_id, launch.slug, launch.release_id, offline],
+  );
+
+  const reportSecurity = useMemo(() => securityReporter(api, launch), [api, launch]);
+
+  const host: BridgeHost = {
+    copy: async (text) => {
+      const refusal = copyDecision(bound.current, userActivation());
+      if (refusal !== null) {
+        toast.show(tr.t(refusal === "label_copy" ? "runner.copy.refusedLabel" : "runner.copy.refusedGesture", { app: launch.name }), "warning");
+        // The app receives a generic error; the reason is for the person only.
+        throw new Error(`copy refused: ${refusal}`);
+      }
+      await navigator.clipboard.writeText(text);
+      toast.show(tr.t("runner.copy.done", { app: launch.name, count: text.length }), "info");
+    },
+    notify: ({ message, level }) => {
+      // Prefixed with the app name: the text is app-controlled and must not look like a platform message.
+      toast.show(tr.t("runner.appSays", { app: launch.name, message }), LEVEL_TONE[level] ?? "info");
+    },
+    setTitle: (title) => {
+      setPageTitle(title);
+    },
+    navigate: (innerPath) => {
+      lastInner.current = innerPath;
+      // Inner pages stay on the address the person came by.
+      const base = params["appId"] === undefined ? `/a/${encodeURIComponent(launch.slug)}` : `/run/${encodeURIComponent(launch.app_id)}`;
+      void navigate(`${base}${innerPath}`);
+    },
+    download: ({ url, filename }) => {
+      const safe = safeDownloadUrl(url, window.location.origin, config.gatewayBase);
+      if (safe === undefined) {
+        throw new Error("download URL outside the gateway");
+      }
+      triggerDownload(safe, filename);
+    },
+    onKilled: () => {
+      setKilled(true);
+    },
+    capturePhoto: (request, signal) => {
+      if (!launch.granted_scopes.includes(MEDIA_SCOPE) || launch.media_class == null) {
+        return Promise.resolve({ status: "refused", code: "undeclared" });
+      }
+      return new Promise<CaptureOutcome>((resolve) => {
+        const pending: PendingCapture = { maxEdge: request.maxEdge, resolve };
+        // One dialog at a time: a newer request cancels an older one.
+        setPendingCapture((previous) => {
+          previous?.resolve({ status: "cancelled" });
+          return pending;
+        });
+        // The app gave up waiting (its own timeout or abort): close the dialog.
+        signal.addEventListener(
+          "abort",
+          () => {
+            resolve({ status: "cancelled" });
+            setPendingCapture((current) => (current === pending ? null : current));
+          },
+          { once: true },
+        );
+      });
+    },
+    confirmWrite: (request, signal) =>
+      new Promise<boolean>((resolve) => {
+        const pending: PendingWrite = { request, resolve };
+        // One dialog at a time: a newer request declines an older one.
+        setPendingWrite((previous) => {
+          previous?.resolve(false);
+          return pending;
+        });
+        signal.addEventListener(
+          "abort",
+          () => {
+            resolve(false);
+            setPendingWrite((current) => (current === pending ? null : current));
+          },
+          { once: true },
+        );
+      }),
+    onWriteDone: (done) => {
+      const receipt = tr.t("runner.write.receipt", { time: tr.dateTime(done.executedAt), id: done.id });
+      const undo = done.undo;
+      toast.show(receipt, "success", {
+        title: `${done.connection}: ${done.function}`,
+        // The kit's undo window (at least 10 s), as long as the gateway's undo token lives.
+        ...(undo === undefined
+          ? {}
+          : {
+              durationMs: (done.undoSeconds ?? 15) * 1000,
+              action: {
+                label: tr.t("runner.write.undo"),
+                onClick: () => {
+                  void undo().then((ok) => {
+                    toast.show(tr.t(ok ? "runner.write.undone" : "runner.write.undoFailed"), ok ? "info" : "warning");
+                  });
+                },
+              },
+            }),
+      });
+    },
+    onWriteRefused: (refused) => {
+      toast.show(tr.t("runner.write.noRight", { system: refused.connection }), "danger");
+    },
+    onSecurityEvent: reportSecurity,
+    onActivity: () => {
+      activity.emit();
+    },
+    openLink: (request) => {
+      const guarded = guardLink(request.decision, linkPolicy, bound.current);
+      if (guarded.decision.decision === "block" && request.decision.decision !== "block") {
+        // The tenant policy would have offered the link; the label check refused it.
+        reportSecurity({ kind: "link_blocked", method: "ui.openLink", ...(guarded.decision.host === null ? {} : { host: guarded.decision.host }) });
+      }
+      return new Promise<boolean>((resolve) => {
+        // One dialog at a time: a newer request replaces (and declines) an older one.
+        setPendingLink((previous) => {
+          previous?.resolve(false);
+          return { request: { ...request, decision: guarded.decision }, guard: guarded.reason, resolve };
+        });
+      });
+    },
+  };
+
+  const discardApp = offline.discardApp;
+  const usePhoto = async (photo: PreparedPhoto): Promise<void> => {
+    const pending = pendingCapture;
+    if (pending === null) return;
+    let outcome: CaptureOutcome;
+    try {
+      // Raised first, like every gateway call: the upload is decided in the frame.
+      bound.raise();
+      const receipt = await api.uploadAttachment(photo.blob, { appSlug: launch.slug, releaseId: launch.release_id, frame: await frame() });
+      outcome = { status: "captured", photo: { attachmentId: receipt.id, width: receipt.width, height: receipt.height, bytes: receipt.bytes } };
+    } catch (error) {
+      outcome = uploadRefusal(error);
+      if (outcome.status === "refused" && outcome.code === "session_expired") markExpired();
+    }
+    pending.resolve(outcome);
+    setPendingCapture(null);
+  };
+
+  // Entries this app queued offline are dropped once it is stopped (C2).
+  useEffect(() => {
+    if (killed) void discardApp(launch.app_id);
+  }, [killed, launch.app_id, discardApp]);
+
+  // Browser history moves (back/forward) are reported to the app.
+  useEffect(() => {
+    if (inner !== lastInner.current) {
+      lastInner.current = inner;
+      bridge.current?.emit("navigate", inner);
+    }
+  }, [inner]);
+
+  const screen = distinctPageTitle(launch.name, pageTitle);
+  const runnerTitle = screen === undefined ? launch.name : `${screen} – ${launch.name}`;
+  // Inside the kit frame the frame's heading and <title> carry it (UXB-P11).
+  const framed = useFrameTitle(runnerTitle);
+  useEffect(() => {
+    if (!framed) document.title = `${runnerTitle} – ${tr.t("app.name")}`;
+  }, [framed, runnerTitle, tr]);
+
+  const openReport = (): void => {
+    setReportCategory("not_working");
+    setInfoOpen(false);
+    setReportOpen(true);
+  };
+  const requestAccess = (): void => {
+    setReportCategory("access");
+    setInfoOpen(false);
+    setReportOpen(true);
+  };
+
+  let body: ReactNode;
+  if (killed) {
+    body = <KillNotice appName={launch.name} supportCode={launch.killed?.support_code ?? null} onReportProblem={openReport} />;
+  } else if (src === undefined) {
+    body = (
+      <div className="runner__notice">
+        <Alert tone="danger" title={tr.t("runner.unavailable")} live="assertive">
+          <p>{tr.t("runner.bundleInvalid")}</p>
+        </Alert>
+      </div>
+    );
+  } else {
+    body = (
+      <AppFrame
+        title={tr.t("runner.frameTitle", { app: launch.name })}
+        src={src}
+        appContext={{ appId: launch.app_id, appSlug: launch.slug, version: launch.release_id }}
+        transport={transport}
+        host={host}
+        onBridge={(b) => {
+          bridge.current = b;
+        }}
+        linkPolicy={linkPolicy}
+        {...(messageTarget === undefined ? {} : { messageTarget })}
+      />
+    );
+  }
+
+  return (
+    <div className="runner">
+      <FrameBar
+        app={launch}
+        pageTitle={pageTitle}
+        onReportProblem={openReport}
+        onOpenInfo={() => {
+          setInfoOpen(true);
+        }}
+        {...(kiosk === null
+          ? { renderFavourite: (withLabel: boolean) => <FavouriteButton appId={launch.app_id} appName={launch.name} favourites={favourites} withLabel={withLabel} /> }
+          : { onSwitchPerson: switchPerson })}
+      />
+      {kiosk === null ? null : <KioskIdleGuard activity={activity} />}
+      <div id="main" className="runner__main" tabIndex={-1}>
+        {body}
+      </div>
+      <LinkDialog
+        request={pendingLink?.request ?? null}
+        guard={pendingLink?.guard}
+        appName={launch.name}
+        onDone={(opened) => {
+          pendingLink?.resolve(opened);
+          setPendingLink(null);
+        }}
+      />
+      <WriteConfirmDialog
+        request={pendingWrite?.request ?? null}
+        appName={launch.name}
+        onDone={(confirmed) => {
+          pendingWrite?.resolve(confirmed);
+          setPendingWrite(null);
+        }}
+      />
+      <CaptureDialog
+        request={pendingCapture === null ? null : { maxEdge: pendingCapture.maxEdge }}
+        appName={launch.name}
+        className={launch.media_class == null ? "" : tr.label("dataClass", launch.media_class)}
+        onUse={usePhoto}
+        onCancel={() => {
+          pendingCapture?.resolve({ status: "cancelled" });
+          setPendingCapture(null);
+        }}
+      />
+      <AppInfoDrawer
+        open={infoOpen}
+        launch={launch}
+        onClose={() => {
+          setInfoOpen(false);
+        }}
+        onRequestAccess={requestAccess}
+        onReportProblem={openReport}
+      />
+      <ReportProblemDialog
+        key={reportCategory}
+        open={reportOpen}
+        initialCategory={reportCategory}
+        appId={launch.app_id}
+        innerPath={inner}
+        onClose={() => {
+          setReportOpen(false);
+        }}
+      />
+    </div>
+  );
+}
+
+/** Route component. */
+export function RunnerPage(): ReactNode {
+  // The launch answers for a slug and for an app id alike.
+  const { slug, appId } = useParams();
+  const ref = slug ?? appId ?? "";
+  const tr = useI18n();
+  const query = useRead("launch", [ref]);
+
+  const framed = useFrameTitle(tr.t("runner.loadingTitle"));
+  useEffect(() => {
+    if (!framed) document.title = `${tr.t("runner.loadingTitle")} – ${tr.t("app.name")}`;
+  }, [framed, tr]);
+  // An app link must not be followed by the guided tour (ADR-0063).
+  useEffect(noteAppOpened, []);
+
+  if (query.isPending) {
+    return (
+      <div id="main" className="runner__notice">
+        <Loading label={tr.t("runner.loading")} />
+      </div>
+    );
+  }
+  if (query.isError) {
+    return <LaunchFailure error={query.error} onRetry={() => void query.refetch()} />;
+  }
+  // Key by release: a new release needs a fresh iframe and a fresh bridge.
+  return <RunnerView key={`${query.data.app_id}@${query.data.release_id}`} launch={query.data} />;
+}

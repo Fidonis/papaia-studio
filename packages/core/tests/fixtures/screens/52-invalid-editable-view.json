@@ -1,0 +1,32 @@
+{
+  "description": "Data views are read-only; an editable table over a view is refused.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "view",
+        "view": "open-orders"
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "x",
+        "blocks": [
+          {
+            "id": "t",
+            "type": "table",
+            "source": "orders",
+            "editable": true
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "editable_view",
+      "path": "/screens/0/blocks/0/editable"
+    }
+  ]
+}

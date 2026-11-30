@@ -1,0 +1,45 @@
+# Starter app: collect requests and record approval decisions.
+#
+# Every template starts with private reach: the audience is widened
+# deliberately by the author, and the check pipeline then recomputes the risk
+# tier. Here the personal columns (requester, decider) already set the tier.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: form-approval
+  name: Approval requests
+  description: Submit internal requests and approve or reject them in one place.
+  team: example-team
+  purpose: Collect internal requests and document approval decisions
+  # The requests table holds the requester and the decider (personal data),
+  # so a retention period is mandatory.
+  retention_days: 365
+  criticality: low
+  report_relevant: false
+  labels: [template, approval]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: store
+      tables: [requests]
+    - kind: export
+      formats: [csv, xlsx]
+  store:
+    tables:
+      - name: requests
+        class: internal
+        columns:
+          - {name: title, type: text}
+          - {name: category, type: text}
+          - {name: amount, type: decimal}
+          - {name: justification, type: text}
+          - {name: status, type: text}
+          - {name: requester, type: principal, personal: true}
+          - {name: decided_by, type: principal, personal: true}
+          - {name: decision_note, type: text}
+          - {name: created_at, type: datetime}
+          - {name: decided_at, type: datetime}

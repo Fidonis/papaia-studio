@@ -1,0 +1,45 @@
+{{- if and (eq .Values.bundles.storage "filesystem") (not .Values.bundles.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "papaia-studio.bundlesClaim" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "bundles") | nindent 4 }}
+  annotations:
+    # Bundles are the second half of every backup; never delete them with
+    # the release.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    {{- toYaml .Values.bundles.persistence.accessModes | nindent 4 }}
+  {{- with (default .Values.storage.sharedClass .Values.bundles.persistence.storageClass) }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.bundles.persistence.size }}
+{{- end }}
+---
+{{- if not .Values.gitRepos.persistence.existingClaim }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "papaia-studio.gitClaim" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "git") | nindent 4 }}
+  annotations:
+    # One Git repository per app: the history of every change (spec
+    # principle 8). Never delete it with the release.
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    {{- toYaml .Values.gitRepos.persistence.accessModes | nindent 4 }}
+  {{- with (default .Values.storage.sharedClass .Values.gitRepos.persistence.storageClass) }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.gitRepos.persistence.size }}
+{{- end }}

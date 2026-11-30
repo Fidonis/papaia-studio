@@ -1,0 +1,12 @@
+/* Offline fallback page (public/offline.html, ADR-0063): the kit's state page
+   pattern. Colours, fonts and spacing come from the kit stylesheet, which the
+   service worker caches with this file; nothing here has a value of its own. */
+body.pk-body { margin: 0; background: var(--pk-color-surface-page); color: var(--pk-color-text); font-family: var(--pk-font-body); }
+.pk-body #pk-main { padding-inline: var(--pk-space-4); }
+.pk-state-page { margin-inline: auto; }
+.offline__mark { display: block; margin: 0 0 var(--pk-space-4); }
+.offline__link { display: inline-flex; align-items: center; min-height: var(--pk-space-11); }
+.offline__rule { border: 0; border-top: 1px solid var(--pk-color-border); margin-block: var(--pk-space-8); }
+.pk-state-page h1 { margin: 0 0 var(--pk-space-4); font-family: var(--pk-font-brand); font-size: var(--pk-text-2xl); line-height: var(--pk-text-2xl-line-height); }
+.pk-state-page h2 { margin: 0 0 var(--pk-space-3); }
+.pk-state-page p { margin: 0 0 var(--pk-space-3); color: var(--pk-color-text-muted); }

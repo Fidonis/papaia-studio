@@ -1,0 +1,76 @@
+# Rendered by docker-entrypoint.sh only when PAPAIA_STUDIO_BUILDER_MCP_UPSTREAM
+# is set (the papAIa add-on); otherwise the included file is empty and a proxy
+# in front routes these paths itself. $papaia_studio_gateway and the resolver
+# are set in console.conf (every edition sends its documents to the gateway).
+# Placeholders: ${PAPAIA_STUDIO_BUILDER_MCP_UPSTREAM}
+#
+# The platform proxy serves one upstream per host name (add-on ingress), so on
+# the studio host the console is that upstream and passes the gateway's and the
+# builder MCP server's paths on. The gateway sets its own response headers;
+# none of the console's are added here. The gateway believes X-Forwarded-For
+# only from the add-on's app network, the proxy's and this console's network.
+#
+# The upstream names are resolved per request (console.conf), never once at
+# load: the console starts before the gateway and the builder MCP server
+# exist, keeps serving its static files while either is down (502 on its paths
+# only) and follows a recreated container to its new address.
+
+    set $papaia_studio_builder_mcp http://${PAPAIA_STUDIO_BUILDER_MCP_UPSTREAM};
+
+    location /gw/ {
+        proxy_pass $papaia_studio_gateway;
+        include /etc/papaia-studio/proxy-headers.conf;
+        # LLM responses stream; buffering would hold them until completion.
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+        client_max_body_size 25m;
+    }
+
+    location = /.well-known/jwks.json {
+        proxy_pass $papaia_studio_gateway;
+        include /etc/papaia-studio/proxy-headers.conf;
+    }
+
+    # Security contact (RFC 9116).
+    location = /.well-known/security.txt {
+        proxy_pass $papaia_studio_gateway;
+        include /etc/papaia-studio/proxy-headers.conf;
+    }
+
+    # OAuth authorization-server metadata for device sign-in (ADR-0021).
+    location = /.well-known/oauth-authorization-server {
+        proxy_pass $papaia_studio_gateway;
+        include /etc/papaia-studio/proxy-headers.conf;
+    }
+
+    # Control-plane API, authenticated by the gateway.
+    location /api/ {
+        proxy_pass $papaia_studio_gateway;
+        include /etc/papaia-studio/proxy-headers.conf;
+        client_max_body_size 25m;
+    }
+
+    # SCIM provisioning from the IdP: the gateway passes it to the control plane.
+    location /scim/v2/ {
+        proxy_pass $papaia_studio_gateway;
+        include /etc/papaia-studio/proxy-headers.conf;
+        client_max_body_size 1m;
+    }
+
+    # Builder MCP server: public resource URL /builder/mcp, served at /mcp.
+    location = /.well-known/oauth-protected-resource/builder/mcp {
+        proxy_pass $papaia_studio_builder_mcp;
+        include /etc/papaia-studio/proxy-headers.conf;
+    }
+
+    # Only the MCP resource: /builder/<app id> is the console's old builder
+    # address, which the gateway answers with 308 to /build/<app id>.
+    # The rewrite maps the public path to /mcp; with `break` proxy_pass sends
+    # the rewritten URI (and the query string) to the builder MCP server.
+    location /builder/mcp {
+        rewrite ^/builder/mcp(.*)$ /mcp$1 break;
+        proxy_pass $papaia_studio_builder_mcp;
+        include /etc/papaia-studio/proxy-headers.conf;
+        proxy_buffering off;
+        client_max_body_size 5m;
+    }

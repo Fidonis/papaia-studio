@@ -1,0 +1,32 @@
+# Probe app of the full-stack suite. `__SLUG__` and `__TEAM__` are replaced
+# per browser run so the three engines never share an app.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: __SLUG__
+  name: Records probe
+  description: Reads an HR file and keeps notes; used by the end-to-end suite.
+  team: __TEAM__
+  purpose: Prove that apps only see what the person running them may see
+  criticality: low
+  report_relevant: false
+  labels: [e2e]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: org
+  permissions:
+    - kind: tool
+      connector: demo
+      tools: [search_documents, get_document]
+      access: read
+    - kind: store
+      tables: [notes]
+  store:
+    tables:
+      - name: notes
+        class: internal
+        columns:
+          - {name: text, type: text}

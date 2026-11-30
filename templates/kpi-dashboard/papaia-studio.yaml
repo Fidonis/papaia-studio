@@ -1,0 +1,28 @@
+# Starter app: key figures from an admin-curated data view.
+#
+# The app reads one aggregating data view instead of raw connector tools: the
+# view's definition, data class and minimum group size are maintained by the
+# data owner, so the dashboard never sees single records. Every template
+# starts with private reach; widen spec.visibility deliberately.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: kpi-dashboard
+  name: Invoice dashboard
+  description: Key figures and the monthly trend of outgoing invoices.
+  team: example-team
+  purpose: Show aggregated invoice key figures to the team
+  criticality: low
+  report_relevant: false
+  labels: [template, dashboard]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: view
+      view: invoice-kpis
+    - kind: export
+      formats: [csv]

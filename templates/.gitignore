@@ -1,0 +1,6 @@
+# The SDK is vendored into each template at build time (scripts/vendor-sdk.mjs);
+# the source of truth is packages/sdk, so the copies are not committed.
+*/vendor/
+prompt-pack/examples/*/vendor/
+# Generated from app.screens.json by scripts/vendor-blocks.mjs.
+block-app/app.screens.js

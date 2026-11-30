@@ -1,0 +1,72 @@
+# Starter app: Christmas bingo for the company party.
+#
+# The host draws numbers on the projector, players join on their phones with
+# a self-chosen nickname. Everything shared lives in four app store tables;
+# no connector, no data view, no language model, no photos, no export.
+#
+# Privacy by design: the tables hold a nickname and a symbol per player, a
+# random card seed (the card is derived from it, not from the person) and the
+# game state. No real name, e-mail address or user id is written; the app
+# never even reads the display name. Rounds expire after 30 days and the host
+# can delete a round at once. If your organisation expects real names as
+# nicknames, mark `players.nickname` as `personal: true` (the tier rises).
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: christmas-bingo
+  name: Christmas bingo
+  description: Bingo for the Christmas party – the host draws on the big screen, everyone plays on their phone.
+  team: example-team
+  purpose: Play bingo together at the company Christmas party
+  retention_days: 30
+  criticality: low
+  report_relevant: false
+  labels: [template, game, christmas]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: store
+      tables: [rounds, players, draws, claims]
+  store:
+    tables:
+      - name: rounds
+        class: internal
+        columns:
+          - {name: name, type: text}
+          - {name: status, type: text}
+          # SHA-256 of round id and host code; the code itself is never stored.
+          - {name: host_hash, type: text}
+          - {name: next_round_id, type: text}
+          - {name: started_at, type: datetime}
+          - {name: closed_at, type: datetime}
+      - name: players
+        class: internal
+        columns:
+          - {name: round_id, type: text}
+          # Self-chosen nickname shown on the projector, not a real name.
+          - {name: nickname, type: text}
+          - {name: emoji, type: text}
+          # Random 128-bit seed; the card is derived from it.
+          - {name: seed, type: text}
+          - {name: joined_at, type: datetime}
+      - name: draws
+        class: internal
+        columns:
+          - {name: round_id, type: text}
+          - {name: seq, type: integer}
+          - {name: number, type: integer}
+          - {name: drawn_at, type: datetime}
+      - name: claims
+        class: internal
+        columns:
+          - {name: round_id, type: text}
+          - {name: player_id, type: text}
+          - {name: status, type: text}
+          - {name: draw_count, type: integer}
+          - {name: line, type: text}
+          - {name: claimed_at, type: datetime}
+          - {name: decided_at, type: datetime}

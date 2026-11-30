@@ -1,0 +1,807 @@
+# =============================================================================
+# papaia Studio - standalone Docker Compose stack
+#
+# Start locally:    deploy/compose/scripts/init-env.sh && make compose-up
+# Validate:         docker compose -f deploy/compose/docker-compose.yml config
+#
+# Security baseline for every service (checked by deploy/tests):
+#   read_only root filesystem, cap_drop ALL, no-new-privileges, non-root user,
+#   healthcheck, resource limits, explicit network membership.
+# The only exception is the development Keycloak (profile `dev`), whose start
+# command rebuilds its runtime into the image directory; it is never part of a
+# production deployment.
+#
+# Network segmentation (all networks except `ingress` and `egress` are
+# internal, i.e. have no route out of the host):
+#
+#   ingress     (published) caddy
+#   shell       (internal)  caddy, console, gateway, builder-mcp
+#   usercontent (internal)  caddy, app-host
+#   backend     (internal)  gateway, control-plane, migrate, postgres, redis
+#   killlist    (internal)  app-host, control-plane      <- kill list (ADR-0012)
+#   connectors  (internal)  gateway, demo-connector      <- only the gateway
+#   egress      (external)  gateway, keycloak (dev)      <- IdP, LLM, connectors
+#
+# The app-host shares one network with the proxy and one with the control plane
+# (kill-list polling, ADR-0012); it reaches neither the gateway nor anything
+# outside the host (spec section 13).
+# The demo connector is reachable from the gateway only.
+# =============================================================================
+name: papaia-studio
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+  init: true
+  logging:
+    driver: json-file
+    options: {max-size: "10m", max-file: "5"}
+
+x-papaia-studio-user: &papaia-studio-user
+  # Images run as an unprivileged numeric user; numeric ids work with
+  # read-only root filesystems and Kubernetes runAsNonRoot alike.
+  user: "10001:10001"
+
+x-tmp: &tmp
+  tmpfs:
+    - /tmp:size=64m,mode=1777
+
+x-common-env: &common-env
+  # standard | kritis (ADR-0068), from the platform-wide setting.
+  PAPAIA_STUDIO_SECURITY_PROFILE: ${PAPAIA_SECURITY_PROFILE:-standard}
+  PAPAIA_STUDIO_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
+  PAPAIA_STUDIO_LOG_FORMAT: ${PAPAIA_STUDIO_LOG_FORMAT:-json}
+  PAPAIA_STUDIO_PUBLIC_URL: ${PAPAIA_STUDIO_PUBLIC_URL:?required}
+  PAPAIA_STUDIO_USERCONTENT_URL: ${PAPAIA_STUDIO_USERCONTENT_URL:?required}
+  PAPAIA_STUDIO_TENANT_DEFAULT: ${PAPAIA_STUDIO_TENANT_DEFAULT:-default}
+  PAPAIA_STUDIO_OTEL_EXPORTER_OTLP_ENDPOINT: ${PAPAIA_STUDIO_OTEL_EXPORTER_OTLP_ENDPOINT:-}
+  PAPAIA_STUDIO_SYSLOG_TARGET: ${PAPAIA_STUDIO_SYSLOG_TARGET:-}
+
+# Python services expose /healthz (liveness) and /readyz (readiness) on 8080
+# (docs/operations/monitoring.md). The slim images ship no curl, so the probe
+# uses the interpreter that is already there.
+x-python-healthcheck: &python-healthcheck
+  test:
+    - CMD
+    - python
+    - -c
+    - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8080/readyz', timeout=3).status == 200 else 1)"
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 30s
+
+# Demo connector and builder MCP server listen on 8090 and expose liveness
+# only (they have no dependencies to report).
+x-python-readiness-8090: &python-readiness-8090
+  test:
+    - CMD
+    - python
+    - -c
+    - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8090/readyz', timeout=3).status == 200 else 1)"
+  interval: 15s
+  timeout: 5s
+  retries: 6
+  start_period: 20s
+
+x-python-liveness: &python-liveness
+  test:
+    - CMD
+    - python
+    - -c
+    - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8090/healthz', timeout=3).status == 200 else 1)"
+  interval: 10s
+  timeout: 5s
+  retries: 6
+  start_period: 20s
+
+services:
+  # ---------------------------------------------------------------------------
+  # Reverse proxy: shell host (console + /gw) and user-content host (app-host)
+  # ---------------------------------------------------------------------------
+  caddy:
+    <<: [*hardening]
+    image: papaia-studio-proxy:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    build:
+      context: ./caddy
+      args:
+        CADDY_IMAGE: ${CADDY_IMAGE:-docker.io/library/caddy:2.10.2-alpine}
+    pull_policy: build
+    user: "10001:10001"
+    # Unprivileged ports inside the container; the host maps 80/443 to them.
+    ports:
+      - "${PAPAIA_STUDIO_BIND_ADDRESS:-127.0.0.1}:${PAPAIA_STUDIO_HTTP_PORT:-80}:8080"
+      - "${PAPAIA_STUDIO_BIND_ADDRESS:-127.0.0.1}:${PAPAIA_STUDIO_HTTPS_PORT:-443}:8443"
+    environment:
+      PAPAIA_STUDIO_SHELL_HOST: ${PAPAIA_STUDIO_SHELL_HOST:?required}
+      PAPAIA_STUDIO_USERCONTENT_HOST: ${PAPAIA_STUDIO_USERCONTENT_HOST:?required}
+      PAPAIA_STUDIO_PUBLIC_URL: ${PAPAIA_STUDIO_PUBLIC_URL}
+      PAPAIA_STUDIO_USERCONTENT_URL: ${PAPAIA_STUDIO_USERCONTENT_URL}
+      PAPAIA_STUDIO_TLS: ${PAPAIA_STUDIO_TLS:-internal}
+      XDG_DATA_HOME: /data
+      XDG_CONFIG_HOME: /config
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    networks:
+      ingress: {}
+      # The builder MCP server reaches the gateway at the public URL (its
+      # OAuth issuer must match exactly), so the shell host resolves to the
+      # proxy inside the stack as well.
+      shell:
+        aliases: ["${PAPAIA_STUDIO_SHELL_HOST:?required}"]
+      usercontent: {}
+    depends_on:
+      console: {condition: service_healthy}
+      gateway: {condition: service_healthy}
+      app-host: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 256M}
+
+  # ---------------------------------------------------------------------------
+  # Console (shell, React static bundle)
+  # ---------------------------------------------------------------------------
+  console:
+    <<: [*hardening, *papaia-studio-user, *tmp]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-console:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    build:
+      context: ../..
+      dockerfile: apps/console/Dockerfile
+    environment:
+      <<: *common-env
+      # Every console document comes from the gateway in the kit frame (ADR-0084).
+      PAPAIA_STUDIO_GATEWAY_UPSTREAM: gateway:8080
+    networks: [shell]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 128M}
+
+  # ---------------------------------------------------------------------------
+  # Gateway: BFF session, STS + JWKS, SDK RPC, connector proxy, LLM routing
+  # ---------------------------------------------------------------------------
+  gateway:
+    <<: [*hardening, *papaia-studio-user, *tmp]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-gateway:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    build:
+      context: ../..
+      dockerfile: services/gateway/Dockerfile
+    environment:
+      <<: *common-env
+      PAPAIA_STUDIO_DATABASE_URL: >-
+        postgresql://papaia_studio_gateway:${PAPAIA_STUDIO_GATEWAY_DB_PASSWORD:?required}@postgres:5432/${POSTGRES_DB:-papaia_studio}
+      PAPAIA_STUDIO_CONTROL_PLANE_URL: http://control-plane:8080
+      PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET:?required}
+      # Only Caddy (which overwrites X-Forwarded-For) and platform components
+      # reach the gateway; per-client rate limits need the real address.
+      PAPAIA_STUDIO_FORWARDED_ALLOW_IPS: "${PAPAIA_STUDIO_FORWARDED_ALLOW_IPS:-*}"
+      PAPAIA_STUDIO_OIDC_ISSUER: ${PAPAIA_STUDIO_OIDC_ISSUER:?required}
+      PAPAIA_STUDIO_OIDC_CLIENT_ID: ${PAPAIA_STUDIO_OIDC_CLIENT_ID:?required}
+      PAPAIA_STUDIO_OIDC_CLIENT_SECRET: ${PAPAIA_STUDIO_OIDC_CLIENT_SECRET:?required}
+      PAPAIA_STUDIO_OIDC_SCOPES: ${PAPAIA_STUDIO_OIDC_SCOPES:-openid profile email}
+      PAPAIA_STUDIO_CLAIM_GROUPS: ${PAPAIA_STUDIO_CLAIM_GROUPS:-groups}
+      PAPAIA_STUDIO_CLAIM_ROLES: ${PAPAIA_STUDIO_CLAIM_ROLES:-roles}
+      PAPAIA_STUDIO_CLAIM_QUALIFICATION: ${PAPAIA_STUDIO_CLAIM_QUALIFICATION:-ty_qual}
+      PAPAIA_STUDIO_CLAIM_DEPARTMENT: ${PAPAIA_STUDIO_CLAIM_DEPARTMENT:-}
+      PAPAIA_STUDIO_CLAIM_TENANT: ${PAPAIA_STUDIO_CLAIM_TENANT:-}
+      # Suite-wide person id (the IdP user id, CORE-P01); empty disables.
+      PAPAIA_STUDIO_CLAIM_PERSON_ID: ${PAPAIA_STUDIO_CLAIM_PERSON_ID:-person_id}
+      PAPAIA_STUDIO_ENTRA_GROUP_OVERAGE: ${PAPAIA_STUDIO_ENTRA_GROUP_OVERAGE:-false}
+      PAPAIA_STUDIO_ROLE_DENYLIST: ${PAPAIA_STUDIO_ROLE_DENYLIST:-}
+      PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY: ${PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY:?required}
+      PAPAIA_STUDIO_SESSION_TTL: ${PAPAIA_STUDIO_SESSION_TTL:-28800}
+      # The STS issuer (`iss` of downstream tokens and of the principal
+      # assertion) is PAPAIA_STUDIO_PUBLIC_URL; connectors and the control plane
+      # are configured with exactly that value below.
+      PAPAIA_STUDIO_STS_KEYS_DIR: /var/lib/papaia-studio/sts-keys
+      PAPAIA_STUDIO_STS_TOKEN_TTL: ${PAPAIA_STUDIO_STS_TOKEN_TTL:-300}
+      PAPAIA_STUDIO_STS_ROTATION_DAYS: ${PAPAIA_STUDIO_STS_ROTATION_DAYS:-30}
+      PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL: ${PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL:-1}
+      PAPAIA_STUDIO_PSEUDONYM_KEY: ${PAPAIA_STUDIO_PSEUDONYM_KEY:?required}
+      PAPAIA_STUDIO_MIN_GROUP_SIZE: ${PAPAIA_STUDIO_MIN_GROUP_SIZE:-5}
+      PAPAIA_STUDIO_REDIS_URL: ${PAPAIA_STUDIO_REDIS_URL:-}
+      # Credentials that catalog entries name by reference
+      # (`env:PAPAIA_STUDIO_SECRET_<NAME>`); empty values are refused at use.
+      # TOKEN_EXCHANGE: client secret for `token_exchange` connectors (RFC 8693
+      # requester; with the dev realm the gateway's own client).
+      # DEV_PROBE: service credential of the identity probe's data views (dev).
+      PAPAIA_STUDIO_SECRET_TOKEN_EXCHANGE: ${PAPAIA_STUDIO_TOKEN_EXCHANGE_CLIENT_SECRET:-}
+      PAPAIA_STUDIO_SECRET_DEV_PROBE: ${PAPAIA_STUDIO_DEV_PROBE_SECRET:-}
+      # Token endpoints a `token_exchange` connector may use (ADR-0035). Empty:
+      # exactly the token endpoint discovered from PAPAIA_STUDIO_OIDC_ISSUER. The
+      # control plane validates against the same value (one .env variable).
+      PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST: ${PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST:-}
+      # Optional host allowlist for every outbound call (connectors, data
+      # sources, LLM backends, egress targets). Empty: refused address ranges only.
+      PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS: ${PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS:-}
+      # Subject claim (`oid` for Entra ID directly, whose `sub` differs per app).
+      PAPAIA_STUDIO_CLAIM_SUBJECT: ${PAPAIA_STUDIO_CLAIM_SUBJECT:-sub}
+      PAPAIA_STUDIO_GRAPH_BASE_URL: ${PAPAIA_STUDIO_GRAPH_BASE_URL:-https://graph.microsoft.com/v1.0}
+      # CLI and builder grants re-read the person from the control plane at
+      # least this often (seconds, 60-3600; ADR-0036).
+      PAPAIA_STUDIO_GRANT_REFRESH_SECONDS: ${PAPAIA_STUDIO_GRANT_REFRESH_SECONDS:-900}
+      # Lifetime of the app context assertion sent to MCP servers (10-60 s, ADR-0034).
+      PAPAIA_STUDIO_CONTEXT_ASSERTION_TTL: ${PAPAIA_STUDIO_CONTEXT_ASSERTION_TTL:-60}
+      # acr_values sent on kiosk sign-in (badge or smart card at the IdP). Empty: none.
+      PAPAIA_STUDIO_KIOSK_ACR_VALUES: ${PAPAIA_STUDIO_KIOSK_ACR_VALUES:-}
+      # REST base of the knowledge map (builder hints). Empty: hints off.
+      PAPAIA_STUDIO_KNOWLEDGE_MAP_URL: ${PAPAIA_STUDIO_KNOWLEDGE_MAP_URL:-}
+      # Open items of the workflow module in "Meine Aufgaben" (ADR-0066). Off by default.
+      PAPAIA_STUDIO_FLOW_TASKS_ENABLED: ${PAPAIA_STUDIO_FLOW_TASKS_ENABLED:-false}
+      PAPAIA_STUDIO_FLOW_URL: ${PAPAIA_STUDIO_FLOW_URL:-}
+      PAPAIA_STUDIO_FLOW_CONSOLE_URL: ${PAPAIA_STUDIO_FLOW_CONSOLE_URL:-}
+      PAPAIA_STUDIO_FLOW_AUDIENCE: ${PAPAIA_STUDIO_FLOW_AUDIENCE:-flow}
+      PAPAIA_STUDIO_FLOW_TOKEN_ENDPOINT: ${PAPAIA_STUDIO_FLOW_TOKEN_ENDPOINT:-}
+      PAPAIA_STUDIO_FLOW_CLIENT_ID: ${PAPAIA_STUDIO_FLOW_CLIENT_ID:-}
+      PAPAIA_STUDIO_FLOW_CLIENT_SECRET_REF: ${PAPAIA_STUDIO_FLOW_CLIENT_SECRET_REF:-}
+      # Handover from papaia Data (S-15). Off by default.
+      PAPAIA_STUDIO_DATA_HANDOVER_ENABLED: ${PAPAIA_STUDIO_DATA_HANDOVER_ENABLED:-false}
+      PAPAIA_STUDIO_DATA_HANDOVER_ISSUER: ${PAPAIA_STUDIO_DATA_HANDOVER_ISSUER:-}
+      PAPAIA_STUDIO_DATA_HANDOVER_JWKS_URL: ${PAPAIA_STUDIO_DATA_HANDOVER_JWKS_URL:-}
+      PAPAIA_STUDIO_DATA_HANDOVER_AUDIENCE: ${PAPAIA_STUDIO_DATA_HANDOVER_AUDIENCE:-papaia-studio}
+      PAPAIA_STUDIO_DATA_HANDOVER_PARTIES: ${PAPAIA_STUDIO_DATA_HANDOVER_PARTIES:-papaia-data-ui}
+      PAPAIA_STUDIO_DATA_URL: ${PAPAIA_STUDIO_DATA_URL:-}
+      PAPAIA_STUDIO_DATA_AUDIENCE: ${PAPAIA_STUDIO_DATA_AUDIENCE:-papaia-data}
+      PAPAIA_STUDIO_DATA_TOKEN_ENDPOINT: ${PAPAIA_STUDIO_DATA_TOKEN_ENDPOINT:-}
+      PAPAIA_STUDIO_DATA_CLIENT_ID: ${PAPAIA_STUDIO_DATA_CLIENT_ID:-}
+      PAPAIA_STUDIO_DATA_CLIENT_SECRET_REF: ${PAPAIA_STUDIO_DATA_CLIENT_SECRET_REF:-}
+      # Dashboards on Data metrics (S-16): export limit, same value as Data's.
+      PAPAIA_STUDIO_DATA_EXPORT_CLASS_MAX: ${PAPAIA_STUDIO_DATA_EXPORT_CLASS_MAX:-internal}
+      PAPAIA_STUDIO_DATA_CONSOLE_URL: ${PAPAIA_STUDIO_DATA_CONSOLE_URL:-}
+      # Server-side builder (chat and /gw/v1/builder/screens). Empty alias and
+      # URL: the builder answers 503. See .env.example for a demo model.
+      PAPAIA_STUDIO_BUILDER_LLM_ALIAS: ${PAPAIA_STUDIO_BUILDER_LLM_ALIAS:-}
+      PAPAIA_STUDIO_BUILDER_LLM_URL: ${PAPAIA_STUDIO_BUILDER_LLM_URL:-}
+      PAPAIA_STUDIO_BUILDER_LLM_MODEL: ${PAPAIA_STUDIO_BUILDER_LLM_MODEL:-builder}
+      PAPAIA_STUDIO_BUILDER_LLM_API_KEY: ${PAPAIA_STUDIO_BUILDER_LLM_API_KEY:-}
+      PAPAIA_STUDIO_BUILDER_LLM_MAX_TOKENS: ${PAPAIA_STUDIO_BUILDER_LLM_MAX_TOKENS:-16384}
+      PAPAIA_STUDIO_BUILDER_LLM_TIMEOUT: ${PAPAIA_STUDIO_BUILDER_LLM_TIMEOUT:-120}
+      PAPAIA_STUDIO_BUILDER_LLM_STRUCTURED_OUTPUT: ${PAPAIA_STUDIO_BUILDER_LLM_STRUCTURED_OUTPUT:-auto}
+      PAPAIA_STUDIO_BUILDER_REPAIR_ROUNDS: ${PAPAIA_STUDIO_BUILDER_REPAIR_ROUNDS:-2}
+      # Read-only drop folder of file-backed data views (DATEV CSV, C3).
+      PAPAIA_STUDIO_FILE_SOURCES_DIR: /var/lib/papaia-studio/file-sources
+      PAPAIA_STUDIO_POWERBI_BASE_URL: ${PAPAIA_STUDIO_POWERBI_BASE_URL:-https://api.powerbi.com}
+      # Outbound mail as a checked sink (ADR-0043). Off unless enabled; the dev
+      # profile's Mailpit relay is `mailpit:1025` without TLS (development only).
+      PAPAIA_STUDIO_EGRESS_MAIL_ENABLED: ${PAPAIA_STUDIO_EGRESS_MAIL_ENABLED:-false}
+      PAPAIA_STUDIO_SMTP_HOST: ${PAPAIA_STUDIO_SMTP_HOST:-}
+      PAPAIA_STUDIO_SMTP_PORT: ${PAPAIA_STUDIO_SMTP_PORT:-587}
+      PAPAIA_STUDIO_SMTP_STARTTLS: ${PAPAIA_STUDIO_SMTP_STARTTLS:-true}
+      PAPAIA_STUDIO_SMTP_TLS: ${PAPAIA_STUDIO_SMTP_TLS:-}
+      PAPAIA_STUDIO_SMTP_USERNAME: ${PAPAIA_STUDIO_SMTP_USERNAME:-}
+      PAPAIA_STUDIO_SMTP_PASSWORD_REF: ${PAPAIA_STUDIO_SMTP_PASSWORD_REF:-}
+      # Resolved through PAPAIA_STUDIO_SMTP_PASSWORD_REF=env:PAPAIA_STUDIO_SECRET_SMTP.
+      PAPAIA_STUDIO_SECRET_SMTP: ${PAPAIA_STUDIO_SMTP_PASSWORD:-}
+      PAPAIA_STUDIO_SMTP_FROM: ${PAPAIA_STUDIO_SMTP_FROM:-}
+      # Brand of the console frame without a platform catalog (ADR-0084).
+      PAPAIA_STUDIO_INSTALLATION_NAME: ${PAPAIA_STUDIO_INSTALLATION_NAME:-}
+      # CA of the relay when it is not in the system store (path inside the container).
+      PAPAIA_STUDIO_SMTP_CA_FILE: ${PAPAIA_STUDIO_SMTP_CA_FILE:-}
+      # Works-council mail digest (ADR-0056): the gateway delivers what the
+      # control plane composed. Keep equal to PAPAIA_STUDIO_WC_DIGEST_ENABLED.
+      PAPAIA_STUDIO_NOTICE_MAIL_ENABLED: ${PAPAIA_STUDIO_WC_DIGEST_ENABLED:-false}
+      PAPAIA_STUDIO_NOTICE_MAIL_INTERVAL: ${PAPAIA_STUDIO_NOTICE_MAIL_INTERVAL:-60}
+    volumes:
+      - sts-keys:/var/lib/papaia-studio/sts-keys
+      - ${PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR:-./file-sources}:/var/lib/papaia-studio/file-sources:ro
+    networks:
+      shell: {}
+      backend: {}
+      connectors: {}
+      egress: {}
+    depends_on:
+      control-plane: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy, required: false}
+      keycloak: {condition: service_healthy, required: false}
+    # Drain on SIGTERM (ADR-0067): readiness turns 503, then in-flight requests finish.
+    stop_grace_period: 30s
+    healthcheck: *python-healthcheck
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 1G}
+
+  # ---------------------------------------------------------------------------
+  # Control plane: registry, reviews, governance trail, admin API
+  # ---------------------------------------------------------------------------
+  control-plane:
+    <<: [*hardening, *papaia-studio-user, *tmp]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    build:
+      context: ../..
+      dockerfile: services/control-plane/Dockerfile
+    # The control plane reads only PAPAIA_STUDIO_CP_* variables (its own prefix, so
+    # a shared environment cannot leak gateway settings into it or back).
+    environment: &control-plane-env
+      PAPAIA_STUDIO_CP_SECURITY_PROFILE: ${PAPAIA_SECURITY_PROFILE:-standard}
+      PAPAIA_STUDIO_CP_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
+      PAPAIA_STUDIO_CP_LOG_FORMAT: ${PAPAIA_STUDIO_LOG_FORMAT:-json}
+      PAPAIA_STUDIO_CP_DATABASE_URL: >-
+        postgresql+asyncpg://papaia_studio_control_plane:${PAPAIA_STUDIO_CONTROL_PLANE_DB_PASSWORD:?required}@postgres:5432/${POSTGRES_DB:-papaia_studio}
+      PAPAIA_STUDIO_CP_DEFAULT_TENANT: ${PAPAIA_STUDIO_TENANT_DEFAULT:-default}
+      PAPAIA_STUDIO_CP_DEFAULT_PRESET: ${PAPAIA_STUDIO_PRESET:-midsize}
+      # Longest deputy period in days (ADR-0074): the suite-wide value, shared with papaia-flow.
+      PAPAIA_STUDIO_CP_DEPUTY_MAX_DAYS: ${PAPAIA_STUDIO_CP_DEPUTY_MAX_DAYS:-${PAPAIA_DEPUTY_MAX_DAYS:-90}}
+      # Build-request tasks link to the Manager's role page (RE-77).
+      PAPAIA_STUDIO_CP_MANAGER_ROLES_URL: ${PAPAIA_STUDIO_CP_MANAGER_ROLES_URL:-}
+      # Principal assertions are minted by the gateway STS (issuer =
+      # PAPAIA_STUDIO_PUBLIC_URL) and verified against its JWKS.
+      PAPAIA_STUDIO_CP_PRINCIPAL_ISSUER: ${PAPAIA_STUDIO_PUBLIC_URL}
+      PAPAIA_STUDIO_CP_PRINCIPAL_JWKS_URL: http://gateway:8080/.well-known/jwks.json
+      PAPAIA_STUDIO_CP_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET:?required}
+      PAPAIA_STUDIO_CP_INTERNAL_APP_HOST_SECRET: ${PAPAIA_STUDIO_APP_HOST_INTERNAL_SECRET:?required}
+      PAPAIA_STUDIO_CP_TRAIL_PSEUDONYM_KEY: ${PAPAIA_STUDIO_TRAIL_PSEUDONYM_KEY:?required}
+      PAPAIA_STUDIO_CP_TRAIL_MAPPING_KEY: ${PAPAIA_STUDIO_TRAIL_MAPPING_KEY:?required}
+      PAPAIA_STUDIO_CP_ATTRIBUTE_SIGNING_KEY: ${PAPAIA_STUDIO_ATTRIBUTE_SIGNING_KEY:?required}
+      PAPAIA_STUDIO_CP_DATA_ENCRYPTION_KEY: ${PAPAIA_STUDIO_DATA_ENCRYPTION_KEY:?required}
+      PAPAIA_STUDIO_CP_SCIM_TOKENS: ${PAPAIA_STUDIO_SCIM_TOKENS:-}
+      # Catalog seed (ADR-0035): documents here create missing connectors, data
+      # sources and model aliases at start-up without a second person; existing
+      # entries are never changed. Mounted read-only from ./config.
+      PAPAIA_STUDIO_CP_CATALOG_SEED_DIR: /etc/papaia-studio/catalog-seed
+      # Same value as the gateway's PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST.
+      PAPAIA_STUDIO_CP_TOKEN_ENDPOINT_ALLOWLIST: ${PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST:-}
+      # Works-council mail digest (ADR-0056); the gateway delivers it.
+      PAPAIA_STUDIO_CP_WC_DIGEST_ENABLED: ${PAPAIA_STUDIO_WC_DIGEST_ENABLED:-false}
+      PAPAIA_STUDIO_CP_WC_DIGEST_WEEKDAY: ${PAPAIA_STUDIO_WC_DIGEST_WEEKDAY:-1}
+      PAPAIA_STUDIO_CP_WC_DIGEST_HOUR: ${PAPAIA_STUDIO_WC_DIGEST_HOUR:-7}
+      PAPAIA_STUDIO_CP_SCHEDULER_INTERVAL_SECONDS: ${PAPAIA_STUDIO_SCHEDULER_INTERVAL_SECONDS:-300}
+      PAPAIA_STUDIO_CP_BUNDLE_ROOT: /var/lib/papaia-studio/bundles
+      PAPAIA_STUDIO_CP_GIT_ROOT: /var/lib/papaia-studio/git
+      PAPAIA_STUDIO_CP_PORT: "8080"
+      # Schema migrations run in the one-shot `migrate` service before any
+      # replica starts, never concurrently from several replicas.
+      PAPAIA_STUDIO_CP_RUN_MIGRATIONS: "false"
+    volumes:
+      - bundles:/var/lib/papaia-studio/bundles
+      - app-git:/var/lib/papaia-studio/git
+      - ${PAPAIA_STUDIO_CATALOG_SEED_HOST_DIR:-./catalog-seed}:/etc/papaia-studio/catalog-seed:ro
+    networks: [backend, killlist]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+    # Drain on SIGTERM (ADR-0067): readiness turns 503, then in-flight requests finish.
+    stop_grace_period: 30s
+    healthcheck: *python-healthcheck
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 768M}
+
+  # One-shot schema migration (Alembic) of the control plane.
+  migrate:
+    <<: [*hardening, *papaia-studio-user, *tmp]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    restart: "no"
+    # The image entrypoint is the control-plane CLI; `migrate` applies the
+    # schema and exits.
+    command: ["migrate"]
+    environment: *control-plane-env
+    volumes:
+      - ${PAPAIA_STUDIO_CATALOG_SEED_HOST_DIR:-./catalog-seed}:/etc/papaia-studio/catalog-seed:ro
+    networks: [backend]
+    depends_on:
+      postgres: {condition: service_healthy}
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 256M}
+
+  # ---------------------------------------------------------------------------
+  # App-host: immutable app bundles on the user-content origin. No egress.
+  # ---------------------------------------------------------------------------
+  app-host:
+    <<: [*hardening, *papaia-studio-user, *tmp]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-app-host:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    build:
+      context: ../..
+      dockerfile: services/app-host/Dockerfile
+    environment:
+      <<: *common-env
+      # Only the filesystem store is implemented (s3 is refused at start-up).
+      PAPAIA_STUDIO_BUNDLE_STORAGE: filesystem
+      PAPAIA_STUDIO_BUNDLE_PATH: /var/lib/papaia-studio/bundles
+      PAPAIA_STUDIO_SHELL_ORIGIN: ${PAPAIA_STUDIO_PUBLIC_URL}
+      PAPAIA_STUDIO_CSP_TEMPLATE: ${PAPAIA_STUDIO_CSP_TEMPLATE:-}
+      PAPAIA_STUDIO_APP_HOST_HOST: 0.0.0.0
+      PAPAIA_STUDIO_APP_HOST_PORT: "8080"
+      # Kill list (ADR-0012): polled from the control plane's internal API;
+      # killed releases stop loading within the poll interval.
+      PAPAIA_STUDIO_CONTROL_PLANE_URL: http://control-plane:8080
+      # Own credential: it opens only the kill list, not the gateway's routes.
+      PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_APP_HOST_INTERNAL_SECRET:?required}
+      PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL: ${PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL:-1}
+      PAPAIA_STUDIO_APP_HOST_KILLLIST_MAX_STALENESS: ${PAPAIA_STUDIO_APP_HOST_KILLLIST_MAX_STALENESS:-30}
+    volumes:
+      # Bundles are immutable; the app-host only ever reads them.
+      - bundles:/var/lib/papaia-studio/bundles:ro
+    networks: [usercontent, killlist]
+    # The control plane creates the bundle volume with the right owner and
+    # serves the kill list; without a fresh kill list the app-host fails closed.
+    depends_on:
+      control-plane: {condition: service_healthy}
+    # Drain on SIGTERM (ADR-0067): readiness turns 503, then in-flight requests finish.
+    stop_grace_period: 30s
+    healthcheck: *python-healthcheck
+    deploy:
+      resources:
+        limits: {cpus: "1.0", memory: 256M}
+
+  # ---------------------------------------------------------------------------
+  # Demo connector: MCP server with synthetic data, gateway-only
+  # ---------------------------------------------------------------------------
+  demo-connector:
+    <<: [*hardening, *papaia-studio-user, *tmp]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    build:
+      context: ../..
+      dockerfile: services/demo-connector/Dockerfile
+    environment:
+      PAPAIA_STUDIO_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
+      PAPAIA_STUDIO_LOG_FORMAT: ${PAPAIA_STUDIO_LOG_FORMAT:-json}
+      PAPAIA_STUDIO_DEMO_PORT: "8090"
+      # Connector conformance: trust only the gateway as token issuer and
+      # check audience, ty_app and ty_scope (spec section 4).
+      PAPAIA_STUDIO_GATEWAY_ISSUER: ${PAPAIA_STUDIO_PUBLIC_URL}
+      PAPAIA_STUDIO_GATEWAY_JWKS_URL: http://gateway:8080/.well-known/jwks.json
+      PAPAIA_STUDIO_DEMO_AUDIENCE: demo
+      PAPAIA_STUDIO_DEMO_PUBLIC_URL: http://demo-connector:8090/mcp
+      # DNS-rebinding protection: only the name the gateway uses.
+      PAPAIA_STUDIO_DEMO_ALLOWED_HOSTS: demo-connector:8090
+      PAPAIA_STUDIO_MIN_GROUP_SIZE: ${PAPAIA_STUDIO_MIN_GROUP_SIZE:-5}
+    networks: [connectors]
+    healthcheck: *python-liveness
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 256M}
+
+  # ---------------------------------------------------------------------------
+  # Identity probe (profile `dev`): a downstream system that reports which
+  # identity reached it (gateway STS, exchanged IdP token or the views'
+  # service credential). Used by tests/e2e/full-stack/identity.spec.ts.
+  # Runs the demo-connector image with the script from ./identity-probe; it
+  # needs the IdP's keys, so it is on `egress` as well (development only).
+  # ---------------------------------------------------------------------------
+  identity-probe:
+    <<: [*hardening, *papaia-studio-user, *tmp]
+    profiles: [dev]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    entrypoint: ["python", "/probe/probe.py"]
+    environment:
+      PROBE_GATEWAY_ISSUER: ${PAPAIA_STUDIO_PUBLIC_URL}
+      PROBE_GATEWAY_JWKS_URL: http://gateway:8080/.well-known/jwks.json
+      PROBE_IDP_ISSUER: ${PAPAIA_STUDIO_OIDC_ISSUER:?required}
+      PROBE_STS_AUDIENCE: identity-probe-sts
+      PROBE_TX_AUDIENCE: identity-probe
+      PROBE_SERVICE_CREDENTIAL: ${PAPAIA_STUDIO_DEV_PROBE_SECRET:-}
+      PROBE_REALM_FILE: /probe/realm.json
+    volumes:
+      - ./identity-probe/probe.py:/probe/probe.py:ro
+      - ./identity-probe/tools.json:/probe/tools.json:ro
+      - ./keycloak/realm-papaia-studio.json:/probe/realm.json:ro
+    networks: [connectors, egress]
+    depends_on:
+      demo-connector: {condition: service_started}
+    healthcheck: *python-liveness
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 128M}
+
+  # ---------------------------------------------------------------------------
+  # Builder MCP server (profile `builder`)
+  # ---------------------------------------------------------------------------
+  builder-mcp:
+    <<: [*hardening, *papaia-studio-user, *tmp]
+    profiles: [builder]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-builder-mcp:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    build:
+      context: ../..
+      dockerfile: packages/builder-mcp/Dockerfile
+    environment:
+      <<: *common-env
+      # The gateway at PAPAIA_STUDIO_PUBLIC_URL is the OAuth authorization server
+      # of the builder MCP server; the control-plane API is reached there too
+      # (PAPAIA_STUDIO_API_URL defaults to the public URL; https is required).
+      PAPAIA_STUDIO_BUILDER_RESOURCE_URL: ${PAPAIA_STUDIO_PUBLIC_URL}/builder/mcp
+      PAPAIA_STUDIO_BUILDER_CLIENT_ID: papaia-studio-builder-mcp
+      PAPAIA_STUDIO_BUILDER_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:-}
+      PAPAIA_STUDIO_BUILDER_HOST: 0.0.0.0
+      PAPAIA_STUDIO_BUILDER_PORT: "8090"
+      # Only the proxy can reach this service on the shell network.
+      PAPAIA_STUDIO_BUILDER_FORWARDED_ALLOW_IPS: "*"
+      # CA bundle for the proxy certificate. Local stack (PAPAIA_STUDIO_TLS=internal):
+      # /var/lib/caddy/caddy/pki/authorities/local/root.crt. Empty: system CAs.
+      SSL_CERT_FILE: ${PAPAIA_STUDIO_BUILDER_CA_FILE:-}
+    volumes:
+      - caddy-data:/var/lib/caddy:ro
+    networks: [shell]
+    depends_on:
+      caddy: {condition: service_healthy}
+    # Drain on SIGTERM (ADR-0067): readiness turns 503, then in-flight requests finish.
+    stop_grace_period: 30s
+    healthcheck: *python-readiness-8090
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 256M}
+
+  # ---------------------------------------------------------------------------
+  # PostgreSQL: single state store
+  # ---------------------------------------------------------------------------
+  postgres:
+    <<: [*hardening]
+    # Pinned by tag and digest (scripts/ci/release_check.py).
+    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:16.16-alpine@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857}  # yamllint disable-line rule:line-length
+    # uid 70 is `postgres` in the Alpine image; running as it directly means
+    # the entrypoint needs no capabilities to drop privileges.
+    user: "70:70"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-papaia_studio}
+      POSTGRES_DB: ${POSTGRES_DB:-papaia_studio}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      # Network clients authenticate with SCRAM. The local socket is only
+      # reachable from inside the container (`docker compose exec`), which is
+      # how backups run (docs/operations/backup-restore.md).
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=trust --data-checksums"
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
+      PGDATA: /var/lib/postgresql/data/pgdata
+      PAPAIA_STUDIO_CONTROL_PLANE_DB_PASSWORD: ${PAPAIA_STUDIO_CONTROL_PLANE_DB_PASSWORD:?required}
+      PAPAIA_STUDIO_GATEWAY_DB_PASSWORD: ${PAPAIA_STUDIO_GATEWAY_DB_PASSWORD:?required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
+    tmpfs:
+      - /var/run/postgresql:size=1m,mode=1777
+      - /tmp:size=64m,mode=1777
+    networks: [backend]
+    shm_size: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 20s
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 1G}
+
+  # ---------------------------------------------------------------------------
+  # Valkey (Redis protocol) for shared rate limits (profile `redis`)
+  # ---------------------------------------------------------------------------
+  redis:
+    <<: [*hardening]
+    profiles: [redis]
+    image: ${REDIS_IMAGE:-docker.io/valkey/valkey:8.1.4-alpine}
+    user: "999:1000"
+    # Rate-limit counters are ephemeral: no persistence, bounded memory.
+    command:
+      - valkey-server
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --protected-mode
+      - "no"
+    tmpfs:
+      - /data:size=16m,mode=1777
+    networks: [backend]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 192M}
+
+  # ---------------------------------------------------------------------------
+  # Mail test relay (profile `dev`): catches outbound mail of the gateway
+  # (S12, ADR-0043) so tests read it through its API; nothing leaves the host.
+  # Gateway settings for it: PAPAIA_STUDIO_SMTP_HOST=mailpit,
+  # PAPAIA_STUDIO_SMTP_PORT=1025, PAPAIA_STUDIO_SMTP_STARTTLS=false (dev only).
+  # ---------------------------------------------------------------------------
+  mailpit:
+    <<: [*hardening]
+    profiles: [dev]
+    image: ${MAILPIT_IMAGE:-docker.io/axllent/mailpit:v1.27.10@sha256:b1f1be18af530d939a11ee8820b379e0c88eeec204d904bfad68862adced3a5a}
+    user: "10001:10001"
+    environment:
+      MP_DATABASE: ""
+      MP_MAX_MESSAGES: "500"
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    ports:
+      # Web UI and API (GET /api/v1/messages) for the end-to-end suite.
+      - "${PAPAIA_STUDIO_BIND_ADDRESS:-127.0.0.1}:${MAILPIT_HTTP_PORT:-8025}:8025"
+    # `testhost` carries the published port: Docker publishes nothing for a
+    # container that is only on internal networks (ADR-0054).
+    networks: [connectors, testhost]
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 128M}
+
+  # ---------------------------------------------------------------------------
+  # MS SQL Server for driver tests (profile `mssql-test`, M7, ADR-0039).
+  # Developer edition, synthetic data only, never part of a deployment. The
+  # one-shot `mssql-seed` creates database `papaia_test`, a synthetic table
+  # and the read-only login `papaia_reader` (db_datareader) the tests use
+  # (variables in docs/connectors/data-views-mssql.md, "Tests").
+  # SQL Server demands upper case, lower case and digits in passwords, hence
+  # the fixed prefixes in front of the generated hex values.
+  # ---------------------------------------------------------------------------
+  mssql:
+    <<: [*hardening]
+    profiles: [mssql-test]
+    # MS SQL Server 2022 (latest cumulative update at pinning time), pinned by digest.
+    image: >-
+      ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f}
+    platform: linux/amd64
+    # uid and gid 10001 are `mssql` in the image; with gid 0 SQL Server
+    # resolves its directories against `/` and fails on the read-only root.
+    user: "10001:10001"
+    # `sqlservr` carries the file capability `cap_net_bind_service=ep`; the
+    # kernel refuses to execute such a file (EPERM) while the capability is
+    # missing from the bounding set, which `cap_drop: [ALL]` empties. The only
+    # added capability in the stack, test profile only (ADR-0054).
+    cap_add: [NET_BIND_SERVICE]
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: Sa1-${PAPAIA_STUDIO_MSSQL_TEST_PASSWORD:-}
+      MSSQL_MEMORY_LIMIT_MB: "1536"
+    volumes:
+      - mssql-data:/var/opt/mssql
+      # TLS with a test CA (`mssql/make-test-cert.sh`, run by `make mssql-test-up`),
+      # so the gateway's driver validates the certificate as in production.
+      - ./mssql/mssql.conf:/var/opt/mssql/mssql.conf:ro
+      - ./mssql/tls:/etc/papaia-mssql-tls:ro
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    ports:
+      - "${PAPAIA_STUDIO_BIND_ADDRESS:-127.0.0.1}:${PAPAIA_STUDIO_MSSQL_TEST_PORT:-14330}:1433"
+    networks: [connectors, testhost]
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          /opt/mssql-tools18/bin/sqlcmd -C -S 127.0.0.1 -U sa -P "$${MSSQL_SA_PASSWORD}"
+          -Q "SELECT 1" -b -o /dev/null
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 2G}
+
+  mssql-seed:
+    <<: [*hardening]
+    profiles: [mssql-test]
+    # MS SQL Server 2022 (latest cumulative update at pinning time), pinned by digest.
+    image: >-
+      ${MSSQL_IMAGE:-mcr.microsoft.com/mssql/server:2022-latest@sha256:4525e3efac9f3e241cb003bb2ff2a82818b502f37e12049d788b1a9fa7e13b7f}
+    platform: linux/amd64
+    user: "10001:0"
+    restart: "no"
+    entrypoint: ["/bin/bash", "/seed/seed.sh"]
+    environment:
+      MSSQL_SA_PASSWORD: Sa1-${PAPAIA_STUDIO_MSSQL_TEST_PASSWORD:-}
+      MSSQL_READER_PASSWORD: Rd1-${PAPAIA_STUDIO_MSSQL_TEST_READER_PASSWORD:-}
+    volumes:
+      - ./mssql:/seed:ro
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    networks: [connectors]
+    depends_on:
+      mssql: {condition: service_healthy}
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits: {cpus: "0.5", memory: 256M}
+
+  # ---------------------------------------------------------------------------
+  # Development identity provider (profile `dev`, synthetic users Q0-Q4)
+  # ---------------------------------------------------------------------------
+  keycloak:
+    profiles: [dev]
+    image: ${KEYCLOAK_IMAGE:-quay.io/keycloak/keycloak:26.7.0}
+    # Not read-only: `start-dev` re-augments the server into the image
+    # directory on start. Development profile only.
+    read_only: false
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    user: "1000:0"
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USER:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?required}
+      # Same URL for browsers (host port) and the gateway (network alias).
+      KC_HOSTNAME: http://auth.localhost:${KEYCLOAK_HTTP_PORT:-8180}
+      KC_HTTP_PORT: ${KEYCLOAK_HTTP_PORT:-8180}
+      KC_HEALTH_ENABLED: "true"
+      KC_LOG_CONSOLE_OUTPUT: json
+      # Placeholders resolved inside realm-papaia-studio.json on import.
+      PAPAIA_STUDIO_PUBLIC_URL: ${PAPAIA_STUDIO_PUBLIC_URL}
+      PAPAIA_STUDIO_OIDC_CLIENT_SECRET: ${PAPAIA_STUDIO_OIDC_CLIENT_SECRET}
+      PAPAIA_STUDIO_DEV_USER_PASSWORD: ${PAPAIA_STUDIO_DEV_USER_PASSWORD:?required}
+    ports:
+      - "${PAPAIA_STUDIO_BIND_ADDRESS:-127.0.0.1}:${KEYCLOAK_HTTP_PORT:-8180}:${KEYCLOAK_HTTP_PORT:-8180}"
+    volumes:
+      - ./keycloak/realm-papaia-studio.json:/opt/keycloak/data/import/realm-papaia-studio.json:ro
+    networks:
+      egress:
+        aliases: [auth.localhost]
+    healthcheck:
+      # The image has no curl; bash /dev/tcp reaches the management port.
+      test:
+        - CMD-SHELL
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /health/ready HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3 &&
+          grep -q '"UP"' <&3
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "3"}
+    deploy:
+      resources:
+        limits: {cpus: "2.0", memory: 1536M}
+
+networks:
+  ingress: {}
+  shell:
+    internal: true
+  usercontent:
+    internal: true
+  killlist:
+    internal: true
+  backend:
+    internal: true
+  connectors:
+    internal: true
+  egress: {}
+  # Not internal, so Docker can publish the host ports of the test-only
+  # services `mailpit` and `mssql`; nothing else joins it (ADR-0054).
+  testhost: {}
+
+volumes:
+  mssql-data: {}
+  pgdata: {}
+  bundles: {}
+  app-git: {}
+  sts-keys: {}
+  caddy-data: {}
+  caddy-config: {}

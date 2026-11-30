@@ -1,0 +1,41 @@
+[
+  {
+    "name": "team_records",
+    "description": "Records of the departments the calling person belongs to, together with the identity this server saw in the incoming token.",
+    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "seen": {"type": "object"},
+        "records": {"type": "array", "items": {"type": "object"}}
+      },
+      "required": ["seen", "records"]
+    }
+  },
+  {
+    "name": "finance_ledger",
+    "description": "Ledger lines; only members of the finance department receive any.",
+    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "seen": {"type": "object"},
+        "records": {"type": "array", "items": {"type": "object"}}
+      },
+      "required": ["seen", "records"]
+    }
+  },
+  {
+    "name": "observed_calls",
+    "description": "How often this server was called per tool for the calling person, as this server counted it.",
+    "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "seen": {"type": "object"},
+        "calls": {"type": "object"}
+      },
+      "required": ["seen", "calls"]
+    }
+  }
+]

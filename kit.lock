@@ -1,0 +1,21 @@
+# papaia-kit release for consumers that vendor the kit.
+# The release wheel lies in vendor/papaia-kit/<version>/ and is bound as a path
+# source in pyproject.toml; uv.lock carries the same sha256. It is the file of
+# the kit's GitHub release v<version> (its SHA256SUMS and kit.lock name the same
+# sha256): the reproducible release build of the tagged commit below (`make
+# release TAG=v<version>` in the kit, with SOURCE_DATE_EPOCH set to the commit
+# time), copied unchanged.
+# The npm package of the same release is listed in vendor/papaia-kit/js/kit-js.lock.
+# tests/repo/test_kit_lock.py checks that the files, the folders, uv.lock, the
+# pins and the console's package lock agree. Check by hand with:
+#   shasum -a 256 vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl
+# or, in a kit checkout, `make release-verify TAG=v0.1.0 REGISTRY=<release>`.
+
+version = "0.1.0"
+commit = "b0d9d819b7eef89ad3efd3c9916d604c776663dc"
+source_date_epoch = 1795884962
+
+[[files]]
+name = "papaia_kit-0.1.0-py3-none-any.whl"
+path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl"
+sha256 = "e95ed57af96e1514b4cc3e5f773aa5b0ffb00478c741c2237833a1b55689a7e2"

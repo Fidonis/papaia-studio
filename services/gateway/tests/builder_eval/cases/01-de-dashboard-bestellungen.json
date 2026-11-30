@@ -1,0 +1,79 @@
+{
+  "id": "01-de-dashboard-bestellungen",
+  "locale": "de",
+  "description": "Ein Dashboard mit den offenen Bestellungen meiner Region: Anzahl, Summe und ein Diagramm je Lieferant, dazu die Liste zum Exportieren.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "orders": {
+          "kind": "view",
+          "view": "open-orders",
+          "params": {
+            "region": {
+              "from_claim": "department"
+            }
+          }
+        }
+      },
+      "screens": [
+        {
+          "id": "uebersicht",
+          "title": "Offene Bestellungen",
+          "blocks": [
+            {
+              "id": "anzahl",
+              "type": "kpi",
+              "width": "third",
+              "source": "orders",
+              "label": "Bestellungen",
+              "aggregate": "sum",
+              "field": "orders"
+            },
+            {
+              "id": "summe",
+              "type": "kpi",
+              "width": "third",
+              "source": "orders",
+              "label": "Summe",
+              "aggregate": "sum",
+              "field": "total",
+              "format": "currency"
+            },
+            {
+              "id": "je-lieferant",
+              "type": "chart",
+              "source": "orders",
+              "title": "Je Lieferant",
+              "x": "supplier",
+              "y": "total",
+              "aggregate": "sum"
+            },
+            {
+              "id": "liste",
+              "type": "table",
+              "source": "orders",
+              "export": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "open-orders"
+    ],
+    "tables": [],
+    "block_types": [
+      "kpi",
+      "chart",
+      "table"
+    ],
+    "tier": "G",
+    "permissions": [
+      "view",
+      "export"
+    ]
+  }
+}

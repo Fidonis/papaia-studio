@@ -1,0 +1,112 @@
+{
+  "description": "Tool sources: blocks read pinned connector tools through the gateway; one read permission per connector lists the tools blocks use, an unused tool source requests nothing. A workflow block requests its flow target.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "search": {
+        "kind": "tool",
+        "connector": "dms",
+        "tool": "search_documents",
+        "args": {
+          "limit": 20
+        },
+        "rows": "results"
+      },
+      "handbook": {
+        "kind": "tool",
+        "connector": "wiki",
+        "tool": "get_page",
+        "args": {
+          "title": "Handbuch"
+        }
+      },
+      "answer": {
+        "kind": "tool",
+        "connector": "dms",
+        "tool": "ask_documents"
+      },
+      "unused": {
+        "kind": "tool",
+        "connector": "crm",
+        "tool": "list_contacts"
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Wissen",
+        "blocks": [
+          {
+            "id": "docs",
+            "type": "documents",
+            "source": "search",
+            "titleField": "title",
+            "textField": "snippet",
+            "dateField": "created",
+            "linkField": "url",
+            "searchArg": "query"
+          },
+          {
+            "id": "handbook",
+            "type": "page",
+            "source": "handbook",
+            "titleField": "title",
+            "field": "text",
+            "width": "half"
+          },
+          {
+            "id": "ask",
+            "type": "ask",
+            "source": "answer",
+            "questionArg": "question",
+            "answerField": "answer",
+            "citationsField": "sources",
+            "width": "half"
+          },
+          {
+            "id": "start",
+            "type": "workflow",
+            "target": "leave-request",
+            "label": "Antrag stellen",
+            "fields": [
+              {
+                "name": "days",
+                "type": "number",
+                "required": true
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "tool",
+        "connector": "dms",
+        "tools": [
+          "ask_documents",
+          "search_documents"
+        ]
+      },
+      {
+        "kind": "tool",
+        "connector": "wiki",
+        "tools": [
+          "get_page"
+        ]
+      },
+      {
+        "kind": "egress",
+        "channel": "flow",
+        "targets": [
+          "leave-request"
+        ]
+      }
+    ],
+    "store": {
+      "tables": []
+    }
+  }
+}

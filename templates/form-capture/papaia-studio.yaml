@@ -1,0 +1,56 @@
+# Starter app: inspection form with a photo per check point and a PDF record
+# (contract section 5 S6, ADR-0042).
+#
+# Photos are taken by the platform shell, never inside the app frame: the
+# shell opens its own camera or file dialog, removes location and device data
+# and stores the image as an attachment of this app. The `media` permission's
+# class labels every photo; raise it to `personal` when photos may show people
+# (that raises the review tier to H).
+#
+# The inspector signs by typing their name; the time of signing is recorded.
+# The name is personal data, so the table is personal and a retention period
+# is required. Every template starts with private reach.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: form-capture
+  name: Inspection with photos
+  description: Inspection checklist with a photo per check point, typed signature and PDF record.
+  team: example-team
+  purpose: Record equipment inspections with photo evidence and a signed PDF
+  retention_days: 730
+  criticality: low
+  report_relevant: false
+  labels: [template, form, inspection]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: store
+      tables: [inspections, findings]
+    - kind: media
+      capture: [photo]
+      class: internal
+    - kind: export
+      formats: [pdf]
+  store:
+    tables:
+      - name: inspections
+        class: internal
+        columns:
+          - {name: object, type: text}
+          - {name: location, type: text}
+          - {name: signed_by, type: text, personal: true}
+          - {name: signed_at, type: datetime}
+          - {name: defects, type: integer}
+      - name: findings
+        class: internal
+        columns:
+          - {name: inspection, type: text}
+          - {name: point, type: text}
+          - {name: result, type: text}
+          - {name: note, type: text}
+          - {name: photo, type: attachment, max_bytes: 5242880}

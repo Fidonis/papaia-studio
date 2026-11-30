@@ -1,0 +1,78 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright Fidonis GmbH and contributors
+ *
+ * Styles specific to the inspection template; shared rules are in base.css.
+ * Touch targets stay at 44 px because the form is used on phones and tablets.
+ */
+
+.point {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  margin: 0 0 var(--space);
+}
+
+.point legend {
+  padding: 0 0.25rem;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.choice,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+}
+
+.choice label,
+.check label {
+  font-weight: 400;
+}
+
+.choice input[type="radio"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--accent);
+}
+
+.photo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.photo-row img {
+  max-width: 8rem;
+  max-height: 8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.signature {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem;
+  margin: 0 0 var(--space);
+}
+
+.result-defect {
+  font-weight: 600;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

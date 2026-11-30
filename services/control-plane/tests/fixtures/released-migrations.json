@@ -1,0 +1,21 @@
+{
+  "0.2.0": {
+    "commit": "47ccf85",
+    "files": {
+      "0001_initial_schema.py": "c55a9fc9a6e9fa9f92a0aefa3d65408c907a037a12e8b7ce070b62fc5d08c5a4",
+      "0002_freeze_reasons.py": "18aff4c71c7b0beff91d08a57f4ab005705edeec9f25a148099da8a88c3e9f59",
+      "0003_tool_pending_change.py": "61fba6c24c9422375a640ad63e79393079d142840a7c7a69ea56e13aff4cdeb6",
+      "0004_admin_and_information_flow.py": "2e50d7f46ba52678e74f688a04f479b262e2e87b3c9f01a4ea9db11f4053675e",
+      "0005_subject_revocations.py": "6d21ab44da51e17320865e8ee194f2d57ca29ea1a239c20ce938443accc73cd9",
+      "0006_works_council_feed.py": "6bd9b5ef538b0b3017a5158dfca2eca6d9e75576ffa13629a54a641cdc5a460d",
+      "0007_reviewer_deputies.py": "adcd11ac37e2b22541635a3d99216b9cb83d31c10317c03848e596f00cea033c",
+      "0008_kiosk_devices.py": "9eee4b9f273355b7dd123ee75af03751bd305767c31327bcbc80e7542ef5d23b",
+      "0009_app_and_catalog_fields.py": "bc7db50a7378f1dde75060cd60231ae3fb1870b39f441af46bc4ab520e800223",
+      "0010_subject_request_origin.py": "032825b703cf9fd72ca95ad92d4491e8e0bf4c078469adb4c8a79ecf6cd30739",
+      "0011_bundle_imports.py": "72eb348c11249dd7fa32d226fb5b81b36003cfcd8a2f8a06109d81b22206a6aa",
+      "0012_git_write_locks.py": "ea8482831e80ca6669d72856897bea77dfe70673ed83e5d8da480b1d35ac1a5f",
+      "0013_wc_digest.py": "5a3fb6dac619064f8847257642509cb975ea8b4c62c1956dac5b816397704a7f"
+    },
+    "head": "0013"
+  }
+}

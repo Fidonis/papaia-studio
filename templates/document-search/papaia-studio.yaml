@@ -1,0 +1,29 @@
+# Starter app: full-text search in the document archive.
+#
+# Uses two read-only tools of the `paperless` connector. The data class of the
+# documents is set on the connector tools by the data owner, not here; with
+# confidential documents the risk tier is H and a review by the data owner is
+# required before the app can be shared. Every template starts with private
+# reach; widen spec.visibility deliberately.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: document-search
+  name: Document search
+  description: Search the document archive and read document details.
+  team: example-team
+  purpose: Find archived business documents quickly
+  criticality: low
+  report_relevant: false
+  labels: [template, search, documents]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: tool
+      connector: paperless
+      tools: [search_documents, get_document]
+      access: read

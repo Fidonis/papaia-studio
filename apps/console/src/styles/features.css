@@ -1,0 +1,102 @@
+/* Styles for feature areas that predate the component library (runner,
+   builder). New feature code should compose components instead of adding
+   classes here. */
+
+/* Runner ------------------------------------------------------------------ */
+.runner { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.frame-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-frame-bar);
+  color: var(--color-on-frame-bar);
+  font-size: var(--text-sm);
+}
+.frame-bar a { color: var(--color-on-frame-bar); }
+.frame-bar :focus-visible { outline-color: var(--color-on-frame-bar); }
+.frame-bar__title { font-size: var(--text-md); font-weight: var(--weight-semibold); margin: 0; color: var(--color-on-frame-bar); }
+.frame-bar__meta { margin: 0; }
+.frame-bar__notice { font-weight: var(--weight-semibold); margin: 0; }
+.frame-bar__access { margin: 0; flex: 1 1 20rem; }
+.frame-bar__access summary { text-decoration: underline; }
+.frame-bar__access ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); }
+.frame-bar .btn { --btn-bg: transparent; --btn-bg-hover: color-mix(in srgb, var(--color-on-frame-bar) 10%, transparent); --btn-fg: var(--color-on-frame-bar); --btn-border: color-mix(in srgb, var(--color-on-frame-bar) 55%, transparent); box-shadow: none; }
+.frame-bar .badge, .frame-bar .pill { background: var(--color-on-frame-bar); color: var(--color-frame-bar); border-color: var(--color-on-frame-bar); }
+.runner__main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.runner__frame-host { flex: 1; display: flex; min-height: 0; }
+/* The shell's confirmation of a write into a connection (kit patterns 4 and 5). */
+.write-confirm__final { font-weight: 600; margin: 0 0 var(--space-2); }
+.write-confirm__affects { margin: 0 0 var(--space-2); }
+.runner__frame { flex: 1; border: 0; width: 100%; background: #ffffff; }
+.runner__notice { padding: var(--space-12) var(--space-6); max-width: 40rem; margin: 0 auto; }
+.runner__notice h1 { font-size: var(--text-2xl); }
+/* External link confirmation (ADR-0010): the target must be readable at a glance. */
+.link-dialog__facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-1) var(--space-3); margin: var(--space-3) 0; }
+.link-dialog__facts dt { color: var(--color-text-muted); font-size: var(--text-sm); }
+.link-dialog__facts dd { margin: 0; min-width: 0; }
+.link-dialog__host { font-weight: var(--weight-semibold); font-size: var(--text-md); }
+.link-dialog__url { display: block; font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; padding: var(--space-2); border-radius: var(--radius-md); background: var(--color-surface-sunken); color: var(--color-text); }
+.link-dialog__url--requested { color: var(--color-text-muted); }
+.link-dialog__reason { margin: var(--space-3) 0 0; padding-left: var(--space-3); border-left: 3px solid var(--color-border-subtle); }
+.link-dialog__reason blockquote { margin: 0; overflow-wrap: anywhere; }
+.link-dialog__reason figcaption { color: var(--color-text-muted); font-size: var(--text-sm); margin-top: var(--space-1); }
+
+/* Builder ----------------------------------------------------------------- */
+.builder { display: grid; grid-template-columns: 14rem minmax(0, 1fr) 22rem; gap: var(--space-4); min-height: 70vh; }
+.builder__pane { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); padding: var(--space-3); min-width: 0; display: flex; flex-direction: column; background: var(--color-surface-raised); }
+@media (max-width: 80rem) { .builder { grid-template-columns: 12rem minmax(0, 1fr); } .builder > :last-child { grid-column: 1 / -1; } }
+@media (max-width: 56rem) { .builder { grid-template-columns: 1fr; } }
+.file-tree { list-style: none; margin: 0; padding: 0; }
+.file-tree button {
+  font: inherit;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text);
+}
+.file-tree button:hover { background: var(--color-surface-hover); }
+.file-tree button[aria-current="true"] { background: var(--color-primary-surface); color: var(--color-primary-text); font-weight: var(--weight-semibold); }
+.editor { flex: 1; min-height: 24rem; border: 1px solid var(--color-border); border-radius: var(--radius); overflow: hidden; }
+.editor .cm-editor { height: 100%; }
+.chat-log { flex: 1; overflow-y: auto; list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.chat-log li { margin-bottom: var(--space-3); }
+.chat-log__role { font-weight: var(--weight-semibold); display: block; font-size: var(--text-sm); }
+.chat-log__text { white-space: pre-wrap; margin: 0; }
+.preview-frame { width: 100%; min-height: 24rem; border: 1px solid var(--color-border); border-radius: var(--radius); background: #ffffff; }
+
+/* Style guide (development only) ------------------------------------------ */
+.styleguide-section { scroll-margin-top: calc(var(--topbar-height) + var(--space-4)); margin-bottom: var(--space-10); }
+.styleguide-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-2); list-style: none; padding: 0; }
+.styleguide-swatch { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); overflow: hidden; font-size: var(--text-xs); }
+.styleguide-swatch__chip { height: 2.5rem; background: var(--swatch); }
+.styleguide-swatch__name { padding: var(--space-1) var(--space-2); font-family: var(--font-mono); }
+.styleguide-toc { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-bottom: var(--space-6); font-size: var(--text-sm); }
+
+/* Platform halt on the full-screen surfaces (PLT-61-A1) -------------------- */
+/* Without a halt the wrapper does not take part in the layout. */
+.halt-surface { display: contents; }
+/* During a halt the notice stays in view above the surface; the surface takes
+   the rest of the screen and scrolls on its own. */
+.halt-surface--active { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.halt-surface--active > :not(.platform-halt) { flex: 1; min-height: 0; overflow: auto; }
+.halt-surface--active > .runner { height: auto; overflow: hidden; }
+.halt-surface--active > .kiosk { min-height: 0; }
+.platform-halt--surface { flex: none; margin: 0; border-radius: 0; border-width: 0 0 1px; }
+
+/* Overview: the first app in three steps (S-28 Nr. 1) ---------------------- */
+.home-first__steps { margin: 0; padding-inline-start: var(--space-5); display: grid; gap: var(--space-3); }
+.home-first__steps > li { overflow-wrap: anywhere; }
+.home-first__steps strong { display: block; }
+/* The welcome uses the kit pattern; its buttons wrap on narrow screens (320 px, PLT-61-A6). */
+.pk-welcome .pk-welcome-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Builder without an enabled integration (STU-31-A8) ----------------------- */
+.simple-no-connection { border: 1px solid var(--color-border-subtle); border-inline-start: 4px solid var(--color-primary); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); }
+.simple-no-connection__title { font-size: var(--text-sm); font-weight: var(--weight-bold); margin: 0; }

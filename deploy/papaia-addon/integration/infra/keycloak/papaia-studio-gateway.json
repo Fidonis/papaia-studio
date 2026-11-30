@@ -1,0 +1,151 @@
+{
+  "clientId": "papaia-studio-gateway",
+  "name": "papaia Studio gateway",
+  "description": "Backend-for-frontend of the papaia Studio shell: Authorization Code + PKCE, device code for CLI sign-in, standard token exchange (one audience per token, aud-* scopes from the confirmed pairings of the core realm sync, never a fixed audience mapper, never offline_access), back-channel logout to end platform sessions when the Keycloak session ends",
+  "enabled": true,
+  "protocol": "openid-connect",
+  "publicClient": false,
+  "clientAuthenticatorType": "client-secret",
+  "standardFlowEnabled": true,
+  "implicitFlowEnabled": false,
+  "directAccessGrantsEnabled": false,
+  "serviceAccountsEnabled": false,
+  "frontchannelLogout": false,
+  "fullScopeAllowed": false,
+  "rootUrl": "https://tools.example.com",
+  "baseUrl": "/",
+  "redirectUris": [
+    "/gw/v1/auth/callback"
+  ],
+  "webOrigins": [
+    "+"
+  ],
+  "defaultClientScopes": [
+    "basic",
+    "profile",
+    "email",
+    "web-origins",
+    "acr"
+  ],
+  "optionalClientScopes": [],
+  "attributes": {
+    "pkce.code.challenge.method": "S256",
+    "post.logout.redirect.uris": "+",
+    "oauth2.device.authorization.grant.enabled": "true",
+    "standard.token.exchange.enabled": "true",
+    "use.refresh.tokens": "true",
+    "backchannel.logout.url": "/gw/v1/auth/backchannel-logout",
+    "backchannel.logout.session.required": "true",
+    "backchannel.logout.revoke.offline.tokens": "false"
+  },
+  "protocolMappers": [
+    {
+      "name": "groups",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-group-membership-mapper",
+      "consentRequired": false,
+      "config": {
+        "claim.name": "groups",
+        "full.path": "false",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true"
+      }
+    },
+    {
+      "name": "roles",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-usermodel-realm-role-mapper",
+      "consentRequired": false,
+      "config": {
+        "claim.name": "roles",
+        "multivalued": "true",
+        "jsonType.label": "String",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true"
+      }
+    },
+    {
+      "name": "ty_qual",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-usermodel-attribute-mapper",
+      "consentRequired": false,
+      "config": {
+        "user.attribute": "ty_qual",
+        "claim.name": "ty_qual",
+        "jsonType.label": "String",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true",
+        "multivalued": "false"
+      }
+    },
+    {
+      "name": "person_id",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-usermodel-property-mapper",
+      "consentRequired": false,
+      "config": {
+        "user.attribute": "id",
+        "claim.name": "person_id",
+        "jsonType.label": "String",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true"
+      }
+    },
+    {
+      "name": "department",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-usermodel-attribute-mapper",
+      "consentRequired": false,
+      "config": {
+        "user.attribute": "department",
+        "claim.name": "department",
+        "jsonType.label": "String",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true",
+        "multivalued": "false"
+      }
+    },
+    {
+      "name": "ty_special_categories",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-usermodel-attribute-mapper",
+      "consentRequired": false,
+      "config": {
+        "user.attribute": "ty_special_categories",
+        "claim.name": "ty_special_categories",
+        "jsonType.label": "String",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true",
+        "multivalued": "false"
+      }
+    },
+    {
+      "name": "ty_professional_secret",
+      "protocol": "openid-connect",
+      "protocolMapper": "oidc-usermodel-attribute-mapper",
+      "consentRequired": false,
+      "config": {
+        "user.attribute": "ty_professional_secret",
+        "claim.name": "ty_professional_secret",
+        "jsonType.label": "String",
+        "id.token.claim": "true",
+        "access.token.claim": "true",
+        "userinfo.token.claim": "true",
+        "introspection.token.claim": "true",
+        "multivalued": "false"
+      }
+    }
+  ]
+}

@@ -1,0 +1,1223 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://papaia-studio.dev/schema/screens.v1.json",
+  "title": "papaia Studio block app (app.screens.json), version 1",
+  "description": "Declarative description of a block app (ADR-0058). Rendered by the vetted block runtime; the manifest permissions, store and media are derived from it.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "screens"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "sources": {
+      "type": "object",
+      "description": "Named data sources the blocks read from. Keys are source ids.",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9_]{0,40}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/Source"
+      },
+      "maxProperties": 32,
+      "default": {}
+    },
+    "tables": {
+      "type": "array",
+      "description": "The app's own tables (manifest spec.store).",
+      "items": {
+        "$ref": "#/$defs/Table"
+      },
+      "maxItems": 16,
+      "default": []
+    },
+    "screens": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Screen"
+      },
+      "minItems": 1,
+      "maxItems": 12
+    }
+  },
+  "$defs": {
+    "Width": {
+      "enum": [
+        "full",
+        "half",
+        "third",
+        "quarter"
+      ],
+      "default": "full",
+      "description": "Share of the 12-column grid: 12, 6, 4 or 3 columns. Blocks stack on narrow screens."
+    },
+    "DataClass": {
+      "enum": [
+        "public",
+        "internal",
+        "partner_contact",
+        "personal",
+        "employee",
+        "confidential",
+        "special",
+        "professional_secret"
+      ]
+    },
+    "ParamBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "from_claim": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_.:-]{0,63}$",
+          "description": "Bind to an attribute of the signed-in person, e.g. department."
+        },
+        "value": {
+          "type": [
+            "string",
+            "integer",
+            "boolean"
+          ]
+        }
+      }
+    },
+    "Source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "view"
+          ],
+          "properties": {
+            "kind": {
+              "const": "view"
+            },
+            "view": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+              "description": "Name of an admin-curated data view."
+            },
+            "params": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_.:-]{0,63}$"
+              },
+              "additionalProperties": {
+                "$ref": "#/$defs/ParamBinding"
+              },
+              "default": {}
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "table"
+          ],
+          "properties": {
+            "kind": {
+              "const": "table"
+            },
+            "table": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$",
+              "description": "Name of a table in `tables`."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "connector",
+            "tool"
+          ],
+          "description": "A read-only tool of a registered connector, called through the gateway as the signed-in person.",
+          "properties": {
+            "kind": {
+              "const": "tool"
+            },
+            "connector": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+              "description": "Name of a registered connector."
+            },
+            "tool": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+              "description": "Name of a pinned tool of that connector."
+            },
+            "args": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+              },
+              "maxProperties": 16,
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              },
+              "default": {},
+              "description": "Fixed arguments. Who is asking reaches the connector through the gateway, never as an argument."
+            },
+            "rows": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}(\\.[A-Za-z_][A-Za-z0-9_]{0,63}){0,4}$",
+              "description": "Dotted path to the list of rows in the result; default: the result itself or its rows."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "metric"
+          ],
+          "description": "One version of a metric of papaia Data (handover, S-15): identifiers and versions only, never values or query text. Read as the viewing person by the dashboard runtime.",
+          "properties": {
+            "kind": {
+              "const": "data"
+            },
+            "metric": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "version"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            },
+            "dimensions": {
+              "type": "array",
+              "maxItems": 16,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "filters": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "$ref": "#/$defs/DataFilter"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "DataFilter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "op",
+        "viewer_changeable"
+      ],
+      "description": "A filter condition of the metric (from the handover), never a result.",
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "op": {
+          "enum": [
+            "eq",
+            "in",
+            "between",
+            "gte",
+            "lte"
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DataScalar"
+            },
+            {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "$ref": "#/$defs/DataScalar"
+              }
+            }
+          ]
+        },
+        "viewer_changeable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "DataScalar": {
+      "oneOf": [
+        {
+          "type": "string",
+          "maxLength": 200
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "Table": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "columns"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "class": {
+          "$ref": "#/$defs/DataClass",
+          "default": "internal",
+          "description": "How sensitive the rows are; personal columns raise it to at least personal."
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Column"
+          },
+          "minItems": 1,
+          "maxItems": 64
+        }
+      }
+    },
+    "Column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "type": {
+          "enum": [
+            "text",
+            "longtext",
+            "integer",
+            "decimal",
+            "boolean",
+            "date",
+            "datetime",
+            "choice",
+            "photo"
+          ],
+          "description": "choice and longtext are stored as text, photo as an attachment (captured through the shell)."
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+          },
+          "minItems": 1,
+          "maxItems": 100,
+          "description": "Allowed values of a choice column."
+        },
+        "required": {
+          "type": "boolean",
+          "default": false
+        },
+        "personal": {
+          "type": "boolean",
+          "default": false,
+          "description": "The column holds data about a person."
+        }
+      }
+    },
+    "Screen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "blocks"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "mode": {
+          "enum": [
+            "normal",
+            "floor"
+          ],
+          "default": "normal",
+          "description": "floor: large touch targets and type for the shop floor."
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Block"
+          },
+          "maxItems": 40
+        }
+      }
+    },
+    "Block": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/HeadingBlock"
+        },
+        {
+          "$ref": "#/$defs/TextBlock"
+        },
+        {
+          "$ref": "#/$defs/KpiBlock"
+        },
+        {
+          "$ref": "#/$defs/ChartBlock"
+        },
+        {
+          "$ref": "#/$defs/TableBlock"
+        },
+        {
+          "$ref": "#/$defs/FormBlock"
+        },
+        {
+          "$ref": "#/$defs/ChecklistBlock"
+        },
+        {
+          "$ref": "#/$defs/CustomBlock"
+        },
+        {
+          "$ref": "#/$defs/DocumentsBlock"
+        },
+        {
+          "$ref": "#/$defs/PageBlock"
+        },
+        {
+          "$ref": "#/$defs/AskBlock"
+        },
+        {
+          "$ref": "#/$defs/WorkflowBlock"
+        }
+      ]
+    },
+    "HeadingBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "heading"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "level": {
+          "enum": [
+            1,
+            2
+          ],
+          "default": 2
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "text"
+      ]
+    },
+    "TextBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "text"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000,
+          "description": "Plain text; blank lines separate paragraphs. No HTML."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "text"
+      ]
+    },
+    "KpiBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A single key figure.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "kpi"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "aggregate": {
+          "enum": [
+            "count",
+            "sum",
+            "avg",
+            "min",
+            "max"
+          ],
+          "default": "count"
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Required for sum, avg, min and max."
+        },
+        "format": {
+          "enum": [
+            "number",
+            "currency",
+            "percent"
+          ],
+          "default": "number"
+        },
+        "unit": {
+          "type": "string",
+          "maxLength": 16
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source",
+        "label"
+      ]
+    },
+    "ChartBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A chart with an accessible table alternative.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "chart"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "chart": {
+          "enum": [
+            "bar",
+            "line",
+            "pie"
+          ],
+          "default": "bar"
+        },
+        "x": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field to group by (category or date)."
+        },
+        "y": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field to aggregate; omitted means count rows."
+        },
+        "aggregate": {
+          "enum": [
+            "count",
+            "sum",
+            "avg"
+          ],
+          "default": "count"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source",
+        "x"
+      ]
+    },
+    "TableBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A searchable, sortable table.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "table"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "field"
+            ],
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "Field of a source row: a column of an app table or a field the data view returns."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              }
+            }
+          },
+          "maxItems": 30,
+          "description": "Omitted means all fields."
+        },
+        "search": {
+          "type": "boolean",
+          "default": true
+        },
+        "editable": {
+          "type": "boolean",
+          "default": false,
+          "description": "Inline edit and delete; only for sources of kind table."
+        },
+        "export": {
+          "type": "boolean",
+          "default": false,
+          "description": "Offer a CSV download through the shell."
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 200,
+          "default": 25
+        },
+        "action": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "A button in every row that calls a writing function of a connection with values of the row. The shell asks the person to confirm before anything is sent; the function must be released for apps.",
+          "required": [
+            "label",
+            "connector",
+            "tool",
+            "args"
+          ],
+          "properties": {
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 60
+            },
+            "connector": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+              "description": "Name of a registered connector."
+            },
+            "tool": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+              "description": "Writing function of that connector."
+            },
+            "access": {
+              "enum": [
+                "write",
+                "delete"
+              ],
+              "default": "write"
+            },
+            "undo": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
+              "description": "Function that reverses the action with the same arguments, as the connector declares it."
+            },
+            "args": {
+              "type": "object",
+              "propertyNames": {
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+              },
+              "maxProperties": 16,
+              "additionalProperties": {
+                "$ref": "#/$defs/ActionArg"
+              },
+              "description": "Arguments: a field of the row or a fixed value."
+            }
+          }
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source"
+      ]
+    },
+    "ActionArg": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "field"
+          ],
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "value"
+          ],
+          "properties": {
+            "value": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "maxLength": 500
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "FormBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A form that inserts a row into an app table.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "form"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "column"
+            ],
+            "properties": {
+              "column": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "help": {
+                "type": "string",
+                "maxLength": 240
+              },
+              "default": {
+                "type": [
+                  "string",
+                  "number",
+                  "boolean"
+                ]
+              }
+            }
+          },
+          "description": "Columns of the table shown as fields; input type, options and required come from the column."
+        },
+        "submitLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "successMessage": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "clearAfterSubmit": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "table",
+        "fields"
+      ]
+    },
+    "ChecklistBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A checklist; the table must have the columns item (text), done (boolean), period (text) and, with notes, note (longtext).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "checklist"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "minItems": 1,
+          "maxItems": 60
+        },
+        "period": {
+          "enum": [
+            "day",
+            "shift",
+            "none"
+          ],
+          "default": "day",
+          "description": "When the list starts empty again."
+        },
+        "notes": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "table",
+        "items"
+      ]
+    },
+    "CustomBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Free code inside a block app.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "custom"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "module": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_./-]{0,120}\\.js$",
+          "description": "Hand-written ES module in the bundle; its default export receives (element, ctx)."
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,40}$"
+          },
+          "maxItems": 8,
+          "description": "Sources the module reads; it gets them through ctx."
+        },
+        "tables": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "maxItems": 8,
+          "description": "App tables the module may use through ctx."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "module"
+      ]
+    },
+    "DocumentsBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A list of documents or entries from a source, optionally searchable through a tool argument.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "documents"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "titleField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "textField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "dateField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "linkField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field with an https link; opening it asks the person in the shell."
+        },
+        "searchArg": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+          "description": "Tool argument that receives the search text (tool sources only)."
+        },
+        "pageSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50,
+          "default": 10
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source",
+        "titleField"
+      ]
+    },
+    "PageBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The text of one entry (the first row of a source), shown as plain text.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "page"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "titleField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "field": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field holding the text."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source",
+        "field"
+      ]
+    },
+    "AskBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A question box: the question goes to a tool argument, the answer is shown as plain text.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "ask"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "questionArg": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+          "description": "Tool argument that receives the question."
+        },
+        "answerField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field of the result with the answer text."
+        },
+        "citationsField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field with a list of sources (strings or objects with a title)."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source",
+        "questionArg",
+        "answerField"
+      ]
+    },
+    "WorkflowBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A button that starts a run of a papaia Flow workflow through an administrator-defined flow target (ADR-0071), optionally with a few inputs.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "workflow"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+          "description": "Name of a flow egress target; it fixes the workflow."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Text of the start button."
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "type"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "type": {
+                "enum": [
+                  "text",
+                  "longtext",
+                  "number",
+                  "date"
+                ]
+              },
+              "required": {
+                "type": "boolean",
+                "default": false
+              }
+            }
+          }
+        },
+        "successMessage": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "target"
+      ]
+    }
+  }
+}

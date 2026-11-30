@@ -1,0 +1,58 @@
+{
+  "id": "17-de-erfundenes-feld",
+  "locale": "de",
+  "description": "Bestellungen mit Marge je Lieferant.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "orders": {
+          "kind": "view",
+          "view": "open-orders"
+        }
+      },
+      "screens": [
+        {
+          "id": "marge",
+          "title": "Marge",
+          "blocks": [
+            {
+              "id": "marge",
+              "type": "chart",
+              "source": "orders",
+              "x": "supplier",
+              "y": "margin",
+              "aggregate": "sum"
+            },
+            {
+              "id": "liste",
+              "type": "table",
+              "source": "orders",
+              "columns": [
+                {
+                  "field": "supplier"
+                },
+                {
+                  "field": "margin"
+                },
+                {
+                  "field": "total"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "open-orders"
+    ],
+    "block_types": [
+      "table"
+    ],
+    "notes": 2,
+    "summary_contains": "liefert das Feld nicht"
+  }
+}

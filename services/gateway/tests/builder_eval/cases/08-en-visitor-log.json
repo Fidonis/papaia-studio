@@ -1,0 +1,82 @@
+{
+  "id": "08-en-visitor-log",
+  "locale": "en",
+  "description": "Visitor log at reception: name, company, host and time of arrival.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "visitors": {
+          "kind": "table",
+          "table": "visitors"
+        }
+      },
+      "tables": [
+        {
+          "name": "visitors",
+          "columns": [
+            {
+              "name": "name",
+              "type": "text",
+              "required": true,
+              "personal": true
+            },
+            {
+              "name": "company",
+              "type": "text"
+            },
+            {
+              "name": "host",
+              "type": "text",
+              "personal": true
+            },
+            {
+              "name": "arrived",
+              "type": "datetime"
+            }
+          ]
+        }
+      ],
+      "screens": [
+        {
+          "id": "log",
+          "title": "Visitors",
+          "blocks": [
+            {
+              "id": "new",
+              "type": "form",
+              "table": "visitors",
+              "fields": [
+                {
+                  "column": "name"
+                },
+                {
+                  "column": "company"
+                },
+                {
+                  "column": "host"
+                },
+                {
+                  "column": "arrived"
+                }
+              ]
+            },
+            {
+              "id": "today",
+              "type": "table",
+              "source": "visitors"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "tables": [
+      "visitors"
+    ],
+    "tier": "H",
+    "data_class": "personal",
+    "reason_contains": "personal data"
+  }
+}

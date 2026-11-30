@@ -1,0 +1,122 @@
+{
+  "description": "Photo form on a confidential table: the media class follows the table class; an editable table over the same table.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "claims": {
+        "kind": "table",
+        "table": "claims"
+      }
+    },
+    "tables": [
+      {
+        "name": "claims",
+        "class": "confidential",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "evidence",
+            "type": "photo"
+          },
+          {
+            "name": "status",
+            "type": "choice",
+            "options": [
+              "open",
+              "accepted",
+              "rejected"
+            ]
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "claims",
+        "title": "Claims",
+        "blocks": [
+          {
+            "id": "new",
+            "type": "form",
+            "table": "claims",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "amount"
+              },
+              {
+                "column": "evidence"
+              }
+            ]
+          },
+          {
+            "id": "all",
+            "type": "table",
+            "source": "claims",
+            "editable": true
+          },
+          {
+            "id": "sum",
+            "type": "kpi",
+            "source": "claims",
+            "label": "Claimed",
+            "aggregate": "sum",
+            "field": "amount"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "claims"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "confidential"
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "claims",
+          "class": "confidential",
+          "columns": [
+            {
+              "name": "customer",
+              "type": "text"
+            },
+            {
+              "name": "amount",
+              "type": "decimal"
+            },
+            {
+              "name": "evidence",
+              "type": "attachment"
+            },
+            {
+              "name": "status",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

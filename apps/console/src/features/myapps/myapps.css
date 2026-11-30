@@ -1,0 +1,19 @@
+/* My apps and app management. Tokens only (tokens.css). */
+.name-cell { display: inline-flex; flex-direction: column; gap: var(--space-0-5, 2px); }
+.flow-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.flow-list li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.reach-ladder { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.reach-ladder li { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); }
+.reach-ladder li.is-current { border-color: var(--color-primary); background: var(--color-primary-surface); }
+.reach-ladder__name { font-weight: var(--weight-semibold); }
+.reach-ladder__text { color: var(--color-text-muted); }
+@media (max-width: 40rem) { .reach-ladder li { grid-template-columns: 1fr; gap: var(--space-1); } }
+.report-message { white-space: pre-wrap; overflow-wrap: anywhere; }
+.table .num { text-align: end; font-variant-numeric: tabular-nums; }
+.template-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); }
+
+/* "All apps" / "Drafts" filter (replaces the separate drafts page). */
+.myapps-filter { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; gap: var(--space-2); padding: 2px; margin-block-end: var(--space-3); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-surface); }
+.myapps-filter__item { border: 0; padding: var(--space-1) var(--space-3); min-height: 2rem; font: inherit; font-size: var(--text-sm); color: var(--color-text); background: none; border-radius: var(--radius-sm); cursor: pointer; }
+.myapps-filter__item[aria-pressed="true"] { background: var(--color-surface-raised); box-shadow: var(--shadow-sm); font-weight: var(--weight-semibold); }
+.myapps-filter__item:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }

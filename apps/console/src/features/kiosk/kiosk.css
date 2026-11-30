@@ -1,0 +1,97 @@
+/* Kiosk shell (contract §5 S9): large targets for gloves and touch screens, readable at a distance. */
+.kiosk {
+  min-height: 100dvh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+}
+
+.kiosk__inner {
+  width: min(64rem, 100%);
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+}
+
+/* The tenant's name and logo, a little larger than in the shell sidebar. */
+.kiosk__brand { justify-self: start; }
+.kiosk__brand .brand__mark,
+.kiosk__brand .brand__logo { width: 2.75rem; height: 2.75rem; }
+.kiosk__brand .brand__name { font-size: var(--text-lg); }
+.kiosk__brand .brand__byline { font-size: var(--text-xs); }
+
+.kiosk__title {
+  font-size: var(--text-2xl);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.kiosk__lead {
+  font-size: var(--text-lg);
+  margin: 0;
+}
+
+.kiosk__signin {
+  justify-self: start;
+  min-height: var(--control-kiosk);
+  font-size: var(--text-lg);
+}
+
+/* Every control on a kiosk page at glove size (UI-12). */
+.kiosk .btn,
+.kiosk .input {
+  min-height: var(--control-kiosk);
+  font-size: var(--text-lg);
+}
+
+.kiosk__device {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--color-text-muted);
+}
+
+.kiosk__tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+.kiosk__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 8rem;
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.kiosk__tile:hover {
+  border-color: var(--color-primary);
+}
+
+.kiosk__tile:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.kiosk-countdown {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-medium);
+  text-align: center;
+  margin: 0;
+}

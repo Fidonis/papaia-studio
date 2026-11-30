@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Checklist</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1 data-i18n="title">Checklist</h1>
+      <div class="progress">
+        <label for="progress" id="progress-label"></label>
+        <progress id="progress" max="1" value="0"></progress>
+      </div>
+    </header>
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <main>
+      <section class="card" aria-labelledby="add-heading">
+        <h2 id="add-heading" data-i18n="add.heading">Add step</h2>
+        <form id="add-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="item-title" data-i18n="add.title">Step</label>
+              <input id="item-title" required maxlength="200" autocomplete="off" aria-describedby="item-title-error" />
+              <p id="item-title-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="item-section" data-i18n="add.section">Section</label>
+              <input id="item-section" maxlength="80" autocomplete="off" list="sections" aria-describedby="item-section-hint" />
+              <datalist id="sections"></datalist>
+              <p id="item-section-hint" class="hint" data-i18n="add.section_hint">Pick an existing section or type a new one.</p>
+            </div>
+          </div>
+          <button type="submit" class="primary" data-i18n="add.submit">Add</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="list-heading">
+        <div class="section-head">
+          <h2 id="list-heading" data-i18n="list.heading">Steps</h2>
+          <div class="toggle">
+            <input type="checkbox" id="hide-done" />
+            <label for="hide-done" data-i18n="list.hide_done">Hide completed steps</label>
+          </div>
+        </div>
+        <div id="sections-list"></div>
+        <p id="empty" class="empty" data-i18n="list.empty" hidden>No steps yet.</p>
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,79 @@
+# Connector catalog (config-as-code). One YAML document per connector.
+#
+# Data classes attach to tools, never to a whole connector. Per-document
+# classes come from result metadata (`document_classification`, ADR-0041);
+# the former `collections` block is refused because it never restricted
+# anything.
+# A tool missing here is unknown and treated as the highest class. Tool names
+# must match the tool schema the connector publishes; the control plane pins
+# the schema per release and denies calls with `schema_drift` after changes.
+#
+# auth_mode (spec section 4):
+#   gateway_sts         default: the MCP server trusts the gateway JWKS and
+#                       checks aud, ty_app and ty_scope
+#   token_exchange      RFC 8693 at the IdP, for servers that only accept
+#                       IdP-issued tokens
+#   service_view        data views: the credential stays in the connector
+#   legacy_passthrough  flagged red; forbidden for classes >= personal
+---
+apiVersion: papaia-studio/v1
+kind: Connector
+metadata:
+  name: documents
+spec:
+  description: Document management (purchasing, contracts, HR files).
+  url: https://documents-mcp.internal.example.com/mcp
+  transport: streamable_http
+  auth_mode: gateway_sts
+  audience: documents
+  processor_agreement: true
+  location: local
+  tools:
+    - {name: search_documents, access: read, class: internal}
+    - {name: get_document, access: read, class: confidential}
+  # Labels follow each document: item class = max(tool class, matching rules).
+  document_classification:
+    tools: [search_documents, get_document]
+    items: results
+    attribute: tag_names
+    match_on: name
+    rules:
+      - {match: hr, class: employee}
+      - {match: health, class: special}
+      - {match: legal, class: professional_secret}
+    when_unreadable: highest_rule_class
+---
+apiVersion: papaia-studio/v1
+kind: Connector
+metadata:
+  name: vectors
+spec:
+  description: Vector search over curated knowledge collections.
+  url: https://vectors-mcp.internal.example.com/mcp
+  transport: streamable_http
+  auth_mode: gateway_sts
+  audience: vectors
+  processor_agreement: true
+  location: local
+  # The class of a search tool must cover the most sensitive collection the
+  # server lets anyone read (here: customer tickets, partner_contact). The
+  # server's own access lists decide which collections each person reaches.
+  tools:
+    - {name: list_collections, access: read, class: internal}
+    - {name: search_collection_by_text, access: read, class: partner_contact}
+    - {name: get_collection_info, access: read, class: internal}
+---
+apiVersion: papaia-studio/v1
+kind: Connector
+metadata:
+  name: erp-sql
+spec:
+  description: Read-only SQL access for admin-curated data views (views.yaml).
+  url: postgresql://erp-replica.internal.example.com:5432/erp
+  transport: sql
+  auth_mode: service_view
+  # Resolved by the gateway from a mounted secret file; never exposed to apps.
+  credential_ref: file:erp-readonly
+  processor_agreement: true
+  location: local
+  tools: []

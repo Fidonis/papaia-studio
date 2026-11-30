@@ -1,0 +1,42 @@
+[project]
+name = "papaia-studio-cli"
+version = "0.2.0"
+description = "Command-line interface for building, checking and pushing papaia Studio apps."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Fidonis GmbH and contributors" }]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Typing :: Typed",
+]
+dependencies = [
+    "papaia-studio-core",
+    "typer>=0.16,<1",
+    "rich>=13.9",
+    "httpx>=0.28,<1",
+    "keyring>=25.6",
+    "PyYAML>=6.0.2,<7",
+    "starlette>=0.47",
+    "uvicorn>=0.35",
+    "watchfiles>=1.1",
+]
+
+[project.scripts]
+papaia-studio = "papaia_studio_cli.main:main"
+
+[project.urls]
+Homepage = "https://github.com/Fidonis/papaia-studio"
+Issues = "https://github.com/Fidonis/papaia-studio/issues"
+
+[tool.uv.sources]
+papaia-studio-core = { workspace = true }
+
+[build-system]
+requires = ["hatchling>=1.33.0"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/papaia_studio_cli"]

@@ -1,0 +1,103 @@
+{
+  "id": "03-de-erfassung-mit-foto",
+  "locale": "de",
+  "description": "Erfassung von Maschinenstörungen mit Foto und Datum, die Kollegen in der Halle melden die Störung am Tablet.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "stoerungen": {
+          "kind": "table",
+          "table": "stoerungen"
+        }
+      },
+      "tables": [
+        {
+          "name": "stoerungen",
+          "label": "Störungen",
+          "columns": [
+            {
+              "name": "maschine",
+              "type": "choice",
+              "options": [
+                "Presse 1",
+                "Presse 2",
+                "Fräse"
+              ],
+              "required": true
+            },
+            {
+              "name": "beschreibung",
+              "type": "longtext",
+              "required": true
+            },
+            {
+              "name": "foto",
+              "type": "photo"
+            },
+            {
+              "name": "datum",
+              "type": "date"
+            }
+          ]
+        }
+      ],
+      "screens": [
+        {
+          "id": "erfassen",
+          "title": "Störung melden",
+          "blocks": [
+            {
+              "id": "formular",
+              "type": "form",
+              "table": "stoerungen",
+              "fields": [
+                {
+                  "column": "maschine"
+                },
+                {
+                  "column": "beschreibung"
+                },
+                {
+                  "column": "foto"
+                },
+                {
+                  "column": "datum"
+                }
+              ],
+              "submitLabel": "Melden"
+            },
+            {
+              "id": "liste",
+              "type": "table",
+              "source": "stoerungen",
+              "columns": [
+                {
+                  "field": "maschine"
+                },
+                {
+                  "field": "datum"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [],
+    "tables": [
+      "stoerungen"
+    ],
+    "block_types": [
+      "form",
+      "table"
+    ],
+    "tier": "G",
+    "permissions": [
+      "store",
+      "media"
+    ]
+  }
+}

@@ -1,0 +1,321 @@
+"""``/api/v1/reviews``: queue, claim, approve, reject, delegate and diff."""
+
+from __future__ import annotations
+
+import uuid
+from typing import Any
+
+from fastapi import APIRouter, Query
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from papaia_studio_control_plane.api.schemas import (
+    ReviewApproveIn,
+    ReviewChangesIn,
+    ReviewDecisionOut,
+    ReviewDelegateIn,
+    ReviewOut,
+    ReviewRejectIn,
+    ReviewRoleIn,
+)
+from papaia_studio_control_plane.api.schemas_console import (
+    CapabilityChangeOut,
+    CheckFindingOut,
+    ReviewDiffOut,
+)
+from papaia_studio_control_plane.auth import Actor
+from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
+from papaia_studio_control_plane.errors import not_found
+from papaia_studio_control_plane.models import (
+    App,
+    PrincipalRecord,
+    Release,
+    Review,
+    ReviewDecision,
+)
+from papaia_studio_control_plane.pagination import Page, PageDep, paginate
+from papaia_studio_control_plane.roles import COMPLIANCE_READERS
+from papaia_studio_control_plane.services import reviews as service
+from papaia_studio_control_plane.services.policies import active_preset
+from papaia_studio_control_plane.services.qualifications import status_for
+from papaia_studio_core.qualification import QualificationLevel
+
+router = APIRouter(prefix="/reviews", tags=["reviews"])
+
+
+#: ReviewOut fields that come straight from the review row.
+_ROW_FIELDS = (
+    "id",
+    "app_id",
+    "release_id",
+    "kind",
+    "tier",
+    "required_roles",
+    "status",
+    "claimed_by",
+    "due_at",
+    "closed_at",
+    "created_at",
+)
+
+
+def _manifest_facts(manifest: dict[str, Any] | None) -> tuple[str | None, str | None]:
+    """Purpose and reach as the release's manifest states them (``None`` when absent)."""
+    manifest = manifest or {}
+    metadata = manifest.get("metadata")
+    spec = manifest.get("spec")
+    purpose = metadata.get("purpose") if isinstance(metadata, dict) else None
+    visibility = spec.get("visibility") if isinstance(spec, dict) else None
+    reach = visibility.get("reach") if isinstance(visibility, dict) else None
+    return (
+        purpose if isinstance(purpose, str) and purpose else None,
+        reach if isinstance(reach, str) and reach else None,
+    )
+
+
+async def _names(session: AsyncSession, tenant: str, subs: set[str]) -> dict[str, str]:
+    """Display names of ``subs``; people without one are left out (no subject ids)."""
+    if not subs:
+        return {}
+    rows = await session.execute(
+        select(PrincipalRecord.sub, PrincipalRecord.display_name).where(
+            PrincipalRecord.tenant_id == tenant, PrincipalRecord.sub.in_(subs)
+        )
+    )
+    return {sub: name for sub, name in rows.all() if name}
+
+
+async def _outs(
+    ctx: AppContext, session: AsyncSession, actor: Actor, reviews: list[Review]
+) -> list[ReviewOut]:
+    """Reviews with app, release summary and decisions, loaded in a few queries per page.
+
+    The queue must say which app and version a review is about, who asked for
+    it and what data it touches, so that equal app names can be told apart
+    (ADR-0065). People are shown by display name only, never by subject id.
+    """
+    if not reviews:
+        return []
+    apps = {
+        app.id: app
+        for app in (
+            await session.execute(
+                select(App).where(
+                    App.tenant_id == actor.tenant, App.id.in_({r.app_id for r in reviews})
+                )
+            )
+        )
+        .scalars()
+        .all()
+    }
+    releases = {
+        release.id: release
+        for release in (
+            await session.execute(
+                select(Release).where(
+                    Release.tenant_id == actor.tenant,
+                    Release.id.in_({r.release_id for r in reviews}),
+                )
+            )
+        )
+        .scalars()
+        .all()
+    }
+    rows = (
+        (
+            await session.execute(
+                select(ReviewDecision)
+                .where(
+                    ReviewDecision.tenant_id == actor.tenant,
+                    ReviewDecision.review_id.in_({r.id for r in reviews}),
+                )
+                .order_by(ReviewDecision.created_at)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    names = await _names(
+        session,
+        actor.tenant,
+        {d.approver_sub for d in rows} | {r.requested_by for r in releases.values()},
+    )
+    decisions: dict[uuid.UUID, list[ReviewDecisionOut]] = {}
+    for row in rows:
+        decisions.setdefault(row.review_id, []).append(
+            ReviewDecisionOut(
+                role=row.role,
+                decision=row.decision,
+                created_at=row.created_at,
+                decided_by_name=names.get(row.approver_sub),
+            )
+        )
+    out: list[ReviewOut] = []
+    for review in reviews:
+        app = apps.get(review.app_id)
+        release = releases.get(review.release_id)
+        purpose, reach = _manifest_facts(release.manifest if release else None)
+        my_roles = (
+            await service.actionable_roles(ctx, session, actor, review, app, release)
+            if app is not None and release is not None
+            else []
+        )
+        out.append(
+            ReviewOut(
+                **{field: getattr(review, field) for field in _ROW_FIELDS},
+                app_name=app.name if app else None,
+                app_slug=app.slug if app else None,
+                claimed_by_me=review.claimed_by == actor.sub,
+                decisions=decisions.get(review.id, []),
+                release_number=release.number if release else None,
+                team=service.release_team(release, app) if app and release else None,
+                data_class=release.data_class if release else None,
+                requested_by_name=names.get(release.requested_by) if release else None,
+                purpose=purpose,
+                reach=reach,
+                my_roles=my_roles,
+            )
+        )
+    return out
+
+
+async def _out(ctx: AppContext, session: AsyncSession, actor: Actor, review: Review) -> ReviewOut:
+    return (await _outs(ctx, session, actor, [review]))[0]
+
+
+@router.get("", response_model=Page[ReviewOut], summary="Review queue")
+async def queue(
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+    page: PageDep,
+    status: str | None = Query("open", pattern=r"^(open|approved|rejected|returned)$"),
+) -> Page[ReviewOut]:
+    """Reviews the caller can act on (compliance readers: all reviews)."""
+    preset = await active_preset(ctx, session, actor.tenant)
+    level = status_for(actor, preset, ctx.clock()).level
+    rows, token = await paginate(
+        session,
+        service.queue_query(
+            actor, status, q4=level >= QualificationLevel.Q4, q2=level >= QualificationLevel.Q2
+        ),
+        Review.created_at,
+        Review.id,
+        page,
+    )
+    return Page[ReviewOut](
+        items=await _outs(ctx, session, actor, list(rows)), next_page_token=token
+    )
+
+
+async def _visible(
+    ctx: ContextDep, session: SessionDep, actor: ActorDep, review_id: uuid.UUID
+) -> Review:
+    review = await service.get_review(session, actor.tenant, review_id)
+    if actor.has_role(*COMPLIANCE_READERS) or review.claimed_by == actor.sub:
+        return review
+    preset = await active_preset(ctx, session, actor.tenant)
+    level = status_for(actor, preset, ctx.clock()).level
+    query = service.queue_query(
+        actor, None, q4=level >= QualificationLevel.Q4, q2=level >= QualificationLevel.Q2
+    )
+    visible = (await session.execute(query.where(Review.id == review_id))).first()
+    if visible is None:
+        raise not_found("review")
+    return review
+
+
+@router.get("/{review_id}", response_model=ReviewOut)
+async def get_review(
+    review_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> ReviewOut:
+    """One review."""
+    return await _out(ctx, session, actor, await _visible(ctx, session, actor, review_id))
+
+
+@router.get("/{review_id}/diff", response_model=ReviewDiffOut)
+async def get_diff(
+    review_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> ReviewDiffOut:
+    """Capability diff, risk triggers and check findings of the reviewed release."""
+    review = await _visible(ctx, session, actor, review_id)
+    release = await session.get(Release, review.release_id)
+    if release is None:  # pragma: no cover - foreign key
+        raise not_found("review")
+    return ReviewDiffOut(
+        review_id=review.id,
+        release_id=release.id,
+        previous_release_id=release.previous_release_id,
+        tier=release.tier,
+        risk=release.risk,
+        changes=[CapabilityChangeOut.model_validate(c) for c in release.diff],
+        blocked=bool(release.check_report.get("blocked")),
+        counts=dict(release.check_report.get("counts") or {}),
+        findings=[
+            CheckFindingOut.model_validate(f) for f in release.check_report.get("findings") or []
+        ],
+        approved_scopes=[str(s) for s in release.approved_scopes],
+    )
+
+
+@router.post("/{review_id}:claim", response_model=ReviewOut)
+async def claim(
+    review_id: uuid.UUID, body: ReviewRoleIn, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> ReviewOut:
+    """Claim a review."""
+    review = await service.claim(ctx, session, actor, review_id, body.role)
+    return await _out(ctx, session, actor, review)
+
+
+@router.post("/{review_id}:approve", response_model=ReviewOut)
+async def approve(
+    review_id: uuid.UUID,
+    body: ReviewApproveIn,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> ReviewOut:
+    """Approve under one role (separation of duties enforced)."""
+    review = await service.approve(ctx, session, actor, review_id, body.role, body.comment)
+    return await _out(ctx, session, actor, review)
+
+
+@router.post("/{review_id}:reject", response_model=ReviewOut)
+async def reject(
+    review_id: uuid.UUID,
+    body: ReviewRejectIn,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> ReviewOut:
+    """Reject with a reason."""
+    review = await service.reject(ctx, session, actor, review_id, body.role, body.reason)
+    return await _out(ctx, session, actor, review)
+
+
+@router.post("/{review_id}:request-changes", response_model=ReviewOut)
+async def request_changes(
+    review_id: uuid.UUID,
+    body: ReviewChangesIn,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> ReviewOut:
+    """Send a review before release back to the author with a comment."""
+    review = await service.request_changes(ctx, session, actor, review_id, body.role, body.comment)
+    return await _out(ctx, session, actor, review)
+
+
+@router.post("/{review_id}:delegate", response_model=ReviewOut)
+async def delegate(
+    review_id: uuid.UUID,
+    body: ReviewDelegateIn,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> ReviewOut:
+    """Delegate one role of this review to another person."""
+    await service.delegate(ctx, session, actor, review_id, body.role, body.to)
+    return await _out(
+        ctx, session, actor, await service.get_review(session, actor.tenant, review_id)
+    )

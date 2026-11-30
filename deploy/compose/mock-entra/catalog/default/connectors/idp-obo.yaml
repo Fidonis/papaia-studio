@@ -1,0 +1,18 @@
+# Identity probe behind an Entra on-behalf-of exchange (S7). Mounted as the
+# control plane's catalog seed by docker-compose.entra-mock.yml. The token
+# endpoint assumes MOCK_ENTRA_PORT=8099 and the default mock tenant.
+---
+name: idp-obo
+url: http://identity-probe:8090/tx/mcp
+transport: streamable_http
+auth_mode: token_exchange
+audience: api://identity-probe
+location: local
+processor_agreement: true
+token_exchange:
+  kind: entra_obo
+  token_endpoint: http://entra.localhost:8099/11111111-2222-4333-8444-555555555555/oauth2/v2.0/token
+  client_id: papaia-studio-gateway
+  client_secret_ref: env:PAPAIA_STUDIO_OIDC_CLIENT_SECRET
+  audience: api://identity-probe
+  scope: api://identity-probe/.default

@@ -1,0 +1,167 @@
+# Prüfen und freigeben
+
+*English version: [../reviewer.md](../reviewer.md).*
+
+Diese Anleitung ist für alle, die Apps prüfen oder als zweite Person etwas bestätigen:
+Teamverantwortliche und Ansprechpersonen der Teams, Datenverantwortliche, Datenschutz, Informationssicherheit,
+Betriebsrat und Verwaltung. Die Regeln dahinter stehen in der
+[Prüfmatrix](../../governance/review-matrix.md).
+
+## Meine Aufgaben
+
+**Meine Aufgaben** sammelt alles, was auf Sie als zweite Person wartet:
+
+| Art | Was zu tun ist |
+|---|---|
+| Prüfung | Eine Prüfung, die Sie unter einer eigenen Rolle entscheiden dürfen oder übernommen haben |
+| Vertretung | Eine überfällige Prüfung der Person, die Sie gerade vertreten |
+| Not-Aus | Eine Abschaltung, die jemand anderes ausgelöst hat und die Sie bestätigen |
+| Regelwerk, Konfiguration, Erscheinungsbild, Datenkatalog | Ein Vorschlag einer anderen Person, den Sie freigeben oder ablehnen |
+| Funktionsänderung | Eine Lockerung des Schutzes einer Funktion, die eine Datenverantwortliche Stelle bestätigt |
+| Datenschutzanfrage | Eine Auskunft oder Löschung, die eine zweite Person freigibt |
+
+Die Zahl neben dem Menüpunkt zeigt, wie viele Aufgaben offen sind. Was Sie selbst angestoßen haben,
+steht nie in Ihrer Liste. Entschieden wird nicht in der Liste, sondern auf der verlinkten Seite,
+wo alle Angaben stehen und Sie eine Begründung geben. Bei Datenschutzanfragen nennt die Liste
+keinen Namen; den sehen Sie erst auf der Datenschutzseite.
+
+Ist das Modul **Flow** verbunden, zeigt ein zweiter Abschnitt Ihre Aufgaben dort. Sie
+öffnen sich in Flow (neuer Tab) und werden auch dort entschieden. Antwortet Flow gerade nicht,
+steht dort „Flow ist gerade nicht erreichbar“; Ihre Studio-Aufgaben sind davon nicht betroffen.
+
+## Wo Sie Ihre Prüfungen finden
+
+Der Menüpunkt **Prüfungen** erscheint, sobald Sie eine Prüfrolle haben (Team-Prüfung,
+Datenverantwortung, Informationssicherheit, Datenschutz, Betriebsrat) oder als Ansprechperson des Teams
+Qualifikation Q4 haben. Lesende Rollen (Revision, Datenschutz lesend, Betriebsrat lesend) sehen die
+Liste ebenfalls, entscheiden aber nicht.
+
+Die Liste zeigt pro Prüfung:
+
+| Spalte | Bedeutung |
+|---|---|
+| App | Name, darunter Version, Team und Art der Prüfung. So unterscheiden Sie Apps mit gleichem Namen |
+| Angefragt von | Wer die Freigabe beantragt hat |
+| Datenklasse | Die höchste Datenklasse, mit der die Version arbeitet |
+| Stufe, Frist | Risikostufe und bis wann entschieden sein muss. Überfällige stehen oben |
+| Freigaben | Wie viele der nötigen Rollen schon entschieden haben |
+
+Sie können nach App, Team oder Person suchen und nach Stufe, Art und Frist filtern. Die Filter stehen
+in der Adresse; Sie können eine gefilterte Liste als Lesezeichen speichern oder weitergeben.
+
+**Mehrere übernehmen:** Markieren Sie Zeilen und wählen Sie „Prüfungen übernehmen“. Übernommen wird
+nur, was Sie unter einer eigenen Rolle entscheiden dürfen; der Rest wird übersprungen. Entschieden
+wird immer einzeln, weil jede Entscheidung eine eigene Begründung braucht.
+
+Die Reiter **Freigegeben**, **Abgelehnt** und **Zurückgegeben** zeigen abgeschlossene Prüfungen mit
+dem Datum des Abschlusses.
+
+## Die Prüfseite
+
+Oben steht **Worum es geht**: wer angefragt hat, Team, Version, Zweck, Datenklasse und wer die App
+nutzen kann. Darunter folgen die Risikobewertung der Plattform, **Was sich ändert** (Berechtigungen
+in Worten, der technische Name daneben), die automatischen Prüfungen (Hinweise sind eingeklappt,
+Warnungen und Blocker sichtbar), die bisherigen Entscheidungen mit Namen und die
+**Code-Änderungen**.
+
+Die Code-Änderungen sehen Sie, solange die Prüfung offen ist und Sie sie entscheiden können. Eine
+Vorschau der App gibt es bei nachträglichen Prüfungen und Stichproben („App öffnen“); vor der
+Freigabe läuft die Version noch nicht.
+
+## Entscheiden
+
+Unter **Ich entscheide als** stehen nur die Rollen, die Sie selbst haben (oder die Ihnen für diese
+Prüfung übertragen wurden). Hat eine Prüfung keine Ihrer Rollen mehr offen, steht dort, auf wen sie
+noch wartet. Der Knopf zum Übernehmen nennt die Rolle, zum Beispiel „Als Datenverantwortliche Stelle
+übernehmen“.
+
+| Entscheidung | Wirkung |
+|---|---|
+| **Freigeben** | Ihre Rolle ist erledigt. Haben alle nötigen Rollen freigegeben, geht die Version live |
+| **Änderungen anfordern** | Nur vor der Freigabe. Die Version geht mit Ihrem Kommentar zurück und wird nicht freigegeben. Das ist keine Ablehnung: Eine neue Version wird neu geprüft |
+| **Ablehnen** | Die Version wird nicht freigegeben. Bei einer nachträglichen Prüfung wird die laufende App eingefroren |
+
+Jede Entscheidung braucht eine Begründung und steht im Audit-Log. Ob Sie freigeben dürfen, was
+Sie selbst beantragt oder geschrieben haben, regelt das Vier-Augen-Prinzip der Plattform (nächster
+Abschnitt).
+
+## Vier-Augen-Prinzip
+
+Es gibt genau eine Einstellung für alle Module: **Freigaben: Vier-Augen-Prinzip an|aus**
+(`approvals.four_eyes` im Plattformkatalog). Der Betrieb schaltet sie im Kern; Studio hat keine
+eigene Einstellung, und weder die Vorlage noch das Größenprofil ändert etwas daran. Die Verwaltung
+sieht den Wert unter **Verwaltung › Einrichtung › Wer prüft**.
+
+| Zustand | Wirkung in Studio |
+|---|---|
+| **an** (im Sicherheitsprofil `kritis` immer) | Eine zweite Person prüft. Wer die Version beantragt, einen Commit geschrieben oder mitgeschrieben hat, prüft nicht – auch nicht mit einem zweiten Konto oder über eine Rolle, die eine beteiligte Person übertragen hat. Die Meldung lautet: „Sie können Ihre eigene Version nicht prüfen. Es wurde nichts geändert. Bitten Sie eine zweite Person mit der Rolle Studio-Prüfer um die Prüfung.“ (`STUDIO-REVIEW-001`). Eine neue Verbindung gibt eine zweite Person frei |
+| **aus** (Vorgabe außerhalb `kritis`) | Wer die Rolle Studio-Prüfer hat, darf die eigene Version freigeben; eine Administratorin darf ihre eigene Verbindung freigeben und, wenn sie auch Datenverantwortliche ist, beide Freigaben auf einmal geben. Das Audit-Log kennzeichnet das mit `selbstfreigabe: true` |
+
+Unabhängig von der Einstellung gilt:
+
+* Die Rollen- und Qualifikationsprüfung bleibt; ohne Prüfrolle gibt niemand frei.
+* Funktionskonten geben nie frei.
+* Ein Not-Aus hebt immer eine zweite Person auf (nächste Abschnitte).
+* Ist der Plattformkatalog nicht eingebunden oder nicht lesbar, gilt das Vier-Augen-Prinzip als an.
+
+## Mitautoren und Vertretung der App
+
+**Mitautoren.** Wer eine App gemeinsam baut, trägt die Mitarbeitenden als Mitautoren ein. In
+dieser Version geschieht das über die Schnittstelle `/api/v1/apps/{id}/co-authors` (nur
+Eigentümerin und Vertretung der App). Mitautoren erhalten dadurch keine Rechte. Jede danach gespeicherte Änderung
+nennt sie als Beitragende; bei eingeschaltetem Vier-Augen-Prinzip prüfen sie diese Version deshalb
+nicht. Ist es aus, darf ein Mitautor mit der Rolle Studio-Prüfer freigeben; das Audit-Log
+kennzeichnet das mit `selbstfreigabe: true`.
+
+**Vertretung der App.** Apps, die schreiben, senden oder löschen, brauchen vor dem Einreichen eine
+Vertretung, die eine andere aktive Person ist. Fehlt sie, lautet die Meldung: „Eine Vertretung
+fehlt. Apps und Abläufe, die schreiben, senden oder löschen, brauchen eine Vertretung, die bei Ihrer
+Abwesenheit verantwortlich ist; ohne sie kann nicht eingereicht werden. Tragen Sie unter
+„Verantwortung“ eine aktive Person ein, die nicht Sie selbst sind.“ (`STUDIO-DEPUTY-001`).
+
+**Bestand.** Jede App steht im Bestandsverzeichnis der Plattform (Eigentümerin, Vertretung, letzte
+Freigabe, genutzte Verbindungen mit Wirkung, höchste Datenklasse, letzte Nutzung, Zustand). Studio
+liefert diese Angaben ohne Inhalte an die Verwaltung; ist eine Bestätigung älter als 12 Monate,
+die App seit 180 Tagen ungenutzt oder fehlt die Vertretung, ist sie dort gekennzeichnet.
+
+## Vertretung eintragen
+
+Wer eine Prüfrolle hat, trägt für Urlaub oder Abwesenheit eine Vertretung ein (*Qualifikation →
+Vertretungen*, auch über das Benutzermenü). Zur Auswahl stehen nur Personen, die die gewählten
+Rollen selbst haben. Während des Zeitraums gehen Prüfungen auch an die Vertretung; sie entscheidet
+nur mit ihren eigenen Rollen, und das Vier-Augen-Prinzip gilt für sie wie für alle.
+
+**Wie lange eine Vertretung dauern darf, legt Ihre Organisation fest** (Vorgabe 90 Tage, bis zu drei
+Jahre, etwa für eine Elternzeit). Das Formular nennt die Grenze und lässt kein späteres Enddatum zu.
+Für die Verwaltung:
+
+* Die Einstellung heißt `PAPAIA_DEPUTY_MAX_DAYS` (ganze Tage, 1 bis 1095) und gilt für die ganze
+  Suite: papaia Flow liest dieselbe Variable, damit beide Module dieselben Zeiträume annehmen. Im
+  Helm-Chart heißt sie `global.deputyMaxDays`.
+* `PAPAIA_STUDIO_CP_DEPUTY_MAX_DAYS` weicht nur für Studio davon ab. Lassen Sie sie leer, damit
+  Studio und Flow nicht auseinanderlaufen.
+* Geprüft wird beim Eintragen. Senken Sie die Grenze, bleiben bereits eingetragene Vertretungen bis
+  zu ihrem Ende bestehen; sie werden nie nachträglich gekürzt.
+* Ein Wert außerhalb von 1 bis 1095 verhindert den Start der Steuerungsebene mit einer Meldung.
+
+## Funktionsänderungen freigeben
+
+Lockert die Verwaltung den Schutz einer Funktion (niedrigere Datenklasse, weniger nötige
+Gruppen, mehr Zugriff), gelten die strengeren Werte weiter, bis eine Datenverantwortliche Stelle
+zustimmt. Unter **Funktionsänderungen** stehen solche Änderungen mit den bisherigen und den neuen
+Werten nebeneinander und dem Namen der Person, die sie vorgeschlagen hat. „Freigeben“ öffnet einen
+Dialog mit denselben Werten; erst dort geben Sie frei. Eigene Vorschläge sind als „Ihr Vorschlag“
+markiert und können nicht von Ihnen freigegeben werden. Wer den Datenkatalog nur lesen darf, sieht
+die Liste ohne Knopf.
+
+## Not-Aus bestätigen
+
+Ein Not-Aus wirkt sofort; eine zweite Person mit der Rolle Not-Aus bestätigt es
+innerhalb von 48 Stunden. Die Liste nennt die App (und Version) statt einer Kennung. „Bestätigen“
+öffnet einen Dialog mit Ebene, Ziel, Grund und Beginn; erst dort bestätigen Sie. Ist die Frist
+vorbei, steht bei der Abschaltung **Frist abgelaufen**. Wer die Liste nur lesen darf, sieht keine
+Knöpfe.
+
+**Aufheben** darf ein Not-Aus nur eine andere Person als die, die es ausgelöst hat – auch
+nicht mit einem zweiten Konto. Das gilt unabhängig vom Vier-Augen-Prinzip der Plattform. Ein
+abgelehnter Versuch steht im Audit-Log („Aufheben verweigert“).

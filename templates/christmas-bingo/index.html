@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Christmas bingo</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-view="lobby">
+    <div class="snow" aria-hidden="true">
+      <span>❄</span><span>✦</span><span>❄</span><span>✧</span><span>❄</span><span>✦</span>
+      <span>❄</span><span>✧</span><span>❄</span><span>✦</span><span>❄</span><span>✧</span>
+    </div>
+
+    <header class="app-header festive-header">
+      <svg class="logo-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 1.8l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9l7.1-.6z" />
+      </svg>
+      <div>
+        <h1 data-i18n="title">Christmas bingo</h1>
+        <p class="tagline" data-i18n="tagline">Play on your phone, draw on the big screen.</p>
+      </div>
+    </header>
+
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <main>
+      <!-- Lobby: join a round or start one -->
+      <section id="lobby" class="view">
+        <div class="lobby-grid">
+          <section class="card panel join-panel" aria-labelledby="join-heading">
+            <h2 id="join-heading" data-i18n="join.heading">Join in</h2>
+            <div id="my-cards" class="my-cards" hidden>
+              <h3 data-i18n="join.mine">Your cards</h3>
+              <ul id="my-cards-list"></ul>
+            </div>
+            <form id="join-form" novalidate>
+              <fieldset class="rounds-fieldset">
+                <legend data-i18n="join.round">Round</legend>
+                <div id="round-list" class="round-list"></div>
+                <p id="no-rounds" class="empty" data-i18n="join.no_rounds" hidden>No round has started yet. As soon as the host starts one, it appears here.</p>
+              </fieldset>
+              <div class="field">
+                <label for="nickname" data-i18n="join.nickname">Nickname</label>
+                <input id="nickname" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" aria-describedby="nickname-hint nickname-error" />
+                <p id="nickname-hint" class="hint" data-i18n="join.nickname_hint">Shown on the big screen. Please no real names – a nickname is enough.</p>
+                <p id="nickname-error" class="field-error" hidden></p>
+              </div>
+              <fieldset class="emoji-fieldset">
+                <legend data-i18n="join.emoji">Your symbol</legend>
+                <div id="emoji-list" class="emoji-list"></div>
+              </fieldset>
+              <button type="submit" id="join-submit" class="primary big" data-i18n="join.submit">Get my card</button>
+            </form>
+          </section>
+
+          <section class="card panel host-panel" aria-labelledby="host-heading">
+            <h2 id="host-heading" data-i18n="host.heading">Host</h2>
+            <p data-i18n="host.intro">Start a round on the laptop at the projector. Everyone else joins on their phone.</p>
+            <button type="button" id="start-round" class="primary big" data-i18n="host.start">Start a new round</button>
+            <details id="resume" class="resume">
+              <summary data-i18n="host.resume">Continue as host</summary>
+              <form id="resume-form" novalidate>
+                <div class="field">
+                  <label for="resume-round" data-i18n="host.resume_round">Round</label>
+                  <select id="resume-round"></select>
+                </div>
+                <div class="field">
+                  <label for="resume-code" data-i18n="host.code">Host code</label>
+                  <input id="resume-code" inputmode="numeric" autocomplete="off" maxlength="6" aria-describedby="resume-error" />
+                  <p id="resume-error" class="field-error" hidden></p>
+                </div>
+                <button type="submit" data-i18n="host.resume_submit">Continue</button>
+              </form>
+            </details>
+            <ul class="facts">
+              <li data-i18n="facts.fair">Fair draws: every number is drawn at random and recorded, so every screen shows the same order.</li>
+              <li data-i18n="facts.private">Only nicknames are stored, no names. Rounds are deleted automatically after 30 days, or right away with “Delete round”.</li>
+            </ul>
+          </section>
+        </div>
+      </section>
+
+      <!-- Host: projector view -->
+      <section id="host" class="view" hidden>
+        <div class="host-bar">
+          <h2 id="host-round" class="round-title"></h2>
+          <p class="host-meta"><span id="host-players"></span> · <span id="host-progress"></span></p>
+          <p class="host-join" id="host-join"></p>
+        </div>
+        <div class="host-grid">
+          <section class="draw-panel" aria-labelledby="draw-heading">
+            <h3 id="draw-heading" class="visually-hidden" data-i18n="draw.heading">Current number</h3>
+            <div class="ball-stage">
+              <div id="current-ball" class="ball big-ball" aria-live="polite" aria-atomic="true">
+                <span class="ball-letter"></span>
+                <span class="ball-number"></span>
+              </div>
+            </div>
+            <button type="button" id="draw" class="draw-button" data-i18n="draw.button">Draw next number</button>
+            <div class="recent">
+              <h3 id="recent-heading" data-i18n="draw.recent">Last numbers</h3>
+              <ol id="recent-list" class="recent-list"></ol>
+            </div>
+          </section>
+
+          <section class="board-panel" aria-labelledby="board-heading">
+            <h3 id="board-heading" data-i18n="board.heading">All numbers</h3>
+            <table id="board" class="board">
+              <caption class="visually-hidden" data-i18n="board.caption">Drawn numbers by column</caption>
+              <tbody id="board-body"></tbody>
+            </table>
+          </section>
+
+          <section class="claims-panel" aria-labelledby="claims-heading">
+            <h3 id="claims-heading" data-i18n="claims.heading">Bingo calls</h3>
+            <ul id="claims" class="claims"></ul>
+            <p id="no-claims" class="empty" data-i18n="claims.none">No bingo yet – keep drawing!</p>
+            <div id="winners-block" hidden>
+              <h3 data-i18n="claims.winners">Winners</h3>
+              <ol id="winners" class="winners"></ol>
+            </div>
+          </section>
+        </div>
+        <div class="host-actions toolbar">
+          <button type="button" id="new-round" data-i18n="host.new_round">New round</button>
+          <button type="button" id="end-round" data-i18n="host.end_round">End round</button>
+          <button type="button" id="delete-round" class="danger" data-i18n="host.delete_round">Delete round</button>
+          <button type="button" id="leave-host" data-i18n="host.leave">Back to start</button>
+        </div>
+      </section>
+
+      <!-- Player: phone view -->
+      <section id="player" class="view" hidden>
+        <div class="player-bar">
+          <h2 id="player-name" class="player-name"></h2>
+          <p id="player-round" class="player-round"></p>
+        </div>
+        <div class="player-last">
+          <h3 id="last-heading" class="visually-hidden" data-i18n="player.last">Last numbers</h3>
+          <div id="player-ball" class="ball mid-ball">
+            <span class="ball-letter"></span>
+            <span class="ball-number"></span>
+          </div>
+          <ol id="player-recent" class="recent-list small"></ol>
+        </div>
+        <p id="announce" class="visually-hidden" aria-live="polite" aria-atomic="true"></p>
+
+        <div class="card-wrap">
+          <div class="card-head" aria-hidden="true">
+            <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
+          </div>
+          <div id="bingo-card" class="bingo-card" role="group" aria-labelledby="card-label"></div>
+          <p id="card-label" class="visually-hidden" data-i18n="player.card">Your bingo card</p>
+        </div>
+
+        <div class="player-controls">
+          <p id="claim-state" class="claim-state" role="status" hidden></p>
+          <div class="toggle">
+            <input type="checkbox" id="auto-mark" checked />
+            <label for="auto-mark" data-i18n="player.auto">Mark drawn numbers automatically</label>
+          </div>
+          <button type="button" id="bingo" class="bingo-button" disabled data-i18n="player.bingo">Bingo!</button>
+          <p id="bingo-hint" class="hint center" data-i18n="player.hint">The button lights up as soon as a row, column or diagonal is complete.</p>
+          <button type="button" id="next-round" class="primary" hidden></button>
+          <button type="button" id="leave-player" class="link-button" data-i18n="player.leave">Leave round</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="code-dialog" class="code-dialog" aria-labelledby="code-title">
+      <h2 id="code-title" data-i18n="code.title">Your host code</h2>
+      <p data-i18n="code.text">Note this code. With it you can continue the round if the page is reloaded. It will not be shown again – reveal it only while the projector is off.</p>
+      <p id="code-value" class="code-value">••• •••</p>
+      <p class="center">
+        <button type="button" id="code-reveal" aria-pressed="false" aria-controls="code-value" data-i18n="code.reveal">Show code</button>
+      </p>
+      <form method="dialog">
+        <button type="submit" class="primary" data-i18n="code.ok">Noted – let's go</button>
+      </form>
+    </dialog>
+
+    <div id="celebration" class="celebration" hidden>
+      <div class="confetti" aria-hidden="true">
+        <span>★</span><span>✦</span><span>★</span><span>❄</span><span>★</span><span>✦</span><span>★</span><span>❄</span>
+        <span>★</span><span>✦</span><span>★</span><span>❄</span><span>★</span><span>✦</span>
+      </div>
+      <div class="celebration-card" role="alert">
+        <p class="celebration-title" data-i18n="celebrate.title">Bingo!</p>
+        <p id="celebration-text" class="celebration-text"></p>
+        <button type="button" id="celebration-close" class="primary" data-i18n="celebrate.close">Continue</button>
+      </div>
+    </div>
+
+    <template id="star-template">
+      <svg class="free-star" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="M12 1.8l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9l7.1-.6z" />
+      </svg>
+    </template>
+  </body>
+</html>

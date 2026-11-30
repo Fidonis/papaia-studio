@@ -1,0 +1,89 @@
+# Size profile "professional" (up to about 150 people, professions bound by
+# section 203 of the German Criminal Code: law, tax and medical practices,
+# ADR-0037). Like "small" for team apps, but critical apps stay possible with
+# the full floor: the data owner AND the data protection officer approve
+# (an external data protection officer may hold the role). Professional
+# secrets need Q3 plus the IdP attribute ty_professional_secret (core rule).
+name: professional
+size_profile: professional
+description: >-
+  Professional practices (up to about 150 people, professional secrecy). A
+  colleague reviews team apps within 14 days after going live; critical apps
+  need the data owner and the data protection officer before going live.
+visible_classes:
+  - public
+  - internal
+  - partner_contact
+  - personal
+  - employee
+  - confidential
+  - special
+  - professional_secret
+llm_routing:
+  public: [local, eu, third_country]
+  internal: [local, eu]
+  partner_contact: [local, eu]
+  personal: [local, eu]
+  employee: [local, eu]
+  confidential: [local, eu]
+  special: [local]
+  professional_secret: [local]
+export_rules:
+  public: allow
+  internal: allow
+  partner_contact: allow
+  personal: allow
+  employee: aggregate_only
+  confidential: aggregate_only
+  special: deny
+  professional_secret: deny
+egress_max_class: personal
+max_tier: K
+review_matrix:
+  T:
+    approver_roles: [peer]
+    sla_working_days: 3
+  H:
+    approver_roles: [data_owner]
+    sla_working_days: 5
+  K:
+    approver_roles: [data_owner, dpo]
+    sla_working_days: 10
+review_sample_rate: 0.1
+testgroup_max: 5
+reach_review_threshold: 25
+qualification:
+  q1_automatic: true
+  validity_months: {Q1: null, Q2: 24, Q3: 24, Q4: 12}
+  grace_days: 30
+  reminder_days: [30, 7]
+  short_share_module: false
+post_review:
+  enabled: true
+  days: 14
+  tiers: [T, H]
+  on_overdue: revert_private
+works_council:
+  enabled: false
+  objection_period_days: 14
+  allowed:
+    - absence_statistics_aggregated
+    - training_overview_aggregated
+  case_by_case:
+    - workforce_planning
+  forbidden:
+    - employee_ranking
+    - employee_scoring
+    - llm_employee_evaluation
+    - emotion_inference
+    - recruitment_screening
+k_min: 5
+employee_data_views_only: true
+role_minimums: {platform_admin: 1, killswitch: 2}
+recertification_months: {G: null, T: null, H: null, K: 12}
+required_fields_from_team: purpose_owner_deputy_k
+ui_hidden_areas: [data-flows, quotas, security-events, llm-models, policies]
+# Builder clients stay on; their class ceiling is internal (builder client
+# configuration, ADR-0022).
+builder_clients_enabled: true
+service_view_max_class: internal

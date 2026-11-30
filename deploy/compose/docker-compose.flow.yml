@@ -1,0 +1,20 @@
+# papaia Flow overlay (ADR-0071): joins the gateway to the network on which
+# papaia-flow's module relay (`flow-module-relay`, compose profile
+# `flow-modules`) answers as `papaia-flow-api:8080`. The relay forwards only
+# starting runs, sending signals and reading a run; it holds no key or token,
+# the call runs with the person's exchanged token.
+#
+# Start papaia-flow with the profile `flow-modules` first, then:
+#   docker compose -f docker-compose.yml -f docker-compose.flow.yml up -d
+#
+# PAPAIA_PROJECT must match the project prefix papaia-flow was started with.
+
+services:
+  gateway:
+    networks:
+      - flow-modules
+
+networks:
+  flow-modules:
+    external: true
+    name: ${PAPAIA_PROJECT:-papaia}-papaia-flow-modules

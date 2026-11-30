@@ -1,0 +1,370 @@
+"""'Meine Aufgaben' of the console: one list and one count (STU-22, PLT-81, RE-71).
+
+Studio shows the same list and the same count as the personal area and Flow.
+They are merged in exactly one place, the kit collector ``pk_tasks.collect()``;
+this module only feeds it and shapes its result for the console:
+
+* **Studio's own tasks** are read in process (``LocalSource``): the bodies of
+  the control plane's ``GET /api/v1/me/tasks`` and ``/summary`` for the
+  signed-in person, with the same principal assertion the API proxy sends.
+  The control plane decides what the person sees.
+* **Flow and Data** are read where the platform catalog
+  (``platform/services.json``) lists them. The person's token of this session
+  is exchanged once per source for exactly that source's audience (RFC 8693,
+  through the token-endpoint allowlist and the per-session cache of every
+  exchange); :data:`TASK_AUDIENCES` refuses any other audience before the
+  issuer is asked. Only the two task routes are read, without redirects.
+* A source that is stopped, unreachable or answers outside the contract is
+  left out and named in the hint line of the kit; no older answer is shown in
+  its place. A source the catalog does not list gets no hint (STU-22-A5).
+
+Nothing is kept between requests. The answer carries each item's title in
+both languages, its module and where it opens: a console path, the Manager's
+role page, or an ``https`` address in the module's own interface from the
+catalog. An item without such an address names its module instead of a link
+(STU-22-A3). Item contents and tokens are never logged.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hmac
+import json
+import logging
+import re
+import time
+from collections.abc import Awaitable, Callable, Coroutine, Mapping
+from dataclasses import dataclass
+from typing import Any, Final
+from urllib.parse import urlsplit
+
+import httpx
+from papaia_kit import tasks as pk_tasks
+from papaia_kit.catalog import Catalog, default_lifetime
+from papaia_kit.errors import ErrorClass, normalize_correlation_id
+from papaia_kit.exchange import ExchangedToken, ExchangeError
+
+from papaia_studio_core.observability import REQUEST_ID_HEADER
+from papaia_studio_gateway.controlplane import TokenExchangeConfig
+from papaia_studio_gateway.errors import ErrorCode, RpcError
+
+__all__ = ["LANGS", "OWN", "TASK_AUDIENCES", "MyTasks", "SessionExchanger", "shown_item"]
+
+_LOG = logging.getLogger("papaia_studio.gateway.my_tasks")
+
+OWN: Final = "studio"
+#: RE-71: the gateway exchanges only for the two other task sources.
+TASK_AUDIENCES: Final = frozenset(s.audience for s in pk_tasks.SOURCES if s.name != OWN)
+LABELS: Final = {s.name: s.label for s in pk_tasks.SOURCES}
+LANGS: Final = ("de", "en")
+_OWN_ONLY: Final = tuple(s for s in pk_tasks.SOURCES if s.name == OWN)
+#: Flow's task ids; a step served by a Studio app opens at ``/tasks/<id>`` (S-18).
+_STUDIO_TASK = re.compile(r"^flow:task:([0-9]{1,18})$")
+_TASKS_PATH: Final = "/api/v1/me/tasks"
+_SUMMARY_PATH: Final = "/api/v1/me/tasks/summary"
+_EXCHANGE_GRACE = 1.0
+#: Exchanged tokens are cached per session for at most this long (spec S-04 no. 5).
+_TOKEN_SECONDS = 60.0
+
+
+def _empty_catalog() -> Catalog:
+    return Catalog("", "", {}, (), {}, default_lifetime(None))
+
+
+class SessionExchanger:
+    """The kit's ``Exchanger`` over the gateway's per-session exchange.
+
+    ``exchange`` runs on the event loop (allowlist, cache, revocation
+    handling); this adapter is called from the collector's worker threads.
+    Only :data:`TASK_AUDIENCES` and the session's own token are accepted. A
+    refusal of the person's sign-in becomes the kit's ``unauthenticated``, so
+    the collector raises it instead of hiding it behind a hint.
+    """
+
+    def __init__(
+        self,
+        loop: asyncio.AbstractEventLoop,
+        exchange: Callable[[str], Coroutine[Any, Any, str]],
+        *,
+        subject_token: str,
+        sub: str,
+        timeout: float,
+        clock: Callable[[], float] = time.time,
+    ) -> None:
+        self._loop = loop
+        self._exchange = exchange
+        self._subject = subject_token
+        self._sub = sub
+        self._timeout = timeout
+        self._clock = clock
+
+    def __repr__(self) -> str:
+        return "<SessionExchanger>"
+
+    def exchange(
+        self, subject_token: str, audience: str, *, correlation_id: str | None = None
+    ) -> ExchangedToken:
+        cid = normalize_correlation_id(correlation_id)
+        if audience not in TASK_AUDIENCES:
+            raise ExchangeError(
+                ErrorClass.FORBIDDEN_OR_NOT_FOUND,
+                "audience_not_a_task_source",
+                audience=None,
+                correlation_id=cid,
+            )
+        if not hmac.compare_digest(subject_token.encode(), self._subject.encode()):
+            raise ExchangeError(
+                ErrorClass.UNAUTHENTICATED, "foreign_subject", audience=audience, correlation_id=cid
+            )
+        try:
+            future = asyncio.run_coroutine_threadsafe(self._exchange(audience), self._loop)
+        except RuntimeError:
+            raise ExchangeError(
+                ErrorClass.UPSTREAM_UNAVAILABLE,
+                "loop_closed",
+                audience=audience,
+                correlation_id=cid,
+            ) from None
+        try:
+            token = future.result(self._timeout + _EXCHANGE_GRACE)
+        except TimeoutError:
+            future.cancel()
+            raise ExchangeError(
+                ErrorClass.UPSTREAM_UNAVAILABLE, "timeout", audience=audience, correlation_id=cid
+            ) from None
+        except RpcError as exc:
+            ended = exc.code is ErrorCode.SESSION_EXPIRED
+            raise ExchangeError(
+                ErrorClass.UNAUTHENTICATED if ended else ErrorClass.UPSTREAM_UNAVAILABLE,
+                "session_expired" if ended else "exchange_refused",
+                audience=audience,
+                correlation_id=cid,
+            ) from None
+        except Exception as exc:  # noqa: BLE001 - every other failure: the source is unavailable
+            raise ExchangeError(
+                ErrorClass.UPSTREAM_UNAVAILABLE,
+                f"exchange_{type(exc).__name__}"[:64],
+                audience=audience,
+                correlation_id=cid,
+            ) from None
+        return ExchangedToken(
+            access_token=token,
+            audience=audience,
+            sub=self._sub,
+            expires_at=self._clock() + _TOKEN_SECONDS,
+            correlation_id=cid,
+        )
+
+
+class _LoopGet:
+    """The collector's transport over the gateway's HTTP client and event loop."""
+
+    def __init__(self, http: httpx.AsyncClient, loop: asyncio.AbstractEventLoop) -> None:
+        self._http = http
+        self._loop = loop
+
+    async def _get(self, url: str, headers: Mapping[str, str], seconds: float) -> tuple[int, bytes]:
+        try:
+            async with self._http.stream(
+                "GET",
+                url,
+                headers={**headers, "Accept": "application/json"},
+                timeout=seconds,
+                follow_redirects=False,
+            ) as response:
+                body = b""
+                async for chunk in response.aiter_bytes():
+                    body += chunk
+                    if len(body) > pk_tasks.MAX_BODY:
+                        raise OSError("task source answer too large")
+                return response.status_code, body
+        except httpx.HTTPError as exc:
+            raise OSError(f"task source unreachable: {type(exc).__name__}") from None
+
+    def get(self, url: str, headers: Mapping[str, str], timeout: float) -> tuple[int, bytes]:
+        if urlsplit(url).scheme not in ("http", "https"):
+            raise OSError("task route must use http or https")
+        try:
+            future = asyncio.run_coroutine_threadsafe(self._get(url, headers, timeout), self._loop)
+        except RuntimeError:
+            raise OSError("event loop closed") from None
+        try:
+            return future.result(timeout + _EXCHANGE_GRACE)
+        except TimeoutError:
+            future.cancel()
+            raise OSError("task source timed out") from None
+
+
+def _ui_address(catalog: Catalog, source: str) -> str | None:
+    """The ``https`` address of the user interface of ``source``, if the catalog lists one."""
+    audience = next((s.audience for s in pk_tasks.SOURCES if s.name == source), None)
+    providers = {e.provider for e in catalog.entries.values() if e.data.get("audience") == audience}
+    for surface in sorted(catalog.surfaces, key=lambda s: (s.order, s.id)):
+        entry = catalog.entries.get(surface.entry_id)
+        if entry is None or entry.provider not in providers:
+            continue
+        address = surface.public_url.rstrip("/")
+        parts = urlsplit(address)
+        if parts.scheme == "https" and parts.hostname and not parts.query and not parts.fragment:
+            return address
+    return None
+
+
+def _link(item: Mapping[str, Any], catalog: Catalog) -> dict[str, str] | None:
+    """Where the console opens the item, or ``None`` when only its module can say."""
+    source = str(item["source"])
+    href = str(item["href"])
+    opens = item.get("open_in")
+    if isinstance(opens, Mapping):
+        if opens.get("module") == "manager":
+            return {"kind": "manager"}
+        if opens.get("module") == OWN and opens.get("target") == "task":
+            match = _STUDIO_TASK.fullmatch(str(opens.get("id", "")))
+            if match is not None:
+                return {"kind": "studio", "path": f"/tasks/{match.group(1)}"}
+    if source == OWN:
+        return {"kind": "studio", "path": href}
+    base = _ui_address(catalog, source)
+    return None if base is None else {"kind": "module", "url": base + href}
+
+
+def shown_item(item: Mapping[str, Any], catalog: Catalog) -> dict[str, Any]:
+    """One item as the console shows it: no ``ref``, no deciding action."""
+    source = str(item["source"])
+    title = item["title"]
+    return {
+        "id": item["id"],
+        "source": source,
+        "source_label": LABELS.get(source, source),
+        "kind": item["kind"],
+        "title": {lang: title[lang] for lang in LANGS if lang in title},
+        "subject": item.get("subject"),
+        "folder": item.get("folder"),
+        "created_at": item.get("created_at"),
+        "due_at": item.get("due_at"),
+        "risk_level": item.get("risk_level"),
+        "link": _link(item, catalog),
+    }
+
+
+@dataclass(frozen=True, slots=True)
+class _Own:
+    tasks: object
+    summary: object
+
+
+class MyTasks:
+    """Collects 'Meine Aufgaben' for one console session at a time.
+
+    ``catalog`` returns the platform catalog (``None``: Studio stand-alone,
+    the list is Studio's own); ``exchange`` names the gateway's client and
+    token endpoint for the other sources (``None``: Studio's own list only).
+    """
+
+    def __init__(
+        self,
+        http: httpx.AsyncClient,
+        *,
+        catalog: Callable[[], Catalog | None],
+        exchange: TokenExchangeConfig | None,
+        timeout: float = 5.0,
+    ) -> None:
+        self._http = http
+        self._catalog = catalog
+        self._exchange = exchange
+        self._timeout = timeout
+
+    def exchange_config(self, audience: str) -> TokenExchangeConfig:
+        """The exchange settings for one task source's audience."""
+        if self._exchange is None or audience not in TASK_AUDIENCES:
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, "task source exchange not configured")
+        return self._exchange.model_copy(update={"audience": audience})
+
+    async def read_own(self, client: httpx.AsyncClient, assertion: str, request_id: str) -> _Own:
+        """The control plane's answers for the person behind ``assertion``.
+
+        Raises ``LookupError`` when they could not be read; the collector then
+        names Studio in its hint line.
+        """
+        headers = {
+            "X-Papaia-Studio-Principal": assertion,
+            REQUEST_ID_HEADER: request_id,
+            "Accept": "application/json",
+        }
+        bodies: list[object] = []
+        for path in (_TASKS_PATH, _SUMMARY_PATH):
+            try:
+                response = await client.get(
+                    path, headers=headers, timeout=self._timeout, follow_redirects=False
+                )
+            except httpx.HTTPError as exc:
+                raise LookupError(f"control plane unreachable: {type(exc).__name__}") from None
+            if response.status_code != 200:  # noqa: PLR2004
+                raise LookupError(f"control plane answered {response.status_code}")
+            try:
+                bodies.append(json.loads(response.content))
+            except ValueError:
+                raise LookupError("control plane answer is not JSON") from None
+        return _Own(bodies[0], bodies[1])
+
+    async def collect(
+        self,
+        own: Callable[[], Awaitable[_Own]],
+        *,
+        subject_token: Callable[[], str],
+        sub: str,
+        exchange: Callable[[str], Coroutine[Any, Any, str]],
+        correlation_id: str,
+    ) -> dict[str, Any]:
+        """The person's list, count and hint lines.
+
+        ``subject_token`` returns the session's own IdP token (called only
+        when another source is read); ``exchange`` exchanges it for one
+        audience. Raises ``ExchangeError`` when the person's sign-in is no
+        longer valid.
+        """
+        try:
+            own_answer: _Own | None = await own()
+        except LookupError as exc:
+            _LOG.info("own tasks unavailable: %s correlation_id=%s", exc, correlation_id)
+            own_answer = None
+
+        def read(part: str) -> object:
+            if own_answer is None:
+                raise LookupError("own task routes unavailable")
+            return getattr(own_answer, part)
+
+        local = pk_tasks.LocalSource(
+            OWN, tasks=lambda: read("tasks"), summary=lambda: read("summary")
+        )
+        catalog = self._catalog() if self._exchange is not None else None
+        sources = pk_tasks.SOURCES if catalog is not None else _OWN_ONLY
+        catalog = catalog if catalog is not None else _empty_catalog()
+        loop = asyncio.get_running_loop()
+        token = subject_token() if len(sources) > 1 else ""
+        result = await asyncio.to_thread(
+            pk_tasks.collect,
+            token,
+            catalog=catalog,
+            exchange=SessionExchanger(
+                loop, exchange, subject_token=token, sub=sub, timeout=self._timeout
+            ),
+            http=_LoopGet(self._http, loop),
+            local=local,
+            sources=sources,
+            correlation_id=correlation_id,
+            timeout=self._timeout,
+        )
+        _LOG.info(
+            "my tasks: %d items, unavailable=%s correlation_id=%s",
+            len(result.tasks),
+            ",".join(s.name for s in result.unavailable) or "-",
+            correlation_id,
+        )
+        return {
+            "tasks": [shown_item(item, catalog) for item in result.tasks],
+            "count": result.count,
+            "overdue": result.overdue,
+            "unavailable": [s.name for s in result.unavailable],
+            "hints": {lang: list(result.hints(lang)) for lang in LANGS},
+        }

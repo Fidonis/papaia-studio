@@ -1,0 +1,22 @@
+# Known design findings of the Studio console (PLT-83, oberfl 3.8, STUDIO-033).
+#
+# Read by scripts/ci/check_design.py over the report of the kit's
+# `pk-conform --design` (the pages of ui/pages.yaml without a placeholder, both
+# themes, widths 1440, 390 and 320 px). Same form as ui/a11y-known.yaml: every
+# entry has exactly the four fields check (a design check of the kit: font,
+# spacing-scale, target-gap, primary-action, measure, narrow-text,
+# appearance-label, outline, reflow), page (a path of ui/pages.yaml), ticket
+# (the ticket that removes the finding: STUDIO-022 for the frame and the shell,
+# STUDIO-034 for the page rebuild; an issue `<repo>#<number>` once it exists)
+# and reason, for example:
+#
+#   - check: font
+#     page: /catalog
+#     ticket: STUDIO-034
+#     reason: the console draws text in its own fonts until the page rebuild
+#
+# An entry that no longer matches a finding is stale and fails the check.
+#
+# STUDIO-034 rebuilt the console pages on the kit and removed every entry; the
+# list stays empty (tests/repo/test_design_gate.py). A new finding is fixed in
+# the page, not listed here.

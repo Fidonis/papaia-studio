@@ -1,0 +1,304 @@
+{{- include "papaia-studio.validate" . }}
+{{- $c := dict "root" . "component" "gateway" "values" .Values.gateway }}
+{{- $v := .Values.gateway }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+spec:
+  {{- if not $v.autoscaling.enabled }}
+  replicas: {{ $v.replicas }}
+  {{- end }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector:
+    matchLabels:
+      {{- include "papaia-studio.selectorLabels" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "papaia-studio.selectorLabels" $c | nindent 8 }}
+      {{- with $v.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- include "papaia-studio.podDefaults" . | nindent 6 }}
+      {{- include "papaia-studio.schedulingHA" $c | nindent 6 }}
+      terminationGracePeriodSeconds: 30
+      containers:
+        - name: gateway
+          image: {{ include "papaia-studio.image" $c }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            {{- if .Values.internalTls.enabled }}
+            - name: internal
+              containerPort: 8081
+              protocol: TCP
+            {{- end }}
+          env:
+            {{- include "papaia-studio.commonEnv" . | nindent 12 }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_DATABASE_URL" "key" "database-url-gateway") | nindent 12 }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_INTERNAL_SECRET" "key" "internal-secret") | nindent 12 }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_OIDC_CLIENT_SECRET" "key" "oidc-client-secret") | nindent 12 }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY" "key" "session-encryption-key") | nindent 12 }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_PSEUDONYM_KEY" "key" "pseudonym-key") | nindent 12 }}
+            {{- if .Values.redis.external }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_REDIS_URL" "key" "redis-url") | nindent 12 }}
+            {{- else if .Values.redis.enabled }}
+            - name: PAPAIA_STUDIO_REDIS_URL
+              value: {{ printf "redis://%s:6379/0" (include "papaia-studio.componentName" (dict "root" . "component" "redis")) | quote }}
+            {{- end }}
+            - name: PAPAIA_STUDIO_CONTROL_PLANE_URL
+              value: {{ include "papaia-studio.serviceUrl" (dict "root" . "component" "control-plane") | quote }}
+            {{- if .Values.internalTls.enabled }}
+            # Internal TLS (ADR-0073): client certificate towards the control
+            # plane, and the internal listener for its JWKS fetch.
+            - name: PAPAIA_STUDIO_INTERNAL_MTLS_CERT
+              value: /etc/papaia-studio/tls/client.crt
+            - name: PAPAIA_STUDIO_INTERNAL_MTLS_KEY
+              value: /etc/papaia-studio/tls/client.key
+            - name: PAPAIA_STUDIO_INTERNAL_MTLS_CA
+              value: /etc/papaia-studio/tls/ca.crt
+            - name: PAPAIA_STUDIO_INTERNAL_LISTENER_PORT
+              value: "8081"
+            - name: PAPAIA_STUDIO_INTERNAL_LISTENER_TLS_CERT
+              value: /etc/papaia-studio/tls/tls.crt
+            - name: PAPAIA_STUDIO_INTERNAL_LISTENER_TLS_KEY
+              value: /etc/papaia-studio/tls/tls.key
+            {{- end }}
+            - name: PAPAIA_STUDIO_FORWARDED_ALLOW_IPS
+              value: {{ .Values.gateway.forwardedAllowIps | quote }}
+            - name: PAPAIA_STUDIO_OIDC_ISSUER
+              value: {{ required "oidc.issuer is required" .Values.oidc.issuer | quote }}
+            - name: PAPAIA_STUDIO_OIDC_CLIENT_ID
+              value: {{ .Values.oidc.clientId | quote }}
+            - name: PAPAIA_STUDIO_OIDC_SCOPES
+              value: {{ .Values.oidc.scopes | quote }}
+            - name: PAPAIA_STUDIO_CLAIM_GROUPS
+              value: {{ .Values.oidc.claims.groups | quote }}
+            - name: PAPAIA_STUDIO_CLAIM_ROLES
+              value: {{ .Values.oidc.claims.roles | quote }}
+            - name: PAPAIA_STUDIO_CLAIM_QUALIFICATION
+              value: {{ .Values.oidc.claims.qualification | quote }}
+            - name: PAPAIA_STUDIO_CLAIM_DEPARTMENT
+              value: {{ .Values.oidc.claims.department | quote }}
+            - name: PAPAIA_STUDIO_CLAIM_TENANT
+              value: {{ .Values.oidc.claims.tenant | quote }}
+            - name: PAPAIA_STUDIO_CLAIM_PERSON_ID
+              value: {{ .Values.oidc.claims.personId | quote }}
+            - name: PAPAIA_STUDIO_ENTRA_GROUP_OVERAGE
+              value: {{ .Values.oidc.entraGroupOverage | quote }}
+            - name: PAPAIA_STUDIO_ROLE_DENYLIST
+              value: {{ join "," .Values.oidc.roleDenylist | quote }}
+            - name: PAPAIA_STUDIO_SESSION_TTL
+              value: {{ .Values.session.ttl | quote }}
+            - name: PAPAIA_STUDIO_STS_KEYS_DIR
+              value: /var/run/papaia-studio/sts
+            - name: PAPAIA_STUDIO_STS_TOKEN_TTL
+              value: {{ .Values.sts.tokenTtl | quote }}
+            - name: PAPAIA_STUDIO_STS_ROTATION_DAYS
+              value: {{ .Values.sts.rotationDays | quote }}
+            - name: PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL
+              value: {{ .Values.killSwitch.pollInterval | quote }}
+            - name: PAPAIA_STUDIO_MIN_GROUP_SIZE
+              value: {{ .Values.privacy.minGroupSize | quote }}
+            - name: PAPAIA_STUDIO_CLAIM_SUBJECT
+              value: {{ .Values.oidc.claims.subject | quote }}
+            - name: PAPAIA_STUDIO_GRAPH_BASE_URL
+              value: {{ .Values.oidc.graphBaseUrl | quote }}
+            # Outbound control (ADR-0035); the control plane gets the same allowlist.
+            - name: PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST
+              value: {{ join "," .Values.outbound.tokenEndpointAllowlist | quote }}
+            - name: PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS
+              value: {{ join "," .Values.outbound.allowHosts | quote }}
+            - name: PAPAIA_STUDIO_GRANT_REFRESH_SECONDS
+              value: {{ .Values.identity.grantRefreshSeconds | quote }}
+            - name: PAPAIA_STUDIO_CONTEXT_ASSERTION_TTL
+              value: {{ .Values.connectors.contextAssertionTtl | quote }}
+            - name: PAPAIA_STUDIO_KIOSK_ACR_VALUES
+              value: {{ .Values.kiosk.acrValues | quote }}
+            - name: PAPAIA_STUDIO_KNOWLEDGE_MAP_URL
+              value: {{ .Values.knowledgeMap.url | quote }}
+            {{- if .Values.flowTasks.enabled }}
+            - name: PAPAIA_STUDIO_FLOW_TASKS_ENABLED
+              value: "true"
+            - name: PAPAIA_STUDIO_FLOW_URL
+              value: {{ .Values.flowTasks.url | quote }}
+            - name: PAPAIA_STUDIO_FLOW_CONSOLE_URL
+              value: {{ .Values.flowTasks.consoleUrl | quote }}
+            - name: PAPAIA_STUDIO_FLOW_AUDIENCE
+              value: {{ .Values.flowTasks.audience | quote }}
+            - name: PAPAIA_STUDIO_FLOW_TOKEN_ENDPOINT
+              value: {{ .Values.flowTasks.tokenEndpoint | quote }}
+            - name: PAPAIA_STUDIO_FLOW_CLIENT_ID
+              value: {{ .Values.flowTasks.clientId | quote }}
+            - name: PAPAIA_STUDIO_FLOW_CLIENT_SECRET_REF
+              value: {{ .Values.flowTasks.clientSecretRef | quote }}
+            {{- end }}
+            {{- if .Values.dataHandover.enabled }}
+            - name: PAPAIA_STUDIO_DATA_HANDOVER_ENABLED
+              value: "true"
+            {{- with .Values.dataHandover.issuer }}
+            - name: PAPAIA_STUDIO_DATA_HANDOVER_ISSUER
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.dataHandover.jwksUrl }}
+            - name: PAPAIA_STUDIO_DATA_HANDOVER_JWKS_URL
+              value: {{ . | quote }}
+            {{- end }}
+            - name: PAPAIA_STUDIO_DATA_HANDOVER_AUDIENCE
+              value: {{ .Values.dataHandover.audience | quote }}
+            - name: PAPAIA_STUDIO_DATA_HANDOVER_PARTIES
+              value: {{ .Values.dataHandover.parties | quote }}
+            {{- end }}
+            {{- if or .Values.dataHandover.enabled .Values.dataHandover.dataUrl }}
+            - name: PAPAIA_STUDIO_DATA_URL
+              value: {{ .Values.dataHandover.dataUrl | quote }}
+            - name: PAPAIA_STUDIO_DATA_AUDIENCE
+              value: {{ .Values.dataHandover.dataAudience | quote }}
+            - name: PAPAIA_STUDIO_DATA_TOKEN_ENDPOINT
+              value: {{ .Values.dataHandover.tokenEndpoint | quote }}
+            - name: PAPAIA_STUDIO_DATA_CLIENT_ID
+              value: {{ .Values.dataHandover.clientId | quote }}
+            - name: PAPAIA_STUDIO_DATA_CLIENT_SECRET_REF
+              value: {{ .Values.dataHandover.clientSecretRef | quote }}
+            - name: PAPAIA_STUDIO_DATA_EXPORT_CLASS_MAX
+              value: {{ .Values.dataHandover.exportClassMax | quote }}
+            {{- with .Values.dataHandover.consoleUrl }}
+            - name: PAPAIA_STUDIO_DATA_CONSOLE_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- end }}
+            - name: PAPAIA_STUDIO_POWERBI_BASE_URL
+              value: {{ .Values.dataSources.powerbiBaseUrl | quote }}
+            {{- if .Values.dataSources.fileSources.enabled }}
+            - name: PAPAIA_STUDIO_FILE_SOURCES_DIR
+              value: /var/lib/papaia-studio/file-sources
+            {{- end }}
+            # Outbound mail as a checked sink (ADR-0043).
+            - name: PAPAIA_STUDIO_EGRESS_MAIL_ENABLED
+              value: {{ .Values.mail.enabled | quote }}
+            # Works-council mail digest (ADR-0056), independent of app mail.
+            - name: PAPAIA_STUDIO_NOTICE_MAIL_ENABLED
+              value: {{ .Values.mail.worksCouncilDigest.enabled | quote }}
+            - name: PAPAIA_STUDIO_NOTICE_MAIL_INTERVAL
+              value: {{ .Values.mail.worksCouncilDigest.pollSeconds | quote }}
+            {{- if or .Values.mail.enabled .Values.mail.worksCouncilDigest.enabled }}
+            {{- if .Values.mail.caConfigMap }}
+            - name: PAPAIA_STUDIO_SMTP_CA_FILE
+              value: /etc/papaia-studio/smtp-ca/ca.pem
+            {{- end }}
+            - name: PAPAIA_STUDIO_SMTP_HOST
+              value: {{ .Values.mail.host | quote }}
+            - name: PAPAIA_STUDIO_SMTP_PORT
+              value: {{ .Values.mail.port | quote }}
+            - name: PAPAIA_STUDIO_SMTP_STARTTLS
+              value: {{ .Values.mail.starttls | quote }}
+            - name: PAPAIA_STUDIO_SMTP_TLS
+              value: {{ .Values.mail.tls | quote }}
+            - name: PAPAIA_STUDIO_SMTP_FROM
+              value: {{ .Values.mail.from | quote }}
+            {{- if .Values.mail.username }}
+            - name: PAPAIA_STUDIO_SMTP_USERNAME
+              value: {{ .Values.mail.username | quote }}
+            - name: PAPAIA_STUDIO_SMTP_PASSWORD_REF
+              value: env:PAPAIA_STUDIO_SECRET_SMTP
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_SECRET_SMTP" "key" "smtp-password") | nindent 12 }}
+            {{- end }}
+            {{- end }}
+            {{- with $v.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          {{- include "papaia-studio.probes" . | nindent 10 }}
+          resources:
+            {{- toYaml $v.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: sts-keys
+              mountPath: /var/run/papaia-studio/sts
+              readOnly: true
+            {{- if .Values.internalTls.enabled }}
+            {{- include "papaia-studio.internalTlsMount" . | nindent 12 }}
+            {{- end }}
+            {{- if .Values.dataSources.fileSources.enabled }}
+            - name: file-sources
+              mountPath: /var/lib/papaia-studio/file-sources
+              readOnly: true
+            {{- end }}
+            {{- if .Values.mail.caConfigMap }}
+            - name: smtp-ca
+              mountPath: /etc/papaia-studio/smtp-ca
+              readOnly: true
+            {{- end }}
+      volumes:
+        {{- include "papaia-studio.tmpVolume" . | nindent 8 }}
+        {{- if .Values.internalTls.enabled }}
+        {{- include "papaia-studio.internalTlsVolume" (dict "root" . "key" "gateway") | nindent 8 }}
+        {{- end }}
+        - name: sts-keys
+          secret:
+            secretName: {{ required "sts.keysSecret is required: all gateway replicas must share the signing keys" .Values.sts.keysSecret }}
+            defaultMode: 0400
+        {{- if .Values.dataSources.fileSources.enabled }}
+        - name: file-sources
+          persistentVolumeClaim:
+            claimName: {{ .Values.dataSources.fileSources.existingClaim }}
+            readOnly: true
+        {{- end }}
+        {{- if .Values.mail.caConfigMap }}
+        - name: smtp-ca
+          configMap:
+            name: {{ .Values.mail.caConfigMap }}
+            items:
+              - {key: ca.pem, path: ca.pem}
+        {{- end }}
+---
+{{ include "papaia-studio.service" $c }}
+{{- include "papaia-studio.pdb" $c }}
+{{- if $v.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "papaia-studio.componentName" $c }}
+  minReplicas: {{ $v.autoscaling.minReplicas }}
+  maxReplicas: {{ $v.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ $v.autoscaling.targetCPUUtilizationPercentage }}
+    {{- with $v.autoscaling.targetMemoryUtilizationPercentage }}
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: {{ . }}
+    {{- end }}
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+{{- end }}

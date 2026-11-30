@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <!-- Kit version stamp (PLT-83) and the kit stylesheet, before the own styles. -->
+    <meta name="papaia-kit" content="0.1.0" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/_kit/0.1.0/css/papaia-kit.css" />
+    <link rel="stylesheet" href="/offline.css" />
+    <title>Keine Verbindung – papaia Studio</title>
+  </head>
+  <body class="pk-body">
+    <!-- Shown by the service worker when a page is opened without a connection
+         and the console itself is not in the cache yet (ADR-0063). Static on
+         purpose: no script, no data, both languages. The kit's state page
+         pattern; the service worker keeps the kit stylesheet for it. -->
+    <main id="pk-main">
+      <div class="pk-state-page">
+        <img class="offline__mark" src="/favicon.svg" alt="" width="48" height="48" />
+        <h1>Keine Verbindung</h1>
+        <p>Dieses Gerät ist gerade offline. papaia Studio und die Apps brauchen eine Verbindung zum Öffnen.</p>
+        <p>Einträge, die Sie in einer bereits geöffneten App ohne Verbindung gespeichert haben, bleiben auf diesem Gerät und werden gesendet, sobald Sie wieder online und angemeldet sind.</p>
+        <p><a class="pk-link offline__link" href="/catalog">Erneut versuchen</a></p>
+        <hr class="offline__rule" />
+        <section lang="en" aria-labelledby="offline-en">
+          <h2 id="offline-en">No connection</h2>
+          <p>This device is offline. papaia Studio and its apps need a connection to open.</p>
+          <p>Entries you saved without a connection in an app that was already open stay on this device and are sent once you are online and signed in again.</p>
+          <p><a class="pk-link offline__link" href="/catalog">Try again</a></p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

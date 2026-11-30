@@ -1,0 +1,52 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright Fidonis GmbH and contributors
+ *
+ * Styles specific to the approval requests template; shared rules are in base.css.
+ */
+
+main {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 64rem) {
+  main {
+    grid-template-columns: minmax(18rem, 1fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+
+.field.compact {
+  margin-bottom: 0;
+}
+
+.field.compact select {
+  min-width: 9rem;
+}
+
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+}
+
+.row-actions button {
+  padding: 0.375rem 0.75rem;
+}
+
+dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  padding: var(--space);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+#more {
+  margin-top: 0.75rem;
+}

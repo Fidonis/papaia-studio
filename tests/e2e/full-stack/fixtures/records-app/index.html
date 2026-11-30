@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Records probe</title>
+    <link rel="stylesheet" href="base.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Records probe</h1>
+      <p>Documents found: <output id="search-count">-</output></p>
+      <p>HR file: <output id="document">-</output></p>
+      <p>Notes visible: <output id="notes-count">-</output></p>
+      <p>Last error: <output id="error">-</output></p>
+      <ul id="notes" aria-label="Notes"></ul>
+      <form id="add-note">
+        <label for="note-text">Note</label>
+        <input id="note-text" maxlength="200" autocomplete="off" />
+        <button type="submit">Add note</button>
+      </form>
+      <button type="button" id="reload">Reload notes</button>
+    </main>
+  </body>
+</html>

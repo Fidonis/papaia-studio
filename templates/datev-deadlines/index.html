@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Deadlines from DATEV</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1 data-i18n="title">Deadlines from DATEV</h1>
+      <p id="freshness" class="freshness"></p>
+    </header>
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <div id="stale" class="stale" role="status" hidden></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <main>
+      <section class="card" aria-labelledby="filter-heading">
+        <h2 id="filter-heading" data-i18n="filter.heading">Show</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="horizon" data-i18n="filter.horizon">Due within</label>
+            <select id="horizon">
+              <option value="7" data-i18n="filter.days7">7 days</option>
+              <option value="14" data-i18n="filter.days14">14 days</option>
+              <option value="30" data-i18n="filter.days30" selected>30 days</option>
+              <option value="90" data-i18n="filter.days90">90 days</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="kind" data-i18n="filter.kind">Type</label>
+            <select id="kind">
+              <option value="" data-i18n="filter.all">All types</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="list-heading">
+        <h2 id="list-heading" data-i18n="list.heading">Upcoming deadlines</h2>
+        <div class="summary" id="summary"></div>
+        <div class="table-scroll" role="region" aria-labelledby="list-caption" tabindex="0">
+          <table>
+            <caption id="list-caption" class="visually-hidden" data-i18n="list.caption">Deadlines, earliest first</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="list.due">Due</th>
+                <th scope="col" data-i18n="list.client">Client no.</th>
+                <th scope="col" data-i18n="list.kind">Type</th>
+                <th scope="col" data-i18n="list.period">Period</th>
+                <th scope="col" data-i18n="list.left">Days left</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p id="empty" class="empty" data-i18n="list.empty" hidden>No deadlines in this period.</p>
+      </section>
+    </main>
+  </body>
+</html>

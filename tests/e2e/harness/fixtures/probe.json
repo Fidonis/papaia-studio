@@ -1,0 +1,4 @@
+{
+  "user": { "display_name": "Probe User", "locale": "en" },
+  "app": { "slug": "harness-probe", "name": "Sandbox probe", "version": "dev", "status": "draft" }
+}

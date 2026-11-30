@@ -1,0 +1,133 @@
+# License exceptions of this repository, read by `papaia-kit licenses check`
+# (`make check-licenses`). Decision and obligations: docs/adr/0075.
+#
+# [[exception]] lets one package version pass in one scope although its
+# license class is only "allowed with exception" there; a new version needs
+# a new entry. [[verified]] replaces empty or ambiguous package metadata with
+# the license checked at its source.
+
+version = 1
+
+# --- Weak copyleft in the runtime scope (unmodified, separate files) --------
+
+[[exception]]
+package = "certifi"
+version = "2026.10.23"
+license = "MPL-2.0"
+scope = "runtime"
+reason = "CA bundle of the HTTP clients, used unmodified as a separate data file; no maintained permissive equivalent is used by httpx."
+adr = "0075"
+expires = 2027-06-30
+approved_by = "platform product owner (countersignature pending)"
+
+[[exception]]
+package = "psycopg"
+version = "3.3.9"
+license = "LGPL-3.0-only"
+scope = "runtime"
+reason = "PostgreSQL driver of the gateway and the control plane, installed unmodified from the package index and imported as a separate module."
+adr = "0075"
+expires = 2027-06-30
+approved_by = "platform product owner (countersignature pending)"
+
+[[exception]]
+package = "psycopg-binary"
+version = "3.3.9"
+license = "LGPL-3.0-only"
+scope = "runtime"
+reason = "Compiled extension of the same psycopg release, installed unmodified from the package index and loaded as a separate module."
+adr = "0075"
+expires = 2027-06-30
+approved_by = "platform product owner (countersignature pending)"
+
+[[exception]]
+package = "psycopg-pool"
+version = "3.3.3"
+license = "LGPL-3.0-only"
+scope = "runtime"
+reason = "Connection pool of the psycopg project, installed unmodified from the package index and imported as a separate module."
+adr = "0075"
+expires = 2027-06-30
+approved_by = "platform product owner (countersignature pending)"
+
+[[exception]]
+package = "axe-core"
+version = "4.14.1"
+license = "MPL-2.0"
+scope = "runtime"
+reason = "Peer dependency of the kit package @papaia/kit (its browser tools pk-conform and pk-audit), which makes the lock count it as runtime; the console imports only the kit's class names and helpers, so axe-core never reaches the console bundle or image. Used unmodified."
+adr = "0075"
+expires = 2027-06-30
+approved_by = "platform product owner (countersignature pending)"
+
+# --- Ambiguous metadata, license checked in the distribution ---------------
+
+[[verified]]
+package = "dulwich"
+version = "1.2.21"
+license = "Apache-2.0 OR GPL-2.0-or-later"
+source = "https://pypi.org/project/dulwich/1.2.21/ (License-Expression of the release; COPYING carries both texts)"
+
+[[verified]]
+package = "pillow"
+version = "13.0.0"
+license = "MIT-CMU"
+source = "https://pypi.org/project/pillow/13.0.0/ (License-Expression; the bundled FreeType is offered under its permissive FreeType License)"
+
+[[verified]]
+package = "reportlab"
+version = "5.1.0"
+license = "BSD-3-Clause"
+source = "https://pypi.org/project/reportlab/5.1.0/ (LICENSE of the release: three-clause BSD text)"
+
+# --- Installed only on other platforms (environment markers) ---------------
+
+[[verified]]
+package = "colorama"
+version = "0.4.6"
+license = "BSD-3-Clause"
+source = "https://github.com/tartley/colorama/blob/0.4.6/LICENSE.txt"
+
+[[verified]]
+package = "httpx2-jsfetch"
+version = "1.0"
+license = "BSD-3-Clause"
+source = "https://pypi.org/project/httpx2-jsfetch/1.0/ (License-Expression)"
+
+[[verified]]
+package = "jeepney"
+version = "0.9.0"
+license = "MIT"
+source = "https://pypi.org/project/jeepney/0.9.0/ (License-Expression)"
+
+[[verified]]
+package = "pywin32"
+version = "312"
+license = "PSF-2.0"
+source = "https://pypi.org/project/pywin32/312/ (License: PSF, classifier Python Software Foundation License)"
+
+[[verified]]
+package = "pywin32-ctypes"
+version = "0.2.3"
+license = "BSD-3-Clause"
+source = "https://pypi.org/project/pywin32-ctypes/0.2.3/ (License: BSD-3-Clause)"
+
+[[verified]]
+package = "secretstorage"
+version = "3.5.0"
+license = "BSD-3-Clause"
+source = "https://pypi.org/project/secretstorage/3.5.0/ (License-Expression)"
+
+[[verified]]
+package = "tzdata"
+version = "2026.6"
+license = "Apache-2.0"
+source = "https://pypi.org/project/tzdata/2026.6/ (License: Apache-2.0)"
+
+# Runtime dependency of papaia-kit; the metadata says only "BSD License"
+# (classifier). LICENSE.txt in the wheel is the BSD 3-clause text.
+[[verified]]
+package = "jinja2"
+version = "3.1.6"
+license = "BSD-3-Clause"
+source = "https://github.com/pallets/jinja/blob/3.1.6/LICENSE.txt"

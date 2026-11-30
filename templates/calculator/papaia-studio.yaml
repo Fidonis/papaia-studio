@@ -1,0 +1,27 @@
+# Starter app: a price calculator with a target-value table.
+#
+# The calculation runs entirely in the browser and needs no permissions, which
+# keeps a fresh copy in risk tier G. tests/expectations.csv pins the results:
+# the check pipeline lists it, and the template test suite runs every row
+# against calc.js. Mark the app report_relevant when its results feed
+# financial reporting; the expectation table is then the review evidence.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: calculator
+  name: Price calculator
+  description: Net, VAT, gross and early-payment amounts for a quote line.
+  team: example-team
+  purpose: Calculate quote prices consistently
+  criticality: low
+  report_relevant: false
+  labels: [template, calculator]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions: []
+  tests:
+    expectations: [tests/expectations.csv]

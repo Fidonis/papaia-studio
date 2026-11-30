@@ -1,0 +1,60 @@
+{{- if .Values.migrations.enabled }}
+{{- $c := dict "root" . "component" "migrate" "values" .Values.controlPlane }}
+# Control-plane schema migration (Alembic). Runs before install and upgrade so
+# that no control-plane replica ever starts against an older schema, and so
+# that several replicas never migrate concurrently.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "papaia-studio.componentName" $c }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" $c | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: {{ .Values.migrations.backoffLimit }}
+  activeDeadlineSeconds: {{ .Values.migrations.activeDeadlineSeconds }}
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        {{- include "papaia-studio.selectorLabels" $c | nindent 8 }}
+    spec:
+      restartPolicy: Never
+      # Hooks run before the chart's ServiceAccount exists on first install.
+      serviceAccountName: default
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      {{- with .Values.global.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: migrate
+          image: {{ include "papaia-studio.image" $c }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          command:
+            {{- toYaml .Values.migrations.command | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          env:
+            {{- include "papaia-studio.controlPlaneEnv" . | nindent 12 }}
+          resources:
+            {{- toYaml .Values.migrations.resources | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.internalTls.enabled }}
+            {{- include "papaia-studio.internalTlsMount" . | nindent 12 }}
+            {{- end }}
+      volumes:
+        {{- include "papaia-studio.tmpVolume" . | nindent 8 }}
+        {{- if .Values.internalTls.enabled }}
+        {{- include "papaia-studio.internalTlsVolume" (dict "root" . "key" "controlPlane") | nindent 8 }}
+        {{- end }}
+{{- end }}

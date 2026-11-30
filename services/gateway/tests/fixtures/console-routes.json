@@ -1,0 +1,54 @@
+{
+  "format": "papaia-studio.console-routes/1",
+  "routes": [
+    { "pattern": "/a/:slug/*", "title_key": "routes.runner", "breadcrumb_keys": [] },
+    { "pattern": "/", "title_key": "catalog.title", "breadcrumb_keys": [] },
+    { "pattern": "/catalog", "title_key": "catalog.title", "breadcrumb_keys": [] },
+    { "pattern": "/apps", "title_key": "myApps.title", "breadcrumb_keys": [] },
+    {
+      "pattern": "/apps/new",
+      "title_key": "newApp.title",
+      "breadcrumb_keys": [{ "key": "myApps.title", "href": "/apps" }]
+    },
+    {
+      "pattern": "/build/:draftId",
+      "title_key": "routes.builder",
+      "breadcrumb_keys": [
+        { "key": "myApps.title", "href": "/apps" },
+        { "key": "routes.app", "href": "/apps/:draftId", "named": true }
+      ],
+      "object": { "kind": "app", "param": "draftId", "title_key": "routes.builderNamed" }
+    },
+    {
+      "pattern": "/apps/:appId",
+      "title_key": "routes.app",
+      "breadcrumb_keys": [{ "key": "myApps.title", "href": "/apps" }],
+      "object": { "kind": "app", "param": "appId", "title_key": "routes.appNamed" }
+    },
+    { "pattern": "/*", "title_key": "routes.notFound", "breadcrumb_keys": [] }
+  ],
+  "messages": {
+    "de": {
+      "catalog.title": "App-Katalog",
+      "myApps.title": "Meine Apps",
+      "newApp.title": "Neue App",
+      "routes.app": "App",
+      "routes.appNamed": "{name}",
+      "routes.builder": "App bearbeiten",
+      "routes.builderNamed": "{name} bearbeiten",
+      "routes.notFound": "Nicht gefunden oder nicht erlaubt",
+      "routes.runner": "App"
+    },
+    "en": {
+      "catalog.title": "App catalog",
+      "myApps.title": "My apps",
+      "newApp.title": "New app",
+      "routes.app": "App",
+      "routes.appNamed": "{name}",
+      "routes.builder": "Edit app",
+      "routes.builderNamed": "Edit {name}",
+      "routes.notFound": "Not found or not permitted",
+      "routes.runner": "App"
+    }
+  }
+}

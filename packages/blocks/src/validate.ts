@@ -1,0 +1,460 @@
+/**
+ * Validation of `app.screens.json`.
+ *
+ * Two stages:
+ *
+ * 1. The JSON Schema `screens.v1.json` (a byte-identical copy of the core
+ *    contract, see `scripts/sync-schema.mjs`), interpreted by the small
+ *    evaluator below. A general-purpose validator would compile the schema
+ *    with the `Function` constructor, which the app CSP and the check pipeline
+ *    forbid, so the runtime carries an interpreter for exactly the keywords the
+ *    contract uses.
+ * 2. Rules a schema cannot express: references between sources, tables and
+ *    blocks, unique ids, columns a checklist needs, and so on.
+ *
+ * Paths are JSON Pointers (`/screens/0/blocks/2/source`); the root is `""`.
+ */
+import schemaJson from "./schema/screens.v1.json" with { type: "json" };
+import type { Column, ScreensV1, Table } from "./types.js";
+
+export interface ValidationIssue {
+  path: string;
+  message: string;
+}
+
+export type ValidationResult = { ok: true; value: ScreensV1 } | { ok: false; errors: ValidationIssue[] };
+
+type SchemaNode = Readonly<Record<string, unknown>>;
+
+const ROOT = schemaJson as unknown as SchemaNode;
+/** At most this many issues are reported; the rest is noise after a broken file. */
+const MAX_ISSUES = 50;
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function pointer(path: string, key: string | number): string {
+  return `${path}/${String(key).replace(/~/gu, "~0").replace(/\//gu, "~1")}`;
+}
+
+function resolveRef(node: SchemaNode): SchemaNode {
+  let current = node;
+  for (let depth = 0; typeof current["$ref"] === "string" && depth < 16; depth += 1) {
+    const ref = current["$ref"];
+    if (!ref.startsWith("#/")) {
+      throw new Error(`unsupported $ref ${ref}`);
+    }
+    let target: unknown = ROOT;
+    for (const part of ref.slice(2).split("/")) {
+      target = isObject(target) ? target[part] : undefined;
+    }
+    if (!isObject(target)) {
+      throw new Error(`unresolved $ref ${ref}`);
+    }
+    current = target;
+  }
+  return current;
+}
+
+const regexCache = new Map<string, RegExp>();
+function regex(source: string): RegExp {
+  let compiled = regexCache.get(source);
+  if (compiled === undefined) {
+    compiled = new RegExp(source, "u");
+    regexCache.set(source, compiled);
+  }
+  return compiled;
+}
+
+function typeOf(value: unknown): string {
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "array";
+  if (typeof value === "number") return Number.isInteger(value) ? "integer" : "number";
+  return typeof value;
+}
+
+function typeMatches(expected: string, value: unknown): boolean {
+  const actual = typeOf(value);
+  return expected === actual || (expected === "number" && actual === "integer");
+}
+
+function describe(value: unknown): string {
+  return JSON.stringify(value);
+}
+
+/** Branch of a `oneOf` chosen by a discriminating `const` property (`type`, `kind`). */
+function discriminator(branches: readonly SchemaNode[]): string | undefined {
+  const first = branches[0];
+  if (first === undefined) return undefined;
+  const props = first["properties"];
+  if (!isObject(props)) return undefined;
+  return Object.keys(props).find((key) =>
+    branches.every((branch) => {
+      const p = branch["properties"];
+      return isObject(p) && isObject(p[key]) && "const" in p[key];
+    }),
+  );
+}
+
+class Evaluator {
+  readonly issues: ValidationIssue[] = [];
+
+  add(path: string, message: string): void {
+    if (this.issues.length < MAX_ISSUES) {
+      this.issues.push({ path, message });
+    }
+  }
+
+  /** Validates without recording issues; used to try `oneOf` branches. */
+  matches(schema: SchemaNode, value: unknown, path: string): boolean {
+    const probe = new Evaluator();
+    probe.check(schema, value, path);
+    return probe.issues.length === 0;
+  }
+
+  check(raw: SchemaNode, value: unknown, path: string): void {
+    const schema = resolveRef(raw);
+    if ("const" in schema && value !== schema["const"]) {
+      this.add(path, `must be ${describe(schema["const"])}`);
+      return;
+    }
+    const allowed = schema["enum"];
+    if (Array.isArray(allowed) && !allowed.includes(value)) {
+      this.add(path, `must be one of ${allowed.map(describe).join(", ")}`);
+      return;
+    }
+    const type = schema["type"];
+    if (type !== undefined) {
+      const types = Array.isArray(type) ? (type as string[]) : [type as string];
+      if (!types.some((t) => typeMatches(t, value))) {
+        this.add(path, `must be of type ${types.join(" or ")}`);
+        return;
+      }
+    }
+    const oneOf = schema["oneOf"];
+    if (Array.isArray(oneOf)) {
+      this.oneOf(oneOf.map((b) => resolveRef(b as SchemaNode)), value, path);
+    }
+    if (typeof value === "string") {
+      this.string(schema, value, path);
+    } else if (typeof value === "number") {
+      if (typeof schema["minimum"] === "number" && value < schema["minimum"]) {
+        this.add(path, `must be at least ${String(schema["minimum"])}`);
+      }
+      if (typeof schema["maximum"] === "number" && value > schema["maximum"]) {
+        this.add(path, `must be at most ${String(schema["maximum"])}`);
+      }
+    } else if (Array.isArray(value)) {
+      this.array(schema, value, path);
+    } else if (isObject(value)) {
+      this.object(schema, value, path);
+    }
+  }
+
+  private oneOf(branches: SchemaNode[], value: unknown, path: string): void {
+    const key = isObject(value) ? discriminator(branches) : undefined;
+    if (key !== undefined && isObject(value)) {
+      const consts = branches.map((b) => (b["properties"] as Record<string, SchemaNode | undefined>)[key]?.["const"]);
+      const index = consts.indexOf(value[key]);
+      const branch = branches[index];
+      if (branch === undefined) {
+        this.add(pointer(path, key), value[key] === undefined ? "is required" : `must be one of ${consts.map(describe).join(", ")}`);
+        return;
+      }
+      this.check(branch, value, path);
+      return;
+    }
+    const matching = branches.filter((b) => this.matches(b, value, path)).length;
+    if (matching !== 1) {
+      this.add(path, matching === 0 ? "does not match any allowed form" : "matches more than one allowed form");
+    }
+  }
+
+  private string(schema: SchemaNode, value: string, path: string): void {
+    // JSON Schema counts code points, not UTF-16 units or graphemes.
+    // eslint-disable-next-line @typescript-eslint/no-misused-spread
+    const length = [...value].length;
+    if (typeof schema["minLength"] === "number" && length < schema["minLength"]) {
+      this.add(path, schema["minLength"] === 1 ? "must not be empty" : `must have at least ${String(schema["minLength"])} characters`);
+    }
+    if (typeof schema["maxLength"] === "number" && length > schema["maxLength"]) {
+      this.add(path, `must have at most ${String(schema["maxLength"])} characters`);
+    }
+    if (typeof schema["pattern"] === "string" && !regex(schema["pattern"]).test(value)) {
+      this.add(path, `has an invalid format (expected ${schema["pattern"]})`);
+    }
+  }
+
+  private array(schema: SchemaNode, value: readonly unknown[], path: string): void {
+    if (typeof schema["minItems"] === "number" && value.length < schema["minItems"]) {
+      this.add(path, `must have at least ${String(schema["minItems"])} item(s)`);
+    }
+    if (typeof schema["maxItems"] === "number" && value.length > schema["maxItems"]) {
+      this.add(path, `must have at most ${String(schema["maxItems"])} items`);
+    }
+    const items = schema["items"];
+    if (isObject(items)) {
+      value.forEach((item, index) => {
+        this.check(items, item, pointer(path, index));
+      });
+    }
+  }
+
+  private object(schema: SchemaNode, value: Record<string, unknown>, path: string): void {
+    const keys = Object.keys(value);
+    if (typeof schema["minProperties"] === "number" && keys.length < schema["minProperties"]) {
+      this.add(path, `must have at least ${String(schema["minProperties"])} propert${schema["minProperties"] === 1 ? "y" : "ies"}`);
+    }
+    if (typeof schema["maxProperties"] === "number" && keys.length > schema["maxProperties"]) {
+      this.add(path, `must have at most ${String(schema["maxProperties"])} properties`);
+    }
+    const required = schema["required"];
+    if (Array.isArray(required)) {
+      for (const name of required as string[]) {
+        if (!(name in value)) {
+          this.add(pointer(path, name), "is required");
+        }
+      }
+    }
+    const properties = isObject(schema["properties"]) ? (schema["properties"] as Record<string, SchemaNode>) : {};
+    const additional = schema["additionalProperties"];
+    const names = schema["propertyNames"];
+    for (const key of keys) {
+      const child = pointer(path, key);
+      if (isObject(names)) {
+        const probe = new Evaluator();
+        probe.check(names, key, child);
+        if (probe.issues.length > 0) {
+          this.add(child, `the name ${describe(key)} is not allowed`);
+          continue;
+        }
+      }
+      const sub = properties[key];
+      if (sub !== undefined) {
+        this.check(sub, value[key], child);
+      } else if (additional === false) {
+        this.add(child, "is not allowed here");
+      } else if (isObject(additional)) {
+        this.check(additional, value[key], child);
+      }
+    }
+  }
+}
+
+/** Schema stage only. Exported for tests that compare it with a reference validator. */
+export function schemaIssues(input: unknown): ValidationIssue[] {
+  const evaluator = new Evaluator();
+  evaluator.check(ROOT, input, "");
+  return evaluator.issues;
+}
+
+/** Columns every checklist table needs, with the column types that fit. */
+export const CHECKLIST_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  item: ["text", "longtext", "choice"],
+  done: ["boolean"],
+  period: ["text"],
+};
+
+/** Columns the store adds itself; app tables must not declare them. */
+export const RESERVED_COLUMNS: readonly string[] = ["id"];
+
+function semanticIssues(app: ScreensV1): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  const add = (path: string, message: string): void => {
+    issues.push({ path, message });
+  };
+  const sources = app.sources ?? {};
+  const tables = new Map<string, Table>();
+  (app.tables ?? []).forEach((table, t) => {
+    const path = `/tables/${String(t)}`;
+    if (tables.has(table.name)) {
+      add(`${path}/name`, `the table name "${table.name}" is used twice`);
+    }
+    tables.set(table.name, table);
+    const seen = new Set<string>();
+    table.columns.forEach((column, c) => {
+      const cpath = `${path}/columns/${String(c)}`;
+      if (seen.has(column.name)) {
+        add(`${cpath}/name`, `the column name "${column.name}" is used twice`);
+      }
+      seen.add(column.name);
+      if (RESERVED_COLUMNS.includes(column.name)) {
+        add(`${cpath}/name`, `"${column.name}" is added by the platform; choose another name`);
+      }
+      if (column.type === "choice" && (column.options ?? []).length === 0) {
+        add(`${cpath}/options`, "a choice column needs at least one option");
+      }
+      if (column.type !== "choice" && column.options !== undefined) {
+        add(`${cpath}/options`, "options are only allowed for choice columns");
+      }
+    });
+  });
+
+  const viewParams = new Map<string, string>();
+  for (const [id, source] of Object.entries(sources)) {
+    const path = pointer("/sources", id);
+    if (source.kind === "table" && !tables.has(source.table)) {
+      add(`${path}/table`, `there is no table "${source.table}"`);
+    }
+    if (source.kind === "view") {
+      // The manifest binds parameters per view, not per source.
+      const params = JSON.stringify(Object.entries(source.params ?? {}).sort(([a], [b]) => (a < b ? -1 : 1)));
+      const previous = viewParams.get(source.view);
+      if (previous !== undefined && previous !== params) {
+        add(`${path}/params`, `the view "${source.view}" is already used with other parameters`);
+      }
+      viewParams.set(source.view, params);
+    }
+  }
+
+  const columnOf = (table: Table, name: string): Column | undefined => table.columns.find((c) => c.name === name);
+  const tableOfSource = (id: string): Table | undefined => {
+    const source = sources[id];
+    return source?.kind === "table" ? tables.get(source.table) : undefined;
+  };
+  const checkSource = (path: string, id: string): boolean => {
+    if (!(id in sources)) {
+      add(path, `there is no data source "${id}"`);
+      return false;
+    }
+    return true;
+  };
+  const checkField = (path: string, sourceId: string, field: string | undefined): void => {
+    const table = tableOfSource(sourceId);
+    if (table !== undefined && field !== undefined && field !== "id" && columnOf(table, field) === undefined) {
+      add(path, `the table "${table.name}" has no column "${field}"`);
+    }
+  };
+  const checkTable = (path: string, name: string): Table | undefined => {
+    const table = tables.get(name);
+    if (table === undefined) {
+      add(path, `there is no table "${name}"`);
+    }
+    return table;
+  };
+
+  const screenIds = new Set<string>();
+  const blockIds = new Set<string>();
+  app.screens.forEach((screen, s) => {
+    const spath = `/screens/${String(s)}`;
+    if (screenIds.has(screen.id)) {
+      add(`${spath}/id`, `the screen id "${screen.id}" is used twice`);
+    }
+    screenIds.add(screen.id);
+    screen.blocks.forEach((block, b) => {
+      const path = `${spath}/blocks/${String(b)}`;
+      if (blockIds.has(block.id)) {
+        add(`${path}/id`, `the block id "${block.id}" is used twice`);
+      }
+      blockIds.add(block.id);
+      switch (block.type) {
+        case "heading":
+        case "text":
+          break;
+        case "kpi":
+          if (checkSource(`${path}/source`, block.source)) {
+            checkField(`${path}/field`, block.source, block.field);
+          }
+          if ((block.aggregate ?? "count") !== "count" && block.field === undefined) {
+            add(`${path}/field`, `"${block.aggregate ?? ""}" needs a field to calculate with`);
+          }
+          break;
+        case "chart":
+          if (checkSource(`${path}/source`, block.source)) {
+            checkField(`${path}/x`, block.source, block.x);
+            checkField(`${path}/y`, block.source, block.y);
+          }
+          if ((block.aggregate ?? "count") !== "count" && block.y === undefined) {
+            add(`${path}/y`, `"${block.aggregate ?? ""}" needs a field to calculate with`);
+          }
+          break;
+        case "table":
+          if (checkSource(`${path}/source`, block.source)) {
+            (block.columns ?? []).forEach((column, c) => {
+              checkField(`${path}/columns/${String(c)}/field`, block.source, column.field);
+            });
+            if (block.editable === true && sources[block.source]?.kind !== "table") {
+              add(`${path}/editable`, "only tables of the app can be edited, not data views");
+            }
+          }
+          break;
+        case "form": {
+          const table = checkTable(`${path}/table`, block.table);
+          const seen = new Set<string>();
+          block.fields.forEach((field, f) => {
+            const fpath = `${path}/fields/${String(f)}/column`;
+            if (seen.has(field.column)) {
+              add(fpath, `the column "${field.column}" appears twice in the form`);
+            }
+            seen.add(field.column);
+            if (table !== undefined && columnOf(table, field.column) === undefined) {
+              add(fpath, `the table "${table.name}" has no column "${field.column}"`);
+            }
+          });
+          break;
+        }
+        case "checklist": {
+          const table = checkTable(`${path}/table`, block.table);
+          if (table !== undefined) {
+            const needed: Record<string, readonly string[]> = { ...CHECKLIST_COLUMNS, ...(block.notes ?? true ? { note: ["text", "longtext"] } : {}) };
+            for (const [name, types] of Object.entries(needed)) {
+              const column = columnOf(table, name);
+              if (column === undefined || !types.includes(column.type)) {
+                add(`${path}/table`, `the table "${table.name}" needs a column "${name}" of type ${types.join(" or ")}`);
+              }
+            }
+          }
+          break;
+        }
+        case "custom":
+          (block.sources ?? []).forEach((id, i) => checkSource(`${path}/sources/${String(i)}`, id));
+          (block.tables ?? []).forEach((name, i) => checkTable(`${path}/tables/${String(i)}`, name));
+          break;
+        case "documents":
+          if (checkSource(`${path}/source`, block.source)) {
+            checkField(`${path}/titleField`, block.source, block.titleField);
+            checkField(`${path}/textField`, block.source, block.textField);
+            checkField(`${path}/dateField`, block.source, block.dateField);
+            checkField(`${path}/linkField`, block.source, block.linkField);
+            if (block.searchArg !== undefined && sources[block.source]?.kind !== "tool") {
+              add(`${path}/searchArg`, "searching needs a tool source; data views and tables take no input");
+            }
+          }
+          break;
+        case "page":
+          if (checkSource(`${path}/source`, block.source)) {
+            checkField(`${path}/field`, block.source, block.field);
+            checkField(`${path}/titleField`, block.source, block.titleField);
+          }
+          break;
+        case "ask":
+          if (checkSource(`${path}/source`, block.source) && sources[block.source]?.kind !== "tool") {
+            add(`${path}/source`, "a question box needs a tool source; data views and tables take no input");
+          }
+          break;
+      }
+    });
+  });
+  return issues;
+}
+
+/**
+ * Validates `app.screens.json` against the schema and the cross-reference
+ * rules. On success, `value` is the input itself, typed.
+ */
+export function validateScreens(input: unknown): ValidationResult {
+  if (isObject(input) && input["version"] !== undefined && input["version"] !== 1) {
+    return {
+      ok: false,
+      errors: [{ path: "/version", message: `version ${describe(input["version"])} is not supported by this runtime (expected 1)` }],
+    };
+  }
+  const issues = schemaIssues(input);
+  if (issues.length > 0) {
+    return { ok: false, errors: issues };
+  }
+  const value = input as ScreensV1;
+  const semantic = semanticIssues(value);
+  return semantic.length > 0 ? { ok: false, errors: semantic.slice(0, MAX_ISSUES) } : { ok: true, value };
+}

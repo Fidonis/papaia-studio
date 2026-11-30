@@ -1,0 +1,331 @@
+{{- if .Values.networkPolicy.enabled }}
+{{- $np := .Values.networkPolicy }}
+{{- $sel := dict }}
+{{- range $comp := list "console" "gateway" "control-plane" "app-host" "demo-connector" "builder-mcp" "redis" "migrate" "backup" }}
+{{- $_ := set $sel $comp (include "papaia-studio.selectorLabels" (dict "root" $ "component" $comp)) }}
+{{- end }}
+# Default deny: every papaia Studio pod starts with no ingress and no egress; the
+# policies below open exactly the paths of the architecture (spec section 13).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "default-deny") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "papaia-studio.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress, Egress]
+---
+# Console: from the ingress controller; to the gateway, which renders every
+# console document (ADR-0084), and DNS to resolve it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "console") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "console") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- index $sel "console" | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- toYaml $np.ingressControllerPeers | nindent 8 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+  egress:
+    - to:
+        {{- toYaml $np.dnsPeers | nindent 8 }}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "gateway" | nindent 14 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+---
+# App-host: from the ingress controller; egress only to the control plane's
+# internal kill-list endpoint (ADR-0012) and DNS to resolve it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "app-host") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "app-host") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- index $sel "app-host" | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- toYaml $np.ingressControllerPeers | nindent 8 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+  egress:
+    - to:
+        {{- toYaml $np.dnsPeers | nindent 8 }}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "control-plane" | nindent 14 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+---
+# Gateway: from the ingress controller, the console (documents, ADR-0084), the
+# builder MCP server and the demo connector (JWKS). To the control plane, demo connector, Redis, PostgreSQL,
+# DNS and the configured external peers (IdP, LLM backends, connectors).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "gateway") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "gateway") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- index $sel "gateway" | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- toYaml $np.ingressControllerPeers | nindent 8 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "console" | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- index $sel "builder-mcp" | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- index $sel "demo-connector" | nindent 14 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+    {{- if .Values.internalTls.enabled }}
+    # The control plane fetches the STS keys on the internal TLS port (ADR-0073).
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "control-plane" | nindent 14 }}
+      ports:
+        - {port: 8081, protocol: TCP}
+    {{- end }}
+  egress:
+    - to:
+        {{- toYaml $np.dnsPeers | nindent 8 }}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "control-plane" | nindent 14 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "demo-connector" | nindent 14 }}
+      ports:
+        - {port: 8090, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "redis" | nindent 14 }}
+      ports:
+        - {port: 6379, protocol: TCP}
+    - {{- with $np.postgres.peers }}
+      to:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      ports:
+        - {port: {{ $np.postgres.port }}, protocol: TCP}
+    {{- with $np.gatewayEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+    {{- if or .Values.mail.enabled .Values.mail.worksCouncilDigest.enabled }}
+    {{- toYaml .Values.mail.egress | nindent 4 }}
+    {{- end }}
+---
+# Control plane: from the gateway and from the app-host (kill list only,
+# authenticated). To PostgreSQL, DNS and configured peers (object storage,
+# SIEM).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "control-plane") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "control-plane") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- index $sel "control-plane" | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "gateway" | nindent 14 }}
+        - podSelector:
+            matchLabels:
+              {{- index $sel "app-host" | nindent 14 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+  egress:
+    - to:
+        {{- toYaml $np.dnsPeers | nindent 8 }}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - {{- with $np.postgres.peers }}
+      to:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      ports:
+        - {port: {{ $np.postgres.port }}, protocol: TCP}
+    {{- if .Values.internalTls.enabled }}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "gateway" | nindent 14 }}
+      ports:
+        - {port: 8081, protocol: TCP}
+    {{- end }}
+    {{- with $np.controlPlaneEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- if .Values.demoConnector.enabled }}
+---
+# Demo connector: reachable from the gateway only; may fetch the gateway JWKS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "demo-connector") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "demo-connector") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- index $sel "demo-connector" | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "gateway" | nindent 14 }}
+      ports:
+        - {port: 8090, protocol: TCP}
+  egress:
+    - to:
+        {{- toYaml $np.dnsPeers | nindent 8 }}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "gateway" | nindent 14 }}
+      ports:
+        - {port: 8080, protocol: TCP}
+{{- end }}
+{{- if .Values.builderMcp.enabled }}
+---
+# Builder MCP server: from the ingress controller; to the public shell URL
+# (gateway and API through the ingress) per networkPolicy.builderEgress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "builder-mcp") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "builder-mcp") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- index $sel "builder-mcp" | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- toYaml $np.ingressControllerPeers | nindent 8 }}
+      ports:
+        - {port: 8090, protocol: TCP}
+  egress:
+    - to:
+        {{- toYaml $np.dnsPeers | nindent 8 }}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    {{- with $np.builderEgress }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+{{- end }}
+{{- if .Values.redis.enabled }}
+---
+# Redis: from the gateway only; no egress.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "redis") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.componentLabels" (dict "root" . "component" "redis") | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- index $sel "redis" | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              {{- index $sel "gateway" | nindent 14 }}
+      ports:
+        - {port: 6379, protocol: TCP}
+  egress: []
+{{- end }}
+---
+# Migration Job and backup CronJob: PostgreSQL and DNS only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "papaia-studio.componentName" (dict "root" . "component" "database-jobs") }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "papaia-studio.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app.kubernetes.io/instance, operator: In, values: [{{ .Release.Name | quote }}]}
+      - {key: app.kubernetes.io/component, operator: In, values: [migrate, backup]}
+  policyTypes: [Ingress, Egress]
+  ingress: []
+  egress:
+    - to:
+        {{- toYaml $np.dnsPeers | nindent 8 }}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - {{- with $np.postgres.peers }}
+      to:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      ports:
+        - {port: {{ $np.postgres.port }}, protocol: TCP}
+{{- end }}

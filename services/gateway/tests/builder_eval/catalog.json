@@ -1,0 +1,134 @@
+{
+  "connectors": [
+    {
+      "id": "crm",
+      "url": "https://crm.example.com/mcp",
+      "tools": [
+        {
+          "name": "search_contacts",
+          "data_class": "partner_contact",
+          "input_properties": [
+            "query"
+          ]
+        }
+      ]
+    }
+  ],
+  "data_sources": [
+    {
+      "id": "erp",
+      "kind": "rest",
+      "base_url": "https://erp.example.com/api"
+    }
+  ],
+  "views": [
+    {
+      "name": "open-orders",
+      "data_class": "internal",
+      "source": "erp",
+      "query": "/orders",
+      "params": {
+        "region": {
+          "type": "string"
+        }
+      },
+      "columns": [
+        "region",
+        "supplier",
+        "orders",
+        "total"
+      ]
+    },
+    {
+      "name": "overdue-invoices",
+      "data_class": "partner_contact",
+      "source": "erp",
+      "query": "/overdue",
+      "columns": [
+        "customer",
+        "invoice_no",
+        "due_date",
+        "amount",
+        "days_overdue",
+        "dunning_level"
+      ]
+    },
+    {
+      "name": "sales-pipeline",
+      "data_class": "internal",
+      "source": "erp",
+      "query": "/pipeline",
+      "columns": [
+        "stage",
+        "deal",
+        "owner_team",
+        "value",
+        "close_month"
+      ]
+    },
+    {
+      "name": "stock-levels",
+      "data_class": "internal",
+      "source": "erp",
+      "query": "/stock",
+      "columns": [
+        "item",
+        "warehouse",
+        "on_hand",
+        "reorder_point"
+      ]
+    },
+    {
+      "name": "machine-downtime",
+      "data_class": "internal",
+      "source": "erp",
+      "query": "/downtime",
+      "columns": [
+        "machine",
+        "day",
+        "minutes",
+        "cause"
+      ]
+    },
+    {
+      "name": "absence-stats",
+      "data_class": "employee",
+      "source": "erp",
+      "query": "/absence",
+      "aggregating": true,
+      "k_min": 5,
+      "columns": [
+        "department",
+        "month",
+        "absence_days"
+      ]
+    },
+    {
+      "name": "salary-bands",
+      "data_class": "employee",
+      "source": "erp",
+      "query": "/salaries",
+      "required_groups": [
+        "hr"
+      ],
+      "columns": [
+        "band",
+        "count"
+      ]
+    }
+  ],
+  "llm_models": [
+    {
+      "alias": "default",
+      "backends": [
+        {
+          "id": "local",
+          "base_url": "https://llm.example.com/v1",
+          "model": "m",
+          "location": "local",
+          "max_class": "confidential"
+        }
+      ]
+    }
+  ]
+}

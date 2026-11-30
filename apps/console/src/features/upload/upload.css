@@ -1,0 +1,165 @@
+/* Bundle import (contract §4 M5). Semantic tokens only, so light and dark both work. */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+  border: 2px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  text-align: center;
+}
+
+.dropzone--over {
+  border-color: var(--color-primary);
+  background: var(--color-primary-surface);
+}
+
+.dropzone__hint {
+  margin: 0;
+  font-weight: var(--weight-medium);
+}
+
+.dropzone__buttons {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.upload__chosen {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fix-list__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  margin: 0;
+}
+
+.fix-list__items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fix-list__item {
+  border: 1px solid var(--color-border);
+  border-left-width: 4px;
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  display: grid;
+  gap: var(--space-1-5);
+  min-width: 0;
+}
+
+.fix-list__item--block {
+  border-left-color: var(--color-danger);
+}
+
+.fix-list__item--warn {
+  border-left-color: var(--color-warning-text);
+}
+
+.fix-list__title {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fix-list__details > summary {
+  font-weight: var(--weight-medium);
+  color: var(--color-primary-text);
+  min-height: 24px;
+}
+
+.fix-list__fix {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* "Fix with your chat assistant": the primary way out for people who did not write the code. */
+.assistant-panel {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  background: var(--color-surface-sunken);
+}
+
+.assistant-panel > p {
+  margin: 0;
+}
+
+.assistant-panel__title {
+  font-size: var(--text-md);
+  margin: 0;
+}
+
+.assistant-copy {
+  display: grid;
+  gap: var(--space-1-5);
+  justify-items: start;
+  min-width: 0;
+}
+
+.assistant-copy__note {
+  margin: 0;
+}
+
+.assistant-copy__note:empty {
+  display: none;
+}
+
+.fix-list__details--nested > summary {
+  font-weight: var(--weight-regular);
+}
+
+/*
+ * Grid and flex children default to `min-width: auto`, so a long line in a diff
+ * or code example widened the whole finding card past the dialog on phones
+ * and clipped its text. Every level between the card and the code block may
+ * shrink; the code block scrolls on its own.
+ */
+.fix-list__item > *,
+.fix-list__fix > *,
+.fix-list__details,
+.fix-list__details > div > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/*
+ * Phones, once the report is shown (UI-16): the intro has done its job and the
+ * footer's two to three actions wrapped onto two rows, which left about a third
+ * of the height for the report. The intro collapses (it stays the dialog's
+ * accessible description) and the actions share one row.
+ */
+@media (max-width: 40rem) {
+  .dialog:has(.assistant-panel) .dialog__description {
+    display: none;
+  }
+
+  .dialog:has(.assistant-panel) .dialog__header {
+    padding-bottom: var(--space-2);
+  }
+
+  .dialog:has(.assistant-panel) .dialog__footer {
+    flex-wrap: nowrap;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .dialog:has(.assistant-panel) .dialog__footer > .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    line-height: var(--leading-tight, 1.2);
+  }
+}

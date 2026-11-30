@@ -1,0 +1,286 @@
+/* Manifest settings form. Semantic tokens only (light and dark come from tokens.css). */
+
+.manifest-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-4);
+  max-width: 60rem;
+}
+
+/* The form lives in the builder's centre pane, which is far narrower than the
+   viewport. The shared form layout switches on the viewport width, so inside
+   the form it switches on the form's own width instead: sections stack until
+   there is room for the description column next to the fields. */
+.manifest-form {
+  container-type: inline-size;
+  container-name: manifest-form;
+}
+.manifest-form .form-section {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.manifest-form .form-grid--2,
+.manifest-form .form-grid--3 {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container manifest-form (min-width: 40rem) {
+  .manifest-form .form-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .manifest-form .form-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container manifest-form (min-width: 52rem) {
+  .manifest-form .form-section {
+    grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+.manifest-form__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.manifest-form__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.manifest-status {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.manifest-status p {
+  margin: 0;
+}
+
+.manifest-status__title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.manifest-issues {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.manifest-issues__path {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.manifest-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.manifest-card--nested {
+  background: var(--color-surface-sunken);
+}
+
+.manifest-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.manifest-card__title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.manifest-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.manifest-row--end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+
+.manifest-row--end > .field,
+.manifest-row--end > div {
+  flex: 1 1 12rem;
+}
+
+.manifest-column {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--space-2) var(--space-3);
+  align-items: end;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.manifest-subgroup,
+.manifest-add {
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.manifest-add {
+  border-style: dashed;
+}
+
+.manifest-subgroup > legend,
+.manifest-add > legend {
+  padding: 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.manifest-inline {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.manifest-inline > input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.manifest-tags {
+  list-style: none;
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1-5);
+}
+
+.manifest-tags__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-0-5) var(--space-1) var(--space-0-5) var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-neutral-surface);
+  color: var(--color-neutral-text);
+  font-size: var(--text-sm);
+}
+
+.manifest-tags__remove {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-full);
+  width: var(--control-sm);
+  height: var(--control-sm);
+  line-height: 1;
+}
+
+.manifest-tags__remove:hover {
+  background: var(--color-surface-hover);
+}
+
+.manifest-tags__remove:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 1px;
+}
+
+.manifest-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.manifest-note__item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.manifest-gov {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.manifest-gov--info {
+  background: var(--color-info-surface);
+  color: var(--color-info-text);
+}
+
+.manifest-gov--warning {
+  background: var(--color-warning-surface);
+  color: var(--color-warning-text);
+}
+
+.manifest-save {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-sticky);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-md);
+  padding: var(--space-3) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.manifest-save__title {
+  margin: 0;
+  font-weight: var(--weight-semibold);
+}
+
+.builder__center .tabs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.builder__center .tabs__panel {
+  flex: 1;
+  min-height: 0;
+  padding-top: var(--space-3);
+}
+
+/* The editor pane sits inside the centre pane's tab; no second frame. */
+.builder__center .tabs__panel > .builder__pane {
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.builder__center .manifest-form {
+  padding: 0;
+}

@@ -1,0 +1,11 @@
+{
+  "user": { "display_name": "Demo User", "locale": "de-DE" },
+  "app": { "slug": "shift-checklist", "name": "Shift handover", "version": "dev", "status": "draft" },
+  "store": {
+    "handovers": [
+      { "id": "ho-1", "area": "line-1", "shift": "night", "checks_done": 5, "checks_total": 5, "open_points": "", "recorded_at": "2026-11-14T05:55:00Z" },
+      { "id": "ho-2", "area": "line-2", "shift": "night", "checks_done": 4, "checks_total": 5, "open_points": "Conveyor 3 runs loud, maintenance informed.", "recorded_at": "2026-11-14T05:58:00Z" }
+    ]
+  },
+  "scopes": ["store:handovers"]
+}

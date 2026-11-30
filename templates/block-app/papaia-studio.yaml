@@ -1,0 +1,47 @@
+# Starter block app: a defect report form with a list of the latest reports
+# (ADR-0058).
+#
+# A block app has no hand-written code. app.screens.json describes the data,
+# the tables and the screens; the vetted block runtime renders it. The
+# permissions and the store below are derived from app.screens.json
+# (deriveManifestSpec in @papaia-studio/blocks) and must not be edited by
+# hand: change the screens instead, and the builder writes both files.
+#
+# The table holds no names (describe machines and places, not people), so it
+# stays internal and needs no retention period. Every template starts with
+# private reach.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: block-app
+  name: Defect report
+  description: Block app for reporting defects with an optional photo and a list of the latest reports.
+  team: example-team
+  purpose: Report defects and damage to machines and buildings
+  criticality: low
+  report_relevant: false
+  labels: [template, blocks, form]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.2"
+  visibility:
+    reach: private
+  # Derived from app.screens.json: do not edit by hand.
+  permissions:
+    - kind: store
+      tables: [reports]
+    - kind: media
+      capture: [photo]
+      class: internal
+  store:
+    tables:
+      - name: reports
+        class: internal
+        columns:
+          - {name: subject, type: text}
+          - {name: area, type: text}
+          - {name: priority, type: text}
+          - {name: description, type: text}
+          - {name: noticed_on, type: date}
+          - {name: photo, type: attachment}

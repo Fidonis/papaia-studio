@@ -1,0 +1,31 @@
+{
+  "SchemaVersion": 2,
+  "ArtifactName": "example.invalid/seed:1",
+  "ArtifactType": "container_image",
+  "Results": [
+    {
+      "Target": "usr/local/bin/seed",
+      "Class": "lang-pkgs",
+      "Type": "gobinary",
+      "Vulnerabilities": [
+        {
+          "VulnerabilityID": "CVE-2099-40001",
+          "PkgName": "stdlib",
+          "InstalledVersion": "v1.24.4",
+          "FixedVersion": "1.24.13, 1.25.7",
+          "Status": "fixed",
+          "Severity": "HIGH",
+          "Title": "seeded title that the gate never prints"
+        },
+        {
+          "VulnerabilityID": "GHSA-seed-40aa-40bb",
+          "PkgName": "golang.org/x/seed",
+          "InstalledVersion": "v0.30.0",
+          "FixedVersion": "0.31.0, 0.32.1",
+          "Status": "fixed",
+          "Severity": "MEDIUM"
+        }
+      ]
+    }
+  ]
+}

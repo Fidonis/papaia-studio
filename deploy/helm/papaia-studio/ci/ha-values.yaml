@@ -1,0 +1,71 @@
+# High-availability reference (C1): three replicas per component, strict
+# anti-affinity, shared storage class, control-plane autoscaling, and every
+# 0.2 integration switched on, for template and schema coverage in CI.
+hosts:
+  shell: tools.example.com
+  usercontent: example-apps.com
+existingSecret: papaia-studio-secrets
+oidc:
+  issuer: https://idp.example.com/realms/example
+  claims:
+    department: department
+    subject: oid
+sts:
+  keysSecret: papaia-studio-sts-keys
+highAvailability:
+  podAntiAffinity: required
+storage:
+  sharedClass: nfs-rwx
+outbound:
+  tokenEndpointAllowlist:
+    - https://idp.example.com/realms/example/protocol/openid-connect/token
+  allowHosts:
+    - idp.example.com
+    - "*.internal.example.com"
+identity:
+  grantRefreshSeconds: 600
+kiosk:
+  acrValues: badge
+knowledgeMap:
+  url: http://knowledge-map-mcp.knowledge.svc:8200
+dataSources:
+  fileSources:
+    enabled: true
+    existingClaim: papaia-studio-file-sources
+mail:
+  enabled: true
+  host: smtp.internal.example.com
+  username: papaia-studio
+  from: apps@example.com
+governance:
+  preset: large
+  catalogSeed:
+    default:
+      connectors:
+        documents: |
+          url: http://paperless-mcp.papaia.svc:8000/mcp
+          auth_mode: token_exchange
+          audience: mcp-paperless
+          processor_agreement: true
+          token_exchange:
+            kind: rfc8693
+            token_endpoint: https://idp.example.com/realms/example/protocol/openid-connect/token
+            client_id: papaia-studio-gateway
+            client_secret_ref: env:PAPAIA_STUDIO_OIDC_CLIENT_SECRET
+            audience: mcp-paperless
+console:
+  replicas: 3
+gateway:
+  replicas: 3
+  autoscaling:
+    enabled: false
+controlPlane:
+  replicas: 3
+  autoscaling:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 6
+appHost:
+  replicas: 3
+redis:
+  enabled: true

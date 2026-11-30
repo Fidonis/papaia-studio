@@ -1,0 +1,80 @@
+name: Bug report
+description: Report a defect or unexpected behaviour.
+title: "[Bug]: "
+labels: ["type: bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting a bug. **Security vulnerabilities must not be reported here**:
+        use the private security advisory form linked on the "New issue" page instead.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      multiple: true
+      options:
+        - console
+        - gateway
+        - control-plane
+        - app-host
+        - sdk
+        - cli
+        - builder-mcp
+        - demo-connector
+        - core
+        - deployment (compose / helm / papAIa add-on)
+        - other / unsure
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear description of the problem.
+      placeholder: When I do X, Y happens, but I expected Z.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps to trigger the bug. Use synthetic data only.
+      placeholder: |
+        1. Start the stack with `make compose-up`
+        2. Open ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: v0.2.0 / 1a2b3c4
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Deployment type, identity provider, browser, OS.
+      placeholder: |
+        - Deployment: compose / helm / papAIa add-on
+        - Identity provider: Keycloak 26
+        - Browser: Firefox 140
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log lines. Remove tokens, personal data and host names first.
+      render: shell
+    validations:
+      required: false

@@ -1,0 +1,97 @@
+/* Guided tour overlay (TourOverlay.tsx). Semantic tokens only, so both themes work. */
+
+/* The modal dialog covers the viewport; its own box is invisible. */
+dialog.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  overflow: hidden;
+}
+dialog.tour::backdrop { background: transparent; }
+
+/* Shade without an anchor; with an anchor the spotlight's outer shadow is the shade. */
+.tour__shade {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--color-backdrop) var(--backdrop-opacity), transparent);
+  animation: fade-in var(--duration-base) var(--ease-standard);
+}
+.tour__spotlight {
+  position: absolute;
+  border-radius: var(--radius-md);
+  box-shadow:
+    0 0 0 2px var(--color-focus),
+    0 0 0 100vmax color-mix(in srgb, var(--color-backdrop) var(--backdrop-opacity), transparent);
+  pointer-events: none;
+  transition-property: top, left, width, height;
+  transition-duration: var(--duration-slow);
+  transition-timing-function: var(--ease-standard);
+}
+
+.tour__card {
+  position: absolute;
+  width: min(23rem, calc(100vw - 2rem));
+  padding: var(--space-5);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+  animation: pop-in var(--duration-base) var(--ease-standard);
+}
+.tour__card[data-placement="center"] {
+  inset: 0;
+  margin: auto;
+  height: fit-content;
+}
+.tour__card[data-placement="docked"] {
+  inset: auto var(--space-4) var(--space-4);
+  width: auto;
+}
+
+/* The website's eyebrow: mono, spaced, led by a short accent rule. */
+.tour__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-label);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+.tour__eyebrow::before { content: ""; width: 1.375rem; height: 1px; background: var(--color-primary); }
+.tour__title { margin: 0; font-size: var(--text-xl); font-weight: var(--weight-extrabold); letter-spacing: -0.03em; line-height: var(--leading-tight); }
+.tour__title:focus { outline: none; }
+.tour__body { margin: var(--space-2) 0 0; line-height: var(--leading-normal); }
+.tour__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-4);
+}
+.tour__progress { margin: 0; font-size: var(--text-sm); color: var(--color-text-muted); }
+.tour__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-left: auto; }
+.tour__hint { margin: var(--space-3) 0 0; font-size: var(--text-xs); color: var(--color-text-muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour__shade, .tour__card { animation: none; }
+  .tour__spotlight { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .tour__spotlight { outline: 3px solid Highlight; }
+  .tour__card { border: 1px solid CanvasText; }
+}

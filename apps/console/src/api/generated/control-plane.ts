@@ -1,0 +1,18709 @@
+/* eslint-disable */
+/**
+ * Control-plane API types, generated from services/control-plane/openapi.json
+ * by apps/console/scripts/generate-api-types.mjs (openapi-typescript, pinned).
+ *
+ * Do not edit by hand. Regenerate with `npm run api:generate -w @papaia-studio/console`;
+ * `npm run api:check` and the contract test fail when this file is stale.
+ */
+
+export interface paths {
+    readonly "/api/v1/admin/access-simulations": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Simulate Access
+         * @description Per-scope decisions with reason codes and rule traces, plus sink checks (trailed).
+         */
+        readonly post: operations["simulate_access_api_v1_admin_access_simulations_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/anomalies": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Anomalies
+         * @description Anomaly events (volume spikes, unusual hours, denial bursts) and their responses.
+         */
+        readonly get: operations["anomalies_api_v1_admin_anomalies_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/branding": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Branding settings
+         * @description What is set, what is shown, what waits for approval and the limits.
+         */
+        readonly get: operations["get_admin_branding_api_v1_admin_branding_get"];
+        /**
+         * Propose name, tagline and colour
+         * @description Validated like the papaia manager; a custom colour must allow AA button text.
+         */
+        readonly put: operations["put_admin_branding_api_v1_admin_branding_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/branding/logo": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Propose a logo
+         * @description The type is detected from the content; an unsafe SVG is refused.
+         */
+        readonly put: operations["put_logo_api_v1_admin_branding_logo_put"];
+        readonly post?: never;
+        /**
+         * Propose removing the logo
+         * @description After approval the console falls back to the product mark.
+         */
+        readonly delete: operations["delete_logo_api_v1_admin_branding_logo_delete"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/branding/pending-logo": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The proposed logo
+         * @description The logo that waits for approval, so the second administrator sees what they approve.
+         */
+        readonly get: operations["get_pending_logo_api_v1_admin_branding_pending_logo_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/branding:reset": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Propose going back to the defaults
+         * @description After approval name, tagline, colour and logo return to the product defaults.
+         */
+        readonly post: operations["reset_branding_api_v1_admin_branding_reset_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/dashboard": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Dashboard
+         * @description Key figures: apps by tier and state, reviews, frozen/killed/inactive apps, events.
+         */
+        readonly get: operations["dashboard_api_v1_admin_dashboard_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/data-flows": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Data Flows
+         * @description Register of information flows over all released apps (spec 7, ADR-0020).
+         */
+        readonly get: operations["data_flows_api_v1_admin_data_flows_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/kiosk-devices": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Devices
+         * @description All devices of the tenant.
+         */
+        readonly get: operations["list_devices_api_v1_admin_kiosk_devices_get"];
+        readonly put?: never;
+        /**
+         * Create Device
+         * @description Register a device.
+         */
+        readonly post: operations["create_device_api_v1_admin_kiosk_devices_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/kiosk-devices/app-choices": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List App Choices
+         * @description Names of the tenant's apps for the device form's app picker (UI-13).
+         *
+         *     Platform administrators register devices but are not inventory readers,
+         *     so they get names and slugs only: no owners, data classes or reach.
+         *     Archived apps are left out; apps without a release are marked.
+         */
+        readonly get: operations["list_app_choices_api_v1_admin_kiosk_devices_app_choices_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/kiosk-devices/{device_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        /**
+         * Change Device
+         * @description Change a device's settings; the person signed in on it must sign in again.
+         *
+         *     The gateway keeps the device settings of a kiosk session (allowed apps,
+         *     export, idle time) for the whole session. Without an end, removing export
+         *     or an app from a terminal would not apply to whoever is signed in until
+         *     their session ran out (RT-13, third review round). The change therefore
+         *     writes the same feed entry as a revocation (reason ``changed``), which
+         *     ends the device's sessions within one gateway poll; the device itself
+         *     stays enrolled.
+         */
+        readonly patch: operations["change_device_api_v1_admin_kiosk_devices__device_id__patch"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/kiosk-devices/{device_id}:enrolment-code": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Enrolment Code
+         * @description A one-time enrolment code (ten minutes); a new code replaces the device secret.
+         */
+        readonly post: operations["enrolment_code_api_v1_admin_kiosk_devices__device_id__enrolment_code_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/kiosk-devices/{device_id}:revoke": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Revoke Device
+         * @description Revoke a device; its kiosk sessions end within one gateway poll.
+         */
+        readonly post: operations["revoke_device_api_v1_admin_kiosk_devices__device_id__revoke_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/profile": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Profile
+         * @description Current profile, preset and role staffing (platform administrators).
+         */
+        readonly get: operations["get_profile_api_v1_admin_profile_get"];
+        /**
+         * Put Profile
+         * @description Choose a profile; proposes its preset when it differs (202), else 200.
+         *
+         *     With ``activate_now`` the only administrator activates the preset at once
+         *     (200), allowed only for the first activation (ADR-0055); otherwise 409
+         *     ``profile_bootstrap_not_allowed`` and nothing is stored.
+         */
+        readonly put: operations["put_profile_api_v1_admin_profile_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/rbac": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Rbac Overview
+         * @description How IdP groups become roles, how qualification is spread, and who reaches each app.
+         */
+        readonly get: operations["rbac_overview_api_v1_admin_rbac_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/reviewer-capacity": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Reviewer Capacity
+         * @description Open and overdue reviews, decision time and staffing per tier.
+         */
+        readonly get: operations["reviewer_capacity_api_v1_admin_reviewer_capacity_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/security-events": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Security Events
+         * @description Events with filters (``kind`` may end in ``*`` for a prefix, e.g. ``anomaly.*``).
+         */
+        readonly get: operations["security_events_api_v1_admin_security_events_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/security-events/{event_id}:acknowledge": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Acknowledge Event
+         * @description Mark an event as handled (platform administrators and the kill-switch role).
+         */
+        readonly post: operations["acknowledge_event_api_v1_admin_security_events__event_id__acknowledge_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/security-events:acknowledge": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Acknowledge Events
+         * @description Mark several events as handled with one note; each is recorded on its own.
+         */
+        readonly post: operations["acknowledge_events_api_v1_admin_security_events_acknowledge_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/settings": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Settings
+         * @description Tenant settings and the active preset.
+         */
+        readonly get: operations["get_settings_api_v1_admin_settings_get"];
+        /**
+         * Put Settings
+         * @description Replace the tenant settings (trailed; same path as ``config/tenant-settings/default``).
+         */
+        readonly put: operations["put_settings_api_v1_admin_settings_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/settings/preset": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Select Preset
+         * @description Propose a built-in preset; a second administrator approves it under ``/policies``.
+         */
+        readonly post: operations["select_preset_api_v1_admin_settings_preset_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/setup": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Setup
+         * @description Setup state for platform administrators.
+         */
+        readonly get: operations["get_setup_api_v1_admin_setup_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/users": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Users
+         * @description Accounts from the principal cache (administrators, helpdesk, qualification admins).
+         */
+        readonly get: operations["users_api_v1_admin_users_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/users/{sub}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * User Detail
+         * @description Account, qualification evidence and the apps the person can open (with label ceiling).
+         */
+        readonly get: operations["user_detail_api_v1_admin_users__sub__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/users/{sub}/qualifications": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Grant Qualification
+         * @description Record administrator evidence (same rules as the import: Q4 only via IdP groups).
+         */
+        readonly post: operations["grant_qualification_api_v1_admin_users__sub__qualifications_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/users/{sub}/qualifications/{evidence_id}:revoke": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Revoke Qualification
+         * @description Revoke one evidence record (trailed; the person's level drops immediately).
+         */
+        readonly post: operations["revoke_qualification_api_v1_admin_users__sub__qualifications__evidence_id__revoke_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/admin/users/{sub}:revoke-access": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Revoke Access
+         * @description End all sessions, CLI and builder grants of a person (platform administrators).
+         */
+        readonly post: operations["revoke_access_api_v1_admin_users__sub__revoke_access_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List apps the caller owns or can see
+         * @description Apps owned by the caller (default), the catalog the caller can open, or all apps.
+         *
+         *     ``view`` overrides ``mine``: the console's catalog lists every app the
+         *     caller may open (same visibility rule as the gateway), never apps that
+         *     are hidden from them.
+         */
+        readonly get: operations["list_apps_api_v1_apps_get"];
+        readonly put?: never;
+        /**
+         * Create App
+         * @description Create an app with an internal repository and a ``main`` draft.
+         */
+        readonly post: operations["create_app_api_v1_apps_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/catalog": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Apps the caller can open
+         * @description Catalog cards with filters, by search rank and name (only apps the caller may open).
+         */
+        readonly get: operations["catalog_api_v1_apps_catalog_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/catalog/suggestion": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Did-you-mean suggestion for a catalog search
+         * @description A corrected search for a query that found nothing (only words of visible apps).
+         */
+        readonly get: operations["catalog_suggestion_api_v1_apps_catalog_suggestion_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/facets": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Catalog filter values
+         * @description Departments, teams, sources, purposes, classes and tiers of the apps the caller can open.
+         */
+        readonly get: operations["catalog_facets_api_v1_apps_facets_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/similar": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Apps with a similar purpose
+         * @description Duplicate hint before building (only apps the caller may open are compared).
+         */
+        readonly get: operations["similar_api_v1_apps_similar_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get App Endpoint
+         * @description One app.
+         */
+        readonly get: operations["get_app_endpoint_api_v1_apps__app_id__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        /**
+         * Patch App
+         * @description Update metadata that is not part of the manifest (emergency contact).
+         */
+        readonly patch: operations["patch_app_api_v1_apps__app_id__patch"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/co-authors": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Co Authors
+         * @description Co-authors of the app (owners, compliance readers, inventory administrators).
+         */
+        readonly get: operations["list_co_authors_api_v1_apps__app_id__co_authors_get"];
+        readonly put?: never;
+        /**
+         * Invite Co Author
+         * @description Invite a co-author ("Mitautor einladen"); later commits name them.
+         *
+         *     ``422 co_author_unknown``: no active person has the account id;
+         *     ``422 co_author_is_owner``: owners are authors already;
+         *     ``409 co_author_exists``; ``422 co_authors_limit`` (20 per app).
+         */
+        readonly post: operations["invite_co_author_api_v1_apps__app_id__co_authors_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/co-authors/{sub}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Remove Co Author
+         * @description Remove a co-author; commits made before keep naming them.
+         */
+        readonly delete: operations["remove_co_author_api_v1_apps__app_id__co_authors__sub__delete"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/commits": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Commits
+         * @description Commit history (one history for UI, CLI and builder; internal readers only).
+         */
+        readonly get: operations["list_commits_api_v1_apps__app_id__commits_get"];
+        readonly put?: never;
+        /**
+         * Create Commit
+         * @description Commit changes to a draft (optimistic concurrency on ``parent``).
+         */
+        readonly post: operations["create_commit_api_v1_apps__app_id__commits_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/commits/{sha}/diff": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Commit Diff
+         * @description Per-file changes of a commit against its parent (owners and internal readers).
+         */
+        readonly get: operations["commit_diff_api_v1_apps__app_id__commits__sha__diff_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/commits/{sha}/files": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Files
+         * @description File paths and sizes of a commit.
+         */
+        readonly get: operations["list_files_api_v1_apps__app_id__commits__sha__files_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/commits/{sha}/files/{path}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Read File
+         * @description One file of a commit (base64).
+         */
+        readonly get: operations["read_file_api_v1_apps__app_id__commits__sha__files__path__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/commits/{sha}:restore": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Restore an earlier commit as a new commit
+         * @description The files of ``sha`` become the new head of the draft; history is kept.
+         */
+        readonly post: operations["restore_commit_api_v1_apps__app_id__commits__sha__restore_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/data-flows": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * App Data Flows
+         * @description Information flows of one app (owners, administrators and compliance readers).
+         */
+        readonly get: operations["app_data_flows_api_v1_apps__app_id__data_flows_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/deputy": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Put Deputy
+         * @description Make a person from the candidate list the app's deputy (owner change, on the trail).
+         */
+        readonly put: operations["put_deputy_api_v1_apps__app_id__deputy_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/deputy-candidates": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Deputy Candidates
+         * @description People of the app's team the accountable person may choose as deputy (ADR-0060).
+         *
+         *     Only for the accountable person of an app that is or will be shared, and
+         *     only while they belong to the team its manifest names (others: 404 or
+         *     403). Answers display names and opaque handles, at most 20; ``q`` narrows
+         *     by a plain part of the name. Limited to a few dozen lookups a minute.
+         */
+        readonly get: operations["get_deputy_candidates_api_v1_apps__app_id__deputy_candidates_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Drafts
+         * @description Drafts of an app (owners only).
+         */
+        readonly get: operations["list_drafts_api_v1_apps__app_id__drafts_get"];
+        readonly put?: never;
+        /**
+         * Create Draft
+         * @description Start a new draft from a commit (``current`` is reserved for ``main``).
+         */
+        readonly post: operations["create_draft_api_v1_apps__app_id__drafts_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/current": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The builder's draft
+         * @description The draft the console builder edits (``main``); a stable path clients can hard-code.
+         */
+        readonly get: operations["get_current_draft_api_v1_apps__app_id__drafts_current_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/{draft}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One draft
+         * @description Draft with head commit and file list (``current`` is the ``main`` draft; owners only).
+         */
+        readonly get: operations["get_draft_api_v1_apps__app_id__drafts__draft__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/{draft}/bundle": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Draft Bundle
+         * @description All files at the draft head (CLI ``pull``).
+         */
+        readonly get: operations["draft_bundle_api_v1_apps__app_id__drafts__draft__bundle_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/{draft}/commits": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Commit changes to a draft (CLI and builder format)
+         * @description Changes with per-file SHA-256; ``parent`` must be the head (409 otherwise).
+         */
+        readonly post: operations["draft_commit_api_v1_apps__app_id__drafts__draft__commits_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/{draft}/files": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * File list of a draft, or one file with ?path=
+         * @description Without ``path`` the list (CLI); with ``path`` the file content (console editor).
+         */
+        readonly get: operations["draft_files_api_v1_apps__app_id__drafts__draft__files_get"];
+        /**
+         * Save one file (creates a commit)
+         * @description Commit one file; ``base_commit_id`` must be the draft head (409 otherwise).
+         */
+        readonly put: operations["save_file_api_v1_apps__app_id__drafts__draft__files_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/{draft}/files/{path}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * One file of a draft
+         * @description One file at the draft head (CLI path form).
+         */
+        readonly get: operations["draft_file_api_v1_apps__app_id__drafts__draft__files__path__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/{draft}/imports/{import_id}:apply-fixes": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Apply chosen automatic fixes of an upload as a new commit
+         * @description The draft must still be at the upload's commit (409 ``draft_moved`` otherwise).
+         */
+        readonly post: operations["apply_fixes_api_v1_apps__app_id__drafts__draft__imports__import_id__apply_fixes_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/{draft}/preview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Build the draft for the preview frame
+         * @description Preview build of the draft head (served by the gateway against demo data only).
+         */
+        readonly post: operations["preview_api_v1_apps__app_id__drafts__draft__preview_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/{draft}/publish-preview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * What publishing the draft head would do
+         * @description Checks, capability diff, risk tier, approvers and authorization; writes nothing.
+         */
+        readonly get: operations["publish_preview_api_v1_apps__app_id__drafts__draft__publish_preview_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/drafts/{draft}:import": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Import a ZIP archive or a folder into a draft
+         * @description Owners only; ``replace`` removes files missing from the upload, ``merge`` keeps them.
+         */
+        readonly post: operations["import_draft_api_v1_apps__app_id__drafts__draft__import_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/handover": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Where an owner's draft came from (Data analysis, dataset, bindings)
+         * @description Banner of a draft made from a Data handover; 404 for non-owners or other apps.
+         */
+        readonly get: operations["handover_banner_api_v1_apps__app_id__handover_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/owners": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Owners
+         * @description Accountable person and deputy.
+         */
+        readonly get: operations["get_owners_api_v1_apps__app_id__owners_get"];
+        /**
+         * Put Owners
+         * @description Replace owners (both must be active and qualified for the app).
+         */
+        readonly put: operations["put_owners_api_v1_apps__app_id__owners_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/problem-reports": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Problem reports of an app (owners)
+         * @description Reports of an app for its owners and administrators (reporters stay pseudonymous).
+         */
+        readonly get: operations["list_problem_reports_api_v1_apps__app_id__problem_reports_get"];
+        readonly put?: never;
+        /**
+         * Report a problem with an app
+         * @description Store a report (message encrypted, reporter pseudonymous) and notify the owners.
+         */
+        readonly post: operations["report_problem_api_v1_apps__app_id__problem_reports_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/problem-reports/{report_id}:resolve": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Mark a problem report as resolved
+         * @description Close a report (owners and administrators).
+         */
+        readonly post: operations["resolve_problem_report_api_v1_apps__app_id__problem_reports__report_id__resolve_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/releases": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Releases
+         * @description Releases of an app.
+         */
+        readonly get: operations["list_releases_api_v1_apps__app_id__releases_get"];
+        readonly put?: never;
+        /**
+         * Request Release
+         * @description Request publication: checks, risk tier, review or auto-promotion.
+         */
+        readonly post: operations["request_release_api_v1_apps__app_id__releases_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/releases/{release_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Release
+         * @description Release with manifest, check report and SBOM.
+         */
+        readonly get: operations["get_release_api_v1_apps__app_id__releases__release_id__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/releases/{release_id}/archive": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Export Release
+         * @description The files of one version as a ZIP archive that ``POST /apps:import`` reads (owners).
+         */
+        readonly get: operations["export_release_api_v1_apps__app_id__releases__release_id__archive_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/releases/{release_id}/compare/{other_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Compare Releases
+         * @description Capability changes and changed files from one version to another.
+         */
+        readonly get: operations["compare_releases_api_v1_apps__app_id__releases__release_id__compare__other_id__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/releases/{release_id}:promote": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Promote
+         * @description Make an approved release current.
+         */
+        readonly post: operations["promote_api_v1_apps__app_id__releases__release_id__promote_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/releases/{release_id}:restore": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Restore Release
+         * @description Restore an approved version as a new version; more rights wait for a new review.
+         */
+        readonly post: operations["restore_release_api_v1_apps__app_id__releases__release_id__restore_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/releases/{release_id}:rollback": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Rollback
+         * @description Roll the current release back; returns the release that is now current.
+         */
+        readonly post: operations["rollback_api_v1_apps__app_id__releases__release_id__rollback_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/releases/{release_id}:withdraw": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Withdraw
+         * @description Withdraw a release request that waits for review; the live release stays as it is.
+         */
+        readonly post: operations["withdraw_api_v1_apps__app_id__releases__release_id__withdraw_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/share-options": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Share Options
+         * @description Groups of the directory without technical ones (own groups first) and the text inputs.
+         */
+        readonly get: operations["share_options_api_v1_apps__app_id__share_options_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/shares": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Shares
+         * @description Who the app is shared with, newest last; revoked shares stay as history.
+         */
+        readonly get: operations["list_shares_api_v1_apps__app_id__shares_get"];
+        readonly put?: never;
+        /**
+         * Create Share
+         * @description Share the app. ``only_me`` restricts at once; everything else waits for review.
+         */
+        readonly post: operations["create_share_api_v1_apps__app_id__shares_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}/shares/{share_id}:revoke": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Revoke Share
+         * @description End a share at once; the app and its data stay (S-13 no. 5).
+         */
+        readonly post: operations["revoke_share_api_v1_apps__app_id__shares__share_id__revoke_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}:archive": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Archive
+         * @description Archive the app (not runnable; restorable by the owner).
+         */
+        readonly post: operations["archive_api_v1_apps__app_id__archive_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}:erase": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Erase
+         * @description Delete an archived app with data, history and bundles (owners; journaled for restores).
+         */
+        readonly post: operations["erase_api_v1_apps__app_id__erase_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}:fork": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Fork
+         * @description Fork an app: code only, no data, approvals or scopes.
+         */
+        readonly post: operations["fork_api_v1_apps__app_id__fork_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}:freeze": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Freeze
+         * @description Freeze an app (platform or inventory administrators).
+         */
+        readonly post: operations["freeze_api_v1_apps__app_id__freeze_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}:keep": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Keep
+         * @description Inactivity reminder: keep the app (resets the timer).
+         */
+        readonly post: operations["keep_api_v1_apps__app_id__keep_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}:restore": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Restore
+         * @description Restore an archived app.
+         */
+        readonly post: operations["restore_api_v1_apps__app_id__restore_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}:seasonal": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Seasonal
+         * @description Inactivity reminder: seasonal app, check yearly.
+         */
+        readonly post: operations["seasonal_api_v1_apps__app_id__seasonal_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}:set-audit-relevant": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Set Audit Relevant
+         * @description Force review of every change of an app (platform administrators, ISO).
+         *
+         *     Clearing the forced flag weakens protection, so a different person than
+         *     the one who set it must do it (``403 four_eyes_required``).
+         */
+        readonly post: operations["set_audit_relevant_api_v1_apps__app_id__set_audit_relevant_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_id}:unfreeze": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Unfreeze
+         * @description Unfreeze an app (platform or inventory administrators).
+         *
+         *     A works-council objection is not the administrators' to lift (M8): its
+         *     freeze reason stays, and an app frozen only by it answers 409.
+         */
+        readonly post: operations["unfreeze_api_v1_apps__app_id__unfreeze_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps/{app_ref}/launch": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Signed launch descriptor
+         * @description What the shell needs to start the current release for the caller (slug or id).
+         */
+        readonly get: operations["launch_api_v1_apps__app_ref__launch_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/apps:import": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Create a private app from a ZIP archive or a folder
+         * @description The upload becomes the first commit of a new private app; checks run, nothing is released.
+         */
+        readonly post: operations["import_app_api_v1_apps_import_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/branding": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Effective branding of the console
+         * @description Name, tagline, accent colour and logo URL, with defaults filled in.
+         */
+        readonly get: operations["get_branding_api_v1_branding_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/branding/logo": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * The tenant's logo
+         * @description The uploaded logo with its detected type; an SVG is sandboxed by its own CSP.
+         */
+        readonly get: operations["get_logo_api_v1_branding_logo_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/build-requests/manager": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Manager role page for build requests
+         * @description The configured Manager role page; administrators only, no parameters.
+         */
+        readonly get: operations["manager_roles_api_v1_build_requests_manager_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/builder/manifest-options": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * What the signed-in author may choose in the manifest form
+         * @description Catalog entries, teams and preset facts for the builder's manifest form (read-only).
+         */
+        readonly get: operations["get_manifest_options_api_v1_builder_manifest_options_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/builder/prompt-pack": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Builder Prompt Pack
+         * @description The prompt pack in the caller's language (read-only, no personal data).
+         */
+        readonly get: operations["builder_prompt_pack_api_v1_builder_prompt_pack_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/compliance/works-council": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Works Council
+         * @deprecated
+         * @description Apps whose latest release involves the works council (aggregated, no person data).
+         *
+         *     Usage is the highest number of distinct daily users in the last 30 days,
+         *     suppressed below k; the view never contains per-person figures (spec 6.2).
+         */
+        readonly get: operations["works_council_api_v1_compliance_works_council_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/config-changes": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Changes
+         * @description Configuration changes that wait for (or received) a second administrator's decision.
+         */
+        readonly get: operations["list_changes_api_v1_config_changes_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/config-changes/{change_id}:approve": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Approve Change
+         * @description A second person applies the change (catalog changes: platform admin or data owner).
+         *
+         *     A connector change that names a data owner needs two approvals (ADR-0070):
+         *     a catalog approver and that data owner, two people other than the proposer.
+         *     The first one is recorded (HTTP 202); the second applies the change.
+         *
+         *     Connections follow the platform four-eyes setting (E-18): while it is off
+         *     (never in ``kritis``) the proposer may approve her own connection and one
+         *     person may give both approvals; the trail flags it ``selbstfreigabe``.
+         *     Every other configuration keeps its second person.
+         */
+        readonly post: operations["approve_change_api_v1_config_changes__change_id__approve_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/config-changes/{change_id}:reject": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Reject Change
+         * @description A second person rejects the change; a rejected creation removes its placeholder.
+         *
+         *     The data owner a connector change waits for may reject it too.
+         */
+        readonly post: operations["reject_change_api_v1_config_changes__change_id__reject_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/config/{collection}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Export Collection
+         * @description Documents of a collection as they are in force (canonical specs, for export).
+         */
+        readonly get: operations["export_collection_api_v1_config__collection__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/config/{collection}/{name}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Apply Document
+         * @description Apply one document (see the module documentation for the outcomes).
+         */
+        readonly put: operations["apply_document_api_v1_config__collection___name__put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/connectors": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Connectors
+         * @description Registered connectors.
+         */
+        readonly get: operations["list_connectors_api_v1_connectors_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/connectors/{name}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Put Connector
+         * @description Create or update a connector (protection-relevant changes wait for four eyes).
+         */
+        readonly put: operations["put_connector_api_v1_connectors__name__put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/connectors/{name}/drift": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Drift Report
+         * @description Tools whose observed schema differs from the pinned one (catalog readers only).
+         */
+        readonly get: operations["drift_report_api_v1_connectors__name__drift_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/connectors/{name}/tools": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Tools
+         * @description Pinned tools with their schema hashes and drift state.
+         */
+        readonly get: operations["list_tools_api_v1_connectors__name__tools_get"];
+        /**
+         * Pin Tools
+         * @description Pin or re-pin tools (clears drift for the pinned schema).
+         */
+        readonly put: operations["pin_tools_api_v1_connectors__name__tools_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/connectors/{name}/tools/{tool}:approve-change": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Approve Tool Change
+         * @description A data owner (not the proposer) applies a pending weakening of a tool's protection.
+         *
+         *     Part of a connection's approval, so it follows the platform four-eyes
+         *     setting (E-18): while it is off, a data owner may approve her own
+         *     proposal, flagged ``selbstfreigabe: true`` in the trail.
+         */
+        readonly post: operations["approve_tool_change_api_v1_connectors__name__tools__tool__approve_change_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/connectors/{name}/tools/{tool}:pin": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Pin Observed Tool
+         * @description Accept the drifted tool's observed definition as the new pin.
+         *
+         *     Only the definition (description, input and output schema) is taken
+         *     over; class, access and required groups stay as the administrator set
+         *     them. The gateway must have reported the observed definition with the
+         *     drift report; a definition that does not hash to the observed pin is
+         *     refused, so a pin always matches what the connector serves.
+         */
+        readonly post: operations["pin_observed_tool_api_v1_connectors__name__tools__tool__pin_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/data-sources": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Sources
+         * @description Registered data sources (references only, readable by administrators).
+         */
+        readonly get: operations["list_sources_api_v1_data_sources_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/data-sources/{name}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Put Source
+         * @description Create or update a data source (protection-relevant changes wait for four eyes).
+         */
+        readonly put: operations["put_source_api_v1_data_sources__name__put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/exports/inventory": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Export Inventory
+         * @description Inventory export (JSON or CSV), narrowed by the same filters as the inventory page.
+         */
+        readonly get: operations["export_inventory_api_v1_exports_inventory_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/exports/vvt": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Export Vvt
+         * @description Records of processing activities (GDPR Art. 30), JSON or CSV.
+         */
+        readonly get: operations["export_vvt_api_v1_exports_vvt_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/handover-tasks": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Handover Tasks
+         * @description Tasks for the caller's teams and apps (administrators: all).
+         */
+        readonly get: operations["handover_tasks_api_v1_handover_tasks_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/handover-tasks/{task_id}:complete": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Complete Handover
+         * @description Hand the item over to new, qualified owners.
+         */
+        readonly post: operations["complete_handover_api_v1_handover_tasks__task_id__complete_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/handovers/{handover_id}:draft": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Create the private draft of a checked Data handover (once)
+         * @description The private draft with the reserved id; ``200`` with the same app when it exists.
+         */
+        readonly post: operations["create_handover_draft_api_v1_handovers__handover_id__draft_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/integration-requests": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Ask the administration to enable a connection for apps
+         * @description File the person's request (idempotent per person and day).
+         */
+        readonly post: operations["request_integration_api_v1_integration_requests_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/inventory": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Inventory
+         * @description Apps and legacy tools (inventory readers and administrators).
+         */
+        readonly get: operations["inventory_api_v1_inventory_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/killswitches": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Killswitches
+         * @description Kill switches (role ``killswitch``, administrators and compliance readers).
+         */
+        readonly get: operations["list_killswitches_api_v1_killswitches_get"];
+        readonly put?: never;
+        /**
+         * Trigger Killswitch
+         * @description Trigger a kill switch (no four eyes; confirmation within 48 h).
+         */
+        readonly post: operations["trigger_killswitch_api_v1_killswitches_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/killswitches/{switch_id}:confirm": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Confirm Killswitch
+         * @description Second-person confirmation.
+         */
+        readonly post: operations["confirm_killswitch_api_v1_killswitches__switch_id__confirm_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/killswitches/{switch_id}:lift": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Lift Killswitch
+         * @description Request lifting a kill switch, or complete a request of another person (KE-15).
+         *
+         *     The answer shows the switch still ``active`` with ``lift_requested_at`` set
+         *     after a request, and ``active: false`` once a second person completed it.
+         */
+        readonly post: operations["lift_killswitch_api_v1_killswitches__switch_id__lift_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/killswitches:preview": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Preview Killswitch
+         * @description Impact preview before triggering.
+         */
+        readonly get: operations["preview_killswitch_api_v1_killswitches_preview_get"];
+        readonly put?: never;
+        /**
+         * Kill Impact
+         * @description Impact preview with the affected apps (users aggregated, suppressed below k).
+         */
+        readonly post: operations["kill_impact_api_v1_killswitches_preview_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/legacy-tools": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Legacy Tools
+         * @description Legacy tools the caller owns (readers and administrators: all).
+         */
+        readonly get: operations["list_legacy_tools_api_v1_legacy_tools_get"];
+        readonly put?: never;
+        /**
+         * Create Legacy Tool
+         * @description Register a tool that is not hosted on papaia Studio (any employee may register).
+         */
+        readonly post: operations["create_legacy_tool_api_v1_legacy_tools_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/legacy-tools/{tool_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        /**
+         * Patch Legacy Tool
+         * @description Update a legacy tool (owners and inventory administrators).
+         */
+        readonly patch: operations["patch_legacy_tool_api_v1_legacy_tools__tool_id__patch"];
+        readonly trace?: never;
+    };
+    readonly "/api/v1/llm-models": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Models
+         * @description LLM catalog, each alias with the bound of the platform catalog.
+         */
+        readonly get: operations["list_models_api_v1_llm_models_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/llm-models/{alias}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Put Model
+         * @description Create or update a model alias (backend changes wait for four eyes).
+         */
+        readonly put: operations["put_model_api_v1_llm_models__alias__put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Me
+         * @description The caller: roles, groups and effective qualification.
+         */
+        readonly get: operations["me_api_v1_me_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/apps": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My favourite and recent apps
+         * @description Favourites and recently used apps of the caller, only apps they can open now.
+         */
+        readonly get: operations["my_apps_lists_api_v1_me_apps_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/data": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My Data
+         * @description The caller's data (only their own; app data as counts).
+         */
+        readonly get: operations["my_data_api_v1_me_data_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/data/requests": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My Requests
+         * @description The caller's own requests.
+         */
+        readonly get: operations["my_requests_api_v1_me_data_requests_get"];
+        readonly put?: never;
+        /**
+         * Create Request
+         * @description Request a copy or erasure; the privacy coordinators complete it with four eyes.
+         *
+         *     While a request of the same kind is still open, that one is returned
+         *     (``200``): no second scan, no second notification of every coordinator.
+         */
+        readonly post: operations["create_request_api_v1_me_data_requests_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/deputies": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Deputies
+         * @description The caller's deputies.
+         */
+        readonly get: operations["list_deputies_api_v1_me_deputies_get"];
+        readonly put?: never;
+        /**
+         * Add Deputy
+         * @description Name a deputy; they must hold every role themselves (``422 deputy_not_qualified``).
+         *
+         *     The period may last at most ``deputy_max_days`` (``PAPAIA_DEPUTY_MAX_DAYS``,
+         *     default 90 days); a longer one answers ``422 deputy_period_invalid``.
+         *
+         *     An account id that names no active person answers ``422 deputy_unknown``.
+         */
+        readonly post: operations["add_deputy_api_v1_me_deputies_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/deputies/candidates": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Deputy Candidates
+         * @description Active personal accounts holding an approver role the caller holds.
+         *
+         *     Only roles the caller holds are considered, so the list shows nobody to a
+         *     person without a review role, and ``roles`` names only those shared roles,
+         *     never the rest of a person's roles.
+         */
+        readonly get: operations["deputy_candidates_api_v1_me_deputies_candidates_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/deputies/{deputy_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Remove Deputy
+         * @description Remove one of the caller's deputies.
+         */
+        readonly delete: operations["remove_deputy_api_v1_me_deputies__deputy_id__delete"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/favourites/{app_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Star an app
+         * @description Add an app the caller may open to their favourites (404 for any other app).
+         */
+        readonly put: operations["add_favourite_api_v1_me_favourites__app_id__put"];
+        readonly post?: never;
+        /**
+         * Remove a star
+         * @description Remove an app from the caller's favourites (idempotent).
+         */
+        readonly delete: operations["remove_favourite_api_v1_me_favourites__app_id__delete"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/problem-reports": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My problem reports
+         * @description The caller's own problem reports, newest first (at most 50).
+         */
+        readonly get: operations["my_problem_reports_api_v1_me_problem_reports_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/recent-apps": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        readonly post?: never;
+        /**
+         * Forget my recently used apps
+         * @description Empty the caller's "recently used" list.
+         */
+        readonly delete: operations["clear_recent_api_v1_me_recent_apps_delete"];
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/tasks": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My open tasks
+         * @description The caller's open items in the suite format ``papaia.task-item/1``.
+         */
+        readonly get: operations["my_tasks_api_v1_me_tasks_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/me/tasks/summary": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Counts of my open tasks
+         * @description ``open``, ``overdue`` and ``revision`` of the caller's list (``papaia.task-item/1``).
+         */
+        readonly get: operations["my_task_summary_api_v1_me_tasks_summary_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/notifications": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Notifications
+         * @description Notifications addressed to the caller or to one of the caller's roles.
+         */
+        readonly get: operations["notifications_api_v1_notifications_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/notifications/{notification_id}:read": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Mark Read
+         * @description Mark a personal notification as read.
+         */
+        readonly post: operations["mark_read_api_v1_notifications__notification_id__read_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/owners": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Owners
+         * @description Ownerships of the caller (administrators may query any subject).
+         */
+        readonly get: operations["owners_api_v1_owners_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/platform-sources": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Offered
+         * @description Entries of the platform catalog (empty when Studio runs without one).
+         */
+        readonly get: operations["list_offered_api_v1_platform_sources_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/platform-sources/{source_id}:connect": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Connect Source
+         * @description Propose a connector for the source; a second administrator and the data owner approve.
+         */
+        readonly post: operations["connect_source_api_v1_platform_sources__source_id__connect_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/policies": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Policies
+         * @description Policy versions (administrators and compliance readers), oldest first.
+         *
+         *     The list grows with every proposal; a console that shows open proposals
+         *     asks for ``status=proposed`` instead of filtering the first page, which
+         *     would miss proposals once there are more versions than one page.
+         */
+        readonly get: operations["list_policies_api_v1_policies_get"];
+        readonly put?: never;
+        /**
+         * Propose Policy
+         * @description Propose a preset version (validated against the floors).
+         */
+        readonly post: operations["propose_policy_api_v1_policies_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/policies/{policy_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Policy
+         * @description One policy version with its content.
+         */
+        readonly get: operations["get_policy_api_v1_policies__policy_id__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/policies/{policy_id}/diff": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Policy Diff
+         * @description Differences of a policy version against the active preset.
+         */
+        readonly get: operations["policy_diff_api_v1_policies__policy_id__diff_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/policies/{policy_id}:approve": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Approve Policy
+         * @description Activate a proposal (second person).
+         */
+        readonly post: operations["approve_policy_api_v1_policies__policy_id__approve_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/policies/{policy_id}:reject": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Reject Policy
+         * @description Reject a proposal (second person).
+         */
+        readonly post: operations["reject_policy_api_v1_policies__policy_id__reject_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/presets": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Presets
+         * @description Built-in presets and the tenant's active preset.
+         */
+        readonly get: operations["presets_api_v1_presets_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/presets:diff": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Preview Preset Diff
+         * @description Differences of an unsaved preset document against the active preset.
+         *
+         *     Answers ``422 invalid_preset`` for a document that would not validate: a
+         *     diff of an invalid preset would show changes that can never take effect.
+         */
+        readonly post: operations["preview_preset_diff_api_v1_presets_diff_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/presets:validate": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Validate Preset
+         * @description Validate a preset document (floors included) without proposing it.
+         */
+        readonly post: operations["validate_preset_api_v1_presets_validate_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/qualifications/me": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * My Qualification
+         * @description Effective qualification of the caller.
+         */
+        readonly get: operations["my_qualification_api_v1_qualifications_me_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/qualifications/self": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Qualification Self
+         * @description The caller's level, validity, source and the modules on offer (with completion).
+         */
+        readonly get: operations["qualification_self_api_v1_qualifications_self_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/qualifications:import": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Import Json
+         * @description Import evidence from an LMS or an administrator (JSON).
+         */
+        readonly post: operations["import_json_api_v1_qualifications_import_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/qualifications:import-csv": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Import Csv
+         * @description Import evidence from CSV (``sub,level,achieved_at[,valid_until,module_version,source]``).
+         */
+        readonly post: operations["import_csv_api_v1_qualifications_import_csv_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/quiz": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Quizzes
+         * @description Modules of the tenant (questions without answers).
+         */
+        readonly get: operations["list_quizzes_api_v1_quiz_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/quiz/{module_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Quiz
+         * @description One module (questions without answers).
+         */
+        readonly get: operations["get_quiz_api_v1_quiz__module_id__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/quiz/{module_id}/answers": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Quiz Answers
+         * @description Grade answers (console form); answers and scores are not stored.
+         */
+        readonly post: operations["quiz_answers_api_v1_quiz__module_id__answers_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/quiz/{module_id}:submit": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Submit Quiz
+         * @description Grade answers; on success store quiz evidence (capped at Q2). Answers are not stored.
+         */
+        readonly post: operations["submit_quiz_api_v1_quiz__module_id__submit_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/quotas": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Quotas
+         * @description LLM token budgets and their use this month (administrators and compliance readers).
+         */
+        readonly get: operations["list_quotas_api_v1_quotas_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/quotas/{quota_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Put Quota
+         * @description Set a budget (``null`` removes it); ids ``default_app``, ``app:<id>``, ``team:<name>``.
+         */
+        readonly put: operations["put_quota_api_v1_quotas__quota_id__put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/recertifications": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Recertifications
+         * @description Open recertifications of the caller's items (administrators: all).
+         */
+        readonly get: operations["recertifications_api_v1_recertifications_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/recertifications/{recert_id}:confirm": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Confirm Recertification
+         * @description Confirm purpose, audience, scopes, retention and criticality.
+         */
+        readonly post: operations["confirm_recertification_api_v1_recertifications__recert_id__confirm_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reports/metrics": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Metrics
+         * @description Aggregated metrics; figures about fewer than k people are suppressed.
+         */
+        readonly get: operations["metrics_api_v1_reports_metrics_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reviews": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Review queue
+         * @description Reviews the caller can act on (compliance readers: all reviews).
+         */
+        readonly get: operations["queue_api_v1_reviews_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reviews/{review_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Review
+         * @description One review.
+         */
+        readonly get: operations["get_review_api_v1_reviews__review_id__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reviews/{review_id}/diff": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Diff
+         * @description Capability diff, risk triggers and check findings of the reviewed release.
+         */
+        readonly get: operations["get_diff_api_v1_reviews__review_id__diff_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reviews/{review_id}:approve": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Approve
+         * @description Approve under one role (separation of duties enforced).
+         */
+        readonly post: operations["approve_api_v1_reviews__review_id__approve_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reviews/{review_id}:claim": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Claim
+         * @description Claim a review.
+         */
+        readonly post: operations["claim_api_v1_reviews__review_id__claim_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reviews/{review_id}:delegate": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Delegate
+         * @description Delegate one role of this review to another person.
+         */
+        readonly post: operations["delegate_api_v1_reviews__review_id__delegate_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reviews/{review_id}:reject": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Reject
+         * @description Reject with a reason.
+         */
+        readonly post: operations["reject_api_v1_reviews__review_id__reject_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reviews/{review_id}:request-changes": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Request Changes
+         * @description Send a review before release back to the author with a comment.
+         */
+        readonly post: operations["request_changes_api_v1_reviews__review_id__request_changes_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/erase": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Subject Erase
+         * @description Request erasure of the rows found for a request.
+         */
+        readonly post: operations["subject_erase_api_v1_subjects_erase_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/journal:reapply": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Reapply Journal
+         * @description Re-apply the deletion journal (run after every backup restore).
+         */
+        readonly post: operations["reapply_journal_api_v1_subjects_journal_reapply_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/requests": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Subject Requests
+         * @description Requests of the tenant, newest first (no identifiers).
+         */
+        readonly get: operations["subject_requests_api_v1_subjects_requests_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/requests/{request_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Subject Request
+         * @description A request (without identifiers).
+         */
+        readonly get: operations["subject_request_api_v1_subjects_requests__request_id__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/requests/{request_id}/export": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Subject Export
+         * @description Rows found for an approved request, with the label of each table's matches.
+         */
+        readonly get: operations["subject_export_api_v1_subjects_requests__request_id__export_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/requests/{request_id}:approve": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Approve Subject Request
+         * @description Second person approves the pending export or erasure.
+         */
+        readonly post: operations["approve_subject_request_api_v1_subjects_requests__request_id__approve_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/requests/{request_id}:approve-erasure": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Subject Approve Erasure
+         * @description Second person approves; rows are deleted and journaled.
+         */
+        readonly post: operations["subject_approve_erasure_api_v1_subjects_requests__request_id__approve_erasure_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/requests/{request_id}:approve-export": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Subject Approve Export
+         * @description Second person approves the export.
+         */
+        readonly post: operations["subject_approve_export_api_v1_subjects_requests__request_id__approve_export_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/requests/{request_id}:reject": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Reject Subject Request
+         * @description Second person rejects; nothing is read or deleted.
+         */
+        readonly post: operations["reject_subject_request_api_v1_subjects_requests__request_id__reject_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/search": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Subject Search
+         * @description Open a request (reference required) and search app stores.
+         */
+        readonly post: operations["subject_search_api_v1_subjects_search_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/tool-changes": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Tool Changes
+         * @description Pending tool changes for data owners (who decide) and catalog readers (F2).
+         */
+        readonly get: operations["list_tool_changes_api_v1_tool_changes_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/trail": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Trail
+         * @description Governance trail in chain order or newest first, with filters.
+         */
+        readonly get: operations["trail_api_v1_trail_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/trail/export": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Export Trail
+         * @description JSON lines export of the chain (event body, prev_hash, hash) for external verification.
+         */
+        readonly get: operations["export_trail_api_v1_trail_export_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/trail/verify": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Verify Trail Path
+         * @description Recompute the hash chain (same as ``/trail:verify``; path form used by the console).
+         */
+        readonly get: operations["verify_trail_path_api_v1_trail_verify_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/trail:reidentify": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Reidentify
+         * @description Break-glass re-identification (``iso_breakglass``); DPO and works council are told.
+         */
+        readonly post: operations["reidentify_api_v1_trail_reidentify_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/trail:verify": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Verify Trail
+         * @description Recompute the hash chain (from the genesis or from the latest anchor).
+         */
+        readonly get: operations["verify_trail_api_v1_trail_verify_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/views": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Views
+         * @description Registered data views.
+         */
+        readonly get: operations["list_views_api_v1_views_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/views/{name}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        /**
+         * Put View
+         * @description Create or update a data view; employee data needs an aggregating view with k >= preset k.
+         */
+        readonly put: operations["put_view_api_v1_views__name__put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/works-council/digest": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Digest Settings
+         * @description The caller's mail digest settings.
+         */
+        readonly get: operations["digest_settings_api_v1_works_council_digest_get"];
+        /**
+         * Change Digest
+         * @description Switch the digest on or off, choose cadence, announcements and language.
+         */
+        readonly put: operations["change_digest_api_v1_works_council_digest_put"];
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/works-council/feed": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Feed
+         * @description Feed items, oldest first, optionally by status.
+         */
+        readonly get: operations["feed_api_v1_works_council_feed_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/works-council/feed/{item_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Feed Item
+         * @description One item with its objections.
+         */
+        readonly get: operations["feed_item_api_v1_works_council_feed__item_id__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/works-council/feed/{item_id}:object": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Object Item
+         * @description Raise an objection before the deadline.
+         */
+        readonly post: operations["object_item_api_v1_works_council_feed__item_id__object_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/works-council/feed/{item_id}:record-agreement": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Record Agreement
+         * @description Record the works agreement that settles the item.
+         */
+        readonly post: operations["record_agreement_api_v1_works_council_feed__item_id__record_agreement_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/works-council/feed/{item_id}:withdraw-objection": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Withdraw
+         * @description Withdraw the caller's objection, or all of them with a resolution reference.
+         */
+        readonly post: operations["withdraw_api_v1_works_council_feed__item_id__withdraw_objection_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/healthz": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Healthz
+         * @description The process is alive (does not touch the database).
+         */
+        readonly get: operations["healthz_healthz_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/assistant/apps": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Assistant Apps
+         * @description Apps the requesting person may open that offer queries to assistants.
+         *
+         *     Only the app's *current* release counts, and only when it was reviewed:
+         *     a query is offered from a reviewed release whose approved scopes contain
+         *     ``assistant:<query>``. Killed apps are left out. The gateway enforces
+         *     everything again per call; this list only decides what is shown.
+         */
+        readonly get: operations["assistant_apps_internal_v1_assistant_apps_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/assistant/members": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Assistant Members
+         * @description Directory facts of the members of an assistant's group room, for one app.
+         *
+         *     The gateway evaluates an answer for every member of a group room before it
+         *     shows the answer there (smallest common denominator, ADR-0072). Members
+         *     are named by subject, as Assist's signed participant list names them
+         *     (S-20). It needs, per member: groups, roles, the department and whether
+         *     the member may open the app (the same reach rule as for the caller). Only
+         *     active personal accounts are returned; unknown, deactivated or shared
+         *     accounts are left out, and the gateway counts them as members without the
+         *     right. The caller
+         *     must be able to open the app; otherwise the answer is ``404``. Nothing of
+         *     this is stored or logged per member.
+         */
+        readonly post: operations["assistant_members_internal_v1_assistant_members_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/drift-reports": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Drift Reports
+         * @description Mark the tool as drifted (reports about outdated pins are ignored).
+         */
+        readonly post: operations["drift_reports_internal_v1_drift_reports_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/killswitch": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Killswitch Set
+         * @description Active switches; the version is read before the set (safe for pollers).
+         */
+        readonly get: operations["killswitch_set_internal_v1_killswitch_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/killswitch/releases": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Kill List
+         * @description Killed tenants and release digests for the app-host.
+         */
+        readonly get: operations["kill_list_internal_v1_killswitch_releases_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/killswitch/version": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Killswitch Version
+         * @description Kill-switch and policy versions (sums over tenants; both only grow).
+         */
+        readonly get: operations["killswitch_version_internal_v1_killswitch_version_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/kiosk-devices:verify": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Verify Device
+         * @description Exchange an enrolment code once, or check a device secret (404 otherwise).
+         */
+        readonly post: operations["verify_device_internal_v1_kiosk_devices_verify_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/launch-descriptors:verify": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Verify Launch
+         * @description Check a launch descriptor's signature and expiry (ADR-0023).
+         */
+        readonly post: operations["verify_launch_internal_v1_launch_descriptors_verify_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/notice-mail/{mail_id}:result": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Result
+         * @description Record delivery (address and text are dropped) or a failed attempt.
+         */
+        readonly post: operations["result_internal_v1_notice_mail__mail_id__result_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/notice-mail:claim": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Claim
+         * @description Lease up to ``limit`` mails for delivery.
+         */
+        readonly post: operations["claim_internal_v1_notice_mail_claim_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/policy-bundle": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Policy Bundle
+         * @description Active preset and the enabled catalog of one tenant (disabled entries are omitted).
+         */
+        readonly get: operations["policy_bundle_internal_v1_policy_bundle_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/releases/resolve": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Resolve Release
+         * @description The current release of an app if the requesting user may see it.
+         *
+         *     ``release`` is the release id the shell was started with; only the app's
+         *     current release resolves, so a promotion or rollback (which also bumps
+         *     ``policy_version``) sends running shells to the new version. Owners always
+         *     see their own app, also while it is private.
+         */
+        readonly get: operations["resolve_release_internal_v1_releases_resolve_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/revocations": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Revocation Feed
+         * @description Revocations of all tenants after ``after_seq`` (the gateway serves every tenant).
+         */
+        readonly get: operations["revocation_feed_internal_v1_revocations_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/studio-notices/{notice_id}:result": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Result
+         * @description Record the outcome as one trail event; hold back people in quiet hours.
+         */
+        readonly post: operations["result_internal_v1_studio_notices__notice_id__result_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/studio-notices:claim": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Claim
+         * @description Lease up to ``limit`` notices for delivery.
+         */
+        readonly post: operations["claim_internal_v1_studio_notices_claim_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/apps/{app_id}/store-schema": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Store Schema
+         * @description Store tables of the current release (schema per app, forward-only migrations).
+         */
+        readonly get: operations["store_schema_internal_v1_tenants__tenant__apps__app_id__store_schema_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/builder-clients": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Builder Clients
+         * @description Approved (four-eyes) builder clients the gateway may issue builder tokens to.
+         *
+         *     A separate document rather than a policy-bundle member: the bundle model is
+         *     closed (``extra=forbid``) on the gateway side, and this registry changes
+         *     on a different rhythm than data policy.
+         */
+        readonly get: operations["builder_clients_internal_v1_tenants__tenant__builder_clients_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/flow-observations": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Report Flow Observations
+         * @description Upsert daily flow counts (the latest report for a key wins).
+         */
+        readonly post: operations["report_flow_observations_internal_v1_tenants__tenant__flow_observations_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/inventory": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Inventory
+         * @description Studio's apps as ``papaia.inventory/1`` for the manager's inventory (GV-17).
+         *
+         *     Read from the registry on every call; no content, only the fields of the
+         *     kit schema, against which the document is validated before it is sent.
+         */
+        readonly get: operations["inventory_internal_v1_tenants__tenant__inventory_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/previews/{preview_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Preview Document
+         * @description An unexpired preview; only its creator may open it (the gateway checks ``created_by``).
+         */
+        readonly get: operations["preview_document_internal_v1_tenants__tenant__previews__preview_id__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/principals/{sub}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Principal Status
+         * @description Current status; an unknown subject answers 404, which the gateway treats as inactive.
+         */
+        readonly get: operations["principal_status_internal_v1_tenants__tenant__principals__sub__get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/revocations": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Report Logout
+         * @description Record a logout so every gateway replica applies it.
+         */
+        readonly post: operations["report_logout_internal_v1_tenants__tenant__revocations_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/role-mappings": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Role Mappings
+         * @description Approved (four-eyes) mappings the gateway applies when it builds the principal.
+         */
+        readonly get: operations["role_mappings_internal_v1_tenants__tenant__role_mappings_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/security-events": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Report Security Events
+         * @description Store events; anomalies of severity high/critical trigger the tenant's response.
+         */
+        readonly post: operations["report_security_events_internal_v1_tenants__tenant__security_events_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/tenants/{tenant}/usage": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Report Usage
+         * @description Upsert daily aggregates (idempotent: the latest report for a day wins).
+         */
+        readonly post: operations["report_usage_internal_v1_tenants__tenant__usage_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/readyz": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Readyz
+         * @description The database answers and is not behind the erasure journal; otherwise 503.
+         */
+        readonly get: operations["readyz_readyz_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/scim/v2/Groups": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Groups
+         * @description List groups (``displayName eq`` / ``externalId eq`` filters).
+         */
+        readonly get: operations["list_groups_scim_v2_Groups_get"];
+        readonly put?: never;
+        /**
+         * Create Group
+         * @description Create a team.
+         */
+        readonly post: operations["create_group_scim_v2_Groups_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/scim/v2/Groups/{group_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Group
+         * @description One group.
+         */
+        readonly get: operations["get_group_scim_v2_Groups__group_id__get"];
+        /**
+         * Replace Group
+         * @description Replace display name and members (removed members are movers).
+         */
+        readonly put: operations["replace_group_scim_v2_Groups__group_id__put"];
+        readonly post?: never;
+        /**
+         * Delete Group
+         * @description Delete a team: every member becomes a mover for the team's items.
+         */
+        readonly delete: operations["delete_group_scim_v2_Groups__group_id__delete"];
+        readonly options?: never;
+        readonly head?: never;
+        /**
+         * Patch Group
+         * @description PATCH members (add/remove/replace) or displayName.
+         */
+        readonly patch: operations["patch_group_scim_v2_Groups__group_id__patch"];
+        readonly trace?: never;
+    };
+    readonly "/scim/v2/ServiceProviderConfig": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Service Provider Config
+         * @description Capabilities of this SCIM endpoint.
+         */
+        readonly get: operations["service_provider_config_scim_v2_ServiceProviderConfig_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/scim/v2/Users": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * List Users
+         * @description List users (``userName eq`` / ``externalId eq`` filters).
+         */
+        readonly get: operations["list_users_scim_v2_Users_get"];
+        readonly put?: never;
+        /**
+         * Create User
+         * @description Provision a user (joiner).
+         */
+        readonly post: operations["create_user_scim_v2_Users_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/scim/v2/Users/{user_id}": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get User
+         * @description One user.
+         */
+        readonly get: operations["get_user_scim_v2_Users__user_id__get"];
+        /**
+         * Replace User
+         * @description Replace user attributes.
+         */
+        readonly put: operations["replace_user_scim_v2_Users__user_id__put"];
+        readonly post?: never;
+        /**
+         * Delete User
+         * @description Deprovision: the principal is deactivated (kept for history), handover starts.
+         */
+        readonly delete: operations["delete_user_scim_v2_Users__user_id__delete"];
+        readonly options?: never;
+        readonly head?: never;
+        /**
+         * Patch User
+         * @description PATCH user (``replace`` of attributes, notably ``active``).
+         */
+        readonly patch: operations["patch_user_scim_v2_Users__user_id__patch"];
+        readonly trace?: never;
+    };
+}
+export type webhooks = Record<string, never>;
+export interface components {
+    schemas: {
+        /**
+         * AcceptedOut
+         * @description Number of accepted entries.
+         */
+        readonly AcceptedOut: {
+            /** Accepted */
+            readonly accepted: number;
+        };
+        /**
+         * AccessSimulationIn
+         * @description Simulate a user's access to an app (no call is made).
+         */
+        readonly AccessSimulationIn: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Arguments */
+            readonly arguments?: {
+                readonly [key: string]: {
+                    readonly [key: string]: unknown;
+                };
+            };
+            /** Release Id */
+            readonly release_id?: string | null;
+            /** Scopes */
+            readonly scopes?: readonly string[] | null;
+            /** Sub */
+            readonly sub: string;
+        };
+        /**
+         * AccessSimulationOut
+         * @description What the gateway would decide for this user and release.
+         */
+        readonly AccessSimulationOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Decisions */
+            readonly decisions: readonly components["schemas"]["ScopeDecisionOut"][];
+            /** Display Name */
+            readonly display_name: string | null;
+            /** Groups */
+            readonly groups: readonly string[];
+            /** Notes */
+            readonly notes: readonly string[];
+            /** Qualification */
+            readonly qualification: string;
+            /**
+             * Release Id
+             * Format: uuid
+             */
+            readonly release_id: string;
+            /** Roles */
+            readonly roles: readonly string[];
+            /** Session Label Ceiling */
+            readonly session_label_ceiling: string;
+            /** Sinks */
+            readonly sinks: readonly components["schemas"]["SinkCheckOut"][];
+            /** Sub */
+            readonly sub: string;
+            /** Visibility Reason */
+            readonly visibility_reason: string;
+            /** Visible */
+            readonly visible: boolean;
+        };
+        /**
+         * AgreementIn
+         * @description Reference of the works agreement that settles the item.
+         */
+        readonly AgreementIn: {
+            /** Agreement Ref */
+            readonly agreement_ref: string;
+            /**
+             * Note
+             * @default
+             */
+            readonly note?: string;
+        };
+        /**
+         * AppAccessOut
+         * @description Who can reach an app and what its sources require.
+         */
+        readonly AppAccessOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Author Level */
+            readonly author_level: string | null;
+            /** Data Class */
+            readonly data_class: string | null;
+            /** Groups */
+            readonly groups: readonly string[];
+            /** Label Ceiling */
+            readonly label_ceiling: string;
+            /** Name */
+            readonly name: string;
+            /** Reach */
+            readonly reach: string;
+            /** Required Groups */
+            readonly required_groups: {
+                readonly [key: string]: readonly string[];
+            };
+            /** Slug */
+            readonly slug: string;
+            /** Team */
+            readonly team: string;
+            /** Testgroup Size */
+            readonly testgroup_size: number;
+            /** Tier */
+            readonly tier: string | null;
+        };
+        /**
+         * AppCreate
+         * @description Create an app (empty starter or with initial files).
+         */
+        readonly AppCreate: {
+            /**
+             * Description
+             * @default
+             */
+            readonly description?: string;
+            /** Files */
+            readonly files?: readonly components["schemas"]["FileIn"][] | null;
+            /** Name */
+            readonly name: string;
+            /** Slug */
+            readonly slug: string;
+            /** Team */
+            readonly team: string;
+            /**
+             * Via
+             * @default api
+             * @enum {string}
+             */
+            readonly via?: "ui" | "cli" | "builder" | "api";
+        };
+        /**
+         * AppFlowsOut
+         * @description Information flows of one app (current release).
+         */
+        readonly AppFlowsOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Label Ceiling */
+            readonly label_ceiling: string;
+            /** Name */
+            readonly name: string;
+            /** Release Id */
+            readonly release_id: string | null;
+            /** Sinks */
+            readonly sinks: readonly components["schemas"]["FlowSinkOut"][];
+            /** Slug */
+            readonly slug: string;
+            /** Sources */
+            readonly sources: readonly components["schemas"]["FlowSourceOut"][];
+            /** Warnings */
+            readonly warnings: readonly string[];
+        };
+        /**
+         * AppOut
+         * @description An app.
+         */
+        readonly AppOut: {
+            /**
+             * Audit Relevant Forced
+             * @default false
+             */
+            readonly audit_relevant_forced?: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Criticality */
+            readonly criticality: string;
+            /** Current Release Id */
+            readonly current_release_id: string | null;
+            /** Data Class */
+            readonly data_class: string | null;
+            /** Description */
+            readonly description: string;
+            /** Emergency Contact */
+            readonly emergency_contact: string | null;
+            /** Forked From App Id */
+            readonly forked_from_app_id: string | null;
+            /**
+             * Freeze Reasons
+             * @default []
+             */
+            readonly freeze_reasons?: readonly string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Last Used At */
+            readonly last_used_at: string | null;
+            /** Name */
+            readonly name: string;
+            /** Next Recert Due At */
+            readonly next_recert_due_at: string | null;
+            /** Reach */
+            readonly reach: string;
+            /** Seasonal */
+            readonly seasonal: boolean;
+            /** Slug */
+            readonly slug: string;
+            /** State */
+            readonly state: string;
+            /** Team */
+            readonly team: string;
+            /** Tier */
+            readonly tier: string | null;
+        };
+        /**
+         * AppPatch
+         * @description Mutable app metadata outside the manifest.
+         */
+        readonly AppPatch: {
+            /** Emergency Contact */
+            readonly emergency_contact?: string | null;
+        };
+        /**
+         * ApplyFixesIn
+         * @description Fix ids from the report of the upload.
+         */
+        readonly ApplyFixesIn: {
+            /** Fix Ids */
+            readonly fix_ids: readonly string[];
+            /** Message */
+            readonly message?: string | null;
+        };
+        /**
+         * ApplyResultOut
+         * @description Result of applying one configuration document.
+         */
+        readonly ApplyResultOut: {
+            /** Change Id */
+            readonly change_id: string | null;
+            /** Changed */
+            readonly changed: boolean;
+            /** Collection */
+            readonly collection: string;
+            /** Diff */
+            readonly diff: string;
+            /** Name */
+            readonly name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "applied" | "unchanged" | "dry_run" | "pending_confirmation";
+        };
+        /** AssistantMembersIn */
+        readonly AssistantMembersIn: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Subs */
+            readonly subs: readonly string[];
+        };
+        /**
+         * AuditRelevantIn
+         * @description Force or clear the audit-relevant flag (S11).
+         */
+        readonly AuditRelevantIn: {
+            /** Reason */
+            readonly reason: string;
+            /** Value */
+            readonly value: boolean;
+        };
+        /**
+         * BindingOut
+         * @description One data source of the draft and the metric version it is bound to.
+         */
+        readonly BindingOut: {
+            readonly metric: components["schemas"]["VersionRef"];
+            /** Source */
+            readonly source: string;
+        };
+        /** Body_import_app_api_v1_apps_import_post */
+        readonly Body_import_app_api_v1_apps_import_post: {
+            /** Archive */
+            readonly archive?: string | null;
+            /** Files */
+            readonly files?: readonly string[] | null;
+            /** Name */
+            readonly name: string;
+            /** Purpose */
+            readonly purpose?: string | null;
+            /** Team */
+            readonly team: string;
+        };
+        /** Body_import_draft_api_v1_apps__app_id__drafts__draft__import_post */
+        readonly Body_import_draft_api_v1_apps__app_id__drafts__draft__import_post: {
+            /** Archive */
+            readonly archive?: string | null;
+            /** Files */
+            readonly files?: readonly string[] | null;
+            /** Message */
+            readonly message?: string | null;
+            /**
+             * Mode
+             * @default replace
+             * @enum {string}
+             */
+            readonly mode?: "replace" | "merge";
+        };
+        /** Body_put_logo_api_v1_admin_branding_logo_put */
+        readonly Body_put_logo_api_v1_admin_branding_logo_put: {
+            /**
+             * File
+             * @description PNG, JPEG, WebP or SVG, at most 512 KB.
+             */
+            readonly file: string;
+        };
+        /**
+         * BrandingAdminOut
+         * @description Settings, the effective branding, a waiting change and the limits for the form.
+         */
+        readonly BrandingAdminOut: {
+            /** Default Name */
+            readonly default_name: string;
+            /** Default Tagline */
+            readonly default_tagline: string;
+            readonly effective: components["schemas"]["BrandingOut"];
+            /** Max Logo Bytes */
+            readonly max_logo_bytes: number;
+            /** Max Name Length */
+            readonly max_name_length: number;
+            /** Max Tagline Length */
+            readonly max_tagline_length: number;
+            readonly pending: components["schemas"]["BrandingPendingOut"] | null;
+            readonly settings: components["schemas"]["BrandingSettingsOut"];
+        };
+        /**
+         * BrandingIn
+         * @description Name, tagline and accent colour (the logo has its own routes).
+         */
+        readonly BrandingIn: {
+            /**
+             * Accent
+             * @default gold
+             * @enum {string}
+             */
+            readonly accent?: "gold" | "blue" | "custom";
+            /** Accent Custom */
+            readonly accent_custom?: string | null;
+            /** Name */
+            readonly name?: string | null;
+            /**
+             * Tagline
+             * @description None: default line; empty: no second line.
+             */
+            readonly tagline?: string | null;
+            /**
+             * Version
+             * @description Version the change is based on; a stale one is refused (409).
+             */
+            readonly version?: number | null;
+        };
+        /**
+         * BrandingOut
+         * @description The branding the console shows, defaults filled in.
+         */
+        readonly BrandingOut: {
+            /**
+             * Accent
+             * @enum {string}
+             */
+            readonly accent: "gold" | "blue" | "custom";
+            /**
+             * Accent Color
+             * @description Fill of primary buttons in the light theme, #rrggbb.
+             */
+            readonly accent_color: string;
+            /**
+             * Accent Text
+             * @description Text colour on the fill: white or ink, at least 4.5:1.
+             */
+            readonly accent_text: string;
+            /**
+             * Logo Url
+             * @description Relative URL of the logo; changes with its content.
+             */
+            readonly logo_url: string | null;
+            /** Name */
+            readonly name: string;
+            /**
+             * Tagline
+             * @description Empty: no second line under the name.
+             */
+            readonly tagline: string;
+        };
+        /**
+         * BrandingPendingOut
+         * @description A branding change that waits for a second platform administrator.
+         */
+        readonly BrandingPendingOut: {
+            /**
+             * Accent
+             * @enum {string}
+             */
+            readonly accent: "gold" | "blue" | "custom";
+            /** Accent Custom */
+            readonly accent_custom: string | null;
+            /**
+             * Action
+             * @enum {string}
+             */
+            readonly action: "update" | "logo_upload" | "logo_delete" | "reset";
+            /**
+             * Change Id
+             * Format: uuid
+             */
+            readonly change_id: string;
+            /** Diff */
+            readonly diff: string;
+            /**
+             * Is Own
+             * @description The caller proposed it, so someone else must decide.
+             */
+            readonly is_own: boolean;
+            /**
+             * Logo Media Type
+             * @description Type of the logo after approval.
+             */
+            readonly logo_media_type: string | null;
+            /** Logo Size */
+            readonly logo_size: number | null;
+            /**
+             * Logo Url
+             * @description The proposed logo (administrators only) or the one that stays.
+             */
+            readonly logo_url: string | null;
+            /**
+             * Name
+             * @description Name after approval (None: the product name).
+             */
+            readonly name: string | null;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            readonly proposed_at: string;
+            /**
+             * Proposed By
+             * @description Display name of the proposer.
+             */
+            readonly proposed_by: string;
+            /** Tagline */
+            readonly tagline: string | null;
+        };
+        /**
+         * BrandingSettingsOut
+         * @description What an administrator set (``None``: the default applies).
+         */
+        readonly BrandingSettingsOut: {
+            /**
+             * Accent
+             * @enum {string}
+             */
+            readonly accent: "gold" | "blue" | "custom";
+            /** Accent Custom */
+            readonly accent_custom: string | null;
+            /** Logo Media Type */
+            readonly logo_media_type: string | null;
+            /** Logo Size */
+            readonly logo_size: number | null;
+            /** Name */
+            readonly name: string | null;
+            /** Tagline */
+            readonly tagline: string | null;
+            /** Updated At */
+            readonly updated_at: string | null;
+            /** Version */
+            readonly version: number;
+        };
+        /**
+         * BuilderClientDocument
+         * @description A registered builder client (ADR-0008: its data ceiling never exceeds ``internal``).
+         */
+        readonly BuilderClientDocument: {
+            /**
+             * Class Ceiling
+             * @enum {string}
+             */
+            readonly class_ceiling: "public" | "internal";
+            /** Client Id */
+            readonly client_id: string;
+            /** Name */
+            readonly name: string;
+        };
+        /**
+         * BuilderClientsDocument
+         * @description Approved builder client registrations of a tenant.
+         */
+        readonly BuilderClientsDocument: {
+            /** Clients */
+            readonly clients: readonly components["schemas"]["BuilderClientDocument"][];
+            /** Tenant */
+            readonly tenant: string;
+        };
+        /**
+         * BundleFileOut
+         * @description A file of a bundle.
+         */
+        readonly BundleFileOut: {
+            /** Content B64 */
+            readonly content_b64: string;
+            /** Path */
+            readonly path: string;
+        };
+        /**
+         * CapabilityChangeOut
+         * @description One capability change (``papaia_studio_core.diff.Change``).
+         */
+        readonly CapabilityChangeOut: {
+            /** After */
+            readonly after: string | null;
+            /** Before */
+            readonly before: string | null;
+            /** Kind */
+            readonly kind: string;
+            /**
+             * Op
+             * @enum {string}
+             */
+            readonly op: "added" | "removed" | "changed";
+            /** Subject */
+            readonly subject: string;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
+        };
+        /**
+         * CatalogAppOut
+         * @description A catalog card: what a person needs to decide whether to open an app.
+         *
+         *     Only facts of the current release and the accountable person's display
+         *     name; never the subject id, never resource names (spec section 5.3).
+         */
+        readonly CatalogAppOut: {
+            /** Criticality */
+            readonly criticality: ("low" | "medium" | "high") | null;
+            /**
+             * Data Class
+             * @enum {string}
+             */
+            readonly data_class: "public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret";
+            /** Department */
+            readonly department: string | null;
+            /** Description */
+            readonly description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Name */
+            readonly name: string;
+            readonly owner: components["schemas"]["PersonRefOut"] | null;
+            /** Purpose */
+            readonly purpose: string | null;
+            /** Reach */
+            readonly reach: string;
+            /** Release Number */
+            readonly release_number: number;
+            /** Slug */
+            readonly slug: string;
+            /** State */
+            readonly state: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "preview";
+            /** Team */
+            readonly team: string;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        /**
+         * CatalogFacetsOut
+         * @description Filter values over the apps visible to the caller.
+         */
+        readonly CatalogFacetsOut: {
+            /** Data Classes */
+            readonly data_classes: readonly ("public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret")[];
+            /** Data Sources */
+            readonly data_sources: readonly string[];
+            /** Departments */
+            readonly departments: readonly string[];
+            /** Purposes */
+            readonly purposes: readonly string[];
+            /** Teams */
+            readonly teams: readonly string[];
+            /** Tiers */
+            readonly tiers: readonly ("G" | "T" | "H" | "K")[];
+        };
+        /**
+         * CatalogSuggestionOut
+         * @description A corrected search built from the words of the apps the caller can open.
+         */
+        readonly CatalogSuggestionOut: {
+            /** Suggestion */
+            readonly suggestion: string | null;
+        };
+        /**
+         * CheckFindingOut
+         * @description One check finding.
+         */
+        readonly CheckFindingOut: {
+            /** Code */
+            readonly code: string;
+            /** Detail */
+            readonly detail: string | null;
+            /** File */
+            readonly file: string | null;
+            /** Line */
+            readonly line: number | null;
+            /** Message Key */
+            readonly message_key: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            readonly severity: "info" | "warn" | "block";
+        };
+        /**
+         * CheckReportOut
+         * @description Check report without the SBOM.
+         */
+        readonly CheckReportOut: {
+            /** Blocked */
+            readonly blocked: boolean;
+            /** Counts */
+            readonly counts: {
+                readonly [key: string]: number;
+            };
+            /** Findings */
+            readonly findings: readonly components["schemas"]["CheckFindingOut"][];
+        };
+        /**
+         * ClaimIn
+         * @description How many mails the caller can deliver now.
+         */
+        readonly ClaimIn: {
+            /**
+             * Limit
+             * @default 20
+             */
+            readonly limit?: number;
+        };
+        /**
+         * ClaimOut
+         * @description Mails leased to the caller.
+         */
+        readonly ClaimOut: {
+            /** Items */
+            readonly items: readonly components["schemas"]["NoticeMailOut"][];
+        };
+        /**
+         * ClassCountOut
+         * @description Apps per data class.
+         */
+        readonly ClassCountOut: {
+            /** Apps */
+            readonly apps: number;
+            /** Data Class */
+            readonly data_class: string;
+        };
+        /**
+         * CoAuthorIn
+         * @description The person to invite (account id from the people search).
+         */
+        readonly CoAuthorIn: {
+            /** Sub */
+            readonly sub: string;
+        };
+        /**
+         * CoAuthorOut
+         * @description A co-author of the app.
+         */
+        readonly CoAuthorOut: {
+            /** Display Name */
+            readonly display_name: string | null;
+            /** Sub */
+            readonly sub: string;
+        };
+        /**
+         * CommitCreate
+         * @description Commit changes to a draft; ``parent`` must be the current draft head.
+         */
+        readonly CommitCreate: {
+            /** Changes */
+            readonly changes: readonly components["schemas"]["FileIn"][];
+            /**
+             * Draft
+             * @default main
+             */
+            readonly draft?: string;
+            /** Message */
+            readonly message: string;
+            /** Parent */
+            readonly parent: string;
+            /**
+             * Via
+             * @default api
+             * @enum {string}
+             */
+            readonly via?: "ui" | "cli" | "builder" | "api";
+        };
+        /**
+         * CommitDiffOut
+         * @description Changes a commit made against its parent.
+         */
+        readonly CommitDiffOut: {
+            /** Base Commit Id */
+            readonly base_commit_id: string | null;
+            /** Commit Id */
+            readonly commit_id: string;
+            /** Files */
+            readonly files: readonly components["schemas"]["FileDiffOut"][];
+        };
+        /**
+         * CommitOut
+         * @description A commit index entry. Authors are shown as trail pseudonyms.
+         */
+        readonly CommitOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Draft */
+            readonly draft: string;
+            /** Message */
+            readonly message: string;
+            /** Parent Sha */
+            readonly parent_sha: string | null;
+            /** Sha */
+            readonly sha: string;
+            /** Via */
+            readonly via: string;
+        };
+        /**
+         * ConfigChangeOut
+         * @description A change waiting for (or decided by) a second administrator.
+         */
+        readonly ConfigChangeOut: {
+            /** Collection */
+            readonly collection: string;
+            /** Decided At */
+            readonly decided_at: string | null;
+            /** Diff */
+            readonly diff: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Is Own */
+            readonly is_own: boolean;
+            /** Name */
+            readonly name: string;
+            /**
+             * Proposed At
+             * Format: date-time
+             */
+            readonly proposed_at: string;
+            /** Status */
+            readonly status: string;
+            /** Waiting For */
+            readonly waiting_for?: readonly ("admin" | "data_owner")[];
+        };
+        /**
+         * ConfigDecisionIn
+         * @description Reason for a decision.
+         */
+        readonly ConfigDecisionIn: {
+            /** Reason */
+            readonly reason?: string | null;
+        };
+        /**
+         * ConfigDocumentIn
+         * @description A configuration document; ``spec`` is required, the envelope fields are optional.
+         */
+        readonly ConfigDocumentIn: {
+            /** Apiversion */
+            readonly apiVersion?: string | null;
+            /** Kind */
+            readonly kind?: string | null;
+            /** Metadata */
+            readonly metadata?: {
+                readonly [key: string]: unknown;
+            } | null;
+            /** Spec */
+            readonly spec: {
+                readonly [key: string]: unknown;
+            };
+        };
+        /**
+         * ConfigDocumentOut
+         * @description A configuration document as it is in force.
+         */
+        readonly ConfigDocumentOut: {
+            /** Collection */
+            readonly collection: string;
+            /** Content Hash */
+            readonly content_hash: string;
+            /** Name */
+            readonly name: string;
+            /** Spec */
+            readonly spec: {
+                readonly [key: string]: unknown;
+            };
+            /** Updated At */
+            readonly updated_at: string | null;
+            /** Version */
+            readonly version: number | null;
+        };
+        /**
+         * ConnectIn
+         * @description Connect an offered source under a connector name.
+         */
+        readonly ConnectIn: {
+            /** Data Owner */
+            readonly data_owner?: string | null;
+            /** Name */
+            readonly name: string;
+        };
+        /**
+         * ConnectorIn
+         * @description Register or update a connector.
+         */
+        readonly ConnectorIn: {
+            /** Audience */
+            readonly audience: string;
+            /**
+             * Auth Mode
+             * @enum {string}
+             */
+            readonly auth_mode: "gateway_sts" | "token_exchange" | "service_view" | "legacy_passthrough";
+            /** Context Assertion */
+            readonly context_assertion?: ("off" | "send") | null;
+            /** Data Owner */
+            readonly data_owner?: string | null;
+            readonly document_classification?: components["schemas"]["DocumentClassificationIn"] | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            readonly enabled?: boolean;
+            /** Knowledge Source */
+            readonly knowledge_source?: string | null;
+            /**
+             * Location
+             * @default local
+             * @enum {string}
+             */
+            readonly location?: "local" | "eu" | "third_country";
+            /** Name */
+            readonly name: string;
+            /** Origin */
+            readonly origin?: string | null;
+            /**
+             * Processor Agreement
+             * @default false
+             */
+            readonly processor_agreement?: boolean;
+            /** Timeout Seconds */
+            readonly timeout_seconds?: number | null;
+            readonly token_exchange?: components["schemas"]["TokenExchangeIn"] | null;
+            /**
+             * Transport
+             * @default streamable_http
+             * @constant
+             */
+            readonly transport?: "streamable_http";
+            /** Url */
+            readonly url: string;
+            /** Write Actions */
+            readonly write_actions?: {
+                readonly [key: string]: components["schemas"]["WriteAction"];
+            } | null;
+        };
+        /**
+         * ConnectorOptionOut
+         * @description A connector with the tools the author may use.
+         */
+        readonly ConnectorOptionOut: {
+            /** Auth Mode */
+            readonly auth_mode: string;
+            /** Name */
+            readonly name: string;
+            /** Tools */
+            readonly tools: readonly components["schemas"]["ToolOptionOut"][];
+        };
+        /**
+         * ConnectorOut
+         * @description A connector.
+         */
+        readonly ConnectorOut: {
+            /** Audience */
+            readonly audience: string;
+            /** Auth Mode */
+            readonly auth_mode: string;
+            /** Config */
+            readonly config: {
+                readonly [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Data Owner */
+            readonly data_owner?: string | null;
+            /** Enabled */
+            readonly enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Knowledge Source */
+            readonly knowledge_source?: string | null;
+            /** Location */
+            readonly location: string;
+            /** Name */
+            readonly name: string;
+            /** Origin */
+            readonly origin?: string | null;
+            /** Pending Change Id */
+            readonly pending_change_id?: string | null;
+            /** Processor Agreement */
+            readonly processor_agreement: boolean;
+            /**
+             * State
+             * @default active
+             * @enum {string}
+             */
+            readonly state?: "active" | "pending_creation";
+            /** Transport */
+            readonly transport: string;
+            /** Url */
+            readonly url: string;
+        };
+        /**
+         * DashboardOut
+         * @description Key figures of the administration start page.
+         */
+        readonly DashboardOut: {
+            /** Active Kill Switches */
+            readonly active_kill_switches: number;
+            /** Apps By State */
+            readonly apps_by_state: {
+                readonly [key: string]: number;
+            };
+            /** Apps By Tier */
+            readonly apps_by_tier: {
+                readonly [key: string]: number;
+            };
+            /** Apps Total */
+            readonly apps_total: number;
+            /** Drifted Tools */
+            readonly drifted_tools: number;
+            /** Expiring Qualifications */
+            readonly expiring_qualifications: number | null;
+            /** Frozen Apps */
+            readonly frozen_apps: number;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            readonly generated_at: string;
+            /** Inactive Apps */
+            readonly inactive_apps: number;
+            /** Killed Apps */
+            readonly killed_apps: number;
+            /** Open Problem Reports */
+            readonly open_problem_reports: number;
+            /** Open Security Events */
+            readonly open_security_events: number;
+            /** Overdue Reviews */
+            readonly overdue_reviews: number;
+            /** Pending Config Changes */
+            readonly pending_config_changes: number;
+            /** Pending Policies */
+            readonly pending_policies: number;
+            /** Pending Reviews */
+            readonly pending_reviews: number;
+            /** Top Data Classes */
+            readonly top_data_classes: readonly components["schemas"]["ClassCountOut"][];
+            /** Unacknowledged High */
+            readonly unacknowledged_high: number;
+            /** Unconfirmed Kill Switches */
+            readonly unconfirmed_kill_switches: number;
+        };
+        /**
+         * DataAccessItemOut
+         * @description One line of the frame bar's data-access summary.
+         *
+         *     ``label`` is a resource name only when the user may see the resource
+         *     (spec 5.3: never reveal resource names the user cannot see).
+         */
+        readonly DataAccessItemOut: {
+            /** Access */
+            readonly access: ("read" | "write" | "delete") | null;
+            /**
+             * Data Class
+             * @enum {string}
+             */
+            readonly data_class: "public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret";
+            /** Granted */
+            readonly granted: boolean;
+            /** Identity */
+            readonly identity?: ("person" | "platform") | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "tool" | "view" | "llm" | "store" | "export" | "egress" | "media" | "offline";
+            /** Label */
+            readonly label: string | null;
+            /** Message Key */
+            readonly message_key: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            readonly outcome: "granted" | "granted_with_constraints" | "denied";
+            /** Reason Code */
+            readonly reason_code: string;
+            /** Scope */
+            readonly scope: string | null;
+            /** With Data */
+            readonly with_data: boolean;
+        };
+        /**
+         * DataClass
+         * @description Ordered data classification.
+         *
+         *     ``public < internal < partner_contact < personal < employee < confidential
+         *     < special < professional_secret``.
+         *
+         *     ``employee`` covers personal data of employees (works council relevant),
+         *     ``special`` is GDPR Art. 9 data and ``professional_secret`` data protected
+         *     by section 203 of the German Criminal Code.
+         * @enum {string}
+         */
+        readonly DataClass: "public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret";
+        /**
+         * DataSheetOut
+         * @description What a release does with which data, for whom.
+         */
+        readonly DataSheetOut: {
+            /** Audience Size */
+            readonly audience_size: number;
+            /** Data Classes */
+            readonly data_classes: readonly ("public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret")[];
+            /** Egress Targets */
+            readonly egress_targets: readonly string[];
+            /** Export Formats */
+            readonly export_formats: readonly string[];
+            /** Llm With Data */
+            readonly llm_with_data: boolean;
+            /** Personal Data */
+            readonly personal_data: boolean;
+            /** Purpose */
+            readonly purpose: string | null;
+            /** Reach */
+            readonly reach: string;
+            /** Retention Days */
+            readonly retention_days: number | null;
+            /** Sources */
+            readonly sources: readonly string[];
+        };
+        /**
+         * DataSourceIn
+         * @description Where views run. Only secret references, never credentials.
+         *
+         *     ``kind`` decides which fields apply (ADR-0039): ``postgres`` (``dsn_ref``),
+         *     ``mssql`` (``dsn`` without password plus ``credential_ref``), ``rest``
+         *     (``base_url``, optional OData ``dialect``), ``file`` (``path`` relative to
+         *     the operator's read-only mount, C3) and ``powerbi`` (``dataset_id``,
+         *     always the person's token, C9). ``identity`` says whose rights the source
+         *     applies: the platform's login (``service``), the person handed to
+         *     PostgreSQL row-level security (``user_context``) or the person's own
+         *     exchanged token (``user_token``).
+         */
+        readonly DataSourceIn: {
+            /** Base Url */
+            readonly base_url?: string | null;
+            /** Credential Ref */
+            readonly credential_ref?: string | null;
+            /** Dataset Id */
+            readonly dataset_id?: string | null;
+            /** Decimal */
+            readonly decimal?: ("," | ".") | null;
+            /** Delimiter */
+            readonly delimiter?: string | null;
+            /** Dialect */
+            readonly dialect?: ("plain" | "odata") | null;
+            /** Dsn */
+            readonly dsn?: string | null;
+            /** Dsn Ref */
+            readonly dsn_ref?: string | null;
+            /**
+             * Enabled
+             * @default true
+             */
+            readonly enabled?: boolean;
+            /** Encoding */
+            readonly encoding?: ("utf-8" | "utf-8-sig" | "cp1252" | "latin-1") | null;
+            /** Format */
+            readonly format?: ("csv" | "datev_extf") | null;
+            /**
+             * Identity
+             * @default service
+             * @enum {string}
+             */
+            readonly identity?: "service" | "user_context" | "user_token";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "postgres" | "mssql" | "rest" | "file" | "powerbi";
+            /** Name */
+            readonly name: string;
+            /** Odata Version */
+            readonly odata_version?: ("2" | "4") | null;
+            /** Path */
+            readonly path?: string | null;
+            /**
+             * Pool Max Size
+             * @default 4
+             */
+            readonly pool_max_size?: number;
+            /**
+             * Statement Timeout Ms
+             * @default 15000
+             */
+            readonly statement_timeout_ms?: number;
+            readonly token_exchange?: components["schemas"]["TokenExchangeIn"] | null;
+            readonly user_context?: components["schemas"]["UserContextIn"] | null;
+            /** Workspace Id */
+            readonly workspace_id?: string | null;
+        };
+        /**
+         * DataSourceOut
+         * @description A data source (references only).
+         */
+        readonly DataSourceOut: {
+            /** Base Url */
+            readonly base_url: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Credential Ref */
+            readonly credential_ref: string | null;
+            /** Dsn Ref */
+            readonly dsn_ref: string | null;
+            /** Enabled */
+            readonly enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /**
+             * Identity
+             * @default service
+             */
+            readonly identity?: string;
+            /** Kind */
+            readonly kind: string;
+            /** Name */
+            readonly name: string;
+            /** Options */
+            readonly options?: {
+                readonly [key: string]: unknown;
+            };
+            /** Pending Change Id */
+            readonly pending_change_id?: string | null;
+            /** Pool Max Size */
+            readonly pool_max_size: number;
+            /**
+             * State
+             * @default active
+             * @enum {string}
+             */
+            readonly state?: "active" | "pending_creation";
+            /** Statement Timeout Ms */
+            readonly statement_timeout_ms: number;
+        };
+        /**
+         * DeputyCandidatesOut
+         * @description Deputy picker answer: the app's team and at most 20 names.
+         */
+        readonly DeputyCandidatesOut: {
+            /**
+             * Current
+             * @description Display name of the current deputy, if any.
+             */
+            readonly current: string | null;
+            /** Items */
+            readonly items: readonly components["schemas"]["papaia_studio_control_plane__api__schemas__DeputyCandidateOut"][];
+            /** Team */
+            readonly team: string;
+            /** Team Display Name */
+            readonly team_display_name: string;
+            /**
+             * Truncated
+             * @description More people match; narrow the search.
+             */
+            readonly truncated: boolean;
+        };
+        /**
+         * DeputyChoiceIn
+         * @description The chosen person, by the handle from the candidate list.
+         */
+        readonly DeputyChoiceIn: {
+            /** Handle */
+            readonly handle: string;
+        };
+        /**
+         * DeputyChoiceOut
+         * @description The deputy now in place.
+         */
+        readonly DeputyChoiceOut: {
+            /** Deputy */
+            readonly deputy: string;
+        };
+        /**
+         * DeputyIn
+         * @description A stand-in for some approver roles during a period.
+         */
+        readonly DeputyIn: {
+            /** Deputy Sub */
+            readonly deputy_sub: string;
+            /** Roles */
+            readonly roles: readonly ("team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council")[];
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            readonly valid_from: string;
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            readonly valid_until: string;
+        };
+        /**
+         * DeputyOut
+         * @description A deputy entry.
+         */
+        readonly DeputyOut: {
+            /** Deputy */
+            readonly deputy: {
+                readonly [key: string]: string | null;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Roles */
+            readonly roles: readonly string[];
+            /**
+             * Valid From
+             * Format: date-time
+             */
+            readonly valid_from: string;
+            /**
+             * Valid Until
+             * Format: date-time
+             */
+            readonly valid_until: string;
+        };
+        /**
+         * DeviceConfigOut
+         * @description Configuration the gateway applies to kiosk sessions on the device.
+         */
+        readonly DeviceConfigOut: {
+            /** Allow Export */
+            readonly allow_export: boolean;
+            /** Allowed App Ids */
+            readonly allowed_app_ids: readonly string[];
+            /**
+             * Device Id
+             * Format: uuid
+             */
+            readonly device_id: string;
+            /** Idle Seconds */
+            readonly idle_seconds: number;
+            /**
+             * Location
+             * @default
+             */
+            readonly location?: string;
+            /** Max Session Minutes */
+            readonly max_session_minutes: number;
+            /** Name */
+            readonly name: string;
+            /** Secret */
+            readonly secret?: string | null;
+        };
+        /**
+         * DiffHunkOut
+         * @description A hunk of a unified diff.
+         */
+        readonly DiffHunkOut: {
+            /** Header */
+            readonly header: string;
+            /** Lines */
+            readonly lines: readonly components["schemas"]["DiffLineOut"][];
+        };
+        /**
+         * DiffLineOut
+         * @description One line of a hunk.
+         */
+        readonly DiffLineOut: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            readonly op: " " | "+" | "-";
+            /** Text */
+            readonly text: string;
+        };
+        /**
+         * DocumentClassRuleIn
+         * @description One rule: items whose attribute matches ``match`` carry at least ``class``.
+         */
+        readonly DocumentClassRuleIn: {
+            readonly class: components["schemas"]["DataClass"];
+            /** Match */
+            readonly match: string;
+        };
+        /**
+         * DocumentClassificationIn
+         * @description Per-item classes from result metadata (S4, ADR-0041).
+         *
+         *     The item class is the maximum of the tool class and every matching rule,
+         *     so a rule can raise but never lower what a tool returns.
+         */
+        readonly DocumentClassificationIn: {
+            /** Attribute */
+            readonly attribute: string;
+            /**
+             * Items
+             * @default
+             */
+            readonly items?: string;
+            /**
+             * Match On
+             * @default name
+             * @enum {string}
+             */
+            readonly match_on?: "name" | "id";
+            /** Rules */
+            readonly rules: readonly components["schemas"]["DocumentClassRuleIn"][];
+            /** Tools */
+            readonly tools: readonly string[];
+            /**
+             * When Unreadable
+             * @default highest_rule_class
+             * @enum {string}
+             */
+            readonly when_unreadable?: "highest_rule_class" | "refuse";
+        };
+        /**
+         * DraftBundleOut
+         * @description All files of a draft at its head.
+         */
+        readonly DraftBundleOut: {
+            /** Commit Id */
+            readonly commit_id: string;
+            /** Files */
+            readonly files: readonly components["schemas"]["BundleFileOut"][];
+        };
+        /**
+         * DraftChangeIn
+         * @description One change of a CLI or builder commit (ADR-0013).
+         */
+        readonly DraftChangeIn: {
+            /** Content B64 */
+            readonly content_b64?: string | null;
+            /**
+             * Op
+             * @enum {string}
+             */
+            readonly op: "put" | "delete";
+            /** Path */
+            readonly path: string;
+            /** Sha256 */
+            readonly sha256?: string | null;
+        };
+        /**
+         * DraftCommitIn
+         * @description A commit on a draft (``parent`` must be the head, else 409).
+         */
+        readonly DraftCommitIn: {
+            /** Changes */
+            readonly changes: readonly components["schemas"]["DraftChangeIn"][];
+            /** Message */
+            readonly message: string;
+            /** Parent */
+            readonly parent: string;
+            /**
+             * Source
+             * @default api
+             * @enum {string}
+             */
+            readonly source?: "cli" | "builder" | "ui" | "api";
+        };
+        /**
+         * DraftCreate
+         * @description Start a new draft from a commit.
+         */
+        readonly DraftCreate: {
+            /** From Commit */
+            readonly from_commit?: string | null;
+            /** Name */
+            readonly name: string;
+        };
+        /**
+         * DraftDetailOut
+         * @description A draft with its head commit and files (console builder and CLI, ADR-0013).
+         */
+        readonly DraftDetailOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** App Name */
+            readonly app_name: string;
+            /** App Slug */
+            readonly app_slug: string;
+            /** Commit Id */
+            readonly commit_id: string;
+            /** Console Url */
+            readonly console_url: string | null;
+            /** Files */
+            readonly files: readonly components["schemas"]["DraftFileOut"][];
+            /** Head Commit Id */
+            readonly head_commit_id: string;
+            /** Id */
+            readonly id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        /**
+         * DraftFileContentOut
+         * @description One file of a draft; ``content`` is set for UTF-8 text files.
+         */
+        readonly DraftFileContentOut: {
+            /** Commit Id */
+            readonly commit_id: string;
+            /** Content */
+            readonly content: string | null;
+            /** Content B64 */
+            readonly content_b64: string;
+            /** Head Commit Id */
+            readonly head_commit_id: string;
+            /** Path */
+            readonly path: string;
+            /** Sha256 */
+            readonly sha256: string;
+            /** Size */
+            readonly size: number;
+        };
+        /**
+         * DraftFileOut
+         * @description A file of a draft.
+         */
+        readonly DraftFileOut: {
+            /** Path */
+            readonly path: string;
+            /** Sha256 */
+            readonly sha256: string;
+            /** Size */
+            readonly size: number;
+        };
+        /**
+         * DraftFilesOut
+         * @description File list of a draft at its head.
+         */
+        readonly DraftFilesOut: {
+            /** Commit Id */
+            readonly commit_id: string;
+            /** Files */
+            readonly files: readonly components["schemas"]["DraftFileOut"][];
+        };
+        /**
+         * DraftIn
+         * @description App metadata and the files of the draft (block template, screens, manifest).
+         */
+        readonly DraftIn: {
+            /**
+             * Description
+             * @default
+             */
+            readonly description?: string;
+            /** Files */
+            readonly files: readonly components["schemas"]["FileIn"][];
+            /** Name */
+            readonly name: string;
+            /** Slug */
+            readonly slug: string;
+            /** Team */
+            readonly team: string;
+        };
+        /**
+         * DraftOut
+         * @description A draft (branch).
+         */
+        readonly DraftOut: {
+            /** Head Sha */
+            readonly head_sha: string;
+            /** Name */
+            readonly name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        /**
+         * DriftReport
+         * @description Drift summary of a connector.
+         */
+        readonly DriftReport: {
+            /** Checked At */
+            readonly checked_at: string | null;
+            /** Connector */
+            readonly connector: string;
+            /** Drifted */
+            readonly drifted: readonly string[];
+            /** Missing */
+            readonly missing: readonly string[];
+        };
+        /**
+         * DriftReportIn
+         * @description A pinned tool whose live definition no longer matches its pin.
+         */
+        readonly DriftReportIn: {
+            /** Connector */
+            readonly connector: string;
+            /** Observed Definition */
+            readonly observed_definition?: {
+                readonly [key: string]: unknown;
+            } | null;
+            /** Observed Hash */
+            readonly observed_hash: string | null;
+            /** Pinned Hash */
+            readonly pinned_hash: string;
+            /** Tenant */
+            readonly tenant: string;
+            /** Tool */
+            readonly tool: string;
+        };
+        /**
+         * EgressOptionOut
+         * @description An allowlisted egress target (no URL or recipients: those stay with the administrator).
+         */
+        readonly EgressOptionOut: {
+            /** Allowed */
+            readonly allowed: boolean;
+            /**
+             * Channel
+             * @enum {string}
+             */
+            readonly channel: "workflow" | "mail" | "web_search" | "flow";
+            /** Max Class */
+            readonly max_class: string;
+            /** Reason Code */
+            readonly reason_code: string;
+            /** Required Level */
+            readonly required_level: string;
+            /** Target */
+            readonly target: string;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
+        };
+        /**
+         * EnrolmentCodeOut
+         * @description A one-time code, shown once.
+         */
+        readonly EnrolmentCodeOut: {
+            /** Code */
+            readonly code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            readonly expires_at: string;
+        };
+        /**
+         * EvidenceAdminOut
+         * @description A stored qualification record (no scores; spec 6.1).
+         */
+        readonly EvidenceAdminOut: {
+            /**
+             * Achieved At
+             * Format: date-time
+             */
+            readonly achieved_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Level */
+            readonly level: string;
+            /** Module Version */
+            readonly module_version: string | null;
+            /** Revoked At */
+            readonly revoked_at: string | null;
+            /** Signature Valid */
+            readonly signature_valid: boolean;
+            /** Source */
+            readonly source: string;
+            /** Valid Until */
+            readonly valid_until: string | null;
+        };
+        /**
+         * EvidenceImport
+         * @description JSON import.
+         */
+        readonly EvidenceImport: {
+            /** Records */
+            readonly records: readonly components["schemas"]["EvidenceIn"][];
+        };
+        /**
+         * EvidenceIn
+         * @description One evidence record (JSON import).
+         */
+        readonly EvidenceIn: {
+            /**
+             * Achieved At
+             * Format: date-time
+             */
+            readonly achieved_at: string;
+            /** Level */
+            readonly level: string;
+            /** Module Version */
+            readonly module_version?: string | null;
+            /**
+             * Source
+             * @default lms
+             * @enum {string}
+             */
+            readonly source?: "lms" | "admin_import" | "idp_group";
+            /** Sub */
+            readonly sub: string;
+            /** Valid Until */
+            readonly valid_until?: string | null;
+        };
+        /**
+         * ExportOptionOut
+         * @description A server-side export format.
+         */
+        readonly ExportOptionOut: {
+            /** Allowed */
+            readonly allowed: boolean;
+            /**
+             * Format
+             * @enum {string}
+             */
+            readonly format: "xlsx" | "csv" | "pdf";
+            /** Reason Code */
+            readonly reason_code: string;
+            /** Required Level */
+            readonly required_level: string;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
+        };
+        /**
+         * FileAggregateIn
+         * @description An aggregate over one column of a file view.
+         */
+        readonly FileAggregateIn: {
+            /** Column */
+            readonly column: string;
+            /**
+             * Fn
+             * @enum {string}
+             */
+            readonly fn: "sum" | "count" | "avg" | "min" | "max";
+        };
+        /**
+         * FileChangeOut
+         * @description A file that differs between two versions.
+         */
+        readonly FileChangeOut: {
+            /**
+             * Op
+             * @enum {string}
+             */
+            readonly op: "added" | "removed" | "changed";
+            /** Path */
+            readonly path: string;
+        };
+        /**
+         * FileDiffOut
+         * @description Diff of one file.
+         */
+        readonly FileDiffOut: {
+            /** Binary */
+            readonly binary: boolean;
+            /** Hunks */
+            readonly hunks: readonly components["schemas"]["DiffHunkOut"][];
+            /** Path */
+            readonly path: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "added" | "removed" | "modified";
+        };
+        /**
+         * FileFilterIn
+         * @description A column of a file view compared for equality with one view parameter.
+         */
+        readonly FileFilterIn: {
+            /** Column */
+            readonly column: string;
+            /** Param */
+            readonly param: string;
+        };
+        /**
+         * FileIn
+         * @description A file in a commit; ``content_base64=null`` deletes it.
+         */
+        readonly FileIn: {
+            /** Content Base64 */
+            readonly content_base64: string | null;
+            /** Path */
+            readonly path: string;
+        };
+        /**
+         * FileListOut
+         * @description Files of a commit.
+         */
+        readonly FileListOut: {
+            /** Commit */
+            readonly commit: string;
+            /** Files */
+            readonly files: {
+                readonly [key: string]: number;
+            };
+        };
+        /**
+         * FileOut
+         * @description One file of a commit.
+         */
+        readonly FileOut: {
+            /** Content Base64 */
+            readonly content_base64: string;
+            /** Path */
+            readonly path: string;
+        };
+        /**
+         * FileViewIn
+         * @description Declarative view over a CSV or DATEV file (C3): no query language.
+         */
+        readonly FileViewIn: {
+            /** Aggregates */
+            readonly aggregates?: readonly components["schemas"]["FileAggregateIn"][];
+            /** Columns */
+            readonly columns: readonly string[];
+            /** Filters */
+            readonly filters?: readonly components["schemas"]["FileFilterIn"][];
+            /** Group By */
+            readonly group_by?: readonly string[];
+        };
+        /**
+         * FixHintOut
+         * @description One proposed fix; ``patch`` is a unified diff for automatic fixes.
+         */
+        readonly FixHintOut: {
+            /** Adds Files */
+            readonly adds_files?: readonly string[];
+            /** Code */
+            readonly code: string;
+            /** Explain Key */
+            readonly explain_key: string;
+            /** File */
+            readonly file: string | null;
+            /** Id */
+            readonly id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "auto" | "guided";
+            /** Line */
+            readonly line: number | null;
+            /** Patch */
+            readonly patch: string | null;
+            /** Snippet */
+            readonly snippet?: string | null;
+            /** Title Key */
+            readonly title_key: string;
+        };
+        /**
+         * FlowObservationBatch
+         * @description Batch of flow observations.
+         */
+        readonly FlowObservationBatch: {
+            /** Observations */
+            readonly observations: readonly components["schemas"]["FlowObservationIn"][];
+        };
+        /**
+         * FlowObservationIn
+         * @description Daily counts of labelled data reaching one sink of one app.
+         */
+        readonly FlowObservationIn: {
+            /** Allowed */
+            readonly allowed: number;
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /**
+             * Day
+             * Format: date
+             */
+            readonly day: string;
+            /** Denied */
+            readonly denied: number;
+            /** Release Id */
+            readonly release_id?: string | null;
+            /**
+             * Sink
+             * @enum {string}
+             */
+            readonly sink: "store" | "llm" | "export" | "egress" | "share";
+            /** Source Class */
+            readonly source_class: string;
+            /**
+             * Target
+             * @default
+             */
+            readonly target?: string;
+        };
+        /**
+         * FlowSinkOut
+         * @description A sink with its policy for the app's highest label.
+         */
+        readonly FlowSinkOut: {
+            /** Allowed */
+            readonly allowed: boolean;
+            /** Max Class In */
+            readonly max_class_in: string;
+            /** Note */
+            readonly note: string | null;
+            /** Obligations */
+            readonly obligations: readonly string[];
+            readonly observed: components["schemas"]["ObservedOut"];
+            /** Reason Code */
+            readonly reason_code: string;
+            /** Scope */
+            readonly scope: string | null;
+            /** Sink */
+            readonly sink: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "ok" | "blocked_by_policy" | "violation";
+            /** Target */
+            readonly target: string;
+        };
+        /**
+         * FlowSourceOut
+         * @description A declared data source with its class and whom the downstream system sees.
+         */
+        readonly FlowSourceOut: {
+            /** Auth Mode */
+            readonly auth_mode?: string | null;
+            /** Data Class */
+            readonly data_class: string;
+            /** Downstream Identity */
+            readonly downstream_identity?: ("user" | "service") | null;
+            /** Kind */
+            readonly kind: string;
+            /** Scope */
+            readonly scope: string;
+        };
+        /**
+         * ForkCreate
+         * @description Fork an app (code only).
+         */
+        readonly ForkCreate: {
+            /** Name */
+            readonly name: string;
+            /** Slug */
+            readonly slug: string;
+            /** Team */
+            readonly team: string;
+            /**
+             * Via
+             * @default api
+             * @enum {string}
+             */
+            readonly via?: "ui" | "cli" | "builder" | "api";
+        };
+        /**
+         * FourEyesOut
+         * @description The platform four-eyes setting in effect and where it comes from.
+         */
+        readonly FourEyesOut: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            readonly source: "kritis" | "catalog" | "unavailable";
+            /**
+             * Value
+             * @enum {string}
+             */
+            readonly value: "on" | "off";
+        };
+        /**
+         * FramePolicyOut
+         * @description How the shell must frame the app (spec section 3).
+         */
+        readonly FramePolicyOut: {
+            /** Allow */
+            readonly allow: string;
+            /** Csp Connect Src */
+            readonly csp_connect_src: string;
+            /**
+             * Network
+             * @constant
+             */
+            readonly network: "none";
+            /** Referrer Policy */
+            readonly referrer_policy: string;
+            /** Sandbox */
+            readonly sandbox: string;
+        };
+        /**
+         * GrantQualificationIn
+         * @description Record evidence for a person (administrator import).
+         */
+        readonly GrantQualificationIn: {
+            /** Level */
+            readonly level: string;
+            /** Note */
+            readonly note: string;
+            /** Valid Until */
+            readonly valid_until?: string | null;
+        };
+        /** HTTPValidationError */
+        readonly HTTPValidationError: {
+            /** Detail */
+            readonly detail?: readonly components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HandoverBannerOut
+         * @description Where a draft came from: analysis, dataset and metrics in Data, and the way back.
+         */
+        readonly HandoverBannerOut: {
+            readonly analysis: components["schemas"]["VersionRef"];
+            /** Bindings */
+            readonly bindings: readonly components["schemas"]["BindingOut"][];
+            readonly dataset: components["schemas"]["VersionRef"];
+            /** From */
+            readonly from: string;
+            /** Metrics */
+            readonly metrics: number;
+            /** Return Url */
+            readonly return_url: string;
+            /** Title */
+            readonly title: string;
+        };
+        /**
+         * HandoverComplete
+         * @description New owners.
+         */
+        readonly HandoverComplete: {
+            /** Accountable */
+            readonly accountable: string;
+            /** Deputy */
+            readonly deputy?: string | null;
+        };
+        /**
+         * HandoverOut
+         * @description A handover task (the trigger is not exposed).
+         */
+        readonly HandoverOut: {
+            /** App Id */
+            readonly app_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Deadline
+             * Format: date-time
+             */
+            readonly deadline: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Legacy Tool Id */
+            readonly legacy_tool_id: string | null;
+            /** Status */
+            readonly status: string;
+            /** Team */
+            readonly team: string;
+        };
+        /**
+         * ImpactOut
+         * @description Impact preview.
+         */
+        readonly ImpactOut: {
+            /** Apps */
+            readonly apps: number;
+            /** High Criticality Apps */
+            readonly high_criticality_apps: readonly string[];
+            /** Users */
+            readonly users: number | null;
+        };
+        /**
+         * ImportResult
+         * @description Number of imported records.
+         */
+        readonly ImportResult: {
+            /** Imported */
+            readonly imported: number;
+        };
+        /**
+         * ImportResultOut
+         * @description Result of an upload or of applying fixes.
+         */
+        readonly ImportResultOut: {
+            readonly app?: components["schemas"]["AppOut"] | null;
+            /** Commit Sha */
+            readonly commit_sha: string;
+            /** Draft */
+            readonly draft: string;
+            /** Entry */
+            readonly entry: string;
+            /** Files Added */
+            readonly files_added: number;
+            /** Files Removed */
+            readonly files_removed: number;
+            /** Files Replaced */
+            readonly files_replaced: number;
+            /** Fixes */
+            readonly fixes: readonly components["schemas"]["FixHintOut"][];
+            /**
+             * Import Id
+             * Format: uuid
+             */
+            readonly import_id: string;
+            /** Manifest Generated */
+            readonly manifest_generated: boolean;
+            readonly report: components["schemas"]["CheckReportOut"];
+        };
+        /**
+         * IntegrationRequestIn
+         * @description No fields.
+         */
+        readonly IntegrationRequestIn: Record<string, never>;
+        /**
+         * IntegrationRequestOut
+         * @description The request waits for the administration.
+         */
+        readonly IntegrationRequestOut: {
+            /**
+             * State
+             * @constant
+             */
+            readonly state: "requested";
+        };
+        /**
+         * InventoryRowOut
+         * @description One inventory row (app or legacy tool).
+         */
+        readonly InventoryRowOut: {
+            /** Accountable */
+            readonly accountable: string | null;
+            /** Criticality */
+            readonly criticality: string | null;
+            /** Data Class */
+            readonly data_class: string | null;
+            /** Deputy */
+            readonly deputy: string | null;
+            /** Forked From */
+            readonly forked_from: string | null;
+            /** Id */
+            readonly id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "app" | "legacy_tool";
+            /** Legacy Kind */
+            readonly legacy_kind: string | null;
+            /** Location */
+            readonly location: string | null;
+            /** Name */
+            readonly name: string;
+            /** Next Recertification */
+            readonly next_recertification: string | null;
+            /** Reach */
+            readonly reach: string | null;
+            /** Slug */
+            readonly slug: string | null;
+            /** State */
+            readonly state: string | null;
+            /** Target Date */
+            readonly target_date: string | null;
+            /** Team */
+            readonly team: string | null;
+            /** Tier */
+            readonly tier: string | null;
+        };
+        /**
+         * JournalReapplyOut
+         * @description Rows deleted again from the journal.
+         */
+        readonly JournalReapplyOut: {
+            /** Rows Deleted */
+            readonly rows_deleted: number;
+        };
+        /**
+         * KillImpactAppOut
+         * @description An app a kill switch would stop.
+         */
+        readonly KillImpactAppOut: {
+            /** Active Users */
+            readonly active_users: number | null;
+            /** Criticality */
+            readonly criticality: string | null;
+            /** Emergency Contact */
+            readonly emergency_contact: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Name */
+            readonly name: string;
+            /** Slug */
+            readonly slug: string;
+            /** Tier */
+            readonly tier: string | null;
+        };
+        /**
+         * KillImpactOut
+         * @description Impact preview before triggering.
+         */
+        readonly KillImpactOut: {
+            /** Apps */
+            readonly apps: readonly components["schemas"]["KillImpactAppOut"][];
+            /** High Criticality */
+            readonly high_criticality: number;
+            /** Total Apps */
+            readonly total_apps: number;
+            /** Users */
+            readonly users: number | null;
+        };
+        /**
+         * KillLevel
+         * @description Levels of the kill-switch hierarchy, broadest first.
+         * @enum {string}
+         */
+        readonly KillLevel: "tenant" | "app" | "release" | "owner" | "connector" | "source" | "view" | "scope";
+        /**
+         * KillListDocument
+         * @description App-host kill list (ADR-0012).
+         */
+        readonly KillListDocument: {
+            /** Releases */
+            readonly releases: readonly components["schemas"]["KilledRelease"][];
+            /** Tenants */
+            readonly tenants: readonly string[];
+            /** Version */
+            readonly version: number;
+        };
+        /**
+         * KillNoticeOut
+         * @description Kill-switch state for the user's view of an app.
+         */
+        readonly KillNoticeOut: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            readonly level: "tenant" | "app" | "release" | "owner" | "connector" | "source" | "view" | "scope";
+            /**
+             * Since
+             * Format: date-time
+             */
+            readonly since: string;
+            /** Support Code */
+            readonly support_code: string | null;
+        };
+        /**
+         * KillSwitchDocument
+         * @description Active switches with the version they were read at (or later).
+         */
+        readonly KillSwitchDocument: {
+            /** Switches */
+            readonly switches: readonly components["schemas"]["KillSwitchEntry"][];
+            /** Version */
+            readonly version: number;
+        };
+        /**
+         * KillSwitchEntry
+         * @description One active switch.
+         */
+        readonly KillSwitchEntry: {
+            /** Level */
+            readonly level: string;
+            /** Target */
+            readonly target: string;
+            /** Tenant */
+            readonly tenant: string;
+        };
+        /**
+         * KillSwitchIn
+         * @description Trigger a kill switch.
+         */
+        readonly KillSwitchIn: {
+            readonly level: components["schemas"]["KillLevel"];
+            /** Reason */
+            readonly reason: string;
+            /** Target */
+            readonly target: string;
+        };
+        /**
+         * KillSwitchOut
+         * @description A kill switch.
+         */
+        readonly KillSwitchOut: {
+            /** Active */
+            readonly active: boolean;
+            /** Confirmed At */
+            readonly confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Escalated At */
+            readonly escalated_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Is Own */
+            readonly is_own: boolean;
+            /** Level */
+            readonly level: string;
+            /** Lift Requested At */
+            readonly lift_requested_at?: string | null;
+            /**
+             * Lift Requested By Me
+             * @default false
+             */
+            readonly lift_requested_by_me?: boolean;
+            /** Lifted At */
+            readonly lifted_at: string | null;
+            /** Reason */
+            readonly reason: string;
+            /** Target */
+            readonly target: string;
+            /** Target App Id */
+            readonly target_app_id?: string | null;
+            /** Target Name */
+            readonly target_name?: string | null;
+            /** Target Release Number */
+            readonly target_release_number?: number | null;
+        };
+        /**
+         * KillTargetIn
+         * @description Target of a kill switch (impact preview).
+         */
+        readonly KillTargetIn: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            readonly level: "tenant" | "app" | "release" | "owner" | "connector" | "source" | "view" | "scope";
+            /** Target */
+            readonly target: string;
+        };
+        /**
+         * KilledRelease
+         * @description A bundle the app-host must stop serving.
+         */
+        readonly KilledRelease: {
+            /** Digest */
+            readonly digest: string;
+            /** Tenant */
+            readonly tenant: string;
+        };
+        /**
+         * KioskAppChoiceOut
+         * @description An app an administrator can allow on a kiosk device (UI-13).
+         */
+        readonly KioskAppChoiceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Name */
+            readonly name: string;
+            /**
+             * Released
+             * @description The app has a released version a device can start
+             */
+            readonly released: boolean;
+            /** Slug */
+            readonly slug: string;
+        };
+        /**
+         * KioskDeviceIn
+         * @description A device registration.
+         */
+        readonly KioskDeviceIn: {
+            /**
+             * Allow Export
+             * @default false
+             */
+            readonly allow_export?: boolean;
+            /** Allowed App Ids */
+            readonly allowed_app_ids?: readonly string[];
+            /**
+             * Idle Seconds
+             * @default 120
+             */
+            readonly idle_seconds?: number;
+            /**
+             * Location
+             * @default
+             */
+            readonly location?: string;
+            /**
+             * Max Session Minutes
+             * @default 480
+             */
+            readonly max_session_minutes?: number;
+            /** Name */
+            readonly name: string;
+        };
+        /**
+         * KioskDeviceOut
+         * @description A device (never its secret or code).
+         */
+        readonly KioskDeviceOut: {
+            /** Allow Export */
+            readonly allow_export: boolean;
+            /** Allowed App Ids */
+            readonly allowed_app_ids: readonly string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Enrolled */
+            readonly enrolled: boolean;
+            /** Enrolment Pending */
+            readonly enrolment_pending: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Idle Seconds */
+            readonly idle_seconds: number;
+            /** Location */
+            readonly location: string;
+            /** Max Session Minutes */
+            readonly max_session_minutes: number;
+            /** Name */
+            readonly name: string;
+            /** Revoked At */
+            readonly revoked_at: string | null;
+        };
+        /**
+         * KioskDevicePatch
+         * @description Fields to change.
+         */
+        readonly KioskDevicePatch: {
+            /** Allow Export */
+            readonly allow_export?: boolean | null;
+            /** Allowed App Ids */
+            readonly allowed_app_ids?: readonly string[] | null;
+            /** Idle Seconds */
+            readonly idle_seconds?: number | null;
+            /** Location */
+            readonly location?: string | null;
+            /** Max Session Minutes */
+            readonly max_session_minutes?: number | null;
+            /** Name */
+            readonly name?: string | null;
+        };
+        /**
+         * LaunchOut
+         * @description Signed launch descriptor: everything the runner needs to start one release.
+         *
+         *     ``signature`` is an HMAC over the other fields (ADR-0023); the gateway or
+         *     the control plane can check that the shell did not alter release id,
+         *     digest or granted scopes. The descriptor never grants anything by itself:
+         *     the gateway re-evaluates every call.
+         */
+        readonly LaunchOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Bundle Path */
+            readonly bundle_path: string | null;
+            /** Bundle Url */
+            readonly bundle_url: string | null;
+            /** Criticality */
+            readonly criticality: ("low" | "medium" | "high") | null;
+            /** Data Access */
+            readonly data_access: readonly components["schemas"]["DataAccessItemOut"][];
+            /** Digest */
+            readonly digest: string;
+            /** Entry */
+            readonly entry: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            readonly expires_at: string;
+            readonly frame_policy: components["schemas"]["FramePolicyOut"];
+            /** Frozen */
+            readonly frozen: boolean;
+            /** Granted Scopes */
+            readonly granted_scopes: readonly string[];
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            readonly issued_at: string;
+            readonly killed: components["schemas"]["KillNoticeOut"] | null;
+            readonly link_policy: components["schemas"]["LinkPolicyOut"];
+            /** Llm Notice */
+            readonly llm_notice: boolean;
+            /** Media Class */
+            readonly media_class?: ("public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret") | null;
+            /** Name */
+            readonly name: string;
+            /**
+             * Offline Tables
+             * @default []
+             */
+            readonly offline_tables?: readonly string[];
+            readonly owner: components["schemas"]["PersonRefOut"] | null;
+            /**
+             * Release Id
+             * Format: uuid
+             */
+            readonly release_id: string;
+            /** Release Number */
+            readonly release_number: number;
+            /**
+             * Session Label Ceiling
+             * @enum {string}
+             */
+            readonly session_label_ceiling: "public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret";
+            /** Signature */
+            readonly signature: string;
+            /** Slug */
+            readonly slug: string;
+            /** State */
+            readonly state: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "preview";
+            /** Team */
+            readonly team: string | null;
+        };
+        /**
+         * LaunchVerifyIn
+         * @description The signed fields of a launch descriptor.
+         */
+        readonly LaunchVerifyIn: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Digest */
+            readonly digest: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            readonly expires_at: string;
+            /** Granted Scopes */
+            readonly granted_scopes: readonly string[];
+            /**
+             * Release Id
+             * Format: uuid
+             */
+            readonly release_id: string;
+            /** Signature */
+            readonly signature: string;
+            /** Sub */
+            readonly sub: string;
+            /** Tenant */
+            readonly tenant: string;
+        };
+        /**
+         * LaunchVerifyOut
+         * @description Whether a descriptor is genuine and still valid.
+         */
+        readonly LaunchVerifyOut: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            readonly reason: "ok" | "bad_signature" | "expired";
+            /** Valid */
+            readonly valid: boolean;
+        };
+        /**
+         * LegacyToolIn
+         * @description Register a tool that is not hosted on papaia Studio.
+         */
+        readonly LegacyToolIn: {
+            /** Accountable */
+            readonly accountable: string;
+            /**
+             * Criticality
+             * @default low
+             * @enum {string}
+             */
+            readonly criticality?: "low" | "medium" | "high";
+            readonly data_class: components["schemas"]["DataClass"];
+            /** Deputy */
+            readonly deputy?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "spreadsheet" | "desktop_db" | "low_code" | "external_web" | "chat_artifact" | "other";
+            /** Location */
+            readonly location: string;
+            /** Name */
+            readonly name: string;
+            /**
+             * Purpose
+             * @default
+             */
+            readonly purpose?: string;
+            /** Target Date */
+            readonly target_date?: string | null;
+            /** Team */
+            readonly team: string;
+        };
+        /**
+         * LegacyToolOut
+         * @description A legacy tool.
+         */
+        readonly LegacyToolOut: {
+            /** Accountable Sub */
+            readonly accountable_sub: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Criticality */
+            readonly criticality: string;
+            /** Data Class */
+            readonly data_class: string;
+            /** Decommission Evidence */
+            readonly decommission_evidence: string | null;
+            /** Deputy Sub */
+            readonly deputy_sub: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Kind */
+            readonly kind: string;
+            /** Location */
+            readonly location: string;
+            /** Migrated To App Id */
+            readonly migrated_to_app_id: string | null;
+            /** Name */
+            readonly name: string;
+            /** Next Recert Due At */
+            readonly next_recert_due_at: string | null;
+            /** Purpose */
+            readonly purpose: string;
+            /** Status */
+            readonly status: string;
+            /** Target Date */
+            readonly target_date: string | null;
+            /** Team */
+            readonly team: string;
+        };
+        /**
+         * LegacyToolPatch
+         * @description Update a legacy tool.
+         */
+        readonly LegacyToolPatch: {
+            /** Criticality */
+            readonly criticality?: ("low" | "medium" | "high") | null;
+            readonly data_class?: components["schemas"]["DataClass"] | null;
+            /** Decommission Evidence */
+            readonly decommission_evidence?: string | null;
+            /** Location */
+            readonly location?: string | null;
+            /** Migrated To App Id */
+            readonly migrated_to_app_id?: string | null;
+            /** Purpose */
+            readonly purpose?: string | null;
+            /** Status */
+            readonly status?: ("active" | "migrating" | "decommissioned") | null;
+            /** Target Date */
+            readonly target_date?: string | null;
+        };
+        /**
+         * LiftIn
+         * @description Lift a kill switch.
+         */
+        readonly LiftIn: {
+            /** Reason */
+            readonly reason: string;
+        };
+        /**
+         * LinkPolicyOut
+         * @description Tenant policy for external links requested by the app (ADR-0010).
+         *
+         *     Delivered with the launch so the shell bridge can decide ``ui.openLink``
+         *     without another round trip; the shell still asks the user to confirm.
+         */
+        readonly LinkPolicyOut: {
+            /** Allow Hosts */
+            readonly allow_hosts: readonly string[];
+            /** Allow Unlisted */
+            readonly allow_unlisted: boolean;
+        };
+        /**
+         * LlmBackendIn
+         * @description A chat-completions compatible endpoint serving one alias.
+         */
+        readonly LlmBackendIn: {
+            /** Api Key Ref */
+            readonly api_key_ref?: string | null;
+            /** Base Url */
+            readonly base_url: string;
+            /** Id */
+            readonly id: string;
+            /**
+             * Location
+             * @enum {string}
+             */
+            readonly location: "local" | "eu" | "third_country";
+            readonly max_class: components["schemas"]["DataClass"];
+            /** Model */
+            readonly model: string;
+        };
+        /**
+         * LlmModelIn
+         * @description Register or update a model alias with backends in preference order.
+         */
+        readonly LlmModelIn: {
+            /** Alias */
+            readonly alias: string;
+            /** Backends */
+            readonly backends: readonly components["schemas"]["LlmBackendIn"][];
+            /**
+             * Enabled
+             * @default true
+             */
+            readonly enabled?: boolean;
+            /** Required Groups */
+            readonly required_groups?: readonly string[];
+        };
+        /**
+         * LlmModelOut
+         * @description A model alias.
+         */
+        readonly LlmModelOut: {
+            /** Alias */
+            readonly alias: string;
+            /** Backends */
+            readonly backends: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Enabled */
+            readonly enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Location */
+            readonly location: string;
+            /** Max Class */
+            readonly max_class: string;
+            /** Pending Change Id */
+            readonly pending_change_id?: string | null;
+            /**
+             * Platform Bound
+             * @default none
+             * @enum {string}
+             */
+            readonly platform_bound?: "none" | "within" | "bounded" | "closed";
+            /** Platform Max Class */
+            readonly platform_max_class?: string | null;
+            /** Required Groups */
+            readonly required_groups: readonly string[];
+            /**
+             * State
+             * @default active
+             * @enum {string}
+             */
+            readonly state?: "active" | "pending_creation";
+        };
+        /**
+         * LlmOptionOut
+         * @description An LLM alias the author may use.
+         */
+        readonly LlmOptionOut: {
+            /** Alias */
+            readonly alias: string;
+            readonly decision: components["schemas"]["OptionDecisionOut"];
+            /** Location */
+            readonly location: string;
+            /** Max Class */
+            readonly max_class: string;
+            readonly with_data: components["schemas"]["OptionDecisionOut"];
+        };
+        /**
+         * LogoutReport
+         * @description A back-channel logout the gateway received from the IdP.
+         */
+        readonly LogoutReport: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "logout_all" | "logout_session";
+            /** Sid */
+            readonly sid?: string | null;
+            /** Sub */
+            readonly sub: string;
+        };
+        /**
+         * ManagerRolesOut
+         * @description Where build requests are acted on: the Manager's role page (``https:``) or ``None``.
+         */
+        readonly ManagerRolesOut: {
+            /** Roles Url */
+            readonly roles_url: string | null;
+        };
+        /**
+         * ManifestOptionsOut
+         * @description Choices for the manifest form of the signed-in author.
+         */
+        readonly ManifestOptionsOut: {
+            readonly author: components["schemas"]["OptionAuthorOut"];
+            /** Connectors */
+            readonly connectors: readonly components["schemas"]["ConnectorOptionOut"][];
+            /** Egress Targets */
+            readonly egress_targets: readonly components["schemas"]["EgressOptionOut"][];
+            /** Export Formats */
+            readonly export_formats: readonly components["schemas"]["ExportOptionOut"][];
+            /** Llm Models */
+            readonly llm_models: readonly components["schemas"]["LlmOptionOut"][];
+            readonly preset: components["schemas"]["PresetFactsOut"];
+            /** Teams */
+            readonly teams: readonly components["schemas"]["TeamOptionOut"][];
+            /** Views */
+            readonly views: readonly components["schemas"]["ViewOptionOut"][];
+        };
+        /**
+         * MeOut
+         * @description The caller as seen by the control plane.
+         */
+        readonly MeOut: {
+            /** Deputy Max Days */
+            readonly deputy_max_days: number;
+            /** Groups */
+            readonly groups: readonly string[];
+            readonly qualification: components["schemas"]["QualificationOut"];
+            /** Roles */
+            readonly roles: readonly string[];
+            /** Sub */
+            readonly sub: string;
+            /** Tenant */
+            readonly tenant: string;
+            readonly ui_profile?: components["schemas"]["UiProfileOut"] | null;
+        };
+        /**
+         * MetricsAppsOut
+         * @description App counts.
+         */
+        readonly MetricsAppsOut: {
+            /** By State */
+            readonly by_state: {
+                readonly [key: string]: number;
+            };
+            /** By Tier */
+            readonly by_tier: {
+                readonly [key: string]: number;
+            };
+            /** Total */
+            readonly total: number;
+        };
+        /**
+         * MetricsLegacyOut
+         * @description Legacy tool counts.
+         */
+        readonly MetricsLegacyOut: {
+            /** By Status */
+            readonly by_status: {
+                readonly [key: string]: number;
+            };
+            /** Total */
+            readonly total: number;
+        };
+        /**
+         * MetricsOut
+         * @description Aggregated platform metrics (spec 11; figures about fewer than k people suppressed).
+         */
+        readonly MetricsOut: {
+            readonly apps: components["schemas"]["MetricsAppsOut"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            readonly generated_at: string;
+            /** K Min */
+            readonly k_min: number;
+            readonly legacy_tools: components["schemas"]["MetricsLegacyOut"];
+            readonly qualification: components["schemas"]["MetricsQualificationOut"];
+            readonly recertification: components["schemas"]["MetricsRecertOut"];
+            readonly reviews: components["schemas"]["MetricsReviewsOut"];
+            /** Usage Last 30 Days */
+            readonly usage_last_30_days: readonly components["schemas"]["MetricsUsageOut"][];
+        };
+        /**
+         * MetricsQualificationOut
+         * @description People per level (``None`` below k).
+         */
+        readonly MetricsQualificationOut: {
+            /** Principals By Level */
+            readonly principals_by_level: {
+                readonly [key: string]: number | null;
+            };
+        };
+        /**
+         * MetricsRecertOut
+         * @description Recertification figures.
+         */
+        readonly MetricsRecertOut: {
+            /** Due Last Year */
+            readonly due_last_year: number;
+            /** On Time Percent */
+            readonly on_time_percent: string | null;
+        };
+        /**
+         * MetricsReviewsOut
+         * @description Review figures.
+         */
+        readonly MetricsReviewsOut: {
+            /** Closed Last Year */
+            readonly closed_last_year: number;
+            /** Closed Within Sla Percent */
+            readonly closed_within_sla_percent: string | null;
+            /** Open */
+            readonly open: number;
+            /** Overdue */
+            readonly overdue: number;
+        };
+        /**
+         * MetricsUsageOut
+         * @description Usage of one app over 30 days (suppressed below k).
+         */
+        readonly MetricsUsageOut: {
+            /** App */
+            readonly app: string | null;
+            /** Calls */
+            readonly calls: number | null;
+            /** Max Daily Users */
+            readonly max_daily_users: number | null;
+        };
+        /**
+         * MyDataOut
+         * @description Everything the platform holds about the caller (counts for app data).
+         */
+        readonly MyDataOut: {
+            /** Apps Owned */
+            readonly apps_owned: readonly {
+                readonly [key: string]: string;
+            }[];
+            /**
+             * Favourite Apps
+             * @default 0
+             */
+            readonly favourite_apps?: number;
+            /** Legacy Tools Owned */
+            readonly legacy_tools_owned: number;
+            /** Not Held */
+            readonly not_held: readonly string[];
+            /** Profile */
+            readonly profile: {
+                readonly [key: string]: unknown;
+            };
+            /** Qualifications */
+            readonly qualifications: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            /**
+             * Recent Apps
+             * @default 0
+             */
+            readonly recent_apps?: number;
+            /** Requests */
+            readonly requests: readonly components["schemas"]["MyRequestOut"][];
+            /** Store Rows */
+            readonly store_rows: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            readonly works_council_digest?: components["schemas"]["MyDigestOut"] | null;
+        };
+        /**
+         * MyDigestOut
+         * @description The caller's works-council mail digest subscription (M8, ADR-0056).
+         */
+        readonly MyDigestOut: {
+            /** Address Hint */
+            readonly address_hint: string | null;
+            /**
+             * Cadence
+             * @enum {string}
+             */
+            readonly cadence: "weekly" | "daily";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Enabled */
+            readonly enabled: boolean;
+            /** Idp Locale */
+            readonly idp_locale: string | null;
+            /** Immediate */
+            readonly immediate: boolean;
+            /** Last Sent At */
+            readonly last_sent_at: string | null;
+            /** Locale */
+            readonly locale: ("de" | "en") | null;
+            /** Pending Mails */
+            readonly pending_mails: number;
+            /** Served Periods */
+            readonly served_periods: number;
+        };
+        /**
+         * MyProblemReportOut
+         * @description One of the caller's own problem reports: what happened to it, not what it said.
+         */
+        readonly MyProblemReportOut: {
+            /** App Name */
+            readonly app_name: string | null;
+            /** Category */
+            readonly category: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Resolved At */
+            readonly resolved_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "open" | "resolved";
+            /** Support Code */
+            readonly support_code: string;
+        };
+        /**
+         * MyRequestIn
+         * @description Ask for a copy or for erasure.
+         */
+        readonly MyRequestIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "access" | "erasure";
+            /**
+             * Note
+             * @default
+             */
+            readonly note?: string;
+        };
+        /**
+         * MyRequestOut
+         * @description A self-service request and its status.
+         */
+        readonly MyRequestOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "access" | "erasure";
+            /** Status */
+            readonly status: string;
+        };
+        /**
+         * NoticeClaimIn
+         * @description How many notices the caller can deliver now, and which.
+         */
+        readonly NoticeClaimIn: {
+            /**
+             * Limit
+             * @default 20
+             */
+            readonly limit?: number;
+            /** Min Age Seconds */
+            readonly min_age_seconds?: number | null;
+            /** Requested By */
+            readonly requested_by?: string | null;
+        };
+        /**
+         * NoticeClaimOut
+         * @description Notices leased to the caller.
+         */
+        readonly NoticeClaimOut: {
+            /** Items */
+            readonly items: readonly components["schemas"]["StudioNoticeOut"][];
+        };
+        /**
+         * NoticeMailOut
+         * @description A plain-text notice for one recipient.
+         */
+        readonly NoticeMailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Subject */
+            readonly subject: string;
+            /** Text */
+            readonly text: string;
+            /** To */
+            readonly to: string;
+        };
+        /**
+         * NoticeResultIn
+         * @description Outcome of one notice: counts per channel, and named people held back.
+         */
+        readonly NoticeResultIn: {
+            /**
+             * Chat Window
+             * @default 0
+             */
+            readonly chat_window?: number;
+            /** Deferred */
+            readonly deferred?: readonly string[];
+            /**
+             * Failed
+             * @default 0
+             */
+            readonly failed?: number;
+            /**
+             * Mail
+             * @default 0
+             */
+            readonly mail?: number;
+            /** Not Before */
+            readonly not_before?: string | null;
+            /**
+             * Task Only
+             * @default 0
+             */
+            readonly task_only?: number;
+            /**
+             * Task Only Groups
+             * @default 0
+             */
+            readonly task_only_groups?: number;
+        };
+        /**
+         * NoticeResultOut
+         * @description ``recorded`` is false for an unknown or already settled notice.
+         */
+        readonly NoticeResultOut: {
+            /** Recorded */
+            readonly recorded: boolean;
+        };
+        /**
+         * NotificationOut
+         * @description One notification.
+         */
+        readonly NotificationOut: {
+            /** App Id */
+            readonly app_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Data */
+            readonly data: {
+                readonly [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Kind */
+            readonly kind: string;
+            /** Read At */
+            readonly read_at: string | null;
+        };
+        /**
+         * ObjectIn
+         * @description Reason for an objection.
+         */
+        readonly ObjectIn: {
+            /** Reason */
+            readonly reason: string;
+        };
+        /**
+         * ObservedOut
+         * @description What the gateway observed at a sink in the last 30 days.
+         */
+        readonly ObservedOut: {
+            /** Allowed */
+            readonly allowed: number;
+            /** Denied */
+            readonly denied: number;
+            /** Last Day */
+            readonly last_day: string | null;
+            /** Max Class */
+            readonly max_class: string | null;
+        };
+        /**
+         * OfferedFunctionOut
+         * @description A declared function: what it does to data and the highest class it handles.
+         */
+        readonly OfferedFunctionOut: {
+            /** Data Class */
+            readonly data_class: string;
+            /** Effect */
+            readonly effect: string;
+            /** Name */
+            readonly name: string;
+            /** Title */
+            readonly title: {
+                readonly [key: string]: string;
+            };
+        };
+        /**
+         * OfferedSourceOut
+         * @description A catalog entry offered as a connection.
+         */
+        readonly OfferedSourceOut: {
+            /** Audience */
+            readonly audience?: string | null;
+            /** Connectable */
+            readonly connectable: boolean;
+            /** Connectors */
+            readonly connectors?: readonly string[];
+            /** Functions */
+            readonly functions?: readonly components["schemas"]["OfferedFunctionOut"][];
+            /** Id */
+            readonly id: string;
+            /** Kind */
+            readonly kind: string;
+            /** Max Class */
+            readonly max_class?: string | null;
+            /** Origin */
+            readonly origin: string;
+            /** Provider */
+            readonly provider: string;
+            /** Reason */
+            readonly reason?: string | null;
+            /** State */
+            readonly state: string;
+            /** Title */
+            readonly title: {
+                readonly [key: string]: string;
+            };
+            /** Version */
+            readonly version: string;
+        };
+        /**
+         * OptionAuthorOut
+         * @description The author's usable qualification and the names of their claims.
+         */
+        readonly OptionAuthorOut: {
+            /** Attribute Names */
+            readonly attribute_names: readonly string[];
+            /** Level */
+            readonly level: string;
+            /** State */
+            readonly state: string;
+        };
+        /**
+         * OptionDecisionOut
+         * @description Whether the author may request a scope (author ceiling) and the tier it implies.
+         */
+        readonly OptionDecisionOut: {
+            /** Allowed */
+            readonly allowed: boolean;
+            /** Reason Code */
+            readonly reason_code: string;
+            /** Required Level */
+            readonly required_level: string;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
+        };
+        /**
+         * OwnersIn
+         * @description New owners of an app.
+         */
+        readonly OwnersIn: {
+            /** Accountable */
+            readonly accountable: string;
+            /** Deputy */
+            readonly deputy?: string | null;
+        };
+        /**
+         * OwnersOut
+         * @description Owners of an app.
+         */
+        readonly OwnersOut: {
+            /** Accountable */
+            readonly accountable?: string | null;
+            /** Deputy */
+            readonly deputy?: string | null;
+        };
+        /**
+         * OwnershipOut
+         * @description One ownership entry.
+         */
+        readonly OwnershipOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Role */
+            readonly role: string;
+            /** Sub */
+            readonly sub: string;
+        };
+        /** @enum {string} */
+        readonly PageOrder: "asc" | "desc";
+        /** Page[AppOut] */
+        readonly Page_AppOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["AppOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[CatalogAppOut] */
+        readonly Page_CatalogAppOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["CatalogAppOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[CommitOut] */
+        readonly Page_CommitOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["CommitOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[ConfigChangeOut] */
+        readonly Page_ConfigChangeOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["ConfigChangeOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[HandoverOut] */
+        readonly Page_HandoverOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["HandoverOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[KillSwitchOut] */
+        readonly Page_KillSwitchOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["KillSwitchOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[LegacyToolOut] */
+        readonly Page_LegacyToolOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["LegacyToolOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[NotificationOut] */
+        readonly Page_NotificationOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["NotificationOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[PolicyOut] */
+        readonly Page_PolicyOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["PolicyOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[ProblemReportOut] */
+        readonly Page_ProblemReportOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["ProblemReportOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[RecertificationOut] */
+        readonly Page_RecertificationOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["RecertificationOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[ReleaseOut] */
+        readonly Page_ReleaseOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["ReleaseOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[ReviewOut] */
+        readonly Page_ReviewOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["ReviewOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[SecurityEventOut] */
+        readonly Page_SecurityEventOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["SecurityEventOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[UserOut] */
+        readonly Page_UserOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["UserOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /** Page[WcFeedItemOut] */
+        readonly Page_WcFeedItemOut_: {
+            /** Items */
+            readonly items: readonly components["schemas"]["WcFeedItemOut"][];
+            /** Next Page Token */
+            readonly next_page_token?: string | null;
+        };
+        /**
+         * PersonRefOut
+         * @description A person as the API shows them: display name only, never the subject id.
+         */
+        readonly PersonRefOut: {
+            /** Display Name */
+            readonly display_name: string;
+        };
+        /**
+         * PersonalAppOut
+         * @description An app in one of the caller's lists (just enough for a link).
+         */
+        readonly PersonalAppOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Name */
+            readonly name: string;
+            /** Slug */
+            readonly slug: string;
+            /** Team */
+            readonly team: string;
+        };
+        /**
+         * PersonalAppsOut
+         * @description The caller's favourites and recently used apps, newest first.
+         */
+        readonly PersonalAppsOut: {
+            /** Favourites */
+            readonly favourites: readonly components["schemas"]["PersonalAppOut"][];
+            /** Recent */
+            readonly recent: readonly components["schemas"]["PersonalAppOut"][];
+        };
+        /**
+         * PolicyChangeOut
+         * @description One changed field.
+         */
+        readonly PolicyChangeOut: {
+            /** Field */
+            readonly field: string;
+            /** New */
+            readonly new: unknown;
+            /** Old */
+            readonly old: unknown;
+            /** Weakens */
+            readonly weakens: boolean;
+        };
+        /**
+         * PolicyDetailOut
+         * @description Policy version with content.
+         */
+        readonly PolicyDetailOut: {
+            /** Content */
+            readonly content: string;
+            /** Content Hash */
+            readonly content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Decided At */
+            readonly decided_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Is Own */
+            readonly is_own?: boolean | null;
+            /** Kind */
+            readonly kind: string;
+            /** Name */
+            readonly name: string;
+            /** Status */
+            readonly status: string;
+            /** Version */
+            readonly version: number;
+        };
+        /**
+         * PolicyDiffOut
+         * @description A proposal against the active preset.
+         */
+        readonly PolicyDiffOut: {
+            /** Changes */
+            readonly changes: readonly components["schemas"]["PolicyChangeOut"][];
+            /** Unified Diff */
+            readonly unified_diff: string;
+        };
+        /**
+         * PolicyIn
+         * @description Propose a preset version (YAML).
+         */
+        readonly PolicyIn: {
+            /** Content */
+            readonly content: string;
+        };
+        /**
+         * PolicyOut
+         * @description A policy version.
+         */
+        readonly PolicyOut: {
+            /** Content Hash */
+            readonly content_hash: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Decided At */
+            readonly decided_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Is Own */
+            readonly is_own?: boolean | null;
+            /** Kind */
+            readonly kind: string;
+            /** Name */
+            readonly name: string;
+            /** Status */
+            readonly status: string;
+            /** Version */
+            readonly version: number;
+        };
+        /**
+         * PolicyRejectIn
+         * @description Reject a proposal.
+         */
+        readonly PolicyRejectIn: {
+            /** Reason */
+            readonly reason: string;
+        };
+        /**
+         * PresetFactsOut
+         * @description Facts of the active preset that the form explains.
+         */
+        readonly PresetFactsOut: {
+            /** Assistant Max Class */
+            readonly assistant_max_class: string;
+            /** Egress Max Class */
+            readonly egress_max_class: string;
+            /** Export Rules */
+            readonly export_rules: {
+                readonly [key: string]: string;
+            };
+            /** Name */
+            readonly name: string;
+            /** Offline Max Class */
+            readonly offline_max_class: string;
+            readonly purpose_categories: components["schemas"]["PurposeCategoriesOut"];
+            /** Reach Review Threshold */
+            readonly reach_review_threshold: number;
+            /** Review */
+            readonly review: readonly components["schemas"]["ReviewTierOut"][];
+            /** Testgroup Max */
+            readonly testgroup_max: number;
+            /** Works Council Enabled */
+            readonly works_council_enabled: boolean;
+        };
+        /**
+         * PresetFieldOut
+         * @description How the console's preset editor renders one field (C6, core ``field_metadata``).
+         */
+        readonly PresetFieldOut: {
+            /** Allowed */
+            readonly allowed: readonly string[];
+            /** Ceiling */
+            readonly ceiling?: string | null;
+            /** Floor Key */
+            readonly floor_key: string | null;
+            /** Help Key */
+            readonly help_key: string;
+            /** Maximum */
+            readonly maximum?: number | null;
+            /** Minimum */
+            readonly minimum?: number | null;
+            /** Name */
+            readonly name: string;
+            /** Type */
+            readonly type: string;
+        };
+        /**
+         * PresetIssueOut
+         * @description One problem.
+         */
+        readonly PresetIssueOut: {
+            /** Code */
+            readonly code: string;
+            /** Field */
+            readonly field: string;
+            /** Message Key */
+            readonly message_key: string;
+        };
+        /**
+         * PresetSelectIn
+         * @description Propose switching to a built-in preset (a second administrator approves).
+         */
+        readonly PresetSelectIn: {
+            /** Preset */
+            readonly preset: string;
+        };
+        /**
+         * PresetValidationOut
+         * @description Whether the document would be accepted as a proposal.
+         *
+         *     ``document`` is the parsed YAML mapping (also when it breaks a floor), so
+         *     the console's form can follow edits made in its YAML tab without a second
+         *     YAML parser in the browser; ``None`` when the text is not a YAML mapping.
+         */
+        readonly PresetValidationOut: {
+            /** Document */
+            readonly document?: {
+                readonly [key: string]: unknown;
+            } | null;
+            /** Errors */
+            readonly errors: readonly components["schemas"]["PresetIssueOut"][];
+            /** Valid */
+            readonly valid: boolean;
+        };
+        /**
+         * PresetYamlIn
+         * @description A preset document as YAML.
+         */
+        readonly PresetYamlIn: {
+            /** Yaml */
+            readonly yaml: string;
+        };
+        /**
+         * PresetsOut
+         * @description Built-in presets and the active one.
+         */
+        readonly PresetsOut: {
+            /** Active */
+            readonly active: {
+                readonly [key: string]: unknown;
+            };
+            /** Active Name */
+            readonly active_name: string;
+            /** Active Version */
+            readonly active_version: number | null;
+            /** Builtin */
+            readonly builtin: readonly string[];
+            /** Builtin Documents */
+            readonly builtin_documents?: {
+                readonly [key: string]: {
+                    readonly [key: string]: unknown;
+                };
+            };
+            /** Fields */
+            readonly fields?: readonly components["schemas"]["PresetFieldOut"][];
+        };
+        /**
+         * PreviewDocument
+         * @description A builder preview for the gateway (served against demo data only).
+         */
+        readonly PreviewDocument: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Commit */
+            readonly commit: string;
+            /** Created By */
+            readonly created_by: string;
+            /**
+             * Demo Data Only
+             * @constant
+             */
+            readonly demo_data_only: true;
+            /** Digest */
+            readonly digest: string;
+            /** Draft */
+            readonly draft: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            readonly expires_at: string;
+            /** Manifest */
+            readonly manifest: {
+                readonly [key: string]: unknown;
+            };
+            /**
+             * Preview Id
+             * Format: uuid
+             */
+            readonly preview_id: string;
+            /** Tenant */
+            readonly tenant: string;
+        };
+        /**
+         * PreviewOut
+         * @description A draft build for the builder preview (runs against demo data, ADR-0023).
+         */
+        readonly PreviewOut: {
+            /** Bundle Path */
+            readonly bundle_path: string;
+            /** Bundle Url */
+            readonly bundle_url: string | null;
+            /** Commit Id */
+            readonly commit_id: string;
+            /** Digest */
+            readonly digest: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            readonly expires_at: string;
+            /** Release Id */
+            readonly release_id: string;
+        };
+        /**
+         * PrincipalStatus
+         * @description What the gateway needs to refresh a grant's identity snapshot.
+         */
+        readonly PrincipalStatus: {
+            /** Active */
+            readonly active: boolean;
+            /** Department */
+            readonly department: string | null;
+            /** Groups */
+            readonly groups: readonly string[];
+            /** Roles */
+            readonly roles: readonly string[];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            readonly updated_at: string;
+        };
+        /**
+         * ProblemReportIn
+         * @description A problem report from the frame bar (no app data).
+         */
+        readonly ProblemReportIn: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            readonly category: "wrong_data" | "not_working" | "suspicious" | "access" | "other";
+            /** Inner Path */
+            readonly inner_path?: string | null;
+            /** Message */
+            readonly message: string;
+        };
+        /**
+         * ProblemReportOut
+         * @description A problem report as owners and the helpdesk see it (reporter stays pseudonymous).
+         */
+        readonly ProblemReportOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Category */
+            readonly category: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Inner Path */
+            readonly inner_path: string | null;
+            /** Message */
+            readonly message: string;
+            /** Release Id */
+            readonly release_id: string | null;
+            /** Resolved At */
+            readonly resolved_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "open" | "resolved";
+            /** Support Code */
+            readonly support_code: string;
+        };
+        /**
+         * ProblemReportReceiptOut
+         * @description Receipt with a support code the user can quote.
+         */
+        readonly ProblemReportReceiptOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Support Code */
+            readonly support_code: string;
+        };
+        /**
+         * ProfileIn
+         * @description The profile to choose.
+         */
+        readonly ProfileIn: {
+            /**
+             * Activate Now
+             * @default false
+             */
+            readonly activate_now?: boolean;
+            /**
+             * Size Profile
+             * @enum {string}
+             */
+            readonly size_profile: "small" | "professional" | "midsize" | "large";
+            /**
+             * Works Council Present
+             * @default false
+             */
+            readonly works_council_present?: boolean;
+        };
+        /**
+         * ProfileOptionOut
+         * @description What one choice (profile and works council) would bring, read from its preset.
+         */
+        readonly ProfileOptionOut: {
+            /** Bootstrap Allowed */
+            readonly bootstrap_allowed: boolean;
+            /** Hidden Areas */
+            readonly hidden_areas: readonly string[];
+            /** Max Tier */
+            readonly max_tier: string;
+            /** Post Review */
+            readonly post_review: boolean;
+            /** Preset Name */
+            readonly preset_name: string;
+            /** Role Minimums */
+            readonly role_minimums: {
+                readonly [key: string]: number;
+            };
+            /**
+             * Size Profile
+             * @enum {string}
+             */
+            readonly size_profile: "small" | "professional" | "midsize" | "large";
+            /** Works Council Features */
+            readonly works_council_features: boolean;
+            /** Works Council Present */
+            readonly works_council_present: boolean;
+        };
+        /**
+         * ProfileOut
+         * @description The profile, the preset in force and whether the required roles are staffed.
+         */
+        readonly ProfileOut: {
+            /** Bootstrap Available */
+            readonly bootstrap_available: boolean;
+            /** Hidden Areas */
+            readonly hidden_areas: readonly string[];
+            /** Options */
+            readonly options: readonly components["schemas"]["ProfileOptionOut"][];
+            /** Pending Policy Id */
+            readonly pending_policy_id: string | null;
+            /** Preset Name */
+            readonly preset_name: string;
+            /** Role Counts */
+            readonly role_counts: {
+                readonly [key: string]: number;
+            };
+            /** Role Minimums */
+            readonly role_minimums: {
+                readonly [key: string]: number;
+            };
+            /** Size Profile */
+            readonly size_profile: ("small" | "professional" | "midsize" | "large") | null;
+            /** Unmet */
+            readonly unmet: readonly string[];
+            /** Works Council Present */
+            readonly works_council_present: boolean;
+        };
+        /**
+         * PromptPackOut
+         * @description Rules for building apps with any chat assistant, plus the vetted libraries (S3).
+         */
+        readonly PromptPackOut: {
+            /** Libraries */
+            readonly libraries: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            /** Locale */
+            readonly locale: string;
+            /** Markdown */
+            readonly markdown: string;
+        };
+        /**
+         * PublishAuthorizationOut
+         * @description Whether the caller's qualification allows the request (spec principle 6).
+         */
+        readonly PublishAuthorizationOut: {
+            /** Allowed */
+            readonly allowed: boolean;
+            /** Message Key */
+            readonly message_key: string;
+            /** Reason Code */
+            readonly reason_code: string;
+            /** Required Level */
+            readonly required_level: string | null;
+        };
+        /**
+         * PublishOwnersOut
+         * @description The owner rule of spec 6.4, checked up front (ADR-0060).
+         */
+        readonly PublishOwnersOut: {
+            /** Accountable Missing */
+            readonly accountable_missing: boolean;
+            /**
+             * Deputy
+             * @description Display name of the current deputy.
+             */
+            readonly deputy: string | null;
+            /** Deputy Missing */
+            readonly deputy_missing: boolean;
+            /** Emergency Contact Missing */
+            readonly emergency_contact_missing: boolean;
+            /**
+             * May Choose Deputy
+             * @description The caller is the accountable person.
+             */
+            readonly may_choose_deputy: boolean;
+            /**
+             * Required
+             * @description The draft is shared, so it needs owners.
+             */
+            readonly required: boolean;
+        };
+        /**
+         * PublishPreviewOut
+         * @description What requesting a release of the draft head would do (nothing is written).
+         */
+        readonly PublishPreviewOut: {
+            /** Approvers */
+            readonly approvers: readonly string[];
+            readonly authorization: components["schemas"]["PublishAuthorizationOut"];
+            /** Capability Diff */
+            readonly capability_diff: readonly components["schemas"]["CapabilityChangeOut"][];
+            readonly check_report: components["schemas"]["CheckReportOut"];
+            /** Commit Id */
+            readonly commit_id: string;
+            readonly data_sheet: components["schemas"]["DataSheetOut"];
+            /** Forbidden Purpose */
+            readonly forbidden_purpose: boolean;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            readonly outcome: "review" | "post_review" | "auto_promote" | "blocked";
+            readonly owners: components["schemas"]["PublishOwnersOut"];
+            /** Purpose Required */
+            readonly purpose_required: boolean;
+            /** Retention Required */
+            readonly retention_required: boolean;
+            /** Review Required */
+            readonly review_required: boolean;
+            /** Sla Working Days */
+            readonly sla_working_days: number;
+            /** @description The draft moves the app to another team. */
+            readonly team_change?: components["schemas"]["TeamChangeOut"] | null;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
+            /** Triggers */
+            readonly triggers: readonly string[];
+            /** Works Council */
+            readonly works_council: string;
+        };
+        /**
+         * PurposeCategoriesOut
+         * @description Purpose categories of the works-council policy.
+         */
+        readonly PurposeCategoriesOut: {
+            /** Allowed */
+            readonly allowed: readonly string[];
+            /** Case By Case */
+            readonly case_by_case: readonly string[];
+            /** Forbidden */
+            readonly forbidden: readonly string[];
+        };
+        /**
+         * QualificationModuleOut
+         * @description A learning or quiz module.
+         */
+        readonly QualificationModuleOut: {
+            /** Completed At */
+            readonly completed_at: string | null;
+            /** Duration Minutes */
+            readonly duration_minutes: number;
+            /** Has Quiz */
+            readonly has_quiz: boolean;
+            /** Id */
+            readonly id: string;
+            /** Level */
+            readonly level: number;
+            /** Title */
+            readonly title: string;
+            /** Version */
+            readonly version: string;
+        };
+        /**
+         * QualificationOut
+         * @description Effective qualification of a principal.
+         */
+        readonly QualificationOut: {
+            /** Grace Until */
+            readonly grace_until?: string | null;
+            /** Level */
+            readonly level: string;
+            /** Maintenance Level */
+            readonly maintenance_level: string;
+            /** Reminder Days */
+            readonly reminder_days?: number | null;
+            /** State */
+            readonly state: string;
+            /** Valid Until */
+            readonly valid_until?: string | null;
+        };
+        /**
+         * QualificationSelfOut
+         * @description The caller's qualification and the modules on offer.
+         */
+        readonly QualificationSelfOut: {
+            /** Achieved At */
+            readonly achieved_at: string | null;
+            /** Grace Until */
+            readonly grace_until: string | null;
+            /** Level */
+            readonly level: number;
+            /** Level Name */
+            readonly level_name: string;
+            /** Maintenance Level */
+            readonly maintenance_level: string;
+            /** Modules */
+            readonly modules: readonly components["schemas"]["QualificationModuleOut"][];
+            /** Reminder Days */
+            readonly reminder_days: number | null;
+            /** Source */
+            readonly source: string | null;
+            /** State */
+            readonly state: string;
+            /** Valid Until */
+            readonly valid_until: string | null;
+        };
+        /**
+         * QuizAnswerResultOut
+         * @description Pass/fail and the resulting level; scores are never stored (spec 6.1).
+         */
+        readonly QuizAnswerResultOut: {
+            /** Level */
+            readonly level: number;
+            /** Level Name */
+            readonly level_name: string;
+            /** Passed */
+            readonly passed: boolean;
+            /** State */
+            readonly state: string;
+        };
+        /**
+         * QuizAnswersIn
+         * @description Answers per question id; ``version`` defaults to the module's current version.
+         */
+        readonly QuizAnswersIn: {
+            /** Answers */
+            readonly answers: {
+                readonly [key: string]: readonly string[];
+            };
+            /** Version */
+            readonly version?: string | null;
+        };
+        /**
+         * QuizOptionOut
+         * @description An answer option (never marked correct).
+         */
+        readonly QuizOptionOut: {
+            /** Id */
+            readonly id: string;
+            /** Text */
+            readonly text: string;
+        };
+        /**
+         * QuizOut
+         * @description A quiz module in one locale (no answer key).
+         */
+        readonly QuizOut: {
+            /** Id */
+            readonly id: string;
+            /** Level */
+            readonly level: string;
+            /** Questions */
+            readonly questions: readonly components["schemas"]["QuizQuestionOut"][];
+            /** Title */
+            readonly title: string;
+            /** Version */
+            readonly version: string;
+        };
+        /**
+         * QuizQuestionOut
+         * @description A question without its answer key.
+         */
+        readonly QuizQuestionOut: {
+            /** Id */
+            readonly id: string;
+            /** Multiple */
+            readonly multiple: boolean;
+            /** Options */
+            readonly options: readonly components["schemas"]["QuizOptionOut"][];
+            /** Text */
+            readonly text: string;
+        };
+        /**
+         * QuizResult
+         * @description Pass/fail and the resulting qualification.
+         */
+        readonly QuizResult: {
+            /** Passed */
+            readonly passed: boolean;
+            readonly qualification: components["schemas"]["QualificationOut"];
+        };
+        /**
+         * QuizSubmit
+         * @description Answers to a quiz module.
+         */
+        readonly QuizSubmit: {
+            /** Answers */
+            readonly answers: {
+                readonly [key: string]: readonly string[];
+            };
+            /** Version */
+            readonly version: string;
+        };
+        /**
+         * QuotaIn
+         * @description New limit (``null`` removes the budget).
+         */
+        readonly QuotaIn: {
+            /** Limit */
+            readonly limit: number | null;
+        };
+        /**
+         * QuotaOut
+         * @description An LLM token budget and its use in the current period.
+         */
+        readonly QuotaOut: {
+            /**
+             * Enforced By
+             * @constant
+             */
+            readonly enforced_by: "gateway";
+            /** Id */
+            readonly id: string;
+            /**
+             * Kind
+             * @constant
+             */
+            readonly kind: "llm_tokens";
+            /** Limit */
+            readonly limit: number | null;
+            /**
+             * Period
+             * @constant
+             */
+            readonly period: "month";
+            /**
+             * Scope
+             * @enum {string}
+             */
+            readonly scope: "app" | "team" | "default_app" | "default_team";
+            /** Target */
+            readonly target: string;
+            /** Used */
+            readonly used: number;
+        };
+        /**
+         * RbacOverviewOut
+         * @description IdP groups -> platform roles -> qualification -> effective app permissions.
+         */
+        readonly RbacOverviewOut: {
+            /** Apps */
+            readonly apps: readonly components["schemas"]["AppAccessOut"][];
+            /** K Min */
+            readonly k_min: number;
+            /** Mappings */
+            readonly mappings: readonly components["schemas"]["RoleMappingOut"][];
+            /** Qualification By Level */
+            readonly qualification_by_level: {
+                readonly [key: string]: number | null;
+            };
+            /** Roles */
+            readonly roles: readonly components["schemas"]["RoleHoldersOut"][];
+        };
+        /**
+         * RecertificationConfirm
+         * @description Each item must be confirmed (``true``).
+         */
+        readonly RecertificationConfirm: {
+            /** Audience */
+            readonly audience: boolean;
+            /** Criticality */
+            readonly criticality: boolean;
+            /** Purpose */
+            readonly purpose: boolean;
+            /** Retention */
+            readonly retention: boolean;
+            /** Scopes */
+            readonly scopes: boolean;
+        };
+        /**
+         * RecertificationOut
+         * @description A recertification.
+         */
+        readonly RecertificationOut: {
+            /** App Id */
+            readonly app_id: string | null;
+            /** Confirmed At */
+            readonly confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            readonly due_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Legacy Tool Id */
+            readonly legacy_tool_id: string | null;
+            /** Status */
+            readonly status: string;
+        };
+        /**
+         * ReidentifyIn
+         * @description Break-glass re-identification.
+         */
+        readonly ReidentifyIn: {
+            /** Incident Reference */
+            readonly incident_reference: string;
+            /** Justification */
+            readonly justification: string;
+            /** Pseudonyms */
+            readonly pseudonyms: readonly string[];
+        };
+        /**
+         * ReleaseCompareOut
+         * @description What changes from one version to another (spec S-12 no. 3).
+         */
+        readonly ReleaseCompareOut: {
+            /** Changes */
+            readonly changes: readonly components["schemas"]["CapabilityChangeOut"][];
+            /** Files */
+            readonly files: readonly components["schemas"]["FileChangeOut"][];
+            /** From Number */
+            readonly from_number: number;
+            /**
+             * From Release Id
+             * Format: uuid
+             */
+            readonly from_release_id: string;
+            /** To Number */
+            readonly to_number: number;
+            /**
+             * To Release Id
+             * Format: uuid
+             */
+            readonly to_release_id: string;
+        };
+        /**
+         * ReleaseCreate
+         * @description Request a release (the human publish click).
+         */
+        readonly ReleaseCreate: {
+            /** Commit */
+            readonly commit?: string | null;
+            /**
+             * Draft
+             * @default main
+             */
+            readonly draft?: string;
+            /**
+             * Promote On Approval
+             * @default true
+             */
+            readonly promote_on_approval?: boolean;
+        };
+        /**
+         * ReleaseDetailOut
+         * @description Release with manifest, check report and SBOM.
+         */
+        readonly ReleaseDetailOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Approved Scopes */
+            readonly approved_scopes: readonly string[];
+            /** Check Report */
+            readonly check_report: {
+                readonly [key: string]: unknown;
+            };
+            /** Commit Sha */
+            readonly commit_sha: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Data Class */
+            readonly data_class: string;
+            /** Diff */
+            readonly diff: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            /** Digest */
+            readonly digest: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Manifest */
+            readonly manifest: {
+                readonly [key: string]: unknown;
+            };
+            /** Number */
+            readonly number: number;
+            /** Promoted At */
+            readonly promoted_at: string | null;
+            /** Restored From Release Id */
+            readonly restored_from_release_id?: string | null;
+            /** Reviewed */
+            readonly reviewed: boolean;
+            /** Risk */
+            readonly risk: {
+                readonly [key: string]: unknown;
+            };
+            /** Sampled */
+            readonly sampled: boolean;
+            /** Sbom */
+            readonly sbom: {
+                readonly [key: string]: unknown;
+            };
+            /** Status */
+            readonly status: string;
+            /** Tier */
+            readonly tier: string;
+        };
+        /**
+         * ReleaseOut
+         * @description An immutable release.
+         */
+        readonly ReleaseOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Approved Scopes */
+            readonly approved_scopes: readonly string[];
+            /** Commit Sha */
+            readonly commit_sha: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Data Class */
+            readonly data_class: string;
+            /** Diff */
+            readonly diff: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            /** Digest */
+            readonly digest: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Number */
+            readonly number: number;
+            /** Promoted At */
+            readonly promoted_at: string | null;
+            /** Restored From Release Id */
+            readonly restored_from_release_id?: string | null;
+            /** Reviewed */
+            readonly reviewed: boolean;
+            /** Risk */
+            readonly risk: {
+                readonly [key: string]: unknown;
+            };
+            /** Sampled */
+            readonly sampled: boolean;
+            /** Status */
+            readonly status: string;
+            /** Tier */
+            readonly tier: string;
+        };
+        /**
+         * RestoreIn
+         * @description Restore an earlier commit as a new commit on a draft.
+         */
+        readonly RestoreIn: {
+            /**
+             * Draft
+             * @default main
+             */
+            readonly draft?: string;
+            /** Note */
+            readonly note: string;
+        };
+        /**
+         * ResultIn
+         * @description Outcome of one delivery attempt (no relay answer: it may name the address).
+         */
+        readonly ResultIn: {
+            /** Delivered */
+            readonly delivered: boolean;
+        };
+        /**
+         * ResultOut
+         * @description ``recorded`` is false for an unknown or already settled mail.
+         */
+        readonly ResultOut: {
+            /** Recorded */
+            readonly recorded: boolean;
+        };
+        /**
+         * ReviewApproveIn
+         * @description Approval with an optional comment.
+         */
+        readonly ReviewApproveIn: {
+            /** Comment */
+            readonly comment?: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+        };
+        /**
+         * ReviewChangesIn
+         * @description Send a review back for changes, with what should change (ADR-0065).
+         */
+        readonly ReviewChangesIn: {
+            /** Comment */
+            readonly comment: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+        };
+        /**
+         * ReviewDecisionOut
+         * @description One approver decision on a review.
+         *
+         *     ``decided_by_name`` is the display name of the person who decided (never
+         *     the subject id): the next approver must know whom to ask (ADR-0065).
+         */
+        readonly ReviewDecisionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Decided By Name */
+            readonly decided_by_name?: string | null;
+            /** Decision */
+            readonly decision: string;
+            /** Role */
+            readonly role: string;
+        };
+        /**
+         * ReviewDelegateIn
+         * @description Delegate a role on one review.
+         */
+        readonly ReviewDelegateIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            /** To */
+            readonly to: string;
+        };
+        /**
+         * ReviewDiffOut
+         * @description What a reviewer needs to decide: typed changes and findings of the release.
+         */
+        readonly ReviewDiffOut: {
+            /** Approved Scopes */
+            readonly approved_scopes: readonly string[];
+            /** Blocked */
+            readonly blocked: boolean;
+            /** Changes */
+            readonly changes: readonly components["schemas"]["CapabilityChangeOut"][];
+            /** Counts */
+            readonly counts: {
+                readonly [key: string]: number;
+            };
+            /** Findings */
+            readonly findings: readonly components["schemas"]["CheckFindingOut"][];
+            /** Previous Release Id */
+            readonly previous_release_id: string | null;
+            /**
+             * Release Id
+             * Format: uuid
+             */
+            readonly release_id: string;
+            /**
+             * Review Id
+             * Format: uuid
+             */
+            readonly review_id: string;
+            /** Risk */
+            readonly risk: {
+                readonly [key: string]: unknown;
+            };
+            /** Tier */
+            readonly tier: string;
+        };
+        /**
+         * ReviewOut
+         * @description A review.
+         */
+        readonly ReviewOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** App Name */
+            readonly app_name: string | null;
+            /** App Slug */
+            readonly app_slug: string | null;
+            /** Claimed By */
+            readonly claimed_by: string | null;
+            /** Claimed By Me */
+            readonly claimed_by_me: boolean;
+            /** Closed At */
+            readonly closed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Data Class */
+            readonly data_class?: string | null;
+            /** Decisions */
+            readonly decisions: readonly components["schemas"]["ReviewDecisionOut"][];
+            /**
+             * Due At
+             * Format: date-time
+             */
+            readonly due_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Kind */
+            readonly kind: string;
+            /** My Roles */
+            readonly my_roles?: readonly string[];
+            /** Purpose */
+            readonly purpose?: string | null;
+            /** Reach */
+            readonly reach?: string | null;
+            /**
+             * Release Id
+             * Format: uuid
+             */
+            readonly release_id: string;
+            /** Release Number */
+            readonly release_number?: number | null;
+            /** Requested By Name */
+            readonly requested_by_name?: string | null;
+            /** Required Roles */
+            readonly required_roles: readonly string[];
+            /** Status */
+            readonly status: string;
+            /** Team */
+            readonly team?: string | null;
+            /** Tier */
+            readonly tier: string;
+        };
+        /**
+         * ReviewRejectIn
+         * @description Rejection with a mandatory reason.
+         */
+        readonly ReviewRejectIn: {
+            /** Reason */
+            readonly reason: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+        };
+        /**
+         * ReviewRoleIn
+         * @description Act under one approver role.
+         */
+        readonly ReviewRoleIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+        };
+        /**
+         * ReviewTierOut
+         * @description Who reviews a tier under the active preset.
+         */
+        readonly ReviewTierOut: {
+            /** Approver Roles */
+            readonly approver_roles: readonly string[];
+            /** Blocked */
+            readonly blocked: boolean;
+            /** Post Review */
+            readonly post_review: boolean;
+            /** Sla Working Days */
+            readonly sla_working_days: number;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
+        };
+        /**
+         * ReviewerCapacityOut
+         * @description Capacity per tier and warnings (aggregates only).
+         */
+        readonly ReviewerCapacityOut: {
+            /** Per Tier */
+            readonly per_tier: readonly components["schemas"]["TierCapacity"][];
+            /** Warnings */
+            readonly warnings: readonly ("no_holder" | "single_holder" | "overdue_share_high")[];
+        };
+        /**
+         * RevocationFeed
+         * @description Entries after ``after_seq`` in order; ``last_seq`` is the highest returned (or given).
+         */
+        readonly RevocationFeed: {
+            /** Items */
+            readonly items: readonly components["schemas"]["RevocationItem"][];
+            /** Last Seq */
+            readonly last_seq: number;
+        };
+        /**
+         * RevocationItem
+         * @description One feed entry.
+         */
+        readonly RevocationItem: {
+            /**
+             * At
+             * Format: date-time
+             */
+            readonly at: string;
+            /** Device Id */
+            readonly device_id: string | null;
+            /** Kind */
+            readonly kind: string;
+            /** Seq */
+            readonly seq: number;
+            /** Sid */
+            readonly sid: string | null;
+            /** Sub */
+            readonly sub: string;
+            /** Tenant */
+            readonly tenant: string;
+        };
+        /**
+         * RevokeAccessIn
+         * @description Why access ends (kept in the governance trail).
+         */
+        readonly RevokeAccessIn: {
+            /** Reason */
+            readonly reason: string;
+        };
+        /**
+         * RevokeAccessOut
+         * @description Sequence number of the feed entry; the gateway applies it within one poll.
+         */
+        readonly RevokeAccessOut: {
+            /** Revocation Seq */
+            readonly revocation_seq: number;
+        };
+        /**
+         * RevokeIn
+         * @description Revoke evidence.
+         */
+        readonly RevokeIn: {
+            /** Reason */
+            readonly reason: string;
+        };
+        /**
+         * RoleHoldersOut
+         * @description How many active accounts hold a platform role.
+         */
+        readonly RoleHoldersOut: {
+            /** Holders */
+            readonly holders: number;
+            /** Role */
+            readonly role: string;
+            /** Via Mappings */
+            readonly via_mappings: readonly string[];
+        };
+        /**
+         * RoleMappingDocument
+         * @description One approved mapping of IdP groups to platform roles.
+         */
+        readonly RoleMappingDocument: {
+            /** Idp Groups */
+            readonly idp_groups: readonly string[];
+            /** Name */
+            readonly name: string;
+            /** Qualification */
+            readonly qualification: string | null;
+            /** Roles */
+            readonly roles: readonly string[];
+        };
+        /**
+         * RoleMappingOut
+         * @description IdP groups mapped to platform roles (four-eyes configuration).
+         */
+        readonly RoleMappingOut: {
+            /** Idp Groups */
+            readonly idp_groups: readonly string[];
+            /** Name */
+            readonly name: string;
+            /** Qualification */
+            readonly qualification: string | null;
+            /** Roles */
+            readonly roles: readonly string[];
+        };
+        /**
+         * RoleMappingsDocument
+         * @description All approved role mappings of a tenant.
+         */
+        readonly RoleMappingsDocument: {
+            /** Mappings */
+            readonly mappings: readonly components["schemas"]["RoleMappingDocument"][];
+            /** Tenant */
+            readonly tenant: string;
+        };
+        /**
+         * SaveFileIn
+         * @description Save one file of a draft (optimistic concurrency on the head commit).
+         */
+        readonly SaveFileIn: {
+            /** Base Commit Id */
+            readonly base_commit_id: string;
+            /** Content */
+            readonly content?: string | null;
+            /** Content B64 */
+            readonly content_b64?: string | null;
+            /**
+             * Note
+             * @default Edit file
+             */
+            readonly note?: string;
+        };
+        /**
+         * ScopeDecisionOut
+         * @description The decision for one scope with the rule trace.
+         */
+        readonly ScopeDecisionOut: {
+            /** Allow */
+            readonly allow: boolean;
+            /** Data Class */
+            readonly data_class: string;
+            /** Kind */
+            readonly kind: string;
+            /** Obligations */
+            readonly obligations: readonly string[];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            readonly outcome: "granted" | "granted_with_constraints" | "denied";
+            /** Reason Code */
+            readonly reason_code: string;
+            /** Scope */
+            readonly scope: string;
+            /** Trace */
+            readonly trace: readonly {
+                readonly [key: string]: string;
+            }[];
+        };
+        /**
+         * SecurityAckIn
+         * @description Acknowledge an event.
+         */
+        readonly SecurityAckIn: {
+            /** Note */
+            readonly note?: string | null;
+        };
+        /**
+         * SecurityBulkAckIn
+         * @description Acknowledge several events with one note (F10).
+         */
+        readonly SecurityBulkAckIn: {
+            /** Ids */
+            readonly ids: readonly string[];
+            /** Note */
+            readonly note: string;
+        };
+        /**
+         * SecurityBulkAckOut
+         * @description What a bulk acknowledgement did.
+         */
+        readonly SecurityBulkAckOut: {
+            /** Acknowledged */
+            readonly acknowledged: readonly string[];
+            /** Skipped */
+            readonly skipped: number;
+        };
+        /**
+         * SecurityEventBatch
+         * @description Batch of security events.
+         */
+        readonly SecurityEventBatch: {
+            /** Events */
+            readonly events: readonly components["schemas"]["SecurityEventIn"][];
+        };
+        /**
+         * SecurityEventIn
+         * @description One security event; never payloads, arguments or plain subject ids.
+         */
+        readonly SecurityEventIn: {
+            /** Actor Pseudonym */
+            readonly actor_pseudonym?: string | null;
+            /** App Id */
+            readonly app_id?: string | null;
+            /**
+             * Count
+             * @default 1
+             */
+            readonly count?: number;
+            /** Data Class */
+            readonly data_class?: string | null;
+            /** Details */
+            readonly details?: {
+                readonly [key: string]: string | number | boolean | null;
+            };
+            /** Kind */
+            readonly kind: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            readonly occurred_at: string;
+            /** Reason Code */
+            readonly reason_code?: string | null;
+            /** Release Id */
+            readonly release_id?: string | null;
+            /** Scope */
+            readonly scope?: string | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            readonly severity: "info" | "warn" | "high" | "critical";
+            /** Sink */
+            readonly sink?: ("store" | "llm" | "export" | "egress" | "share" | "read") | null;
+        };
+        /**
+         * SecurityEventOut
+         * @description A security event (pseudonymous actor, no payloads).
+         */
+        readonly SecurityEventOut: {
+            /** Ack Note */
+            readonly ack_note: string | null;
+            /** Acknowledged At */
+            readonly acknowledged_at: string | null;
+            /** Actor Pseudonym */
+            readonly actor_pseudonym: string | null;
+            /** App Id */
+            readonly app_id: string | null;
+            /** Count */
+            readonly count: number;
+            /** Data Class */
+            readonly data_class: string | null;
+            /** Details */
+            readonly details: {
+                readonly [key: string]: unknown;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Kind */
+            readonly kind: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            readonly occurred_at: string;
+            /** Reason Code */
+            readonly reason_code: string | null;
+            /** Release Id */
+            readonly release_id: string | null;
+            /** Response */
+            readonly response: string | null;
+            /** Scope */
+            readonly scope: string | null;
+            /** Severity */
+            readonly severity: string;
+            /** Sink */
+            readonly sink: string | null;
+            /** Source */
+            readonly source: string;
+        };
+        /**
+         * SetupOut
+         * @description State of the three setup steps.
+         */
+        readonly SetupOut: {
+            /** Active Connections */
+            readonly active_connections: number;
+            readonly four_eyes: components["schemas"]["FourEyesOut"];
+            /** Reviewers */
+            readonly reviewers: number;
+            /** Second Reviewer Missing */
+            readonly second_reviewer_missing: boolean;
+        };
+        /**
+         * ShareGroupOut
+         * @description A directory group offered for sharing.
+         */
+        readonly ShareGroupOut: {
+            /** Id */
+            readonly id: string;
+            readonly label: components["schemas"]["ShareLabel"];
+            /** Mine */
+            readonly mine: boolean;
+        };
+        /**
+         * ShareIn
+         * @description A share request: recipients and the role (``viewer`` for now).
+         */
+        readonly ShareIn: {
+            /**
+             * Audience Kind
+             * @enum {string}
+             */
+            readonly audience_kind: "only_me" | "persons" | "idp_group" | "organisation";
+            /** Principal */
+            readonly principal?: string | null;
+            /**
+             * Role
+             * @default viewer
+             * @constant
+             */
+            readonly role?: "viewer";
+        };
+        /**
+         * ShareLabel
+         * @description Display name in both interface languages.
+         */
+        readonly ShareLabel: {
+            /** De */
+            readonly de: string;
+            /** En */
+            readonly en: string;
+        };
+        /**
+         * ShareOptionsOut
+         * @description What the share dialog offers and the inputs of its fixed texts.
+         */
+        readonly ShareOptionsOut: {
+            /** Audiences */
+            readonly audiences: readonly string[];
+            /** Connections */
+            readonly connections: readonly string[];
+            /**
+             * Directory
+             * @enum {string}
+             */
+            readonly directory: "ok" | "absent" | "invalid";
+            /** Groups */
+            readonly groups: readonly components["schemas"]["ShareGroupOut"][];
+            /** List Limit */
+            readonly list_limit: number;
+            /** Tables */
+            readonly tables: readonly components["schemas"]["ShareTableOut"][];
+        };
+        /**
+         * ShareOut
+         * @description One share of an app.
+         */
+        readonly ShareOut: {
+            /** Audience Kind */
+            readonly audience_kind: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            readonly label: components["schemas"]["ShareLabel"] | null;
+            /** Principal */
+            readonly principal: string | null;
+            /** Revoked At */
+            readonly revoked_at: string | null;
+            /** Role */
+            readonly role: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            readonly state: "pending_review" | "active" | "revoked";
+        };
+        /**
+         * ShareSubjectOut
+         * @description Who a table grant is for: the owners or a group (display name).
+         */
+        readonly ShareSubjectOut: {
+            /** Label */
+            readonly label: string | null;
+            /** Owner */
+            readonly owner: boolean;
+        };
+        /**
+         * ShareTableOut
+         * @description One line of the dialog per app table (S-13 no. 4).
+         */
+        readonly ShareTableOut: {
+            /** Readers */
+            readonly readers: readonly components["schemas"]["ShareSubjectOut"][];
+            /** Table */
+            readonly table: string;
+            /** Writers */
+            readonly writers: readonly components["schemas"]["ShareSubjectOut"][];
+        };
+        /**
+         * SharesOut
+         * @description The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68).
+         */
+        readonly SharesOut: {
+            /** Owner Active */
+            readonly owner_active: boolean;
+            /** Shares */
+            readonly shares: readonly components["schemas"]["ShareOut"][];
+        };
+        /**
+         * SimilarAppOut
+         * @description A visible app that looks like the one being planned (duplicate hint).
+         */
+        readonly SimilarAppOut: {
+            /** Description */
+            readonly description: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Matched Terms */
+            readonly matched_terms: readonly string[];
+            /** Name */
+            readonly name: string;
+            /** Purpose */
+            readonly purpose: string | null;
+            /** Score */
+            readonly score: number;
+            /** Slug */
+            readonly slug: string;
+            /** Team */
+            readonly team: string;
+            /** Tier */
+            readonly tier: string | null;
+        };
+        /**
+         * SimilarAppsOut
+         * @description Visible apps with a similar purpose, best match first, plus registered legacy tools.
+         */
+        readonly SimilarAppsOut: {
+            /** Items */
+            readonly items: readonly components["schemas"]["SimilarAppOut"][];
+            /** Legacy Tools */
+            readonly legacy_tools: number;
+        };
+        /**
+         * SinkCheckOut
+         * @description Whether the session's highest label may reach a sink.
+         */
+        readonly SinkCheckOut: {
+            /** Allowed */
+            readonly allowed: boolean;
+            /** Label */
+            readonly label: string;
+            /** Obligations */
+            readonly obligations: readonly string[];
+            /** Reason Code */
+            readonly reason_code: string;
+            /** Scope */
+            readonly scope: string | null;
+            /** Sink */
+            readonly sink: string;
+            /** Target */
+            readonly target: string;
+        };
+        /**
+         * StudioNoticeOut
+         * @description One notice: what the texts need and the recipients, never a member list.
+         */
+        readonly StudioNoticeOut: {
+            /** Actor Name */
+            readonly actor_name: string | null;
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Decision */
+            readonly decision: ("approved" | "rejected") | null;
+            /** Groups */
+            readonly groups: readonly string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "review_result" | "app_shared";
+            /** Link */
+            readonly link: string;
+            /** Organisation */
+            readonly organisation: boolean;
+            /** Persons */
+            readonly persons: readonly string[];
+            /** Shared With */
+            readonly shared_with: string | null;
+            /**
+             * Shared With Organisation
+             * @default false
+             */
+            readonly shared_with_organisation?: boolean;
+            /** Skip */
+            readonly skip: readonly string[];
+            /** Title */
+            readonly title: string;
+            /** Version */
+            readonly version: number;
+        };
+        /**
+         * SubjectEraseIn
+         * @description Request erasure for a searched request.
+         */
+        readonly SubjectEraseIn: {
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            readonly request_id: string;
+        };
+        /**
+         * SubjectExportTableOut
+         * @description Rows of one app table for a data subject (Art. 15 copy; content is the subject's data).
+         */
+        readonly SubjectExportTableOut: {
+            /** App */
+            readonly app: string;
+            /** Data Class */
+            readonly data_class: string | null;
+            /** Rows */
+            readonly rows: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            /** Table */
+            readonly table: string;
+        };
+        /**
+         * SubjectMatchOut
+         * @description Rows found for a data subject in one app table.
+         */
+        readonly SubjectMatchOut: {
+            /** App */
+            readonly app: string;
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Data Class */
+            readonly data_class: ("public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret") | null;
+            /** Rows */
+            readonly rows: number;
+            /** Table */
+            readonly table: string;
+        };
+        /**
+         * SubjectRequestOut
+         * @description A data subject request (no identifiers).
+         */
+        readonly SubjectRequestOut: {
+            /** Completed At */
+            readonly completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Kind */
+            readonly kind: string;
+            /** Reference */
+            readonly reference: string;
+            /** Results */
+            readonly results: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            /** Status */
+            readonly status: string;
+        };
+        /**
+         * SubjectRequestRejectIn
+         * @description Reject a request (second person).
+         */
+        readonly SubjectRequestRejectIn: {
+            /** Reason */
+            readonly reason?: string | null;
+        };
+        /**
+         * SubjectRequestSummaryOut
+         * @description A data subject request in the coordinators' list (no identifiers).
+         */
+        readonly SubjectRequestSummaryOut: {
+            /** Completed At */
+            readonly completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Is Own */
+            readonly is_own: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "access" | "erasure";
+            /** Matches */
+            readonly matches: readonly components["schemas"]["SubjectMatchOut"][];
+            /** Reference */
+            readonly reference: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            readonly state: "awaiting_second_person" | "approved" | "completed" | "rejected" | "searching";
+            /** Status */
+            readonly status: string;
+        };
+        /**
+         * SubjectSearchIn
+         * @description Open a data subject request.
+         */
+        readonly SubjectSearchIn: {
+            /** Identifiers */
+            readonly identifiers: readonly string[];
+            /**
+             * Kind
+             * @default access
+             * @enum {string}
+             */
+            readonly kind?: "access" | "erasure";
+            /** Reference */
+            readonly reference: string;
+        };
+        /**
+         * TaskDecideOut
+         * @description Where and how the item is decided: never in the list itself.
+         */
+        readonly TaskDecideOut: {
+            /**
+             * Max Age S
+             * @default 300
+             */
+            readonly max_age_s?: number;
+            /**
+             * One Click
+             * @default false
+             * @constant
+             */
+            readonly one_click?: false;
+            /**
+             * Where
+             * @default studio
+             * @constant
+             */
+            readonly where?: "studio";
+        };
+        /**
+         * TaskItemOut
+         * @description One ``papaia.task-item/1`` item.
+         */
+        readonly TaskItemOut: {
+            /** Created At */
+            readonly created_at: string | null;
+            readonly decide?: components["schemas"]["TaskDecideOut"];
+            /** Due At */
+            readonly due_at: string | null;
+            /** Folder */
+            readonly folder: string | null;
+            /**
+             * Format
+             * @default papaia.task-item/1
+             * @constant
+             */
+            readonly format?: "papaia.task-item/1";
+            /** Href */
+            readonly href: string;
+            /** Id */
+            readonly id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "review" | "deputy_review" | "kill_confirmation" | "policy_change" | "config_change" | "branding_change" | "catalog_change" | "tool_change" | "privacy_request" | "app_view" | "build_request" | "integration_request";
+            readonly open_in?: components["schemas"]["TaskOpenInOut"] | null;
+            /** Ref */
+            readonly ref?: {
+                readonly [key: string]: string;
+            };
+            /** Risk Level */
+            readonly risk_level?: ("G" | "T" | "H" | "K") | null;
+            /**
+             * Source
+             * @default studio
+             * @constant
+             */
+            readonly source?: "studio";
+            /** Subject */
+            readonly subject: string | null;
+            readonly title: components["schemas"]["TaskTitleOut"];
+        };
+        /**
+         * TaskListOut
+         * @description The caller's open items, due ones first, then the newest (``#/$defs/list``).
+         */
+        readonly TaskListOut: {
+            /**
+             * Format
+             * @default papaia.task-item/1
+             * @constant
+             */
+            readonly format?: "papaia.task-item/1";
+            /** Tasks */
+            readonly tasks: readonly components["schemas"]["TaskItemOut"][];
+        };
+        /**
+         * TaskOpenInOut
+         * @description User interface of another module that opens the item (``open_in``): ids only, no URL.
+         */
+        readonly TaskOpenInOut: {
+            /**
+             * Id
+             * @constant
+             */
+            readonly id: "studio";
+            /**
+             * Module
+             * @constant
+             */
+            readonly module: "manager";
+            /**
+             * Target
+             * @constant
+             */
+            readonly target: "roles";
+        };
+        /**
+         * TaskSummaryOut
+         * @description The caller's counts (``#/$defs/summary``); ``open`` may exceed the list's length.
+         */
+        readonly TaskSummaryOut: {
+            /** Open */
+            readonly open: number;
+            /** Overdue */
+            readonly overdue: number;
+            /** Revision */
+            readonly revision: string;
+        };
+        /**
+         * TaskTitleOut
+         * @description The item's title in both console languages, from fixed sentences.
+         */
+        readonly TaskTitleOut: {
+            /** De */
+            readonly de: string;
+            /** En */
+            readonly en: string;
+        };
+        /**
+         * TeamChangeOut
+         * @description The team in the draft's manifest differs from the app's current team.
+         */
+        readonly TeamChangeOut: {
+            /** After */
+            readonly after: string;
+            /** Before */
+            readonly before: string;
+        };
+        /**
+         * TeamOptionOut
+         * @description A team the author belongs to.
+         */
+        readonly TeamOptionOut: {
+            /** Display Name */
+            readonly display_name: string;
+            /** Name */
+            readonly name: string;
+        };
+        /**
+         * TenantSettings
+         * @description Per-tenant settings (validated; unknown keys are refused).
+         */
+        readonly TenantSettings: {
+            /**
+             * Anomaly Response
+             * @default notify
+             * @enum {string}
+             */
+            readonly anomaly_response?: "notify" | "freeze" | "kill";
+            /**
+             * Anomaly Spike Factor
+             * @default 5
+             */
+            readonly anomaly_spike_factor?: number;
+            /** App Daily Row Budget */
+            readonly app_daily_row_budget?: number | null;
+            /**
+             * Default Locale
+             * @default de
+             * @enum {string}
+             */
+            readonly default_locale?: "de" | "en";
+            /** Display Name */
+            readonly display_name?: string | null;
+            /** Escalation Contact */
+            readonly escalation_contact?: string | null;
+            /**
+             * Internal Mail Domains
+             * @default []
+             */
+            readonly internal_mail_domains?: readonly string[];
+            /**
+             * Link Allow Hosts
+             * @default []
+             */
+            readonly link_allow_hosts?: readonly string[];
+            /**
+             * Link Allow Unlisted
+             * @default false
+             */
+            readonly link_allow_unlisted?: boolean;
+            /**
+             * Problem Report Retention Days
+             * @default 180
+             */
+            readonly problem_report_retention_days?: number;
+            /**
+             * Security Event Retention Days
+             * @default 365
+             */
+            readonly security_event_retention_days?: number;
+            /** Size Profile */
+            readonly size_profile?: ("small" | "professional" | "midsize" | "large") | null;
+            /** Support Contact */
+            readonly support_contact?: string | null;
+            /** User Daily Row Budget */
+            readonly user_daily_row_budget?: number | null;
+            /**
+             * Works Council Present
+             * @default false
+             */
+            readonly works_council_present?: boolean;
+        };
+        /**
+         * TenantSettingsOut
+         * @description Tenant settings plus the active preset.
+         */
+        readonly TenantSettingsOut: {
+            /** Active Preset */
+            readonly active_preset: string;
+            /** Active Preset Version */
+            readonly active_preset_version: number | null;
+            /** Builtin Presets */
+            readonly builtin_presets: readonly string[];
+            /** Pending Change Id */
+            readonly pending_change_id?: string | null;
+            /** Settings */
+            readonly settings: {
+                readonly [key: string]: unknown;
+            };
+            /** Version */
+            readonly version: number | null;
+        };
+        /**
+         * TierCapacity
+         * @description Aggregated review load of one tier.
+         */
+        readonly TierCapacity: {
+            /** Holders With Deputy */
+            readonly holders_with_deputy: number;
+            /** Median Hours To Decision 90D */
+            readonly median_hours_to_decision_90d: number | null;
+            /** Open */
+            readonly open: number;
+            /** Overdue */
+            readonly overdue: number;
+            /** Role Holders */
+            readonly role_holders: number;
+            /** Tier */
+            readonly tier: string;
+        };
+        /**
+         * TokenExchangeIn
+         * @description How the gateway obtains an IdP token for a ``token_exchange`` connector.
+         */
+        readonly TokenExchangeIn: {
+            /** Audience */
+            readonly audience?: string | null;
+            /** Client Id */
+            readonly client_id: string;
+            /** Client Secret Ref */
+            readonly client_secret_ref: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "rfc8693" | "entra_obo";
+            /** Scope */
+            readonly scope?: string | null;
+            /** Token Endpoint */
+            readonly token_endpoint: string;
+        };
+        /**
+         * ToolAccessOut
+         * @description One access mode of a tool, up to the tool's maximum.
+         */
+        readonly ToolAccessOut: {
+            /**
+             * Access
+             * @enum {string}
+             */
+            readonly access: "read" | "write" | "delete";
+            /** Allowed */
+            readonly allowed: boolean;
+            /** Reason Code */
+            readonly reason_code: string;
+            /** Required Level */
+            readonly required_level: string;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
+        };
+        /**
+         * ToolArgumentOut
+         * @description One top-level argument of a pinned tool.
+         */
+        readonly ToolArgumentOut: {
+            /** Description */
+            readonly description?: string | null;
+            /** Enum */
+            readonly enum?: readonly (string | number)[] | null;
+            /** Type */
+            readonly type?: string | null;
+        };
+        /**
+         * ToolChangeOut
+         * @description A pending weakening of a tool's protection, waiting for a data owner (F2).
+         */
+        readonly ToolChangeOut: {
+            /** Connector */
+            readonly connector: string;
+            readonly current: components["schemas"]["ToolProtection"];
+            /** Mine */
+            readonly mine: boolean;
+            readonly proposed: components["schemas"]["ToolProtection"];
+            /** Proposed At */
+            readonly proposed_at: string | null;
+            /** Proposed By Name */
+            readonly proposed_by_name: string | null;
+            /** Tool */
+            readonly tool: string;
+        };
+        /**
+         * ToolInputOut
+         * @description Compact form of a pinned input schema: top-level arguments and the required ones.
+         */
+        readonly ToolInputOut: {
+            /** Properties */
+            readonly properties: {
+                readonly [key: string]: components["schemas"]["ToolArgumentOut"];
+            };
+            /** Required */
+            readonly required: readonly string[];
+        };
+        /**
+         * ToolOptionOut
+         * @description A pinned tool the author may use.
+         */
+        readonly ToolOptionOut: {
+            /** Access */
+            readonly access: readonly components["schemas"]["ToolAccessOut"][];
+            /** Arguments */
+            readonly arguments: readonly string[];
+            /** Data Class */
+            readonly data_class: string;
+            /** Description */
+            readonly description: string;
+            readonly input_schema: components["schemas"]["ToolInputOut"];
+            /**
+             * Max Access
+             * @enum {string}
+             */
+            readonly max_access: "read" | "write" | "delete";
+            /** Name */
+            readonly name: string;
+        };
+        /**
+         * ToolOut
+         * @description A pinned tool with drift state.
+         */
+        readonly ToolOut: {
+            /** Access */
+            readonly access: string;
+            /** Data Class */
+            readonly data_class: string;
+            /** Drift */
+            readonly drift: boolean;
+            /** Missing */
+            readonly missing: boolean;
+            /** Name */
+            readonly name: string;
+            /** Observed At */
+            readonly observed_at: string | null;
+            /** Observed Schema Hash */
+            readonly observed_schema_hash: string | null;
+            /** Pending Change */
+            readonly pending_change?: {
+                readonly [key: string]: unknown;
+            } | null;
+            /**
+             * Pinned At
+             * Format: date-time
+             */
+            readonly pinned_at: string;
+            /** Required Groups */
+            readonly required_groups: readonly string[];
+            /** Schema Hash */
+            readonly schema_hash: string;
+        };
+        /**
+         * ToolPin
+         * @description Pin a tool with its definition as the MCP server lists it.
+         */
+        readonly ToolPin: {
+            /**
+             * Access
+             * @default read
+             * @enum {string}
+             */
+            readonly access?: "read" | "write" | "delete";
+            readonly data_class: components["schemas"]["DataClass"];
+            /** Description */
+            readonly description?: string | null;
+            /** Input Schema */
+            readonly input_schema?: {
+                readonly [key: string]: unknown;
+            };
+            /** Name */
+            readonly name: string;
+            /** Output Schema */
+            readonly output_schema?: {
+                readonly [key: string]: unknown;
+            } | null;
+            /** Required Groups */
+            readonly required_groups?: readonly string[];
+        };
+        /**
+         * ToolPins
+         * @description Pin (or re-pin) several tools at once.
+         */
+        readonly ToolPins: {
+            /** Tools */
+            readonly tools: readonly components["schemas"]["ToolPin"][];
+        };
+        /**
+         * ToolProtection
+         * @description Access, data class and groups of a tool.
+         */
+        readonly ToolProtection: {
+            /** Access */
+            readonly access: string;
+            /** Data Class */
+            readonly data_class: string;
+            /** Required Groups */
+            readonly required_groups: readonly string[];
+        };
+        /**
+         * TrailEventOut
+         * @description A trail event.
+         */
+        readonly TrailEventOut: {
+            /** Actor */
+            readonly actor: string | null;
+            /** App Id */
+            readonly app_id?: string | null;
+            /** App Name */
+            readonly app_name?: string | null;
+            /** Body */
+            readonly body: {
+                readonly [key: string]: unknown;
+            };
+            /** Event Type */
+            readonly event_type: string;
+            /** Hash */
+            readonly hash: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            readonly occurred_at: string;
+            /** Prev Hash */
+            readonly prev_hash: string;
+            /** Seq */
+            readonly seq: number;
+        };
+        /**
+         * TrailPage
+         * @description A page of trail events (ordered by sequence, ascending or descending).
+         */
+        readonly TrailPage: {
+            /** Items */
+            readonly items: readonly components["schemas"]["TrailEventOut"][];
+            /** Next After Seq */
+            readonly next_after_seq: number | null;
+            /** Next Before Seq */
+            readonly next_before_seq?: number | null;
+        };
+        /**
+         * TrailVerifyOut
+         * @description Chain verification result.
+         */
+        readonly TrailVerifyOut: {
+            /** Anchor Day */
+            readonly anchor_day: string | null;
+            /** Checked */
+            readonly checked: number;
+            /** First Invalid Seq */
+            readonly first_invalid_seq: number | null;
+            /** Last Hash */
+            readonly last_hash: string;
+            /** Last Seq */
+            readonly last_seq: number | null;
+            /** Ok */
+            readonly ok: boolean;
+        };
+        /**
+         * UiProfileOut
+         * @description What the console hides or shows (display only; the server enforces everything).
+         */
+        readonly UiProfileOut: {
+            /** Hidden Areas */
+            readonly hidden_areas: readonly string[];
+            /**
+             * Module Audit View
+             * @default true
+             */
+            readonly module_audit_view?: boolean;
+            /** Size Profile */
+            readonly size_profile: ("small" | "professional" | "midsize" | "large") | null;
+            /** Works Council Features */
+            readonly works_council_features: boolean;
+            /**
+             * Works Council Pending
+             * @default 0
+             */
+            readonly works_council_pending?: number;
+        };
+        /**
+         * UsageEntry
+         * @description Aggregated usage of one app on one day.
+         */
+        readonly UsageEntry: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Calls */
+            readonly calls: number;
+            /**
+             * Day
+             * Format: date
+             */
+            readonly day: string;
+            /** Distinct Users */
+            readonly distinct_users: number;
+            /** Llm Tokens */
+            readonly llm_tokens?: number | null;
+        };
+        /**
+         * UsageReport
+         * @description Batch of usage entries.
+         */
+        readonly UsageReport: {
+            /** Entries */
+            readonly entries: readonly components["schemas"]["UsageEntry"][];
+        };
+        /**
+         * UserContextIn
+         * @description Which claim names the person for row-level security (S5, PostgreSQL only).
+         *
+         *     Default ``sub``: the one claim the person can never change (RT-11). The
+         *     gateway uses ``email`` only when the IdP marks it verified, and
+         *     ``preferred_username`` is safe only where people cannot edit it.
+         */
+        readonly UserContextIn: {
+            /**
+             * Groups
+             * @default true
+             */
+            readonly groups?: boolean;
+            /**
+             * User Claim
+             * @default sub
+             * @enum {string}
+             */
+            readonly user_claim?: "preferred_username" | "sub" | "email";
+        };
+        /**
+         * UserDetailOut
+         * @description An account with qualification evidence and effective app access.
+         */
+        readonly UserDetailOut: {
+            /** Account Type */
+            readonly account_type: string;
+            /** Active */
+            readonly active: boolean;
+            /** Apps */
+            readonly apps: readonly {
+                readonly [key: string]: unknown;
+            }[];
+            /** Department */
+            readonly department: string | null;
+            /** Display Name */
+            readonly display_name: string | null;
+            /** Evidence */
+            readonly evidence: readonly components["schemas"]["EvidenceAdminOut"][];
+            /** Groups */
+            readonly groups: readonly string[];
+            /** Last Seen At */
+            readonly last_seen_at: string | null;
+            /** Qualification */
+            readonly qualification: string;
+            /** Qualification State */
+            readonly qualification_state: string;
+            /** Roles */
+            readonly roles: readonly string[];
+            /** Sub */
+            readonly sub: string;
+        };
+        /**
+         * UserOut
+         * @description An account from the principal cache.
+         */
+        readonly UserOut: {
+            /** Account Type */
+            readonly account_type: string;
+            /** Active */
+            readonly active: boolean;
+            /** Department */
+            readonly department: string | null;
+            /** Display Name */
+            readonly display_name: string | null;
+            /** Groups */
+            readonly groups: readonly string[];
+            /** Last Seen At */
+            readonly last_seen_at: string | null;
+            /** Roles */
+            readonly roles: readonly string[];
+            /** Sub */
+            readonly sub: string;
+        };
+        /** ValidationError */
+        readonly ValidationError: {
+            /** Context */
+            readonly ctx?: Record<string, never>;
+            /** Input */
+            readonly input?: unknown;
+            /** Location */
+            readonly loc: readonly (string | number)[];
+            /** Message */
+            readonly msg: string;
+            /** Error Type */
+            readonly type: string;
+        };
+        /**
+         * VerifyIn
+         * @description Either an enrolment code (exchanged once) or a device id with its secret.
+         */
+        readonly VerifyIn: {
+            /** Device Id */
+            readonly device_id?: string | null;
+            /** Enrolment Code */
+            readonly enrolment_code?: string | null;
+            /** Secret */
+            readonly secret?: string | null;
+            /** Tenant */
+            readonly tenant: string;
+        };
+        /**
+         * VersionInfo
+         * @description Change indicators polled every second.
+         */
+        readonly VersionInfo: {
+            /** Policy Version */
+            readonly policy_version: number;
+            /**
+             * Revocation Seq
+             * @default 0
+             */
+            readonly revocation_seq?: number;
+            /** Version */
+            readonly version: number;
+        };
+        /**
+         * VersionRef
+         * @description An identifier with its version in papaia Data.
+         */
+        readonly VersionRef: {
+            /** Id */
+            readonly id: string;
+            /** Version */
+            readonly version: number;
+        };
+        /**
+         * ViewColumnOut
+         * @description A result column of a data view.
+         */
+        readonly ViewColumnOut: {
+            /** Data Class */
+            readonly data_class?: string | null;
+            /** Name */
+            readonly name: string;
+            /** Type */
+            readonly type?: string | null;
+        };
+        /**
+         * ViewIn
+         * @description Register or update a data view (ADR-0006).
+         *
+         *     ``query`` is SQL (PostgreSQL, MS SQL), a REST path or OData entity set, or
+         *     a DAX query (Power BI); file sources use ``file_view`` instead (C3).
+         */
+        readonly ViewIn: {
+            /**
+             * Aggregating
+             * @default false
+             */
+            readonly aggregating?: boolean;
+            /** Columns */
+            readonly columns?: readonly string[];
+            readonly data_class: components["schemas"]["DataClass"];
+            /**
+             * Enabled
+             * @default true
+             */
+            readonly enabled?: boolean;
+            readonly file_view?: components["schemas"]["FileViewIn"] | null;
+            /**
+             * K Column
+             * @default n
+             */
+            readonly k_column?: string;
+            /** K Min */
+            readonly k_min?: number | null;
+            /**
+             * Max Rows
+             * @default 1000
+             */
+            readonly max_rows?: number;
+            /** Name */
+            readonly name: string;
+            /** Owner */
+            readonly owner: string;
+            /** Params */
+            readonly params?: {
+                readonly [key: string]: components["schemas"]["ViewParamSpec"];
+            };
+            /** Purpose */
+            readonly purpose: string;
+            /**
+             * Query
+             * @default
+             */
+            readonly query?: string;
+            /** Required Groups */
+            readonly required_groups?: readonly string[];
+            /** Rows Path */
+            readonly rows_path?: string | null;
+            /** Source */
+            readonly source: string;
+            /** Stale After Hours */
+            readonly stale_after_hours?: number | null;
+        };
+        /**
+         * ViewOptionOut
+         * @description A data view the author may use.
+         */
+        readonly ViewOptionOut: {
+            /** Aggregating */
+            readonly aggregating: boolean;
+            /** Columns */
+            readonly columns: readonly components["schemas"]["ViewColumnOut"][];
+            /** Data Class */
+            readonly data_class: string;
+            readonly decision: components["schemas"]["OptionDecisionOut"];
+            /** Identity Mode */
+            readonly identity_mode: string;
+            /** Name */
+            readonly name: string;
+            /** Params */
+            readonly params: readonly components["schemas"]["ViewParamOut"][];
+            /** Purpose */
+            readonly purpose: string;
+            /** Works Council */
+            readonly works_council: boolean;
+        };
+        /**
+         * ViewOut
+         * @description A data view.
+         */
+        readonly ViewOut: {
+            /** Aggregating */
+            readonly aggregating: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Data Class */
+            readonly data_class: string;
+            /** Definition */
+            readonly definition: {
+                readonly [key: string]: unknown;
+            };
+            /** Enabled */
+            readonly enabled: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /**
+             * Identity Mode
+             * @default service
+             * @enum {string}
+             */
+            readonly identity_mode?: "service" | "user_context" | "user_token";
+            /** K Min */
+            readonly k_min: number | null;
+            /** Name */
+            readonly name: string;
+            /** Owner Sub */
+            readonly owner_sub: string;
+            /** Params */
+            readonly params: {
+                readonly [key: string]: unknown;
+            };
+            /** Pending Change Id */
+            readonly pending_change_id?: string | null;
+            /** Purpose */
+            readonly purpose: string;
+            /** Required Groups */
+            readonly required_groups: readonly string[];
+        };
+        /**
+         * ViewParamOut
+         * @description A declared parameter of a data view.
+         */
+        readonly ViewParamOut: {
+            /** Enum */
+            readonly enum: readonly (string | number)[];
+            /** Name */
+            readonly name: string;
+            /** Required */
+            readonly required: boolean;
+            /** Type */
+            readonly type: string;
+        };
+        /**
+         * ViewParamSpec
+         * @description A declared view parameter; undeclared parameters are rejected by the gateway.
+         */
+        readonly ViewParamSpec: {
+            /** Enum */
+            readonly enum?: readonly (string | number)[] | null;
+            /**
+             * Max Length
+             * @default 256
+             */
+            readonly max_length?: number;
+            /**
+             * Required
+             * @default false
+             */
+            readonly required?: boolean;
+            /**
+             * Type
+             * @enum {string}
+             */
+            readonly type: "string" | "integer" | "number" | "boolean" | "date";
+        };
+        /**
+         * WcDigestIn
+         * @description New digest settings of the caller.
+         */
+        readonly WcDigestIn: {
+            /**
+             * Cadence
+             * @default weekly
+             * @enum {string}
+             */
+            readonly cadence?: "weekly" | "daily";
+            /** Enabled */
+            readonly enabled: boolean;
+            /**
+             * Immediate
+             * @default true
+             */
+            readonly immediate?: boolean;
+            /** Locale */
+            readonly locale?: ("de" | "en") | null;
+        };
+        /**
+         * WcDigestOut
+         * @description The caller's mail digest settings (M8, ADR-0056).
+         *
+         *     ``available`` is false while the operator has not switched the digest on.
+         *     The address itself is never returned, only a hint to recognise it;
+         *     ``address_known`` is false until a works-council request carried an
+         *     IdP-verified address, ``address_refused`` when that address lies outside
+         *     the organisation's mail domains.
+         */
+        readonly WcDigestOut: {
+            /** Address Hint */
+            readonly address_hint: string | null;
+            /** Address Known */
+            readonly address_known: boolean;
+            /** Address Refused */
+            readonly address_refused: boolean;
+            /** Available */
+            readonly available: boolean;
+            /**
+             * Cadence
+             * @enum {string}
+             */
+            readonly cadence: "weekly" | "daily";
+            /**
+             * Effective Locale
+             * @enum {string}
+             */
+            readonly effective_locale: "de" | "en";
+            /** Enabled */
+            readonly enabled: boolean;
+            /** Immediate */
+            readonly immediate: boolean;
+            /** Last Sent At */
+            readonly last_sent_at: string | null;
+            /** Locale */
+            readonly locale: ("de" | "en") | null;
+        };
+        /**
+         * WcFeedItemOut
+         * @description A feed item as the works council sees it.
+         */
+        readonly WcFeedItemOut: {
+            /** Agreement Ref */
+            readonly agreement_ref: string | null;
+            /** App */
+            readonly app: {
+                readonly [key: string]: string | null;
+            };
+            /** Can Object */
+            readonly can_object: boolean;
+            /** Carried From */
+            readonly carried_from?: string | null;
+            /**
+             * Category
+             * @enum {string}
+             */
+            readonly category: "allowed" | "case_by_case";
+            /** Days Left */
+            readonly days_left: number | null;
+            /** Decided At */
+            readonly decided_at: string | null;
+            /** Feed Mode */
+            readonly feed_mode?: ("hold_until_deadline" | "live_during_period") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Objection Deadline */
+            readonly objection_deadline: string | null;
+            /** Objections */
+            readonly objections?: readonly components["schemas"]["WcObjectionOut"][] | null;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            readonly published_at: string;
+            /**
+             * Purpose
+             * @default
+             */
+            readonly purpose?: string;
+            /** Purpose Category */
+            readonly purpose_category: string;
+            /** Release Number */
+            readonly release_number: number;
+            /**
+             * Sources
+             * @default []
+             */
+            readonly sources?: readonly components["schemas"]["WcSourceOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            readonly status: "open" | "objected" | "awaiting_decision" | "deemed_consented" | "agreed";
+            /** Summary */
+            readonly summary: {
+                readonly [key: string]: unknown;
+            };
+        };
+        /**
+         * WcObjectionOut
+         * @description One objection. The objecting person is not named (spec: no individual data).
+         */
+        readonly WcObjectionOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /**
+             * Is Own
+             * @default false
+             */
+            readonly is_own?: boolean;
+            /**
+             * Raised At
+             * Format: date-time
+             */
+            readonly raised_at: string;
+            /** Reason */
+            readonly reason: string;
+            /** Withdrawn At */
+            readonly withdrawn_at: string | null;
+        };
+        /**
+         * WcSourceOut
+         * @description A data source of the app in words a works council can judge (UI-08).
+         *
+         *     ``name`` is the technical name from the summary; ``purpose`` is the data
+         *     view's stated purpose, ``None`` for connectors and for entries that no
+         *     longer exist. No addresses, no SQL, no personal data.
+         */
+        readonly WcSourceOut: {
+            /** Aggregating */
+            readonly aggregating?: boolean | null;
+            /** K Min */
+            readonly k_min?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "view" | "connector" | "unknown";
+            /** Name */
+            readonly name: string;
+            /** Purpose */
+            readonly purpose?: string | null;
+        };
+        /**
+         * WithdrawIn
+         * @description Optional note on a withdrawal.
+         *
+         *     Without ``resolution_ref`` only the caller's own objection is withdrawn.
+         *     With it, every standing objection is withdrawn as a decision of the
+         *     works-council body, and the reference is recorded in the trail (RT-16).
+         */
+        readonly WithdrawIn: {
+            /**
+             * Note
+             * @default
+             */
+            readonly note?: string;
+            /** Resolution Ref */
+            readonly resolution_ref?: string | null;
+        };
+        /**
+         * WorksCouncilItemOut
+         * @description An app release that involves the works council (no individual performance data).
+         */
+        readonly WorksCouncilItemOut: {
+            /** Active Users */
+            readonly active_users: number | null;
+            /** App */
+            readonly app: {
+                readonly [key: string]: string;
+            };
+            /**
+             * Category
+             * @enum {string}
+             */
+            readonly category: "allowed" | "case_by_case" | "forbidden";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Data Classes */
+            readonly data_classes: readonly ("public" | "internal" | "partner_contact" | "personal" | "employee" | "confidential" | "special" | "professional_secret")[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Objection Deadline */
+            readonly objection_deadline: string | null;
+            /** Purpose */
+            readonly purpose: string | null;
+            /** Reach */
+            readonly reach: string;
+            /** Release Number */
+            readonly release_number: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            readonly state: "information" | "pending" | "approved" | "objected" | "blocked";
+        };
+        /**
+         * WriteAction
+         * @description How one function writes (wire model shared by control plane and gateway).
+         */
+        readonly WriteAction: {
+            /**
+             * Affects
+             * @default []
+             */
+            readonly affects?: readonly string[];
+            /**
+             * Effect
+             * @enum {string}
+             */
+            readonly effect: "write" | "send" | "delete";
+            /** Resource */
+            readonly resource?: string | null;
+            /** Title */
+            readonly title?: {
+                readonly [key: string]: string;
+            };
+            /** Undo */
+            readonly undo?: string | null;
+        };
+        /**
+         * DeputyCandidateOut
+         * @description A person who can stand in for at least one of the caller's approver roles.
+         */
+        readonly papaia_studio_control_plane__api__deputies__DeputyCandidateOut: {
+            /** Display Name */
+            readonly display_name: string | null;
+            /** Roles */
+            readonly roles: readonly string[];
+            /** Sub */
+            readonly sub: string;
+        };
+        /**
+         * DeputyCandidateOut
+         * @description A team member the accountable person may choose as deputy (ADR-0060).
+         *
+         *     Only the display name and an opaque handle: no account id, e-mail, user
+         *     name, department or qualification.
+         */
+        readonly papaia_studio_control_plane__api__schemas__DeputyCandidateOut: {
+            /** Current */
+            readonly current: boolean;
+            /** Display Name */
+            readonly display_name: string;
+            /** Handle */
+            readonly handle: string;
+        };
+    };
+    responses: never;
+    parameters: never;
+    requestBodies: never;
+    headers: never;
+    pathItems: never;
+}
+export type $defs = Record<string, never>;
+export interface operations {
+    readonly simulate_access_api_v1_admin_access_simulations_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AccessSimulationIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AccessSimulationOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly anomalies_api_v1_admin_anomalies_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_SecurityEventOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_admin_branding_api_v1_admin_branding_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingAdminOut"];
+                };
+            };
+        };
+    };
+    readonly put_admin_branding_api_v1_admin_branding_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["BrandingIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Nothing to change. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingAdminOut"];
+                };
+            };
+            /** @description Successful Response */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingAdminOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly put_logo_api_v1_admin_branding_logo_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "multipart/form-data": components["schemas"]["Body_put_logo_api_v1_admin_branding_logo_put"];
+            };
+        };
+        readonly responses: {
+            /** @description The same logo is already in place. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingAdminOut"];
+                };
+            };
+            /** @description Successful Response */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingAdminOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly delete_logo_api_v1_admin_branding_logo_delete: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description There is no logo. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingAdminOut"];
+                };
+            };
+            /** @description Successful Response */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingAdminOut"];
+                };
+            };
+        };
+    };
+    readonly get_pending_logo_api_v1_admin_branding_pending_logo_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "image/jpeg": unknown;
+                    readonly "image/png": unknown;
+                    readonly "image/svg+xml": unknown;
+                    readonly "image/webp": unknown;
+                };
+            };
+        };
+    };
+    readonly reset_branding_api_v1_admin_branding_reset_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description The defaults are in place already. */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingAdminOut"];
+                };
+            };
+            /** @description Successful Response */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingAdminOut"];
+                };
+            };
+        };
+    };
+    readonly dashboard_api_v1_admin_dashboard_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DashboardOut"];
+                };
+            };
+        };
+    };
+    readonly data_flows_api_v1_admin_data_flows_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Only apps with blocked or violating sinks */
+                readonly only_issues?: boolean;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["AppFlowsOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_devices_api_v1_admin_kiosk_devices_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["KioskDeviceOut"][];
+                };
+            };
+        };
+    };
+    readonly create_device_api_v1_admin_kiosk_devices_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["KioskDeviceIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KioskDeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_app_choices_api_v1_admin_kiosk_devices_app_choices_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["KioskAppChoiceOut"][];
+                };
+            };
+        };
+    };
+    readonly change_device_api_v1_admin_kiosk_devices__device_id__patch: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly device_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["KioskDevicePatch"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KioskDeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly enrolment_code_api_v1_admin_kiosk_devices__device_id__enrolment_code_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly device_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["EnrolmentCodeOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly revoke_device_api_v1_admin_kiosk_devices__device_id__revoke_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly device_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KioskDeviceOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_profile_api_v1_admin_profile_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    readonly put_profile_api_v1_admin_profile_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ProfileIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly rbac_overview_api_v1_admin_rbac_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RbacOverviewOut"];
+                };
+            };
+        };
+    };
+    readonly reviewer_capacity_api_v1_admin_reviewer_capacity_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewerCapacityOut"];
+                };
+            };
+        };
+    };
+    readonly security_events_api_v1_admin_security_events_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly kind?: string | null;
+                readonly severity?: string | null;
+                readonly app_id?: string | null;
+                readonly acknowledged?: boolean | null;
+                readonly since?: string | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_SecurityEventOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly acknowledge_event_api_v1_admin_security_events__event_id__acknowledge_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly event_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SecurityAckIn"] | null;
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SecurityEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly acknowledge_events_api_v1_admin_security_events_acknowledge_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SecurityBulkAckIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SecurityBulkAckOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_settings_api_v1_admin_settings_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["TenantSettingsOut"];
+                };
+            };
+        };
+    };
+    readonly put_settings_api_v1_admin_settings_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["TenantSettings"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["TenantSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly select_preset_api_v1_admin_settings_preset_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PresetSelectIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_setup_api_v1_admin_setup_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SetupOut"];
+                };
+            };
+        };
+    };
+    readonly users_api_v1_admin_users_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly q?: string | null;
+                readonly active?: boolean | null;
+                /** @description Holders of this role */
+                readonly role?: string | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_UserOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly user_detail_api_v1_admin_users__sub__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly sub: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["UserDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly grant_qualification_api_v1_admin_users__sub__qualifications_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly sub: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["GrantQualificationIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["UserDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly revoke_qualification_api_v1_admin_users__sub__qualifications__evidence_id__revoke_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly sub: string;
+                readonly evidence_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RevokeIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["UserDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly revoke_access_api_v1_admin_users__sub__revoke_access_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly sub: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RevokeAccessIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RevokeAccessOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_apps_api_v1_apps_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Only apps the caller owns */
+                readonly mine?: boolean;
+                /** @description ``mine``, ``catalog`` (apps the caller can open) or ``all`` (readers) */
+                readonly view?: ("mine" | "catalog" | "all") | null;
+                /** @description Exact slug */
+                readonly slug?: string | null;
+                /** @description Search in name and description */
+                readonly q?: string | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_AppOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly create_app_api_v1_apps_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AppCreate"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly catalog_api_v1_apps_catalog_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly q?: string | null;
+                readonly department?: string | null;
+                readonly team?: string | null;
+                readonly data_source?: string | null;
+                readonly purpose?: string | null;
+                readonly data_class?: string | null;
+                readonly tier?: string | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_CatalogAppOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly catalog_suggestion_api_v1_apps_catalog_suggestion_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly q: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CatalogSuggestionOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly catalog_facets_api_v1_apps_facets_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CatalogFacetsOut"];
+                };
+            };
+        };
+    };
+    readonly similar_api_v1_apps_similar_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly purpose: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SimilarAppsOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_app_endpoint_api_v1_apps__app_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly patch_app_api_v1_apps__app_id__patch: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AppPatch"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_co_authors_api_v1_apps__app_id__co_authors_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["CoAuthorOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly invite_co_author_api_v1_apps__app_id__co_authors_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CoAuthorIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CoAuthorOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly remove_co_author_api_v1_apps__app_id__co_authors__sub__delete: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly sub: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_commits_api_v1_apps__app_id__commits_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly draft?: string | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_CommitOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly create_commit_api_v1_apps__app_id__commits_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["CommitCreate"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CommitOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly commit_diff_api_v1_apps__app_id__commits__sha__diff_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly sha: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CommitDiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_files_api_v1_apps__app_id__commits__sha__files_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly sha: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FileListOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly read_file_api_v1_apps__app_id__commits__sha__files__path__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly sha: string;
+                readonly path: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FileOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly restore_commit_api_v1_apps__app_id__commits__sha__restore_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly sha: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RestoreIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CommitOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly app_data_flows_api_v1_apps__app_id__data_flows_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppFlowsOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly put_deputy_api_v1_apps__app_id__deputy_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DeputyChoiceIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DeputyChoiceOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_deputy_candidates_api_v1_apps__app_id__deputy_candidates_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly q?: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DeputyCandidatesOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_drafts_api_v1_apps__app_id__drafts_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["DraftOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly create_draft_api_v1_apps__app_id__drafts_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DraftCreate"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DraftOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_current_draft_api_v1_apps__app_id__drafts_current_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DraftDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_draft_api_v1_apps__app_id__drafts__draft__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DraftDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly draft_bundle_api_v1_apps__app_id__drafts__draft__bundle_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DraftBundleOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly draft_commit_api_v1_apps__app_id__drafts__draft__commits_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DraftCommitIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CommitOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly draft_files_api_v1_apps__app_id__drafts__draft__files_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly path?: string | null;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DraftFilesOut"] | components["schemas"]["DraftFileContentOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly save_file_api_v1_apps__app_id__drafts__draft__files_put: {
+        readonly parameters: {
+            readonly query: {
+                readonly path: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SaveFileIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["CommitOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly draft_file_api_v1_apps__app_id__drafts__draft__files__path__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+                readonly path: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DraftFileContentOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly apply_fixes_api_v1_apps__app_id__drafts__draft__imports__import_id__apply_fixes_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+                readonly import_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ApplyFixesIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ImportResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly preview_api_v1_apps__app_id__drafts__draft__preview_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly publish_preview_api_v1_apps__app_id__drafts__draft__publish_preview_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PublishPreviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly import_draft_api_v1_apps__app_id__drafts__draft__import_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly draft: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "multipart/form-data": components["schemas"]["Body_import_draft_api_v1_apps__app_id__drafts__draft__import_post"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ImportResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly handover_banner_api_v1_apps__app_id__handover_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HandoverBannerOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_owners_api_v1_apps__app_id__owners_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OwnersOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly put_owners_api_v1_apps__app_id__owners_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["OwnersIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["OwnersOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_problem_reports_api_v1_apps__app_id__problem_reports_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_ProblemReportOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly report_problem_api_v1_apps__app_id__problem_reports_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ProblemReportIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ProblemReportReceiptOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly resolve_problem_report_api_v1_apps__app_id__problem_reports__report_id__resolve_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly report_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ProblemReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_releases_api_v1_apps__app_id__releases_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_ReleaseOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly request_release_api_v1_apps__app_id__releases_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReleaseCreate"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReleaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_release_api_v1_apps__app_id__releases__release_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly release_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReleaseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly export_release_api_v1_apps__app_id__releases__release_id__archive_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly release_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/zip": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly compare_releases_api_v1_apps__app_id__releases__release_id__compare__other_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly release_id: string;
+                readonly other_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReleaseCompareOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly promote_api_v1_apps__app_id__releases__release_id__promote_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly release_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReleaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly restore_release_api_v1_apps__app_id__releases__release_id__restore_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly release_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReleaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly rollback_api_v1_apps__app_id__releases__release_id__rollback_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly release_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReleaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly withdraw_api_v1_apps__app_id__releases__release_id__withdraw_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly release_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReleaseOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly share_options_api_v1_apps__app_id__share_options_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ShareOptionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_shares_api_v1_apps__app_id__shares_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SharesOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly create_share_api_v1_apps__app_id__shares_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ShareIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ShareOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly revoke_share_api_v1_apps__app_id__shares__share_id__revoke_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+                readonly share_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ShareOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly archive_api_v1_apps__app_id__archive_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly erase_api_v1_apps__app_id__erase_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly fork_api_v1_apps__app_id__fork_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ForkCreate"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly freeze_api_v1_apps__app_id__freeze_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly keep_api_v1_apps__app_id__keep_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly restore_api_v1_apps__app_id__restore_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly seasonal_api_v1_apps__app_id__seasonal_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly set_audit_relevant_api_v1_apps__app_id__set_audit_relevant_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AuditRelevantIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly unfreeze_api_v1_apps__app_id__unfreeze_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly launch_api_v1_apps__app_ref__launch_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_ref: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LaunchOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly import_app_api_v1_apps_import_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "multipart/form-data": components["schemas"]["Body_import_app_api_v1_apps_import_post"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ImportResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_branding_api_v1_branding_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BrandingOut"];
+                };
+            };
+        };
+    };
+    readonly get_logo_api_v1_branding_logo_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "image/jpeg": unknown;
+                    readonly "image/png": unknown;
+                    readonly "image/svg+xml": unknown;
+                    readonly "image/webp": unknown;
+                };
+            };
+        };
+    };
+    readonly manager_roles_api_v1_build_requests_manager_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ManagerRolesOut"];
+                };
+            };
+        };
+    };
+    readonly get_manifest_options_api_v1_builder_manifest_options_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ManifestOptionsOut"];
+                };
+            };
+        };
+    };
+    readonly builder_prompt_pack_api_v1_builder_prompt_pack_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly locale?: ("de" | "en") | null;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PromptPackOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly works_council_api_v1_compliance_works_council_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["WorksCouncilItemOut"][];
+                };
+            };
+        };
+    };
+    readonly list_changes_api_v1_config_changes_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Only changes waiting for a decision */
+                readonly pending?: boolean;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_ConfigChangeOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly approve_change_api_v1_config_changes__change_id__approve_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly change_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ConfigDecisionIn"] | null;
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ConfigChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly reject_change_api_v1_config_changes__change_id__reject_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly change_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ConfigDecisionIn"] | null;
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ConfigChangeOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly export_collection_api_v1_config__collection__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings";
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["ConfigDocumentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly apply_document_api_v1_config__collection___name__put: {
+        readonly parameters: {
+            readonly query?: {
+                readonly dry_run?: boolean;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings";
+                readonly name: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ConfigDocumentIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ApplyResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_connectors_api_v1_connectors_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["ConnectorOut"][];
+                };
+            };
+        };
+    };
+    readonly put_connector_api_v1_connectors__name__put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly name: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ConnectorIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ConnectorOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly drift_report_api_v1_connectors__name__drift_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly name: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DriftReport"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_tools_api_v1_connectors__name__tools_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly name: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["ToolOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly pin_tools_api_v1_connectors__name__tools_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly name: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ToolPins"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["ToolOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly approve_tool_change_api_v1_connectors__name__tools__tool__approve_change_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly name: string;
+                readonly tool: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ToolOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly pin_observed_tool_api_v1_connectors__name__tools__tool__pin_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly name: string;
+                readonly tool: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ToolOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_sources_api_v1_data_sources_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["DataSourceOut"][];
+                };
+            };
+        };
+    };
+    readonly put_source_api_v1_data_sources__name__put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly name: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DataSourceIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DataSourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly export_inventory_api_v1_exports_inventory_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly format?: string;
+                /** @description Name, slug, team or owner contains */
+                readonly q?: string | null;
+                readonly kind?: string | null;
+                readonly team?: string | null;
+                readonly state?: string | null;
+                readonly tier?: string | null;
+                readonly data_class?: string | null;
+                /** @description Only entries due for recertification (30 days) */
+                readonly recert_due?: boolean;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                    readonly "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly export_vvt_api_v1_exports_vvt_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly format?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                    readonly "text/csv": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly handover_tasks_api_v1_handover_tasks_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly status?: string | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_HandoverOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly complete_handover_api_v1_handover_tasks__task_id__complete_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly task_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["HandoverComplete"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly create_handover_draft_api_v1_handovers__handover_id__draft_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly handover_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DraftIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly request_integration_api_v1_integration_requests_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["IntegrationRequestIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["IntegrationRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly inventory_api_v1_inventory_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["InventoryRowOut"][];
+                };
+            };
+        };
+    };
+    readonly list_killswitches_api_v1_killswitches_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly active?: boolean | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_KillSwitchOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly trigger_killswitch_api_v1_killswitches_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["KillSwitchIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KillSwitchOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly confirm_killswitch_api_v1_killswitches__switch_id__confirm_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly switch_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KillSwitchOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly lift_killswitch_api_v1_killswitches__switch_id__lift_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly switch_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["LiftIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KillSwitchOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly preview_killswitch_api_v1_killswitches_preview_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly level: components["schemas"]["KillLevel"];
+                readonly target: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ImpactOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly kill_impact_api_v1_killswitches_preview_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["KillTargetIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KillImpactOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_legacy_tools_api_v1_legacy_tools_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_LegacyToolOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly create_legacy_tool_api_v1_legacy_tools_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["LegacyToolIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LegacyToolOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly patch_legacy_tool_api_v1_legacy_tools__tool_id__patch: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tool_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["LegacyToolPatch"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LegacyToolOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_models_api_v1_llm_models_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["LlmModelOut"][];
+                };
+            };
+        };
+    };
+    readonly put_model_api_v1_llm_models__alias__put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly alias: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["LlmModelIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LlmModelOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly me_api_v1_me_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    readonly my_apps_lists_api_v1_me_apps_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PersonalAppsOut"];
+                };
+            };
+        };
+    };
+    readonly my_data_api_v1_me_data_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MyDataOut"];
+                };
+            };
+        };
+    };
+    readonly my_requests_api_v1_me_data_requests_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["MyRequestOut"][];
+                };
+            };
+        };
+    };
+    readonly create_request_api_v1_me_data_requests_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["MyRequestIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MyRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_deputies_api_v1_me_deputies_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["DeputyOut"][];
+                };
+            };
+        };
+    };
+    readonly add_deputy_api_v1_me_deputies_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DeputyIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DeputyOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly deputy_candidates_api_v1_me_deputies_candidates_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["papaia_studio_control_plane__api__deputies__DeputyCandidateOut"][];
+                };
+            };
+        };
+    };
+    readonly remove_deputy_api_v1_me_deputies__deputy_id__delete: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly deputy_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly add_favourite_api_v1_me_favourites__app_id__put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly remove_favourite_api_v1_me_favourites__app_id__delete: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly my_problem_reports_api_v1_me_problem_reports_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["MyProblemReportOut"][];
+                };
+            };
+        };
+    };
+    readonly clear_recent_api_v1_me_recent_apps_delete: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readonly my_tasks_api_v1_me_tasks_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["TaskListOut"];
+                };
+            };
+        };
+    };
+    readonly my_task_summary_api_v1_me_tasks_summary_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["TaskSummaryOut"];
+                };
+            };
+        };
+    };
+    readonly notifications_api_v1_notifications_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly unread?: boolean;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_NotificationOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly mark_read_api_v1_notifications__notification_id__read_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly notification_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["NotificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly owners_api_v1_owners_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly sub?: string | null;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["OwnershipOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_offered_api_v1_platform_sources_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["OfferedSourceOut"][];
+                };
+            };
+        };
+    };
+    readonly connect_source_api_v1_platform_sources__source_id__connect_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly source_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ConnectIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Connector proposal waiting for approval */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ConnectorOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_policies_api_v1_policies_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Only versions in this state; `proposed` lists the open four-eyes proposals */
+                readonly status?: ("proposed" | "active" | "superseded" | "rejected") | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_PolicyOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly propose_policy_api_v1_policies_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PolicyIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_policy_api_v1_policies__policy_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly policy_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PolicyDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly policy_diff_api_v1_policies__policy_id__diff_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly against?: "active";
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly policy_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PolicyDiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly approve_policy_api_v1_policies__policy_id__approve_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly policy_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly reject_policy_api_v1_policies__policy_id__reject_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly policy_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PolicyRejectIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PolicyOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly presets_api_v1_presets_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PresetsOut"];
+                };
+            };
+        };
+    };
+    readonly preview_preset_diff_api_v1_presets_diff_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PresetYamlIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PolicyDiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly validate_preset_api_v1_presets_validate_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["PresetYamlIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PresetValidationOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly my_qualification_api_v1_qualifications_me_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["QualificationOut"];
+                };
+            };
+        };
+    };
+    readonly qualification_self_api_v1_qualifications_self_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["QualificationSelfOut"];
+                };
+            };
+        };
+    };
+    readonly import_json_api_v1_qualifications_import_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["EvidenceImport"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly import_csv_api_v1_qualifications_import_csv_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "text/csv": string;
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ImportResult"];
+                };
+            };
+        };
+    };
+    readonly list_quizzes_api_v1_quiz_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly locale?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["QuizOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_quiz_api_v1_quiz__module_id__get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly locale?: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly module_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["QuizOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly quiz_answers_api_v1_quiz__module_id__answers_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly module_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["QuizAnswersIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["QuizAnswerResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly submit_quiz_api_v1_quiz__module_id__submit_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly module_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["QuizSubmit"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["QuizResult"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_quotas_api_v1_quotas_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["QuotaOut"][];
+                };
+            };
+        };
+    };
+    readonly put_quota_api_v1_quotas__quota_id__put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly quota_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["QuotaIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["QuotaOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly recertifications_api_v1_recertifications_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_RecertificationOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly confirm_recertification_api_v1_recertifications__recert_id__confirm_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly recert_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["RecertificationConfirm"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RecertificationOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly metrics_api_v1_reports_metrics_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["MetricsOut"];
+                };
+            };
+        };
+    };
+    readonly queue_api_v1_reviews_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly status?: string | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_ReviewOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_review_api_v1_reviews__review_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_diff_api_v1_reviews__review_id__diff_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewDiffOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly approve_api_v1_reviews__review_id__approve_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReviewApproveIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly claim_api_v1_reviews__review_id__claim_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReviewRoleIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly delegate_api_v1_reviews__review_id__delegate_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReviewDelegateIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly reject_api_v1_reviews__review_id__reject_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReviewRejectIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly request_changes_api_v1_reviews__review_id__request_changes_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReviewChangesIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly subject_erase_api_v1_subjects_erase_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SubjectEraseIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SubjectRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly reapply_journal_api_v1_subjects_journal_reapply_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["JournalReapplyOut"];
+                };
+            };
+        };
+    };
+    readonly subject_requests_api_v1_subjects_requests_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["SubjectRequestSummaryOut"][];
+                };
+            };
+        };
+    };
+    readonly subject_request_api_v1_subjects_requests__request_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SubjectRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly subject_export_api_v1_subjects_requests__request_id__export_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["SubjectExportTableOut"][];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly approve_subject_request_api_v1_subjects_requests__request_id__approve_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SubjectRequestSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly subject_approve_erasure_api_v1_subjects_requests__request_id__approve_erasure_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SubjectRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly subject_approve_export_api_v1_subjects_requests__request_id__approve_export_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SubjectRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly reject_subject_request_api_v1_subjects_requests__request_id__reject_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SubjectRequestRejectIn"] | null;
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SubjectRequestSummaryOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly subject_search_api_v1_subjects_search_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SubjectSearchIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 201: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SubjectRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_tool_changes_api_v1_tool_changes_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["ToolChangeOut"][];
+                };
+            };
+        };
+    };
+    readonly trail_api_v1_trail_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly after_seq?: number;
+                /** @description Descending pages: events below */
+                readonly before_seq?: number | null;
+                /** @description Chain order or newest first */
+                readonly order?: "asc" | "desc";
+                readonly limit?: number;
+                readonly event_type?: string | null;
+                readonly since?: string | null;
+                readonly until?: string | null;
+                /** @description Events about this app */
+                readonly app_id?: string | null;
+                /** @description Events of this pseudonym */
+                readonly actor?: string | null;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["TrailPage"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly export_trail_api_v1_trail_export_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly after_seq?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/x-ndjson": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly verify_trail_path_api_v1_trail_verify_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Start from the latest stored daily anchor */
+                readonly from_anchor?: boolean;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["TrailVerifyOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly reidentify_api_v1_trail_reidentify_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReidentifyIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: string | null;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly verify_trail_api_v1_trail_verify_get: {
+        readonly parameters: {
+            readonly query?: {
+                /** @description Start from the latest stored daily anchor */
+                readonly from_anchor?: boolean;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["TrailVerifyOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly list_views_api_v1_views_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": readonly components["schemas"]["ViewOut"][];
+                };
+            };
+        };
+    };
+    readonly put_view_api_v1_views__name__put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly name: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ViewIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly digest_settings_api_v1_works_council_digest_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["WcDigestOut"];
+                };
+            };
+        };
+    };
+    readonly change_digest_api_v1_works_council_digest_put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["WcDigestIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["WcDigestOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly feed_api_v1_works_council_feed_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly status?: ("open" | "objected" | "awaiting_decision" | "deemed_consented" | "agreed") | null;
+                /** @description Maximum number of items */
+                readonly limit?: number;
+                /** @description Opaque token from a previous page */
+                readonly page_token?: string | null;
+                /** @description Oldest first (`asc`, default) or newest first (`desc`) by creation time; a page token is only valid with the order that produced it */
+                readonly order?: components["schemas"]["PageOrder"];
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["Page_WcFeedItemOut_"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly feed_item_api_v1_works_council_feed__item_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly item_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["WcFeedItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly object_item_api_v1_works_council_feed__item_id__object_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly item_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ObjectIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["WcFeedItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly record_agreement_api_v1_works_council_feed__item_id__record_agreement_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly item_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AgreementIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["WcFeedItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly withdraw_api_v1_works_council_feed__item_id__withdraw_objection_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly item_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["WithdrawIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["WcFeedItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly healthz_healthz_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: string;
+                    };
+                };
+            };
+        };
+    };
+    readonly assistant_apps_internal_v1_assistant_apps_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly assistant_members_internal_v1_assistant_members_post: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AssistantMembersIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly drift_reports_internal_v1_drift_reports_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["DriftReportIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: boolean;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly killswitch_set_internal_v1_killswitch_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KillSwitchDocument"];
+                };
+            };
+        };
+    };
+    readonly kill_list_internal_v1_killswitch_releases_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KillListDocument"];
+                };
+            };
+        };
+    };
+    readonly killswitch_version_internal_v1_killswitch_version_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["VersionInfo"];
+                };
+            };
+        };
+    };
+    readonly verify_device_internal_v1_kiosk_devices_verify_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["VerifyIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["DeviceConfigOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly verify_launch_internal_v1_launch_descriptors_verify_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["LaunchVerifyIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["LaunchVerifyOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly result_internal_v1_notice_mail__mail_id__result_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly mail_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ResultIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly claim_internal_v1_notice_mail_claim_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ClaimIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ClaimOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly policy_bundle_internal_v1_policy_bundle_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly resolve_release_internal_v1_releases_resolve_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+                readonly slug: string;
+                readonly release: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly revocation_feed_internal_v1_revocations_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly after_seq?: number;
+                readonly limit?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RevocationFeed"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly result_internal_v1_studio_notices__notice_id__result_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly notice_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["NoticeResultIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["NoticeResultOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly claim_internal_v1_studio_notices_claim_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["NoticeClaimIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["NoticeClaimOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly store_schema_internal_v1_tenants__tenant__apps__app_id__store_schema_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+                readonly app_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly builder_clients_internal_v1_tenants__tenant__builder_clients_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["BuilderClientsDocument"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly report_flow_observations_internal_v1_tenants__tenant__flow_observations_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["FlowObservationBatch"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AcceptedOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly inventory_internal_v1_tenants__tenant__inventory_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly preview_document_internal_v1_tenants__tenant__previews__preview_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+                readonly preview_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PreviewDocument"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly principal_status_internal_v1_tenants__tenant__principals__sub__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+                readonly sub: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["PrincipalStatus"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly report_logout_internal_v1_tenants__tenant__revocations_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["LogoutReport"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly role_mappings_internal_v1_tenants__tenant__role_mappings_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["RoleMappingsDocument"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly report_security_events_internal_v1_tenants__tenant__security_events_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SecurityEventBatch"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["AcceptedOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly report_usage_internal_v1_tenants__tenant__usage_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly tenant: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["UsageReport"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: number;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly readyz_readyz_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+        };
+    };
+    readonly list_groups_scim_v2_Groups_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly filter?: string | null;
+                readonly startIndex?: number;
+                readonly count?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly create_group_scim_v2_Groups_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+        };
+    };
+    readonly get_group_scim_v2_Groups__group_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly group_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly replace_group_scim_v2_Groups__group_id__put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly group_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly delete_group_scim_v2_Groups__group_id__delete: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly group_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly patch_group_scim_v2_Groups__group_id__patch: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly group_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly service_provider_config_scim_v2_ServiceProviderConfig_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+        };
+    };
+    readonly list_users_scim_v2_Users_get: {
+        readonly parameters: {
+            readonly query?: {
+                readonly filter?: string | null;
+                readonly startIndex?: number;
+                readonly count?: number;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly create_user_scim_v2_Users_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+        };
+    };
+    readonly get_user_scim_v2_Users__user_id__get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly user_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly replace_user_scim_v2_Users__user_id__put: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly user_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly delete_user_scim_v2_Users__user_id__delete: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly user_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly patch_user_scim_v2_Users__user_id__patch: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly user_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+}

@@ -1,0 +1,62 @@
+# Every optional component enabled, for template and schema coverage in CI.
+hosts:
+  shell: tools.example.com
+  usercontent: example-apps.com
+existingSecret: papaia-studio-secrets
+oidc:
+  issuer: https://idp.example.com/realms/example
+  claims:
+    department: department
+sts:
+  keysSecret: papaia-studio-sts-keys
+ingress:
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: 25m
+  shell:
+    tlsSecretName: papaia-studio-shell-tls
+  usercontent:
+    tlsSecretName: papaia-studio-usercontent-tls
+governance:
+  preset: codetermined
+  configFiles:
+    connectors.yaml: |
+      apiVersion: papaia-studio/v1
+      kind: Connector
+      metadata: {name: demo}
+      spec: {url: "http://papaia-studio-demo-connector:8080/mcp", auth_mode: gateway_sts, audience: demo, tools: []}
+builderMcp:
+  enabled: true
+  host: builder.tools.example.com
+redis:
+  enabled: true
+backup:
+  enabled: true
+  existingSecret: papaia-studio-backup
+bundles:
+  persistence:
+    existingClaim: papaia-studio-bundles-rwx
+gitRepos:
+  persistence:
+    existingClaim: papaia-studio-git-rwx
+networkPolicy:
+  postgres:
+    peers:
+      - ipBlock: {cidr: 10.20.0.10/32}
+  gatewayEgress:
+    - to:
+        - ipBlock: {cidr: 10.30.0.0/24}
+      ports:
+        - {port: 443, protocol: TCP}
+internalTls:
+  enabled: true
+  secrets:
+    gateway: papaia-studio-pki-gateway
+    controlPlane: papaia-studio-pki-control-plane
+    appHost: papaia-studio-pki-app-host
+dataHandover:
+  enabled: true
+  dataUrl: https://data.example.com
+  tokenEndpoint: https://idp.example.com/realms/example/protocol/openid-connect/token
+  clientId: papaia-studio-data
+  clientSecretRef: env:PAPAIA_STUDIO_SECRET_DATA

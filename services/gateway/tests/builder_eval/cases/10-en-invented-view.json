@@ -1,0 +1,42 @@
+{
+  "id": "10-en-invented-view",
+  "locale": "en",
+  "description": "Revenue per customer this year as a bar chart.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "revenue": {
+          "kind": "view",
+          "view": "customer-revenue"
+        }
+      },
+      "screens": [
+        {
+          "id": "revenue",
+          "title": "Revenue",
+          "blocks": [
+            {
+              "id": "chart",
+              "type": "chart",
+              "source": "revenue",
+              "x": "customer",
+              "y": "revenue",
+              "aggregate": "sum"
+            },
+            {
+              "id": "note",
+              "type": "text",
+              "text": "Figures from the ERP."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [],
+    "notes": 1,
+    "summary_contains": "'customer-revenue' is not available"
+  }
+}

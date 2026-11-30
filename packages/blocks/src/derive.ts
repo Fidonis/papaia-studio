@@ -1,0 +1,240 @@
+/**
+ * The manifest is derived, not written (ADR-0058, decision 3).
+ *
+ * `deriveManifestSpec` turns a screens file into the `spec.permissions`,
+ * `spec.store` and media part of `papaia-studio.yaml`. It is a pure function:
+ * the same screens always give the same, key-ordered output, so the builder can
+ * write it on every change and a diff only shows real changes.
+ *
+ * Rules:
+ * - a view permission for every view a block reads (sources that no block
+ *   uses do not count), with the parameter bindings of the source;
+ * - one read tool permission per connector, listing the tools that tool
+ *   sources of the blocks call;
+ * - row actions of table blocks: one tool permission per connector and
+ *   access (`write` or `delete`) listing the action tools and their undo
+ *   tools, after the read ones (S-04: writes are confirmed in the shell);
+ * - workflow blocks: one `{kind: egress, channel: flow, targets}`;
+ * - `spec.store.tables` holds every declared table, so that removing a block
+ *   for a moment never drops a table definition; the `store` permission names
+ *   only the tables a block uses;
+ * - column types: choice and longtext are stored as text, photo as an
+ *   attachment; personal columns stay `personal: true` and raise the table
+ *   class to at least `personal`;
+ * - a table block with `export` adds `{kind: export, formats: [csv]}`;
+ * - a photo column in a form adds `{kind: media, capture: [photo], class}`
+ *   with the most sensitive class of the tables involved.
+ */
+import { DATA_CLASSES, type Block, type ColumnType, type DataClass, type ParamBinding, type ScreensV1, type Table } from "./types.js";
+
+/** Manifest store column types (manifest.v1.json `ColumnType`). */
+export type StoreColumnType = "text" | "integer" | "decimal" | "boolean" | "date" | "datetime" | "attachment";
+
+export interface StoreColumnSpec {
+  name: string;
+  type: StoreColumnType;
+  personal?: true;
+}
+
+export interface StoreTableSpec {
+  name: string;
+  class: DataClass;
+  columns: StoreColumnSpec[];
+}
+
+export interface ViewPermissionSpec { kind: "view"; view: string; params?: Record<string, ParamBinding> }
+export interface ToolPermissionSpec { kind: "tool"; connector: string; tools: string[]; access?: "write" | "delete" }
+export interface FlowPermissionSpec { kind: "egress"; channel: "flow"; targets: string[] }
+export interface StorePermissionSpec { kind: "store"; tables: string[] }
+export interface ExportPermissionSpec { kind: "export"; formats: ["csv"] }
+export interface MediaPermissionSpec { kind: "media"; capture: ["photo"]; class: DataClass }
+export type DerivedPermission = ViewPermissionSpec | ToolPermissionSpec | FlowPermissionSpec | StorePermissionSpec | ExportPermissionSpec | MediaPermissionSpec;
+
+/** The part of the manifest `spec` that follows from the blocks. */
+export interface ManifestSpecPart {
+  permissions: object[];
+  store?: { tables: object[] };
+  /**
+   * Always undefined: the manifest has no `spec.media`. Photo capture is the
+   * `{kind: "media", capture: ["photo"], class}` entry in `permissions`.
+   */
+  media?: object;
+}
+
+const STORE_TYPES: Readonly<Record<ColumnType, StoreColumnType>> = {
+  text: "text",
+  longtext: "text",
+  choice: "text",
+  integer: "integer",
+  decimal: "decimal",
+  boolean: "boolean",
+  date: "date",
+  datetime: "datetime",
+  photo: "attachment",
+};
+
+/** Store column type of a screens column type. */
+export function storeColumnType(type: ColumnType): StoreColumnType {
+  return STORE_TYPES[type];
+}
+
+function rank(dataClass: DataClass): number {
+  return DATA_CLASSES.indexOf(dataClass);
+}
+
+function maxClass(a: DataClass, b: DataClass): DataClass {
+  return rank(a) >= rank(b) ? a : b;
+}
+
+/** Declared class of a table, raised to `personal` when a column holds personal data. */
+export function effectiveTableClass(table: Table): DataClass {
+  const declared = table.class ?? "internal";
+  return table.columns.some((c) => c.personal === true) ? maxClass(declared, "personal") : declared;
+}
+
+function sortedParams(params: Record<string, ParamBinding>): Record<string, ParamBinding> {
+  return Object.fromEntries(
+    Object.entries(params)
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([key, binding]) => [key, "from_claim" in binding ? { from_claim: binding.from_claim } : { value: binding.value }]),
+  );
+}
+
+/** Source ids a block reads. */
+export function sourcesOf(block: Block): string[] {
+  switch (block.type) {
+    case "kpi":
+    case "chart":
+    case "table":
+    case "documents":
+    case "page":
+    case "ask":
+      return [block.source];
+    case "custom":
+      return [...(block.sources ?? [])];
+    default:
+      return [];
+  }
+}
+
+/** Table names a block uses directly (forms, checklists, custom blocks). */
+export function tablesOf(block: Block): string[] {
+  switch (block.type) {
+    case "form":
+    case "checklist":
+      return [block.table];
+    case "custom":
+      return [...(block.tables ?? [])];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Derives `spec.permissions`, `spec.store` and the media permission from the
+ * screens. The input is expected to be valid (`validateScreens`); references to
+ * unknown sources or tables are skipped.
+ */
+export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
+  const sources = screens.sources ?? {};
+  const tables = screens.tables ?? [];
+  const blocks = screens.screens.flatMap((s) => s.blocks);
+
+  const usedSources = new Set<string>();
+  const usedTables = new Set<string>();
+  for (const block of blocks) {
+    for (const id of sourcesOf(block)) {
+      const source = sources[id];
+      if (source === undefined) continue;
+      usedSources.add(id);
+      if (source.kind === "table") usedTables.add(source.table);
+    }
+    for (const name of tablesOf(block)) usedTables.add(name);
+  }
+
+  const views = new Map<string, ViewPermissionSpec>();
+  for (const id of [...usedSources].sort()) {
+    const source = sources[id];
+    if (source?.kind !== "view") continue;
+    const params = sortedParams(source.params ?? {});
+    const permission: ViewPermissionSpec = Object.keys(params).length > 0 ? { kind: "view", view: source.view, params } : { kind: "view", view: source.view };
+    views.set(`${source.view}|${JSON.stringify(params)}`, permission);
+  }
+
+  const permissions: DerivedPermission[] = [...views.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([, p]) => p);
+
+  const tools = new Map<string, Set<string>>();
+  for (const id of usedSources) {
+    const source = sources[id];
+    if (source?.kind !== "tool") continue;
+    const set = tools.get(source.connector) ?? new Set<string>();
+    set.add(source.tool);
+    tools.set(source.connector, set);
+  }
+  for (const connector of [...tools.keys()].sort()) {
+    permissions.push({ kind: "tool", connector, tools: [...(tools.get(connector) ?? [])].sort() });
+  }
+  const writes = new Map<string, Set<string>>();
+  for (const block of blocks) {
+    if (block.type !== "table" || block.action === undefined || sources[block.source] === undefined) continue;
+    const { connector, tool, undo, access = "write" } = block.action;
+    const key = JSON.stringify([connector, access]);
+    const set = writes.get(key) ?? new Set<string>();
+    set.add(tool);
+    if (undo !== undefined) set.add(undo);
+    writes.set(key, set);
+  }
+  for (const key of [...writes.keys()].sort()) {
+    const [connector, access] = JSON.parse(key) as [string, "write" | "delete"];
+    permissions.push({ kind: "tool", connector, tools: [...(writes.get(key) ?? [])].sort(), access });
+  }
+  const flows = [...new Set(blocks.flatMap((b) => (b.type === "workflow" ? [b.target] : [])))].sort();
+  if (flows.length > 0) {
+    permissions.push({ kind: "egress", channel: "flow", targets: flows });
+  }
+
+  const declared = new Map(tables.map((t) => [t.name, t]));
+  const storeTables = tables.filter((t) => usedTables.has(t.name)).map((t) => t.name);
+  if (storeTables.length > 0) {
+    permissions.push({ kind: "store", tables: storeTables });
+  }
+
+  const exports = blocks.some((b) => b.type === "table" && b.export === true && sources[b.source] !== undefined);
+  if (exports) {
+    permissions.push({ kind: "export", formats: ["csv"] });
+  }
+
+  let mediaClass: DataClass | undefined;
+  for (const block of blocks) {
+    if (block.type !== "form") continue;
+    const table = declared.get(block.table);
+    if (table === undefined) continue;
+    const photo = block.fields.some((f) => table.columns.find((c) => c.name === f.column)?.type === "photo");
+    if (photo) {
+      const tableClass = effectiveTableClass(table);
+      mediaClass = mediaClass === undefined ? tableClass : maxClass(mediaClass, tableClass);
+    }
+  }
+  if (mediaClass !== undefined) {
+    const media: MediaPermissionSpec = { kind: "media", capture: ["photo"], class: mediaClass };
+    permissions.push(media);
+  }
+
+  const part: ManifestSpecPart = { permissions };
+  if (tables.length > 0) {
+    part.store = {
+      tables: tables.map(
+        (table): StoreTableSpec => ({
+          name: table.name,
+          class: effectiveTableClass(table),
+          columns: table.columns.map((column): StoreColumnSpec => {
+            const spec: StoreColumnSpec = { name: column.name, type: storeColumnType(column.type) };
+            if (column.personal === true) spec.personal = true;
+            return spec;
+          }),
+        }),
+      ),
+    };
+  }
+  return part;
+}

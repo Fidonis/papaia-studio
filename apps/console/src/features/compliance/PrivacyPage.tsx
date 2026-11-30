@@ -1,0 +1,221 @@
+/**
+ * Data protection: records-of-processing export (Art. 30) and data-subject
+ * requests (Art. 15 access, Art. 17 erasure) with four-eyes: a second person
+ * must approve before an export is released or data is erased (spec §8).
+ *
+ * Each part shows only to roles the server lets use it (F14): the export to
+ * report readers, the requests to privacy coordinators and DPO readers, and the
+ * form for a new request to privacy coordinators only.
+ */
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type SubmitEvent, type ReactNode, useState } from "react";
+
+import { useApi } from "../../api/context";
+import type { SubjectRequest, SubjectSearchInput } from "../../api/types";
+import { Button } from "../../components/Button";
+import { Alert, Badge, EmptyState, ErrorState, Loading } from "../../components/Feedback";
+import { SelectField, TextArea, TextField } from "../../components/Form";
+import { PageHeader } from "../../components/PageHeader";
+import { useToast } from "../../components/Toasts";
+import { useI18n } from "../../i18n";
+import { useCan } from "../admin/permissions";
+import { RequireCapability } from "../admin/shared/ui";
+
+function SearchForm(): ReactNode {
+  const { t } = useI18n();
+  const api = useApi();
+  const client = useQueryClient();
+  const toast = useToast();
+  const [identifier, setIdentifier] = useState("");
+  const [kind, setKind] = useState<NonNullable<SubjectSearchInput["kind"]>>("access");
+  const [justification, setJustification] = useState("");
+  const [errors, setErrors] = useState<{ identifier?: string; justification?: string }>({});
+  const search = useMutation({
+    // The justification is the case reference that the trail records.
+    mutationFn: () => api.searchSubject({ identifiers: [identifier.trim()], kind, reference: justification.trim() }),
+    onSuccess: async () => {
+      toast.show(t("privacy.searchStarted"), "success");
+      setIdentifier("");
+      setJustification("");
+      await client.invalidateQueries({ queryKey: ["subject-requests"] });
+    },
+  });
+  const submit = (event: SubmitEvent): void => {
+    event.preventDefault();
+    const next: { identifier?: string; justification?: string } = {};
+    if (identifier.trim() === "") next.identifier = t("privacy.identifierRequired");
+    if (justification.trim() === "") next.justification = t("privacy.justificationRequired");
+    setErrors(next);
+    if (Object.keys(next).length === 0) search.mutate();
+  };
+  return (
+    <form className="card" onSubmit={submit} noValidate>
+      <h3>{t("privacy.newRequest")}</h3>
+      <SelectField
+        label={t("privacy.kind")}
+        options={[
+          { value: "access", label: t("privacy.kinds.access") },
+          { value: "erasure", label: t("privacy.kinds.erasure") },
+        ]}
+        value={kind}
+        onChange={(v) => {
+          setKind(v === "erasure" ? "erasure" : "access");
+        }}
+      />
+      <TextField label={t("privacy.identifier")} hint={t("privacy.identifierHint")} value={identifier} onChange={setIdentifier} required error={errors.identifier} />
+      <TextArea label={t("privacy.justification")} hint={t("privacy.justificationHint")} value={justification} onChange={setJustification} required error={errors.justification} rows={2} />
+      {search.isError ? <ErrorState error={search.error} triggered /> : null}
+      <Button type="submit" variant="primary" busy={search.isPending}>
+        {t("privacy.search")}
+      </Button>
+    </form>
+  );
+}
+
+/** Saves the released export as a JSON file (Art. 15 copy for the data subject). */
+function saveJson(name: string, data: unknown): void {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNode {
+  const { t, dateTime, label } = useI18n();
+  const api = useApi();
+  const client = useQueryClient();
+  const refresh = async (): Promise<void> => {
+    await client.invalidateQueries({ queryKey: ["subject-requests"] });
+  };
+  const approve = useMutation({ mutationFn: () => api.approveSubjectRequest(request), onSuccess: refresh });
+  const reject = useMutation({ mutationFn: () => api.rejectSubjectRequest(request.id), onSuccess: refresh });
+  const download = useMutation({
+    mutationFn: () => api.subjectExport(request.id),
+    onSuccess: (tables) => {
+      saveJson(`subject-export-${request.reference}.json`, tables);
+    },
+  });
+  // Approvals and exports are for privacy coordinators; DPO readers only read.
+  const writer = useCan()("subjectsWrite");
+  const exportReady = writer && request.kind === "access" && (request.state === "approved" || request.state === "completed");
+  const total = request.matches.reduce((n, m) => n + m.rows, 0);
+  return (
+    <article className="card">
+      <h4>
+        {label("privacy.kinds", request.kind)} <Badge tone={request.state === "awaiting_second_person" ? "warning" : "neutral"}>{label("privacy.states", request.state)}</Badge>
+      </h4>
+      <p className="meta">{t("privacy.referenceLine", { reference: request.reference, date: dateTime(request.created_at) })}</p>
+      {request.matches.length === 0 ? (
+        <p>{t("privacy.noMatches")}</p>
+      ) : (
+        <>
+          <p>{t("privacy.matches", { rows: total, apps: request.matches.length })}</p>
+          <ul>
+            {request.matches.map((m) => (
+              <li key={`${m.app_id}-${m.table}`}>
+                {m.app} / <code>{m.table}</code>: {m.rows}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {request.state === "awaiting_second_person" ? (
+        <>
+          {request.kind === "erasure" ? (
+            <Alert tone="warning">
+              <p>{t("privacy.erasureWarning")}</p>
+            </Alert>
+          ) : null}
+          {request.is_own ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
+          {writer ? (
+            <div className="btn-row">
+              <Button
+                variant={request.kind === "erasure" ? "danger" : "primary"}
+                disabled={request.is_own}
+                busy={approve.isPending}
+                onClick={() => {
+                  if (request.kind !== "erasure" || window.confirm(t("privacy.erasureConfirm"))) approve.mutate();
+                }}
+              >
+                {request.kind === "erasure" ? t("privacy.approveErasure") : t("privacy.approveExport")}
+              </Button>
+              <Button busy={reject.isPending} onClick={() => {
+                reject.mutate();
+              }}>
+                {t("fourEyes.reject")}
+              </Button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
+      {exportReady ? (
+        <p>
+          <Button busy={download.isPending} onClick={() => {
+            download.mutate();
+          }}>
+            {t("privacy.downloadExport")}
+          </Button>
+        </p>
+      ) : null}
+      {download.isError ? <ErrorState error={download.error} triggered /> : null}
+      {approve.isError ? <ErrorState error={approve.error} triggered /> : null}
+      {reject.isError ? <ErrorState error={reject.error} triggered /> : null}
+    </article>
+  );
+}
+
+function Requests(): ReactNode {
+  const { t } = useI18n();
+  const api = useApi();
+  const can = useCan();
+  const requests = useQuery({ queryKey: ["subject-requests"], queryFn: () => api.subjectRequests() });
+  return (
+    <section aria-labelledby="subjects" className="stack">
+      <h2 id="subjects">{t("privacy.subjectsTitle")}</h2>
+      <Alert tone="info">
+        <p>{t("privacy.fourEyes")}</p>
+      </Alert>
+      {can("subjectsWrite") ? <SearchForm /> : null}
+      {requests.isPending ? <Loading /> : null}
+      {requests.isError ? <ErrorState error={requests.error} onRetry={() => void requests.refetch()} /> : null}
+      {requests.isSuccess && requests.data.length === 0 ? <EmptyState>{t("privacy.noRequests")}</EmptyState> : null}
+      {requests.isSuccess ? requests.data.map((r) => <RequestCard key={r.id} request={r} />) : null}
+    </section>
+  );
+}
+
+function Privacy(): ReactNode {
+  const { t } = useI18n();
+  const api = useApi();
+  const can = useCan();
+  return (
+    <>
+      <PageHeader title={t("privacy.title")} intro={t("privacy.intro")} />
+      {can("reportsRead") ? (
+        <section className="card" aria-labelledby="vvt">
+          <h2 id="vvt">{t("privacy.vvtTitle")}</h2>
+          <p>{t("privacy.vvtIntro")}</p>
+          <div className="btn-row">
+            {(["csv", "json"] as const).map((f) => (
+              <a key={f} className="btn" href={api.vvtExportUrl(f)} download>
+                {t("privacy.vvtExport", { format: f.toUpperCase() })}
+              </a>
+            ))}
+          </div>
+        </section>
+      ) : null}
+      {can("subjectsRead") ? <Requests /> : null}
+    </>
+  );
+}
+
+export function PrivacyPage(): ReactNode {
+  const { t } = useI18n();
+  return (
+    <RequireCapability capability={["subjectsRead", "reportsRead"]} title={t("privacy.title")}>
+      <Privacy />
+    </RequireCapability>
+  );
+}

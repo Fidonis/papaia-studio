@@ -1,0 +1,80 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright Fidonis GmbH and contributors
+ *
+ * Styles specific to the dashboard template; shared rules are in base.css.
+ */
+
+.kpis {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space);
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.kpi {
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius);
+  padding: var(--space);
+}
+
+.kpi-label {
+  color: var(--muted);
+  font-weight: 600;
+  margin: 0 0 0.25rem;
+}
+
+.kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.kpi-delta {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
+.kpi-delta.better {
+  color: var(--success);
+}
+
+.kpi-delta.worse {
+  color: var(--danger);
+}
+
+.chart {
+  margin: 0 0 var(--space);
+}
+
+.chart svg {
+  width: 100%;
+  height: auto;
+  max-height: 20rem;
+  display: block;
+}
+
+.chart .bar {
+  fill: var(--accent);
+}
+
+.chart .axis {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.chart text {
+  fill: var(--text);
+  font-size: 13px;
+}
+
+details summary {
+  font-weight: 600;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+}

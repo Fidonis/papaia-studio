@@ -1,0 +1,142 @@
+"""Sharing of an app by its owners (spec S-13, STU-11).
+
+``GET  /apps/{app_id}/shares``                    who the app is shared with
+``GET  /apps/{app_id}/share-options``             recipients and texts of the dialog
+``POST /apps/{app_id}/shares``                    share (widening waits for review)
+``POST /apps/{app_id}/shares/{share_id}:revoke``  end a share at once
+
+Only the app's owners (accountable person and deputy) reach these routes;
+anybody else gets ``404`` as for an app they cannot see. The control plane
+checks every request itself; the console only shows what it may offer.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, status
+from pydantic import BaseModel, ConfigDict, Field
+
+from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
+from papaia_studio_control_plane.services import shares as service
+
+__all__ = ["router"]
+
+router = APIRouter(prefix="/apps", tags=["apps"])
+
+#: Group ids of ``platform/groups.json`` and IdP subjects (``Sub``): printable ASCII.
+_PRINCIPAL = r"^[\x21-\x7e]{1,255}$"
+
+
+class ShareIn(BaseModel):
+    """A share request: recipients and the role (``viewer`` for now)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    audience_kind: service.AudienceKind
+    principal: Annotated[str, Field(pattern=_PRINCIPAL)] | None = None
+    role: Literal["viewer"] = "viewer"
+
+
+class ShareLabel(BaseModel):
+    """Display name in both interface languages."""
+
+    de: str
+    en: str
+
+
+class ShareOut(BaseModel):
+    """One share of an app."""
+
+    id: uuid.UUID
+    audience_kind: str
+    principal: str | None
+    label: ShareLabel | None
+    role: str
+    state: Literal["pending_review", "active", "revoked"]
+    created_at: datetime
+    revoked_at: datetime | None
+
+
+class SharesOut(BaseModel):
+    """The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68)."""
+
+    owner_active: bool
+    shares: list[ShareOut]
+
+
+class ShareGroupOut(BaseModel):
+    """A directory group offered for sharing."""
+
+    id: str
+    label: ShareLabel
+    mine: bool
+
+
+class ShareSubjectOut(BaseModel):
+    """Who a table grant is for: the owners or a group (display name)."""
+
+    owner: bool
+    label: str | None
+
+
+class ShareTableOut(BaseModel):
+    """One line of the dialog per app table (S-13 no. 4)."""
+
+    table: str
+    readers: list[ShareSubjectOut]
+    writers: list[ShareSubjectOut]
+
+
+class ShareOptionsOut(BaseModel):
+    """What the share dialog offers and the inputs of its fixed texts."""
+
+    directory: Literal["ok", "absent", "invalid"]
+    audiences: list[str]
+    groups: list[ShareGroupOut]
+    list_limit: int
+    connections: list[str]
+    tables: list[ShareTableOut]
+
+
+@router.get("/{app_id}/shares", response_model=SharesOut)
+async def list_shares(
+    app_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> SharesOut:
+    """Who the app is shared with, newest last; revoked shares stay as history."""
+    return SharesOut.model_validate(await service.list_shares(ctx, session, actor, app_id))
+
+
+@router.get("/{app_id}/share-options", response_model=ShareOptionsOut)
+async def share_options(
+    app_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> ShareOptionsOut:
+    """Groups of the directory without technical ones (own groups first) and the text inputs."""
+    return ShareOptionsOut.model_validate(await service.share_options(ctx, session, actor, app_id))
+
+
+@router.post("/{app_id}/shares", response_model=ShareOut, status_code=status.HTTP_201_CREATED)
+async def create_share(
+    app_id: uuid.UUID, body: ShareIn, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> ShareOut:
+    """Share the app. ``only_me`` restricts at once; everything else waits for review."""
+    data = service.ShareInput(
+        audience_kind=body.audience_kind, principal=body.principal, role=body.role
+    )
+    return ShareOut.model_validate(await service.create_share(ctx, session, actor, app_id, data))
+
+
+@router.post("/{app_id}/shares/{share_id}:revoke", response_model=ShareOut)
+async def revoke_share(
+    app_id: uuid.UUID,
+    share_id: uuid.UUID,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> ShareOut:
+    """End a share at once; the app and its data stay (S-13 no. 5)."""
+    return ShareOut.model_validate(
+        await service.revoke_share(ctx, session, actor, app_id, share_id)
+    )

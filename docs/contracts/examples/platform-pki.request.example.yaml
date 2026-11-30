@@ -1,0 +1,16 @@
+# `pki:` block of an add-on manifest (papaia-app.yaml), contract
+# docs/contracts/platform-pki.md. This is papaia Studio's request.
+pki:
+  services:
+    - name: papaia-studio-gateway
+      uid: 10001
+      server: {dns: [papaia-studio-gateway]}
+      client: true
+    - name: papaia-studio-control-plane
+      server: {dns: [papaia-studio-control-plane]}
+    - name: papaia-studio-app-host
+      uid: 10001
+      client: true
+    - name: papaia-studio-postgres
+      uid: 70
+      server: {dns: [papaia-studio-postgres]}

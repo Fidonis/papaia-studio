@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="title">Price calculator</title>
+    <link rel="stylesheet" href="base.css" />
+    <link rel="stylesheet" href="app.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <h1 data-i18n="title">Price calculator</h1>
+      <p class="muted" data-i18n="subtitle">Net, VAT, gross and early-payment amounts for one quote line.</p>
+    </header>
+    <div id="killed" class="killed" role="alert" hidden></div>
+    <div id="alert" class="alert" role="alert" hidden></div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <main>
+      <section class="card" aria-labelledby="input-heading">
+        <h2 id="input-heading" data-i18n="input.heading">Input</h2>
+        <form id="calc-form" novalidate>
+          <div class="field-row">
+            <div class="field">
+              <label for="net_price" data-i18n="field.net_price">Net unit price (EUR)</label>
+              <input id="net_price" name="net_price" inputmode="decimal" autocomplete="off" required value="249.99" aria-describedby="net_price-error" />
+              <p id="net_price-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="quantity" data-i18n="field.quantity">Quantity</label>
+              <input id="quantity" name="quantity" inputmode="decimal" autocomplete="off" required value="3" aria-describedby="quantity-error" />
+              <p id="quantity-error" class="field-error" hidden></p>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="discount_percent" data-i18n="field.discount_percent">Discount (%)</label>
+              <input id="discount_percent" name="discount_percent" inputmode="decimal" autocomplete="off" value="10" aria-describedby="discount_percent-error" />
+              <p id="discount_percent-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="vat_percent" data-i18n="field.vat_percent">VAT (%)</label>
+              <input id="vat_percent" name="vat_percent" inputmode="decimal" autocomplete="off" value="19" aria-describedby="vat_percent-error" />
+              <p id="vat_percent-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="early_payment_percent" data-i18n="field.early_payment_percent">Early-payment discount (%)</label>
+              <input id="early_payment_percent" name="early_payment_percent" inputmode="decimal" autocomplete="off" value="2" aria-describedby="early_payment_percent-error" />
+              <p id="early_payment_percent-error" class="field-error" hidden></p>
+            </div>
+          </div>
+          <button type="submit" class="primary" data-i18n="action.calculate">Calculate</button>
+        </form>
+      </section>
+
+      <section class="card" aria-labelledby="result-heading">
+        <h2 id="result-heading" data-i18n="result.heading">Result</h2>
+        <div id="result" aria-live="polite">
+          <dl class="results">
+            <dt data-i18n="result.net_before_discount">Net before discount</dt>
+            <dd><output id="net_before_discount" for="net_price quantity">–</output></dd>
+            <dt data-i18n="result.discount_amount">Discount</dt>
+            <dd><output id="discount_amount" for="discount_percent">–</output></dd>
+            <dt data-i18n="result.net_total">Net total</dt>
+            <dd><output id="net_total">–</output></dd>
+            <dt data-i18n="result.vat_amount">VAT</dt>
+            <dd><output id="vat_amount" for="vat_percent">–</output></dd>
+            <dt class="strong" data-i18n="result.gross_total">Gross total</dt>
+            <dd class="strong"><output id="gross_total">–</output></dd>
+            <dt data-i18n="result.early_payment_amount">Early-payment discount</dt>
+            <dd><output id="early_payment_amount" for="early_payment_percent">–</output></dd>
+            <dt class="strong" data-i18n="result.payable">Payable within the early-payment period</dt>
+            <dd class="strong"><output id="payable">–</output></dd>
+          </dl>
+        </div>
+        <p class="hint" data-i18n="result.rounding">Every step is rounded half up to whole cents.</p>
+        <button type="button" id="copy" data-i18n="action.copy">Copy result</button>
+      </section>
+    </main>
+  </body>
+</html>

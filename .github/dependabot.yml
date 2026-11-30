@@ -1,0 +1,75 @@
+# Version updates arrive once a month, one pull request per ecosystem for all
+# minor and patch updates. Major updates come one pull request per dependency,
+# so each migration is reviewed on its own. Security updates are not bound to
+# this schedule: they are opened as soon as an advisory is published.
+version: 2
+
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: ["dependencies", "type: core"]
+    groups:
+      python-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: ["dependencies", "type: core"]
+    groups:
+      # React, its type packages and the router are version-locked to each
+      # other (peer dependencies) and have to move together.
+      react:
+        patterns: ["react", "react-dom", "react-router", "@types/react", "@types/react-dom"]
+      npm-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports TypeScript < 6.1; raise together with it.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major, version-update:semver-minor]
+      # The types follow the Node.js major the images and CI run (22).
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+    labels: ["dependencies", "type: core"]
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories:
+      - /services/*
+      - /apps/console
+      - /packages/builder-mcp
+      - /deploy/compose/caddy
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    labels: ["dependencies", "type: core"]
+    groups:
+      docker-minor-and-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]

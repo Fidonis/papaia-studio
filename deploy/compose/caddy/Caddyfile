@@ -1,0 +1,215 @@
+# papaia Studio reverse proxy (standalone Compose stack).
+#
+# Two sites on two registrable domains (spec section 3):
+#   {$PAPAIA_STUDIO_SHELL_HOST}        console at /, gateway at /gw and the JWKS
+#   {$PAPAIA_STUDIO_USERCONTENT_HOST}  app-host (immutable app bundles)
+#
+# The app-host sets the strict per-bundle headers itself (CSP with
+# connect-src 'none', Permissions-Policy, CORP). This proxy never overrides
+# them; it only adds transport-level headers and removes version banners.
+{
+	# Unprivileged listeners; the host maps 80 -> 8080 and 443 -> 8443.
+	http_port 8080
+	https_port 8443
+	# Redirects are explicit below so that they point at the public origin
+	# instead of the internal https_port.
+	auto_https disable_redirects
+	admin off
+	servers {
+		# Connections arrive from the host port mapping only.
+		protocols h1 h2
+	}
+	log {
+		output stdout
+		format json
+		# Never log query strings or cookies: deep links may carry app state.
+		level INFO
+	}
+}
+
+(transport_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+		-X-Powered-By
+	}
+}
+
+(access_log) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				request>uri query {
+					delete *
+				}
+				# No client addresses or browser fingerprints: the works-council
+				# promise is pseudonymous logs only (docs/compliance/works-council.md).
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				# Request headers (browser identification, referrer, forwarded
+				# addresses, cookies, credentials) are dropped as a whole.
+				request>headers delete
+				resp_headers>Set-Cookie delete
+			}
+		}
+	}
+}
+
+(usercontent_log) {
+	log {
+		output stdout
+		format filter {
+			wrap json
+			fields {
+				# App code can put data into the path of a request to its own
+				# origin (an image URL, a self-navigation). The app-host itself
+				# logs no paths; the edge drops the whole URI as well.
+				request>uri delete
+				request>remote_ip delete
+				request>remote_port delete
+				request>client_ip delete
+				request>headers delete
+			}
+		}
+	}
+}
+
+# Internal liveness probe for the container healthcheck (not published).
+http://:8081 {
+	respond /healthz 200
+	respond 404
+}
+
+http://{$PAPAIA_STUDIO_SHELL_HOST} {
+	redir {$PAPAIA_STUDIO_PUBLIC_URL}{uri} permanent
+}
+
+http://{$PAPAIA_STUDIO_USERCONTENT_HOST} {
+	redir {$PAPAIA_STUDIO_USERCONTENT_URL}{uri} permanent
+}
+
+https://{$PAPAIA_STUDIO_SHELL_HOST} {
+	tls {$PAPAIA_STUDIO_TLS}
+	import transport_headers
+	import access_log
+	# Compress console assets and API answers; the reverse proxy below
+	# decompresses what the console's own server compressed.
+	encode zstd gzip
+
+	# The shell is never framed by anyone.
+	header {
+		X-Frame-Options "DENY"
+		Referrer-Policy "no-referrer"
+		Cross-Origin-Opener-Policy "same-origin"
+		# Default only: the console may send a stricter policy of its own.
+		# frame-src and child-src name exactly the app-host origin: an app frame
+		# that tries to navigate itself to any other URL is stopped by the
+		# browser (docs/security/data-exfiltration.md).
+		?Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src {$PAPAIA_STUDIO_USERCONTENT_URL}; child-src {$PAPAIA_STUDIO_USERCONTENT_URL}; worker-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'"
+		?Permissions-Policy "camera=(self), microphone=(), geolocation=(), usb=(), payment=(), serial=(), hid=(), bluetooth=()"
+	}
+
+	# Gateway (BFF, SDK RPC, auth callbacks). The prefix is kept: the gateway
+	# serves its routes under /gw.
+	handle /gw/* {
+		request_body {
+			max_size 25MB
+		}
+		reverse_proxy gateway:8080 {
+			header_up X-Forwarded-Proto https
+			# The client address as Caddy saw it, never a value the client sent:
+			# the gateway keys its sign-in rate limits on it.
+			header_up X-Forwarded-For {remote_host}
+			# Identity is the gateway's job; never forward client claims.
+			header_up -X-Papaia-Studio-Principal
+		}
+	}
+
+	# Downstream token verification keys (spec section 4).
+	handle /.well-known/jwks.json {
+		reverse_proxy gateway:8080
+	}
+
+	# Security contact (RFC 9116, SUITE-P01).
+	handle /.well-known/security.txt {
+		reverse_proxy gateway:8080
+	}
+
+	# OAuth authorization-server metadata (RFC 8414) for the CLI and builder
+	# device sign-in (ADR-0021). The gateway is the authorization server.
+	handle /.well-known/oauth-authorization-server {
+		reverse_proxy gateway:8080 {
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {remote_host}
+		}
+	}
+
+	# Control-plane API (spec section 8). The gateway authenticates the
+	# caller and forwards with its own signed principal assertion.
+	handle /api/* {
+		request_body {
+			max_size 25MB
+		}
+		reverse_proxy gateway:8080 {
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {remote_host}
+			header_up -X-Papaia-Studio-Principal
+		}
+	}
+
+	# SCIM provisioning from the IdP (M6, ADR-0050 item 5). The gateway passes
+	# it to the control plane, which checks the per-tenant SCIM bearer token.
+	handle /scim/v2/* {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy gateway:8080 {
+			header_up X-Forwarded-Proto https
+			header_up X-Forwarded-For {remote_host}
+			header_up -X-Papaia-Studio-Principal
+		}
+	}
+
+	# Builder MCP server (profile `builder`) and its OAuth protected-resource
+	# metadata. Returns 502 when not running.
+	handle /.well-known/oauth-protected-resource/builder/mcp {
+		reverse_proxy builder-mcp:8090
+	}
+	# The server listens on /mcp; the public resource URL is /builder/mcp.
+	# Only that path: /builder/<app id> is the console's old builder address,
+	# which the gateway answers with 308 to /build/<app id>.
+	@builder_mcp path /builder/mcp /builder/mcp/*
+	handle @builder_mcp {
+		uri strip_prefix /builder
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy builder-mcp:8090 {
+			header_up -X-Papaia-Studio-Principal
+		}
+	}
+
+	handle {
+		reverse_proxy console:8080
+	}
+}
+
+https://{$PAPAIA_STUDIO_USERCONTENT_HOST} {
+	tls {$PAPAIA_STUDIO_TLS}
+	import transport_headers
+	import usercontent_log
+
+	# Bundles are static: anything but GET/HEAD is rejected at the edge.
+	@not_read not method GET HEAD
+	respond @not_read 405
+
+	# Bundles live under /a/<tenant>/<digest>/; the platform prelude under /_ty/.
+	@outside not path /a/* /_ty/*
+	respond @outside 404
+
+	reverse_proxy app-host:8080
+}

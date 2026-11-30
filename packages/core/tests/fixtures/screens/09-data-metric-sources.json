@@ -1,0 +1,33 @@
+{
+  "description": "Data sources: blocks bound to one metric version of papaia Data (handover, S-15) with dimensions and filters. A data source holds identifiers and versions only and asks for no permission in the manifest yet; the dashboard runtime reads it as the viewing person.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "m1": {
+        "kind": "data",
+        "metric": {"id": "auftragswert", "version": 1},
+        "dimensions": ["region"],
+        "filters": [{"field": "region", "op": "in", "value": ["Nord", "Süd"], "viewer_changeable": true}]
+      },
+      "m2": {
+        "kind": "data",
+        "metric": {"id": "auftraege-anzahl", "version": 4}
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Auftragswert nach Region",
+        "blocks": [
+          {"id": "b1", "type": "chart", "source": "m1", "title": "auftragswert", "chart": "bar", "x": "region"},
+          {"id": "b2", "type": "kpi", "source": "m2", "label": "auftraege-anzahl"},
+          {"id": "b3", "type": "table", "source": "m1", "title": "auftragswert"}
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [],
+    "store": {"tables": []}
+  }
+}

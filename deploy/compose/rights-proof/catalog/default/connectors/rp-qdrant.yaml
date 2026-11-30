@@ -1,0 +1,18 @@
+# Rights-proof connector (M2): rp-qdrant-mcp with the signed-in person's own rights.
+# The token endpoint assumes KEYCLOAK_HTTP_PORT=8180 (the default); the secret
+# is the gateway client's (PAPAIA_STUDIO_TOKEN_EXCHANGE_CLIENT_SECRET in .env).
+---
+name: rp-qdrant
+url: http://rp-qdrant-mcp:8000/mcp
+transport: streamable_http
+auth_mode: token_exchange
+audience: mcp-qdrant
+location: local
+processor_agreement: true
+knowledge_source: qdrant.collections
+token_exchange:
+  kind: rfc8693
+  token_endpoint: http://auth.localhost:8180/realms/papaia-studio/protocol/openid-connect/token
+  client_id: papaia-studio-gateway
+  client_secret_ref: env:PAPAIA_STUDIO_SECRET_TOKEN_EXCHANGE
+  audience: mcp-qdrant

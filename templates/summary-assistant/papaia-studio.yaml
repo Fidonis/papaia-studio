@@ -1,0 +1,30 @@
+# Starter app: summarise a pasted text with a language model.
+#
+# The model is reached only through the gateway (`llm.chat`), which routes the
+# request to a model whose location and maximum data class fit the request.
+# `with_data: false`: the app sends only what the user types, never connector
+# or view data. The system prompt is part of the review (spec.llm). Every
+# template starts with private reach; widen spec.visibility deliberately.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: summary-assistant
+  name: Summary assistant
+  description: Summarise a pasted text in short, medium or detailed form.
+  team: example-team
+  purpose: Summarise internal texts to save reading time
+  criticality: low
+  report_relevant: false
+  labels: [template, llm, summary]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.1"
+  visibility:
+    reach: private
+  permissions:
+    - kind: llm
+      models: [default]
+      with_data: false
+  llm:
+    system_prompts: [prompts/summary.md]

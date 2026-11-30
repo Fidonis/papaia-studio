@@ -1,0 +1,268 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+
+import type { ReviewDetail } from "../src/api/types";
+import { ReviewDecisionDialog } from "../src/features/reviews/ReviewDecisionDialog";
+import { myOpenRoles, openRoles, ReviewDetailView, riskView } from "../src/features/reviews/ReviewDetailPage";
+import { axe, json, renderWithProviders } from "./utils";
+
+const REVIEW: ReviewDetail = {
+  review: {
+    id: "rv-1",
+    app_id: "app-123",
+    app_name: "Purchase requests",
+    app_slug: "purchase-requests",
+    release_id: "rel-8",
+    tier: "H",
+    kind: "pre",
+    status: "open",
+    required_roles: ["team_reviewer", "data_owner"],
+    decisions: [{ role: "team_reviewer", decision: "approve", created_at: "2026-11-11T09:00:00Z", decided_by_name: "Rolf Second" }],
+    claimed_by: null,
+    claimed_by_me: false,
+    created_at: "2026-11-10T09:00:00Z",
+    due_at: "2099-11-17T09:00:00Z",
+    closed_at: null,
+    my_roles: ["data_owner"],
+    release_number: 8,
+    team: "purchasing",
+    data_class: "personal",
+    requested_by_name: "Sam Special",
+    purpose: "Approve purchase requests",
+    reach: "team",
+  },
+  diff: {
+    review_id: "rv-1",
+    release_id: "rel-8",
+    previous_release_id: "rel-7",
+    tier: "H",
+    risk: {},
+    approved_scopes: [],
+    changes: [
+      { kind: "permission", op: "added", subject: "tool:erp/update_order:write", tier: "H", before: null, after: null },
+      { kind: "visibility", op: "changed", subject: "reach", tier: "T", before: "team", after: "department" },
+    ],
+    blocked: false,
+    counts: { info: 1, warn: 1, block: 0 },
+    findings: [
+      { severity: "warn", code: "js.window_open", file: "app.js", line: 3, message_key: "check.js.window_open", detail: null },
+      { severity: "info", code: "deps.vendored", file: "vendor/lib.js", line: null, message_key: "check.js.window_open", detail: null },
+    ],
+  },
+};
+
+/** The code diff is loaded on demand: release -> commit -> diff. */
+const CODE_ROUTES = {
+  "GET /api/v1/apps/app-123/releases/rel-8": { id: "rel-8", commit_sha: "c-8" },
+  "GET /api/v1/apps/app-123/commits/c-8/diff": {
+    commit_id: "c-8",
+    base_commit_id: "c-7",
+    files: [{ path: "index.html", status: "modified", binary: false, hunks: [{ header: "@@ -1 +1 @@", lines: [{ op: "-", text: "<h1>Old</h1>" }, { op: "+", text: "<h1>New</h1>" }] }] }],
+  },
+};
+
+describe("ReviewDecisionDialog", () => {
+  it("requires a reason to reject and does not call the API without one", async () => {
+    const { calls } = renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="reject" onClose={() => undefined} />);
+    const dialog = await screen.findByRole("dialog", { name: "Reject Purchase requests" });
+    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+    expect(await screen.findByText("Please give a reason for the rejection.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /Reason/u })).toHaveAttribute("aria-invalid", "true");
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    expect(dialog).toHaveAttribute("open");
+  });
+
+  it("posts the rejection with reason, CSRF and idempotency key, then closes", async () => {
+    const onClose = vi.fn();
+    const { calls } = renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="reject" onClose={onClose} />, {
+      routes: { "POST /api/v1/reviews/rv-1:reject": { id: "rv-1" } },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /Reason/u }), "Purpose is unclear");
+    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+    expect(await screen.findByText("Rejection saved.")).toBeInTheDocument();
+    const call = calls.find((c) => c.url.endsWith(":reject"));
+    expect(call?.body).toEqual({ role: "data_owner", reason: "Purpose is unclear" });
+    expect(call?.headers["x-papaia-studio-csrf"]).toBe("csrf-from-session");
+    expect(call?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/u);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("requires a written reason for an approval too", async () => {
+    const { calls } = renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={() => undefined} />, {
+      routes: { "POST /api/v1/reviews/rv-1:approve": { id: "rv-1" } },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    expect(await screen.findByText("Please give a reason for the approval (at least 10 characters).")).toBeInTheDocument();
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    await userEvent.type(screen.getByRole("textbox", { name: /Reason/u }), "Purpose and fields are fine");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(await screen.findByText("Approval saved.")).toBeInTheDocument();
+    expect(calls.find((c) => c.url.endsWith(":approve"))?.body).toEqual({ role: "data_owner", comment: "Purpose and fields are fine" });
+  });
+
+  it("shows the separation-of-duties refusal in plain language", async () => {
+    renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={() => undefined} />, {
+      routes: {
+        "POST /api/v1/reviews/rv-1:approve": json({ title: "Forbidden", code: "separation_of_duties", message_key: "policy.separation_of_duties" }, 403),
+      },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /Reason/u }), "Looks correct to me");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/approve/iu);
+    expect(alert.textContent).not.toContain("policy.");
+  });
+
+  it("closes on Escape through onClose", async () => {
+    const onClose = vi.fn();
+    renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={onClose} />);
+    await screen.findByRole("dialog");
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("moves focus to the dialog title", async () => {
+    renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={() => undefined} />);
+    expect(await screen.findByRole("heading", { name: "Approve Purchase requests" })).toHaveFocus();
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="reject" onClose={() => undefined} />);
+    await screen.findByRole("dialog");
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("ReviewDetailView", () => {
+  it("explains the change in plain language, with ampel, decisions and code diff", async () => {
+    renderWithProviders(<ReviewDetailView detail={REVIEW} />, { routes: CODE_ROUTES });
+    expect(await screen.findByRole("heading", { level: 1, name: "Decision on Purchase requests" })).toBeInTheDocument();
+    expect(screen.getByText("tool:erp/update_order:write")).toBeInTheDocument();
+    expect(screen.getByText("(before: Team, after: Department)")).toBeInTheDocument();
+    // permissions in words, the code stays visible
+    expect(screen.getByText(/update order \(erp\)/u)).toBeInTheDocument();
+    expect(screen.getAllByText("Yellow – warnings: 1").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Supervisor or champion: approved/u)).toBeInTheDocument();
+    // Only the role that has not decided yet is offered.
+    expect(screen.getByText(/Data owner/u, { selector: "p" })).toBeInTheDocument();
+    expect(await screen.findByText("<h1>New</h1>")).toBeInTheDocument();
+  });
+
+  it("opens the decision dialog from the decision buttons", async () => {
+    renderWithProviders(<ReviewDetailView detail={REVIEW} />, { routes: CODE_ROUTES });
+    await userEvent.click(await screen.findByRole("button", { name: "Reject" }));
+    expect(await screen.findByRole("dialog", { name: "Reject Purchase requests" })).toBeInTheDocument();
+  });
+
+  it("blocks approval while a check blocks", async () => {
+    renderWithProviders(<ReviewDetailView detail={{ ...REVIEW, diff: { ...REVIEW.diff, blocked: true, counts: { info: 0, warn: 0, block: 1 } } }} />, { routes: CODE_ROUTES });
+    expect(await screen.findByRole("button", { name: "Approve" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled();
+  });
+
+  it("offers no decision when every required role has decided", async () => {
+    const done = { ...REVIEW, review: { ...REVIEW.review, decisions: [...REVIEW.review.decisions, { role: "data_owner", decision: "approve", created_at: "2026-11-12T09:00:00Z" }] } };
+    renderWithProviders(<ReviewDetailView detail={done} />, { routes: CODE_ROUTES });
+    expect(await screen.findByText("All required roles have decided.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+  });
+
+  it("claims under the open role", async () => {
+    const { calls } = renderWithProviders(<ReviewDetailView detail={REVIEW} />, {
+      routes: { ...CODE_ROUTES, "POST /api/v1/reviews/rv-1:claim": { ...REVIEW.review, claimed_by_me: true } },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Claim as Data owner" }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.url.endsWith(":claim"))?.body).toEqual({ role: "data_owner" });
+    });
+  });
+
+  it("offers only roles the caller holds and explains who still decides", async () => {
+    const k = { ...REVIEW, review: { ...REVIEW.review, required_roles: ["data_owner", "dpo", "works_council"], decisions: [], my_roles: ["data_owner"] } };
+    renderWithProviders(<ReviewDetailView detail={k} />, { routes: CODE_ROUTES });
+    expect(await screen.findByRole("button", { name: "Claim as Data owner" })).toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: /I decide as/u })).toBeNull();
+    const none = { ...k, review: { ...k.review, my_roles: [] } };
+    renderWithProviders(<ReviewDetailView detail={none} />, { routes: CODE_ROUTES });
+    expect(await screen.findByText(/still waiting for: Data owner, .*You hold none/u)).toBeInTheDocument();
+  });
+
+  it("summarises requester, purpose, data and reach and names earlier deciders", async () => {
+    renderWithProviders(<ReviewDetailView detail={REVIEW} />, { routes: CODE_ROUTES });
+    const card = await screen.findByRole("region", { name: "What this is about" });
+    expect(within(card).getByText("Sam Special")).toBeInTheDocument();
+    expect(within(card).getByText("Approve purchase requests")).toBeInTheDocument();
+    expect(within(card).getByText("Personal data")).toBeInTheDocument();
+    expect(within(card).getByText(/preview is available only after approval/u)).toBeInTheDocument();
+    expect(screen.getByText(/Supervisor or champion: approved by Rolf Second/u)).toBeInTheDocument();
+    // informational findings are folded away, warnings stay visible
+    expect(screen.getByText("Show 1 note")).toBeInTheDocument();
+  });
+
+  it("links the live app for a post-release review and offers no request for changes there", async () => {
+    const live = { ...REVIEW, review: { ...REVIEW.review, kind: "sample" } };
+    renderWithProviders(<ReviewDetailView detail={live} />, { routes: CODE_ROUTES });
+    expect(await screen.findByRole("link", { name: "Open the app" })).toHaveAttribute("href", "/a/purchase-requests");
+    expect(screen.queryByRole("button", { name: "Request changes" })).toBeNull();
+  });
+
+  it("sends the release back with a comment", async () => {
+    const { calls } = renderWithProviders(<ReviewDetailView detail={REVIEW} />, {
+      routes: { ...CODE_ROUTES, "POST /api/v1/reviews/rv-1:request-changes": { ...REVIEW.review, status: "returned" } },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Request changes" }));
+    const dialog = await screen.findByRole("dialog", { name: "Request changes: Purchase requests" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Request changes" }));
+    expect(await within(dialog).findByText("Please describe what should change.")).toBeInTheDocument();
+    await userEvent.type(within(dialog).getByRole("textbox"), "Name the purpose more precisely");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Request changes" }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.url.endsWith(":request-changes"))?.body).toEqual({ role: "data_owner", comment: "Name the purpose more precisely" });
+    });
+  });
+
+  it("explains a code diff the caller may not read instead of a generic error", async () => {
+    renderWithProviders(<ReviewDetailView detail={REVIEW} />, {
+      routes: { ...CODE_ROUTES, "GET /api/v1/apps/app-123/commits/c-8/diff": json({ code: "not_found" }, 404) },
+    });
+    expect(await screen.findByText(/code changes are not available to you/u)).toBeInTheDocument();
+  });
+
+  it("has no axe violations", async () => {
+    const { container } = renderWithProviders(<ReviewDetailView detail={REVIEW} />, { routes: CODE_ROUTES });
+    await screen.findByText("<h1>New</h1>");
+    expect(await axe(container)).toHaveNoViolations();
+  });
+});
+
+describe("riskView", () => {
+  it("reads the stored assessment and skips malformed entries", () => {
+    const view = riskView({ triggers: [{ tier: "H", code: "class_personal", detail: null }, { nope: 1 }, "x"], sla_working_days: 5, works_council: "info", audience_size: 40 });
+    expect(view.triggers).toEqual([{ tier: "H", code: "class_personal", detail: null }]);
+    expect(view.slaDays).toBe(5);
+    expect(view.worksCouncil).toBe("info");
+    expect(view.audience).toBe(40);
+    expect(riskView({}).triggers).toEqual([]);
+  });
+
+  it("is shown with the separation-of-duties notice on the detail page", async () => {
+    renderWithProviders(<ReviewDetailView detail={{ ...REVIEW, diff: { ...REVIEW.diff, risk: { triggers: [{ tier: "H", code: "class_personal", detail: null }], works_council: "info" } } }} />, { routes: CODE_ROUTES });
+    expect(await screen.findByRole("heading", { name: "Risk assessment" })).toBeInTheDocument();
+    expect(screen.getAllByText("Personal data")[0]).toBeInTheDocument();
+    expect(screen.getByText("Information with objection period")).toBeInTheDocument();
+    expect(screen.getByText("Four-eyes principle")).toBeInTheDocument();
+  });
+});
+
+describe("openRoles", () => {
+  it("lists required roles without a decision and ignores unknown roles", () => {
+    expect(openRoles(REVIEW)).toEqual(["data_owner"]);
+    expect(myOpenRoles({ ...REVIEW, review: { ...REVIEW.review, my_roles: [] } })).toEqual([]);
+    const older = { ...REVIEW.review };
+    delete older.my_roles;
+    expect(myOpenRoles({ ...REVIEW, review: older })).toEqual([]);
+    expect(myOpenRoles(REVIEW)).toEqual(["data_owner"]);
+    expect(openRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["mystery", "iso"], decisions: [] } })).toEqual(["iso"]);
+  });
+});

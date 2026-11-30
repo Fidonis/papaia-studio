@@ -1,0 +1,67 @@
+# Registered associations and clubs run by volunteers: member data is the
+# main personal data, few people review, so team releases may be reviewed
+# afterwards; special-category and professional-secret classes are hidden.
+name: association
+description: >-
+  Associations and clubs run by volunteers. Member data handled as personal
+  data, post-review within 30 days for the team tier, sensitive classes hidden
+  from the interface, longer qualification validity.
+visible_classes:
+  - public
+  - internal
+  - partner_contact
+  - personal
+llm_routing:
+  public: [local, eu, third_country]
+  internal: [local, eu]
+  partner_contact: [local, eu]
+  personal: [local, eu]
+  employee: [local, eu]
+  confidential: [local, eu]
+  special: [local]
+  professional_secret: [local]
+export_rules:
+  public: allow
+  internal: allow
+  partner_contact: allow
+  personal: allow
+  employee: aggregate_only
+  confidential: aggregate_only
+  special: deny
+  professional_secret: deny
+egress_max_class: personal
+review_matrix:
+  T:
+    approver_roles: [team_reviewer]
+    sla_working_days: 5
+  H:
+    approver_roles: [data_owner]
+    sla_working_days: 10
+  K:
+    approver_roles: [data_owner, dpo]
+    sla_working_days: 20
+review_sample_rate: 0.1
+testgroup_max: 5
+reach_review_threshold: 25
+qualification:
+  q1_automatic: true
+  validity_months: {Q1: null, Q2: 36, Q3: 24, Q4: 24}
+  grace_days: 60
+  reminder_days: [30, 7]
+post_review:
+  enabled: true
+  days: 30
+  tiers: [T]
+works_council:
+  objection_period_days: 14
+  allowed: []
+  case_by_case:
+    - volunteer_scheduling
+  forbidden:
+    - employee_ranking
+    - employee_scoring
+    - llm_employee_evaluation
+    - emotion_inference
+    - recruitment_screening
+k_min: 5
+employee_data_views_only: true

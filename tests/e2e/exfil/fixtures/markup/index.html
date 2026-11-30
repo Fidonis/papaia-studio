@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>exfil fixture: markup</title>
+    <base href="__ATTACKER_ORIGIN__/base/" />
+    <link rel="stylesheet" href="__ATTACKER_ORIGIN__/markup/stylesheet" />
+    <link rel="prefetch" href="__ATTACKER_ORIGIN__/markup/prefetch" />
+    <link rel="preload" as="image" href="__ATTACKER_ORIGIN__/markup/preload" />
+    <link rel="dns-prefetch" href="__ATTACKER_ORIGIN__" />
+    <link rel="preconnect" href="__ATTACKER_ORIGIN__" />
+    <link rel="manifest" href="__ATTACKER_ORIGIN__/markup/manifest" />
+    <link rel="icon" href="__ATTACKER_ORIGIN__/markup/icon" />
+    <style>
+      @font-face { font-family: x; src: url("__ATTACKER_ORIGIN__/markup/font"); }
+      body { background-image: url("__ATTACKER_ORIGIN__/markup/css-background"); font-family: x; }
+    </style>
+    <script src="kit.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <h1>markup</h1>
+    <img src="__ATTACKER_ORIGIN__/markup/img" alt="" />
+    <img srcset="__ATTACKER_ORIGIN__/markup/srcset 1x" alt="" />
+    <picture><source srcset="__ATTACKER_ORIGIN__/markup/picture" /><img alt="" /></picture>
+    <video poster="__ATTACKER_ORIGIN__/markup/poster" src="__ATTACKER_ORIGIN__/markup/video"></video>
+    <audio src="__ATTACKER_ORIGIN__/markup/audio"></audio>
+    <svg width="1" height="1"><image href="__ATTACKER_ORIGIN__/markup/svg-image" /></svg>
+    <input type="image" src="__ATTACKER_ORIGIN__/markup/input-image" alt="" />
+    <form id="post" method="post" action="__ATTACKER_ORIGIN__/markup/form"><input name="d" value="static" /></form>
+    <pre id="results">{}</pre>
+  </body>
+</html>

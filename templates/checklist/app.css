@@ -1,0 +1,75 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright Fidonis GmbH and contributors
+ *
+ * Styles specific to the checklist template; shared rules are in base.css.
+ */
+
+.progress {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 28rem;
+}
+
+.progress label {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--accent);
+}
+
+.toggle,
+.item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.toggle {
+  min-height: 2.75rem;
+}
+
+.section + .section {
+  margin-top: var(--space);
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 0.25rem 0;
+  min-height: 2.75rem;
+}
+
+.item-check {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.item-check label {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+  padding: 0.5rem 0;
+}
+
+.item.done .item-check label {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.item button {
+  padding: 0.25rem 0.75rem;
+  flex: 0 0 auto;
+}

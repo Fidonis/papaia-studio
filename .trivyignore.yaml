@@ -1,0 +1,473 @@
+# Image scan exceptions, read by the scan gate (scripts/ci/image_scan_gate.py)
+# of make image-scan, make rights-proof-image-scan and the workflow "Images".
+# Rule, report and Monthly review: docs/operations/release.md, section
+# "Vulnerability scan".
+#
+# A CRITICAL or HIGH finding with a fix fails the scan; one without a fix is
+# reported (no-fix.txt, step summary) and does not fail it, so it never needs an
+# entry here. Own images take no entry. An entry only covers a finding with a
+# fix in a third-party image whose distribution already ships the fixed package
+# while the upstream image is not rebuilt yet, and only for 14 days:
+#
+#   - id: CVE-YYYY-NNNNN
+#     image: docker.io/library/<name>@sha256:<digest>  # the pinned digest
+#     package: <package>
+#     reason: Distribution fix available, upstream image not rebuilt yet.
+#     added: YYYY-MM-DD
+#     expires: YYYY-MM-DD          # at most 14 days after added
+#     countersignature: pending    # security officer, before a release
+#
+# The gate refuses an entry without a digest, with a longer term, for a digest
+# that is no longer pinned or for a finding without a fix; an expired entry
+# fails the scan. A release run (workflow "Images" on a published release)
+# also refuses an entry whose countersignature is still pending.
+#
+# Entries below (added 2026-11-30, countersigned by the security officer on
+# 2026-11-30): the pinned postgres:16.16-alpine keeps libxml2 2.13.9-r2
+# (Alpine ships the fixes) and the Go standard library inside gosu
+# (go1.24.6); the newest digests of the tag and of postgres:16.16-alpine3.23
+# carry the same findings on both platforms.
+vulnerabilities:
+  - id: CVE-2025-61726
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2025-61729
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2025-68121
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-111943
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-11979
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: libxml2
+    reason: >-
+      Alpine ships the fix (libxml2 2.13.9-r3 to r5); the image keeps 2.13.9-r2. The tag
+      postgres:16.16-alpine points to
+      sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d and
+      postgres:16.16-alpine3.23 to
+      sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06 (checked
+      2026-11-30); both carry the same findings on linux/amd64 and linux/arm64, so no rebuilt
+      digest exists to move to. The database is reachable only on the add-on's internal backend
+      network. Re-pin and delete the entry when upstream rebuilds with the fix.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-25679
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-27145
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-32280
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-32281
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-32283
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-33811
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-33814
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-33818
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-39820
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-39821
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-39822
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-39836
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-42499
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-42504
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-56853
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-56858
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-56859
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-56860
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-56862
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-78667
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-78669
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-86138
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: libxml2
+    reason: >-
+      Alpine ships the fix (libxml2 2.13.9-r3 to r5); the image keeps 2.13.9-r2. The tag
+      postgres:16.16-alpine points to
+      sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d and
+      postgres:16.16-alpine3.23 to
+      sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06 (checked
+      2026-11-30); both carry the same findings on linux/amd64 and linux/arm64, so no rebuilt
+      digest exists to move to. The database is reachable only on the add-on's internal backend
+      network. Re-pin and delete the entry when upstream rebuilds with the fix.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-86139
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: libxml2
+    reason: >-
+      Alpine ships the fix (libxml2 2.13.9-r3 to r5); the image keeps 2.13.9-r2. The tag
+      postgres:16.16-alpine points to
+      sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d and
+      postgres:16.16-alpine3.23 to
+      sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06 (checked
+      2026-11-30); both carry the same findings on linux/amd64 and linux/arm64, so no rebuilt
+      digest exists to move to. The database is reachable only on the add-on's internal backend
+      network. Re-pin and delete the entry when upstream rebuilds with the fix.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-86140
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: libxml2
+    reason: >-
+      Alpine ships the fix (libxml2 2.13.9-r3 to r5); the image keeps 2.13.9-r2. The tag
+      postgres:16.16-alpine points to
+      sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d and
+      postgres:16.16-alpine3.23 to
+      sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06 (checked
+      2026-11-30); both carry the same findings on linux/amd64 and linux/arm64, so no rebuilt
+      digest exists to move to. The database is reachable only on the add-on's internal backend
+      network. Re-pin and delete the entry when upstream rebuilds with the fix.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-86142
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: libxml2
+    reason: >-
+      Alpine ships the fix (libxml2 2.13.9-r3 to r5); the image keeps 2.13.9-r2. The tag
+      postgres:16.16-alpine points to
+      sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d and
+      postgres:16.16-alpine3.23 to
+      sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06 (checked
+      2026-11-30); both carry the same findings on linux/amd64 and linux/arm64, so no rebuilt
+      digest exists to move to. The database is reachable only on the add-on's internal backend
+      network. Re-pin and delete the entry when upstream rebuilds with the fix.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-86143
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: libxml2
+    reason: >-
+      Alpine ships the fix (libxml2 2.13.9-r3 to r5); the image keeps 2.13.9-r2. The tag
+      postgres:16.16-alpine points to
+      sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d and
+      postgres:16.16-alpine3.23 to
+      sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06 (checked
+      2026-11-30); both carry the same findings on linux/amd64 and linux/arm64, so no rebuilt
+      digest exists to move to. The database is reachable only on the add-on's internal backend
+      network. Re-pin and delete the entry when upstream rebuilds with the fix.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-86144
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: libxml2
+    reason: >-
+      Alpine ships the fix (libxml2 2.13.9-r3 to r5); the image keeps 2.13.9-r2. The tag
+      postgres:16.16-alpine points to
+      sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d and
+      postgres:16.16-alpine3.23 to
+      sha256:9cd3f3bf488bc5b8baa92709d87b7dfd903e6f479bddc87052ffc34adcedfa06 (checked
+      2026-11-30); both carry the same findings on linux/amd64 and linux/arm64, so no rebuilt
+      digest exists to move to. The database is reachable only on the add-on's internal backend
+      network. Re-pin and delete the entry when upstream rebuilds with the fix.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30
+  - id: CVE-2026-97031
+    image: docker.io/library/postgres@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857
+    package: stdlib
+    reason: >-
+      Go standard library inside the helper gosu of postgres:16.16-alpine, built with go1.24.6; Go
+      ships the fix, the official image is not rebuilt with a newer gosu (tags checked 2026-11-30,
+      linux/amd64 and linux/arm64 alike). The entrypoint uses gosu once to change from root to the
+      postgres user: setgroups, setuid and exec, no connection, URL, certificate, archive or
+      template, so the affected code never runs. Re-pin and delete the entry when upstream
+      rebuilds with a fixed gosu.
+    added: 2026-11-30
+    expires: 2026-12-14
+    countersignature: signed 2026-11-30

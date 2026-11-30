@@ -1,0 +1,15 @@
+{
+  "user": { "display_name": "Demo User", "locale": "de-DE" },
+  "app": { "slug": "checklist", "name": "Checklist", "version": "dev", "status": "draft" },
+  "store": {
+    "items": [
+      { "id": "it-1", "title": "Order access badge", "section": "Before the first day", "done": true, "position": 1, "created_at": "2026-10-01T08:00:00Z" },
+      { "id": "it-2", "title": "Prepare workstation and laptop", "section": "Before the first day", "done": true, "position": 2, "created_at": "2026-10-01T08:01:00Z" },
+      { "id": "it-3", "title": "Create accounts for mail and chat", "section": "Before the first day", "done": false, "position": 3, "created_at": "2026-10-01T08:02:00Z" },
+      { "id": "it-4", "title": "Welcome round with the team", "section": "First week", "done": false, "position": 4, "created_at": "2026-10-01T08:03:00Z" },
+      { "id": "it-5", "title": "Data protection briefing", "section": "First week", "done": false, "position": 5, "created_at": "2026-10-01T08:04:00Z" },
+      { "id": "it-6", "title": "Introduce the ticket system", "section": "First week", "done": false, "position": 6, "created_at": "2026-10-01T08:05:00Z" }
+    ]
+  },
+  "scopes": ["store:items"]
+}

@@ -1,0 +1,389 @@
+/**
+ * Table block: search, sort, paging, CSV export through the shell and, for the
+ * app's own tables, inline edit and delete with an inline confirmation (the
+ * sandbox has no modal dialogs). A row action writes into a connection: the
+ * shell shows its own confirmation outside the app frame before anything is
+ * sent (S-04), so the block asks nothing itself.
+ */
+import type { ComponentChild } from "preact";
+
+import type { Column, TableAction, TableBlock } from "../types.js";
+import { html, tableOfSource, uid } from "./env.js";
+import { compareValues, errorKey, formatCell, isKilled, type DataRow } from "./format.js";
+import type { MessageKey } from "./i18n.js";
+import { columnInput, draftsOf, rowFromDrafts, type Draft } from "./inputs.js";
+import { Empty, SourceBlock, type SourceState } from "./source-block.js";
+
+interface ShownColumn {
+  readonly field: string;
+  readonly label: string;
+  readonly column: Column | undefined;
+}
+
+interface TableState {
+  readonly query: string;
+  readonly sort: { readonly field: string; readonly desc: boolean } | undefined;
+  readonly page: number;
+  readonly editing: { readonly id: string; readonly drafts: Readonly<Record<string, Draft>>; readonly errors: Readonly<Record<string, string>> } | undefined;
+  readonly confirming: string | undefined;
+  readonly busy: boolean;
+  readonly message: string;
+  readonly failure: MessageKey | undefined;
+}
+
+/** Arguments of a row action from the row's fields and fixed values; `undefined` when a field is missing. */
+export function actionArgs(action: TableAction, row: DataRow): Record<string, string | number | boolean> | undefined {
+  const args: Record<string, string | number | boolean> = {};
+  for (const [name, binding] of Object.entries(action.args)) {
+    if ("value" in binding) {
+      args[name] = binding.value;
+      continue;
+    }
+    const value = row[binding.field];
+    if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean") return undefined;
+    args[name] = value;
+  }
+  return args;
+}
+
+function rowId(row: DataRow): string | undefined {
+  const id = row["id"];
+  return typeof id === "string" || typeof id === "number" ? String(id) : undefined;
+}
+
+export class Table extends SourceBlock<TableBlock, TableState> {
+  override state: SourceState & TableState = {
+    status: "loading",
+    rows: [],
+    error: undefined,
+    query: "",
+    sort: undefined,
+    page: 0,
+    editing: undefined,
+    confirming: undefined,
+    busy: false,
+    message: "",
+    failure: undefined,
+  };
+  private readonly ids = { title: uid("table"), search: uid("search"), status: uid("status") };
+
+  private columns(): ShownColumn[] {
+    const { block, env } = this.props;
+    const table = tableOfSource(env.screens, block.source);
+    const find = (field: string): Column | undefined => table?.columns.find((c) => c.name === field);
+    if (block.columns !== undefined && block.columns.length > 0) {
+      return block.columns.map((ref) => {
+        const column = find(ref.field);
+        return { field: ref.field, label: ref.label ?? column?.label ?? ref.field, column };
+      });
+    }
+    if (table !== undefined) {
+      return table.columns.map((column) => ({ field: column.name, label: column.label ?? column.name, column }));
+    }
+    const meta = this.state.meta;
+    if (meta !== undefined) {
+      // A Data answer names its columns: the groups, then the figure (named like the metric).
+      return meta.columns.map((c) =>
+        c.role === "measure"
+          ? { field: c.name, label: c.unit === undefined ? meta.metric.title : `${meta.metric.title} (${c.unit})`, column: { name: c.name, type: "decimal" } }
+          : { field: c.name, label: c.name, column: undefined },
+      );
+    }
+    const first = this.state.rows[0];
+    return Object.keys(first ?? {})
+      .filter((key) => key !== "id")
+      .map((field) => ({ field, label: field, column: undefined }));
+  }
+
+  private editable(): boolean {
+    const { block, env } = this.props;
+    return block.editable === true && tableOfSource(env.screens, block.source) !== undefined && !env.isKilled;
+  }
+
+  private text(row: DataRow, c: ShownColumn): string {
+    const { env } = this.props;
+    return formatCell(row[c.field], c.column?.type, env.locale, env.t);
+  }
+
+  private visibleRows(columns: readonly ShownColumn[]): DataRow[] {
+    const { env } = this.props;
+    const needle = this.state.query.trim().toLocaleLowerCase();
+    let rows = needle === "" ? [...this.state.rows] : this.state.rows.filter((row) => columns.some((c) => this.text(row, c).toLocaleLowerCase().includes(needle)));
+    const sort = this.state.sort;
+    if (sort !== undefined) {
+      rows = rows.sort((a, b) => compareValues(a[sort.field], b[sort.field], env.locale) * (sort.desc ? -1 : 1));
+    }
+    return rows;
+  }
+
+  private fail(error: unknown, fallback: MessageKey): void {
+    if (isKilled(error)) this.props.env.killed();
+    this.setState({ busy: false, failure: errorKey(error, fallback), message: "" });
+  }
+
+  private sortBy(field: string): void {
+    const current = this.state.sort;
+    this.setState({ sort: current?.field === field ? { field, desc: !current.desc } : { field, desc: false }, page: 0 });
+  }
+
+  private startEdit(row: DataRow): void {
+    const id = rowId(row);
+    const table = tableOfSource(this.props.env.screens, this.props.block.source);
+    if (id === undefined || table === undefined) return;
+    this.setState({ editing: { id, drafts: draftsOf(table.columns, row), errors: {} }, confirming: undefined, failure: undefined, message: "" });
+  }
+
+  private async save(): Promise<void> {
+    const { env, block } = this.props;
+    const table = tableOfSource(env.screens, block.source);
+    const editing = this.state.editing;
+    if (table === undefined || editing === undefined) return;
+    const editableColumns = table.columns.filter((c) => c.type !== "photo");
+    const { row, errors } = rowFromDrafts(editableColumns, editing.drafts);
+    if (Object.keys(errors).length > 0) {
+      this.setState({ editing: { ...editing, errors }, failure: "form.errors" });
+      return;
+    }
+    this.setState({ busy: true, failure: undefined });
+    try {
+      await env.hub.client.store.update(table.name, { id: editing.id }, row);
+      this.setState({ busy: false, editing: undefined, message: env.t("table.saved") });
+      env.hub.changed(table.name);
+    } catch (error) {
+      this.fail(error, "error.save");
+    }
+  }
+
+  private async remove(id: string): Promise<void> {
+    const { env, block } = this.props;
+    const table = tableOfSource(env.screens, block.source);
+    if (table === undefined) return;
+    this.setState({ busy: true, failure: undefined });
+    try {
+      await env.hub.client.store.delete(table.name, { id });
+      this.setState({ busy: false, confirming: undefined, message: env.t("table.deleted") });
+      env.hub.changed(table.name);
+    } catch (error) {
+      this.fail(error, "error.save");
+    }
+  }
+
+  private async runAction(action: TableAction, row: DataRow): Promise<void> {
+    const { env, block } = this.props;
+    const args = actionArgs(action, row);
+    if (args === undefined) {
+      this.setState({ failure: "error.generic", message: "" });
+      return;
+    }
+    this.setState({ busy: true, failure: undefined, message: "" });
+    try {
+      // The shell confirms before the gateway sends anything to the connection.
+      await env.hub.client.data.call(action.connector, action.tool, args);
+      this.setState({ busy: false, message: env.t("table.action_done", { action: action.label }) });
+      env.hub.forget(block.source);
+      this.load(false);
+    } catch (error) {
+      const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+      if (code === "confirmation_required") {
+        this.setState({ busy: false, message: env.t("table.action_cancelled") });
+      } else if (code === "downstream_denied") {
+        this.setState({ busy: false, message: env.t("table.action_no_right", { connection: action.connector }) });
+      } else {
+        this.fail(error, "error.save");
+      }
+    }
+  }
+
+  private async exportCsv(columns: readonly ShownColumn[], rows: readonly DataRow[]): Promise<void> {
+    const { env, block } = this.props;
+    if (this.state.meta?.exportAllowed === false) {
+      // Data's export limit; the gateway refuses the same file (STU-17-A5).
+      this.setState({ failure: "error.data_export", message: "" });
+      return;
+    }
+    const table = tableOfSource(env.screens, block.source);
+    const fields = columns.filter((c) => c.column?.type !== "photo").map((c) => c.field);
+    const filename = `${block.id}.csv`;
+    this.setState({ busy: true, failure: undefined });
+    try {
+      const result =
+        table !== undefined
+          ? await env.hub.client.export.create({ format: "csv", table: table.name, columns: fields, filename })
+          : await env.hub.client.export.create({
+              format: "csv",
+              columns: fields,
+              filename,
+              rows: rows.map((row) => Object.fromEntries(fields.map((f) => [f, (row[f] ?? null) as string | number | boolean | null]))),
+            });
+      this.setState({ busy: false, message: env.t("table.exported", { filename: result.filename }) });
+    } catch (error) {
+      this.fail(error, "error.generic");
+    }
+  }
+
+  private headerCell(c: ShownColumn): ComponentChild {
+    const sort = this.state.sort;
+    const active = sort?.field === c.field;
+    const ariaSort = active ? (sort.desc ? "descending" : "ascending") : undefined;
+    const numeric = c.column?.type === "integer" || c.column?.type === "decimal";
+    return html`<th scope="col" aria-sort=${ariaSort} class=${numeric ? "pb-num" : undefined}>
+      <button type="button" class="pb-sort" aria-label=${this.props.env.t("table.sort", { column: c.label })} onClick=${() => {
+        this.sortBy(c.field);
+      }}>
+        ${c.label}<span class="pb-sort-mark" aria-hidden="true">${active ? (sort.desc ? " ▼" : " ▲") : ""}</span>
+      </button>
+    </th>`;
+  }
+
+  private editRow(row: DataRow, columns: readonly ShownColumn[]): ComponentChild {
+    const { env } = this.props;
+    const editing = this.state.editing;
+    if (editing === undefined) return null;
+    return html`<tr class="pb-row-editing">
+      ${columns.map((c) => {
+        if (c.column === undefined || c.column.type === "photo") {
+          return html`<td>${this.text(row, c)}</td>`;
+        }
+        const column = c.column;
+        const invalid = column.name in editing.errors;
+        return html`<td>
+          ${columnInput({
+            id: `${this.ids.title}-edit-${column.name}`,
+            column,
+            value: editing.drafts[column.name] ?? "",
+            invalid,
+            describedBy: undefined,
+            label: c.label,
+            t: env.t,
+            disabled: this.state.busy,
+            onChange: (value) => {
+              this.setState((state) => (state.editing === undefined ? {} : { editing: { ...state.editing, drafts: { ...state.editing.drafts, [column.name]: value } } }));
+            },
+          })}
+        </td>`;
+      })}
+      <td class="pb-actions">
+        <button type="button" class="pb-button pb-button-primary" disabled=${this.state.busy} onClick=${() => void this.save()}>${env.t("table.save")}</button>
+        <button type="button" class="pb-button" disabled=${this.state.busy} onClick=${() => {
+          this.setState({ editing: undefined, failure: undefined });
+        }}>${env.t("table.cancel")}</button>
+      </td>
+    </tr>`;
+  }
+
+  private row(row: DataRow, columns: readonly ShownColumn[], index: number, editable: boolean): ComponentChild {
+    const { env } = this.props;
+    const id = rowId(row);
+    if (editable && id !== undefined && this.state.editing?.id === id) {
+      return this.editRow(row, columns);
+    }
+    const name = columns[0] === undefined ? String(index + 1) : this.text(row, columns[0]) || String(index + 1);
+    let actions: ComponentChild = null;
+    const action = this.props.block.action;
+    if (action !== undefined && !env.isKilled) {
+      actions = html`<td class="pb-actions">
+        <button type="button" class="pb-button" disabled=${this.state.busy} aria-label=${env.t("table.action_row", { action: action.label, n: name })} onClick=${() => void this.runAction(action, row)}>${action.label}</button>
+      </td>`;
+    } else if (editable && id !== undefined) {
+      actions =
+        this.state.confirming === id
+          ? html`<td class="pb-actions">
+              <span class="pb-confirm-text">${env.t("table.confirm_delete")}</span>
+              <button type="button" class="pb-button pb-button-danger" disabled=${this.state.busy} onClick=${() => void this.remove(id)}>${env.t("table.confirm_yes")}</button>
+              <button type="button" class="pb-button" disabled=${this.state.busy} onClick=${() => {
+                this.setState({ confirming: undefined });
+              }}>${env.t("table.confirm_no")}</button>
+            </td>`
+          : html`<td class="pb-actions">
+              <button type="button" class="pb-button" aria-label=${env.t("table.edit_row", { n: name })} onClick=${() => {
+                this.startEdit(row);
+              }}>${env.t("table.edit")}</button>
+              <button type="button" class="pb-button pb-button-quiet" aria-label=${env.t("table.delete_row", { n: name })} onClick=${() => {
+                this.setState({ confirming: id, editing: undefined, message: "" });
+              }}>${env.t("table.delete")}</button>
+            </td>`;
+    }
+    return html`<tr>
+      ${columns.map((c, i) => {
+        const numeric = c.column?.type === "integer" || c.column?.type === "decimal" || (c.column === undefined && typeof row[c.field] === "number");
+        const text = this.text(row, c);
+        return i === 0 ? html`<th scope="row" class=${numeric ? "pb-num" : undefined}>${text}</th>` : html`<td class=${numeric ? "pb-num" : undefined}>${text}</td>`;
+      })}
+      ${actions}
+    </tr>`;
+  }
+
+  override render(): ComponentChild {
+    const { block, env } = this.props;
+    const columns = this.columns();
+    const title = block.title ?? tableOfSource(env.screens, block.source)?.label ?? block.source;
+    const pending = this.stateView();
+    const editable = this.editable();
+    const rows = this.visibleRows(columns);
+    const pageSize = block.pageSize ?? 25;
+    const pages = Math.max(1, Math.ceil(rows.length / pageSize));
+    const page = Math.min(this.state.page, pages - 1);
+    const shown = rows.slice(page * pageSize, (page + 1) * pageSize);
+    const searching = this.state.query.trim() !== "";
+
+    let body: ComponentChild;
+    if (pending !== undefined) {
+      body = pending;
+    } else if (rows.length === 0) {
+      body = html`<${Empty} text=${env.t(searching ? "empty.search" : "empty.rows")} />`;
+    } else {
+      body = html`<div class="pb-table-wrap">
+          <table class="pb-table">
+            <thead>
+              <tr>
+                ${columns.map((c) => this.headerCell(c))}
+                ${editable || (block.action !== undefined && !env.isKilled) ? html`<th scope="col"><span class="pb-visually-hidden">${env.t("table.actions")}</span></th>` : null}
+              </tr>
+            </thead>
+            <tbody>
+              ${shown.map((row, i) => this.row(row, columns, page * pageSize + i, editable))}
+            </tbody>
+          </table>
+        </div>
+        ${pages > 1
+          ? html`<nav class="pb-pager" aria-label=${title}>
+              <button type="button" class="pb-button" disabled=${page === 0} onClick=${() => {
+                this.setState({ page: page - 1 });
+              }}>${env.t("table.prev")}</button>
+              <span>${env.t("table.page", { page: page + 1, pages })}</span>
+              <button type="button" class="pb-button" disabled=${page >= pages - 1} onClick=${() => {
+                this.setState({ page: page + 1 });
+              }}>${env.t("table.next")}</button>
+            </nav>`
+          : null}`;
+    }
+
+    return html`<section class="pb-card pb-table-block" aria-labelledby=${this.ids.title}>
+      <div class="pb-card-head">
+        <${env.heading(1)} class="pb-card-title" id=${this.ids.title}>${title}<//>
+        ${this.state.status === "ready"
+          ? html`<span class="pb-count">${rows.length === 1 ? env.t("table.count_one") : env.t("table.count", { count: rows.length })}</span>`
+          : null}
+      </div>
+      ${(block.search ?? true) || block.export === true
+        ? html`<div class="pb-toolbar">
+            ${(block.search ?? true)
+              ? html`<div class="pb-search">
+                  <label for=${this.ids.search}>${env.t("table.search")}</label>
+                  <input id=${this.ids.search} class="pb-input" type="search" autocomplete="off" value=${this.state.query} onInput=${(e: Event) => {
+                    this.setState({ query: (e.currentTarget as HTMLInputElement).value, page: 0 });
+                  }} />
+                </div>`
+              : null}
+            ${block.export === true
+              ? html`<button type="button" class="pb-button" disabled=${this.state.busy || this.state.status !== "ready"} onClick=${() => void this.exportCsv(columns, rows)}>${env.t("table.export")}</button>`
+              : null}
+          </div>`
+        : null}
+      ${body}
+      <p class="pb-status" id=${this.ids.status} role="status" aria-live="polite">${this.state.message}</p>
+      ${this.state.failure === undefined ? null : html`<p class="pb-state pb-state-error" role="alert">${env.t(this.state.failure)}</p>`}
+      ${this.dataFacts()}
+    </section>`;
+  }
+}

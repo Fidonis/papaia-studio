@@ -1,0 +1,116 @@
+{
+  "id": "14-en-add-table-column",
+  "locale": "en",
+  "description": "Add a table of the deals with stage and close month below the chart.",
+  "current": {
+    "version": 1,
+    "sources": {
+      "pipeline": {
+        "kind": "view",
+        "view": "sales-pipeline"
+      }
+    },
+    "screens": [
+      {
+        "id": "pipeline",
+        "title": "Sales pipeline",
+        "blocks": [
+          {
+            "id": "value",
+            "type": "kpi",
+            "width": "half",
+            "source": "pipeline",
+            "label": "Pipeline value",
+            "aggregate": "sum",
+            "field": "value",
+            "format": "currency"
+          },
+          {
+            "id": "deals",
+            "type": "kpi",
+            "width": "half",
+            "source": "pipeline",
+            "label": "Deals"
+          },
+          {
+            "id": "by-stage",
+            "type": "chart",
+            "source": "pipeline",
+            "title": "Value by stage",
+            "x": "stage",
+            "y": "value",
+            "aggregate": "sum"
+          }
+        ]
+      }
+    ]
+  },
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "pipeline": {
+          "kind": "view",
+          "view": "sales-pipeline"
+        }
+      },
+      "screens": [
+        {
+          "id": "pipeline",
+          "title": "Sales pipeline",
+          "blocks": [
+            {
+              "id": "value",
+              "type": "kpi",
+              "width": "half",
+              "source": "pipeline",
+              "label": "Pipeline value",
+              "aggregate": "sum",
+              "field": "value",
+              "format": "currency"
+            },
+            {
+              "id": "deals",
+              "type": "kpi",
+              "width": "half",
+              "source": "pipeline",
+              "label": "Deals"
+            },
+            {
+              "id": "by-stage",
+              "type": "chart",
+              "source": "pipeline",
+              "title": "Value by stage",
+              "x": "stage",
+              "y": "value",
+              "aggregate": "sum"
+            },
+            {
+              "id": "deals-table",
+              "type": "table",
+              "source": "pipeline",
+              "columns": [
+                {
+                  "field": "deal"
+                },
+                {
+                  "field": "stage"
+                },
+                {
+                  "field": "close_month",
+                  "label": "Close"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "sales-pipeline"
+    ],
+    "summary_contains": "added table"
+  }
+}

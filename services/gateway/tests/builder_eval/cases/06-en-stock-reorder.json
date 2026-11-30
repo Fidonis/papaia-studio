@@ -1,0 +1,56 @@
+{
+  "id": "06-en-stock-reorder",
+  "locale": "en",
+  "description": "Show stock levels per warehouse so purchasing sees what is below the reorder point.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "stock": {
+          "kind": "view",
+          "view": "stock-levels"
+        }
+      },
+      "screens": [
+        {
+          "id": "stock",
+          "title": "Stock",
+          "blocks": [
+            {
+              "id": "items",
+              "type": "kpi",
+              "width": "quarter",
+              "source": "stock",
+              "label": "Items"
+            },
+            {
+              "id": "table",
+              "type": "table",
+              "source": "stock",
+              "columns": [
+                {
+                  "field": "item"
+                },
+                {
+                  "field": "warehouse"
+                },
+                {
+                  "field": "on_hand"
+                },
+                {
+                  "field": "reorder_point"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "expect": {
+    "views": [
+      "stock-levels"
+    ],
+    "tier": "G"
+  }
+}

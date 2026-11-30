@@ -1,0 +1,156 @@
+name: E2E
+
+# Two jobs:
+# - `harness`: the browser-level sandbox, bridge, kill-switch and template
+#   suites plus the exfiltration suite (`exfil-*`, the real Python app-host
+#   against hostile apps). They need no deployment (tests/e2e/harness,
+#   tests/e2e/exfil), so they run on every pull request across all engines
+#   and mobile viewports. Playwright starts both web servers for every run,
+#   so the job always needs uv and the workspace Python environment.
+# - `stack`: starts the standalone Compose stack, runs the smoke test and,
+#   when the repository enables it, the full-stack publish flow. It is slow,
+#   so it runs nightly and on demand.
+
+on:
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      browsers:
+        description: "Playwright harness projects to run (space separated)"
+        required: false
+        default: "chromium firefox webkit mobile-chromium mobile-webkit unit exfil-chromium exfil-firefox exfil-webkit"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  harness:
+    name: Playwright harness suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BROWSERS: >-
+        ${{ inputs.browsers
+        || 'chromium firefox webkit mobile-chromium mobile-webkit unit exfil-chromium exfil-firefox exfil-webkit
+        console-chromium console-mobile-chromium' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only the uv binary is taken from the host; Node, the browsers and
+      # their system libraries come from the Playwright image (the runner
+      # cannot install system packages), see scripts/ci/playwright-container.sh.
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.28"
+      - name: Install dependencies and run Playwright
+        run: |
+          args=()
+          for b in ${BROWSERS}; do args+=("--project=${b}"); done
+          # `-w` and `--` on the same command: through the root script npm
+          # would read the flags as its own configuration and drop them.
+          scripts/ci/playwright-container.sh "
+            npm ci --no-audit --no-fund
+            uv sync --locked --all-packages
+            npm run e2e -w @papaia-studio/e2e -- ${args[*]}
+          "
+      - name: Stop the Playwright container
+        if: cancelled()
+        run: docker rm -f $(docker ps -aq --filter label=papaia-studio.ci=playwright) 2>/dev/null || true
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-harness-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+          if-no-files-found: ignore
+          retention-days: 14
+
+  stack:
+    name: Compose stack (smoke, full-stack flow)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Unique per run, so that leftovers of an aborted run never mix with
+      # this stack.
+      COMPOSE_PROJECT_NAME: papaia-studio-e2e-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.11.28"
+      - name: Remove stacks left by aborted runs
+        run: |
+          docker compose ls --all --format json \
+            | jq -r '.[].Name | select(startswith("papaia-studio-e2e-"))' \
+            | while read -r project; do docker compose -p "${project}" down -v --remove-orphans; done
+      # `make compose-up` and `make smoke` spelled out: the runner has no make.
+      - name: Generate secrets and start the stack
+        run: |
+          deploy/compose/scripts/init-env.sh
+          docker compose -f deploy/compose/docker-compose.yml --env-file deploy/compose/.env up -d --build --wait
+      - name: Smoke test
+        run: tests/smoke/smoke.sh
+      # The full-stack suites sign in as the synthetic users of the `dev`
+      # profile (deploy/compose/keycloak) with the password from the env file
+      # that init-env.sh generated, so they need no repository secrets. The
+      # project names are full-stack-chromium, full-stack-firefox and
+      # full-stack-webkit; `--project=full-stack` would match none of them.
+      # They run in the Playwright image (scripts/ci/playwright-container.sh)
+      # on the host network, where the stack is published. The suites upload
+      # templates as app bundles, and a fresh checkout has no vendored SDK in
+      # them (templates/*/vendor is generated and git-ignored): build the SDK
+      # and vendor it first, or every app fails to import it and never
+      # signals ready. One worker: the runner VM has 6 GiB of memory, and the
+      # stack plus three parallel browsers exhausted it.
+      - name: Full-stack suites
+        env:
+          PLAYWRIGHT_CONTAINER_ENV: PAPAIA_STUDIO_E2E_BASE_URL PAPAIA_STUDIO_E2E_CA_FILE
+          PLAYWRIGHT_CONTAINER_HOSTS: papaia-studio.localhost papaia-studio-apps.localhost auth.localhost
+        run: |
+          ca_path=/data/caddy/pki/authorities/local/root.crt
+          docker compose -f deploy/compose/docker-compose.yml cp "caddy:${ca_path}" "${RUNNER_TEMP}/stack-root.crt"
+          PAPAIA_STUDIO_E2E_BASE_URL="$(grep -E '^PAPAIA_STUDIO_PUBLIC_URL=' deploy/compose/.env | tail -n 1 | cut -d= -f2-)"
+          export PAPAIA_STUDIO_E2E_BASE_URL
+          export PAPAIA_STUDIO_E2E_CA_FILE="${RUNNER_TEMP}/stack-root.crt"
+          scripts/ci/playwright-container.sh "
+            npm ci --no-audit --no-fund
+            uv sync --locked --all-packages
+            npm run build -w @papaia-studio/sdk
+            npm run vendor -w @papaia-studio/templates
+            npm run e2e -w @papaia-studio/e2e -- --workers=1 \\
+              --project=full-stack-chromium --project=full-stack-firefox --project=full-stack-webkit
+          "
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -f deploy/compose/docker-compose.yml logs --no-color --timestamps > compose-logs.txt || true
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-stack-report
+          path: |
+            tests/e2e/playwright-report
+            tests/e2e/test-results
+            compose-logs.txt
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Stop the Playwright container
+        if: cancelled()
+        run: docker rm -f $(docker ps -aq --filter label=papaia-studio.ci=playwright) 2>/dev/null || true
+      # Volumes too: the runner is shared, and a later run must start from a
+      # clean stack with freshly generated secrets.
+      - name: Stop stack
+        if: always()
+        run: docker compose -f deploy/compose/docker-compose.yml down -v --remove-orphans || true

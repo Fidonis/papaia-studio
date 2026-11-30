@@ -1,0 +1,26 @@
+{
+  "description": "A block reads a source that is not declared.",
+  "screens": {
+    "version": 1,
+    "screens": [
+      {
+        "id": "main",
+        "title": "x",
+        "blocks": [
+          {
+            "id": "k",
+            "type": "kpi",
+            "source": "orders",
+            "label": "Orders"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "unknown_source",
+      "path": "/screens/0/blocks/0/source"
+    }
+  ]
+}

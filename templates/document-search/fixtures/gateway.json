@@ -1,0 +1,119 @@
+{
+  "user": { "display_name": "Demo User", "locale": "en-GB" },
+  "app": { "slug": "document-search", "name": "Document search", "version": "dev", "status": "draft" },
+  "data": {
+    "paperless/search_documents": {
+      "cases": [
+        {
+          "match": { "query": "invoice" },
+          "result": {
+            "total": 2,
+            "results": [
+              {
+                "id": 4101,
+                "title": "Invoice 2026-0815 office supplies",
+                "correspondent": "Example Supplies Ltd.",
+                "created": "2026-08-15",
+                "tags": ["invoice", "purchasing"],
+                "snippet": "Invoice for paper, toner and folders, payable within 30 days."
+              },
+              {
+                "id": 4117,
+                "title": "Invoice 2026-0902 workshop catering",
+                "correspondent": "Demo Catering GmbH",
+                "created": "2026-09-02",
+                "tags": ["invoice"],
+                "snippet": "Catering for the internal process workshop on 28 August."
+              }
+            ]
+          }
+        },
+        {
+          "match": { "query": "zzz-no-match" },
+          "result": { "total": 0, "results": [] }
+        }
+      ],
+      "fallback": {
+        "result": {
+          "total": 3,
+          "results": [
+            {
+              "id": 4101,
+              "title": "Invoice 2026-0815 office supplies",
+              "correspondent": "Example Supplies Ltd.",
+              "created": "2026-08-15",
+              "tags": ["invoice", "purchasing"],
+              "snippet": "Invoice for paper, toner and folders, payable within 30 days."
+            },
+            {
+              "id": 4122,
+              "title": "Framework contract cleaning services",
+              "correspondent": "Sample Facility Services",
+              "created": "2026-03-01",
+              "tags": ["contract"],
+              "snippet": "Framework agreement for office cleaning, term of 24 months."
+            },
+            {
+              "id": 4130,
+              "title": "Delivery note 7731",
+              "correspondent": "Example Supplies Ltd.",
+              "created": "2026-10-11",
+              "tags": ["delivery"],
+              "snippet": "Delivery of 40 monitor arms, complete."
+            }
+          ]
+        }
+      }
+    },
+    "paperless/get_document": {
+      "cases": [
+        {
+          "match": { "id": 4101 },
+          "result": {
+            "id": 4101,
+            "title": "Invoice 2026-0815 office supplies",
+            "correspondent": "Example Supplies Ltd.",
+            "created": "2026-08-15",
+            "tags": ["invoice", "purchasing"],
+            "content": "Invoice 2026-0815\nItems: copy paper (20 boxes), toner (6), folders (50).\nNet total 1,184.00 EUR, VAT 224.96 EUR, gross 1,408.96 EUR.\nPayable within 30 days without deduction."
+          }
+        },
+        {
+          "match": { "id": 4117 },
+          "result": {
+            "id": 4117,
+            "title": "Invoice 2026-0902 workshop catering",
+            "correspondent": "Demo Catering GmbH",
+            "created": "2026-09-02",
+            "tags": ["invoice"],
+            "content": "Catering for 18 participants, lunch and coffee breaks.\nNet total 612.00 EUR."
+          }
+        },
+        {
+          "match": { "id": 4122 },
+          "result": {
+            "id": 4122,
+            "title": "Framework contract cleaning services",
+            "correspondent": "Sample Facility Services",
+            "created": "2026-03-01",
+            "tags": ["contract"],
+            "content": "Framework agreement for the cleaning of office areas.\nTerm: 24 months, notice period three months."
+          }
+        },
+        {
+          "match": { "id": 4130 },
+          "result": {
+            "id": 4130,
+            "title": "Delivery note 7731",
+            "correspondent": "Example Supplies Ltd.",
+            "created": "2026-10-11",
+            "tags": ["delivery"],
+            "content": "40 monitor arms delivered in full. No damage reported."
+          }
+        }
+      ],
+      "fallback": { "error": { "code": "not_found", "message_key": "error.not_found" } }
+    }
+  },
+  "scopes": ["tool:paperless/search_documents:read", "tool:paperless/get_document:read"]
+}

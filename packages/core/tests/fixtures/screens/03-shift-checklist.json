@@ -1,0 +1,85 @@
+{
+  "description": "Shift checklist stored in an app table with notes.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "shift_checks",
+        "columns": [
+          {
+            "name": "item",
+            "type": "text"
+          },
+          {
+            "name": "done",
+            "type": "boolean"
+          },
+          {
+            "name": "period",
+            "type": "text"
+          },
+          {
+            "name": "note",
+            "type": "longtext"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "checklist",
+        "title": "Shift start",
+        "mode": "floor",
+        "blocks": [
+          {
+            "id": "list",
+            "type": "checklist",
+            "table": "shift_checks",
+            "items": [
+              "Guard closed",
+              "Oil level ok",
+              "Emergency stop tested"
+            ],
+            "period": "shift"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "shift_checks"
+        ]
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "shift_checks",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "item",
+              "type": "text"
+            },
+            {
+              "name": "done",
+              "type": "boolean"
+            },
+            {
+              "name": "period",
+              "type": "text"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
