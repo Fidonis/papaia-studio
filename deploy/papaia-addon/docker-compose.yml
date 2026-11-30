@@ -201,7 +201,7 @@ services:
 
   papaia-studio-console:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_CONSOLE_IMAGE:-ghcr.io/fidonis/papaia-studio-console:0.2.0@sha256:4031399b41aaf9839d2ba50c992c1fd133094f0928b640c74044e759c69503bb}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_CONSOLE_IMAGE:-ghcr.io/fidonis/papaia-studio-console:0.2.0@sha256:63674bd86afcb5297484eda33c058e7b35afea8a20561cfc855e8f4ad0b53e3c}  # yamllint disable-line rule:line-length
     environment:
       <<: *common-env
       # The one upstream of the studio host: the console passes these paths on
@@ -231,7 +231,7 @@ services:
   # ---------------------------------------------------------------------------
   papaia-studio-gateway:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.2.0@sha256:fe6fc89feb946b9b427e32ced90847f929dc1a4fb3bef4f56229a7291ee68da3}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.2.0@sha256:432aecf44abdbeda63ca7256a28524aa17b13b96e7b4ce1bec7b3a57bca952b6}  # yamllint disable-line rule:line-length
     environment:
       <<: *common-env
       PAPAIA_STUDIO_DATABASE_URL: >-
@@ -354,7 +354,7 @@ services:
     # The account of the configuration directory: the owner of the erasure
     # journal the core binds in (ADR-0087). The restore action runs as it too.
     user: "${UID:-1000}:${GID:-1000}"
-    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:cc12585a7245295118280283bb7c0530f6a1088a955e3183bc6e352872b84a25}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:417408d4b3cab9f2d873adf8311436ccc8a83fb345231f2be717a3da30b59ea2}  # yamllint disable-line rule:line-length
     environment:
       <<: [*control-plane-env, *erasure-env]
     volumes:
@@ -387,7 +387,7 @@ services:
   # One-shot schema migration before any control-plane replica starts.
   papaia-studio-migrate:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:cc12585a7245295118280283bb7c0530f6a1088a955e3183bc6e352872b84a25}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:417408d4b3cab9f2d873adf8311436ccc8a83fb345231f2be717a3da30b59ea2}  # yamllint disable-line rule:line-length
     restart: "no"
     # The image entrypoint is the control-plane CLI; `migrate` applies the
     # schema and exits.
@@ -420,7 +420,7 @@ services:
   # (uid 10001), which mounts it read-only.
   papaia-studio-erasure-key:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:cc12585a7245295118280283bb7c0530f6a1088a955e3183bc6e352872b84a25}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:417408d4b3cab9f2d873adf8311436ccc8a83fb345231f2be717a3da30b59ea2}  # yamllint disable-line rule:line-length
     restart: "no"
     user: "0:0"
     cap_add: [CHOWN, DAC_READ_SEARCH]
@@ -465,7 +465,7 @@ services:
   # networks only).
   papaia-studio-app-host:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_APP_HOST_IMAGE:-ghcr.io/fidonis/papaia-studio-app-host:0.2.0@sha256:f13cd6d629ac1608339ba848b50b42638600899e7833adde8e59a8f867623d3e}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_APP_HOST_IMAGE:-ghcr.io/fidonis/papaia-studio-app-host:0.2.0@sha256:4d74f7c25e0e2cc352e8b4138915b5afa04382d27a77b9a8a818f6cf21158e95}  # yamllint disable-line rule:line-length
     environment:
       <<: *common-env
       PAPAIA_STUDIO_BUNDLE_STORAGE: filesystem
@@ -502,7 +502,7 @@ services:
   # menu. It never returns data above class `internal` (ADR-0008).
   papaia-studio-builder-mcp:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_BUILDER_MCP_IMAGE:-ghcr.io/fidonis/papaia-studio-builder-mcp:0.2.0@sha256:2b123f9fdc3fbd0fcac4d7af57415d07ac4c9ff810d7163094d04ebfcb3d4d99}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_BUILDER_MCP_IMAGE:-ghcr.io/fidonis/papaia-studio-builder-mcp:0.2.0@sha256:9a3b0fc68364912f38cc553b2fe5e17f0c8a366a7ac9ebc8535e8ff6b142407a}  # yamllint disable-line rule:line-length
     environment:
       <<: *common-env
       # Gateway and control-plane API at PAPAIA_STUDIO_PUBLIC_URL (the issuer
@@ -530,7 +530,7 @@ services:
   # Synthetic customers, invoices and employees for previews and training.
   papaia-studio-demo-connector:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE:-ghcr.io/fidonis/papaia-studio-demo-connector:0.2.0@sha256:3929c8689e145787f011541110ed869342aa9870bcbc662a7df064dfcf7f063b}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE:-ghcr.io/fidonis/papaia-studio-demo-connector:0.2.0@sha256:41ef7941968fdb57b096e67db37c18e8526459bfbb3af6587a63e7cd7d477e99}  # yamllint disable-line rule:line-length
     environment:
       PAPAIA_STUDIO_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
       PAPAIA_STUDIO_LOG_FORMAT: json
@@ -556,7 +556,7 @@ services:
   # attaches to the app network, with the public host name as Host and TLS name.
   papaia-studio-doctor:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.2.0@sha256:fe6fc89feb946b9b427e32ced90847f929dc1a4fb3bef4f56229a7291ee68da3}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.2.0@sha256:432aecf44abdbeda63ca7256a28524aa17b13b96e7b4ce1bec7b3a57bca952b6}  # yamllint disable-line rule:line-length
     entrypoint: ["papaia-studio-doctor"]
     profiles: [actions]
     restart: "no"
