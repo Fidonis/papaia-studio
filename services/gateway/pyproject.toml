@@ -50,7 +50,7 @@ dev = [
     # Local SMTP server for the outbound mail tests (S12).
     "aiosmtpd>=1.4.6",
     "types-openpyxl>=3.1",
-    "types-reportlab>=4.2",
+    "types-reportlab>=5.1.0.20261122",
 ]
 
 [tool.uv.sources]
