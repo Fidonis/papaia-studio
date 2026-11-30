@@ -49,7 +49,7 @@ dev = [
     "respx>=0.22",
     # Local SMTP server for the outbound mail tests (S12).
     "aiosmtpd>=1.4.6",
-    "types-openpyxl>=3.1",
+    "types-openpyxl>=3.1.5.20261122",
     "types-reportlab>=4.2",
 ]
 
