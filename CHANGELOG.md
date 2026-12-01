@@ -1033,6 +1033,9 @@ papaia-connect.
 
 ### Fixed
 
+- `PAPAIA_STUDIO_TRAIL_PSEUDONYM_KEY`, `PAPAIA_STUDIO_ATTRIBUTE_SIGNING_KEY` and
+  `PAPAIA_STUDIO_DATA_ENCRYPTION_KEY` are asked at install with the pattern of their sibling
+  keys (32 random bytes, base64), so a wrong value is refused there.
 - `papaia-studio-migrate` runs as the account of the core's configuration directory, like
   the control plane, so it can read the control plane's folder of the suite PKI (mode
   0700); it failed with a `PermissionError` on every core whose account is not 10001.

@@ -197,6 +197,24 @@ env_prompts:
     secret: true
     pattern: "^[A-Za-z0-9+/]{43}=$"
 
+  PAPAIA_STUDIO_TRAIL_PSEUDONYM_KEY:
+    label: "Trail pseudonym key"
+    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    secret: true
+    pattern: "^[A-Za-z0-9+/]{43}=$"
+
+  PAPAIA_STUDIO_ATTRIBUTE_SIGNING_KEY:
+    label: "Qualification evidence signing key"
+    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    secret: true
+    pattern: "^[A-Za-z0-9+/]{43}=$"
+
+  PAPAIA_STUDIO_DATA_ENCRYPTION_KEY:
+    label: "Data encryption key"
+    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    secret: true
+    pattern: "^[A-Za-z0-9+/]{43}=$"
+
   # ── Knowledge map ─────────────────────────────────────────────────────────
   PAPAIA_STUDIO_KNOWLEDGE_MAP_URL:
     label: "Knowledge map REST base for builder hints"

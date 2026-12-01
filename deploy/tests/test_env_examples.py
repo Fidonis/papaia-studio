@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 import pytest
-from deploy_helpers import ADDON_DIR, COMPOSE_DIR
+from deploy_helpers import ADDON_DIR, COMPOSE_DIR, load_yaml
 
 VARIABLE = re.compile(r"\$\{(?P<var>[A-Za-z_][A-Za-z0-9_]*)")
 ENV_KEY = re.compile(r"^#?\s*(?P<var>[A-Z][A-Z0-9_]*)=", re.MULTILINE)
@@ -73,3 +73,16 @@ def test_addon_secrets_are_placeholders() -> None:
         key, value = line.split("=", 1)
         if secretish.search(key):
             assert value in {"CHANGE_ME", "GENERATE_SECRET", ""}, f"{key} must be a placeholder"
+
+
+def test_every_key_the_operator_supplies_has_a_checked_prompt() -> None:
+    """A CHANGE_ME key is asked at install with a pattern, so a wrong value is
+    refused there and not first by the service that reads it."""
+    manifest = load_yaml(ADDON_DIR / "papaia-app.yaml")
+    prompts = manifest.get("env_prompts") or {}
+    for line in (ADDON_DIR / ".env.example").read_text(encoding="utf-8").splitlines():
+        if line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        if value == "CHANGE_ME" and key.endswith("_KEY"):
+            assert prompts.get(key, {}).get("pattern"), f"{key} has no prompt with a pattern"
