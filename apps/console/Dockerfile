@@ -86,11 +86,13 @@ LABEL org.opencontainers.image.title="papaia-studio-console" \
 # pins when the base image carries these versions. The Alpine branch keeps only
 # the newest revision of a package: when a pinned version leaves it, the build
 # fails instead of installing another one; move the pin and pin the image again.
+# OpenSSL is pinned as well: the base image's 3.5.9 carries a high finding fixed
+# in 3.5.10 of the Alpine branch.
 # The install log carries the time of the build and goes.
 USER 0
 RUN { [ -n "${VERSION}" ] && [ -n "${KIT_VERSION}" ]; } || { echo "build arguments VERSION and KIT_VERSION are required" >&2; exit 1; } \
  && apk del --no-cache nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt curl \
- && apk add --no-cache nginx=1.30.8-r0 brotli-libs=1.2.1-r0 musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0 \
+ && apk add --no-cache nginx=1.30.8-r1 brotli-libs=1.2.1-r0 musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0 libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 \
  && rm -f /var/log/apk.log
 # The base image's own entrypoint scripts edit files under /etc/nginx; they are
 # replaced by docker-entrypoint.sh, which writes only to /tmp.

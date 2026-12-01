@@ -1033,6 +1033,9 @@ papaia-connect.
 
 ### Fixed
 
+- Console image: nginx `1.30.8-r1` instead of `1.30.8-r0`, which the Alpine 3.24 branch no
+  longer carries (the build failed at the version pin), and OpenSSL `3.5.10-r0` (`libssl3`,
+  `libcrypto3`) instead of the base image's 3.5.9 with a high finding fixed in 3.5.10.
 - `PAPAIA_STUDIO_TRAIL_PSEUDONYM_KEY`, `PAPAIA_STUDIO_ATTRIBUTE_SIGNING_KEY` and
   `PAPAIA_STUDIO_DATA_ENCRYPTION_KEY` are asked at install with the pattern of their sibling
   keys (32 random bytes, base64), so a wrong value is refused there.
