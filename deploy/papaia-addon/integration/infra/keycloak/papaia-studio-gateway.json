@@ -1,7 +1,7 @@
 {
   "clientId": "papaia-studio-gateway",
   "name": "papaia Studio gateway",
-  "description": "Backend-for-frontend of the papaia Studio shell: Authorization Code + PKCE, device code for CLI sign-in, standard token exchange (one audience per token, aud-* scopes from the confirmed pairings of the core realm sync, never a fixed audience mapper, never offline_access), back-channel logout to end platform sessions when the Keycloak session ends",
+  "description": "Backend-for-frontend of the papaia Studio shell: code flow with PKCE, device code for the CLI, token exchange for one audience per token from the pairings of the core realm sync, no fixed audience mapper, no offline_access, back-channel logout",
   "enabled": true,
   "protocol": "openid-connect",
   "publicClient": false,

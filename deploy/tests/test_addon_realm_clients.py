@@ -121,3 +121,22 @@ def test_gateway_reads_roles_from_its_scoped_role_mapper() -> None:
         m for m in _client(GATEWAY)["protocolMappers"] if m["config"].get("claim.name") == "roles"
     ]
     assert [m["protocolMapper"] for m in mappers] == ["oidc-usermodel-realm-role-mapper"]
+
+
+# Keycloak stores a client description in a column of 255 characters; a longer
+# one fails the realm sync of the core when it creates the client.
+KEYCLOAK_DESCRIPTION_MAX = 255
+
+
+@pytest.mark.parametrize("path", sorted(KEYCLOAK_DIR.glob("*.json")), ids=lambda p: p.name)
+def test_every_shipped_description_fits_keycloak(path: Path) -> None:
+    def descriptions(node: Any) -> list[str]:
+        if isinstance(node, dict):
+            found = [v for k, v in node.items() if k == "description" and isinstance(v, str)]
+            return found + [d for v in node.values() for d in descriptions(v)]
+        if isinstance(node, list):
+            return [d for v in node for d in descriptions(v)]
+        return []
+
+    for text in descriptions(json.loads(path.read_text(encoding="utf-8"))):
+        assert len(text) <= KEYCLOAK_DESCRIPTION_MAX, text

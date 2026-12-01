@@ -1033,6 +1033,9 @@ papaia-connect.
 
 ### Fixed
 
+- The realm client `papaia-studio-gateway` the add-on ships has a description of at most
+  255 characters, the limit of Keycloak's column; the core's realm sync no longer fails
+  when it creates the client.
 - The add-on's `PAPAIA_STUDIO_PUBLIC_URL` takes its default from the core
   (`default_from_core: STUDIO_HOST`), the address the core gives the host `studio`, so an install
   without questions no longer leaves it at `CHANGE_ME`.
