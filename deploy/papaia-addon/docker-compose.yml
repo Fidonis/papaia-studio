@@ -387,6 +387,10 @@ services:
   # One-shot schema migration before any control-plane replica starts.
   papaia-studio-migrate:
     <<: *hardening
+    # The account of the control plane: the core writes the control plane's
+    # PKI folder for the account of the configuration directory (mode 0700),
+    # and migrate reads its CA bundle there.
+    user: "${UID:-1000}:${GID:-1000}"
     image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.2.0@sha256:417408d4b3cab9f2d873adf8311436ccc8a83fb345231f2be717a3da30b59ea2}  # yamllint disable-line rule:line-length
     restart: "no"
     # The image entrypoint is the control-plane CLI; `migrate` applies the

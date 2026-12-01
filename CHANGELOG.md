@@ -1033,6 +1033,9 @@ papaia-connect.
 
 ### Fixed
 
+- `papaia-studio-migrate` runs as the account of the core's configuration directory, like
+  the control plane, so it can read the control plane's folder of the suite PKI (mode
+  0700); it failed with a `PermissionError` on every core whose account is not 10001.
 - The realm client `papaia-studio-gateway` the add-on ships has a description of at most
   255 characters, the limit of Keycloak's column; the core's realm sync no longer fails
   when it creates the client.

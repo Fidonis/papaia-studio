@@ -33,6 +33,10 @@ ROOT_ONE_SHOT = {"papaia-studio-erasure-key": ["CHOWN", "DAC_READ_SEARCH"]}
 # core's configuration directory, the owner of that file (ADR-0087).
 OWNER_USER = "${UID:-1000}:${GID:-1000}"
 JOURNAL_WRITERS = {"papaia-studio-control-plane"}
+# Services that run as the account of the core's configuration directory: the
+# journal writer, and migrate, which reads the CA bundle in the control plane's
+# PKI folder that the core writes for that account (mode 0700).
+CONFIG_ACCOUNT = JOURNAL_WRITERS | {"papaia-studio-migrate"}
 # One-shot jobs that exit after their work and need no healthcheck.
 ONE_SHOT = {
     "migrate",
@@ -86,10 +90,11 @@ def test_service_runs_as_numeric_non_root_user(
     """Numeric non-zero uid, so runAsNonRoot-style checks hold without image metadata.
 
     The journal writer of the add-on runs as the account of the core's
-    configuration directory, which owns the journal file the core binds in.
+    configuration directory, which owns the journal file the core binds in;
+    migrate runs as that account to read the control plane's PKI folder.
     """
     user = str(service.get("user", ""))
-    if origin == "papaia-addon" and name in JOURNAL_WRITERS:
+    if origin == "papaia-addon" and name in CONFIG_ACCOUNT:
         assert user == OWNER_USER, name
         return
     match = re.fullmatch(r"(\d+)(?::(\d+))?", user)
