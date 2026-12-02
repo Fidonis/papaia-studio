@@ -138,6 +138,13 @@ operator has to do by hand are listed under `### Upgrade notes`.
   now refused. Use `document_classification` (commented example).
 
 ### Fixed
+- The gateway delivers its audit rows to `papaia-audit`: the one-shot `papaia-studio-audit-init`
+  copies the audit client certificate the core issues for `papaia-studio`
+  (`$PAPAIA_CONFIG_DIR/infra/audit/clients/papaia-studio`) into the new volume
+  `papaia-studio-audit-client` for the gateway before every start, the gateway reads it from
+  `PAPAIA_STUDIO_AUDIT_CLIENT_DIR`, and the manifest attaches `papaia-audit`. Without the
+  certificate Studio starts and the rows wait in the gateway's outbox. The volume is never
+  backed up.
 - `PAPAIA_STUDIO_PUBLIC_URL` takes its default from the core (`default_from_core: STUDIO_HOST`),
   the address the core gives the host `studio`: an install without questions no longer leaves it
   at `CHANGE_ME`. A value already set in the add-on `.env` stays.

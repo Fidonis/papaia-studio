@@ -1033,6 +1033,20 @@ papaia-connect.
 
 ### Fixed
 
+- The gateway delivers its audit rows to `papaia-audit` in the stack (#15). The add-on set none
+  of the ingest settings, so every row stayed in the gateway's outbox, and `papaia-audit` takes
+  only certificates of its own ingest CA. The gateway now presents the audit client certificate
+  the core issues for the source `papaia-studio`, read from the folder
+  `PAPAIA_STUDIO_AUDIT_CLIENT_DIR` at each delivery and again when it changes, and checks the
+  server against `ca.crt` of that folder; with the folder, `PAPAIA_STUDIO_AUDIT_INGEST_URL`
+  defaults to `https://papaia-audit:8443/v1/ingest`. `PAPAIA_STUDIO_AUDIT_TLS_CERT`, `_KEY` and
+  `_CA` are gone. Missing or unusable files no longer stop the gateway (the kit's transport
+  loaded them at the start and failed it): the rows wait in the outbox and the log names the
+  cause. The add-on's one-shot `papaia-studio-audit-init` copies the core's folder
+  `infra/audit/clients/papaia-studio` for the gateway's account before every start (all three
+  files or none, root with `CHOWN` and `DAC_OVERRIDE`, no network; the volume
+  `papaia-studio-audit-client` is never backed up), and the manifest attaches `papaia-audit`
+  (ADR-0081, amendment).
 - Console image: nginx `1.30.8-r1` instead of `1.30.8-r0`, which the Alpine 3.24 branch no
   longer carries (the build failed at the version pin), and OpenSSL `3.5.10-r0` (`libssl3`,
   `libcrypto3`) instead of the base image's 3.5.9 with a high finding fixed in 3.5.10.

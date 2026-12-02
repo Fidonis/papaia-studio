@@ -101,8 +101,8 @@ There is no separate issuer setting: the STS signs with `iss = PAPAIA_STUDIO_PUB
 | `PAPAIA_STUDIO_PSEUDONYM_KEY_ID` | `k1` | Identifier of the pseudonym key, written next to every pseudonym (key rotation) |
 | `PAPAIA_STUDIO_DENY_BURST_THRESHOLD` | `20` | Denials of one user in one app within the window that raise a `deny_burst` security event |
 | `PAPAIA_STUDIO_DENY_BURST_WINDOW` | `60` | Window for the deny-burst detection |
-| `PAPAIA_STUDIO_AUDIT_INGEST_URL` | — (rows wait) | `https` ingest of `papaia-audit` (`https://papaia-audit:8443/v1/ingest`). The gateway writes one `papaia.audit/1` row per write, send, delete and refused connection call into `gateway.audit_outbox` and delivers it there over mutual TLS ([ADR-0081](../adr/0081-audit-rows-through-the-kit-writer-with-correlation.md)). Unset: the rows wait in the outbox. Needs `PAPAIA_STUDIO_DATABASE_URL` |
-| `PAPAIA_STUDIO_AUDIT_TLS_CERT` / `_KEY` / `_CA` | — | Client certificate, key and CA of the platform PKI for the ingest; required with the URL. `papaia-audit` takes the source name from the certificate |
+| `PAPAIA_STUDIO_AUDIT_CLIENT_DIR` | — (rows wait) | Absolute folder with the audit client certificate the core issues for the source `papaia-studio` from the ingest CA of `papaia-audit`: `client.crt`, `client.key` and `ca.crt` (that CA, which the server is checked against). The gateway writes one `papaia.audit/1` row per write, send, delete and refused connection call into `gateway.audit_outbox` and delivers it over mutual TLS ([ADR-0081](../adr/0081-audit-rows-through-the-kit-writer-with-correlation.md)). The files are read at each delivery and again when one changes; while they are missing or unusable the rows wait in the outbox and the gateway runs on. `papaia-audit` takes no certificate of the suite PKI. Unset: nothing is delivered. Needs `PAPAIA_STUDIO_DATABASE_URL` |
+| `PAPAIA_STUDIO_AUDIT_INGEST_URL` | `https://papaia-audit:8443/v1/ingest` with the folder | `https` ingest of `papaia-audit`, without user information, query or fragment. Needs `PAPAIA_STUDIO_AUDIT_CLIENT_DIR` |
 
 ## Storage
 

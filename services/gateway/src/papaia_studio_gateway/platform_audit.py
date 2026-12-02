@@ -12,9 +12,12 @@ Rows go into the outbox of the gateway's database (``gateway.audit_outbox``,
 kit ``AsyncAuditWriter``), right after the target answered and before the
 gateway answers the app; the effect happens in the target, so it cannot share
 the transaction (the residual risk named for ``FileAuditWriter``). A delivery
-loop sends the outbox to ``papaia-audit`` over mutual TLS. Without a
-configured ingest the rows wait in the outbox; the module keeps working.
-Without a database (development) rows are validated and kept in memory.
+loop sends the outbox to ``papaia-audit`` over mutual TLS with the audit client
+certificate the core issues for the source ``papaia-studio`` from the ingest CA
+of papaia-audit (``AuditClientTransport``, ``PAPAIA_STUDIO_AUDIT_CLIENT_DIR``);
+papaia-audit takes no certificate of the platform PKI. Without a usable
+certificate the rows wait in the outbox; the module keeps working. Without a
+database (development) rows are validated and kept in memory.
 """
 
 from __future__ import annotations
@@ -27,18 +30,25 @@ import re
 from collections.abc import AsyncIterator, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any, Literal, Protocol
+from pathlib import Path
+from typing import Any, Final, Literal, Protocol
+from urllib.parse import urlsplit
 
 import psycopg
 from papaia_kit.audit import AUDIT_FORMAT, AuditEventError
 from papaia_kit.audit.outbox import OutboxStatus, outbox_ddl, prepare_row
-from papaia_kit.audit.transport import AsyncIngestTransport, IngestError
+from papaia_kit.audit.transport import AsyncIngestTransport, HttpsIngestTransport, IngestError
 from papaia_kit.audit.writer import AsyncAuditWriter
 from psycopg_pool import AsyncConnectionPool
 
 __all__ = [
+    "AUDIT_CLIENT_FILES",
+    "AUDIT_SOURCE",
+    "CLIENT_MISSING",
+    "CLIENT_UNUSABLE",
     "OUTBOX_MIGRATION",
     "WRITER",
+    "AuditClientTransport",
     "AuditRecorder",
     "AuditTarget",
     "Effect",
@@ -55,8 +65,23 @@ __all__ = [
 
 _LOG = logging.getLogger(__name__)
 
+#: The module's audit source at papaia-audit: the common name of the client
+#: certificate the core issues for it. papaia-audit takes the source from that
+#: certificate and stores a row only when the part of its writer before the first
+#: "/" is the same source.
+AUDIT_SOURCE: Final = "papaia-studio"
 #: ``writer`` of every row: source ``papaia-studio``, component ``gateway``.
-WRITER = "papaia-studio/gateway"
+WRITER = f"{AUDIT_SOURCE}/gateway"
+#: The copy of the folder the core writes for the source
+#: (``infra/audit/clients/papaia-studio``): the client certificate and key of the
+#: ingest CA, and that CA, against which the server is checked.
+AUDIT_CLIENT_FILES: Final = ("ca.crt", "client.crt", "client.key")
+#: The detail of a delivery that cannot open TLS for want of these files
+#: (``IngestError`` "tls"); the kit's writer logs it at every attempt.
+CLIENT_MISSING: Final = "audit_client_missing"
+CLIENT_UNUSABLE: Final = "audit_client_unusable"
+#: The state of a transport that has not looked at its folder yet.
+_UNCHECKED: Final = "unchecked"
 
 Effect = Literal["read", "write", "send", "delete"]
 Result = Literal["allowed", "denied", "error"]
@@ -208,6 +233,116 @@ class _NoIngest:
 
     async def send(self, body: bytes) -> bytes:
         raise IngestError("unreachable", "no ingest configured")
+
+
+def _ingest_url(url: str) -> str:
+    """The kit transport's rules for the address, checked when the transport is made,
+    while the certificate may still be missing: https only, a host, no user
+    information, no query or fragment."""
+    parts = urlsplit(url)
+    if parts.scheme != "https":
+        raise ValueError("audit ingest requires an https URL; plaintext is refused")
+    if not parts.hostname or parts.username or parts.password:
+        raise ValueError("audit ingest URL needs a host and no user information")
+    if parts.query or parts.fragment:
+        raise ValueError("audit ingest URL must not carry a query or fragment")
+    return url
+
+
+def _stamp(path: Path) -> tuple[int, int, int]:
+    """What changes when a file is replaced or rewritten."""
+    found = path.stat()
+    return found.st_ino, found.st_mtime_ns, found.st_size
+
+
+class AuditClientTransport:
+    """The transport to the ingest of papaia-audit with the audit client folder of
+    the source ``papaia-studio`` (``PAPAIA_STUDIO_AUDIT_CLIENT_DIR``).
+
+    The kit's transport makes the call: https only, the server checked against
+    ``ca.crt`` of the folder (the core's ingest CA) with its host name,
+    ``client.crt`` always presented. The files are read at the first delivery and
+    again whenever one of them changes, so a certificate the core issues or
+    replaces later is used as soon as papaia-studio-audit-init has copied it, at
+    the next start of the add-on, without restarting the gateway. Without usable
+    files a delivery fails with ``IngestError`` "tls" and the detail
+    ``CLIENT_MISSING`` or ``CLIENT_UNUSABLE``: the kit keeps the rows in the
+    outbox and logs the reason at every attempt. Neither ever stops the gateway.
+    """
+
+    def __init__(self, directory: Path, url: str) -> None:
+        self.directory = directory
+        self.url = _ingest_url(url)
+        self._loaded: tuple[tuple[int, int, int], ...] | None = None
+        self._transport: HttpsIngestTransport | None = None
+        self._reported: str | None = _UNCHECKED
+
+    def _paths(self) -> list[Path]:
+        return [self.directory / name for name in AUDIT_CLIENT_FILES]
+
+    def _failed(self, detail: str) -> IngestError:
+        self._loaded, self._transport = None, None
+        self._report(detail)
+        return IngestError("tls", detail)
+
+    def _current(self) -> HttpsIngestTransport:
+        ca, cert, key = self._paths()
+        try:
+            stamp = (_stamp(ca), _stamp(cert), _stamp(key))
+        except OSError:
+            raise self._failed(CLIENT_MISSING) from None
+        if self._transport is None or stamp != self._loaded:
+            try:
+                self._transport = HttpsIngestTransport(
+                    cert_file=cert, key_file=key, ca_file=ca, url=self.url
+                )
+            except ValueError:
+                # The kit's message names no file content; this one names none either.
+                raise self._failed(CLIENT_UNUSABLE) from None
+            self._loaded = stamp
+        self._report(None)
+        return self._transport
+
+    def _report(self, problem: str | None) -> None:
+        """One line per change of the state, so the log of a long wait names the
+        cause once and the kit's lines name it at every attempt."""
+        if problem == self._reported:
+            return
+        self._reported = problem
+        if problem is None:
+            _LOG.info("audit rows go to %s with the certificate in %s", self.url, self.directory)
+        elif problem == CLIENT_MISSING:
+            missing = [path.name for path in self._paths() if not path.is_file()]
+            _LOG.warning(
+                "audit client certificate of %s missing (%s in %s): the audit rows wait in"
+                " the outbox until the core issues it",
+                AUDIT_SOURCE,
+                ", ".join(missing) or "folder unreadable",
+                self.directory,
+            )
+        else:
+            _LOG.warning(
+                "audit client certificate of %s in %s cannot be loaded: the audit rows wait"
+                " in the outbox",
+                AUDIT_SOURCE,
+                self.directory,
+            )
+
+    def check(self) -> str | None:
+        """Read the folder now: ``None`` when the certificate can be used, else the
+        detail a delivery would fail with."""
+        try:
+            self._current()
+        except IngestError as error:
+            return error.detail
+        return None
+
+    def send_now(self, body: bytes) -> bytes:
+        """One batch, blocking; the files are read again when one changed."""
+        return self._current().send(body)
+
+    async def send(self, body: bytes) -> bytes:
+        return await asyncio.to_thread(self.send_now, body)
 
 
 class PostgresAuditRecorder:

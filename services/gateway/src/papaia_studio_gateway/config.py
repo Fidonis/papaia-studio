@@ -21,7 +21,9 @@ import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
+from papaia_kit.audit.transport import INGEST_URL
 from papaia_kit.names import has_exchange_prefix
 from pydantic import (
     BaseModel,
@@ -224,13 +226,18 @@ class Settings(BaseModel):
     ifc_require_frames: bool = True
     ifc_implicit_frame_ttl: Annotated[int, Field(ge=3600, le=90 * 86_400)] = 30 * 86_400
     decision_log_retention_days: Annotated[int, Field(ge=1, le=3650)] = 180
-    #: Delivery of ``papaia.audit/1`` rows to papaia-audit (GV-01): ``https`` only,
-    #: with the module's client certificate of the platform PKI. Unset: the rows
-    #: wait in the outbox of the gateway database until the ingest is configured.
+    #: Delivery of ``papaia.audit/1`` rows to papaia-audit (GV-01, ADR-0081): the
+    #: folder with the audit client certificate the core issues for the source
+    #: ``papaia-studio`` from the ingest CA of papaia-audit (``client.crt``,
+    #: ``client.key``, ``ca.crt``). The files are read at each delivery: while they
+    #: are missing or unusable the rows wait in the outbox of the gateway database
+    #: and the gateway runs on. Unset: nothing is delivered.
+    audit_client_dir: (
+        Annotated[str, Field(pattern=r"^(/[A-Za-z0-9._-]+)+$", max_length=1024)] | None
+    ) = None
+    #: ``https`` ingest of papaia-audit; with the folder and no address,
+    #: ``https://papaia-audit:8443/v1/ingest``.
     audit_ingest_url: Annotated[str, Field(pattern=r"^https://[^\s?#]+$")] | None = None
-    audit_tls_cert: str | None = None
-    audit_tls_key: str | None = None
-    audit_tls_ca: str | None = None
     volume_user_daily_rows: Annotated[int, Field(ge=1)] = 100_000
     volume_app_daily_rows: Annotated[int, Field(ge=1)] = 1_000_000
     volume_anomaly_factor: Annotated[float, Field(ge=2)] = 10.0
@@ -532,15 +539,30 @@ class Settings(BaseModel):
             )
         return self
 
+    @model_validator(mode="before")
+    @classmethod
+    def _default_audit_ingest(cls, data: Any) -> Any:
+        """With the audit client folder and no address, papaia-audit on the add-on network."""
+        if (
+            isinstance(data, dict)
+            and data.get("audit_client_dir")
+            and not data.get("audit_ingest_url")
+        ):
+            return {**data, "audit_ingest_url": INGEST_URL}
+        return data
+
     @model_validator(mode="after")
     def _audit_ingest(self) -> Settings:
-        files = (self.audit_tls_cert, self.audit_tls_key, self.audit_tls_ca)
-        if self.audit_ingest_url is not None and not all(files):
-            raise ValueError(
-                "audit_ingest_url needs audit_tls_cert, audit_tls_key and audit_tls_ca"
-            )
-        if self.audit_ingest_url is not None and self.database_url is None:
-            raise ValueError("audit_ingest_url needs database_url (the outbox)")
+        if self.audit_ingest_url is not None and self.audit_client_dir is None:
+            raise ValueError("audit_ingest_url needs audit_client_dir")
+        if self.audit_client_dir is not None and self.database_url is None:
+            raise ValueError("audit_client_dir needs database_url (the outbox)")
+        if self.audit_ingest_url is not None:
+            # The kit transport's rules, checked here while the certificate may
+            # still be missing: a host and no user information.
+            parts = urlsplit(self.audit_ingest_url)
+            if not parts.hostname or "@" in parts.netloc:
+                raise ValueError("audit_ingest_url needs a host and no user information")
         return self
 
     @property

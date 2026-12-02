@@ -10,8 +10,9 @@
 #       PAPAIA_STUDIO_NET_SUBNET); papaia-ctl attaches nginx-proxy-manager
 #       (the two hosts of `integration.nginx`: console and app-host), keycloak
 #       (sign-in, tokens and keys for the gateway), librechat (builder MCP
-#       server), litellm (model gateway) and the MCP servers of the core
-#       profiles `rag` and `knowledge-map`.
+#       server), litellm (model gateway), papaia-audit (the ingest of the
+#       gateway's audit rows) and the MCP servers of the core profiles `rag`
+#       and `knowledge-map`.
 #   papaia-studio-backend    gateway, control plane, migration, database
 #   papaia-studio-killlist   app-host and control plane (kill list, ADR-0012)
 #   papaia-studio-connectors gateway and demo connector
@@ -40,6 +41,13 @@
 # keys over https, PostgreSQL requires TLS and the clients verify its name
 # (verify-full). Every switch below is `${PAPAIA_PKI_DIR:+...}`: unset or
 # empty, the add-on runs as before without TLS between its services.
+#
+# Audit rows (ADR-0081): the gateway delivers its outbox to the core's
+# papaia-audit with the audit client certificate the core issues for the source
+# papaia-studio from its ingest CA; papaia-audit takes no certificate of the
+# suite PKI. papaia-studio-audit-init copies that certificate from the core's
+# folder infra/audit/clients/papaia-studio for the gateway's account before
+# every start. Without it Studio starts and the rows wait in the outbox.
 #
 # env_file reads from .env in the same directory as this file, materialized
 # from the config bundle by `papaia-ctl addon start papaia-studio`.
@@ -323,8 +331,22 @@ services:
       # CA of Keycloak's internal certificate: the core's local CA; see README
       # "TLS trust".
       SSL_CERT_FILE: ${PAPAIA_STUDIO_SSL_CERT_FILE:-/certs/local-ca.crt}
+      # Audit rows (ADR-0081): the copy of the audit client folder of
+      # papaia-studio, which papaia-studio-audit-init makes: client.crt and
+      # client.key of the core's ingest CA, and ca.crt, that CA, which
+      # papaia-audit's certificate is checked against. The ingest is
+      # https://papaia-audit:8443/v1/ingest on the app network, where the core
+      # attaches papaia-audit. Read again when it changes; without it the
+      # gateway starts all the same and the rows wait in its outbox.
+      PAPAIA_STUDIO_AUDIT_CLIENT_DIR: /run/papaia-studio/audit/client
+      PAPAIA_STUDIO_AUDIT_INGEST_URL: https://papaia-audit:8443/v1/ingest
     volumes:
       - papaia-studio-sts-keys:/var/lib/papaia-studio/sts-keys
+      # The copy of the audit client certificate, from papaia-studio-audit-init.
+      - type: volume
+        source: papaia-studio-audit-client
+        target: /run/papaia-studio/audit
+        read_only: true
       - ${PAPAIA_CONFIG_DIR}/certs:/certs:ro
       - ${PAPAIA_PKI_DIR:-./pki}/papaia-studio/papaia-studio-gateway:/etc/papaia-studio/tls:ro
       - ${PAPAIA_STUDIO_FILE_SOURCES_HOST_DIR:-./file-sources}:/var/lib/papaia-studio/file-sources:ro
@@ -342,6 +364,7 @@ services:
       - papaia-studio-connectors
     depends_on:
       papaia-studio-control-plane: {condition: service_healthy}
+      papaia-studio-audit-init: {condition: service_completed_successfully}
     # Drain on SIGTERM (ADR-0067): readiness turns 503, then in-flight requests finish.
     stop_grace_period: 30s
     healthcheck: *python-healthcheck
@@ -458,6 +481,48 @@ services:
       - papaia-studio-bundles:/var/lib/papaia-studio/bundles
       - papaia-studio-git:/var/lib/papaia-studio/git
       - {type: volume, source: papaia-erasure, target: /var/lib/papaia-studio/erasure}
+    healthcheck:
+      disable: true
+    deploy:
+      resources:
+        limits: {cpus: "0.1", memory: 32M}
+
+  # Copies the audit client certificate of the source papaia-studio (ADR-0081)
+  # for the account the gateway runs as (10001), before every start, so a
+  # certificate the core issues or replaces takes effect with the next start of
+  # the add-on. The core writes the folder for root or for the account that owns
+  # its configuration, whichever ran papaia-ctl, with the key at mode 0600: root
+  # reads it with DAC_OVERRIDE and hands the copy over with CHOWN. A step of its
+  # own, so the key reaches no other step and papaia-studio-erasure-key keeps its
+  # two capabilities. DAC_OVERRIDE rather than DAC_READ_SEARCH: the latter opens
+  # open_by_handle_at, a way past the mount namespace, and Docker grants it to
+  # no container by default. Every mount is read-only but the copy; no network.
+  # It exits 0 without the certificate as well: the rows wait in the outbox, and
+  # the gateway starts.
+  papaia-studio-audit-init:
+    <<: *hardening
+    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.2.0@sha256:ef6dab46497996057c44bb9ceace6744b80260edc77b172e1f1436ae43687c09}  # yamllint disable-line rule:line-length
+    restart: "no"
+    user: "0:0"
+    cap_add: [CHOWN, DAC_OVERRIDE]
+    network_mode: none
+    entrypoint: ["/bin/sh", "/etc/papaia-studio/audit/copy-client.sh"]
+    command: ["/audit-client", "/audit-copy/client", "10001:10001"]
+    volumes:
+      # The folder of this source only, never infra/audit/clients: that holds
+      # the keys of every other source. Created when missing, so an
+      # installation without the certificate still starts; Docker then makes
+      # it for root.
+      - type: bind
+        source: ${PAPAIA_CONFIG_DIR:?required}/infra/audit/clients/papaia-studio
+        target: /audit-client
+        read_only: true
+        bind: {create_host_path: true}
+      - {type: volume, source: papaia-studio-audit-client, target: /audit-copy}
+      - type: bind
+        source: ./integration/studio-audit
+        target: /etc/papaia-studio/audit
+        read_only: true
     healthcheck:
       disable: true
     deploy:
@@ -657,3 +722,6 @@ volumes:
   # never backed up (papaia-app.yaml `volumes`).
   papaia-erasure:
   papaia-studio-erasure-key:
+  # The gateway's copy of the core's audit client certificate (ADR-0081); never
+  # backed up, copied anew from the core's folder at every start.
+  papaia-studio-audit-client:

@@ -23,12 +23,19 @@ WRITABLE_ROOT_EXCEPTIONS = {"keycloak"}
 # refuses to execute it when that capability is not in the bounding set
 # (ADR-0054).
 CAP_ADD_EXCEPTIONS = {"mssql": ["NET_BIND_SERVICE"]}
-# The one service of the add-on that starts as root: a one-shot without network
-# that copies the core's installation key erasure-hmac (mode 0600 for the owner
-# of the config directory) and hands it and the control plane's volumes to the
-# account the control plane runs as. It reads that file and the volumes
-# (DAC_READ_SEARCH) and gives them away (CHOWN); it cannot write anywhere else.
-ROOT_ONE_SHOT = {"papaia-studio-erasure-key": ["CHOWN", "DAC_READ_SEARCH"]}
+# The services of the add-on that start as root, one-shots without network.
+# papaia-studio-erasure-key copies the core's installation key erasure-hmac
+# (mode 0600 for the owner of the config directory) and hands it and the control
+# plane's volumes to the account the control plane runs as. It reads that file
+# and the volumes (DAC_READ_SEARCH) and gives them away (CHOWN); it cannot write
+# anywhere else. papaia-studio-audit-init copies the core's audit client
+# certificate of papaia-studio (the key mode 0600 for root or that owner) for the
+# gateway: DAC_OVERRIDE reads the key whoever owns it, CHOWN hands the copy over;
+# never DAC_READ_SEARCH, which opens open_by_handle_at.
+ROOT_ONE_SHOT = {
+    "papaia-studio-erasure-key": ["CHOWN", "DAC_READ_SEARCH"],
+    "papaia-studio-audit-init": ["CHOWN", "DAC_OVERRIDE"],
+}
 # The writer of the erasure journal the core binds in runs as the account of the
 # core's configuration directory, the owner of that file (ADR-0087).
 OWNER_USER = "${UID:-1000}:${GID:-1000}"
@@ -304,8 +311,9 @@ def test_security_txt_reaches_the_gateway_on_every_front_door() -> None:
 
 
 #: Every place the add-on writes state to; nothing else survives a restart (BE-12, STU-35-A4).
-#: The first four are backed up; the local copy of the erasure journal and the
-#: copy of the installation key are kept but never backed up (STU-37).
+#: The first four are backed up; the local copy of the erasure journal, the
+#: copy of the installation key and the copy of the audit client certificate are
+#: kept but never backed up (STU-37).
 _ADDON_STATE = {
     "papaia-studio-pgdata",
     "papaia-studio-bundles",
@@ -313,6 +321,7 @@ _ADDON_STATE = {
     "papaia-studio-sts-keys",
     "papaia-erasure",
     "papaia-studio-erasure-key",
+    "papaia-studio-audit-client",
 }
 
 

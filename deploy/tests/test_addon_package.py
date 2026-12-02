@@ -505,3 +505,85 @@ def test_gateway_and_console_agree_on_the_app_origin(
 def test_gateway_gets_the_core_app_domain(compose: dict[str, Any]) -> None:
     env = compose["services"]["papaia-studio-gateway"]["environment"]
     assert env["PAPAIA_STUDIO_CORE_APP_DOMAIN"] == "${INGRESS_APP_DOMAIN:-}"
+
+
+# --- audit rows with the core's audit certificate (#15) ------------------------
+
+AUDIT_CLIENTS = "${PAPAIA_CONFIG_DIR:?required}/infra/audit/clients/papaia-studio"
+AUDIT_COPY = "papaia-studio-audit-client"
+
+
+def _long_mounts(service: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every mount of a service in the long form."""
+    found: list[dict[str, Any]] = []
+    for mount in service.get("volumes", []):
+        if isinstance(mount, dict):
+            found.append(mount)
+            continue
+        source, target, *mode = str(mount).split(":")
+        found.append({"source": source, "target": target, "read_only": mode == ["ro"]})
+    return found
+
+
+def test_the_audit_certificate_reaches_the_gateway_by_a_step_of_its_own(
+    manifest: dict[str, Any], compose: dict[str, Any]
+) -> None:
+    """papaia-audit takes only certificates of its own ingest CA, never one of the
+    suite PKI: the gateway delivers with the certificate the core issues for
+    papaia-studio, which papaia-studio-audit-init copies for it (ADR-0081)."""
+    services = dict(iter_services(compose))
+    step, gateway = services["papaia-studio-audit-init"], services["papaia-studio-gateway"]
+    assert step["user"] == "0:0"
+    assert step["network_mode"] == "none"
+    assert step["restart"] == "no"
+    assert step["read_only"] is True
+    assert step["cap_drop"] == ["ALL"]
+    # Read the key whoever owns it, hand the copy over; never DAC_READ_SEARCH.
+    assert step["cap_add"] == ["CHOWN", "DAC_OVERRIDE"]
+    assert step["image"] == gateway["image"]
+    assert "environment" not in step
+    mounts = {m["target"]: m for m in _long_mounts(step)}
+    # The folder of this source only, read-only, created when missing so that an
+    # installation without the certificate starts; never the folder of every source.
+    source = mounts["/audit-client"]
+    assert (source["type"], source["source"]) == ("bind", AUDIT_CLIENTS)
+    assert source["read_only"] is True
+    assert source["bind"] == {"create_host_path": True}
+    script = mounts["/etc/papaia-studio/audit"]
+    assert (script["source"], script["read_only"]) == ("./integration/studio-audit", True)
+    assert (ADDON_DIR / "integration" / "studio-audit" / "copy-client.sh").is_file()
+    copy = mounts["/audit-copy"]
+    assert (copy["type"], copy["source"]) == ("volume", AUDIT_COPY)
+    assert copy.get("read_only") is not True
+    assert len(mounts) == 3
+    assert step["entrypoint"] == ["/bin/sh", "/etc/papaia-studio/audit/copy-client.sh"]
+    origin, target, owner = step["command"]
+    assert (origin, target) == ("/audit-client", "/audit-copy/client")
+    # The copy belongs to the account the gateway runs as.
+    assert owner == gateway["user"] == "10001:10001"
+    (seen,) = [m for m in _long_mounts(gateway) if m["source"] == AUDIT_COPY]
+    assert (seen["type"], seen["read_only"]) == ("volume", True)
+    env = gateway["environment"]
+    assert env["PAPAIA_STUDIO_AUDIT_CLIENT_DIR"] == seen["target"] + target.removeprefix(
+        "/audit-copy"
+    )
+    assert env["PAPAIA_STUDIO_AUDIT_INGEST_URL"] == "https://papaia-audit:8443/v1/ingest"
+    assert gateway["depends_on"]["papaia-studio-audit-init"] == {
+        "condition": "service_completed_successfully"
+    }
+    # No other service sees the copy or any folder of the core's audit store.
+    for name, service in services.items():
+        for m in _long_mounts(service):
+            if m["source"] == AUDIT_COPY:
+                assert name in ("papaia-studio-audit-init", "papaia-studio-gateway"), name
+            if "infra/audit" in str(m["source"]):
+                assert (name, m["source"]) == ("papaia-studio-audit-init", AUDIT_CLIENTS)
+    # The gateway reaches papaia-audit on the app network the core attaches it to.
+    assert "papaia-audit" in manifest["networks"]["attach"]
+    assert APP_NETWORK in _networks_of(gateway)
+    assert compose["networks"][APP_NETWORK]["name"] == manifest["networks"]["app_network"]
+    decisions = {entry["name"]: entry["backup"] for entry in manifest["volumes"]}
+    assert decisions[AUDIT_COPY] == "exclude"
+    notes = " ".join(manifest["install_notes"])
+    assert "papaia-ctl audit cert papaia-studio" in notes
+    assert "papaia-ctl addon start papaia-studio" in notes

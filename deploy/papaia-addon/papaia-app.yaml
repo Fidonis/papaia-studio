@@ -94,8 +94,17 @@ networks:
   # qdrant-mcp (core profile `rag`) and knowledge-map-mcp (core profile
   # `knowledge-map`) are MCP servers of the core: attached, the gateway reaches
   # them directly. Without the profile the core only warns and the attachment
-  # is a no-op.
-  attach: [nginx-proxy-manager, keycloak, librechat, litellm, qdrant-mcp, knowledge-map-mcp]
+  # is a no-op. papaia-audit takes the gateway's audit rows at
+  # https://papaia-audit:8443/v1/ingest, delivered with the audit client
+  # certificate of the source papaia-studio (ADR-0081).
+  attach:
+    - nginx-proxy-manager
+    - keycloak
+    - librechat
+    - litellm
+    - qdrant-mcp
+    - knowledge-map-mcp
+    - papaia-audit
 
 # Cleared by papaia-ctl via a generated override when
 # auth_provider=external_oidc, where $PAPAIA_CONFIG_DIR/certs is absent.
@@ -736,6 +745,9 @@ volumes:
   - name: papaia-studio-erasure-key
     backup: exclude
     reason: "copy of the installation key erasure-hmac; the backup holds it in the config directory"
+  - name: papaia-studio-audit-client
+    backup: exclude
+    reason: "copy of the audit client certificate of papaia-studio; copied anew from the core's folder at every start"
 
 # Actions. `erasure-replay` is the reserved restore action (contract
 # generation 14): `papaia-ctl restore` and `rollback` run it with the database
@@ -767,3 +779,10 @@ install_notes:
   - >-
     A second domain only for apps is recommended (the core's INGRESS_APP_DOMAIN);
     leave PAPAIA_STUDIO_USERCONTENT_URL empty and the console follows the core's apps host.
+  - >-
+    The gateway delivers its audit rows to papaia-audit with the audit client certificate
+    of the source papaia-studio, which the core writes to
+    $PAPAIA_CONFIG_DIR/infra/audit/clients/papaia-studio; papaia-studio-audit-init hands
+    it to the gateway at every start. After papaia-ctl audit cert papaia-studio, run
+    papaia-ctl addon start papaia-studio. Without the certificate Studio works and the
+    rows wait in the gateway's outbox (README, section Audit rows).

@@ -178,8 +178,10 @@ control plane and to connectors. Exceptions are logged with type and location on
 Audit rows (`papaia.audit/1`, [ADR-0081](../../docs/adr/0081-audit-rows-through-the-kit-writer-with-correlation.md)):
 one `operation` row with `role: caller` per writing or deleting `data.call`, `egress.send`, app
 store write and refused `data.call`, written with the kit's `AsyncAuditWriter` into
-`gateway.audit_outbox` and delivered to `papaia-audit` over mutual TLS
-(`PAPAIA_STUDIO_AUDIT_INGEST_URL`, `PAPAIA_STUDIO_AUDIT_TLS_*`). Each request carries one
+`gateway.audit_outbox` and delivered to `papaia-audit` over mutual TLS with the audit client
+certificate the core issues for `papaia-studio` (`PAPAIA_STUDIO_AUDIT_CLIENT_DIR`, read at each
+delivery; `PAPAIA_STUDIO_AUDIT_INGEST_URL`). While the certificate is missing or unusable the
+rows wait in the outbox and the gateway runs on. Each request carries one
 correlation id: a valid `X-Papaia-Correlation-Id` from the caller is kept, anything else is
 replaced by a new UUIDv7 (kit rule). The id is echoed in the response and sent to connectors as
 the header and as `_meta.correlation_id`, so the target server's row carries the same id.

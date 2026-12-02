@@ -33,6 +33,7 @@ lives under the directory name `papaia-studio`, which must equal `name` in the m
 | `papaia-studio-builder-mcp` | internal | Builder MCP server for LibreChat |
 | `papaia-studio-demo-connector` | internal | Synthetic data for previews and training |
 | `papaia-studio-postgres` | internal | Dedicated PostgreSQL with least-privilege roles |
+| `papaia-studio-audit-init` | one-shot, no network | Copies the core's audit client certificate of `papaia-studio` for the gateway before every start (see "Audit rows") |
 
 ## Components
 
@@ -52,7 +53,7 @@ lives under the directory name `papaia-studio`, which must equal `name` in the m
 
 | Network | Internal | Members |
 |---|---|---|
-| `${PAPAIA_PROJECT:-papaia}-papaia-studio-net` (app network, subnet `PAPAIA_STUDIO_NET_SUBNET`) | yes | console, gateway, app-host, builder MCP; attached: nginx-proxy-manager, keycloak, librechat, litellm, qdrant-mcp, knowledge-map-mcp |
+| `${PAPAIA_PROJECT:-papaia}-papaia-studio-net` (app network, subnet `PAPAIA_STUDIO_NET_SUBNET`) | yes | console, gateway, app-host, builder MCP; attached: nginx-proxy-manager, keycloak, librechat, litellm, qdrant-mcp, knowledge-map-mcp, papaia-audit |
 | `…-papaia-studio-backend` | yes | gateway, control plane, migration, PostgreSQL |
 | `…-papaia-studio-killlist` | yes | app-host, control plane (kill list, ADR-0012) |
 | `…-papaia-studio-connectors` | yes | gateway, demo connector |
@@ -65,6 +66,8 @@ Studio needs of the platform the core attaches to the app network instead:
   (`PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN`, default `https://keycloak:8443`) with path and `Host`
   header unchanged. See "TLS trust".
 - **Model gateway** (`litellm`), see "Language models".
+- **Audit store** (`papaia-audit`): the gateway delivers its audit rows to
+  `https://papaia-audit:8443/v1/ingest`, see "Audit rows".
 - The builder MCP server calls the Studio URL on the gateway's internal origin
   (`PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN=http://papaia-studio-gateway:8080`), path and `Host`
   unchanged; it is on the app network only.
@@ -347,6 +350,34 @@ builder MCP server, stays inside the internal app network and
 is not covered here. For a local test set, `scripts/dev-pki.sh` in the repository issues a throwaway
 PKI (development only).
 
+## Audit rows
+
+The gateway writes one `papaia.audit/1` row per write, send, delete and refused connection call
+into its outbox (`gateway.audit_outbox`, ADR-0081) and delivers the outbox to the core's
+`papaia-audit` over mutual TLS. `papaia-audit` takes only certificates of its own ingest CA,
+never one of the suite PKI, and stores a row only when its writer names the source of the
+certificate: every row names `papaia-studio/gateway`.
+
+- **Certificate.** The core writes `client.crt`, `client.key` (mode 0600) and `ca.crt` (its
+  ingest CA) for the source `papaia-studio` to `$PAPAIA_CONFIG_DIR/infra/audit/clients/papaia-studio`,
+  owned by root or by the account of the configuration directory, whichever ran `papaia-ctl`.
+  Before every start the one-shot `papaia-studio-audit-init` copies the three files into the
+  volume `papaia-studio-audit-client` for the gateway's account (10001): all three or none, never
+  through a link, staged and renamed into place, the folder 0700 and the key 0600. It mounts that
+  one folder read-only (never the folders of the other sources; Compose creates it when it is
+  missing), runs as root with `CHOWN` and `DAC_OVERRIDE` only and without network, and always
+  exits 0.
+- **Delivery.** The gateway reads the copy from `PAPAIA_STUDIO_AUDIT_CLIENT_DIR`
+  (`/run/papaia-studio/audit/client`) and sends to `PAPAIA_STUDIO_AUDIT_INGEST_URL`
+  (`https://papaia-audit:8443/v1/ingest`, the default with the folder; the core attaches
+  `papaia-audit` to the app network). It checks the server against `ca.crt` of the folder and
+  reads the files again whenever one of them changes.
+- **Without the certificate.** Missing or unusable files never stop the gateway: the rows wait,
+  complete, in the outbox, the gateway's log names the missing files at its start, and the kit's
+  log names `audit_client_missing` or `audit_client_unusable` at every attempt. A certificate the
+  core issues or replaces (`papaia-ctl audit cert papaia-studio`) is taken at the next
+  `papaia-ctl addon start papaia-studio`.
+
 ## Backup and restore
 
 `papaia-ctl backup` and `papaia-ctl restore` of the core cover Studio; no extra step is needed.
@@ -360,6 +391,7 @@ The manifest declares what goes into a backup (`volumes:`, contract generation 1
 | `papaia-studio-sts-keys` | yes | signing keys of the gateway STS (the backup is encrypted) |
 | `papaia-erasure` | no | local copy of the erasure journal |
 | `papaia-studio-erasure-key` | no | copy of the installation key `erasure-hmac` (the backup holds it in the config directory) |
+| `papaia-studio-audit-client` | no | the gateway's copy of the audit client certificate (copied anew from the core's folder at every start) |
 
 ### Erasure journal
 

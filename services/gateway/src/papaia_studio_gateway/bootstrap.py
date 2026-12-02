@@ -20,7 +20,6 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
-from papaia_kit.audit.transport import HttpsIngestTransport, ThreadedIngestTransport
 from papaia_kit.catalog import ServicesReader
 
 from papaia_studio_core.classes import DataClass
@@ -103,6 +102,7 @@ from papaia_studio_gateway.offline import (
 from papaia_studio_gateway.oidc import OidcClient
 from papaia_studio_gateway.overload import OverloadLimits
 from papaia_studio_gateway.platform_audit import (
+    AuditClientTransport,
     AuditRecorder,
     MemoryAuditRecorder,
     PostgresAuditRecorder,
@@ -161,19 +161,19 @@ BUILDER_MCP_CLIENT_ID = "papaia-studio-builder-mcp"
 _LOG = logging.getLogger("papaia_studio.gateway")
 
 
-def _audit_transport(settings: Settings) -> ThreadedIngestTransport | None:
-    """Mutual TLS transport to papaia-audit, or ``None`` while no ingest is configured."""
-    if settings.audit_ingest_url is None:
-        _LOG.warning("no audit ingest configured: audit rows wait in the outbox")
+def _audit_transport(settings: Settings) -> AuditClientTransport | None:
+    """Mutual TLS transport to papaia-audit, or ``None`` while no audit client folder is set.
+
+    The folder is read now, so the log names missing files at the start, not only
+    once a row waits. Missing or unusable files never stop the start: the rows wait
+    in the outbox until the core issues the certificate (Studio #15).
+    """
+    if settings.audit_client_dir is None or settings.audit_ingest_url is None:
+        _LOG.warning("no audit client folder configured: audit rows wait in the outbox")
         return None
-    return ThreadedIngestTransport(
-        HttpsIngestTransport(
-            cert_file=settings.audit_tls_cert or "",
-            key_file=settings.audit_tls_key or "",
-            ca_file=settings.audit_tls_ca or "",
-            url=settings.audit_ingest_url,
-        )
-    )
+    transport = AuditClientTransport(Path(settings.audit_client_dir), settings.audit_ingest_url)
+    transport.check()
+    return transport
 
 
 def flow_tasks_config(settings: Settings) -> FlowTasksConfig | None:
