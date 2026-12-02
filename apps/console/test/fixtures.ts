@@ -126,7 +126,9 @@ export const QUALIFICATION: QualificationSelf = {
   maintenance_level: "Q1",
   state: "expiring",
   achieved_at: "2025-01-01T00:00:00Z",
-  valid_until: "2026-12-01T00:00:00Z",
+  // Expiring means inside the reminder window: 20 days after the test run, so
+  // the page keeps showing the days left whatever the date of the run.
+  valid_until: new Date(Date.now() + 20 * 86_400_000).toISOString(),
   grace_until: null,
   reminder_days: 30,
   source: "quiz",
