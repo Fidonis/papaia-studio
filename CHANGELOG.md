@@ -1033,6 +1033,8 @@ papaia-connect.
 
 ### Fixed
 
+- Console image: busybox, busybox-binsh and ssl_client `1.37.0-r32` instead of the base
+  image's `1.37.0-r31`, which carries CVE-2026-140044 (high).
 - The add-on requires contract generation 20 of core 1.10.1 (`requires.addon_api: [20]`,
   `papaia_compat: ">=1.10.1"`). Core 1.10.0 issues no audit client certificate for the add-on
   source `papaia-studio` before `up`, so Studio ran there without delivering an audit row; that
