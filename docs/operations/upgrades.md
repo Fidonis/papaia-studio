@@ -25,7 +25,7 @@ Keep the SBOM of the deployed version with your records (CRA, NIS2 supply chain)
 
 ## Install and upgrade as a papAIa add-on
 
-Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.10.0). A German operator guide
+Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.10.1). A German operator guide
 with the same steps is [docs/guides/de/betrieb-installation-aktualisierung.md](../guides/de/betrieb-installation-aktualisierung.md).
 
 **Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon`

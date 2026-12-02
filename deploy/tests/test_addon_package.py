@@ -51,14 +51,16 @@ def _networks_of(service: dict[str, Any]) -> set[str]:
 # --- manifest ----------------------------------------------------------------
 
 
-def test_manifest_requires_generation_14(manifest: dict[str, Any]) -> None:
+def test_manifest_requires_generation_20(manifest: dict[str, Any]) -> None:
     """A core with an older generation refuses the install instead of ignoring sections.
 
-    14 includes 12 (ingress), 13 (`volumes`, the backup declaration) and the
-    reserved restore action `erasure-replay`.
+    20 includes 12 (ingress), 13 (`volumes`, the backup declaration), 14 (the
+    reserved restore action `erasure-replay`) and the audit client certificate
+    the core issues for papaia-studio before the add-on starts; core 1.10.0
+    serves 1 to 19 and refuses the bundle.
     """
-    assert manifest["requires"]["addon_api"] == [14]
-    assert manifest["papaia_compat"] == ">=1.10.0"
+    assert manifest["requires"]["addon_api"] == [20]
+    assert manifest["papaia_compat"] == ">=1.10.1"
 
 
 def test_data_is_an_optional_neighbour(manifest: dict[str, Any]) -> None:

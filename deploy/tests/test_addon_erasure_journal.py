@@ -65,9 +65,10 @@ def _uses(service: dict[str, Any], source: str) -> bool:
     return any(m.get("source") == source for m in _mounts(service))
 
 
-def test_manifest_requires_generation_14(manifest: dict[str, Any]) -> None:
-    """`volumes` (13) and the reserved restore action (14) must not be ignored by a core."""
-    assert manifest["requires"]["addon_api"] == [14]
+def test_manifest_requires_a_generation_with_the_restore_action(manifest: dict[str, Any]) -> None:
+    """`volumes` (13) and the reserved restore action (14) must not be ignored by a core;
+    generation 20, which the add-on requires, includes both."""
+    assert manifest["requires"]["addon_api"] == [20]
 
 
 def test_every_volume_is_declared_once_with_a_decision(

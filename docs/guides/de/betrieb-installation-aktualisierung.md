@@ -1,7 +1,7 @@
 # Studio installieren und aktualisieren
 
 Für Personen, die eine papAIa-Installation betreiben. Studio läuft als Erweiterung
-`papaia-studio` eines papAIa-Kerns ab Version 1.10.0. Die englische Fassung mit denselben
+`papaia-studio` eines papAIa-Kerns ab Version 1.10.1. Die englische Fassung mit denselben
 Schritten steht in [docs/operations/upgrades.md](../../operations/upgrades.md).
 
 ## Neu installieren

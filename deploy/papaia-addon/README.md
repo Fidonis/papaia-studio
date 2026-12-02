@@ -6,9 +6,11 @@ reach company data only through the papaia Studio gateway. The add-on reuses the
 sign-in, its model gateway (LiteLLM) for language models, its LibreChat as a builder client, and the MCP servers of
 the platform (Paperless, Qdrant; optionally the wiki and the knowledge map) as connectors.
 
-**Requires papaia >= 1.10.0** (`addon_api` 14: backup items and the restore action
-`erasure-replay`; core 1.10.0 serves 1 to 19). A core with an older contract generation refuses
-the install with a message naming the missing generations. Data (`papaia-data`) is an optional
+**Requires papaia >= 1.10.1** (`addon_api` 20: the core issues the audit client certificate of
+`papaia-studio` before the add-on starts, see "Audit rows"; it includes the backup items and the
+restore action `erasure-replay` of 13 and 14). Core 1.10.0 serves 1 to 19 and refuses the add-on.
+A core with an older contract generation refuses the install with a message naming the missing
+generations. Data (`papaia-data`) is an optional
 neighbour: without it Studio runs and offers no handover; with both installed, `upgrade` updates
 Data first.
 

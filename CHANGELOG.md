@@ -1033,6 +1033,10 @@ papaia-connect.
 
 ### Fixed
 
+- The add-on requires contract generation 20 of core 1.10.1 (`requires.addon_api: [20]`,
+  `papaia_compat: ">=1.10.1"`). Core 1.10.0 issues no audit client certificate for the add-on
+  source `papaia-studio` before `up`, so Studio ran there without delivering an audit row; that
+  core now refuses the add-on instead.
 - The gateway delivers its audit rows to `papaia-audit` in the stack (#15). The add-on set none
   of the ingest settings, so every row stayed in the gateway's outbox, and `papaia-audit` takes
   only certificates of its own ingest CA. The gateway now presents the audit client certificate

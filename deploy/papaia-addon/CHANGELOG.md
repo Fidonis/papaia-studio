@@ -138,6 +138,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   now refused. Use `document_classification` (commented example).
 
 ### Fixed
+- The add-on requires contract generation 20 (`addon_api: [20]`, `papaia_compat: ">=1.10.1"`):
+  core 1.10.1 issues the audit client certificate of `papaia-studio` before the add-on starts;
+  core 1.10.0 lacks it and refuses the add-on instead of running it without.
 - The gateway delivers its audit rows to `papaia-audit`: the one-shot `papaia-studio-audit-init`
   copies the audit client certificate the core issues for `papaia-studio`
   (`$PAPAIA_CONFIG_DIR/infra/audit/clients/papaia-studio`) into the new volume
