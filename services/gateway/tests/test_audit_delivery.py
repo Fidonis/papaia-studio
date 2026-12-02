@@ -163,6 +163,8 @@ class Ingest:
         (folder / "server.crt").write_bytes(cert)
         (folder / "server.key").write_bytes(key)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        # As papaia-audit: no protocol version below TLS 1.3.
+        context.minimum_version = ssl.TLSVersion.TLSv1_3
         context.load_cert_chain(folder / "server.crt", folder / "server.key")
         context.load_verify_locations(cadata=ca.pem.decode("ascii"))
         context.verify_mode = ssl.CERT_REQUIRED
