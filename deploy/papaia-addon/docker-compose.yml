@@ -88,18 +88,25 @@ x-python-healthcheck: &python-healthcheck
   retries: 6
   start_period: 30s
 
-# The control plane's listener speaks TLS when the suite PKI is present.
+# The control plane's listener speaks TLS when the suite PKI is present. The
+# check connects to the container's own listener on 127.0.0.1 and verifies the
+# certificate against the service name the manifest asks the suite PKI for
+# (`pki.services[].server.dns`); the certificate names no other host.
 x-control-plane-healthcheck: &control-plane-healthcheck
   test:
     - CMD
     - python
     - -c
     - >-
-      import os,ssl,sys,urllib.request as u;
+      import http.client as h,os,socket,ssl,sys;
+      n='papaia-studio-control-plane';
+      s=socket.create_connection(('127.0.0.1',8080),timeout=3);
       t=bool(os.environ.get('PAPAIA_STUDIO_CP_TLS_CERT_FILE'));
       c=ssl.create_default_context(cafile=os.environ['PAPAIA_STUDIO_CP_TLS_CA_FILE']) if t else None;
-      sys.exit(0 if u.urlopen(('https://localhost' if t else 'http://127.0.0.1')
-      + ':8080/readyz', timeout=3, context=c).status == 200 else 1)
+      k=h.HTTPConnection(n,8080,timeout=3);
+      k.sock=c.wrap_socket(s,server_hostname=n) if t else s;
+      k.request('GET','/readyz');
+      sys.exit(0 if k.getresponse().status == 200 else 1)
   interval: 15s
   timeout: 5s
   retries: 6

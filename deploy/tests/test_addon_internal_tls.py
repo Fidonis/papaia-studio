@@ -10,8 +10,14 @@ PKI, not just that some strings changed.
 from __future__ import annotations
 
 import base64
+import http.server
+import os
+import re
 import shutil
+import ssl
 import subprocess
+import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -53,6 +59,10 @@ TLS_SERVICES = {
     "papaia-studio-app-host",
     "papaia-studio-postgres",
 }
+
+
+CONTROL_PLANE = "papaia-studio-control-plane"
+CP_TLS = ("PAPAIA_STUDIO_CP_TLS_CERT_FILE", "PAPAIA_STUDIO_CP_TLS_CA_FILE")
 
 
 def _render(**extra: str) -> dict[str, Any]:
@@ -310,6 +320,92 @@ def test_postgres_with_the_tls_configuration_accepts_only_verified_tls(tmp_path:
             psycopg.connect(plain, connect_timeout=3)
     finally:
         subprocess.run(["docker", "rm", "-f", name], check=False, capture_output=True)  # noqa: S603, S607
+
+
+def _probe(service: dict[str, Any]) -> str:
+    """The Python one-liner of a service's healthcheck (`CMD python -c ...`)."""
+    test = [str(part) for part in service.get("healthcheck", {}).get("test", [])]
+    return test[3] if test[:3] == ["CMD", "python", "-c"] else ""
+
+
+def test_tls_healthchecks_check_a_name_of_the_certificate(tls: dict[str, Any]) -> None:
+    """A healthcheck that speaks TLS verifies the certificate against a name the manifest
+    asks the suite PKI for. The certificate names no other host, `localhost` included."""
+    manifest = yaml.safe_load((ADDON_DIR / "papaia-app.yaml").read_text(encoding="utf-8"))
+    dns = {
+        entry["name"]: set(entry.get("server", {}).get("dns", []))
+        for entry in manifest["pki"]["services"]
+    }
+    probing = [name for name, service in tls.items() if "ssl." in _probe(service)]
+    assert CONTROL_PLANE in probing
+    for name in probing:
+        probe = _probe(tls[name])
+        assert "localhost" not in probe, name
+        assert "check_hostname" not in probe and "CERT_NONE" not in probe, name
+        assert "server_hostname=" in probe, name
+        assert set(re.findall(r"'([a-z0-9.-]+)'", probe)) & dns.get(name, set()), name
+
+
+class _Ready(http.server.BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802 - stdlib name
+        self.send_response(200 if self.path == "/readyz" else 404)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
+    def log_message(self, *args: Any) -> None:  # noqa: ANN401 - stdlib signature
+        return
+
+
+def _run_probe(probe: str, context: ssl.SSLContext | None, env: dict[str, str]) -> int:
+    """Run the probe against a stand-in listener on 127.0.0.1 (a free port for 8080)."""
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _Ready)
+    if context is not None:
+        server.socket = context.wrap_socket(server.socket, server_side=True)
+    port = int(server.socket.getsockname()[1])
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        assert probe.count("8080") == 2, probe
+        clean = {k: v for k, v in os.environ.items() if k not in CP_TLS}
+        result = subprocess.run(  # noqa: S603
+            [sys.executable, "-c", probe.replace("8080", str(port))],
+            env=clean | env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        return result.returncode
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+
+@pytest.mark.skipif(shutil.which("openssl") is None, reason="openssl is not installed")
+def test_control_plane_healthcheck_accepts_its_own_certificate_only(
+    plain: dict[str, Any], tls: dict[str, Any], tmp_path: Path
+) -> None:
+    """The rendered probe passes against the certificate the manifest request yields
+    (scripts/dev-pki.sh) and fails against the certificate of another service."""
+    pki = tmp_path / "pki"
+    subprocess.run(["bash", str(REPO / "scripts/dev-pki.sh"), str(pki)], check=True)  # noqa: S603, S607
+    own = pki / "papaia-studio" / CONTROL_PLANE
+    rendered = _env(tls[CONTROL_PLANE])
+    env = {key: rendered[key].replace(TLS_MOUNT, str(own)) for key in CP_TLS}
+    assert env == {
+        "PAPAIA_STUDIO_CP_TLS_CERT_FILE": str(own / "tls.crt"),
+        "PAPAIA_STUDIO_CP_TLS_CA_FILE": str(own / "ca.crt"),
+    }
+    for served, expected in ((CONTROL_PLANE, 0), ("papaia-studio-postgres", 1)):
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        directory = pki / "papaia-studio" / served
+        context.load_cert_chain(directory / "tls.crt", directory / "tls.key")
+        assert _run_probe(_probe(tls[CONTROL_PLANE]), context, env) == expected, served
+    # Without the PKI the same probe asks the listener in plain HTTP.
+    without = {key: _env(plain[CONTROL_PLANE])[key] for key in CP_TLS}
+    assert without == dict.fromkeys(CP_TLS, "")
+    assert _run_probe(_probe(plain[CONTROL_PLANE]), None, without) == 0
 
 
 def test_contract_example_is_the_manifest_request() -> None:

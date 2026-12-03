@@ -1033,6 +1033,13 @@ papaia-connect.
 
 ### Fixed
 
+- The healthcheck of the control plane passes with the suite PKI. It asked
+  `https://localhost:8080/readyz` and verified the certificate, which names only
+  `papaia-studio-control-plane`, so on an installation with the suite PKI the control plane never
+  became healthy and the gateway, the app host and the builder MCP server never started. The check
+  now connects to the container's own listener on 127.0.0.1 and verifies the certificate against
+  `papaia-studio-control-plane`, the name the manifest asks the suite PKI for; hostname
+  verification stays on.
 - Console image: busybox, busybox-binsh and ssl_client `1.37.0-r32` instead of the base
   image's `1.37.0-r31`, which carries CVE-2026-140044 (high).
 - The add-on requires contract generation 20 of core 1.10.1 (`requires.addon_api: [20]`,

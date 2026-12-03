@@ -138,6 +138,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
   now refused. Use `document_classification` (commented example).
 
 ### Fixed
+- The control plane's healthcheck verifies the suite PKI certificate against
+  `papaia-studio-control-plane`, the name `pki.services` asks for, on the container's own listener
+  (127.0.0.1:8080). It checked `localhost`, which the certificate does not name, so with the suite
+  PKI the control plane never became healthy and the gateway, the app host and the builder MCP
+  server never started.
 - The add-on requires contract generation 20 (`addon_api: [20]`, `papaia_compat: ">=1.10.1"`):
   core 1.10.1 issues the audit client certificate of `papaia-studio` before the add-on starts;
   core 1.10.0 lacks it and refuses the add-on instead of running it without.
