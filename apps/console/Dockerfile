@@ -89,13 +89,21 @@ LABEL org.opencontainers.image.title="papaia-studio-console" \
 # OpenSSL is pinned as well: the base image's 3.5.9 carries a high finding fixed
 # in 3.5.10 of the Alpine branch; so are busybox, busybox-binsh and ssl_client
 # (1.37.0-r31 carries CVE-2026-140044, fixed in 1.37.0-r32).
-# The install log carries the time of the build and goes.
+# The install log carries the time of the build and goes. The busybox upgrade
+# adds the account klogd with the day of the build as its last password change
+# in /etc/shadow; every such day later than SOURCE_DATE_EPOCH becomes the day of
+# SOURCE_DATE_EPOCH, so one commit gives one image whatever day it is built.
 USER 0
 RUN { [ -n "${VERSION}" ] && [ -n "${KIT_VERSION}" ]; } || { echo "build arguments VERSION and KIT_VERSION are required" >&2; exit 1; } \
  && apk del --no-cache nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt curl \
  && apk add --no-cache nginx=1.30.8-r1 brotli-libs=1.2.1-r0 musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0 libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 \
     busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
- && rm -f /var/log/apk.log
+ && rm -f /var/log/apk.log \
+ && if [ -n "${SOURCE_DATE_EPOCH}" ]; then \
+      day=$((SOURCE_DATE_EPOCH / 86400)); \
+      awk -F: -v OFS=: -v day="${day}" "\$3 ~ /^[0-9]+\$/ && \$3 > day + 0 { \$3 = day } { print }" /etc/shadow > /tmp/shadow \
+      && cat /tmp/shadow > /etc/shadow && rm -f /tmp/shadow; \
+    fi
 # The base image's own entrypoint scripts edit files under /etc/nginx; they are
 # replaced by docker-entrypoint.sh, which writes only to /tmp.
 COPY apps/console/nginx/nginx.conf /etc/nginx/nginx.conf

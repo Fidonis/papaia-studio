@@ -1033,6 +1033,11 @@ papaia-connect.
 
 ### Fixed
 
+- The console image is the same whatever day it is built. The busybox upgrade adds the account
+  `klogd` with the day of the build as its last password change in `/etc/shadow`, so a build on
+  another day than the pinned one gave another digest and the release build refused it. The
+  install step now sets every such day later than `SOURCE_DATE_EPOCH` to the day of
+  `SOURCE_DATE_EPOCH`.
 - The healthcheck of the control plane passes with the suite PKI. It asked
   `https://localhost:8080/readyz` and verified the certificate, which names only
   `papaia-studio-control-plane`, so on an installation with the suite PKI the control plane never
