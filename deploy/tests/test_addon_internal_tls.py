@@ -399,6 +399,7 @@ def test_control_plane_healthcheck_accepts_its_own_certificate_only(
     }
     for served, expected in ((CONTROL_PLANE, 0), ("papaia-studio-postgres", 1)):
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_3
         directory = pki / "papaia-studio" / served
         context.load_cert_chain(directory / "tls.crt", directory / "tls.key")
         assert _run_probe(_probe(tls[CONTROL_PLANE]), context, env) == expected, served
