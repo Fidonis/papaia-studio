@@ -390,7 +390,7 @@ services:
     volumes:
       - papaia-studio-bundles:/var/lib/papaia-studio/bundles
       - papaia-studio-git:/var/lib/papaia-studio/git
-      - &erasure-local {type: volume, source: papaia-erasure, target: /var/lib/papaia-studio/erasure}
+      - &erasure-local {type: volume, source: papaia-erasure, target: /var/lib/papaia-studio/erasure, volume: {nocopy: true}}
       - &erasure-key
         type: volume
         source: papaia-studio-erasure-key
@@ -487,7 +487,7 @@ services:
       - {type: volume, source: papaia-studio-erasure-key, target: /run/papaia-studio/erasure}
       - papaia-studio-bundles:/var/lib/papaia-studio/bundles
       - papaia-studio-git:/var/lib/papaia-studio/git
-      - {type: volume, source: papaia-erasure, target: /var/lib/papaia-studio/erasure}
+      - {type: volume, source: papaia-erasure, target: /var/lib/papaia-studio/erasure, volume: {nocopy: true}}
     healthcheck:
       disable: true
     deploy:
