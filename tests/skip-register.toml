@@ -23,7 +23,7 @@
 
 [[skip]]
 path = "deploy/tests/test_addon_internal_tls.py"
-count = 2
+count = 3
 kind = "tool"
 why = "openssl and a reachable Docker daemon; the deploy job provides both"
 

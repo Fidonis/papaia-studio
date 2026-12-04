@@ -139,6 +139,22 @@ def test_only_the_control_plane_sees_the_journal(compose: dict[str, Any]) -> Non
     assert service["user"] == OWNER_USER
 
 
+def test_no_mount_of_the_local_copy_takes_the_image_s_folder(compose: dict[str, Any]) -> None:
+    """The control plane image creates /var/lib/papaia-studio/erasure as 10001:10001
+    0700. Docker gives an empty volume the owner and mode of that folder whenever it
+    creates a container on it, which undoes the owner the key copy sets before the
+    restore action (`compose run`), and the control plane cannot create its lock file
+    there. Every mount of the local copy therefore sets `nocopy`."""
+    mounts = [
+        (name, mount)
+        for name, service in iter_services(compose)
+        for mount in _mounts(service)
+        if mount.get("source") == LOCAL_COPY
+    ]
+    assert {name for name, _ in mounts} == {ACTION_SERVICE, KEY_SERVICE}
+    assert all(mount.get("volume") == {"nocopy": True} for _, mount in mounts), mounts
+
+
 def test_no_service_mounts_the_backup_target(compose: dict[str, Any]) -> None:
     """The core's gate refuses any mount of PAPAIA_BACKUP_DIR or of erasure-journal."""
     for name, service in iter_services(compose):

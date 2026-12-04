@@ -1033,6 +1033,24 @@ papaia-connect.
 
 ### Fixed
 
+- The app host presents its client certificate to the control plane under the suite PKI (#22).
+  It handed the certificate to httpx as `cert=` next to the CA file as `verify=`; httpx builds its
+  context from the CA file and leaves `cert=` out, so the control plane, which tells the app host
+  by the subject CN of its client certificate, answered every kill-list poll with 401 and the app
+  host stayed unready. The app host now loads the CA and its client certificate into one TLS
+  context, as the gateway does.
+- The console image is the same whatever day it is built. The busybox upgrade adds the account
+  `klogd` with the day of the build as its last password change in `/etc/shadow`, so a build on
+  another day than the pinned one gave another digest and the release build refused it. The
+  install step now sets every such day later than `SOURCE_DATE_EPOCH` to the day of
+  `SOURCE_DATE_EPOCH`.
+- The healthcheck of the control plane passes with the suite PKI. It asked
+  `https://localhost:8080/readyz` and verified the certificate, which names only
+  `papaia-studio-control-plane`, so on an installation with the suite PKI the control plane never
+  became healthy and the gateway, the app host and the builder MCP server never started. The check
+  now connects to the container's own listener on 127.0.0.1 and verifies the certificate against
+  `papaia-studio-control-plane`, the name the manifest asks the suite PKI for; hostname
+  verification stays on.
 - Console image: busybox, busybox-binsh and ssl_client `1.37.0-r32` instead of the base
   image's `1.37.0-r31`, which carries CVE-2026-140044 (high).
 - The add-on requires contract generation 20 of core 1.10.1 (`requires.addon_api: [20]`,
