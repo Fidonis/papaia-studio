@@ -138,6 +138,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   now refused. Use `document_classification` (commented example).
 
 ### Fixed
+- The app host presents its client certificate `papaia-studio-app-host` to the control plane under
+  the suite PKI (#22). It did not, so the control plane refused every kill-list poll (401) and the
+  app host never became ready.
 - The control plane's healthcheck verifies the suite PKI certificate against
   `papaia-studio-control-plane`, the name `pki.services` asks for, on the container's own listener
   (127.0.0.1:8080). It checked `localhost`, which the certificate does not name, so with the suite

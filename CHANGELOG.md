@@ -1033,6 +1033,12 @@ papaia-connect.
 
 ### Fixed
 
+- The app host presents its client certificate to the control plane under the suite PKI (#22).
+  It handed the certificate to httpx as `cert=` next to the CA file as `verify=`; httpx builds its
+  context from the CA file and leaves `cert=` out, so the control plane, which tells the app host
+  by the subject CN of its client certificate, answered every kill-list poll with 401 and the app
+  host stayed unready. The app host now loads the CA and its client certificate into one TLS
+  context, as the gateway does.
 - The console image is the same whatever day it is built. The busybox upgrade adds the account
   `klogd` with the day of the build as its last password change in `/etc/shadow`, so a build on
   another day than the pinned one gave another digest and the release build refused it. The

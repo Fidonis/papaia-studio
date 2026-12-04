@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import asyncio
+import datetime as dt
+import ipaddress
 import json
+import ssl
 from pathlib import Path
 from typing import Any
 
 import httpx
 import pytest
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import NameOID
 
 from papaia_studio_app_host.killlist import (
     MAX_DOCUMENT_BYTES,
@@ -124,6 +132,94 @@ async def test_http_source_sends_secret() -> None:
     )
     assert "authorization" not in anonymous._client.headers
     await anonymous.aclose()
+
+
+def _certificate(directory: Path, name: str) -> tuple[Path, Path]:
+    """A self-signed certificate with the subject CN ``name``, valid for 127.0.0.1."""
+    key = ec.generate_private_key(ec.SECP256R1())
+    subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, name)])
+    now = dt.datetime.now(dt.UTC)
+    cert = (
+        x509.CertificateBuilder()
+        .subject_name(subject)
+        .issuer_name(subject)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - dt.timedelta(minutes=5))
+        .not_valid_after(now + dt.timedelta(hours=1))
+        .add_extension(
+            x509.SubjectAlternativeName([x509.IPAddress(ipaddress.ip_address("127.0.0.1"))]),
+            critical=False,
+        )
+        .add_extension(x509.BasicConstraints(ca=True, path_length=None), critical=True)
+        .sign(key, hashes.SHA256())
+    )
+    cert_path, key_path = directory / f"{name}.pem", directory / f"{name}.key"
+    cert_path.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    key_path.write_bytes(
+        key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption(),
+        )
+    )
+    return cert_path, key_path
+
+
+async def test_http_source_presents_the_client_certificate(tmp_path: Path) -> None:
+    # Under mTLS the control plane tells the app-host by the subject CN of its
+    # client certificate. The stand-in requires one and records the CN.
+    server = _certificate(tmp_path, "papaia-studio-control-plane")
+    client = _certificate(tmp_path, "papaia-studio-app-host")
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
+    context.load_cert_chain(*server)
+    context.verify_mode = ssl.CERT_REQUIRED
+    context.load_verify_locations(client[0])
+    seen: list[str] = []
+
+    async def handle(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        try:
+            head = await reader.readuntil(b"\r\n\r\n")
+            peer = writer.get_extra_info("peercert") or {}
+            seen.extend(
+                value
+                for rdn in peer.get("subject", ())
+                for key, value in rdn
+                if key == "commonName"
+            )
+            body = json.dumps(
+                {"version": 3}
+                if head.startswith(b"GET /internal/v1/killswitch/version ")
+                else {"version": 3, "tenants": ["t1"], "releases": []}
+            ).encode()
+            writer.write(
+                b"HTTP/1.1 200 OK\r\ncontent-type: application/json\r\n"
+                + f"content-length: {len(body)}\r\nconnection: close\r\n\r\n".encode()
+                + body
+            )
+            await writer.drain()
+        except (ssl.SSLError, ConnectionError, asyncio.IncompleteReadError):
+            pass
+        finally:
+            writer.close()
+
+    listener = await asyncio.start_server(handle, "127.0.0.1", 0, ssl=context)
+    port = listener.sockets[0].getsockname()[1]
+    source = HttpKillListSource.create(
+        f"https://127.0.0.1:{port}",
+        secret=None,
+        mtls_cert=(str(client[0]), str(client[1])),
+        mtls_ca=str(server[0]),
+        timeout=5.0,
+    )
+    try:
+        killed = await source.fetch(None)
+    finally:
+        await source.aclose()
+        listener.close()
+    assert killed.tenants == {"t1"}
+    assert seen == ["papaia-studio-app-host", "papaia-studio-app-host"]
 
 
 async def test_file_source(tmp_path: Path) -> None:
