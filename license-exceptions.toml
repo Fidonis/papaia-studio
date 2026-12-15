@@ -64,9 +64,9 @@ approved_by = "platform product owner (countersignature pending)"
 
 [[verified]]
 package = "dulwich"
-version = "1.2.21"
+version = "1.2.22"
 license = "Apache-2.0 OR GPL-2.0-or-later"
-source = "https://pypi.org/project/dulwich/1.2.21/ (License-Expression of the release; COPYING carries both texts)"
+source = "https://pypi.org/project/dulwich/1.2.22/ (License-Expression of the release; COPYING carries both texts)"
 
 [[verified]]
 package = "pillow"
@@ -76,9 +76,9 @@ source = "https://pypi.org/project/pillow/13.0.0/ (License-Expression; the bundl
 
 [[verified]]
 package = "reportlab"
-version = "5.1.0"
+version = "5.1.2"
 license = "BSD-3-Clause"
-source = "https://pypi.org/project/reportlab/5.1.0/ (LICENSE of the release: three-clause BSD text)"
+source = "https://pypi.org/project/reportlab/5.1.2/ (LICENSE of the release: three-clause BSD text)"
 
 # --- Installed only on other platforms (environment markers) ---------------
 

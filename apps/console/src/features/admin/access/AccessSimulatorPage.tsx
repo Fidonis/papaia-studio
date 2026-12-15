@@ -313,7 +313,8 @@ function Simulator({ rbac }: { readonly rbac: RbacOverview }): ReactNode {
       return;
     }
     setError(undefined);
-    setParams({ ...(mode === "person" ? { sub: sub.trim() } : {}), app: appId }, { replace: true });
+    const params: Record<string, string> = { ...(mode === "person" ? { sub: sub.trim() } : {}), app: appId };
+    setParams(params, { replace: true });
     if (mode === "person") simulate.mutate([{ sub: sub.trim(), app_id: appId, ...(release === "" ? {} : { release_id: release }) }]);
     else void runGroup();
   };
@@ -401,7 +402,8 @@ function PersonReach(): ReactNode {
         className="filters"
         onSubmit={(e) => {
           e.preventDefault();
-          setParams({ tab: "reach", sub: draft.trim() }, { replace: true });
+          const params: Record<string, string> = { tab: "reach", sub: draft.trim() };
+          setParams(params, { replace: true });
         }}
       >
         <TextField label={t("adminArea.access.subject")} hint={t("adminArea.access.subjectHint")} value={draft} onChange={setDraft} />

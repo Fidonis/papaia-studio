@@ -267,7 +267,7 @@ def test_postgres_with_the_tls_configuration_accepts_only_verified_tls(tmp_path:
     image = BASE_ENV.get(
         "PAPAIA_STUDIO_POSTGRES_IMAGE",
         "docker.io/library/postgres:16.16-alpine"
-        "@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857",
+        "@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6",
     )
     name = f"papaia-studio-tls-test-{uuid.uuid4().hex[:8]}"
     # The test copies the files into a tmpfs and hands them to uid 70, as the

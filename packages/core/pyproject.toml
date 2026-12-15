@@ -13,7 +13,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 dependencies = [
-    "pydantic>=2.11,<3",
+    "pydantic>=2.14.4,<3",
     "PyYAML>=6.0.2,<7",
     # Validates block apps (app.screens.json, ADR-0058) against their JSON Schema.
     "jsonschema>=4.23,<5",

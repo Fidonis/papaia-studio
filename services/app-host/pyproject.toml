@@ -16,7 +16,7 @@ dependencies = [
     "papaia-studio-core",
     "starlette>=0.47,<2",
     "uvicorn>=0.35,<1",
-    "httpx>=0.28,<1",
+    "httpx>=0.29.0,<1",
     "anyio>=4.9,<5",
 ]
 
