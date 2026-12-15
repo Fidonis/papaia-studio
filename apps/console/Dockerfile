@@ -93,7 +93,7 @@ LABEL org.opencontainers.image.title="papaia-studio-console" \
 USER 0
 RUN { [ -n "${VERSION}" ] && [ -n "${KIT_VERSION}" ]; } || { echo "build arguments VERSION and KIT_VERSION are required" >&2; exit 1; } \
  && apk del --no-cache nginx-module-geoip nginx-module-image-filter nginx-module-njs nginx-module-xslt curl \
- && apk add --no-cache nginx=1.30.8-r1 brotli-libs=1.2.1-r0 musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0 libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 \
+ && apk add --no-cache nginx=1.30.9-r0 brotli-libs=1.2.1-r0 musl=1.2.6-r3 musl-utils=1.2.6-r3 zlib=1.4-r0 libssl3=3.5.10-r0 libcrypto3=3.5.10-r0 \
     busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
  && rm -f /var/log/apk.log
 # The base image's own entrypoint scripts edit files under /etc/nginx; they are

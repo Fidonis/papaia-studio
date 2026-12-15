@@ -1,13 +1,15 @@
-"""The Python based images carry the fixed pam, zstd and zlib packages (PLT-36-A4).
+"""The Python based images carry the fixed Debian packages (PLT-36-A4).
 
 The digest 935c3c5b... of python:3.12-slim-bookworm ships libpam-modules,
 libpam-modules-bin, libpam-runtime and libpam0g 1.5.2-6+deb12u2 with
 CVE-2025-6020 (HIGH, fixed in 1.5.2-6+deb12u3), libzstd1 1.5.4+dfsg2-5 with
 CVE-2026-124851 and zlib1g 1:1.2.13.dfsg-1 with CVE-2026-85091 (both HIGH,
-fixed in +deb12u1); the scan gate of the workflow "Images" fails on them in
+fixed in +deb12u1), libc6 and libc-bin 2.36-9+deb12u14 with CVE-2026-136270 and
+the util-linux packages 2.38.1-5+deb12u3 with CVE-2026-53613 (both HIGH); the
+scan gate of the workflow "Images" fails on them in
 every image whose runtime stage is that base. Either the base is pinned to a
 later digest of the same tag, or, while no such digest carries the fixes, the
-runtime stage upgrades exactly these six packages to the fixed versions in one
+runtime stage upgrades exactly these sixteen packages to the fixed versions in one
 apt step that leaves no package lists behind. Only the runtime stage ships;
 the build stage is not part of the image.
 """
@@ -30,7 +32,22 @@ VULNERABLE = "sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9f
 PAM = ("libpam-modules", "libpam-modules-bin", "libpam-runtime", "libpam0g")
 FIXED = "1.5.2-6+deb12u3"
 # The other fixed libraries of bookworm-security the step takes, with their versions.
-LIBRARIES = {"libzstd1": "1.5.4+dfsg2-5+deb12u1", "zlib1g": "1:1.2.13.dfsg-1+deb12u1"}
+GLIBC = "2.36-9+deb12u15"
+UTIL_LINUX = "2.38.1-5+deb12u4"
+LIBRARIES = {
+    "libzstd1": "1.5.4+dfsg2-5+deb12u1",
+    "zlib1g": "1:1.2.13.dfsg-1+deb12u1",
+    "libc6": GLIBC,
+    "libc-bin": GLIBC,
+    "bsdutils": f"1:{UTIL_LINUX}",
+    "libblkid1": UTIL_LINUX,
+    "libmount1": UTIL_LINUX,
+    "libsmartcols1": UTIL_LINUX,
+    "libuuid1": UTIL_LINUX,
+    "mount": UTIL_LINUX,
+    "util-linux": UTIL_LINUX,
+    "util-linux-extra": UTIL_LINUX,
+}
 PYTHON_BASED = {
     "packages/builder-mcp/Dockerfile",
     "services/app-host/Dockerfile",
@@ -102,8 +119,8 @@ def test_the_image_does_not_keep_the_vulnerable_pam_packages(path: Path) -> None
     assert step is not None, f"{path}: the vulnerable base needs the pam upgrade at run time"
     packages = re.findall(r"\b(libpam[\w.+-]*)=(\S+)", step)
     assert sorted(packages) == sorted((name, FIXED) for name in PAM)
-    libraries = dict(re.findall(r"\s(libzstd1|zlib1g)=(\S+)", step))
-    assert libraries == LIBRARIES
+    libraries = dict(re.findall(r"\s([a-z0-9][\w.+-]*)=(\S+)", step.split("--only-upgrade", 1)[1]))
+    assert {name: libraries.get(name) for name in LIBRARIES} == LIBRARIES
 
 
 @pytest.mark.parametrize("path", _python_based(), ids=_ids(_python_based()))
@@ -132,6 +149,7 @@ def test_the_upgrade_step_names_the_cve_and_goes_with_the_next_re_pin(path: Path
     text = " ".join(comment)
     assert "CVE-2025-6020" in text
     assert "CVE-2026-124851" in text and "CVE-2026-85091" in text
+    assert "CVE-2026-136270" in text and "CVE-2026-53613" in text
     assert "re-pin" in text
 
 

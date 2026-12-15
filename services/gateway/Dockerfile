@@ -84,9 +84,12 @@ ARG SOURCE_DATE_EPOCH
 # 1.5.2-6+deb12u2; no digest of the tag carries the fixed 1.5.2-6+deb12u3 yet.
 # CVE-2026-124851 and CVE-2026-85091 (HIGH): it ships libzstd1 1.5.4+dfsg2-5
 # and zlib1g 1:1.2.13.dfsg-1; bookworm-security has the fixed +deb12u1, and the
-# newest digest of the tag carries neither fix either. This step upgrades
-# exactly these six packages from bookworm-security in the runtime stage and
-# goes away with the next base re-pin that includes them. It
+# newest digest of the tag carries neither fix either.
+# CVE-2026-136270 (HIGH) in libc6 and libc-bin 2.36-9+deb12u14 and
+# CVE-2026-53613 (HIGH) in the util-linux packages 2.38.1-5+deb12u3 are fixed
+# in bookworm-security as well. This step upgrades exactly these sixteen
+# packages from bookworm-security in the runtime stage and goes away with the
+# next base re-pin that includes them. It
 # removes the package lists, logs and caches apt and dpkg write, so two builds
 # of one commit still give the same image (docs/operations/release.md).
 RUN apt-get update \
@@ -97,6 +100,16 @@ RUN apt-get update \
       libpam0g=1.5.2-6+deb12u3 \
       libzstd1=1.5.4+dfsg2-5+deb12u1 \
       zlib1g=1:1.2.13.dfsg-1+deb12u1 \
+      libc6=2.36-9+deb12u15 \
+      libc-bin=2.36-9+deb12u15 \
+      bsdutils=1:2.38.1-5+deb12u4 \
+      libblkid1=2.38.1-5+deb12u4 \
+      libmount1=2.38.1-5+deb12u4 \
+      libsmartcols1=2.38.1-5+deb12u4 \
+      libuuid1=2.38.1-5+deb12u4 \
+      mount=2.38.1-5+deb12u4 \
+      util-linux=2.38.1-5+deb12u4 \
+      util-linux-extra=2.38.1-5+deb12u4 \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /var/log/apt /var/log/dpkg.log \
       /var/cache/debconf/*-old /var/lib/dpkg/*-old /var/cache/ldconfig/aux-cache
