@@ -159,3 +159,14 @@ def test_the_build_stage_does_not_upgrade(path: Path) -> None:
     source = _text(path)
     runtime = _runtime_stage(path)
     assert "--only-upgrade" not in source[: len(source) - len(runtime)]
+
+
+@pytest.mark.parametrize("path", _python_based(), ids=_ids(_python_based()))
+def test_the_upgrade_step_leaves_no_dated_log(path: Path) -> None:
+    """A log with the time of the build gives every build another digest."""
+    step = _upgrade_step(_runtime_stage(path))
+    if step is None:
+        return
+    removed = step.split("rm -rf", 1)[1].split()
+    logs = {"/var/log/apt", "/var/log/dpkg.log", "/var/log/alternatives.log"}
+    assert logs <= set(removed)

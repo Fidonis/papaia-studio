@@ -88,7 +88,8 @@ What makes the build reproducible:
   that time; layer times are rewritten to it;
 - no file that records the time of the build: the Python images drop uv's
   `uv_cache.json` (installer state of the local packages) and its `RECORD`
-  line, the console drops `/var/log/apk.log`;
+  line and the logs of `apt`, `dpkg` and `update-alternatives`, the console
+  drops `/var/log/apk.log`;
 - the revision label names that same commit, so writing the pins (which
   changes no input) does not change the images it pins;
 - the build context is a clean export of the inputs at that commit
