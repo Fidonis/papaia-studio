@@ -67,6 +67,7 @@ RUN apt-get update \
       util-linux-extra=2.38.1-5+deb12u4 \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /var/log/apt /var/log/dpkg.log \
+      /var/log/alternatives.log \
       /var/cache/debconf/*-old /var/lib/dpkg/*-old /var/cache/ldconfig/aux-cache
 # Version metadata (docs/operations/release.md): the build refuses to run without
 # VERSION and KIT_VERSION, so no image leaves without its labels.
