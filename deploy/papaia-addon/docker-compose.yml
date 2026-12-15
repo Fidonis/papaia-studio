@@ -581,7 +581,7 @@ services:
   papaia-studio-postgres:
     <<: *hardening
     # Pinned by tag and digest (scripts/ci/release_check.py).
-    image: ${PAPAIA_STUDIO_POSTGRES_IMAGE:-docker.io/library/postgres:16.16-alpine@sha256:1d5b02d3a9941fbd52437db4107f8c52d6297dac553ca1e5c299ebb3756b4857}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_POSTGRES_IMAGE:-docker.io/library/postgres:16.16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6}  # yamllint disable-line rule:line-length
     user: "70:70"
     # Both files include the configuration initdb wrote. postgresql-tls.conf
     # (suite PKI present) adds TLS 1.3 with the certificate below and a

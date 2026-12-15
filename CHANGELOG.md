@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- The five Python based images take glibc 2.36-9+deb12u15 (CVE-2026-136270) and the util-linux
+  packages 2.38.1-5+deb12u4 (CVE-2026-53613) from bookworm-security. The console image takes nginx
+  1.30.9-r0, the revision the Alpine branch keeps now.
+- `postgres:16.16-alpine` is pinned to the rebuilt digest `38fc304a...`, which carries the fixed
+  `libxml2`, OpenSSL and busybox. The seven `libxml2` exceptions are gone; the 26 for the Go standard
+  library in `gosu` run until 2026-12-29 and wait for the countersignature.
+
 ## [0.2.0] - 2026-11-30
 
 First published release. It contains the 0.1 foundation (the pilot scope of the roadmap, which
