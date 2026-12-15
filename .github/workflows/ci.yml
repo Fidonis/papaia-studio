@@ -425,4 +425,8 @@ jobs:
           fail-on-severity: moderate
           # Strong copyleft licences are incompatible with distributing papaia Studio under MIT.
           deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0
+          # dulwich offers a choice of two licences, one of them permissive; the action denies
+          # it for the other. license-exceptions.toml records the choice per version, so a
+          # release under other terms still fails the repository checks.
+          allow-dependencies-licenses: pkg:pypi/dulwich
           comment-summary-in-pr: on-failure
