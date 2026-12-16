@@ -44,7 +44,7 @@ export const presetEditorEn = {
   propose: "Propose",
   proposeDisabled: "Fix the problems listed above before you propose.",
   proposed: "Proposal saved. Another administrator must approve it before it takes effect.",
-  fourEyes: "Proposing changes nothing yet. Another platform administrator approves the proposal; with a works council, changes to works-council settings are approved by a works-council member.",
+  fourEyes: "Proposing changes nothing yet. A platform administrator approves the proposal, another one while the four-eyes principle is on; with a works council, changes to works-council settings are approved by a works-council member.",
   showChanges: "Show changes",
   changesOf: "Changes of {name}, version {version}",
 } as const;

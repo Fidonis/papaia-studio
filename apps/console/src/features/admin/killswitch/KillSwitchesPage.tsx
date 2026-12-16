@@ -25,6 +25,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { useApi } from "../../../api/context";
 import { describeError } from "../../../api/errors";
+import { useFourEyesOn } from "../../../api/fourEyes";
 import { useRead, useWrite } from "../../../api/queries";
 import type { KillLevel, KillSwitch, KillTarget } from "../../../api/types";
 import { Button } from "../../../components/Button";
@@ -69,11 +70,13 @@ export function checkablePropagation(level: string): boolean {
 
 /**
  * Which lift step the viewer may take: request, agree to another's request, or wait.
- * Whoever asked and whoever set the switch never complete the lift ("own", "set").
+ * While four eyes are on, whoever asked and whoever set the switch never complete the
+ * lift ("own", "set"); while they are off, they may (Fidonis/papaia#808).
  */
-export function liftStep(ks: Pick<KillSwitch, "active" | "lift_requested_at" | "lift_requested_by_me"> & { is_own?: boolean }): "request" | "complete" | "own" | "set" | null {
+export function liftStep(ks: Pick<KillSwitch, "active" | "lift_requested_at" | "lift_requested_by_me"> & { is_own?: boolean }, fourEyes = true): "request" | "complete" | "own" | "set" | null {
   if (!ks.active) return null;
   if (ks.lift_requested_at == null) return "request";
+  if (!fourEyes) return "complete";
   if (ks.lift_requested_by_me === true) return "own";
   return ks.is_own === true ? "set" : "complete";
 }
@@ -268,6 +271,7 @@ function ActiveSwitches(): ReactNode {
   const list = useRead("killSwitches", [showLifted ? undefined : true, tokens.token, "desc"], { refetchInterval: 15_000, placeholderData: (prev) => prev });
   const can = useCan();
   const mayWrite = can("killWrite");
+  const fourEyes = useFourEyesOn();
   const [lifting, setLifting] = useState<KillSwitch | null>(null);
   const [confirming, setConfirming] = useState<KillSwitch | null>(null);
   const [liftReason, setLiftReason] = useState("");
@@ -284,7 +288,7 @@ function ActiveSwitches(): ReactNode {
       setLiftReason("");
     },
   });
-  const liftingStep = lifting === null ? null : liftStep(lifting);
+  const liftingStep = lifting === null ? null : liftStep(lifting, fourEyes);
   const columns: Column<KillSwitch>[] = [
     { id: "level", header: t("kill.level"), rowHeader: true, sortValue: (k) => KILL_LEVELS.indexOf(asLevel(k.level)), cell: (k) => label("kill.levels", k.level) },
     {
@@ -333,16 +337,16 @@ function ActiveSwitches(): ReactNode {
         k.active && mayWrite ? (
           <span className="btn-row">
             {k.confirmed_at === null ? (
-              <Button small disabled={k.is_own} {...(k.is_own ? { title: t("fourEyes.ownHint") } : {})} onClick={() => { setConfirming(k); }}>
+              <Button small disabled={k.is_own && fourEyes} {...(k.is_own && fourEyes ? { title: t("fourEyes.ownHint") } : {})} onClick={() => { setConfirming(k); }}>
                 {t("kill.confirm")}
               </Button>
             ) : null}
-            {liftStep(k) === "request" ? (
+            {liftStep(k, fourEyes) === "request" ? (
               <Button small variant="ghost" onClick={() => { setLifting(k); }}>
                 {t("kill.liftRequest")}
               </Button>
             ) : (
-              <Button small variant="ghost" disabled={liftStep(k) === "own" || liftStep(k) === "set"} {...(liftStep(k) === "own" ? { title: t("kill.liftOwnHint") } : liftStep(k) === "set" ? { title: t("kill.liftSetHint") } : {})} onClick={() => { setLifting(k); }}>
+              <Button small variant="ghost" disabled={liftStep(k, fourEyes) === "own" || liftStep(k, fourEyes) === "set"} {...(liftStep(k, fourEyes) === "own" ? { title: t("kill.liftOwnHint") } : liftStep(k, fourEyes) === "set" ? { title: t("kill.liftSetHint") } : {})} onClick={() => { setLifting(k); }}>
                 {t("kill.liftComplete")}
               </Button>
             )}

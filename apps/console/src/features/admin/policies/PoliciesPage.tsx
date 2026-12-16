@@ -17,6 +17,7 @@ import { useSearchParams } from "react-router";
 
 import { useApi } from "../../../api/context";
 import { describeError } from "../../../api/errors";
+import { useFourEyesOn } from "../../../api/fourEyes";
 import { useRead, useWrite } from "../../../api/queries";
 import type { ConfigChange, ConfigDocument } from "../../../api/types";
 import { Button } from "../../../components/Button";
@@ -174,6 +175,7 @@ function ChangeDecision({ change, mode, onClose }: { readonly change: ConfigChan
 function Changes(): ReactNode {
   const { t, dateTime, label } = useI18n();
   const can = useCan();
+  const fourEyes = useFourEyesOn();
   const [pendingOnly, setPendingOnly] = useState(true);
   const tokens = usePageTokens();
   // `pending` is sent either way: the server defaults to pending only, so
@@ -195,7 +197,7 @@ function Changes(): ReactNode {
           cell: (c: ConfigChange) =>
             c.status === "pending" ? (
               <span className="btn-row">
-                <Button small variant="primary" disabled={c.is_own} {...(c.is_own ? { title: t("fourEyes.ownHint") } : {})} onClick={() => { setDeciding({ change: c, mode: "approve" }); }}>
+                <Button small variant="primary" disabled={c.is_own && fourEyes} {...(c.is_own && fourEyes ? { title: t("fourEyes.ownHint") } : {})} onClick={() => { setDeciding({ change: c, mode: "approve" }); }}>
                   {t("adminArea.policies.approve")}
                 </Button>
                 <Button small variant="ghost" onClick={() => { setDeciding({ change: c, mode: "reject" }); }}>

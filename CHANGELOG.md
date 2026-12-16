@@ -727,6 +727,16 @@ papaia-connect.
 
 ### Changed
 
+- The platform setting `approvals.four_eyes` decides every approval (Fidonis/papaia#808,
+  ADR-0088; `docs/governance/four-eyes.md`). While it is off, the person who submitted something
+  may decide it herself: policy versions, every configuration change (role mappings, builder
+  clients, courses, egress targets, weaker tenant settings, branding, not only connections), kill
+  switch confirmation and lifting, data-subject exports, erasures and rejections, and clearing a
+  forced audit-relevant flag; the trail event carries `selbstfreigabe: true`. While it is on,
+  always in `kritis` and when the catalogue cannot be read, a second person is needed as before.
+  `GET /api/v1/me` returns `four_eyes`; the console enables the decision buttons on the caller's
+  own items while it is off, the requester's review roles appear in `my_roles`, and "Meine
+  Aufgaben" lists the caller's own submissions.
 - ADR-0070 (every papaia connection is a studio source), ADR-0071 (apps start Flow workflows as
   the person), ADR-0072 (apps as assistant capabilities) and ADR-0073 (internal TLS from the
   suite PKI) are accepted (2026-11-30, platform product owner). For ADR-0072 the acceptance covers

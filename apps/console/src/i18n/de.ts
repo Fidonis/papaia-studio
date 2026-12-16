@@ -807,7 +807,7 @@ const base = {
     },
     policy: {
       active: "Aktive Voreinstellung: {preset} (Version {version})",
-      fourEyes: "Änderungen an Richtlinien werden erst wirksam, wenn eine zweite Person sie bestätigt.",
+      fourEyes: "Änderungen an Richtlinien werden erst wirksam, wenn sie bestätigt sind. Ist das Vier-Augen-Prinzip an, bestätigt eine zweite Person.",
       proposeTitle: "Änderung vorschlagen",
       preset: "Voreinstellung",
       presetRequired: "Bitte wählen Sie eine Voreinstellung.",
@@ -933,7 +933,7 @@ const base = {
     vvtIntro: "Einträge nach Art. 30 Abs. 1 DSGVO, erzeugt aus den Datenblättern der Apps.",
     vvtExport: "Export {format}",
     subjectsTitle: "Auskunft und Löschung",
-    fourEyes: "Vier-Augen-Prinzip: Eine zweite Person muss bestätigen, bevor eine Auskunft herausgegeben oder Daten gelöscht werden.",
+    fourEyes: "Eine Auskunft wird erst herausgegeben und Daten werden erst gelöscht, wenn jemand freigibt. Ist das Vier-Augen-Prinzip an, muss das eine zweite Person sein.",
     newRequest: "Neue Anfrage",
     kind: "Art der Anfrage",
     kinds: { access: "Auskunft (Art. 15)", erasure: "Löschung (Art. 17)" },
@@ -952,7 +952,7 @@ const base = {
     matches: "{rows} Einträge in {apps} Apps gefunden:",
     states: {
       searching: "Suche läuft",
-      awaiting_second_person: "Wartet auf zweite Person",
+      awaiting_second_person: "Wartet auf Freigabe",
       approved: "Bestätigt",
       completed: "Abgeschlossen",
       rejected: "Abgelehnt",

@@ -20,11 +20,13 @@ Ein Angebot erlaubt noch nichts. Keine App erreicht eine Anbindung, nur weil sie
 1. **Verbinden** wählen. Name der Verbindung und Datenverantwortung prüfen
    (`group:<Gruppe>` oder `person:<Kennung>`). Die Datenverantwortung tragen Sie selbst ein.
 2. **Vorschlag anlegen.** Die Verbindung entsteht als Vorschlag und ist ausgeschaltet.
-3. **Zwei Zustimmungen.** Eine zweite Person aus der Verwaltung (Plattformverwaltung oder Rolle
+3. **Zwei Zustimmungen.** Jemand aus der Verwaltung (Plattformverwaltung oder Rolle
    Datenverantwortung) und die genannte Datenverantwortung stimmen unter
-   **Änderungen** zu. Das müssen zwei verschiedene Personen sein, und keine davon hat den
-   Vorschlag angelegt. Die Liste zeigt, welche Zustimmung noch fehlt. Lehnt eine der beiden ab,
-   ist der Vorschlag erledigt.
+   **Änderungen** zu. Ist das Vier-Augen-Prinzip der Plattform an, müssen das zwei verschiedene
+   Personen sein, und keine davon hat den Vorschlag angelegt. Ist es aus, darf die Person, die
+   den Vorschlag angelegt hat, zustimmen und, wenn sie beide Rollen hat, beide Zustimmungen auf
+   einmal geben; das Audit-Log kennzeichnet das als Selbstfreigabe. Die Liste zeigt, welche
+   Zustimmung noch fehlt. Lehnt eine der beiden ab, ist der Vorschlag erledigt.
 4. **Funktionen festschreiben.** Danach werden die Funktionen mit ihren Datenklassen
    festgeschrieben, wie bei jeder Verbindung. Die Angaben aus dem Katalog sind dafür nur ein Hinweis.
 
@@ -68,7 +70,8 @@ ihre Rechte.
   Objekt nennt, eine Gegenoperation für „Rückgängig“ (15 Sekunden, mit denselben Argumenten)
   und wer außer der Person betroffen ist. Bei Anbindungen aus dem Plattformkatalog kommen
   Anzeigename und Objekt aus dem Katalog; Gegenoperation und Betroffene tragen Sie nach. Eine
-  Änderung dieser Angaben braucht eine zweite Person.
+  Änderung dieser Angaben braucht eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip durch eine
+  zweite Person.
 - **Ablehnung durch die Quelle.** Darf die Person das nicht, lehnt die Quelle ab, und die App
   zeigt „Dafür fehlt Ihnen das Recht in <Anbindung>.“ (`STUDIO-RIGHT-001`). Die Quelle bleibt
   unverändert.
@@ -177,6 +180,6 @@ Die Entscheidung steht in ADR-0070.
 
 Apps starten Abläufe nur über Ausgangsziele mit dem Kanal `flow`. Pro Ablauf (und pro Signal)
 legen Sie ein Ziel an: Flow-Adresse, Verbindung für den Token-Tausch (Zielgruppe `flow`), Name
-des Ablaufs, Modus `start` oder `signal` und die höchste Datenklasse. Eine zweite Person aus der
-Verwaltung bestätigt jedes Ziel. Der Ablauf läuft im Namen der angemeldeten Person; Flow sieht
+des Ablaufs, Modus `start` oder `signal` und die höchste Datenklasse. Jemand aus der Verwaltung
+bestätigt jedes Ziel, bei eingeschaltetem Vier-Augen-Prinzip eine zweite Person. Der Ablauf läuft im Namen der angemeldeten Person; Flow sieht
 keine App- oder Nutzerkennungen aus Studio. Einzelheiten: `docs/contracts/studio-flow.md`.

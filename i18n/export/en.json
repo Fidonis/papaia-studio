@@ -91,7 +91,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.fourEyes",
-    "text": "Proposing changes nothing yet. Another platform administrator approves the proposal; with a works council, changes to works-council settings are approved by a works-council member.",
+    "text": "Proposing changes nothing yet. A platform administrator approves the proposal, another one while the four-eyes principle is on; with a works council, changes to works-council settings are approved by a works-council member.",
     "kind": "text"
   },
   {
@@ -621,7 +621,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.fourEyes",
-    "text": "The change is saved as a proposal. A second platform administrator confirms it under Policies.",
+    "text": "The change is saved as a proposal and confirmed under Policies. While the four-eyes principle is on, a second platform administrator confirms it.",
     "kind": "text"
   },
   {
@@ -941,7 +941,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.connectIntro",
-    "text": "Creates a proposal. A second administrator and the data owner must agree.",
+    "text": "Creates a proposal. An administrator and the data owner must agree; while the four-eyes principle is on, neither may be you.",
     "kind": "text"
   },
   {
@@ -1091,7 +1091,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.proposed",
-    "text": "Proposal created. It waits for a second person and the data owner.",
+    "text": "Proposal created. It waits for an administrator and the data owner.",
     "kind": "text"
   },
   {
@@ -1696,7 +1696,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.fourEyesHint",
-    "text": "This change grants rights. It takes effect only after a second administrator approves it.",
+    "text": "This change grants rights. It takes effect only once approved. While the four-eyes principle is on, a second administrator approves it.",
     "kind": "text"
   },
   {
@@ -4196,7 +4196,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.offHint",
-    "text": "A person with the Studio reviewer role may also approve their own version. The audit log marks it as a self-approval.",
+    "text": "A person with the required role may also approve their own version, proposal or request. The audit log marks it as a self-approval.",
     "kind": "text"
   },
   {
@@ -4206,7 +4206,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.onHint",
-    "text": "A second person reviews. Nobody can approve their own version.",
+    "text": "A second person approves. Nobody can approve their own version, proposal or request.",
     "kind": "text"
   },
   {
@@ -10006,7 +10006,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.fourEyes.body",
-    "text": "You decide only on other people's apps, never on your own. The platform enforces this and records every decision with its reason.",
+    "text": "While the platform's four-eyes principle is on, you decide only on other people's apps. While it is off, you may approve your own as well; the audit log marks that as a self-approval. The platform enforces this and records every decision with its reason.",
     "kind": "text"
   },
   {
@@ -15466,7 +15466,7 @@
   },
   {
     "key": "i18n:base.admin.policy.fourEyes",
-    "text": "Policy changes take effect only after a second person confirms them.",
+    "text": "Policy changes take effect only once confirmed. While the four-eyes principle is on, a second person confirms them.",
     "kind": "text"
   },
   {
@@ -18516,7 +18516,7 @@
   },
   {
     "key": "i18n:base.privacy.fourEyes",
-    "text": "Four-eyes principle: a second person has to confirm before data is disclosed or erased.",
+    "text": "Data is disclosed or erased only after an approval. While the four-eyes principle is on, a second person has to give it.",
     "kind": "text"
   },
   {
@@ -18616,7 +18616,7 @@
   },
   {
     "key": "i18n:base.privacy.states.awaiting_second_person",
-    "text": "Awaiting a second person",
+    "text": "Awaiting approval",
     "kind": "text"
   },
   {

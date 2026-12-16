@@ -67,7 +67,7 @@ describe("available sources panel", () => {
     expect(calls.some((c) => c.url.endsWith(":connect"))).toBe(false);
     await userEvent.type(within(drawer).getByLabelText(/Data owner/u), "group:dms");
     await userEvent.click(within(drawer).getByRole("button", { name: "Create proposal" }));
-    expect(await screen.findByText("Proposal created. It waits for a second person and the data owner.")).toBeInTheDocument();
+    expect(await screen.findByText("Proposal created. It waits for an administrator and the data owner.")).toBeInTheDocument();
     const sent = calls.find((c) => c.url.endsWith(":connect"));
     expect(sent?.body).toEqual({ name: "paperless-documents", data_owner: "group:dms" });
   });

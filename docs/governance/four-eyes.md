@@ -19,23 +19,36 @@ The value is read at every decision (`papaia_studio_core.four_eyes`,
 
 ## What it decides
 
-The setting decides the person rule only: whether the person who submitted a change may approve it.
+The setting is the one switch for every approval in Studio ([ADR-0088](../adr/0088-the-four-eyes-setting-decides-every-approval.md)).
+It decides the person rule only: whether the person who submitted something (proposed a change,
+opened a request, triggered a kill switch, asked for lifting it, set a flag, wrote a version) may
+decide it herself.
 
 | | `on` | `off` |
 |---|---|---|
 | Review of a version (`POST /reviews/{id}:approve`) | Separation of duties unchanged: requester, commit authors, co-authors and committers, authors of the fork origin, linked accounts of any of them and roles delegated by an involved person are refused with `STUDIO-REVIEW-001` (alias of `PK-REVIEW-SELF`, message key `review.self`) | The author who holds the approver role may approve; the trail event `review.approved` carries `selbstfreigabe: true` |
-| Connection approval (`POST /config-changes/{id}:approve` for `connectors`, tool protection `:approve-change`) | A second person approves | The proposer may approve; with a data owner, one person holding both capacities approves once; `config.approved`, `config.approval_recorded` and `connector.tool_change_approved` carry `selbstfreigabe: true` |
+| Configuration change (`POST /config-changes/{id}:approve` and `:reject`: connections and other catalog entries, role mappings, builder clients, courses, egress targets, weaker tenant settings, branding; tool protection `:approve-change`) | A second person decides; with a data owner, two people give the two approvals | The proposer may decide; with a data owner, one person holding both capacities approves once; `config.approved`, `config.rejected`, `config.approval_recorded` and `connector.tool_change_approved` carry `selbstfreigabe: true` |
+| Policy (preset) version (`POST /policies/{id}:approve` and `:reject`) | A second platform administrator, or a works-council member for codetermination settings | The proposer may decide, still only with the role the change needs; `policy.activated` / `policy.rejected` carry `selbstfreigabe: true` |
+| Kill switch confirmation (`POST /killswitches/{id}:confirm`) | A different person than the one who triggered it | The person who triggered it may confirm; `kill.confirmed` carries `selbstfreigabe: true` |
+| Lifting a kill switch (`POST /killswitches/{id}:lift`, two calls) | The second call comes from a person who neither asked for lifting nor triggered the switch, under none of her accounts (`kill.lift_denied` on refusal) | The same person may make both calls; `kill.lifted` carries `selbstfreigabe: true` |
+| Data-subject request (`POST /subjects/requests/{id}:approve` and `:reject`, export and erasure) | A second privacy coordinator | The coordinator who opened the request or asked for erasure may decide; `subject.export_approved`, `subject.erased` and `subject.request_rejected` carry `selbstfreigabe: true` |
+| Clearing a forced audit-relevant flag (`POST /apps/{id}:set-audit-relevant`) | A different person than the one who set it | The person who set it may clear it; `app.audit_relevant_changed` carries `selbstfreigabe: true` |
 
 Never affected by the setting:
 
-- the role and qualification checks of every route (no reviewer role, no approval);
+- the role and qualification checks of every route (no reviewer role, no approval; codetermination
+  settings only by the works council), step-up sign-in, deadlines and required reasons;
 - functional (non-personal) accounts, which never approve;
-- distinct people for several required roles of one review (`approver_not_distinct`);
-- every other configuration change (role mappings, builder clients, presets, branding), which keeps
-  its second person;
-- lifting a kill switch: one person requests it, a different person completes it; neither the
-  requester nor the person who triggered the switch completes it, under any of their accounts
-  (`four_eyes_required`, trail event `kill.lift_denied`).
+- distinct people for several required roles of one review (`approver_not_distinct`): this compares
+  approvers with each other, not an approver with the requester;
+- the audit trail: every decision is recorded, a self-decision with `selbstfreigabe: true`.
+
+The first activation of a profile by the only administrator (ADR-0055) stays as it is; while the
+setting is off, the ordinary proposal and approval by the same person reaches the same result.
+
+The console reads the value from `GET /api/v1/me` (`four_eyes`) to enable the decision buttons on
+the caller's own items, and "Meine Aufgaben" lists the caller's own submissions while the setting is
+off. The server checks every decision again.
 
 ## Setup
 

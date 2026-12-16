@@ -282,11 +282,15 @@ async def actionable_roles(
     """Required roles of an open review the caller may act under now.
 
     Runs :func:`_eligibility` per role, so delegation, Q4 team membership and
-    peers count exactly as on claim and approve. The requester never gets a
-    role (separation of duties); commit authorship is only checked on the
-    decision itself, because it needs the repository.
+    peers count exactly as on claim and approve. The requester gets no role
+    while the platform four-eyes setting is on (separation of duties); while
+    it is off she may approve her own version (Fidonis/papaia#808). Commit
+    authorship is only checked on the decision itself, because it needs the
+    repository.
     """
-    if review.status != "open" or release.requested_by == actor.sub:
+    if review.status != "open":
+        return []
+    if release.requested_by == actor.sub and four_eyes.current(ctx.settings).required:
         return []
     decided = set(
         (

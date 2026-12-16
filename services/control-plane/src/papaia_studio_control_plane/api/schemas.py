@@ -81,6 +81,11 @@ class MeOut(Output):
     #: Longest deputy period in days the server accepts (ADR-0074): the console
     #: shows it as the bound of the date picker.
     deputy_max_days: int
+    #: Platform four-eyes setting in effect (Fidonis/papaia#808): ``on`` means a
+    #: second person decides what the caller submitted; ``off`` lets her decide
+    #: it herself. The console enables its decision buttons by it; the server
+    #: checks every decision again.
+    four_eyes: Literal["on", "off"] = "on"
 
 
 class NotificationOut(Output):

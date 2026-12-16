@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useState } from "react";
 
 import { useApi } from "../../api/context";
+import { useFourEyesOn } from "../../api/fourEyes";
 import type { SubjectRequest, SubjectSearchInput } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Alert, Badge, EmptyState, ErrorState, Loading } from "../../components/Feedback";
@@ -99,6 +100,9 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
   });
   // Approvals and exports are for privacy coordinators; DPO readers only read.
   const writer = useCan()("subjectsWrite");
+  // The requester decides herself only while four eyes are off (Fidonis/papaia#808).
+  const fourEyes = useFourEyesOn();
+  const locked = request.is_own && fourEyes;
   const exportReady = writer && request.kind === "access" && (request.state === "approved" || request.state === "completed");
   const total = request.matches.reduce((n, m) => n + m.rows, 0);
   return (
@@ -128,12 +132,12 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
               <p>{t("privacy.erasureWarning")}</p>
             </Alert>
           ) : null}
-          {request.is_own ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
+          {locked ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
           {writer ? (
             <div className="btn-row">
               <Button
                 variant={request.kind === "erasure" ? "danger" : "primary"}
-                disabled={request.is_own}
+                disabled={locked}
                 busy={approve.isPending}
                 onClick={() => {
                   if (request.kind !== "erasure" || window.confirm(t("privacy.erasureConfirm"))) approve.mutate();

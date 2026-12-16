@@ -74,7 +74,8 @@ Role `privacy_coordinator`, available from 0.2:
    impossible.
 2. Search by identifiers (name, e-mail, personnel number, principal id) across app stores
    (columns flagged `personal: true` and `principal` columns).
-3. Results are shown per app; **export requires a second person** (four eyes).
+3. Results are shown per app; **export requires an approval**, by a second person while the
+   platform four-eyes setting is on ([four-eyes.md](../governance/four-eyes.md)).
 4. Erasure deletes or anonymises matching rows; it is recorded in the **deletion journal** with
    request reference, apps, tables and row keys — not the deleted content.
 5. Every step is a trail event; the DPO is notified.
@@ -101,7 +102,7 @@ without a ticket, what the platform holds about them:
 
 Two buttons create requests: **Request a copy** (Art. 15) and **Request erasure** (Art. 17). Both
 need a fresh sign-in. The request lands with the privacy coordinator, marked "from the person",
-and is completed with the same four-eyes flow as above (search, second person for export or
+and is completed with the same four-eyes flow as above (search, approval of export or
 erasure, deletion journal). The person sees the status change; the copy is handed over by the
 privacy coordinator through the organisation's usual secure channel.
 

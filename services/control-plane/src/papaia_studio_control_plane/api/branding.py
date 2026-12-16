@@ -2,9 +2,10 @@
 
 Everyone who is signed in reads the effective branding and the logo (the
 console shell and kiosk terminals show them). Only platform administrators
-change it, and only with four eyes: a change, logo upload, logo removal or
-reset is proposed (202) and takes effect when a second platform
-administrator approves it through ``/config-changes`` (ADR-0030). Proposal,
+change it: a change, logo upload, logo removal or reset is proposed (202)
+and takes effect when a platform administrator approves it through
+``/config-changes`` (ADR-0030), a second one while the platform four-eyes
+setting is on (Fidonis/papaia#808). Proposal,
 approval, rejection and the change itself are on the governance trail.
 The rules are in :mod:`papaia_studio_control_plane.services.branding` and
 :mod:`papaia_studio_control_plane.services.branding_changes`.
@@ -78,7 +79,9 @@ class BrandingPendingOut(Output):
     diff: str
     proposed_by: str = Field(description="Display name of the proposer.")
     proposed_at: datetime
-    is_own: bool = Field(description="The caller proposed it, so someone else must decide.")
+    is_own: bool = Field(
+        description="The caller proposed it; someone else decides while four eyes are on."
+    )
 
 
 class BrandingAdminOut(Output):

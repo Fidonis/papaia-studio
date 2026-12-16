@@ -108,8 +108,8 @@ has seen; every path below checks the frame label. "Gateway" refers to
 | Fields above clearance (structured, scalar, text) | Withheld server-side | Gateway `test_ifc_model.py` | None known |
 | LLM prompts | Frame label is the prompt class; routing to an approved backend or `ifc_llm_label` | Gateway `test_ifc_attacks.py` | Backend location is declared by administrators; changes need four eyes |
 | Exports and egress | Class rule, allowlisted targets, audience groups, watermark | Gateway `test_ifc_attacks.py`, `test_postgres.py` | None known |
-| Redirecting a connector, data source, view or LLM backend | Four eyes (`202`, `pending_change_id`), step-up, control-plane channel check, refused link-local and metadata addresses | Control plane `test_catalog_four_eyes.py` | Two colluding administrators; private network targets are allowed |
-| Widening the link allowlist | Weaker tenant settings need a second platform administrator | Control plane `test_catalog_four_eyes.py`, `test_console_routes.py` | As above |
+| Redirecting a connector, data source, view or LLM backend | Four eyes (`202`, `pending_change_id`), step-up, control-plane channel check, refused link-local and metadata addresses | Control plane `test_catalog_four_eyes.py` | Two colluding administrators, or one while the platform four-eyes setting is off (never in `kritis`, [four-eyes.md](../governance/four-eyes.md)); private network targets are allowed |
+| Widening the link allowlist | Weaker tenant settings need an approval, by a second platform administrator while the platform four-eyes setting is on | Control plane `test_catalog_four_eyes.py`, `test_console_routes.py` | As above |
 
 ## Verifying
 

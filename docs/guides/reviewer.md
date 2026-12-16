@@ -11,13 +11,14 @@ You decide whether a **capability change** of an app is acceptable: new data acc
 new egress, new prompts, new store fields. Everything else is automated. You are not expected to
 read every line of code; the platform shows you what matters.
 
-You may review only up to your own data class, and never releases you authored, forked or
-requested — the platform enforces this.
+You may review only up to your own data class. Releases you authored, forked or requested you
+review only while the platform's four-eyes setting is off; the audit log then marks the approval
+as `selbstfreigabe` ([four-eyes.md](../governance/four-eyes.md)). The platform enforces this.
 
 ## My tasks
 
-"Meine Aufgaben" ("My tasks") lists everything that waits for you as the second person: reviews you
-may decide or have claimed, overdue reviews of someone you stand in for, emergency stops to confirm,
+"Meine Aufgaben" ("My tasks") lists everything that waits for your decision (your own submissions
+only while the four-eyes setting is off): reviews you may decide or have claimed, overdue reviews of someone you stand in for, emergency stops to confirm,
 rule-set, configuration, branding and catalog proposals, function changes and data-subject requests.
 The number next to the menu entry counts them. The list never decides: every entry opens the page
 where you see the facts and give a reason. When the workflow module (Flow) is connected, its tasks

@@ -151,7 +151,7 @@ eyes).
 
 | Task | Where | Guide |
 |---|---|---|
-| Approve new integrations, data sources and models (second person) | Data directory → pending entries | [catalog-changes.md](../operations/catalog-changes.md) |
+| Approve new integrations, data sources and models (second person while four eyes are on) | Data directory → pending entries | [catalog-changes.md](../operations/catalog-changes.md) |
 | End someone's sessions and sign-ins at once | Users → user → "End all sessions and sign-ins" | [deprovisioning.md](../operations/deprovisioning.md) |
 | Register MS SQL, file (DATEV), OData and Power BI sources | Data catalog → Sources | [data-views-mssql.md](../connectors/data-views-mssql.md), [datev-csv-pattern.md](datev-csv-pattern.md), [odata.md](../connectors/odata.md), [power-bi.md](../connectors/power-bi.md) |
 | Choose who the source sees (platform or person) | Source → identity | [data-views-identity.md](../connectors/data-views-identity.md) |
