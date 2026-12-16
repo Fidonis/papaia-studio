@@ -7,15 +7,18 @@ which merge the sources with the contract package's collector. Both answer
 exactly the shared format: unknown fields are never added, texts are one line
 of at most 200 characters, timestamps carry an offset.
 
-One list of everything that waits for the caller as the second person:
+One list of everything that waits for the caller's decision. While the
+platform four-eyes setting is on, the caller's own submissions are left out
+(someone else decides them); while it is off, they are listed too, because
+she may decide them herself (Fidonis/papaia#808):
 
-* reviews they may decide now (same eligibility as claim and approve, never
-  their own request) or have claimed;
+* reviews they may decide now (same eligibility as claim and approve) or
+  have claimed;
 * reviews of a person they stand in for that are overdue (deputy, S2);
-* kill switches someone else triggered that wait for confirmation;
-* policy, configuration, branding and catalog proposals of someone else;
+* kill switches that wait for confirmation;
+* policy, configuration, branding and catalog proposals;
 * tool changes waiting for a data owner;
-* data-subject requests waiting for a second privacy coordinator;
+* data-subject requests waiting for a privacy coordinator;
 * "App ansehen" for 14 days after a share newly opened an app to the caller,
   until they open it (S-14 no. 6): computed from the shares and the session,
   so a group of any size needs no member list.
@@ -47,11 +50,11 @@ from __future__ import annotations
 import hashlib
 import uuid
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Request
 from pydantic import AfterValidator, BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.api import catalog as catalog_api
@@ -71,7 +74,12 @@ from papaia_studio_control_plane.models import (
     SubjectRequest,
 )
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services import build_rights, integration_requests, studio_notices
+from papaia_studio_control_plane.services import (
+    build_rights,
+    four_eyes,
+    integration_requests,
+    studio_notices,
+)
 from papaia_studio_control_plane.services import reviews as review_service
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import status_for
@@ -324,7 +332,14 @@ async def _deputy_items(ctx: AppContext, session: AsyncSession, actor: Actor) ->
     ]
 
 
-async def _kill_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+def _not_by(column: Any, actor: Actor, *, others_only: bool) -> ColumnElement[bool]:
+    """``column != caller`` while four eyes are on, else no restriction."""
+    return column != actor.sub if others_only else true()
+
+
+async def _kill_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     if not actor.has_role(Role.KILLSWITCH):
         return []
     rows = (
@@ -335,7 +350,7 @@ async def _kill_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
                     KillSwitch.tenant_id == actor.tenant,
                     KillSwitch.active.is_(True),
                     KillSwitch.confirmed_at.is_(None),
-                    KillSwitch.created_by != actor.sub,
+                    _not_by(KillSwitch.created_by, actor, others_only=others_only),
                 )
                 .limit(MAX_TASKS)
             )
@@ -388,7 +403,9 @@ def _is_uuid(value: str) -> bool:
     return True
 
 
-async def _proposal_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+async def _proposal_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     items: list[TaskItemOut] = []
     if actor.has_role(Role.PLATFORM_ADMIN):
         policies = (
@@ -398,7 +415,7 @@ async def _proposal_items(session: AsyncSession, actor: Actor) -> list[TaskItemO
                     .where(
                         PolicyVersion.tenant_id == actor.tenant,
                         PolicyVersion.status == "proposed",
-                        PolicyVersion.proposed_by != actor.sub,
+                        _not_by(PolicyVersion.proposed_by, actor, others_only=others_only),
                     )
                     .limit(MAX_TASKS)
                 )
@@ -433,7 +450,7 @@ async def _proposal_items(session: AsyncSession, actor: Actor) -> list[TaskItemO
     query = select(ConfigChange).where(
         ConfigChange.tenant_id == actor.tenant,
         ConfigChange.status == "pending",
-        ConfigChange.proposed_by != actor.sub,
+        _not_by(ConfigChange.proposed_by, actor, others_only=others_only),
     )
     if collections is not None:
         query = query.where(ConfigChange.collection.in_(collections))
@@ -477,7 +494,9 @@ async def _proposal_items(session: AsyncSession, actor: Actor) -> list[TaskItemO
     return items
 
 
-async def _tool_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+async def _tool_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     if not actor.has_role(Role.DATA_OWNER):
         return []
     rows = (
@@ -488,7 +507,7 @@ async def _tool_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
                 ConnectorTool.tenant_id == actor.tenant,
                 # Set together with the change; a cleared JSON column holds JSON null.
                 ConnectorTool.pending_by.is_not(None),
-                ConnectorTool.pending_by != actor.sub,
+                _not_by(ConnectorTool.pending_by, actor, others_only=others_only),
             )
             .limit(MAX_TASKS)
         )
@@ -512,7 +531,9 @@ async def _tool_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
     ]
 
 
-async def _privacy_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+async def _privacy_items(
+    session: AsyncSession, actor: Actor, *, others_only: bool
+) -> list[TaskItemOut]:
     if not actor.has_role(Role.PRIVACY_COORDINATOR):
         return []
     rows = (
@@ -523,11 +544,13 @@ async def _privacy_items(session: AsyncSession, actor: Actor) -> list[TaskItemOu
                     SubjectRequest.tenant_id == actor.tenant,
                     (
                         (SubjectRequest.status == "searched")
-                        & (SubjectRequest.created_by != actor.sub)
+                        & _not_by(SubjectRequest.created_by, actor, others_only=others_only)
                     )
                     | (
                         (SubjectRequest.status == "erasure_pending")
-                        & (SubjectRequest.erasure_requested_by != actor.sub)
+                        & _not_by(
+                            SubjectRequest.erasure_requested_by, actor, others_only=others_only
+                        )
                     ),
                 )
                 .limit(MAX_TASKS)
@@ -652,10 +675,11 @@ async def _all_items(ctx: AppContext, session: AsyncSession, actor: Actor) -> li
     items += await _review_items(ctx, session, actor)
     seen = {i.ref.get("review_id") for i in items}
     items += [i for i in await _deputy_items(ctx, session, actor) if i.ref["review_id"] not in seen]
-    items += await _kill_items(session, actor)
-    items += await _proposal_items(session, actor)
-    items += await _tool_items(session, actor)
-    items += await _privacy_items(session, actor)
+    others_only = four_eyes.current(ctx.settings).required
+    items += await _kill_items(session, actor, others_only=others_only)
+    items += await _proposal_items(session, actor, others_only=others_only)
+    items += await _tool_items(session, actor, others_only=others_only)
+    items += await _privacy_items(session, actor, others_only=others_only)
     items += await _shared_app_items(ctx, session, actor)
     items += await _build_request_items(session, actor)
     items += await _integration_request_items(session, actor)

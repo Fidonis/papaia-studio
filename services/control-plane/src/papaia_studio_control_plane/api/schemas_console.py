@@ -669,7 +669,7 @@ class SubjectRequestSummaryOut(Output):
 
 
 class SubjectRequestRejectIn(Input):
-    """Reject a request (second person)."""
+    """Reject a request (another person while the platform four-eyes setting is on)."""
 
     reason: Annotated[str, Field(min_length=3, max_length=2000)] | None = None
 

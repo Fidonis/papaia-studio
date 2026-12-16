@@ -88,9 +88,9 @@ Hierarchy: tenant, app, release, owner, connector, view, scope (spec §6.5, OPS-
 |---|---|
 | Effect | Gateway denies with `killed` within ≤ 2 s; app session context revoked; shell shows a plain-language notice. Module code `STUDIO-HALT-001` for an app-wide switch (tenant, app, release, owner), `STUDIO-SOURCE-004` for a switch on a connection (connector, source, view); other connections and app tables keep working |
 | Role | `killswitch` |
-| Four eyes | Not required to trigger; second person must confirm within 48 h, otherwise escalation |
+| Four eyes | Not required to trigger; confirmation within 48 h, otherwise escalation. While the platform four-eyes setting is on, a different person confirms; while it is off, the person who triggered it may ([four-eyes.md](four-eyes.md)) |
 | Impact preview | Number of affected apps and users (aggregated), criticality `high` apps listed by name |
-| Lifting | Two people (KE-15): one requests with a reason (`kill.lift_requested`), a different person with the same role completes it (`kill.lifted`); the switch stays active until then. The requester and the person who triggered the switch cannot complete it, under any of their accounts (`four_eyes_required`, `kill.lift_denied`) |
+| Lifting | Two calls (KE-15): one requests with a reason (`kill.lift_requested`), a second completes it (`kill.lifted`); the switch stays active until then. While the platform four-eyes setting is on, the requester and the person who triggered the switch cannot complete it, under any of their accounts (`four_eyes_required`, `kill.lift_denied`); while it is off, they may, and `kill.lifted` carries `selbstfreigabe: true` |
 | Scope revoke without republish | Kill at `scope` or `view` level keeps the app, removes one capability (DAT-08) |
 
 Runbook: [incident-response.md](../operations/incident-response.md#kill-switch-runbook).

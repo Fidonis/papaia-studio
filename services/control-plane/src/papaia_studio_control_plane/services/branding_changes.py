@@ -2,9 +2,10 @@
 
 A branding change (name, tagline, colour), a logo upload, a logo removal
 and a reset are *proposed*: they wait as a :class:`ConfigChange` of the
-collection ``branding`` until a second platform administrator approves them
-through ``POST /config-changes/{id}:approve``. The proposer can neither
-approve nor reject their own change. A newer proposal supersedes the older
+collection ``branding`` until a platform administrator approves them
+through ``POST /config-changes/{id}:approve``. The proposer decides her own
+change only while the platform four-eyes setting is off (Fidonis/papaia#808).
+A newer proposal supersedes the older
 one, so at most one branding change waits at a time.
 
 A proposed logo is not part of the change document (it may be 512 KiB of

@@ -14,7 +14,7 @@ send that secret and a person's token to the attacker's host. The same holds for
 
 ## What needs a second person
 
-| Action | Effect | Second person |
+| Action | Effect | Approval (second person while four eyes are on) |
 |---|---|---|
 | Create a connector, data source or LLM model | Stored as **pending creation** (`202`, `pending_change_id`), disabled, absent from the policy bundle | Yes |
 | Change a protection-relevant field of an existing entry | Pending change; the entry in force stays | Yes |
@@ -22,8 +22,10 @@ send that secret and a person's token to the attacker's host. The same holds for
 | Pin tools of a pending connector | Refused (`409 pending_creation`) until approved | – |
 | Seed directory (below) | Applied at start-up, never overwrites | No: the host operator controls the directory |
 
-Approvers are platform administrators or data owners other than the proposer, with a fresh sign-in
-(step-up). In the console: Administration → Data catalog shows pending entries with the badge
+Approvers are platform administrators or data owners with a fresh sign-in (step-up), other than
+the proposer while the platform four-eyes setting is on. While it is off (never in `kritis`), the
+proposer may approve her own entry and the trail marks it `selbstfreigabe: true`
+([four-eyes.md](../governance/four-eyes.md)). In the console: Administration → Data catalog shows pending entries with the badge
 "Waiting for a second person"; the change detail highlights "This entry contacts a new address and
 may use a stored secret" with the target host, token endpoint and the secret's **name** (never its
 value). Trail events: `catalog.creation_proposed`, `catalog.creation_approved`,

@@ -91,7 +91,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.fourEyes",
-    "text": "Ein Vorschlag ändert noch nichts. Eine weitere Person aus der Plattformverwaltung stimmt zu; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
+    "text": "Ein Vorschlag ändert noch nichts. Jemand aus der Plattformverwaltung stimmt zu, bei eingeschaltetem Vier-Augen-Prinzip eine weitere Person; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
     "kind": "text"
   },
   {
@@ -621,7 +621,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.fourEyes",
-    "text": "Die Änderung wird als Vorschlag gespeichert. Eine zweite Person aus der Plattformverwaltung bestätigt sie unter Regelwerk.",
+    "text": "Die Änderung wird als Vorschlag gespeichert und unter Regelwerk bestätigt. Ist das Vier-Augen-Prinzip an, bestätigt eine zweite Person aus der Plattformverwaltung.",
     "kind": "text"
   },
   {
@@ -941,7 +941,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.connectIntro",
-    "text": "Legt einen Vorschlag an. Eine zweite Person aus der Verwaltung und die Datenverantwortung müssen zustimmen.",
+    "text": "Legt einen Vorschlag an. Jemand aus der Verwaltung und die Datenverantwortung müssen zustimmen; ist das Vier-Augen-Prinzip an, nicht Sie selbst.",
     "kind": "text"
   },
   {
@@ -1091,7 +1091,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.proposed",
-    "text": "Vorschlag angelegt. Er wartet auf eine zweite Person und die Datenverantwortung.",
+    "text": "Vorschlag angelegt. Er wartet auf die Verwaltung und die Datenverantwortung.",
     "kind": "text"
   },
   {
@@ -1696,7 +1696,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.fourEyesHint",
-    "text": "Diese Änderung vergibt Rechte. Sie wird erst wirksam, wenn eine zweite Administratorin oder ein zweiter Administrator sie freigibt.",
+    "text": "Diese Änderung vergibt Rechte. Sie wird erst wirksam, wenn sie freigegeben ist. Ist das Vier-Augen-Prinzip an, gibt eine zweite Person aus der Plattformverwaltung sie frei.",
     "kind": "text"
   },
   {
@@ -4196,7 +4196,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.offHint",
-    "text": "Wer die Rolle Studio-Prüfer hat, darf auch die eigene Version freigeben. Das Audit-Log kennzeichnet das als Selbstfreigabe.",
+    "text": "Wer die nötige Rolle hat, darf auch eigene Versionen, Vorschläge und Anträge freigeben. Das Audit-Log kennzeichnet das als Selbstfreigabe.",
     "kind": "text"
   },
   {
@@ -4206,7 +4206,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.onHint",
-    "text": "Eine zweite Person prüft. Die eigene Version kann niemand selbst freigeben.",
+    "text": "Eine zweite Person gibt frei. Eigene Versionen, Vorschläge und Anträge kann niemand selbst freigeben.",
     "kind": "text"
   },
   {
@@ -10006,7 +10006,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.fourEyes.body",
-    "text": "Sie entscheiden nur über Apps anderer, nie über eigene. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
+    "text": "Ist das Vier-Augen-Prinzip der Plattform an, entscheiden Sie nur über Apps anderer. Ist es aus, dürfen Sie auch eigene freigeben; das Audit-Log kennzeichnet das als Selbstfreigabe. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
     "kind": "text"
   },
   {
@@ -15466,7 +15466,7 @@
   },
   {
     "key": "i18n:base.admin.policy.fourEyes",
-    "text": "Änderungen an Richtlinien werden erst wirksam, wenn eine zweite Person sie bestätigt.",
+    "text": "Änderungen an Richtlinien werden erst wirksam, wenn sie bestätigt sind. Ist das Vier-Augen-Prinzip an, bestätigt eine zweite Person.",
     "kind": "text"
   },
   {
@@ -18516,7 +18516,7 @@
   },
   {
     "key": "i18n:base.privacy.fourEyes",
-    "text": "Vier-Augen-Prinzip: Eine zweite Person muss bestätigen, bevor eine Auskunft herausgegeben oder Daten gelöscht werden.",
+    "text": "Eine Auskunft wird erst herausgegeben und Daten werden erst gelöscht, wenn jemand freigibt. Ist das Vier-Augen-Prinzip an, muss das eine zweite Person sein.",
     "kind": "text"
   },
   {
@@ -18616,7 +18616,7 @@
   },
   {
     "key": "i18n:base.privacy.states.awaiting_second_person",
-    "text": "Wartet auf zweite Person",
+    "text": "Wartet auf Freigabe",
     "kind": "text"
   },
   {

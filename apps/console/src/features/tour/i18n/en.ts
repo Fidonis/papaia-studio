@@ -81,7 +81,7 @@ export const tourEn: Widen<typeof tourDe> = {
     },
     fourEyes: {
       title: "Four-eyes principle",
-      body: "You decide only on other people's apps, never on your own. The platform enforces this and records every decision with its reason.",
+      body: "While the platform's four-eyes principle is on, you decide only on other people's apps. While it is off, you may approve your own as well; the audit log marks that as a self-approval. The platform enforces this and records every decision with its reason.",
     },
     wcFeed: {
       title: "Works council overview",

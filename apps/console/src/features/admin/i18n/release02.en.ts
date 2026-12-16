@@ -49,7 +49,7 @@ export const adminArea02En = {
     preset: "Active rule set: {name}",
     hidden: "Hidden in the menu: {areas}",
     areas: { "data-flows": "Data paths", quotas: "Quotas", "security-events": "Security events", "llm-models": "Language models", policies: "Policies" },
-    fourEyes: "The change is saved as a proposal. A second platform administrator confirms it under Policies.",
+    fourEyes: "The change is saved as a proposal and confirmed under Policies. While the four-eyes principle is on, a second platform administrator confirms it.",
     propose: "Propose change",
     proposed: "Proposal saved. It takes effect once a second person confirms it.",
     notChosen: "No profile has been chosen yet. Until then all areas are visible.",

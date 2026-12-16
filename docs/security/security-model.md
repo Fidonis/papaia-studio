@@ -235,8 +235,8 @@ Exports: syslog (RFC 5424), JSON lines, OpenTelemetry logs.
 | Evidence | The re-identification itself is a trail event; access to logs is logged |
 
 The kill switch is the other emergency tool: it requires the `killswitch` role, no four eyes to
-trigger (speed matters), but a second person must confirm within 48 h; unconfirmed kills are
-escalated. See [lifecycle.md](../governance/lifecycle.md#kill-switch) and
+trigger (speed matters), but it must be confirmed within 48 h, by a second person while the
+platform four-eyes setting is on; unconfirmed kills are escalated. See [lifecycle.md](../governance/lifecycle.md#kill-switch) and
 [incident-response.md](../operations/incident-response.md).
 
 ## 7. Administrative roles

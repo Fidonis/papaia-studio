@@ -804,7 +804,7 @@ const base = {
     },
     policy: {
       active: "Active preset: {preset} (version {version})",
-      fourEyes: "Policy changes take effect only after a second person confirms them.",
+      fourEyes: "Policy changes take effect only once confirmed. While the four-eyes principle is on, a second person confirms them.",
       proposeTitle: "Propose a change",
       preset: "Preset",
       presetRequired: "Please choose a preset.",
@@ -930,7 +930,7 @@ const base = {
     vvtIntro: "Entries under GDPR Art. 30(1), generated from the apps' data sheets.",
     vvtExport: "Export {format}",
     subjectsTitle: "Access and erasure",
-    fourEyes: "Four-eyes principle: a second person has to confirm before data is disclosed or erased.",
+    fourEyes: "Data is disclosed or erased only after an approval. While the four-eyes principle is on, a second person has to give it.",
     newRequest: "New request",
     kind: "Kind of request",
     kinds: { access: "Access (Art. 15)", erasure: "Erasure (Art. 17)" },
@@ -949,7 +949,7 @@ const base = {
     matches: "{rows} entries found in {apps} apps:",
     states: {
       searching: "Searching",
-      awaiting_second_person: "Awaiting a second person",
+      awaiting_second_person: "Awaiting approval",
       approved: "Confirmed",
       completed: "Completed",
       rejected: "Rejected",

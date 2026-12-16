@@ -228,7 +228,7 @@ async def subject_requests(session: SessionDep, actor: ActorDep) -> list[Subject
 async def approve_subject_request(
     request_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> SubjectRequestSummaryOut:
-    """Second person approves the pending export or erasure."""
+    """Approve the pending export or erasure (platform four-eyes setting decides who)."""
     return _summary(await subjects.approve(ctx, session, actor, request_id), actor)
 
 
@@ -244,7 +244,7 @@ async def reject_subject_request(
     actor: ActorDep,
     body: SubjectRequestRejectIn | None = None,
 ) -> SubjectRequestSummaryOut:
-    """Second person rejects; nothing is read or deleted."""
+    """Reject; nothing is read or deleted (platform four-eyes setting decides who)."""
     reason = body.reason if body is not None else None
     return _summary(await subjects.reject(ctx, session, actor, request_id, reason), actor)
 

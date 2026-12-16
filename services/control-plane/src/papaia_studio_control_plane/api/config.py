@@ -503,8 +503,6 @@ def _change_out(row: ConfigChange, actor: Actor) -> ConfigChangeOut:
 #: Who sees pending changes: platform administrators, plus data owners and
 #: connector administrators for the catalog changes they approve or propose.
 _CHANGE_READERS = (Role.PLATFORM_ADMIN, *catalog_api.CATALOG_APPROVERS, Role.CONNECTOR_ADMIN)
-#: The only configuration collection that follows the platform four-eyes setting.
-CONNECTION_COLLECTION = "connectors"
 
 
 @changes_router.get("", response_model=Page[ConfigChangeOut])
@@ -589,16 +587,17 @@ async def approve_change(
     response: Response,
     body: ConfigDecisionIn | None = None,
 ) -> ConfigChangeOut:
-    """A second person applies the change (catalog changes: platform admin or data owner).
+    """Apply the change (catalog changes: platform admin or data owner).
 
     A connector change that names a data owner needs two approvals (ADR-0070):
-    a catalog approver and that data owner, two people other than the proposer.
-    The first one is recorded (HTTP 202); the second applies the change.
+    a catalog approver and that data owner. The first one is recorded (HTTP
+    202); the second applies the change.
 
-    Connections follow the platform four-eyes setting (E-18): while it is off
-    (never in ``kritis``) the proposer may approve her own connection and one
-    person may give both approvals; the trail flags it ``selbstfreigabe``.
-    Every other configuration keeps its second person.
+    Every change follows the platform four-eyes setting (Fidonis/papaia#808):
+    while it is on (always in ``kritis``) the approvers are people other than
+    the proposer and two approvals come from two people; while it is off the
+    proposer may approve her own change and one person may give both
+    approvals; the trail flags it ``selbstfreigabe``.
     """
     reason = body.reason if body is not None else None
     collection = (
@@ -608,9 +607,7 @@ async def approve_change(
             )
         )
     ).scalar_one_or_none()
-    self_allowed = (
-        collection == CONNECTION_COLLECTION and not four_eyes.current(ctx.settings).required
-    )
+    self_allowed = not four_eyes.current(ctx.settings).required
     owner = await _data_owner_of(session, actor, change_id)
     if owner is not None:
         change, complete = await platform_sources.record_approval(
@@ -629,7 +626,6 @@ async def approve_change(
         approve=True,
         reason=reason,
         apply=_applier(ctx, session, actor, collection),
-        self_approval_allowed=self_allowed,
     )
     return _change_out(row, actor)
 
@@ -642,9 +638,10 @@ async def reject_change(
     actor: ActorDep,
     body: ConfigDecisionIn | None = None,
 ) -> ConfigChangeOut:
-    """A second person rejects the change; a rejected creation removes its placeholder.
+    """Reject the change; a rejected creation removes its placeholder.
 
-    The data owner a connector change waits for may reject it too.
+    The data owner a connector change waits for may reject it too. Same
+    person rule as the approval (platform four-eyes setting).
     """
     owner = await _data_owner_of(session, actor, change_id)
     if owner is None or not platform_sources.owner_matches(owner, actor):

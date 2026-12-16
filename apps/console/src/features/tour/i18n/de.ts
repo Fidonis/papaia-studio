@@ -78,7 +78,7 @@ export const tourDe = {
     },
     fourEyes: {
       title: "Vier-Augen-Prinzip",
-      body: "Sie entscheiden nur über Apps anderer, nie über eigene. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
+      body: "Ist das Vier-Augen-Prinzip der Plattform an, entscheiden Sie nur über Apps anderer. Ist es aus, dürfen Sie auch eigene freigeben; das Audit-Log kennzeichnet das als Selbstfreigabe. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
     },
     wcFeed: {
       title: "Übersicht für den Betriebsrat",

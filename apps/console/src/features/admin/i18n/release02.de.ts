@@ -49,7 +49,7 @@ export const adminArea02De = {
     preset: "Aktives Regelwerk: {name}",
     hidden: "Im Menü verborgen: {areas}",
     areas: { "data-flows": "Datenwege", quotas: "Kontingente", "security-events": "Sicherheitsereignisse", "llm-models": "Modelle", policies: "Regelwerk" },
-    fourEyes: "Die Änderung wird als Vorschlag gespeichert. Eine zweite Person aus der Plattformverwaltung bestätigt sie unter Regelwerk.",
+    fourEyes: "Die Änderung wird als Vorschlag gespeichert und unter Regelwerk bestätigt. Ist das Vier-Augen-Prinzip an, bestätigt eine zweite Person aus der Plattformverwaltung.",
     propose: "Änderung vorschlagen",
     proposed: "Vorschlag gespeichert. Er wirkt, sobald eine zweite Person ihn bestätigt.",
     notChosen: "Es ist noch kein Profil gewählt. Bis dahin sind alle Bereiche sichtbar.",

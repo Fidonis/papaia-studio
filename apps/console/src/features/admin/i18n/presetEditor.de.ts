@@ -44,7 +44,7 @@ export const presetEditorDe = {
   propose: "Vorschlagen",
   proposeDisabled: "Beheben Sie zuerst die oben genannten Probleme.",
   proposed: "Vorschlag gespeichert. Eine weitere Administratorin oder ein weiterer Administrator muss zustimmen, bevor er wirkt.",
-  fourEyes: "Ein Vorschlag ändert noch nichts. Eine weitere Person aus der Plattformverwaltung stimmt zu; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
+  fourEyes: "Ein Vorschlag ändert noch nichts. Jemand aus der Plattformverwaltung stimmt zu, bei eingeschaltetem Vier-Augen-Prinzip eine weitere Person; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
   showChanges: "Änderungen ansehen",
   changesOf: "Änderungen von {name}, Version {version}",
 } as const;

@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useState } from "react";
 
 import { useApi } from "../../api/context";
+import { useFourEyesOn } from "../../api/fourEyes";
 import { asDataClass, type Connector, type Quota } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Drawer } from "../../components/Dialog";
@@ -246,6 +247,7 @@ export function PolicyPanel(): ReactNode {
   const api = useApi();
   const client = useQueryClient();
   const toast = useToast();
+  const fourEyes = useFourEyesOn();
   const presets = useQuery({ queryKey: ["presets"], queryFn: () => api.presets() });
   // The history is newest first and paged: the list grows with every
   // proposal, and its first page used to show only the oldest versions.
@@ -323,11 +325,11 @@ export function PolicyPanel(): ReactNode {
               {c.name} <span className="meta">v{c.version}</span>
             </h4>
             <p className="meta">{dateTime(c.created_at)}</p>
-            {c.is_own !== false ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
+            {c.is_own !== false && fourEyes ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
             <div className="btn-row">
               <Button
                 variant="primary"
-                disabled={c.is_own !== false}
+                disabled={c.is_own !== false && fourEyes}
                 busy={approve.isPending && approve.variables === c.id}
                 onClick={() => {
                   approve.mutate(c.id);

@@ -341,10 +341,10 @@ async def record_approval(
     """Record one of the two approvals; ``True`` when the change is now complete.
 
     The caller applies a complete change (``decide_change``). Refuses the
-    proposer, a second approval by the same person and people who are
-    neither catalog approver nor data owner.
+    proposer (while four eyes are on), a second approval by the same person
+    and people who are neither catalog approver nor data owner.
 
-    ``self_approval_allowed`` (platform four-eyes setting off, E-18): one
+    ``self_approval_allowed`` (platform four-eyes setting off, Fidonis/papaia#808): one
     person may give every approval she qualifies for in one call, the
     proposer included; her approvals are flagged ``selbstfreigabe: true``.
     """
