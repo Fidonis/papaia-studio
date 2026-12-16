@@ -18,7 +18,7 @@ dependencies = [
     "mcp>=2.3,<3",
     "httpx>=0.29.0,<1",
     "starlette>=0.47",
-    "uvicorn>=0.35",
+    "uvicorn>=0.56.0",
 ]
 
 [project.scripts]
