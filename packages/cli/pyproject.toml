@@ -20,7 +20,7 @@ dependencies = [
     "keyring>=25.6",
     "PyYAML>=6.0.2,<7",
     "starlette>=0.47",
-    "uvicorn>=0.35",
+    "uvicorn>=0.56.0",
     "watchfiles>=1.1",
 ]
 

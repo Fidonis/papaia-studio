@@ -18,7 +18,7 @@ dependencies = [
     # Reader of the platform group directory (platform/groups.json, RE-14).
     "papaia-kit==0.1.0",
     "fastapi>=0.122,<1",
-    "uvicorn>=0.35,<1",
+    "uvicorn>=0.56.0,<1",
     "pydantic>=2.14.4,<3",
     "pydantic-settings>=2.8,<3",
     "SQLAlchemy[asyncio]>=2.0.40,<3",
