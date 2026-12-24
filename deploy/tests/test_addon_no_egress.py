@@ -129,8 +129,6 @@ def test_the_manifest_declares_the_model_needs(manifest: dict[str, Any]) -> None
     # The models ride on the interface entry; the personal-area entry needs none.
     (entry,) = [e for e in exposes if "models" in e]
     assert entry["id"] == "papaia-studio"
-    # The entry adds no role: it names a registered Studio role without declaring it.
-    assert "roles" not in entry
 
 
 def test_models_are_called_with_the_module_key(compose: dict[str, Any]) -> None:

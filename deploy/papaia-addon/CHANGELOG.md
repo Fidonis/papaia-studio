@@ -8,6 +8,14 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ## [Unreleased]
 
 ### Added
+- Flow, Data, Me and the workplace without settings (ADR-0091): the gateway finds Flow and Data in the
+  platform catalog and follows it without a restart; the new entry `studio.api` (audience
+  `papaia-studio`) offers Studio's tasks to Me, Flow and the workplace and the person's apps to Flow;
+  three widgets for the workplace. The task source is on. The gateway joins Flow's network while Flow
+  is there and offers the internal network `…-papaia-studio-modules`.
+- The roles `studio-member`, `studio-author`, `studio-reviewer` and `studio-admin`, created by the
+  realm sync and translated by the gateway.
+- `doctor` prints one line each for Flow, Data and the task source.
 - Voice input for apps, **off by default**: `PAPAIA_STUDIO_SPEECH_MODEL` (alias of the model catalog),
   `PAPAIA_STUDIO_SPEECH_MAX_BYTES` (default 1 MiB) and `PAPAIA_STUDIO_SPEECH_TIMEOUT` (default 60 s)
   of the gateway. With an alias set, recordings of people's voices go to the backend behind it; read
@@ -17,6 +25,21 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Restore without the core profile `lifecycle` (core 1.14.0): the control plane carries the label
   `de.fidonis.erasure.local-copy: "1"`, and `erasure-replay` with `PAPAIA_ERASURE_TARGET=none`
   applies the local copy of the erasure journal instead of refusing (#28).
+
+### Changed
+- Requires papaia 1.14.0 or later (`addon_api` 24).
+- Contract kit 0.4.1, the visual line of suite 1.14. No new environment variable.
+
+### Upgrade notes
+- Confirm the pairings in the README ("Pairings"); without them the neighbours show nothing of Studio.
+- Every platform administrator (`papaia-admin`) becomes a Studio administrator through `studio-admin`.
+- Once the realm sync manages the roles of `papaia-studio-gateway`, it takes the duty roles
+  (`killswitch`, `dpo`, `iso`, `works_council` and the others) out of its token scope at every run. Map
+  them again after each sync; until then nobody can trigger the emergency stop in Studio (README,
+  "Roles").
+- The control plane migrates its schema to `0033` (one table for started processes, one for requests to
+  enable a process); the gateway has no new migration. Take the usual restore point first.
+- After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed
 - A stopped or started add-on and a changed list of approved callers no longer notify the

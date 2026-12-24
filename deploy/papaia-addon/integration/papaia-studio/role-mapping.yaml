@@ -1,5 +1,7 @@
 # papAIa realm roles (integration/infra/keycloak/papaia-studio-realm-roles.json)
-# to papaia Studio roles. Qualification from the ty_qual user attribute or a
+# to papaia Studio roles. The suite's own roles (studio-reviewer, studio-admin,
+# papaia-auditor) need no line here: the gateway translates them itself
+# (ADR-0091), like the older role `reviewer`. Qualification from the ty_qual user attribute or a
 # papaia-studio-q<level> group.
 apiVersion: papaia-studio/v1
 kind: RoleMapping

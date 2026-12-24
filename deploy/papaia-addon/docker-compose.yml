@@ -16,6 +16,10 @@
 #   papaia-studio-backend    gateway, control plane, migration, database
 #   papaia-studio-killlist   app-host and control plane (kill list, ADR-0012)
 #   papaia-studio-connectors gateway and demo connector
+#   ${PAPAIA_PROJECT:-papaia}-papaia-studio-modules  the gateway alone: the
+#       network Studio offers other add-ons for the entry studio.api
+#       (`networks.join_addons` of theirs, contract generation 17); they reach
+#       the gateway there and nothing else of Studio (ADR-0091)
 #
 # The public addresses stay what the protocols compare: the gateway calls the
 # issuer (OIDC_ISSUER) on Keycloak's internal origin, the builder MCP server
@@ -268,13 +272,19 @@ services:
       PAPAIA_STUDIO_INTERNAL_LISTENER_TLS_KEY: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/tls.key}
       # Sign-in rate limits need the real client address: X-Forwarded-For is
       # believed only from the app network, where the proxy and the console
-      # (studio host) are; never from any peer.
+      # (studio host) are; never from any peer, nor from the network of the
+      # other add-ons (papaia-studio-modules).
       PAPAIA_STUDIO_FORWARDED_ALLOW_IPS: ${PAPAIA_STUDIO_NET_SUBNET:-10.252.17.0/24}
       PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET}
       PAPAIA_STUDIO_OIDC_ISSUER: ${OIDC_ISSUER}
       # Module API for the personal area (exposes entry studio.me, S-23):
       # person tokens of papaia-me for the audience papaia-studio-me.
       PAPAIA_STUDIO_ME_ENABLED: "true"
+      # Task source of "Meine Aufgaben" and the app list for Flow (exposes entry
+      # studio.api): the person's exchanged token for the audience papaia-studio.
+      # Who may call, and what, is fixed in the gateway (ADR-0091). Flow and Data
+      # themselves need no setting here: the gateway finds them in the catalog.
+      PAPAIA_STUDIO_TASK_SOURCE_ENABLED: "true"
       # Discovery, token, key and exchange calls to the issuer's origin connect
       # to Keycloak on the platform network (attached); the issuer stays public.
       PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN: ${PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN:-https://keycloak:8443}
@@ -374,6 +384,7 @@ services:
       - papaia-studio-net
       - papaia-studio-backend
       - papaia-studio-connectors
+      - papaia-studio-modules
     depends_on:
       papaia-studio-control-plane: {condition: service_healthy}
       papaia-studio-audit-init: {condition: service_completed_successfully}
@@ -729,6 +740,11 @@ networks:
   papaia-studio-connectors:
     internal: true
     name: ${PAPAIA_PROJECT:-papaia}-papaia-studio-connectors
+  # Offered to other add-ons through studio.api: named and internal, with the
+  # gateway as Studio's only member (ADR-0091).
+  papaia-studio-modules:
+    internal: true
+    name: ${PAPAIA_PROJECT:-papaia}-papaia-studio-modules
 
 volumes:
   papaia-studio-pgdata:

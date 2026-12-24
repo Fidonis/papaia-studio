@@ -51,22 +51,27 @@ def _networks_of(service: dict[str, Any]) -> set[str]:
 # --- manifest ----------------------------------------------------------------
 
 
-def test_manifest_requires_generation_20(manifest: dict[str, Any]) -> None:
+def test_manifest_requires_generation_24(manifest: dict[str, Any]) -> None:
     """A core with an older generation refuses the install instead of ignoring sections.
 
     20 includes 12 (ingress), 13 (`volumes`, the backup declaration), 14 (the
     reserved restore action `erasure-replay`) and the audit client certificate
-    the core issues for papaia-studio before the add-on starts; core 1.10.0
-    serves 1 to 19 and refuses the bundle.
+    the core issues for papaia-studio before the add-on starts (20), the optional
+    join of Flow's network (22), and with kit 0.4 the widgets in the catalog and
+    the roles in an exchanged token (24, ADR-0091).
     """
-    assert manifest["requires"]["addon_api"] == [20]
-    assert manifest["papaia_compat"] == ">=1.10.1"
+    assert manifest["requires"]["addon_api"] == [24]
+    assert manifest["papaia_compat"] == ">=1.14.0"
 
 
-def test_data_is_an_optional_neighbour(manifest: dict[str, Any]) -> None:
-    """Studio runs without Data; `upgrade` orders Data before Studio (RE-42)."""
-    assert manifest["requires"]["addons"] == [{"id": "papaia-data", "optional": True}]
-    assert "join_addons" not in manifest["networks"]
+def test_data_and_flow_are_optional_neighbours(manifest: dict[str, Any]) -> None:
+    """Studio runs without them; `upgrade` orders them before Studio (RE-42)."""
+    assert manifest["requires"]["addons"] == [
+        {"id": "papaia-data", "optional": True},
+        {"id": "papaia-flow", "optional": True},
+    ]
+    # Every join is optional too, so a missing neighbour never stops the start.
+    assert all(join["optional"] is True for join in manifest["networks"]["join_addons"])
 
 
 def test_no_undecided_marker() -> None:
