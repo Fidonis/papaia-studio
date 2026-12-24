@@ -17,20 +17,22 @@ FROM ${PYTHON_IMAGE} AS build
 # The release build sets the commit time (scripts/release_images.py); installers read it.
 ARG SOURCE_DATE_EPOCH
 COPY --from=uv /uv /usr/local/bin/uv
-ENV UV_COMPILE_BYTECODE=1 \
-    UV_LINK_MODE=copy \
+ENV UV_LINK_MODE=copy \
     UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/opt/venv
 WORKDIR /src
 COPY . .
 # uv_cache.json records the build time of the local packages (installer state,
 # not read at run time); dropping it and its RECORD line keeps the venv reproducible.
+# The bytecode is compiled by one process in a fixed order: uv's parallel workers
+# now and then write another, equally valid file for the same source.
 # .dockerignore drops *.md, but the build backend validates the readme of every
 # workspace member; placeholders keep metadata valid without shipping docs.
 RUN find packages services -maxdepth 2 -name pyproject.toml -execdir touch README.md \; \
  && uv sync --locked --no-dev --no-editable --package papaia-studio-demo-connector \
  && find /opt/venv -path '*.dist-info/uv_cache.json' -delete \
- && find /opt/venv -path '*.dist-info/RECORD' -exec sed -i '/\.dist-info\/uv_cache\.json,/d' {} +
+ && find /opt/venv -path '*.dist-info/RECORD' -exec sed -i '/\.dist-info\/uv_cache\.json,/d' {} + \
+ && PYTHONHASHSEED=0 /opt/venv/bin/python -m compileall -q -j 1 /opt/venv/lib
 
 FROM ${PYTHON_IMAGE}
 # The release build sets the commit time (scripts/release_images.py); installers read it.

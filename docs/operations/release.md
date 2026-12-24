@@ -90,6 +90,9 @@ What makes the build reproducible:
   `uv_cache.json` (installer state of the local packages) and its `RECORD`
   line and the logs of `apt`, `dpkg` and `update-alternatives`, the console
   drops `/var/log/apk.log`;
+- Python bytecode compiled by one process in a fixed order (`compileall -j 1`,
+  fixed hash seed): the parallel workers of uv now and then write another,
+  equally valid file for the same source, and with it another digest;
 - the revision label names that same commit, so writing the pins (which
   changes no input) does not change the images it pins;
 - the build context is a clean export of the inputs at that commit
