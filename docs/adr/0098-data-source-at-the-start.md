@@ -44,8 +44,8 @@ and a wrong choice is hard to notice.
   The values can be changed on the Data tab.
 - **The first page follows from the types of the fields**: number of entries, a sum over the first number, a chart
   over the first choice or short text, a trend over the first date, a list of at most six fields, and for a dashboard a
-  filter. A name can only rule a field out: a customer number, a share or a rate is not added up. A field without a type is
-  used in the list only. When the source does not describe its fields, the page holds the count and the
+  filter. A name can only rule a field out: a customer number, a share or a rate is not added up, and nothing
+  is grouped by the currency of the amounts. A field without a type is used in the list only. When the source does not describe its fields, the page holds the count and the
   list, and the app says so.
 - **No display over a table of its own.** Whatever a start path produces (tile, description with and without the
   assistant, a draft from a chat, guided form, template) passes one function. A display that reads its own tables

@@ -101,6 +101,11 @@ export function namesOnly(field: Named): boolean {
   return means(field, "code", "other");
 }
 
+/** Whether a field names the currency of an amount: nearly always the same value, so it splits nothing. */
+export function namesCurrency(field: Named): boolean {
+  return [field.name, field.label].some((text) => /^(?:currency|waehrung)$/u.test(words(text).at(-1) ?? ""));
+}
+
 /** Whether a field holds shares or rates, which do not add up. */
 export function looksLikeShare(field: Named): boolean {
   return means(field, "percent", "rate");

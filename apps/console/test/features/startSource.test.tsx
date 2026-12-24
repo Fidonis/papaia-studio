@@ -180,6 +180,14 @@ describe("the first page from the known fields", () => {
     expect([readableName("grand_total"), readableName("grandTotal"), readableName("name")]).toEqual(["Grand total", "Grand total", "Name"]);
   });
 
+  it("does not group or filter by the currency of the amounts", () => {
+    const text = (n: string): KnownField => ({ name: n, label: n, type: "text" });
+    for (const name of ["currency", "invoice_currency", "Währung"]) {
+      const { group, filter, list } = pageFields([text(name), text("status")]);
+      expect([group?.name, filter.map((f) => f.name), list.map((f) => f.name)]).toEqual(["status", ["status"], [name, "status"]]);
+    }
+  });
+
   it.each(["tax_rate", "vat_rate", "Steuersatz", "MwSt-Satz", "hourly_rate", "discount_percent"])("does not add up %s", (name) => {
     const number = (n: string): KnownField => ({ name: n, label: n, type: "decimal" });
     expect(pageFields([number(name), number("Umsatz")]).sum?.name).toBe("Umsatz");

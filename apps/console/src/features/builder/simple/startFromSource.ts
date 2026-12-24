@@ -6,7 +6,7 @@
  * the number of entries and the list.
  */
 import type { ManifestOptions } from "../../../api/types";
-import { looksLikeCode, looksLikeShare, namesOnly } from "./formats";
+import { looksLikeCode, looksLikeShare, namesCurrency, namesOnly } from "./formats";
 import {
   answerLists, type Block, catalogFields, compact, controlFor, DEFAULT_DISPLAY, ensureToolSource, ensureViewSource, type FilterField, isDateType, isNumberType, type KnownField,
   type ParamBinding, type Scalar, type Screens, setSource, sourceFields, type ToolSource,
@@ -46,7 +46,7 @@ export function pageFields(fields: readonly KnownField[]): {
   readonly filter: readonly KnownField[];
   readonly list: readonly KnownField[];
 } {
-  const values = fields.filter((f) => f.type === "choice" || (f.type === "text" && !looksLikeCode(f)));
+  const values = fields.filter((f) => f.type === "choice" || (f.type === "text" && !looksLikeCode(f) && !namesCurrency(f)));
   const date = fields.find((f) => isDateType(f.type));
   const typed = new Set([...fields].sort((a, b) => Number(a.type === undefined) - Number(b.type === undefined)).slice(0, MAX_LIST_FIELDS));
   return {
