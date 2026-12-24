@@ -14,7 +14,7 @@ from sqlalchemy.pool import NullPool
 from papaia_studio_control_plane.migrations import downgrade_to, upgrade_head
 from papaia_studio_control_plane.settings import Settings
 
-#: Schema revision of the last release (0.3.0).
+#: Schema revision of the last release (0.2.0).
 LAST_RELEASE = "0032"
 _ERASURE = text(
     "INSERT INTO me_erasures (id, tenant_id, sub, category, receipt_id, operation_id, deleted,"
