@@ -288,7 +288,7 @@ services:
       # Speech recognition (ADR-0090): alias of the model catalog whose backends
       # serve /audio/transcriptions. Empty: apps offer typing only.
       PAPAIA_STUDIO_SPEECH_MODEL: ${PAPAIA_STUDIO_SPEECH_MODEL:-}
-      PAPAIA_STUDIO_SPEECH_MAX_BYTES: ${PAPAIA_STUDIO_SPEECH_MAX_BYTES:-6291456}
+      PAPAIA_STUDIO_SPEECH_MAX_BYTES: ${PAPAIA_STUDIO_SPEECH_MAX_BYTES:-1048576}
       PAPAIA_STUDIO_SPEECH_TIMEOUT: ${PAPAIA_STUDIO_SPEECH_TIMEOUT:-60}
       # Read-only drop folder of file-backed data views (DATEV CSV, C3).
       PAPAIA_STUDIO_FILE_SOURCES_DIR: /var/lib/papaia-studio/file-sources

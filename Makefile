@@ -380,9 +380,16 @@ mail-test-up: ## Start the stack with mail over STARTTLS, a webhook stub and the
 	$(COMPOSE_DIR)/mailpit/make-test-cert.sh
 	$(MAIL_COMPOSE) --profile dev up -d --build --wait
 
+# The full-stack projects of Playwright exist only for a known address: the one
+# in the environment, else the public URL of the stack's own env file.
+E2E_BASE_URL ?= $(shell sed -n 's/^PAPAIA_STUDIO_PUBLIC_URL=//p' $(COMPOSE_ENV) 2>/dev/null | tail -n 1)
+PAPAIA_STUDIO_E2E_BASE_URL ?= $(E2E_BASE_URL)
+NEEDS_STACK = @test -n "$(PAPAIA_STUDIO_E2E_BASE_URL)" || { echo "no stack to test: set PAPAIA_STUDIO_E2E_BASE_URL, or PAPAIA_STUDIO_PUBLIC_URL in $(COMPOSE_ENV)"; exit 1; }
+
 .PHONY: mail-test
 mail-test: ## Run the mail and webhook suite against `make mail-test-up`
-	cd tests/e2e && PAPAIA_STUDIO_E2E_MAIL=1 npx playwright test full-stack/mail.spec.ts
+	$(NEEDS_STACK)
+	cd tests/e2e && PAPAIA_STUDIO_E2E_BASE_URL="$(PAPAIA_STUDIO_E2E_BASE_URL)" PAPAIA_STUDIO_E2E_MAIL=1 npx playwright test full-stack/mail.spec.ts
 
 .PHONY: speech-test-up
 speech-test-up: ## Start the stack with a stand-in for the speech model (fixed answers, ADR-0090)
@@ -391,7 +398,8 @@ speech-test-up: ## Start the stack with a stand-in for the speech model (fixed a
 
 .PHONY: speech-test
 speech-test: ## Run the voice suite against `make speech-test-up`
-	cd tests/e2e && PAPAIA_STUDIO_E2E_SPEECH=1 npx playwright test full-stack/speech.spec.ts
+	$(NEEDS_STACK)
+	cd tests/e2e && PAPAIA_STUDIO_E2E_BASE_URL="$(PAPAIA_STUDIO_E2E_BASE_URL)" PAPAIA_STUDIO_E2E_SPEECH=1 npx playwright test full-stack/speech.spec.ts
 
 .PHONY: entra-test
 entra-test: ## Run the Entra suite against `make entra-mock-up`

@@ -179,7 +179,7 @@ speech:
   # (ADR-0090). Empty: speech is not set up, apps offer typing only.
   model: ""
   # -- Largest recording in bytes (65536 to 10485760).
-  maxBytes: 6291456
+  maxBytes: 1048576
   # -- Longest recognition in seconds (at most 300).
   timeoutSeconds: 60
 

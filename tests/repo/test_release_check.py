@@ -32,6 +32,21 @@ def _compose(**images: str) -> dict[str, Any]:
     return {"services": {name: {"image": image} for name, image in images.items()}}
 
 
+def _version_files() -> list[str]:
+    """Every file ``version_findings`` reads."""
+    overlays = (REPO / "deploy" / "compose").glob("docker-compose*.yml")
+    return [
+        *rc.PYPROJECTS,
+        *rc.PACKAGE_JSONS,
+        "uv.lock",
+        "package-lock.json",
+        "README.md",
+        "deploy/papaia-addon/papaia-app.yaml",
+        "deploy/helm/papaia-studio/Chart.yaml",
+        *(path.relative_to(REPO).as_posix() for path in overlays),
+    ]
+
+
 # --- the real tree ---------------------------------------------------------
 
 
@@ -47,6 +62,19 @@ def test_command_passes_and_prints_the_version() -> None:
 
 def test_project_version_is_semantic() -> None:
     assert rc.VERSION.fullmatch(VERSION)
+
+
+def test_an_overlay_that_lags_behind_is_named(tmp_path: Path) -> None:
+    for relative in _version_files():
+        target = tmp_path / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / relative, target)
+    assert rc.version_findings(tmp_path, VERSION) == []
+    overlay = tmp_path / "deploy/compose/docker-compose.speech-test.yml"
+    text = overlay.read_text(encoding="utf-8")
+    overlay.write_text(text.replace(f"VERSION:-{VERSION}", "VERSION:-0.0.1"), encoding="utf-8")
+    (finding,) = rc.version_findings(tmp_path, VERSION)
+    assert finding.startswith("deploy/compose/docker-compose.speech-test.yml PAPAIA_STUDIO_VERSION")
 
 
 def test_every_published_dockerfile_is_checked() -> None:

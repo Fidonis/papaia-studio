@@ -142,6 +142,14 @@ Tool names and data classes in the catalog are starting points: the control plan
 server's published tool schema per release, reports drift, and treats unknown tools as the
 highest class.
 
+## Voice input (off by default)
+
+Apps can take spoken commands and dictation (ADR-0090). It works only after `PAPAIA_STUDIO_SPEECH_MODEL`
+names an alias of the model catalog whose backend turns speech into text; `PAPAIA_STUDIO_SPEECH_MAX_BYTES`
+(1 MiB) and `PAPAIA_STUDIO_SPEECH_TIMEOUT` (60 s) bound a recording. With an alias set, recordings of
+people's voices go to that backend. Read [Setting up voice input](../../docs/guides/voice.md) first; it
+also names what a reverse proxy has to allow.
+
 ## Language models
 
 Studio calls language models only through the platform's model gateway, by alias, with a key of

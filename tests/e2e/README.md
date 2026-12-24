@@ -47,7 +47,7 @@ PAPAIA_STUDIO_E2E_SCREENSHOTS=1 npx playwright test --project=full-stack-chromiu
 
 | Variable | Default |
 |---|---|
-| `PAPAIA_STUDIO_E2E_BASE_URL` | `PAPAIA_STUDIO_PUBLIC_URL` from the env file |
+| `PAPAIA_STUDIO_E2E_BASE_URL` | none for `npx playwright test`: without it there are no full-stack tests. `make mail-test` and `make speech-test` take `PAPAIA_STUDIO_PUBLIC_URL` from the env file |
 | `PAPAIA_STUDIO_E2E_USERCONTENT_URL` | `PAPAIA_STUDIO_USERCONTENT_URL` from the env file |
 | `PAPAIA_STUDIO_E2E_PASSWORD` | `PAPAIA_STUDIO_DEV_USER_PASSWORD` from the env file |
 | `PAPAIA_STUDIO_E2E_ENV_FILE` | `deploy/compose/.env` |

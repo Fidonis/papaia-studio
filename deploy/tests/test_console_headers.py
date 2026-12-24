@@ -211,12 +211,21 @@ def test_documents_go_to_the_gateway_and_assets_stay_static() -> None:
         assert gone not in blocks, gone
 
 
-def test_only_the_frame_sign_out_may_post_outside_the_routes() -> None:
+def test_only_the_frame_forms_may_post_outside_the_routes() -> None:
+    """ADR-0084: the frame's four forms, each by its exact path; the gateway checks them."""
     conf = (NGINX_DIR / "nginx.conf").read_text(encoding="utf-8")
     refuse = conf[conf.index('map "$request_method $uri" $papaia_studio_refuse {') :]
     refuse = refuse[: refuse.index("}")]
-    assert '"POST /auth/logout" 0;' in refuse
-    assert "/_kit" not in refuse
+    allowed = re.findall(r'"(POST [^"]+)" 0;', refuse)
+    assert allowed == [
+        "POST /auth/logout",
+        "POST /_kit/sidebar",
+        "POST /_kit/appearance",
+        "POST /_kit/language",
+    ]
+    assert "default 1;" in refuse
+    # No pattern opens the kit's paths as a whole.
+    assert not re.search(r'"~[^"]*_kit', refuse)
 
 
 def test_the_console_image_ships_no_entry_document() -> None:
