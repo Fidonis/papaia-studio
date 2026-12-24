@@ -27,7 +27,7 @@ import { join } from "node:path";
 
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 
-import { Api, BASE_URL, probeFile, REPO_ROOT, requireStack, seedDemoConnector, signIn, templateFiles, USERCONTENT_URL, USERS } from "./stack.ts";
+import { Api, BASE_URL, openReviews, probeFile, REPO_ROOT, requireStack, seedDemoConnector, signIn, templateFiles, USERCONTENT_URL, USERS } from "./stack.ts";
 
 interface AppOut {
   readonly id: string;
@@ -142,7 +142,7 @@ test("author creates an app from a template via the files API, checks it and req
 test("the data owner approves in the review screen (a different person)", async ({ browser }) => {
   const page = await signIn(browser, USERS.dataOwner);
   const owner = new Api(page);
-  const review = (await owner.json<{ items: (ReviewOut & { required_roles: string[] })[] }>("GET", "/api/v1/reviews")).items.find((r) => r.app_slug === slug);
+  const review = (await openReviews<ReviewOut & { required_roles: string[] }>(owner)).find((r) => r.app_slug === slug);
   expect(review, "review in the data owner's queue").toBeDefined();
   expect(review?.required_roles).toContain("data_owner");
 
@@ -214,7 +214,7 @@ test("a person who holds the reviewer role cannot approve their own release", as
   expect(requested.status).toBe("pending_review");
 
   const reviewerPage = await signIn(browser, USERS.reviewer);
-  const queue = (await new Api(reviewerPage).json<{ items: (ReviewOut & { required_roles: string[] })[] }>("GET", "/api/v1/reviews")).items;
+  const queue = await openReviews<ReviewOut & { required_roles: string[] }>(new Api(reviewerPage));
   await reviewerPage.context().close();
   const review = queue.find((r) => r.app_slug === own.slug);
   expect(review, "review in the team reviewer's queue").toBeDefined();

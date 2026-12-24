@@ -2,8 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * Suite tests: Studio beside the other modules (`make suite-test-up`, ADR-0091
- * to ADR-0095). One worker: the last file stops and starts a module in the
- * platform catalog, which every other test reads.
+ * to ADR-0100). One worker: two files stop and start a module in the platform
+ * catalog and lock the platform for an update, which every other test would see.
  *
  *   PAPAIA_STUDIO_E2E_BASE_URL=https://papaia-studio.localhost npx playwright test -c suite/playwright.config.ts
  */

@@ -973,11 +973,23 @@ export class Cli {
   }
 }
 
+/** Every open review in the person's queue; a stack that has seen many runs has more than one page of them. */
+export async function openReviews<T>(api: Api): Promise<T[]> {
+  const items: T[] = [];
+  let token: string | null = null;
+  do {
+    const page: { items: T[]; next_page_token: string | null } = await api.json("GET", `/api/v1/reviews?limit=200${token === null ? "" : `&page_token=${encodeURIComponent(token)}`}`);
+    items.push(...page.items);
+    token = page.next_page_token;
+  } while (token !== null);
+  return items;
+}
+
 /** Approves the open review of `slug` in the review screen, as `reviewer`, and waits for promotion. */
 export async function approveInConsole(browser: Browser, reviewer: DevUser, slug: string, appId: string): Promise<void> {
   const page = await signIn(browser, reviewer);
   const api = new Api(page);
-  const review = (await api.json<{ items: { id: string; app_slug: string }[] }>("GET", "/api/v1/reviews")).items.find((r) => r.app_slug === slug);
+  const review = (await openReviews<{ id: string; app_slug: string }>(api)).find((r) => r.app_slug === slug);
   expect(review, `review of ${slug} in the queue of ${reviewer}`).toBeDefined();
   await page.goto(`/reviews/${review?.id ?? ""}`);
   await page.getByRole("button", { name: "Approve", exact: true }).first().click();
