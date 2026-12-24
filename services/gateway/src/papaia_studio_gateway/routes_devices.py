@@ -64,7 +64,7 @@ _NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 _ENROL_BUCKET = BucketSpec(rate=5 / 60, burst=5)
 _DEVICE_BUCKET = BucketSpec(rate=30 / 60, burst=10)
 #: "Meine Aufgaben" per person: the console asks every 30 s and on each visit.
-_TASKS_BUCKET = BucketSpec(rate=20 / 60, burst=10)
+_TASKS_BUCKET = BucketSpec(rate=30 / 60, burst=20)
 _SLUG = re.compile(r"^[a-z0-9-]{3,40}$")
 _VERSION = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _FRAME = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
