@@ -9,7 +9,12 @@ from papaia_studio_core.principal import Principal
 from papaia_studio_core.roles import PLATFORM_ROLE_NAMES
 from papaia_studio_core.scopes import Scope
 from papaia_studio_gateway.bootstrap import claim_mapping
-from papaia_studio_gateway.claims import BASE_ROLES, ClaimMapping, map_claims
+from papaia_studio_gateway.claims import (
+    BASE_ROLES,
+    ClaimMapping,
+    complete_groups,
+    map_claims,
+)
 from papaia_studio_gateway.config import load_settings
 
 #: Roles nobody gets by administering Studio.
@@ -91,6 +96,9 @@ def test_no_mapped_role_travels_to_a_connector(setting: str) -> None:
         # Assigned in the manager, as the add-on's README says.
         ({"groups": ["purchasing", "papaia-studio-q2"]}, True, 2),
         ({"groups": ["/papaia-studio-q1", "/papaia-studio-q3"]}, True, 3),
+        # Only the group at the top counts, not one of the same name further down.
+        ({"groups": ["/team/papaia-studio-q4"]}, True, None),
+        ({"groups": ["/team/papaia-studio-q4", "/papaia-studio-q1"]}, True, 1),
         # The claim comes first; one that cannot be read opens nothing.
         ({"groups": ["papaia-studio-q4"], "ty_qual": "1"}, True, 1),
         ({"groups": ["papaia-studio-q4"], "ty_qual": "high"}, True, None),
@@ -115,3 +123,11 @@ def test_a_sign_in_of_the_stack_has_path_and_name_of_each_group() -> None:
     }
     # Stand-alone the groups stay as the company's identity provider names them.
     assert map_claims(ClaimMapping(), claims).groups == {"/Werk/Lager", "Einkauf"}
+
+
+def test_a_nested_group_gives_no_level_in_an_exchanged_token_either() -> None:
+    mapping = ClaimMapping(suite=True)
+    identity = map_claims(mapping, {"sub": "u-anna", "groups": []})
+    known = ("/team/papaia-studio-q4", "papaia-studio-q4")
+    assert complete_groups(mapping, identity, known).qualification is None
+    assert complete_groups(mapping, identity, ("/papaia-studio-q4",)).qualification == 4

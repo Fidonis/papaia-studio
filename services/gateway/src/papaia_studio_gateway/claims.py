@@ -348,6 +348,10 @@ def _qualification(
     if pattern is not None:
         best: QualificationLevel | None = None
         for group in groups:
+            # The stack's sign-in adds the name of every path. A group further down
+            # the tree that merely bears the name of a level gives none.
+            if mapping.suite and any(path.endswith("/" + group) for path in groups):
+                continue
             match = pattern.fullmatch(group)
             if match is None:
                 continue
