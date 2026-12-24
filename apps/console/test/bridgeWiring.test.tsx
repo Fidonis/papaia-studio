@@ -392,7 +392,7 @@ describe("runner bridge wiring", () => {
       // An allowlisted host opens only at its origin.
       const narrowed = request(port, "l1", "ui.openLink", { url: "https://docs.example.com/x?salary=5000" });
       expect(await screen.findByText("https://docs.example.com/x?salary=5000")).toBeInTheDocument();
-      screen.getByRole("button", { name: "Open in new tab" }).click();
+      (await screen.findByRole("button", { name: "Open in new tab" })).click();
       expect(await narrowed).toMatchObject({ ok: true, result: { opened: true } });
       expect(opened).toEqual([["https://docs.example.com/", "_blank", "noopener,noreferrer"]]);
 
