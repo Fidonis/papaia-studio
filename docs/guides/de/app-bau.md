@@ -348,7 +348,7 @@ Das erledigen zwei Bausteine zusammen mit papaia Flow, ohne Code:
 - **Ablauf starten** zeigt die Felder eines Ablaufs und sendet sie. Danach steht dort der Stand des
   Antrags, solange die Seite offen ist: in Bearbeitung, wartet auf eine Entscheidung, genehmigt,
   abgelehnt, abgeschlossen oder ohne Ergebnis beendet.
-- **Meine Anträge** listet die eigenen Anträge aus dieser App mit Datum und Stand, die neuesten
+- **Meine Anträge** listet die eigenen Anträge aus dieser App mit Datum, Laufnummer und Stand, die neuesten
   zuerst, 90 Tage lang. Anträge anderer sieht niemand.
 
 So bauen Sie es:
@@ -360,7 +360,8 @@ So bauen Sie es:
    Auswahl. Ändern können Sie Beschriftungen, Titel, den Text der Schaltfläche und die Bestätigung.
 3. Steht beim Ablauf „noch nicht freigeschaltet“, wählen Sie **Freischaltung anfragen**. Die Verwaltung
    bekommt eine Aufgabe; zwei Personen aus der Verwaltung schalten den Ablauf frei. Sie können so
-   lange weiterbauen; senden lässt sich ein Antrag erst nach der Freischaltung.
+   lange weiterbauen; senden lässt sich ein Antrag erst nach der Freischaltung. Lehnt die Verwaltung ab,
+   zeigt der Baustein, wann und warum.
 
 Gut zu wissen:
 

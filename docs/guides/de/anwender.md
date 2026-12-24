@@ -55,7 +55,7 @@ App kann sie weder ändern noch verdecken. Sie zeigt:
 | Status **Geprüft** | Vor der Freigabe von den zuständigen Stellen geprüft |
 | Datenzugriff | Was die App lesen oder ändern darf, in einfachen Worten, z. B. „liest Ihre Lieferantenliste“ |
 | „Nutzt ein Modell“ | Die App erzeugt automatische Antworten. Diese können falsch sein. Bitte prüfen |
-| **Zurück zu …** | Führt dorthin, wo Sie herkamen: in ein anderes papaia-Modul, zu Ihrer Übersicht, zu Ihren Aufgaben oder zum Katalog |
+| **Zurück zu …** | Führt dorthin, wo Sie herkamen: in das papaia-Modul, das die App geöffnet hat (sofern es den Rückweg mitgibt), zu Ihrer Übersicht, zu Ihren Aufgaben oder zum Katalog |
 | **Problem melden** | Schickt eine Nachricht an die Verantwortlichen der App |
 
 **Wichtig:** Apps fragen nie nach Ihrem Passwort. Wenn eine App ein Passwort, eine Anmeldung, Ihre

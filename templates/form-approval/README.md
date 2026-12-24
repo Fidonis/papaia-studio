@@ -28,8 +28,8 @@ approval spreadsheet passed around by mail.
   is a business rule that app code alone cannot enforce; enforce it on the
   server side when it matters, for example with a separate approver app that
   only the approver group can see. With papaia Flow no code is needed for that:
-  the building blocks "Start process" and "My requests" send the request to a
-  process, the approver decides there, and the person who asked sees the
+  the building blocks "Start workflow" and "My requests" send the request to a
+  workflow, the approver decides there, and the person who asked sees the
   result ([guide](../../docs/guides/builder.md#request-with-approval)).
 
 ## Adapting

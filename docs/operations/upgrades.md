@@ -93,6 +93,15 @@ with the same keys. Hence:
   secrets that do not open them. Use `remove` when Studio is to come back with its data.
 - `papaia-ctl addon uninstall papaia-studio --purge-data` removes the volumes as well.
 
+## Before the upgrade to 0.3
+
+- **Role `reviewer` in the papaia stack.** The gateway now reads this older name as `team_reviewer`, the
+  right to approve releases of tier T of any team. Look up who holds it in the papaia realm and take it from
+  everyone who should not approve; `studio-reviewer` is the name to assign. A stand-alone installation
+  with its own identity provider is not affected: there `reviewer` still gives no right.
+- **Profile `kritis`.** `PAPAIA_STUDIO_FLOW_URL` and `PAPAIA_STUDIO_DATA_URL` must be `https`; otherwise the
+  gateway names them and does not start, because a person's token would travel in clear.
+
 ## Standalone procedure
 
 1. Read the release notes and the "Breaking" section.

@@ -52,6 +52,14 @@ Flow is listed with `https`, and `SuiteTransport` checks these hosts, and no oth
 platform CA. The exchange uses the gateway's own sign-in client and asks for exactly one audience per
 token. Web hooks and mail keep their own switches.
 
+A listed module is treated as not connected, quietly for people and named by `doctor`, in two cases:
+
+- its `azp` list, which the core renders from the confirmed pairings, does not name the gateway. Without
+  a list nobody knows, and the identity provider decides: a refused exchange has the same effect and is
+  tried again at the next use;
+- the profile is `kritis` and the address is not `https`. A person's token never travels in clear. Typed
+  addresses without `https` stop the start in this profile (ADR-0068).
+
 ### Callers
 
 | Caller (`azp`) | Routes |
@@ -69,16 +77,27 @@ because a preview cannot serve a step.
 Calls another module makes for a person no longer update that person's record in the control plane:
 an exchanged token may lack groups or roles, and the sign-in in the console is what counts.
 
+An exchange maps the claims of the exchanging client. The clients of Me and the workplace send no groups,
+`flow-console` sends full paths where Studio's own client sends names. The gateway therefore adds the name
+of every group given as a path, and takes the groups of the person's last console sign-in for a token
+without any (`claims.complete_groups`). Roles always come from the token. The price: a group the person
+lost since that sign-in still shows its apps by name in Me and the workplace; opening an app needs a
+console session, which has the current groups. A level given only as the claim `ty_qual` is not kept and
+stays missing until the core maps it into the exchange.
+
 ### Roles
 
 `papaia_studio_gateway.claims.BASE_ROLES`, applied before anything else sees the roles:
 
 | Role in the token | Studio's roles |
 |---|---|
-| `studio-reviewer`, `reviewer` (older name) | `team_reviewer` |
+| `studio-reviewer`, and in the mode `suite` also `reviewer` (older name) | `team_reviewer` |
 | `studio-admin` | `platform_admin`, `connector_admin`, `inventory_admin` |
 | `papaia-auditor` | `auditor` |
 | `studio-member`, `studio-author` | none |
+
+`reviewer` is too general a name for a company's own identity provider, where it would silently become
+the right to approve releases; stand-alone it stays without effect, as before.
 
 The original names stay in the set; all mapped names and their results are kept out of downstream
 tokens. `studio-admin` never gives `killswitch`, `iso`, `iso_breakglass`, `dpo`, `dpo_reader`,
@@ -100,7 +119,9 @@ offers one.
 - Bad, because every platform administrator (`papaia-admin`) becomes a Studio administrator.
 - Bad, because the core's realm sync takes the duty roles out of the gateway's token scope at every run;
   the operator has to map them again until the register names them.
-- Neutral, because Flow reaches Studio only once Flow joins the offered network.
+- Bad, because Flow reaches Studio only once Flow joins the offered network, and until then its task list
+  names Studio as not reachable: the shared collector finds the entry by its audience, and Studio cannot
+  offer it to Me without offering it to Flow.
 
 ### Confirmation
 

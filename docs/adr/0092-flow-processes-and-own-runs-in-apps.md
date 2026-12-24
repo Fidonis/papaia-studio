@@ -42,8 +42,10 @@ Option 1.
   named, so the author sees it before colleagues do. Secret fields are never offered.
 - **Enabling is a request.** An author with the build right asks for a process of their own list.
   The title comes from Flow, so nobody can file a request under a misleading name. There is one open
-  request per workflow. Platform and connector administrators see it; it closes when a start target
-  is in force or it is declined. Studio enables nothing by itself.
+  request per workflow. Platform and connector administrators see it; it is a task for platform
+  administrators, because only they may propose and approve the target. It closes when a start target is
+  in force, when it is declined with a reason for the person who asked, or after 90 days without an
+  answer. The building block shows the last answer. Studio enables nothing by itself.
 - **A target needs no address.** `url` and `connector` may be left out, both or neither. The gateway
   then uses the platform's Flow. An address comes from the platform catalog or from documents with
   four eyes, never from an app.
@@ -51,6 +53,12 @@ Option 1.
   Webhooks and mail stay governed by their switches, and an explicit off closes Flow too.
 - **Own runs.** After a start the gateway stores run id, app, target, person and time. `flow.runs`
   answers them with the state Flow gives this person now. If storing fails, the start still counts.
+- **A run state has the class of its target.** `flow.run` and `flow.runs` raise the frame to the target's
+  `max_class`, at least `internal` and at most `personal`. Raising to `personal` in every case would stop
+  the request form beside the list for each target that takes `internal` data only.
+- **The delegation is granted in a new tab.** When Flow wants one, the shell shows a link to Flow's page
+  from the catalog (`GET /gw/v1/flow/delegation`): the app frame cannot open windows, and leaving the tab
+  would lose the entries.
 - **One table for refusals** turns Flow's codes into Studio's reasons, with rules per field but
   without values, foreign names or texts.
 - **A call key names its document.** Apps number their calls from one after every load. The frame is
@@ -63,8 +71,9 @@ Option 1.
   record and is not touched.
 - Nobody but the person reads the list: no administrator route exists.
 - An enabling request stores the person by subject. The builder learns that a request is open, not
-  who made it. Closed requests go after 90 days; the governance trail keeps the event with a
-  pseudonym.
+  who made it; the person who asked learns the answer. An open request ends after 90 days, a closed one
+  is deleted 90 days later; the person's export and summary list both. The governance trail keeps the
+  event with a pseudonym, never the reason.
 
 ### Consequences
 
@@ -81,7 +90,7 @@ Gateway tests with Flow's real shapes: app id and slug, foreign apps, decision f
 code with its reason and no text of Flow in answer, log or records, field errors, correlation id
 equal to the audit row, targets without address with and without Flow, the four routes, own runs.
 Control-plane tests: one open request, build right, closing by target or decline, own runs only,
-90 days, erasure, and migration 0033 on a filled database. SDK tests for the new shapes.
+90 days, erasure, and migrations 0033 and 0034 on a filled database. SDK tests for the new shapes.
 
 ## Pros and cons of the options
 

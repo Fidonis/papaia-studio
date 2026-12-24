@@ -182,8 +182,9 @@ denselben Grenzen. Einrichten: [sprache.md](sprache.md).
   wird nach einer Wiederherstellung mit dem Löschjournal erneut angewendet.
 - **Berichtigungen** (Art. 16 DSGVO) erreichen die Datenschutzkoordination als Aufgabe. Vergeben Sie
   diese Rolle an mindestens zwei Personen, denn niemand schließt den eigenen Antrag.
-- **Anfragen, einen Ablauf für Apps freizuschalten**, stehen in der Aufgabenliste der Personen, die
-  darüber entscheiden, und öffnen die Verwaltung der Ziele im Datenkatalog.
+- **Anfragen, einen Ablauf für Apps freizuschalten**, stehen in der Aufgabenliste der
+  Plattformverwaltung und öffnen die Verwaltung der Ziele im Datenkatalog. Die Anbindungsverwaltung sieht
+  sie dort. Bei einer Ablehnung liest die Person den Grund; ohne Antwort endet eine Anfrage nach 90 Tagen.
 
 ## Einrichtung
 

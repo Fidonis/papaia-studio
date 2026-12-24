@@ -170,42 +170,42 @@ the new-app page, or with the dashboard template. In the repository the template
 Someone fills in a form, someone else decides, and the person who asked sees the answer. Two **building blocks**
 do that together with papaia Flow, without code:
 
-- **Start process** shows the fields of a process and sends them. After that it shows the state of
+- **Start workflow** shows the fields of a workflow and sends them. After that it shows the state of
   the request while the page is open: in progress, waiting for a decision, approved, rejected,
   completed or ended without a result.
-- **My requests** lists the person's own requests from this app with date and state, newest first,
-  for 90 days. Nobody sees the requests of others.
+- **My requests** lists the person's own requests from this app with date, run number and state, newest
+  first, for 90 days. Nobody sees the requests of others.
 
 How to build it:
 
-1. Choose the start point **Request with approval**, or add **Start process** in any app and then
+1. Choose the start point **Request with approval**, or add **Start workflow** in any app and then
    **My requests**.
-2. Choose the **process** in the settings of the building block. The list holds the processes of
+2. Choose the **workflow** in the settings of the building block. The list holds the workflows of
    papaia Flow that you may start. Its fields are taken over: text, number, date, yes/no, choice.
    You can change labels, the title, the text of the button and the confirmation.
-3. If the process is marked "not enabled yet", choose **Request enabling**. The administration gets a
-   task; two administrators enable the process. You can go on building meanwhile, but requests can
-   only be sent once it is enabled.
+3. If the workflow is marked "not enabled yet", choose **Request enabling**. The administration gets a
+   task; two administrators enable the workflow. You can go on building meanwhile, but requests can
+   only be sent once it is enabled. If the administration declines, the building block shows when and why.
 
 Good to know:
 
 - **To submit the app** you need the level *Build with data*, because it sends entries to another system,
   and the app is reviewed. Building and trying it out needs no level.
-- **Who decides is set in papaia Flow**, not in the app. The process runs in the name of the person who
+- **Who decides is set in papaia Flow**, not in the app. The workflow runs in the name of the person who
   sends the request; whoever decides gets the task in papaia Flow and in the task lists of papaia.
-- **The process changes?** The building block says so and offers **Take over again**. Your labels stay.
-- **A process that does not fit**, for example because it asks for a file, is named together with the
-  details a building block cannot ask for. It can be used once the process no longer needs them.
+- **The workflow changes?** The building block says so and offers **Take over again**. Your labels stay.
+- **A workflow that does not fit**, for example because it asks for a file, is named together with the
+  details a building block cannot ask for. It can be used once the workflow no longer needs them.
 - **Without papaia Flow** both building blocks stay in the palette, and one sentence says why they cannot
   be used. Apps that already have them stay as they are and say "State not available right now".
-- **An entry the process does not accept** is marked in the form with the reason. The entries stay.
+- **An entry the workflow does not accept** is marked in the form with the reason. The entries stay.
 - When the app has read data above the class the target allows, nothing is sent.
 
 ## Building a display app
 
 A display app hangs on a screen and only shows data. Start with **Display** on the new-app page, or
 turn an app into one with **Show only**; the builder first says what will be removed. It cannot
-contain forms, checklists, processes, own requests, question boxes, filters, own code, editable tables, row
+contain forms, checklists, workflows, own requests, question boxes, filters, own code, editable tables, row
 buttons, exports or voice; the builder and the check refuse them.
 
 **A display needs company data as its source**: a data view or a function of a connected system,

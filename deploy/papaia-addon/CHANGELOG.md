@@ -10,7 +10,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ### Added
 - Flow, Data, Me and the workplace without settings (ADR-0091): the gateway finds Flow and Data in the
   platform catalog and follows it without a restart; the new entry `studio.api` (audience
-  `papaia-studio`) offers Studio's tasks to Me, Flow and the workplace and the person's apps to Flow;
+  `papaia-studio`) offers Studio's tasks to Me and Flow and the person's apps to Flow;
   three widgets for the workplace. The task source is on. The gateway joins Flow's network while Flow
   is there and offers the internal network `…-papaia-studio-modules`.
 - The roles `studio-member`, `studio-author`, `studio-reviewer` and `studio-admin`, created by the
@@ -31,14 +31,19 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Contract kit 0.4.1, the visual line of suite 1.14. No new environment variable.
 
 ### Upgrade notes
-- Confirm the pairings in the README ("Pairings"); without them the neighbours show nothing of Studio.
+- Confirm the pairings in the README ("Pairings"). Until then Me names Studio as not reachable in its task
+  list. Flow 0.2 does so in any case, until a Flow release joins `…-papaia-studio-modules`.
+- Whoever holds the older role `reviewer` in the papaia realm can approve releases of every team; check its
+  holders before the upgrade.
+- Under `PAPAIA_SECURITY_PROFILE=kritis` the gateway refuses to start with a `PAPAIA_STUDIO_FLOW_URL` or
+  `PAPAIA_STUDIO_DATA_URL` without `https`, and uses no listed module without it.
 - Every platform administrator (`papaia-admin`) becomes a Studio administrator through `studio-admin`.
 - Once the realm sync manages the roles of `papaia-studio-gateway`, it takes the duty roles
   (`killswitch`, `dpo`, `iso`, `works_council` and the others) out of its token scope at every run. Map
   them again after each sync; until then nobody can trigger the emergency stop in Studio (README,
   "Roles").
-- The control plane migrates its schema to `0033` (one table for started processes, one for requests to
-  enable a process); the gateway has no new migration. Take the usual restore point first.
+- The control plane migrates its schema to `0034` (one table for started workflows, one for requests to
+  enable a workflow); the gateway has no new migration. Take the usual restore point first.
 - After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed

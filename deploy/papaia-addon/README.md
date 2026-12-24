@@ -110,23 +110,34 @@ removed is no longer used, both without a restart of Studio. Only two things are
 |---|---|---|---|
 | `papaia-me` | `papaia-studio` | read | Studio's tasks in the personal area |
 | `flow-console` | `papaia-studio` | read | Studio's tasks in Flow, and the choice of an app for an approval step |
-| `papaia-work` | `papaia-studio` | read | Studio's tasks in the workplace |
+| `papaia-work` | `papaia-studio` | read | Nothing yet: for a later release of the workplace that reads task lists; leave it open until then |
 | `papaia-me` | `papaia-studio-me` | read, write, delete | Studio's settings and data in the personal area |
 | `papaia-work` | `papaia-studio-builder-mcp` | read | the widgets "Meine Apps", "Zuletzt genutzte Apps" and "Offene Aufgaben in Studio" |
 | `papaia-studio-gateway` | `flow` | read and write | Flow's tasks in Studio; apps start workflows and serve steps |
 
 `papaia-ctl pairing list` shows what is open, for example
 `papaia-ctl pairing approve --client=papaia-studio-gateway --audience=flow --effects=rw`. A pairing that
-writes needs a second person. Without a pairing the feature stays quiet; nothing else in Studio is
-affected.
+writes needs a second person. Without the pairing for `flow` Studio behaves as if Flow were not
+installed; `doctor` names it. The other direction is the neighbour's: until its pairing is confirmed, Me
+tells people with a Studio role that Studio is not reachable.
 
 Each caller reaches the routes it needs and nothing else: the task routes, and for `flow-console` the
 list of the person's apps with id, name and description. Everything else answers 403 and is recorded.
-Flow reaches Studio only once its own release joins `…-papaia-studio-modules`; until then Flow says
-that Studio's apps cannot be fetched.
+Flow reaches Studio only once its own release joins `…-papaia-studio-modules`. Until then Flow says
+that Studio's apps cannot be fetched, and its task list says to everyone that Studio is not reachable,
+with or without the pairing. Nothing in Studio can switch that line off.
+
+An exchanged token of Me or the workplace names no groups. Studio then uses the groups of the person's
+last sign-in in Studio; somebody who never opened Studio sees there only apps shared with everyone or
+with them by name.
+
+Under `PAPAIA_SECURITY_PROFILE=kritis` tokens of people travel over TLS only. The core lists Studio with
+an `http` address, so Me leaves Studio's tasks out and says that Studio is not reachable. In the other
+direction Studio uses Flow (`https` in this profile) and no module that is listed with `http`, which today
+includes Data; `doctor` says "Adresse ohne TLS".
 
 `papaia-ctl addon run papaia-studio doctor` prints one line each for Flow, Data and the task source:
-reachable, off, not connected or refused.
+reachable, off, not connected (with the reason) or refused.
 
 An installation that sets `PAPAIA_STUDIO_FLOW_*` or `PAPAIA_STUDIO_DATA_*` keeps its settings; they win
 over the catalog. `PAPAIA_STUDIO_FLOW_TASKS_ENABLED=false` or `PAPAIA_STUDIO_EGRESS_ENABLED=false` keeps
@@ -142,7 +153,7 @@ roles; assign people the names in the first column.
 | `studio-member` | no administrative role | people who use apps |
 | `studio-author` | no administrative role | people who build apps |
 | `studio-reviewer` | `team_reviewer` | people who review their team's apps |
-| `reviewer` | `team_reviewer` | older name of the same role, still accepted |
+| `reviewer` | `team_reviewer` | older name of the same role, accepted in the papaia stack only; check who holds it |
 | `studio-admin` | `platform_admin`, `connector_admin`, `inventory_admin` | people who set up Studio, connections and the app directory |
 | `papaia-auditor` | `auditor` | people who read the audit; maps only when the role is in the gateway's token scope |
 

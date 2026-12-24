@@ -11,24 +11,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
   papaia Flow and papaia Data in the platform catalog and follows it without a restart, offers its tasks
-  to Mein Bereich, Flow and the workplace and the person's apps to Flow, and translates the roles
-  `studio-member`, `studio-author`, `studio-reviewer`, `studio-admin` and `papaia-auditor`. A module that
-  is missing or stopped gives a quiet state. `GET /gw/v1/me/tasks` names the source in both languages
+  to Mein Bereich and Flow and the person's apps to Flow, and translates the roles
+  `studio-member`, `studio-author`, `studio-reviewer`, `studio-admin` and `papaia-auditor`, in the papaia
+  stack also the older name `reviewer`. **People with the role `reviewer` in the papaia realm can then
+  approve releases of every team** (`docs/operations/upgrades.md`). A module that is missing, stopped or
+  without a confirmed pairing gives a quiet state. `GET /gw/v1/me/tasks` names the source in both languages
   (`source_labels`).
-- "Request with approval" without code (ADR-0092, ADR-0095): the building blocks "Start process" and "My
-  requests", the choice of a process with its fields in the builder, a request to enable a process, and
+- "Request with approval" without code (ADR-0092, ADR-0095): the building blocks "Start workflow" and "My
+  requests", the choice of a workflow with its fields in the builder, a request to enable a workflow, and
   the tab "Outgoing targets" in the administration. Flow targets work without address and connector
   where the platform offers Flow. SDK: `studio.flow.runs` lists the person's own requests with their
-  state. Studio remembers for 90 days which processes a person started (migration `0033`).
+  state. Studio remembers for 90 days which workflows a person started (migration `0033`), and tells an
+  author why a request was declined (migration `0034`).
 - Submitting a block app asks per own table who may see and edit entries; the new grant subject
   `audience` means everyone who may open the app (ADR-0093). The check `store.unreachable` warns about
   a shared app whose table only its owners reach.
 - The overview shows my tasks, my apps and new apps. An app or task opened from another module leads
-  back there: the gateway resolves `from` against the platform catalog and names the module and its
+  back there once that module passes on where the person came from: the gateway resolves `from` against the platform catalog and names the module and its
   address in the document (ADR-0084).
 - Requests for correction (Art. 16 GDPR) from the personal area and from "My data", with
   `POST /api/v1/subjects/requests/{id}:close` for the coordinators and the trail event
-  `subject.rectified`; every privacy request shows the date to answer by. Started processes in the
+  `subject.rectified`; every privacy request shows the date to answer by. One person has at most ten
+  corrections open. Started and requested workflows in the
   personal area, with export and deletion.
 - The workplace of the platform reaches the builder server with the person's platform token
   (ADR-0094). New functions `list_my_apps` and `list_my_tasks`.

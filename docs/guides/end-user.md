@@ -51,7 +51,7 @@ actions. It tells you:
 | Status **Reviewed** | Checked by the responsible people before release |
 | Data access | What the app may read or change, in plain words, e.g. "reads your supplier list" |
 | "Uses a language model" | The app produces automatic answers. They can be wrong. Check them |
-| **Back to …** | Leads to where you came from: another papaia module, your overview, your tasks or the catalog |
+| **Back to …** | Leads to where you came from: the papaia module that opened the app (if it passes on the way back), your overview, your tasks or the catalog |
 | **Report problem** | Sends a message to the app's owner |
 
 **Important:** apps never ask for your password. If an app asks for a password, a sign-in, your

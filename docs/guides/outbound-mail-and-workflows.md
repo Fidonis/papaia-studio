@@ -8,7 +8,7 @@ label checks as every other way data can leave (contract §5 S12,
 [ADR-0043](../adr/0043-outbound-mail-and-workflow-sinks.md), [ADR-0020](../adr/0020-information-flow-labels.md)).
 
 For requests that somebody approves, use papaia Flow instead of a mail or a webhook: the app then
-also shows what became of the request ([below](#processes-in-papaia-flow)).
+also shows what became of the request ([below](#workflows-in-papaia-flow)).
 
 ## Rules that never change
 
@@ -52,17 +52,19 @@ spec:
   audience_groups: [purchasing]
 ```
 
-### Processes in papaia Flow
+### Workflows in papaia Flow
 
-Apps start a process through a target of the channel `flow`. Nothing has to be written for it:
+Apps start a workflow through a target of the channel `flow`. Nothing has to be written for it:
 
-1. An author chooses a process in the builder and asks for it to be enabled. The request is a task
-   for platform and integration administrators; it opens **Outgoing targets** with the form filled in.
+1. An author chooses a workflow in the builder and asks for it to be enabled. The request is a task
+   for platform administrators; it opens **Outgoing targets** with the form filled in.
 2. A platform administrator checks name, highest data class and the groups that read requests in Flow, and
    proposes the target. Keep the suggested name: apps that are being built already use it.
-3. A second administrator approves the proposal. The request closes, and the process can be started.
+3. A second administrator approves the proposal. The request closes, and the workflow can be started.
 
-**Decline** closes a request without enabling anything. The proposal names neither an address nor an
+**Decline** closes a request without enabling anything; give a reason, the person who asked reads it in
+the builder. Integration administrators see open requests but cannot decide them. A request nobody
+answers ends after 90 days. The proposal names neither an address nor an
 integration: the platform's own papaia Flow is used, as the person who sends the request. Signals, and a
 Flow outside the platform catalog, are set up as configuration
 ([contract](../contracts/studio-flow.md)).
@@ -155,9 +157,9 @@ What the workflow must not do: send the payload on to places with weaker protect
 `data_class` allows, or write it back into the platform through another channel. The gateway
 discards the workflow's response body; only the status code reaches the app.
 
-## Processes: in an app
+## Workflows: in an app
 
-The building blocks **Start process** and **My requests** need no code ([builder guide](builder.md#request-with-approval)).
+The building blocks **Start workflow** and **My requests** need no code ([builder guide](builder.md#request-with-approval)).
 In code:
 
 ```js
@@ -183,8 +185,8 @@ For papaia Flow the message key names the reason (`gateway.<reason>`):
 
 | Reason | Meaning |
 |---|---|
-| `flow_delegation_required` | The person has not allowed Flow yet to act for them; they grant it once in papaia Flow |
-| `flow_not_startable` | The process does not exist, is not active, or the person may not start it |
+| `flow_delegation_required` | The person has not granted Flow the delegation yet; Studio shows a button above the app that opens Flow's page in a new tab |
+| `flow_not_startable` | The workflow does not exist, is not active, or the person may not start it |
 | `flow_quota` | Flow takes no more requests of this kind right now |
-| `flow_input_invalid` | Entries do not fit the process; `error.fields` names field and rule, never a value |
+| `flow_input_invalid` | Entries do not fit the workflow; `error.fields` names field and rule, never a value |
 | `flow_sign_in_again` | The sign-in is too old for the token exchange |

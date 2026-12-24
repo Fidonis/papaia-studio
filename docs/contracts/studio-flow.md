@@ -32,8 +32,9 @@ explicitly closes this way out as well. Where the platform offers no Flow, a cal
 `flow_not_connected` and nothing is sent.
 
 Authors see the workflows they may start in the builder and ask there to have one enabled. An open
-request is listed for platform and connector administrators until a start target for the workflow
-is in force or the request is declined.
+request is listed for platform and connector administrators and is a task for the platform
+administrators, who alone may decide it. It ends when a start target for the workflow is in force, when it
+is declined with a reason, or after 90 days.
 
 ### Flow outside the platform catalog
 
@@ -156,11 +157,12 @@ a reason of its own in German and English:
 |---|---|---|
 | `FLOW-DELEGATION-REQUIRED` | `flow_delegation_required` | `downstream_denied` |
 | `FLOW-RUN-NO-START-TRIGGER`, `FLOW-API-NOT-ACTIVE` | `flow_not_startable` | `downstream_denied` |
-| `FLOW-QUOTA-RUNS-EXCEEDED` | `flow_quota`, with `retry_after` | `quota_exceeded` |
+| `FLOW-QUOTA-RUNS-EXCEEDED`, `FLOW-QUOTA-CONCURRENT-EXCEEDED` | `flow_quota`, with `retry_after` | `quota_exceeded` |
 | `FLOW-RUN-INPUT-INVALID`, `FLOW-FORM-INVALID` | `flow_input_invalid`, with `fields` | `invalid_params` |
 | `FLOW-APPROVAL-SELF` | `flow_task_self_approval` | `user_forbidden` |
 | `FLOW-APPROVAL-STALE` | `flow_task_changed` | `conflict` |
 | status `401` | `flow_sign_in_again` | `downstream_denied` |
+| no address or stopped, or the identity provider issues no token for Flow | `flow_not_connected` | `method_not_allowed` for an app without Flow, else `unavailable` |
 
 Any other code keeps the mapping of its status: `403`/`404` is `downstream_denied` for a start and
 `flow_task_not_assigned` for a task, `422` is `invalid_params`, everything else `unavailable` with
@@ -204,6 +206,12 @@ time for 90 days; the state of each run is read from Flow as the person on every
 without an answer has the status `unknown`. The rights are those of `flow.run`; shared terminals and
 apps without the target are refused.
 
+**Label.** An answer of `flow.run`, and one of `flow.runs` that is not empty, raises the frame's label to the
+target's `max_class`, at least `internal` and at most `personal` (`personal` for a target without one). What
+became of a sick note therefore no longer leaves through a target for internal data, while the form of the
+same target still sends. A target with `max_class: public` takes nothing more in that frame: give a target
+whose runs are listed at least `internal`.
+
 **Studio app as a step.** A Flow approval or form step names the app in `studio_app.app_ref`. The
 normal form is the app's id, `<uuid>` or `<uuid>:<n>`, where `n` is the lowest release number that
 may serve the step; Flow's editor stores the id, which stays when an app is renamed. `<slug>` and
@@ -212,7 +220,8 @@ task links to `/tasks/{task}` in the Studio console (target `studio:task`). The 
 platform's Flow, or the settings `PAPAIA_STUDIO_FLOW_*` where they are set:
 
 1. `GET /gw/v1/tasks/{task}`: Flow's `GET /api/v1/tasks/{task}` as the person; not assigned
-   (`403`/`404` from Flow) is refused with `flow_task_not_assigned` and no data. The answer names
+   (`403`/`404` from Flow) is refused with `flow_task_not_assigned` and no data; a missing, stopped or
+   unpaired Flow answers `503` with `flow_not_connected`. The answer names
    `app_ref` (id or slug), `app_slug` (null for an id) and `min_release`, never the step's input.
 2. `POST /gw/v1/frames` with `task_id`: the same check, plus the task must name this app and the
    current release number must be at least `min_release` (`flow_task_app_mismatch`,
@@ -238,15 +247,17 @@ Console routes with the person's session; shared terminals are refused, writes n
 
 | Route | Answer |
 |---|---|
-| `GET /gw/v1/flow/processes` | `{state, items}`: the workflows Flow lists for this person, with title, description, fields, the start target in force and whether enabling was requested |
+| `GET /gw/v1/flow/processes` | `{state, items}`: the workflows Flow lists for this person, with title, description, fields, the start target in force, whether enabling was requested, and in `declined` (`{at, reason, expired}`) the answer to the person's own last request |
 | `POST /gw/v1/flow/enable-requests` `{workflow}` | 202 `{state: requested}`; the workflow must be in the person's list, the title comes from Flow, the build right is needed |
 | `GET /gw/v1/flow/enable-requests` | open requests, for platform and connector administrators |
-| `POST /gw/v1/flow/enable-requests/{id}/decline` | 204 |
+| `POST /gw/v1/flow/enable-requests/{id}/decline` `{reason}` | 204; platform administrators only, `reason` (at most 500 characters) is for the person who asked |
+| `GET /gw/v1/flow/delegation` | `{url}`: Flow's page for the delegation (`flow:delegation` of the platform catalog), or null |
 
 `state` is `ready`, `absent`, `stopped` or `unavailable`, always with status 200. Fields follow the
 input schema: `string` is `text`, with `maxLength` over 200 `longtext`, with `format: date` `date`,
-with `enum` `choice`; `integer` and `number` are `number`, `boolean` is `boolean`. Everything else,
-secret fields (`writeOnly`) included, has no field: a required input is named in `unsupported` and
+with `enum` `choice`; `integer` and `number` are `number`, `boolean` is `boolean`; a type list of one of
+them and `null` counts as that type. A name has letters, digits and `_` only, as in `screens.v1.json`.
+Everything else, secret fields (`writeOnly`) included, has no field: a required input is named in `unsupported` and
 keeps the process out of the builder, an optional one is left out.
 
 ## Not yet covered

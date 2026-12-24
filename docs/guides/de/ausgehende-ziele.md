@@ -19,14 +19,16 @@ Postfach, als Aufruf eines anderen Systems (Webhook) oder als Ablauf in papaia F
 ## Einen Ablauf für Apps freischalten
 
 1. Jemand baut eine App, wählt im Baukasten einen Ablauf und klickt auf **Freischaltung anfragen**. Die
-   Plattform- und die Anbindungsverwaltung bekommen dazu eine Aufgabe.
+   Plattformverwaltung bekommt dazu eine Aufgabe.
 2. Die Aufgabe öffnet **Datenkatalog › Ausgehende Ziele** mit einem ausgefüllten Formular. Prüfen Sie
    Name, höchste Datenklasse und die Gruppen, die Anträge in papaia Flow lesen. Behalten Sie den
    vorgeschlagenen Namen: Die App, die gerade gebaut wird, benutzt ihn schon.
 3. Eine zweite Person aus der Verwaltung gibt den Vorschlag unter **Richtlinien und Regelwerke › Offene
    Änderungen** frei. Damit ist die Anfrage erledigt, und der Ablauf lässt sich starten.
 
-**Ablehnen** schließt eine Anfrage, ohne etwas freizuschalten. Der Vorschlag nennt weder Adresse noch
+**Ablehnen** schließt eine Anfrage, ohne etwas freizuschalten. Nennen Sie einen Grund; die Person, die
+angefragt hat, liest ihn im Baukasten. Die Anbindungsverwaltung sieht offene Anfragen, entscheidet aber
+nicht darüber. Eine Anfrage ohne Antwort endet nach 90 Tagen. Der Vorschlag nennt weder Adresse noch
 Anbindung: Genutzt wird papaia Flow dieser Plattform, im Namen der Person, die den Antrag sendet. Signale
 und ein Flow außerhalb des Plattformkatalogs werden als Konfiguration eingerichtet
 ([Vertrag, englisch](../../contracts/studio-flow.md)).
@@ -42,7 +44,7 @@ in der [englischen Fassung](../outbound-mail-and-workflows.md#targets-administra
 
 | Grund | Anzeige im Baustein „Ablauf starten“ |
 |---|---|
-| Flow darf noch nicht im Namen der Person handeln | Hinweis, die Vollmacht einmal in papaia Flow zu erteilen; die Eingaben bleiben |
+| Flow darf noch nicht im Namen der Person handeln | Über der App steht **Vollmacht erteilen**; die Seite von papaia Flow öffnet sich in einem neuen Tab, die Eingaben bleiben |
 | Eine Eingabe passt nicht zum Ablauf | Das Feld ist markiert, mit dem Grund |
 | Flow nimmt gerade keine weiteren Anträge an | Hinweis, es später zu versuchen; die Eingaben bleiben |
 | Der Ablauf lässt sich nicht starten | Hinweis, die verantwortliche Person der App zu informieren |
