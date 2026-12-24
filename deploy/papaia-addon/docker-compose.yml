@@ -289,6 +289,8 @@ services:
       # Who may call, and what, is fixed in the gateway (ADR-0091). Flow and Data
       # themselves need no setting here: the gateway finds them in the catalog.
       PAPAIA_STUDIO_TASK_SOURCE_ENABLED: "true"
+      # `false` keeps a listed Flow unused; empty: the catalog decides.
+      PAPAIA_STUDIO_FLOW_TASKS_ENABLED: ${PAPAIA_STUDIO_FLOW_TASKS_ENABLED:-}
       # Discovery, token, key and exchange calls to the issuer's origin connect
       # to Keycloak on the platform network (attached); the issuer stays public.
       PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN: ${PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN:-https://keycloak:8443}
@@ -611,6 +613,9 @@ services:
       # network, path and Host header unchanged.
       PAPAIA_STUDIO_BUILDER_RESOURCE_URL: ${PAPAIA_STUDIO_PUBLIC_URL}/builder/mcp
       PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN: http://papaia-studio-gateway:8080
+      # Named to the workplace, which calls the server by its service name with a
+      # token of this issuer (ADR-0094).
+      PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER: ${OIDC_ISSUER}
       PAPAIA_STUDIO_BUILDER_CLIENT_ID: papaia-studio-builder-mcp
       PAPAIA_STUDIO_BUILDER_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET}
       PAPAIA_STUDIO_BUILDER_HOST: 0.0.0.0
