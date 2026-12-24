@@ -115,7 +115,7 @@ def control_plane() -> FlowControlPlane:
     cp = FlowControlPlane()
     manifest = manifest_dict()
     manifest["spec"]["permissions"].append(
-        {"kind": "egress", "channel": "flow", "targets": ["leave", "own", "wake", "half"]}
+        {"kind": "egress", "channel": "flow", "targets": ["leave", "own", "wake", "half", "desk"]}
     )
     doc = release_doc(manifest=manifest)
     doc |= {"approved_scopes": all_scopes(manifest), "app_id": APP_UUID, "number": 3}
@@ -135,6 +135,7 @@ def control_plane() -> FlowControlPlane:
         {**start, "target": "own", "url": OWN_FLOW, "connector": "flow"},
         {**start, "target": "wake", "mode": "signal", "signal": "go"},
         {**start, "target": "half", "url": OWN_FLOW},
+        {**start, "target": "desk", "max_class": "internal"},
     ]
     return cp
 
@@ -480,6 +481,7 @@ def test_step_input_keeps_keys_that_are_no_settings() -> None:
         (409, "FLOW-RUN-NO-START-TRIGGER", ("downstream_denied", "flow_not_startable")),
         (409, "FLOW-API-NOT-ACTIVE", ("downstream_denied", "flow_not_startable")),
         (429, "FLOW-QUOTA-RUNS-EXCEEDED", ("quota_exceeded", "flow_quota")),
+        (429, "FLOW-QUOTA-CONCURRENT-EXCEEDED", ("quota_exceeded", "flow_quota")),
         (422, "FLOW-RUN-INPUT-INVALID", ("invalid_params", "flow_input_invalid")),
         (401, "FLOW-API-UNAUTHENTICATED", ("downstream_denied", "flow_sign_in_again")),
         (401, "FLOW-RELAY-UNAUTHENTICATED", ("downstream_denied", "flow_sign_in_again")),
@@ -683,7 +685,7 @@ async def test_a_reloaded_app_starts_a_new_run(flow: Harness) -> None:
 
 
 async def _started(h: Harness, router: respx.MockRouter, run_id: int, target: str) -> None:
-    base = FLOW if target == "leave" else OWN_FLOW
+    base = OWN_FLOW if target == "own" else FLOW
     router.post(f"{base}/api/v1/runs").mock(
         return_value=httpx.Response(201, json={"run_id": run_id, "state": "running"})
     )
@@ -735,6 +737,71 @@ async def test_an_unreachable_flow_leaves_the_list_with_unknown_states(flow: Har
     assert [i["status"] for i in body["result"]["items"]] == ["unknown"] * 12
     # Flow is not asked for every run once it does not answer.
     assert read.call_count <= 4
+
+
+async def _runs(h: Harness, target: str, *, one: bool, frame: str) -> dict[str, Any]:
+    method, params = (
+        ("flow.run", {"target": target, "run_id": "42"})
+        if one
+        else ("flow.runs", {"target": target})
+    )
+    return await _call(h, method, params, frame=frame)
+
+
+@pytest.mark.parametrize("one", [True, False], ids=["run", "runs"])
+async def test_what_became_of_a_request_does_not_leave_through_a_lower_target(
+    flow: Harness, *, one: bool
+) -> None:
+    """The label follows the target's ceiling, so its own form still sends."""
+    with respx.mock() as router:
+        router.post(TOKEN_ENDPOINT).mock(side_effect=IssuerDouble())
+        await _started(flow, router, 42, "leave")
+        await _started(flow, router, 42, "desk")
+        router.get(url__startswith=f"{FLOW}/api/v1/runs/").mock(
+            return_value=httpx.Response(200, json=run_answer())
+        )
+        personal = (await flow.open_frame()).json()["frame"]
+        # Nothing read yet: the lower target is open.
+        assert (await _call(flow, "egress.send", _start("desk"), frame=personal, call="a"))["ok"]
+        assert (await _runs(flow, "leave", one=one, frame=personal))["ok"]
+        refused = await _call(flow, "egress.send", _start("desk"), frame=personal, call="b")
+        again = await _call(flow, "egress.send", _start("leave"), frame=personal, call="c")
+        internal = (await flow.open_frame()).json()["frame"]
+        assert (await _runs(flow, "desk", one=one, frame=internal))["ok"]
+        same = await _call(flow, "egress.send", _start("desk"), frame=internal, call="d")
+    assert refused["error"]["reason_codes"][0] == "ifc_egress_label"
+    assert again["ok"] and same["ok"]
+
+
+async def test_an_empty_list_of_requests_raises_nothing(flow: Harness) -> None:
+    with respx.mock() as router:
+        router.post(TOKEN_ENDPOINT).mock(side_effect=IssuerDouble())
+        frame = (await flow.open_frame()).json()["frame"]
+        assert (await _runs(flow, "leave", one=False, frame=frame))["result"] == {"items": []}
+        await _started(flow, router, 42, "desk")
+        assert (await _call(flow, "egress.send", _start("desk"), frame=frame))["ok"]
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        (httpx.Response(403, json={"error": "access_denied"}), "flow_not_connected"),
+        (httpx.Response(503), "unavailable"),
+    ],
+    ids=["no-pairing", "issuer-down"],
+)
+async def test_without_a_token_for_flow_the_refusal_is_a_reason(
+    flow: Harness, answer: httpx.Response, reason: str
+) -> None:
+    with respx.mock() as router:
+        router.post(TOKEN_ENDPOINT).mock(return_value=answer)
+        sent = await _call(flow, "egress.send", _start())
+        opened = await flow.client.get("/gw/v1/tasks/7")
+        processes = (await flow.client.get("/gw/v1/flow/processes")).json()
+    assert sent["error"]["reason_codes"][0] == reason
+    assert (opened.status_code, opened.json()["error"]["reason_codes"][0]) == (503, reason)
+    state = "absent" if reason == "flow_not_connected" else "unavailable"
+    assert processes == {"state": state, "items": []}
 
 
 async def test_a_storage_failure_never_fails_the_start(

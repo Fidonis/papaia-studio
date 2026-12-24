@@ -272,6 +272,45 @@ async def test_a_session_still_reads_its_own_tasks(harness: Harness) -> None:
     assert _assertion(harness)["ty_channel"] == "shell"
 
 
+@pytest.mark.parametrize(
+    ("claim", "stored", "groups", "level"),
+    [
+        # The exchanging client maps no groups: those of the last console sign-in count.
+        (None, {"Einkauf", "papaia-studio-q3"}, {"Einkauf", "papaia-studio-q3"}, 3),
+        # A path also gives the name the console's sign-in has; the token is fresher.
+        (["/Vertrieb/Einkauf"], {"IT"}, {"/Vertrieb/Einkauf", "Einkauf"}, None),
+        (["/papaia-studio-q2"], set(), {"/papaia-studio-q2", "papaia-studio-q2"}, 2),
+        (["Einkauf"], {"IT"}, {"Einkauf"}, None),
+        (None, set(), set(), None),
+    ],
+)
+async def test_groups_mean_the_same_as_in_the_console(  # noqa: PLR0913, PLR0917 - one table row
+    harness: Harness,
+    keys: AssistKeys,
+    claim: list[str] | None,
+    stored: set[str],
+    groups: set[str],
+    level: int | None,
+) -> None:
+    asked: list[str] = []
+
+    async def known(tenant: str, sub: str) -> set[str]:
+        asked.append(f"{tenant}/{sub}")
+        return stored
+
+    claims = ClaimMapping(person_id="person_id", qualification="group:^papaia-studio-q([0-4])$")
+    harness.gateway.task_source = TaskSourceSurface(
+        _auth(keys, claims=claims), rate_per_minute=30, known_groups=known
+    )
+    bearer = _token(keys, groups=claim)
+    response = await harness.client.get(TASKS, headers={"Authorization": f"Bearer {bearer}"})
+    assert response.status_code == 201, response.text
+    sent = _assertion(harness)
+    assert set(sent["ty_groups"]) == groups
+    assert [q["level"] for q in sent["ty_qual"]] == ([] if level is None else [level])
+    assert asked == (["default/u-anna"] if claim is None else [])
+
+
 async def test_calls_per_person_are_limited(keys: AssistKeys) -> None:
     h = build_harness(FakeControlPlane())
     h.gateway.task_source = TaskSourceSurface(_auth(keys), rate_per_minute=2)

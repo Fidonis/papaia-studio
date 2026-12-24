@@ -8,6 +8,7 @@ from test_components import _env, _service
 from papaia_studio_core.principal import Principal
 from papaia_studio_core.roles import PLATFORM_ROLE_NAMES
 from papaia_studio_core.scopes import Scope
+from papaia_studio_gateway.bootstrap import claim_mapping
 from papaia_studio_gateway.claims import BASE_ROLES, ClaimMapping, map_claims
 from papaia_studio_gateway.config import load_settings
 
@@ -26,8 +27,9 @@ DUTIES = {
 }
 
 
-def _roles(*names: str) -> frozenset[str]:
-    return map_claims(ClaimMapping(), {"sub": "u-anna", "roles": list(names)}).roles
+def _roles(*names: str, suite: bool = True) -> frozenset[str]:
+    claims = {"sub": "u-anna", "roles": list(names)}
+    return map_claims(ClaimMapping(suite=suite), claims).roles
 
 
 @pytest.mark.parametrize(
@@ -46,6 +48,13 @@ def _roles(*names: str) -> frozenset[str]:
 )
 def test_each_platform_role_gives_exactly_its_studio_roles(name: str, given: set[str]) -> None:
     assert _roles(name) == {name} | given
+
+
+def test_a_general_role_name_gives_no_approval_right_outside_the_stack() -> None:
+    assert _roles("reviewer", suite=False) == {"reviewer"}
+    assert _roles("studio-reviewer", suite=False) == {"studio-reviewer", "team_reviewer"}
+    assert claim_mapping(load_settings(_env(PAPAIA_STUDIO_MODE="suite"))).suite
+    assert not claim_mapping(load_settings(_env())).suite
 
 
 def test_all_base_roles_together_give_no_duty_role_but_the_auditor() -> None:

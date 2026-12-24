@@ -67,10 +67,11 @@ def _data(state: State = State.RUNNING) -> list[Entry]:
     return [_entry("data.metrics", "papaia-data", state, audience="papaia-data", address=DATA_API)]
 
 
-def _surface(url: str = FLOW_UI + "/") -> Surface:
+def _surface(url: str = FLOW_UI + "/", targets: dict[str, Any] | None = None) -> Surface:
     title = {"de": "Flow", "en": "Flow"}
+    data = {"targets": targets or {}}
     return Surface(
-        "flow", "flow.console", State.RUNNING, title, "flow", 30, url, (), "same_tab", {}
+        "flow", "flow.console", State.RUNNING, title, "flow", 30, url, (), "same_tab", data
     )
 
 
@@ -141,6 +142,66 @@ def test_an_absent_or_stopped_neighbour_is_a_quiet_state(
     assert links.flow() is None
     assert links.data() is None
     assert not links.flow_starts()
+
+
+def test_the_delegation_page_comes_from_the_catalog_only() -> None:
+    page = {"delegation": {"pattern": "/delegation"}}
+    links = _links(_catalog(*_flow(), surfaces=(_surface(targets=page),)))
+    assert links.delegation_page() == f"{FLOW_UI}/delegation"
+    for surfaces in ((), (_surface(),), (_surface("http://flow.example.com/", page),)):
+        assert _links(_catalog(*_flow(), surfaces=surfaces)).delegation_page() is None
+    stopped = _catalog(*_flow(State.STOPPED), surfaces=(_surface(targets=page),))
+    assert _links(stopped).delegation_page() is None
+    assert _links(None).delegation_page() is None
+
+
+def _with(entry: Entry, **data: Any) -> Entry:
+    return dataclasses.replace(entry, data={**entry.data, **data})
+
+
+@pytest.mark.parametrize(
+    ("callers", "ready"),
+    [
+        (["papaia-me"], False),
+        (["papaia-me", "papaia-studio-gateway"], True),
+        # Nobody knows: an older core, or a list the catalog cut at its limit.
+        (None, True),
+        ([], True),
+        ([f"client-{n}" for n in range(100)], True),
+    ],
+)
+async def test_a_module_that_does_not_know_studio_is_not_connected(
+    callers: list[str] | None, *, ready: bool
+) -> None:
+    given = {} if callers is None else {"azp": callers}
+    flow, data = _with(_flow()[1], **given), _with(_data()[0], **given)
+    links = _links(_catalog(flow, data))
+    assert links.flow_state() == ("ready" if ready else "absent")
+    assert (links.flow() is not None, links.data() is not None) == (ready, ready)
+    assert links.flow_starts() is ready
+    assert (links.admits(flow), links.admits(data)) == (ready, ready)
+    async with _answering({"flow-module-relay": 200, "data": 200}) as client:
+        links.client = client
+        states = await links.states()
+    expected = "reachable" if ready else "refused"
+    assert states == {"flow": expected, "data": expected}
+
+
+async def test_kritis_sends_no_token_to_a_plain_address() -> None:
+    kritis = {"PAPAIA_STUDIO_SECURITY_PROFILE": "kritis"}
+    flow, data = _with(_flow()[1], address="https://papaia-flow-api:8080"), _data()[0]
+    links = _links(_catalog(flow, data), **kritis)
+    assert links.strict
+    assert links.flow_state() == "ready" and links.flow() is not None
+    assert links.data() is None
+    assert links.admits(flow) and not links.admits(data)
+    async with _answering({"papaia-flow-api": 200, "data": 200}) as client:
+        links.client = client
+        assert await links.states() == {"flow": "reachable", "data": "insecure"}
+    plain = _links(_catalog(*_flow()), **kritis)
+    assert (plain.flow_state(), plain.flow()) == ("absent", None)
+    # The profile standard takes the addresses as listed.
+    assert _links(_catalog(*_flow(), data)).data() is not None
 
 
 def test_modules_take_effect_without_a_restart() -> None:

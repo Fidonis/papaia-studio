@@ -872,10 +872,24 @@ class _FlowEnableRequests(BaseModel):
     items: Annotated[list[FlowEnableRequest], Field(max_length=500)]
 
 
-class _FlowRequested(BaseModel):
+class FlowDeclined(BaseModel):
+    """The last answer to the person's own enabling request was no."""
+
     model_config = ConfigDict(extra="ignore", frozen=True)
 
-    workflows: Annotated[list[str], Field(max_length=5000)]
+    workflow: Annotated[str, Field(max_length=128)]
+    closed_at: datetime
+    reason: Annotated[str, Field(max_length=500)] | None = None
+    expired: bool = False
+
+
+class FlowRequested(BaseModel):
+    """Workflows with an open request, and the person's own declined ones."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    workflows: Annotated[list[str], Field(max_length=5000)] = []
+    declined: Annotated[list[FlowDeclined], Field(max_length=500)] = []
 
 
 class DriftReport(_Model):
@@ -1033,13 +1047,13 @@ class ControlPlaneClient:
         )
         return _validate(_FlowRunRecords, _json_of(response, "flow runs"), "flow runs").items
 
-    async def flow_requested(self, *, tenant: str, assertion: str) -> set[str]:
-        """Workflows with an open enabling request in the tenant (names only)."""
+    async def flow_requested(self, *, tenant: str, assertion: str) -> FlowRequested:
+        """Open enabling requests in the tenant (names only) and the person's declined ones."""
         response = await self._for_person(
             "GET", "/internal/v1/flow-enable-requests/open", tenant=tenant, assertion=assertion
         )
         data = _json_of(response, "flow requests")
-        return set(_validate(_FlowRequested, data, "flow requests").workflows)
+        return _validate(FlowRequested, data, "flow requests")
 
     async def flow_enable_requests(
         self, *, tenant: str, assertion: str
@@ -1066,13 +1080,16 @@ class ControlPlaneClient:
         )
         return response.status_code
 
-    async def flow_enable_decline(self, *, tenant: str, assertion: str, request_id: str) -> int:
+    async def flow_enable_decline(
+        self, *, tenant: str, assertion: str, request_id: str, reason: str | None = None
+    ) -> int:
         """Decline an enabling request; the status (204, 403 or 404)."""
         response = await self._for_person(
             "POST",
             f"/internal/v1/flow-enable-requests/{quote(request_id, safe='')}/decline",
             tenant=tenant,
             assertion=assertion,
+            body=None if reason is None else {"reason": reason},
         )
         return response.status_code
 

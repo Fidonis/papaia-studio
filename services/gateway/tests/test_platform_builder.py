@@ -419,6 +419,26 @@ async def test_a_person_known_as_inactive_is_refused_and_a_new_one_is_not(
     assert (await suite.client.get("/api/v1/apps", headers=fresh)).status_code != 401
 
 
+async def test_a_token_without_groups_gets_those_of_the_last_console_sign_in(
+    suite: Harness, keys: AssistKeys
+) -> None:
+    """The workplace's client maps no groups; shared apps would be missing without a word."""
+
+    async def lookup(_tenant: str, _sub: str) -> Any:
+        return True, frozenset({"Einkauf"}), frozenset({"platform_admin"})
+
+    enable(suite, keys, lookup=lookup)
+    api = (await exchange(suite, token(keys, groups=None))).json()["access_token"]
+    await suite.client.get("/api/v1/me/apps", headers={"Authorization": f"Bearer {api}"})
+    sent = jwt.decode(
+        suite.control_plane.proxied[-1].headers["x-papaia-studio-principal"],
+        options={"verify_signature": False},
+    )
+    assert sent["ty_groups"] == ["Einkauf"]
+    # Roles stay those of the token.
+    assert "platform_admin" not in sent["ty_roles"]
+
+
 async def test_unreachable_keys_answer_503(suite: Harness, keys: AssistKeys) -> None:
     server = suite.gateway.oauth
     assert server is not None

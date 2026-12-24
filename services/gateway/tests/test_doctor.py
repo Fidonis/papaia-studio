@@ -230,6 +230,7 @@ async def _links(answer: httpx.Response | None) -> dict[str, doctor.Check]:
         ("stopped", CheckStatus.OK, "Flow: nicht verbunden (installiert, aber gestoppt)."),
         ("unreachable", CheckStatus.WARN, "Flow: nicht verbunden (installiert, keine Antwort)."),
         ("refused", CheckStatus.WARN, "Flow: abgelehnt"),
+        ("insecure", CheckStatus.WARN, "Flow: nicht verbunden (Adresse ohne TLS)."),
         ("something", CheckStatus.WARN, "Flow: unbekannt"),
     ],
 )

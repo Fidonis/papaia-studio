@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import ssl
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -52,7 +52,11 @@ from papaia_studio_gateway.console_frame import (
     load_manifest,
 )
 from papaia_studio_gateway.console_routes import RoutesError, load_routes
-from papaia_studio_gateway.controlplane import ControlPlaneClient, TokenExchangeConfig
+from papaia_studio_gateway.controlplane import (
+    ControlPlaneClient,
+    ControlPlaneError,
+    TokenExchangeConfig,
+)
 from papaia_studio_gateway.crypto import SealedBox, token_digest
 from papaia_studio_gateway.data_client import DataMetrics
 from papaia_studio_gateway.db import create_pool, migrate
@@ -362,7 +366,10 @@ def share_notifier(  # noqa: PLR0913 - the peers of the notices
 
 
 def task_source_surface(
-    settings: Settings, http: httpx.AsyncClient, claims: ClaimMapping
+    settings: Settings,
+    http: httpx.AsyncClient,
+    claims: ClaimMapping,
+    known_groups: Callable[[str, str], Awaitable[Iterable[str]]] | None = None,
 ) -> TaskSourceSurface | None:
     """The channel ``tasks`` for "Meine Aufgaben" (security 1.4), or ``None`` while it is off."""
     if not settings.task_source_enabled:
@@ -383,6 +390,7 @@ def task_source_surface(
             max_lifetime=settings.task_source_max_token_lifetime,
         ),
         rate_per_minute=settings.task_source_rate_per_minute,
+        known_groups=known_groups,
     )
 
 
@@ -424,6 +432,7 @@ def claim_mapping(settings: Settings) -> ClaimMapping:
         attributes=settings.claim_attribute_names,
         default_tenant=settings.tenant_default,
         entra_group_overage=settings.entra_group_overage,
+        suite=settings.mode == "suite",
     )
 
 
@@ -812,6 +821,14 @@ async def build_gateway(  # noqa: PLR0915 - composition root
             return None
         return found.active, frozenset(found.groups), frozenset(found.roles)
 
+    async def known_groups(tenant: str, sub: str) -> frozenset[str]:
+        """Groups of the person's last console sign-in; none when they cannot be read."""
+        try:
+            found = await principal_lookup(tenant, sub)
+        except ControlPlaneError:
+            return frozenset()
+        return frozenset() if found is None else found[1]
+
     oauth = OAuthServer(
         oauth_store,
         OAuthSettings(
@@ -915,11 +932,16 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         knowledge=KnowledgeHints(http, settings.knowledge_map_url),
         links=links,
         my_tasks=MyTasks(
-            http, catalog=links.catalog, exchange=links.task_exchange, on_exchange=links.exchanged
+            http,
+            catalog=links.catalog,
+            exchange=links.task_exchange,
+            on_exchange=links.exchanged,
+            admits=links.admits,
+            require_https=links.strict,
         ),
         assistant=assistant_surface(settings, http, claim_mapping(settings), revocations),
         data_handover=data_handover(settings, http, claim_mapping(settings)),
-        task_source=task_source_surface(settings, http, claim_mapping(settings)),
+        task_source=task_source_surface(settings, http, claim_mapping(settings), known_groups),
         me=me_surface(settings, http, claim_mapping(settings)),
         egress=egress,
         oauth=oauth,

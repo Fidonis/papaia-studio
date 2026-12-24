@@ -5,6 +5,7 @@
 ``POST /gw/v1/flow/enable-requests``                   ask to enable one for apps
 ``GET /gw/v1/flow/enable-requests``                    open requests (administrators)
 ``POST /gw/v1/flow/enable-requests/{id}/decline``      decline one (administrators)
+``GET /gw/v1/flow/delegation``                         where the person grants the delegation
 =====================================================  =====================================
 
 Only the console's session reaches these routes: a shared terminal is refused,
@@ -24,7 +25,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-from papaia_studio_gateway.controlplane import ControlPlaneError
+from papaia_studio_gateway.controlplane import ControlPlaneError, FlowDeclined, FlowRequested
 from papaia_studio_gateway.errors import ErrorCode, RpcError, reason_error
 from papaia_studio_gateway.flow_steps import FlowProcess
 from papaia_studio_gateway.ratelimit import BucketSpec
@@ -48,6 +49,8 @@ _NO_STORE: Final = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosn
 #: Per person: the builder reads the list when a block is set up.
 _BUCKET: Final = BucketSpec(rate=30 / 60, burst=20)
 _MAX_BODY: Final = 1024
+#: A reason of 500 characters, each up to four bytes or an escape.
+_MAX_DECLINE: Final = 8 * 1024
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
 State = Literal["ready", "absent", "stopped", "unavailable"]
@@ -59,13 +62,31 @@ class _EnableRequest(BaseModel):
     workflow: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")]
 
 
-def _shown(process: FlowProcess, target: str | None, *, requested: bool) -> dict[str, Any]:
+class _Decline(BaseModel):
+    """What the person who asked reads; without a body there is no reason."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    reason: Annotated[str, Field(min_length=1, max_length=500)] | None = None
+
+
+def _shown(
+    process: FlowProcess, target: str | None, *, requested: bool, declined: FlowDeclined | None
+) -> dict[str, Any]:
     return {
         "workflow": process.workflow,
         "title": dict(process.title),
         "description": None if process.description is None else dict(process.description),
         "target": target,
         "requested": requested,
+        # The answer to the person's own last request; a new request replaces it.
+        "declined": None
+        if declined is None or requested or target is not None
+        else {
+            "at": declined.closed_at.isoformat(),
+            "reason": declined.reason,
+            "expired": declined.expired,
+        },
         "fields": [dict(field) for field in process.fields],
         "unsupported": list(process.unsupported),
     }
@@ -122,7 +143,9 @@ def register_flow_routes(  # noqa: PLR0915 - route table
             if exc.code is ErrorCode.SESSION_EXPIRED:
                 raise
             _LOG.info("flow processes unavailable: %s", exc.reason_codes[0])
-            return "unavailable", ()
+            # No confirmed pairing: for the person Flow is simply not connected.
+            connected = "flow_not_connected" not in exc.reason_codes
+            return ("unavailable" if connected else "absent"), ()
 
     async def start_targets(tenant: str) -> dict[str, str]:
         """Workflow -> name of the start target in force (the first by name)."""
@@ -143,19 +166,41 @@ def register_flow_routes(  # noqa: PLR0915 - route table
             targets = await start_targets(tenant) if processes else {}
         except RpcError as exc:
             return rest_error(exc)
-        requested: set[str] = set()
+        asked = FlowRequested()
         if processes:
             try:
-                requested = await gateway.control_plane.flow_requested(
+                asked = await gateway.control_plane.flow_requested(
                     tenant=tenant, assertion=assertion(session)
                 )
             except ControlPlaneError as exc:
                 # The list is useful without it; asking twice files one request.
                 _LOG.info("open flow requests unavailable: %s", exc)
+        requested = set(asked.workflows)
+        declined = {d.workflow: d for d in asked.declined}
         items = [
-            _shown(p, targets.get(p.workflow), requested=p.workflow in requested) for p in processes
+            _shown(
+                p,
+                targets.get(p.workflow),
+                requested=p.workflow in requested,
+                declined=declined.get(p.workflow),
+            )
+            for p in processes
         ]
         return JSONResponse({"state": state, "items": items}, headers=_NO_STORE)
+
+    @app.get("/gw/v1/flow/delegation", include_in_schema=False)
+    async def flow_delegation(request: Request) -> Response:
+        """Flow's own page for the delegation, from the platform catalog; else ``null``.
+
+        The shell offers it beside an app whose start Flow refused for want of a
+        delegation. An app frame can neither read nor open it.
+        """
+        try:
+            await admitted(request, write=False)
+        except RpcError as exc:
+            return rest_error(exc)
+        url = None if gateway.links is None else gateway.links.delegation_page()
+        return JSONResponse({"url": url}, headers=_NO_STORE)
 
     @app.post("/gw/v1/flow/enable-requests", include_in_schema=False)
     async def request_enabling(request: Request) -> Response:
@@ -224,17 +269,16 @@ def register_flow_routes(  # noqa: PLR0915 - route table
             if not _UUID.fullmatch(request_id):
                 raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "request")
             try:
-                body = await read_body(request, _MAX_BODY)
-                empty = not body.strip() or parse_strict_json(body) == {}
-            except (BodyTooLargeError, StrictJsonError, ValueError):
-                empty = False
-            if not empty:
-                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "no body")
+                body = await read_body(request, _MAX_DECLINE)
+                answer = _Decline.model_validate(parse_strict_json(body) if body.strip() else {})
+            except (BodyTooLargeError, StrictJsonError, ValueError, ValidationError):
+                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "reason") from None
             try:
                 status = await gateway.control_plane.flow_enable_decline(
                     tenant=session.identity.tenant,
                     assertion=assertion(session),
                     request_id=request_id,
+                    reason=answer.reason,
                 )
             except ControlPlaneError as exc:
                 raise RpcError.gateway(ErrorCode.UNAVAILABLE, "request", retry_after=30) from exc

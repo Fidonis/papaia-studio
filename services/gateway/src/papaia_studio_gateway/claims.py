@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from types import MappingProxyType
 from typing import Any, Final
@@ -40,6 +40,7 @@ __all__ = [
     "ClaimMappingError",
     "GraphGroupResolver",
     "Identity",
+    "complete_groups",
     "map_claims",
     "studio_roles",
     "subject_in_token",
@@ -72,10 +73,17 @@ BASE_ROLES: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
 )
 
 
-def studio_roles(roles: Iterable[str]) -> frozenset[str]:
+#: Names translated in the papaia stack only. In a company's own identity
+#: provider ``reviewer`` may be a role of any other software; there it must not
+#: turn into the right to approve releases.
+_SUITE_ONLY: Final = frozenset({"reviewer"})
+
+
+def studio_roles(roles: Iterable[str], *, suite: bool = False) -> frozenset[str]:
     """``roles`` plus what they mean in Studio; the original names stay."""
     held = frozenset(roles)
-    return held.union(*(BASE_ROLES[name] for name in held & BASE_ROLES.keys()))
+    known = held & BASE_ROLES.keys() - (frozenset() if suite else _SUITE_ONLY)
+    return held.union(*(BASE_ROLES[name] for name in known))
 
 
 class ClaimMappingError(ValueError):
@@ -102,6 +110,8 @@ class ClaimMapping:
     attributes: tuple[str, ...] = ()
     default_tenant: str = "default"
     entra_group_overage: bool = False
+    #: The realm is the papaia stack's own (``PAPAIA_STUDIO_MODE=suite``).
+    suite: bool = False
 
     @property
     def qualification_group_pattern(self) -> re.Pattern[str] | None:
@@ -361,6 +371,29 @@ def _person_id(mapping: ClaimMapping, claims: Mapping[str, Any]) -> str | None:
     return person_id
 
 
+def complete_groups(
+    mapping: ClaimMapping, identity: Identity, known: Iterable[str] = ()
+) -> Identity:
+    """The identity of a token another module exchanged, with the groups Studio knows by name.
+
+    Such a token is mapped by the exchanging module's client: it may carry no
+    groups at all, or full paths (``/Sales/Purchasing``) where the console's
+    sign-in has the name. ``known`` are the groups of the person's last sign-in in
+    the console; they count only when the token names none. A path adds the
+    group's name. A level written as a group is read again from the result.
+    """
+    held = identity.groups or frozenset(_string_list(list(known)))
+    names = {g.rstrip("/").rpartition("/")[2] for g in held if g.startswith("/")} - {""}
+    groups = held | names
+    if groups == identity.groups:
+        return identity
+    completed = replace(identity, groups=groups)
+    if identity.qualification is None and mapping.qualification_group_pattern is not None:
+        level, source = _qualification(mapping, {}, sorted(groups))
+        completed = replace(completed, qualification=level, qualification_source=source)
+    return completed
+
+
 def map_claims(  # noqa: PLR0912 - one branch per mapped claim
     mapping: ClaimMapping, claims: Mapping[str, Any], *, extra_groups: Sequence[str] | None = None
 ) -> Identity:
@@ -383,7 +416,7 @@ def map_claims(  # noqa: PLR0912 - one branch per mapped claim
         if extra_groups is not None
         else _string_list(_nested(claims, mapping.groups))
     )
-    roles = studio_roles(_string_list(_nested(claims, mapping.roles)))
+    roles = studio_roles(_string_list(_nested(claims, mapping.roles)), suite=mapping.suite)
     level, source = _qualification(mapping, claims, groups)
 
     attributes: dict[str, str] = {}

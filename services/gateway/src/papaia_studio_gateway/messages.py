@@ -298,9 +298,9 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "es wurde nichts übernommen.",
     ),
     "flow_delegation_required": (
-        "This workflow acts in your name and needs your consent first. Give it in Flow, then "
-        "send again; nothing was started.",
-        "Dieser Ablauf handelt in Ihrem Namen und braucht zuerst Ihre Zustimmung. Erteilen Sie "
+        "This workflow acts in your name and needs your delegation first. Grant it in Flow, "
+        "then send again; nothing was started.",
+        "Dieser Ablauf handelt in Ihrem Namen und braucht zuerst Ihre Vollmacht. Erteilen Sie "
         "sie in Flow und senden Sie dann erneut; es wurde nichts gestartet.",
     ),
     "flow_not_startable": (

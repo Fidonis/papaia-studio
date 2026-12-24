@@ -14,7 +14,8 @@ the sign-in issuer's keys with an asymmetric algorithm, exactly one audience,
 ``azp`` exactly :data:`WORKPLACE_CLIENT_ID`, a person (``sub``, no
 ``client_id``) and a lifetime of at most :data:`MAX_LIFETIME` seconds. The
 claims are mapped with the gateway's claim mapping, so groups and roles mean
-the same as in a console session.
+the same as in a console session; where the token carries no groups, those of the
+person's last console sign-in count (:meth:`PlatformBuilderTokens.complete`).
 
 A verified token opens one internal grant of the channel ``builder``. Its id is
 derived from the token, so asking again finds the same grant; it ends with the
@@ -24,6 +25,7 @@ token and never yields a refresh token
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Final
@@ -93,6 +95,10 @@ class PlatformBuilderTokens:
 
     def __init__(self, auth: TaskSourceAuth) -> None:
         self._auth = auth
+
+    def complete(self, identity: Identity, known: Iterable[str]) -> Identity:
+        """``identity`` with groups by name (:meth:`TaskSourceAuth.complete`)."""
+        return self._auth.complete(identity, known)
 
     async def verify(self, bearer: str) -> PlatformPerson:
         """The person of ``bearer``; raises :class:`PlatformTokenError`."""

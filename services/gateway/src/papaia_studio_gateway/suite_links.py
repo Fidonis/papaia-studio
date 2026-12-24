@@ -30,6 +30,11 @@ CA (security profile ``kritis``, where the catalog names ``https`` addresses).
 An entry counts only when its module owns the audience in the suite's register
 of names (or the core provides it). An add-on that merely names the audience
 ``flow`` must never receive a person's token.
+
+Two kinds of listed modules are treated as not connected, quietly for people and
+named by ``doctor``: one whose list of approved callers (``azp``, from the
+confirmed pairings) leaves the gateway out, and, under ``kritis``, one whose
+address is not ``https``, because the person's token would travel in clear.
 """
 
 from __future__ import annotations
@@ -45,6 +50,7 @@ import httpx
 from papaia_kit.catalog import Catalog, Entry, State
 from papaia_kit.names import lookup
 from papaia_kit.tasks import serves_tasks
+from papaia_kit.ui.address import DELEGATION_TARGET, target_url
 
 from papaia_studio_gateway.config import Settings
 from papaia_studio_gateway.controlplane import TokenExchangeConfig
@@ -64,7 +70,8 @@ __all__ = [
 #: How a link stands, for the operator: ``unreachable`` means no answer from the
 #: address, ``refused`` that it does not answer as a healthy module, or that the
 #: identity provider issued no token for it (the pairing is not confirmed).
-LinkStatus = Literal["off", "absent", "stopped", "unreachable", "refused", "reachable"]
+#: ``insecure``: the profile ``kritis`` sends no token to an address without TLS.
+LinkStatus = Literal["off", "absent", "stopped", "unreachable", "refused", "insecure", "reachable"]
 
 FLOW_AUDIENCE: Final = "flow"
 DATA_AUDIENCE: Final = "papaia-data"
@@ -72,6 +79,8 @@ DATA_AUDIENCE: Final = "papaia-data"
 _PROBE_PATH: Final = "/healthz"
 _PROBE_TIMEOUT: Final = 3.0
 _PROBE_SECONDS: Final = 10.0
+#: Longest list of approved callers the catalog carries; a full one may be cut.
+_AZP_MAX: Final = 100
 _TOKEN_PATH: Final = "/protocol/openid-connect/token"  # noqa: S105 - a path
 
 
@@ -143,6 +152,37 @@ class SuiteLinks:
             }
         )
 
+    def _barred(self, entry: Entry) -> LinkStatus | None:
+        """Why the gateway does not call a listed module with a person's token, if so."""
+        if entry.state is State.STOPPED:
+            return "stopped"
+        address = urlsplit(str(entry.data.get("address", "")))
+        if self.strict and address.scheme.lower() != "https":
+            return "insecure"
+        # Without the list nobody knows: an older core, or no pairing at all. The
+        # identity provider then decides at the exchange.
+        callers = entry.data.get("azp")
+        if (
+            isinstance(callers, list | tuple)
+            and 0 < len(callers) < _AZP_MAX
+            and self._settings.oidc_client_id not in callers
+        ):
+            return "refused"
+        return None
+
+    @property
+    def strict(self) -> bool:
+        """Whether a person's token may travel over ``https`` only (``kritis``)."""
+        return self._settings.security_profile.strict
+
+    def admits(self, entry: Entry) -> bool:
+        """Whether the task list asks this module; a stopped one is named by its hint."""
+        barred = self._barred(entry)
+        if barred == "refused" and self._settings.flow_tasks_enabled:
+            # Typed settings may use another client than the catalog knows.
+            return True
+        return barred in {None, "stopped"}
+
     # ------------------------------------------------------------------ Flow
     def _flow_entry(self) -> tuple[Catalog, Entry] | None:
         if self._switched_off("flow_tasks_enabled") or self._switched_off("egress_enabled"):
@@ -154,13 +194,16 @@ class SuiteLinks:
         return None if entry is None else (catalog, entry)
 
     def flow_state(self) -> Literal["absent", "stopped", "ready"]:
-        """``absent``: not installed or switched off; ``stopped``: installed, not running."""
+        """``absent``: not installed, switched off or not connected; ``stopped``: not running."""
         if self._settings.flow_tasks_enabled:
             return "ready"
         found = self._flow_entry()
         if found is None:
             return "absent"
-        return "stopped" if found[1].state is State.STOPPED else "ready"
+        barred = self._barred(found[1])
+        if barred is None:
+            return "ready"
+        return "stopped" if barred == "stopped" else "absent"
 
     def flow(self) -> FlowTasksConfig | None:
         """Flow's address and exchange, or ``None`` while :meth:`flow_state` is not ``ready``."""
@@ -182,7 +225,7 @@ class SuiteLinks:
                 ),
             )
         found = self._flow_entry()
-        if found is None or found[1].state is State.STOPPED:
+        if found is None or self._barred(found[1]) is not None:
             return None
         catalog, entry = found
         return FlowTasksConfig(
@@ -190,6 +233,14 @@ class SuiteLinks:
             console_url=public_address(catalog, entry.provider),
             exchange=self._exchange(FLOW_AUDIENCE),
         )
+
+    def delegation_page(self) -> str | None:
+        """Where the person grants Flow the delegation, or ``None`` when nothing is listed."""
+        catalog = self._catalog()
+        if catalog is None or self.flow() is None:
+            return None
+        url = target_url(catalog, FLOW_AUDIENCE, DELEGATION_TARGET)
+        return url if url is not None and url.startswith("https://") else None
 
     def flow_starts(self) -> bool:
         """Whether apps may start workflows; an explicitly closed exit stays closed."""
@@ -218,7 +269,7 @@ class SuiteLinks:
         if catalog is None:
             return None
         entry = next(iter(_serving(catalog, DATA_AUDIENCE)), None)
-        if entry is None or entry.state is State.STOPPED:
+        if entry is None or self._barred(entry) is not None:
             return None
         return DataMetrics(
             data_url=str(entry.data["address"]),
@@ -255,12 +306,13 @@ class SuiteLinks:
     def _flow_status(self) -> LinkStatus:
         if self._switched_off("flow_tasks_enabled") or self._switched_off("egress_enabled"):
             return "off"
-        return "stopped" if self.flow_state() == "stopped" else "absent"
+        found = self._flow_entry()
+        return "absent" if found is None else self._barred(found[1]) or "absent"
 
     def _data_status(self) -> LinkStatus:
         catalog = self._derived()
-        stopped = catalog is not None and bool(_serving(catalog, DATA_AUDIENCE))
-        return "stopped" if stopped else "absent"
+        entries = [] if catalog is None else _serving(catalog, DATA_AUDIENCE)
+        return "absent" if not entries else self._barred(entries[0]) or "absent"
 
     async def _probe(self, address: str, audience: str) -> LinkStatus:
         if self.client is None:

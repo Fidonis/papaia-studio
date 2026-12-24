@@ -360,6 +360,46 @@ async def test_without_flow_there_is_no_hint(control_plane: Any) -> None:
     assert flow.bearers == []
 
 
+async def test_a_module_without_a_confirmed_pairing_is_left_out_quietly(control_plane: Any) -> None:
+    """Nobody who reads the list can confirm a pairing: no hint, unlike an outage."""
+    harness = await _harness(control_plane)
+    flow = Module(FLOW_TASKS, "flow")
+    for status, unavailable in ((403, []), (503, ["flow"])):
+        with respx.mock(assert_all_called=False) as router:
+            issuer = IssuerDouble()
+
+            def token(
+                request: httpx.Request, status: int = status, issuer: IssuerDouble = issuer
+            ) -> httpx.Response:
+                if b"audience=flow" in request.content:
+                    return httpx.Response(status, json={"error": "access_denied"})
+                return issuer(request)
+
+            _mock(router, flow, Module({}, "papaia-data"), issuer)
+            router.post(TOKEN_ENDPOINT).mock(side_effect=token)
+            body = (await harness.client.get(URL)).json()
+        assert [t["id"] for t in body["tasks"]] == ["studio:task:4"]
+        assert body["unavailable"] == unavailable
+        assert len(body["hints"]["de"]) == len(unavailable)
+    assert flow.bearers == []
+
+
+async def test_only_admitted_modules_are_asked_and_kritis_needs_tls(control_plane: Any) -> None:
+    harness = await _harness(control_plane)
+    flow = Module(FLOW_TASKS, "flow")
+    mine = harness.gateway.my_tasks
+    assert mine is not None
+    mine._admits = lambda entry: entry.provider != "papaia-flow"  # noqa: SLF001
+    body = (await _open(harness, flow)).json()
+    assert (body["count"], body["unavailable"]) == (1, [])
+    mine._admits = lambda _entry: True  # noqa: SLF001
+    mine._require_https = True  # noqa: SLF001
+    body = (await _open(harness, flow)).json()
+    assert body["count"] == 1
+    # Neither the token nor a request reached a plain address.
+    assert flow.bearers == []
+
+
 async def test_completion_shows_on_the_next_read(control_plane: Any) -> None:
     tasks = {"u-anna": list(FLOW_TASKS["u-anna"])}
     flow = Module(tasks, "flow")

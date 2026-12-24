@@ -260,6 +260,7 @@ from papaia_studio_gateway.store import (
 )
 from papaia_studio_gateway.sts import CONTEXT_HEADER, TokenService
 from papaia_studio_gateway.token_exchange import (
+    ExchangeNotAllowedError,
     IdentityRevokedError,
     SubjectTokenExpiredError,
     TokenEndpointRefusedError,
@@ -1005,9 +1006,11 @@ class RpcService:
 
     async def open_task(self, session: Session, task_id: str) -> FlowTask:
         """The Flow task as the session's person sees it (Flow checks the assignment)."""
-        if not self._flow_steps.enabled:
-            raise RpcError.gateway(ErrorCode.NOT_FOUND, "flow not configured")
-        token = await self.exchange_for_session(session, "flow:tasks", self._flow_steps.exchange)
+        config = self._flow_steps.config
+        if config is None:
+            # Not "not yours": Flow is missing, stopped or not connected right now.
+            raise reason_error("flow_not_connected", ErrorCode.UNAVAILABLE)
+        token = await self._session_flow_token(session, config.exchange)
         try:
             return await self._flow_steps.task(
                 task_id, token=token, request_id=current_request_id()
@@ -3649,9 +3652,12 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow connector not configured")
         self._check_outbound(call, str(target.url))
         idp = call.session.tokens(self._sealed)
-        token = await self._exchange(
-            call, f"connector:{connector.id}", connector.token_exchange, idp.access_token
-        )
+        try:
+            token = await self._exchange(
+                call, f"connector:{connector.id}", connector.token_exchange, idp.access_token
+            )
+        except TokenExchangeError as exc:
+            raise _flow_exchange_error(exc) from exc
         return str(target.url), token
 
     def _assertion(self, call: _Call) -> str:
@@ -3730,6 +3736,7 @@ class RpcService:
             # Runs of other people are not readable from an app (STU-20-A5),
             # whatever Flow would show the person elsewhere.
             raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND)
+        await self._raise(call, _run_label(target))
         return run.to_dict()
 
     async def _start_target(self, call: _Call, name: str) -> EgressTargetConfig:
@@ -3780,6 +3787,8 @@ class RpcService:
                     "decision": None if run is None else run.decision,
                 }
             )
+        if items:
+            await self._raise(call, _run_label(target))
         call.rows = call.result_size = len(items)
         return {"items": items}
 
@@ -3826,11 +3835,18 @@ class RpcService:
         config = self._flow_steps.config
         if config is None:
             raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
-        token = await self.exchange_for_session(session, "flow:tasks", config.exchange)
+        token = await self._session_flow_token(session, config.exchange)
         try:
             return await self._flow_steps.processes(token=token, request_id=current_request_id())
         except FlowStepError as exc:
             raise _flow_step_error(exc) from exc
+
+    async def _session_flow_token(self, session: Session, exchange: Any) -> str:
+        """The person's token for the platform's Flow, outside an app call."""
+        try:
+            return await self.exchange_for_session(session, "flow:tasks", exchange)
+        except TokenExchangeError as exc:
+            raise _flow_exchange_error(exc) from exc
 
     async def _flow_token(self, call: _Call, exchange: Any = None) -> str:
         """The person's token for the audience of the platform's Flow."""
@@ -3838,7 +3854,10 @@ class RpcService:
         if config is None:
             raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
         idp = call.session.tokens(self._sealed)
-        return await self._exchange(call, "flow:tasks", config, idp.access_token)
+        try:
+            return await self._exchange(call, "flow:tasks", config, idp.access_token)
+        except TokenExchangeError as exc:
+            raise _flow_exchange_error(exc) from exc
 
     async def _bound_task(self, call: _Call, requested: str | None) -> FlowTask:
         """The frame's task, read fresh from Flow as the person."""
@@ -4138,6 +4157,27 @@ def _own_run(run: FlowRun, principal: Principal, target: EgressTargetConfig) -> 
     return (
         run.started_by in {principal.person_id, principal.sub} and run.workflow == target.workflow
     )
+
+
+def _run_label(target: EgressTargetConfig) -> Label:
+    """Label of what the person's runs of a start target say: state, time and decision.
+
+    The target's own ceiling is the class administrators approved for what
+    goes into the workflow, and so for what became of it: the frame may still
+    send the next request to this target, but no longer to a lower one. At
+    least ``internal``, because it is about a person, and at most the class of a
+    Flow step, because no content comes back.
+    """
+    ceiling = parse_data_class(target.max_class) if target.max_class else TASK_DATA_CLASS
+    return Label.of_source(max(DataClass.INTERNAL, min(ceiling, TASK_DATA_CLASS)))
+
+
+def _flow_exchange_error(exc: TokenExchangeError) -> RpcError:
+    """No token for Flow: not connected while the pairing is open, else unavailable."""
+    if isinstance(exc, ExchangeNotAllowedError):
+        return reason_error("flow_not_connected", ErrorCode.UNAVAILABLE)
+    _LOG.info("token exchange for flow failed: %s", type(exc).__name__)
+    return RpcError.gateway(ErrorCode.UNAVAILABLE, "flow token", retry_after=30)
 
 
 #: Reason and code of a failure of Flow that carries no reason of its own.

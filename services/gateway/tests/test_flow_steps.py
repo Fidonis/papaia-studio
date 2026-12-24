@@ -194,11 +194,14 @@ async def test_open_refuses_malformed_task_ids(steps: Harness, task_id: str) -> 
     assert not flow.called
 
 
-async def test_open_without_flow_is_not_found(control_plane: FakeControlPlane) -> None:
+async def test_open_without_flow_says_so_and_not_that_the_task_is_foreign(
+    control_plane: FakeControlPlane,
+) -> None:
     h = build_harness(control_plane)
     await h.login()
     response = await h.client.get("/gw/v1/tasks/7")
-    assert response.status_code == 404
+    assert response.status_code == 503
+    assert response.json()["error"]["reason_codes"] == ["flow_not_connected"]
 
 
 async def test_a_frame_is_bound_only_to_the_app_and_release_the_task_names(

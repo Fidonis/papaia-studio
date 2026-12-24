@@ -116,6 +116,12 @@ _LINK_TEXTS: Final[Mapping[str, tuple[bool, str, str | None]]] = {
         "Das Modul starten, danach Studio neu starten: papaia-ctl addon start papaia-studio. "
         "Für Data gibt es noch keinen Netzweg von Studio; das ist kein Fehler der Einrichtung.",
     ),
+    "insecure": (
+        True,
+        "nicht verbunden (Adresse ohne TLS)",
+        "Im Profil kritis sendet Studio kein Token einer Person an eine Adresse ohne https. "
+        "Das Modul muss im Plattformkatalog mit https stehen.",
+    ),
     "refused": (
         True,
         "abgelehnt (das Modul oder die Anmeldung lässt Studio nicht zu)",

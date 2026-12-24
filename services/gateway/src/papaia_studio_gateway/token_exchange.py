@@ -55,6 +55,7 @@ __all__ = [
     "MAX_CACHE_SECONDS",
     "MAX_TOKEN_LIFETIME",
     "EntraOboExchanger",
+    "ExchangeNotAllowedError",
     "ExchangedToken",
     "IdentityRevokedError",
     "KitClients",
@@ -77,6 +78,10 @@ MAX_TOKEN_LIFETIME = 300
 
 class TokenExchangeError(RuntimeError):
     """The identity provider refused or failed the exchange."""
+
+
+class ExchangeNotAllowedError(TokenExchangeError):
+    """The issuer gives this client no token for the audience (pairing not confirmed)."""
 
 
 class TokenEndpointRefusedError(TokenExchangeError):
@@ -342,6 +347,8 @@ class Rfc8693Exchanger:
                 raise IdentityRevokedError(detail) from None
             if exc.error_class is ErrorClass.UNAUTHENTICATED:
                 raise SubjectTokenExpiredError(detail) from None
+            if exc.error_class is ErrorClass.FORBIDDEN_OR_NOT_FOUND:
+                raise ExchangeNotAllowedError(detail) from None
             raise TokenExchangeError(detail) from None
         if _lifetime(token.access_token, self._clock()) > MAX_TOKEN_LIFETIME:
             # The kit checked audience, client and person; the lifetime is the

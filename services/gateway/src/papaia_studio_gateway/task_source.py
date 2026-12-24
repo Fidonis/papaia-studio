@@ -17,7 +17,10 @@ checked here before anything else happens:
   the configured maximum (exchanged tokens are short-lived).
 
 The claims are mapped with the gateway's claim mapping, so groups, roles and
-``person_id`` mean the same as in a console session. Each caller reaches the
+``person_id`` mean the same as in a console session. An exchange maps the claims
+of the *exchanging* client, though, and that client may send no groups or full
+paths: :meth:`TaskSourceAuth.complete` then takes the groups of the person's
+last console sign-in, else shared apps would be missing without a word. Each caller reaches the
 routes of the caller table (:data:`papaia_studio_core.channels.CALLER_RULES`):
 the two task routes, and for ``flow-console`` also the list of the person's
 apps, reduced by :func:`app_choices`. The API proxy answers every other route
@@ -31,7 +34,7 @@ from __future__ import annotations
 import json
 import re
 import time
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final
@@ -40,7 +43,13 @@ import jwt
 
 from papaia_studio_core.channels import CALLER_RULES
 from papaia_studio_gateway.assistant_auth import AssistantAuthError, JwksSource
-from papaia_studio_gateway.claims import ClaimMapping, ClaimMappingError, Identity, map_claims
+from papaia_studio_gateway.claims import (
+    ClaimMapping,
+    ClaimMappingError,
+    Identity,
+    complete_groups,
+    map_claims,
+)
 
 __all__ = [
     "DEFAULT_CALLERS",
@@ -176,6 +185,10 @@ class TaskSourceAuth:
             expires_at=datetime.fromtimestamp(float(claims["exp"]), UTC),
         )
 
+    def complete(self, identity: Identity, known: Iterable[str] = ()) -> Identity:
+        """``identity`` with groups by name (:func:`complete_groups`)."""
+        return complete_groups(self._claims, identity, known)
+
     async def _key(self, kid: str | None) -> dict[str, Any]:
         try:
             return await self._keys.key(kid)
@@ -241,3 +254,12 @@ class TaskSourceSurface:
     auth: TaskSourceAuth
     #: Calls per person and minute (a counter polls the summary).
     rate_per_minute: int = 120
+    #: Groups of the person's last console sign-in, for a token without groups.
+    known_groups: Callable[[str, str], Awaitable[Iterable[str]]] | None = None
+
+    async def identity(self, caller: TaskCaller) -> Identity:
+        """The caller's person with the groups Studio decides by."""
+        known: Iterable[str] = ()
+        if not caller.identity.groups and self.known_groups is not None:
+            known = await self.known_groups(caller.identity.tenant, caller.identity.sub)
+        return self.auth.complete(caller.identity, known)

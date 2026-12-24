@@ -1328,7 +1328,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             found_task = await _task_caller(gateway, gateway.task_source, task_bearer)
             if isinstance(found_task, Response):
                 return found_task
-            identity = found_task.identity
+            identity = await gateway.task_source.identity(found_task)
             principal = identity.principal(gateway.clock())
             channel_name = TASK_CHANNEL
             task_caller = found_task.caller

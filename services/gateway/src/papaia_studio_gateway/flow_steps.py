@@ -125,6 +125,7 @@ FLOW_REASONS: Final[Mapping[str, str]] = {
     "FLOW-RUN-NO-START-TRIGGER": "flow_not_startable",
     "FLOW-API-NOT-ACTIVE": "flow_not_startable",
     "FLOW-QUOTA-RUNS-EXCEEDED": "flow_quota",
+    "FLOW-QUOTA-CONCURRENT-EXCEEDED": "flow_quota",
     "FLOW-RUN-INPUT-INVALID": "flow_input_invalid",
     "FLOW-FORM-INVALID": "flow_input_invalid",
     "FLOW-APPROVAL-SELF": "flow_task_self_approval",
@@ -523,7 +524,9 @@ _MAX_LISTING: Final = 4 * 1024 * 1024
 _MAX_FIELDS: Final = 50
 _MAX_OPTIONS: Final = 200
 _WORKFLOW = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
-_FIELD_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_-]{0,63}$")
+#: The names a workflow block may carry (``screens.v1.json``). A name outside it is
+#: reported as unsupported, else the author's screens would be invalid.
+_FIELD_NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 
 
 @dataclass(frozen=True, slots=True)
@@ -556,6 +559,14 @@ def _field_type(  # noqa: PLR0911 - one exit per kind of field
         return None  # a secret has no place in an app
     choices = prop.get("enum")
     kind = prop.get("type")
+    if isinstance(kind, list):
+        # ``[X, "null"]`` is an X that may be left empty; any other mix fits no field.
+        kinds = [k for k in kind if k != "null"]
+        kind = kinds[0] if len(kinds) == 1 else ""
+        if isinstance(choices, list):
+            choices = [c for c in choices if c is not None]
+    if not isinstance(kind, str | None):
+        return None
     if choices is not None:
         if (
             kind not in {None, "string"}

@@ -1011,6 +1011,10 @@ class OAuthServer:
                 state = None
             if state is not None and not state[0]:
                 raise PlatformTokenError("inactive", 403)
+            if stored is None:
+                # The workplace's token may name no groups: shared apps need them.
+                known = state[1] if state is not None else frozenset()
+                grant = replace(grant, identity=self._platform.complete(grant.identity, known))
         return grant
 
     async def _exchange_platform(
