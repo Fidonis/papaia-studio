@@ -1,0 +1,317 @@
+{
+  "description": "More than 50 warnings do not hide the errors of a display app.",
+  "screens": {
+    "version": 1,
+    "display": {},
+    "tables": [
+      {
+        "name": "wide",
+        "columns": [
+          {
+            "name": "a",
+            "type": "text"
+          },
+          {
+            "name": "c0",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c1",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c2",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c3",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c4",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c5",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c6",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c7",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c8",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c9",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c10",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c11",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c12",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c13",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c14",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c15",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c16",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c17",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c18",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c19",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c20",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c21",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c22",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c23",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c24",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c25",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c26",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c27",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c28",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c29",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c30",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c31",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c32",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c33",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c34",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c35",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c36",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c37",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c38",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c39",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c40",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c41",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c42",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c43",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c44",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c45",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c46",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c47",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c48",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c49",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c50",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c51",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c52",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c53",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "c54",
+            "type": "text",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "f",
+            "type": "form",
+            "table": "wide",
+            "fields": [
+              {
+                "column": "a"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/0/type"
+    }
+  ]
+}

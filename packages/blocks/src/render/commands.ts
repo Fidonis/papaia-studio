@@ -6,6 +6,7 @@
 import { foldPhrase } from "../phrases.js";
 import type { Block, Column, DataScalar, DateRangeName, FilterField, ScreensV1, VoiceAction } from "../types.js";
 import { tableByName, type FilterValue, type VoiceRequest } from "./env.js";
+import { editableNumber, parseNumber } from "./format.js";
 import type { Locale } from "./i18n.js";
 import type { Draft } from "./inputs.js";
 
@@ -271,17 +272,6 @@ function spokenDate(text: string, now: Date): string | undefined {
   return isoDay(year ?? now.getFullYear(), month, day);
 }
 
-/** "1.200,5" in German and "1,200.5" in English as a plain number; other spellings are refused. */
-function spokenNumber(text: string, locale: Locale): number | undefined {
-  const group = locale === "de" ? "." : ",";
-  const compact = withoutFullStop(text).replace(/\s+/gu, "").replace("−", "-");
-  const [whole = "", fraction, ...more] = compact.split(locale === "de" ? "," : ".");
-  const groups = whole.replace(/^-/u, "").split(group);
-  const grouped = groups.length === 1 ? /^\d+$/u.test(groups[0] ?? "") : /^\d{1,3}$/u.test(groups[0] ?? "") && groups.slice(1).every((g) => /^\d{3}$/u.test(g));
-  if (!grouped || more.length > 0 || (fraction !== undefined && !/^\d+$/u.test(fraction))) return undefined;
-  return Number(`${whole.replaceAll(group, "")}${fraction === undefined ? "" : `.${fraction}`}`);
-}
-
 /** What a form field takes from spoken or typed words; `undefined` when they do not fit. */
 export function draftFromWords(column: Column, text: string, locale: Locale, now: Date = new Date()): Draft | undefined {
   const words = text.trim();
@@ -292,9 +282,9 @@ export function draftFromWords(column: Column, text: string, locale: Locale, now
       return words.length > 4000 ? undefined : words;
     case "integer":
     case "decimal": {
-      const value = spokenNumber(words, locale);
+      const value = parseNumber(withoutFullStop(words), locale);
       if (value === undefined || (column.type === "integer" && !Number.isSafeInteger(value))) return undefined;
-      return column.type === "decimal" && locale === "de" ? String(value).replace(".", ",") : String(value);
+      return editableNumber(value, locale);
     }
     case "date":
       return spokenDate(words, now) ?? spokenDate(withoutFullStop(words), now);

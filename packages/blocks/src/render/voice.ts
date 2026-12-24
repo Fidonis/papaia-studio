@@ -2,10 +2,12 @@
 import { Component, createRef, type ComponentChild } from "preact";
 
 import type { FilterField, Screen, Voice } from "../types.js";
-import { blockById, commandsOf, dateRangeOptions, examplesOf, filledColumn, filterValue, matchCommand, matchOption, screenOfBlock, takesWords, withoutFullStop, type Command, type FilterOption } from "./commands.js";
+import { blockById, commandsOf, dateRangeOptions, draftFromWords, examplesOf, filledColumn, filterValue, matchCommand, matchOption, screenOfBlock, takesWords, withoutFullStop, type Command, type FilterOption } from "./commands.js";
 import { fieldLabel, html, tableOfSource, uid, type Env, type FilterValue, type VoiceOutcome, type VoiceRequest } from "./env.js";
 import { describeFilter } from "./filter.js";
 import type { Translate } from "./i18n.js";
+import { MicMark } from "./marks.js";
+import { foldPhrase } from "../phrases.js";
 
 export interface VoiceBarProps {
   readonly voice: Voice;
@@ -20,6 +22,8 @@ interface Choice {
 interface State {
   readonly text: string;
   readonly listening: boolean;
+  /** Goes up with every answer, so that the same words are announced again. */
+  readonly turn: number;
   /** The words the last command came from. */
   readonly understood: string | undefined;
   readonly message: string | undefined;
@@ -66,7 +70,7 @@ export async function filterOptions(env: Env, screen: Screen | undefined, field:
 }
 
 export class VoiceBar extends Component<VoiceBarProps, State> {
-  override state: State = { text: "", listening: false, understood: undefined, message: undefined, problem: false, choices: undefined };
+  override state: State = { text: "", listening: false, turn: 0, understood: undefined, message: undefined, problem: false, choices: undefined };
   private readonly ids = { title: uid("voice"), input: uid("voice-input"), hint: uid("voice-hint"), choices: uid("voice-choices") };
   private readonly inputRef = createRef<HTMLInputElement>();
   /** Goes up with every command, so that only the newest one reports. */
@@ -83,7 +87,7 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
   }
 
   private say(message: string, choices?: State["choices"], problem = false): void {
-    this.setState({ message, problem, choices });
+    this.setState((state) => ({ message, problem, choices, turn: state.turn + 1 }));
   }
 
   /** Puts words into the text field for the person to complete. */
@@ -101,7 +105,7 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
         label: open ? this.t("voice.with_words", { phrase: command.phrase }) : twin ? `${command.phrase} (${String(index + 1)})` : command.phrase,
         choose: () => {
           if (open) this.prepare(`${command.phrase} `);
-          else this.start(command.phrase, (generation) => {
+          else this.choose(command.phrase, (generation) => {
             this.perform(command, "", false, generation);
           });
         },
@@ -114,6 +118,12 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
     this.generation += 1;
     this.setState({ understood: undefined });
     this.say(this.t("voice.hint"), { title: this.t("voice.all"), items: this.commandChoices(examplesOf(env.screens, env.locale)) });
+  }
+
+  /** Runs a choice from the list. The list goes, so the keyboard moves to the text field first. */
+  private choose(understood: string, run: (generation: number) => void): void {
+    this.inputRef.current?.focus();
+    this.start(understood, run);
   }
 
   private start(understood: string, run: (generation: number) => void): void {
@@ -172,7 +182,7 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
         void this.filter(action, phrase, rest, generation);
         return;
       case "fill":
-        this.fill(action, rest, spoken, generation);
+        void this.fill(action, phrase, rest, spoken, generation);
     }
   }
 
@@ -214,7 +224,28 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
     attempt(WAIT_STEPS);
   }
 
-  private fill(action: FillAction, rest: string, spoken: boolean, generation: number): void {
+  /**
+   * The filter of the current screen that is called like the command, with the
+   * value the words name: "date last 7 days" next to a date filter means it,
+   * not a form on another screen.
+   */
+  private async filterMeant(action: FillAction, phrase: string, words: string): Promise<{ action: FilterAction; label: string; value: FilterValue; shown: string } | undefined> {
+    const { env } = this.props;
+    const screen = env.screens.screens.find((s) => s.id === env.screenId);
+    if (screen === undefined || screen.blocks.some((b) => b.id === action.block)) return undefined;
+    for (const block of screen.blocks) {
+      if (block.type !== "filter") continue;
+      const field = block.fields.find((f) => f.control !== "search" && f.field === action.column && foldPhrase(this.filterLabel(f, screen)) === foldPhrase(phrase));
+      if (field === undefined) continue;
+      const match = matchOption(words, field.control === "daterange" ? dateRangeOptions(env.locale) : await filterOptions(env, screen, field.field));
+      if (match.kind !== "one") return undefined;
+      const { value, label } = match.option;
+      return { action: { kind: "filter", filter: block.id, field: field.field }, label: this.filterLabel(field, screen), value: value.kind === "one" ? filterValue(field, value.value) : value, shown: label };
+    }
+    return undefined;
+  }
+
+  private async fill(action: FillAction, phrase: string, rest: string, spoken: boolean, generation: number): Promise<void> {
     const { env } = this.props;
     const column = filledColumn(env.screens, action);
     const form = blockById(env.screens, action.block, "form");
@@ -224,8 +255,20 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
       this.say(this.t("voice.words_missing", { field: label }), undefined, true);
       return;
     }
+    const filter = await this.filterMeant(action, phrase, withoutFullStop(rest));
+    if (generation !== this.generation) return;
+    if (filter !== undefined) {
+      this.setFilter(filter.action, filter.label, filter.value, filter.shown);
+      return;
+    }
+    const unfit = this.t("voice.words_unfit", { field: label, value: text });
+    // Checked before a screen is opened: what cannot be filled in changes nothing.
+    if (column !== undefined && draftFromWords(column, text, env.locale) === undefined) {
+      this.say(unfit, undefined, true);
+      return;
+    }
     this.onScreen({ kind: "fill", block: action.block, column: action.column, text }, generation, (outcome) => {
-      this.finish(outcome, this.t("voice.done_fill", { field: label }), this.t("voice.words_unfit", { field: label, value: text }));
+      this.finish(outcome, this.t("voice.done_fill", { field: label }), unfit);
     });
   }
 
@@ -279,7 +322,7 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
     const items = offered.slice(0, CHOICES).map((option) => ({
       label: option.label,
       choose: () => {
-        this.start(`${phrase} ${option.label}`, () => {
+        this.choose(`${phrase} ${option.label}`, () => {
           set(option);
         });
       },
@@ -295,7 +338,7 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
   }
 
   private async listen(): Promise<void> {
-    if (this.state.listening) return;
+    if (this.state.listening || this.props.env.isKilled) return;
     const generation = ++this.generation;
     this.setState({ listening: true, understood: undefined, message: undefined, problem: false, choices: undefined });
     const heard = await this.props.env.voice.listen();
@@ -314,7 +357,7 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
 
   override render(): ComponentChild {
     const { env } = this.props;
-    const { text, listening, understood, message, problem, choices } = this.state;
+    const { text, listening, turn, understood, message, problem, choices } = this.state;
     const { t } = env;
     return html`<section class="pb-voice" aria-labelledby=${this.ids.title}>
       <${env.heading(1)} class="pb-voice-title" id=${this.ids.title}>${t("voice.title")}<//>
@@ -323,7 +366,7 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
         if (text.trim() !== "") this.run(text.trim(), false);
       }}>
         ${env.voice.canListen
-          ? html`<button type="button" class="pb-button pb-button-primary pb-voice-mic" disabled=${listening || env.isKilled} onClick=${() => void this.listen()}>${t("voice.speak")}</button>`
+          ? html`<button type="button" class="pb-button pb-button-primary pb-voice-mic" disabled=${env.isKilled} aria-disabled=${listening ? "true" : undefined} onClick=${() => void this.listen()}><${MicMark} />${t("voice.speak")}</button>`
           : null}
         <label for=${this.ids.input}>${t("voice.label")}</label>
         <input ref=${this.inputRef} id=${this.ids.input} class="pb-input" type="text" autocomplete="off" maxlength="4000" aria-describedby=${this.ids.hint} disabled=${env.isKilled} value=${text} onInput=${(event: Event) => {
@@ -336,8 +379,8 @@ export class VoiceBar extends Component<VoiceBarProps, State> {
       </form>
       <p class="pb-visually-hidden" id=${this.ids.hint}>${t("voice.hint")}</p>
       <div class=${`pb-voice-result${problem ? " pb-voice-problem" : ""}`} role="status" aria-live="polite">
-        ${understood === undefined ? null : html`<p class="pb-voice-understood">${t("voice.text", { text: understood })}</p>`}
-        ${message === undefined ? null : html`<p>${message}</p>`}
+        ${understood === undefined ? null : html`<p key=${`text-${String(turn)}`} class="pb-voice-understood">${t("voice.text", { text: understood })}</p>`}
+        ${message === undefined ? null : html`<p key=${`answer-${String(turn)}`}>${message}</p>`}
       </div>
       ${choices === undefined
         ? null

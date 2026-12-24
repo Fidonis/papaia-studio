@@ -38,14 +38,15 @@ from __future__ import annotations
 
 import functools
 import json
+import re
 import unicodedata
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
 from importlib import resources
 from typing import Any, Final, Literal
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
 from jsonschema.exceptions import ValidationError
 
 from papaia_studio_core.classes import DataClass, parse_data_class
@@ -63,7 +64,6 @@ __all__ = [
     "referenced_tools",
     "referenced_views",
     "screens_json_schema",
-    "shows_only",
     "validate_screens",
 ]
 
@@ -86,8 +86,10 @@ _COLUMN_TYPES: Final[dict[str, str]] = {
 _CHECKLIST_COLUMNS: Final[dict[str, frozenset[str]]] = {
     "item": frozenset({"text", "longtext", "choice"}),
     "done": frozenset({"boolean"}),
-    "period": frozenset({"text", "choice"}),
+    "period": frozenset({"text"}),
 }
+#: Columns the store adds itself; app tables must not declare them.
+_RESERVED_COLUMNS: Final = frozenset({"id"})
 _NUMERIC: Final = frozenset({"integer", "decimal"})
 _DATES: Final = frozenset({"date", "datetime"})
 #: Operators of a status rule that compare sizes.
@@ -188,11 +190,30 @@ def screens_json_schema() -> dict[str, Any]:
     return schema
 
 
+def _whole_pattern(
+    validator: Any, pattern: str, instance: Any, _schema: Any
+) -> Iterator[ValidationError]:
+    """``pattern`` as ECMAScript reads it: ``$`` is the end, not the place before a line break."""
+    if not validator.is_type(instance, "string"):
+        return
+    exact = f"{pattern[:-1]}\\Z" if pattern.endswith("$") else pattern
+    if not re.search(exact, instance):
+        yield ValidationError(f"{instance!r} does not match {pattern!r}")
+
+
 @functools.cache
-def _validator() -> Draft202012Validator:
+def _validator() -> Any:
     schema = screens_json_schema()
     Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(schema)
+    extend: Any = validators.extend
+    return extend(Draft202012Validator, {"pattern": _whole_pattern})(schema)
+
+
+def _canonical(value: Any) -> Any:
+    """``value`` for a comparison by type and value: 1 is 1.0 but not ``True``."""
+    if isinstance(value, Mapping):
+        return {str(k): _canonical(v) for k, v in sorted(value.items())}
+    return type(value) is bool, value
 
 
 def _pointer(parts: Iterable[Any]) -> str:
@@ -272,6 +293,8 @@ class _Checker:
                     f"Table {table['name']!r} is not used by any block.",
                     "warning",
                 )
+        # Errors first: however many warnings there are, none of them hides an error.
+        self.issues.sort(key=lambda issue: issue.severity != "error")
         return self.issues[:_MAX_ISSUES]
 
     def check_tables(self) -> None:
@@ -289,6 +312,12 @@ class _Checker:
                         "duplicate_column", [*path, "name"], f"Column {column['name']!r} twice."
                     )
                 seen.add(column["name"])
+                if column["name"] in _RESERVED_COLUMNS:
+                    self.add(
+                        "reserved_column",
+                        [*path, "name"],
+                        f"{column['name']!r} is added by the platform; choose another name.",
+                    )
                 if column["type"] == "choice" and not column.get("options"):
                     self.add("choice_without_options", path, "A choice column needs options.")
                 if column["type"] != "choice" and "options" in column:
@@ -313,7 +342,7 @@ class _Checker:
                 continue
             params = source.get("params") or {}
             previous = views.get(source["view"])
-            if previous is not None and previous[1] != params:
+            if previous is not None and _canonical(previous[1]) != _canonical(params):
                 self.add(
                     "view_params_conflict",
                     ["sources", key, "params"],
@@ -413,6 +442,12 @@ class _Checker:
         if "y" in block:
             self.table_field(source, str(block["y"]), [*path, "y"])
             self.numeric(source, str(block["y"]), aggregate, [*path, "y"])
+        if aggregate == "avg" and block.get("chart") == "stacked_bar":
+            self.add(
+                "stacked_average",
+                [*path, "aggregate"],
+                "Stacked bars add up, and averages cannot be added; choose another chart.",
+            )
         if "series" in block:
             self.table_field(source, str(block["series"]), [*path, "series"])
             if block.get("chart") in {"pie", "donut"}:
@@ -520,6 +555,12 @@ class _Checker:
                     [*path, "fields", f_index, "column"],
                     f"Table {table!r} has no column {name!r}.",
                 )
+            elif name in shown:
+                self.add(
+                    "duplicate_form_column",
+                    [*path, "fields", f_index, "column"],
+                    f"The column {name!r} appears twice in the form.",
+                )
             shown.add(name)
         for name, column in columns.items():
             if column.get("required") and name not in shown:
@@ -584,6 +625,15 @@ class _Checker:
         """A display app only shows data (ADR-0089)."""
         if "display" not in self.doc:
             return
+        for key, source in self.sources.items():
+            if source["kind"] == "table" and source["table"] in self.used_tables:
+                self.add(
+                    "display_table_unfilled",
+                    ["sources", key, "table"],
+                    f"Nothing in a display app can fill its own table {source['table']!r}, and no "
+                    "other app can write into it; read company data instead.",
+                    "warning",
+                )
         if "voice" in self.doc:
             self.add("display_read_only", ["voice"], "A display app takes no voice commands.")
         for s_index, screen in enumerate(self.doc["screens"]):
@@ -701,20 +751,6 @@ def validate_screens(document: Any) -> list[ScreenIssue]:
 def is_valid(issues: Iterable[ScreenIssue]) -> bool:
     """True when no issue is an error."""
     return all(issue.severity != "error" for issue in issues)
-
-
-def shows_only(content: bytes | None) -> bool:
-    """Whether a screens file makes a display app (section ``display``, ADR-0089).
-
-    ``content`` is the file of a checked bundle, or ``None`` for an app without one.
-    """
-    if content is None:
-        return False
-    try:
-        document = json.loads(content)
-    except ValueError:
-        return False
-    return isinstance(document, dict) and "display" in document
 
 
 def _blocks(document: Mapping[str, Any]) -> Iterable[Mapping[str, Any]]:

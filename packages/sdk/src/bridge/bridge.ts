@@ -160,6 +160,8 @@ export function createBridge(options: BridgeOptions): Bridge {
   let killedReported = false;
   /** When this frame last got a spoken text; `ui.speak` depends on it. */
   let heardAt = Number.NEGATIVE_INFINITY;
+  /** Requests to listen that are open: the microphone may be on. */
+  let listening = 0;
   /** Document loads of the frame seen after the handshake. */
   let loadsAfterHandshake = 0;
   let navigated = false;
@@ -267,7 +269,13 @@ export function createBridge(options: BridgeOptions): Bridge {
     }
     const language = params["language"] as SpeechLanguage | undefined;
     const maxSeconds = typeof params["max_seconds"] === "number" ? params["max_seconds"] : DEFAULT_LISTEN_SECONDS;
-    const outcome: ListenOutcome = await host.listen({ maxSeconds, ...(language === undefined ? {} : { language }) }, signal);
+    listening += 1;
+    let outcome: ListenOutcome;
+    try {
+      outcome = await host.listen({ maxSeconds, ...(language === undefined ? {} : { language }) }, signal);
+    } finally {
+      listening -= 1;
+    }
     switch (outcome.status) {
       case "heard":
         heardAt = now();
@@ -286,7 +294,8 @@ export function createBridge(options: BridgeOptions): Bridge {
 
   async function speak(params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<RpcResponse> {
     const language = params["language"] as SpeechLanguage | undefined;
-    if (host.speak === undefined || killedReported || now() - heardAt > SPEAK_WINDOW_MS) {
+    // An open microphone must not hear the device: its words would count as the person's.
+    if (host.speak === undefined || killedReported || listening > 0 || now() - heardAt > SPEAK_WINDOW_MS) {
       return { ok: true, result: { spoken: false } };
     }
     const spoken = await host.speak({ text: params["text"] as string, ...(language === undefined ? {} : { language }) }, signal);

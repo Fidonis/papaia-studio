@@ -433,6 +433,8 @@ export interface ScreensV1 {
   sources?: Record<string, Source>;
   tables?: Table[];
   screens: Screen[];
+  /** What people read instead of a stored value, by field: `{status: {paid: "Paid"}}`. */
+  labels?: Record<string, Record<string, string>>;
   display?: Display;
   voice?: Voice;
 }

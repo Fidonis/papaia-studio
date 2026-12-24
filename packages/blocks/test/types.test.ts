@@ -91,7 +91,7 @@ const sources = (def("Source")["oneOf"] as Schema[]);
 const actions = def("VoiceAction")["oneOf"] as Schema[];
 
 const CASES: [string, Schema, Record<string, string>][] = [
-  ["ScreensV1", schema, { version: "required", sources: "optional", tables: "optional", screens: "required", display: "optional", voice: "optional" } satisfies Keys<ScreensV1>],
+  ["ScreensV1", schema, { version: "required", sources: "optional", tables: "optional", screens: "required", labels: "optional", display: "optional", voice: "optional" } satisfies Keys<ScreensV1>],
   ["Display", def("Display"), { refreshSeconds: "optional", rotateSeconds: "optional", clock: "optional", theme: "optional" } satisfies Keys<Display>],
   ["Voice", def("Voice"), { class: "optional", language: "optional", commands: "optional", dictation: "optional" } satisfies Keys<Voice>],
   ["VoiceCommand", def("VoiceCommand"), { id: "required", phrases: "required", action: "required" } satisfies Keys<VoiceCommand>],

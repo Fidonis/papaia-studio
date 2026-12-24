@@ -3,8 +3,8 @@ import type { Row, StoreCountResult, StoreInsertResult, StoreQueryOptions, Store
 import { h } from "preact";
 import htm from "htm";
 
-import type { DataScalar, DateRangeName, ScreensV1, Table, VoiceAction } from "../types.js";
-import type { DataRow } from "./format.js";
+import type { ColumnType, DataScalar, DateRangeName, ScreensV1, Table, VoiceAction } from "../types.js";
+import { formatCell, type DataRow, type Value } from "./format.js";
 import type { DataHub } from "./hub.js";
 import type { Locale, MessageKey, Translate } from "./i18n.js";
 
@@ -75,6 +75,8 @@ export interface FilteredRows {
   readonly rows: readonly DataRow[];
   /** Chosen fields the rows do not carry: the block says that it is not filtered by them. */
   readonly ignored: readonly string[];
+  /** The range of a filter begins or ends inside a month, and the rows only name months. */
+  readonly partMonths?: boolean | undefined;
 }
 
 /**
@@ -173,6 +175,18 @@ export function tableOfSource(screens: ScreensV1, sourceId: string): Table | und
 /** Display label of a field: the column label for app tables, else the field name. */
 export function fieldLabel(screens: ScreensV1, sourceId: string, field: string): string {
   return tableOfSource(screens, sourceId)?.columns.find((c) => c.name === field)?.label ?? field;
+}
+
+/** What the app calls a value (`labels` of the screens file), when it says so. */
+export function valueLabel(screens: Pick<ScreensV1, "labels">, field: string, value: Value): string | undefined {
+  if (typeof value === "object" || value === undefined) return undefined;
+  const labels = screens.labels !== undefined && Object.hasOwn(screens.labels, field) ? screens.labels[field] : undefined;
+  return labels !== undefined && Object.hasOwn(labels, String(value)) ? labels[String(value)] : undefined;
+}
+
+/** Text of a cell of `field`: the label the app gave the value, else the value in the notation of the language. */
+export function cellText(env: Pick<Env, "screens" | "locale" | "t">, field: string, value: Value, type: ColumnType | undefined): string {
+  return valueLabel(env.screens, field, value) ?? formatCell(value, type, env.locale, env.t);
 }
 
 let counter = 0;

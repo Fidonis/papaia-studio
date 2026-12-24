@@ -126,6 +126,21 @@ describe("ui.speak", () => {
     expect(host.speak).toHaveBeenCalledWith({ text: "in time", language: "en" }, expect.anything());
   });
 
+  it("is a quiet no-op while another recording is open", async () => {
+    let finish: ((outcome: ListenOutcome) => void) | undefined;
+    const host = listening(HEARD);
+    h = harness({ host });
+    await h.client.media.listen();
+    host.listen.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    const second = h.client.media.listen();
+    await flush();
+    await expect(h.client.ui.speak("words of the app")).resolves.toEqual({ spoken: false });
+    expect(host.speak).not.toHaveBeenCalled();
+    finish?.(HEARD);
+    await second;
+    await expect(h.client.ui.speak("the answer")).resolves.toEqual({ spoken: true });
+  });
+
   it("a cancelled recording opens no window", async () => {
     const host = listening({ status: "cancelled" });
     h = harness({ host });

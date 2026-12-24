@@ -43,6 +43,21 @@
       "minItems": 1,
       "maxItems": 12
     },
+    "labels": {
+      "type": "object",
+      "description": "What people read instead of a stored value, by field name and value. Applies in tables, charts, filters and status lists; the data stay as they are.",
+      "maxProperties": 32,
+      "additionalProperties": {
+        "type": "object",
+        "minProperties": 1,
+        "maxProperties": 100,
+        "additionalProperties": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        }
+      }
+    },
     "display": {
       "$ref": "#/$defs/Display"
     },

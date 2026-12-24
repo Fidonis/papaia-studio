@@ -6,7 +6,8 @@
 import { createRef, type ComponentChild } from "preact";
 
 import type { ChartBlock, ChartKind } from "../types.js";
-import { fieldLabel, html, uid, type FilterValue } from "./env.js";
+import { ColorSlots, COLORS } from "./colors.js";
+import { fieldLabel, html, uid, valueLabel, type FilterValue } from "./env.js";
 import { filterLabel } from "./filter.js";
 import { compareValues, formatCategory, formatNumber, isDateLike, isUnreadable, tidy, toNumber, type DataRow, type Value } from "./format.js";
 import type { Locale, Translate } from "./i18n.js";
@@ -27,12 +28,14 @@ export function chartLibrary(): ChartConstructor | undefined {
 /** Default of `limit`: at most this many categories; the rest is summed up as "other". */
 const DEFAULT_LIMIT = 12;
 /** At most this many data sets, "other" included. */
-const MAX_SETS = 6;
+const MAX_SETS = COLORS;
 
 export interface Category {
   readonly label: string;
   /** What choosing this category sets as the filter of `x`; `undefined` when it cannot be chosen ("other", empty). */
   readonly choice: FilterValue | undefined;
+  /** Colour of a slice, 0 to 5; `undefined` for "other". */
+  readonly slot?: number | undefined;
 }
 
 export interface DataSet {
@@ -86,7 +89,7 @@ function valueOf(total: Total | undefined, kind: "count" | "sum" | "avg"): numbe
   // Nothing happened: the sum is 0. Something happened without a figure: there is no sum.
   if (total === undefined || total.rows === 0) return kind === "sum" ? 0 : null;
   if (total.n === 0) return null;
-  return Math.round(tidy(kind === "sum" ? total.sum : total.sum / total.n) * 100) / 100;
+  return tidy(kind === "sum" ? total.sum : total.sum / total.n);
 }
 
 /** What choosing an ungrouped category filters by. Days and months become ranges, as a date filter shows them. */
@@ -109,8 +112,22 @@ interface Group {
  * Groups rows by `x` (or by the calendar period `x` is in), splits them by
  * `series` and aggregates `y` (or counts rows). `all` are the rows before the
  * filters: they keep the colour of a data set when others are filtered out.
+ * `colors` are the colours of the whole app, `named` its names for values.
+ * With `until`, counts and sums over time go on with 0 up to that moment, like
+ * the trend line of a key figure: nothing happened is a value too.
  */
-export function chartData(block: ChartBlock, rows: readonly DataRow[], locale: Locale, t: Translate, all: readonly DataRow[] = rows): ChartData {
+export function chartData(
+  block: ChartBlock,
+  rows: readonly DataRow[],
+  locale: Locale,
+  t: Translate,
+  all: readonly DataRow[] = rows,
+  colors: ColorSlots = new ColorSlots(),
+  named: (field: string, value: Value) => string | undefined = () => undefined,
+  until?: Date,
+): ChartData {
+  const textOf = (field: string, value: Value): string => named(field, value) ?? formatCategory(value, locale, t);
+  const round = isRound(block.chart ?? "bar");
   const kind = block.aggregate ?? "count";
   const period = block.dateGroup;
   const groups = new Map<string, Group>();
@@ -136,7 +153,7 @@ export function chartData(block: ChartBlock, rows: readonly DataRow[], locale: L
     let key: string;
     if (period === undefined) {
       key = keyOf(raw);
-      if (!groups.has(key)) groups.set(key, { key, raw, label: formatCategory(raw, locale, t), choice: choiceOf(raw) });
+      if (!groups.has(key)) groups.set(key, { key, raw, label: textOf(block.x, raw), choice: choiceOf(raw) });
     } else {
       const date = cellDate(raw);
       if (date === undefined || !fitsPeriod(date.grain, period)) {
@@ -167,29 +184,37 @@ export function chartData(block: ChartBlock, rows: readonly DataRow[], locale: L
 
   // Categories -------------------------------------------------------------
   const limit = block.limit ?? DEFAULT_LIMIT;
+  /** Named slices there are colours for; one more is "other". */
+  const most = round ? Math.min(limit, COLORS) : limit;
   let shown: Group[];
   let total: number;
   /** Categories behind "other". */
   let rest: Group[] = [];
   if (period !== undefined) {
+    if (until !== undefined && last !== undefined && kind !== "avg" && !round) {
+      const now = periodStart(until, period);
+      // Data that end long ago stay in the picture instead of a row of zeros.
+      if (now > last && periodCount(last, now, period) <= most) last = now;
+    }
     // Periods without entries stay visible as gaps in time; the latest ones are kept.
     total = first === undefined || last === undefined ? 0 : periodCount(first, last, period);
     shown = [];
-    for (let i = Math.min(total, limit) - 1; i >= 0 && last !== undefined; i -= 1) shown.push(periodGroup(shiftPeriod(last, period, -i)));
+    for (let i = Math.min(total, most) - 1; i >= 0 && last !== undefined; i -= 1) shown.push(periodGroup(shiftPeriod(last, period, -i)));
   } else {
     shown = [...groups.values()];
     total = shown.length;
     const inOrder = shown.every((g) => isDateLike(g.raw) || g.raw === null || g.raw === undefined) || block.chart === "line" || block.chart === "area";
-    if (inOrder) {
+    if (inOrder && !(round && shown.length > most)) {
       shown.sort((a, b) => compareValues(a.raw, b.raw, locale));
       if (block.limit !== undefined) shown = shown.slice(-block.limit);
     } else {
       const size = (g: Group): number => valueOf(perCategory.get(g.key), kind) ?? Number.NEGATIVE_INFINITY;
       const sizes = new Map(shown.map((g) => [g.key, size(g)]));
       shown.sort((a, b) => descending(sizes.get(a.key) ?? 0, sizes.get(b.key) ?? 0));
-      if (shown.length > limit && (kind !== "avg" || block.limit !== undefined)) {
-        rest = shown.slice(limit - 1);
-        shown = shown.slice(0, limit - 1);
+      if (shown.length > most && (round || kind !== "avg" || block.limit !== undefined)) {
+        const kept = round ? Math.min(limit - 1, COLORS) : limit - 1;
+        rest = shown.slice(kept);
+        shown = shown.slice(0, kept);
       }
       total = shown.length;
     }
@@ -206,8 +231,15 @@ export function chartData(block: ChartBlock, rows: readonly DataRow[], locale: L
     merged = sets.filter((key) => !largest.has(key));
     sets = sets.filter((key) => largest.has(key));
   }
-  // The colour follows the name as long as every name has one of its own.
-  const slotOf = (key: string, i: number): number => (known.length <= MAX_SETS ? Math.max(0, known.indexOf(key)) : i);
+  const slots = block.series === undefined ? sets.map(() => 0) : colors.slots(block.series, sets, known);
+  /** Slices: the values in the order of their names, so that they get the colours a split chart gives them. */
+  const sliceSlots = ((): ReadonlyMap<string, number> => {
+    if (!round) return new Map();
+    const keys = inNameOrder(shown.map((g) => [g.key, g.raw] as const));
+    const every = period === undefined ? inNameOrder(new Map(all.map((row) => [keyOf(row[block.x]), row[block.x]] as const))) : keys;
+    const found = colors.slots(period === undefined ? block.x : `${block.x} by ${period}`, keys, every);
+    return new Map(keys.map((key, i) => [key, found[i] ?? 0]));
+  })();
 
   const valuesOf = (keys: readonly string[]): (number | null)[] => {
     const totals = new Map<string, Total>();
@@ -219,9 +251,12 @@ export function chartData(block: ChartBlock, rows: readonly DataRow[], locale: L
   };
 
   return {
-    categories: [...shown, ...(rest.length > 0 ? [{ label: t("chart.other"), choice: undefined }] : [])].map(({ label, choice }) => ({ label, choice })),
+    categories: [
+      ...shown.map(({ key, label, choice }) => ({ label, choice, ...(round ? { slot: sliceSlots.get(key) } : {}) })),
+      ...(rest.length > 0 ? [{ label: t("chart.other"), choice: undefined }] : []),
+    ],
     sets: [
-      ...sets.map((key, i) => ({ label: block.series === undefined ? "" : formatCategory(names.get(key), locale, t), slot: slotOf(key, i), values: valuesOf([key]) })),
+      ...sets.map((key, i) => ({ label: block.series === undefined ? "" : textOf(block.series, names.get(key)), slot: slots[i] ?? 0, values: valuesOf([key]) })),
       ...(merged.length > 0 ? [{ label: t("chart.other"), slot: undefined, values: valuesOf(merged) }] : []),
     ],
     undated,
@@ -247,6 +282,10 @@ function faded(color: string, alpha: string): string {
 }
 
 const isRound = (kind: ChartKind): boolean => kind === "pie" || kind === "donut";
+
+/** Signs of the points and patterns of the lines, by colour: lines are told apart without colour too. */
+const POINTS = ["circle", "rect", "triangle", "rectRot", "star", "cross"] as const;
+const DASHES: readonly (readonly number[])[] = [[], [8, 4], [2, 3], [10, 3, 2, 3], [5, 5], [14, 4]];
 
 /** Chart.js types behind the kinds. */
 const TYPES: Readonly<Record<ChartKind, string>> = { bar: "bar", line: "line", pie: "pie", area: "line", donut: "doughnut", stacked_bar: "bar", horizontal_bar: "bar" };
@@ -300,7 +339,7 @@ export class Chart extends SourceBlock<ChartBlock> {
 
   private data(): ChartData {
     const { env } = this.props;
-    return chartData(this.effective(), this.filtered().rows, env.locale, env.t, this.state.rows);
+    return chartData(this.effective(), this.filtered().rows, env.locale, env.t, this.state.rows, env.hub.colors, (field, value) => valueLabel(env.screens, field, value), env.filters.values[this.props.block.x] === undefined ? new Date() : undefined);
   }
 
   /** Shares need a whole: no value below zero, and at least one above. */
@@ -315,20 +354,19 @@ export class Chart extends SourceBlock<ChartBlock> {
     const round = isRound(kind);
     const split = block.series !== undefined;
     const lines = kind === "line" || kind === "area";
-    const base = [1, 2, 3, 4, 5, 6].map((i) => color(`--pb-chart-${String(i)}`, "#0a2f4d"));
+    const single = color("--pb-chart-1", "#0a2f4d");
     const palette = [1, 2, 3, 4, 5, 6].map((i) => color(`--pb-series-${String(i)}`, "#2b6fa8"));
     const other = color("--pb-series-other", "#7b8794");
     const surface = color("--pb-surface", "#ffffff");
     const text = color("--pb-text-muted", "#4e5967");
     const grid = color("--pb-border-subtle", "#e0e5ea");
-    // More slices than colours: the second round is paler, so that no two slices look the same.
-    const slice = (i: number): string => faded(base[i % 6] ?? text, i < 6 ? "" : i < 12 ? "99" : "55");
+    const slices = data.categories.map((c) => (c.slot === undefined ? other : (palette[c.slot] ?? other)));
     const datasets = data.sets.map((set) => {
-      const main = split ? (set.slot === undefined ? other : (palette[set.slot % 6] ?? other)) : (base[0] ?? text);
+      const main = split ? (set.slot === undefined ? other : (palette[set.slot % 6] ?? other)) : single;
       return {
         label: split ? set.label : this.yLabel(),
         data: set.values,
-        backgroundColor: round ? set.values.map((_, i) => slice(i)) : kind === "area" ? faded(main, split ? "14" : "26") : main,
+        backgroundColor: round ? slices : kind === "area" ? faded(main, split ? "14" : "26") : main,
         borderColor: round || kind === "stacked_bar" ? surface : main,
         borderWidth: lines ? 2 : 1,
         borderRadius: kind === "bar" || kind === "horizontal_bar" ? 6 : 0,
@@ -336,11 +374,15 @@ export class Chart extends SourceBlock<ChartBlock> {
         tension: kind === "area" || split || block.dateGroup !== undefined ? 0 : 0.25,
         ...(kind === "area" ? { fill: "origin" } : {}),
         ...(kind === "stacked_bar" ? { borderSkipped: false } : {}),
-        ...(lines && split ? { pointBackgroundColor: main } : {}),
+        ...(lines && split
+          ? { pointBackgroundColor: main, pointRadius: 4, pointStyle: POINTS[set.slot ?? 0] ?? "circle", borderDash: set.slot === undefined ? [1, 4] : (DASHES[set.slot] ?? []) }
+          : {}),
       };
     });
     const label = { color: text, font: { size } };
-    const values = { beginAtZero: true, ticks: label, grid: { color: grid } };
+    // Nobody counts half an entry.
+    const whole = (block.aggregate ?? "count") === "count" && this.state.meta === undefined;
+    const values = { beginAtZero: true, ticks: whole ? { ...label, precision: 0 } : label, grid: { color: grid } };
     const names = { ticks: label, grid: { display: false } };
     const stacked = kind === "stacked_bar" ? { stacked: true } : {};
     return {
@@ -354,7 +396,7 @@ export class Chart extends SourceBlock<ChartBlock> {
         ...(kind === "horizontal_bar" ? { indexAxis: "y" } : {}),
         // One readout for all data sets at the place of the pointer.
         ...(split ? { interaction: { mode: "index", intersect: false, axis: kind === "horizontal_bar" ? "y" : "x" } } : {}),
-        plugins: { legend: { display: round || split, labels: label } },
+        plugins: { legend: { display: round || split, labels: lines && split ? { ...label, usePointStyle: true, pointStyleWidth: 32 } : label } },
         scales: round ? {} : kind === "horizontal_bar" ? { x: values, y: { ...names, ticks: { ...label, autoSkip: false } } } : { x: { ...names, ...stacked }, y: { ...values, ...stacked } },
         ...(block.drill === true
           ? {
@@ -434,7 +476,8 @@ export class Chart extends SourceBlock<ChartBlock> {
     const { block, env } = this.props;
     const split = block.series !== undefined;
     const text = (value: number | null | undefined): string => (value === null || value === undefined ? env.t("kpi.none") : formatNumber(value, env.locale));
-    return html`<div class="pb-table-wrap">
+    // Wider than its box on small screens: reachable and named, so that it can be scrolled with the keyboard.
+    return html`<div class="pb-table-wrap" tabindex="0" role="region" aria-label=${env.t("chart.table_of", { title })}>
       <table class="pb-table pb-table-compact">
         <caption class="pb-visually-hidden">${split ? `${title}: ${this.yLabel()}` : title}</caption>
         <thead><tr>

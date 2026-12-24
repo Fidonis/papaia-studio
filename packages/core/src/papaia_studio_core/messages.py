@@ -261,6 +261,24 @@ _CHECK: dict[CheckCode, tuple[str, str]] = {
         "Daten in dieser Spalte wären in dieser Version nicht mehr sichtbar. Die Daten bleiben "
         "gespeichert; behalten Sie die Spalte mit ihrem Typ, wenn die App sie weiter zeigen soll.",
     ),
+    CheckCode.SCREENS_INVALID: (
+        "The description of the screens (app.screens.json) contains an error, so the app could "
+        "not be shown.",
+        "Die Beschreibung der Seiten (app.screens.json) enthält einen Fehler; die App ließe sich "
+        "nicht anzeigen.",
+    ),
+    CheckCode.SCREENS_DISPLAY_PERMISSION: (
+        "A display app only shows data. It may not ask for a permission beyond reading what its "
+        "screens show.",
+        "Eine Anzeige-App zeigt nur Daten. Sie darf keine Berechtigung anfordern, die über das "
+        "Lesen des Gezeigten hinausgeht.",
+    ),
+    CheckCode.SCREENS_DISPLAY_EMPTY: (
+        "This display shows one of its own tables, which nothing can fill. It will stay empty; "
+        "choose company data as the source.",
+        "Diese Anzeige zeigt eine eigene Tabelle, die niemand füllen kann. Sie bleibt leer; "
+        "wählen Sie Firmendaten als Quelle.",
+    ),
     CheckCode.JS_EVAL: (
         "Running code from text (eval) is not allowed.",
         "Code aus Text auszuführen (eval) ist nicht erlaubt.",

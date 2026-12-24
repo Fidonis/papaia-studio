@@ -89,10 +89,9 @@ export class Custom extends Component<Props, State> {
   private mounted = "";
 
   override componentDidMount(): void {
-    this.unsubscribe = this.props.env.hub.subscribe((table) => {
+    this.unsubscribe = this.props.env.hub.subscribe((changed) => {
       const { block, env } = this.props;
-      const read = [...(block.tables ?? []), ...(block.sources ?? []).map((id) => env.hub.tableOf(id))];
-      if (table === REFRESH_ALL || read.includes(table)) this.tell();
+      if (changed === REFRESH_ALL || (block.tables ?? []).includes(changed) || (block.sources ?? []).some((id) => env.hub.concerns(id, changed))) this.tell();
     });
     this.mount();
   }

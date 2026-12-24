@@ -77,7 +77,6 @@ export class Documents extends SourceBlock<DocumentsBlock, { query: string; sear
     event.preventDefault();
     const query = this.state.query.trim();
     if (query === "" || this.props.block.searchArg === undefined) {
-      this.searchGeneration += 1;
       this.load(true);
       this.setState({ searched: false });
       return;
@@ -93,13 +92,20 @@ export class Documents extends SourceBlock<DocumentsBlock, { query: string; sear
     else super.reload();
   }
 
+  /** Loads and searches replace each other: only the answer to the latest of them is shown. */
+  protected override load(showLoading: boolean): void {
+    this.searchGeneration += 1;
+    super.load(showLoading);
+  }
+
   private find(query: string): void {
     const { block, env } = this.props;
     if (block.searchArg === undefined) return;
+    this.outdate();
     const generation = ++this.searchGeneration;
     env.hub.callTool(block.source, { [block.searchArg]: query }).then(
       (rows) => {
-        if (generation === this.searchGeneration) this.setState({ status: "ready", rows, error: undefined });
+        if (generation === this.searchGeneration) this.setState({ status: "ready", rows, error: undefined, cut: undefined, unclear: undefined, asOf: undefined });
       },
       (error: unknown) => {
         if (generation !== this.searchGeneration) return;

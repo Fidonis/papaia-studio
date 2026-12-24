@@ -99,10 +99,10 @@ describe("comparison", () => {
   const month = { field: "d", period: "month" } as const;
 
   it("counts both periods up to the same point", () => {
-    expect(compareValuesOf(rows, "sum", "v", month, NOW)).toEqual({ kind: "values", current: 30, previous: 20, wholeMonths: false });
-    expect(compareValuesOf(rows, "count", undefined, month, NOW)).toEqual({ kind: "values", current: 2, previous: 2, wholeMonths: false });
-    expect(compareValuesOf(rows, "avg", "v", month, NOW)).toEqual({ kind: "values", current: 15, previous: 10, wholeMonths: false });
-    expect(compareValuesOf(rows, "max", "v", month, NOW)).toEqual({ kind: "values", current: 20, previous: 15, wholeMonths: false });
+    expect(compareValuesOf(rows, "sum", "v", month, NOW)).toEqual({ kind: "values", current: 30, previous: 20, wholeMonths: false, wholeDays: false });
+    expect(compareValuesOf(rows, "count", undefined, month, NOW)).toEqual({ kind: "values", current: 2, previous: 2, wholeMonths: false, wholeDays: false });
+    expect(compareValuesOf(rows, "avg", "v", month, NOW)).toEqual({ kind: "values", current: 15, previous: 10, wholeMonths: false, wholeDays: false });
+    expect(compareValuesOf(rows, "max", "v", month, NOW)).toEqual({ kind: "values", current: 20, previous: 15, wholeMonths: false, wholeDays: false });
   });
 
   it("points in time are compared to the minute, across the clock change", () => {
@@ -117,28 +117,28 @@ describe("comparison", () => {
       { d: "2026-03-29T09:59:00Z", v: 8 },
       { d: "2026-03-29T10:01:00Z", v: 100 },
     ];
-    expect(compareValuesOf(moments, "sum", "v", { field: "d", period: "day" }, now)).toEqual({ kind: "values", current: 12, previous: 1, wholeMonths: false });
+    expect(compareValuesOf(moments, "sum", "v", { field: "d", period: "day" }, now)).toEqual({ kind: "values", current: 12, previous: 1, wholeMonths: false, wholeDays: false });
   });
 
   it("at the end of March the whole of February counts", () => {
     const now = new Date(2026, 2, 31, 8);
     const data = [{ d: "2026-02-28", v: 7 }, { d: "2026-02-01", v: 1 }, { d: "2026-01-31", v: 100 }, { d: "2026-03-31", v: 4 }];
-    expect(compareValuesOf(data, "sum", "v", month, now)).toEqual({ kind: "values", current: 4, previous: 8, wholeMonths: false });
+    expect(compareValuesOf(data, "sum", "v", month, now)).toEqual({ kind: "values", current: 4, previous: 8, wholeMonths: false, wholeDays: false });
   });
 
   it("says why there is no comparison, and never invents a 0 before", () => {
     expect(compareValuesOf([{ d: "2026-05-02", v: 1 }], "sum", "v", month, NOW)).toEqual({ kind: "no_previous" });
     expect(compareValuesOf([{ d: "2026-04-02", v: null }, { d: "2026-05-02", v: 1 }], "sum", "v", month, NOW)).toEqual({ kind: "no_previous" });
     expect(compareValuesOf([{ d: "2026-04-02", v: 3 }], "avg", "v", month, NOW)).toEqual({ kind: "no_current" });
-    expect(compareValuesOf([{ d: "2026-04-02", v: 3 }], "sum", "v", month, NOW)).toEqual({ kind: "values", current: 0, previous: 3, wholeMonths: false });
+    expect(compareValuesOf([{ d: "2026-04-02", v: 3 }], "sum", "v", month, NOW)).toEqual({ kind: "values", current: 0, previous: 3, wholeMonths: false, wholeDays: false });
     expect(compareValuesOf([{ d: "soon", v: 3 }], "sum", "v", month, NOW)).toEqual({ kind: "no_dates" });
     expect(compareValuesOf([], "count", undefined, month, NOW)).toEqual({ kind: "no_dates" });
   });
 
   it("data that name only months are compared in whole months, and not in weeks", () => {
     const months = [{ d: "2026-05", v: 6 }, { d: "2026-04", v: 4 }, { d: "2026-02", v: 1 }, { d: "2026-01", v: 2 }, { d: "2026-03", v: 50 }];
-    expect(compareValuesOf(months, "sum", "v", month, NOW)).toEqual({ kind: "values", current: 6, previous: 4, wholeMonths: true });
-    expect(compareValuesOf(months, "sum", "v", { field: "d", period: "quarter" }, NOW)).toEqual({ kind: "values", current: 10, previous: 3, wholeMonths: true });
+    expect(compareValuesOf(months, "sum", "v", month, NOW)).toEqual({ kind: "values", current: 6, previous: 4, wholeMonths: true, wholeDays: false });
+    expect(compareValuesOf(months, "sum", "v", { field: "d", period: "quarter" }, NOW)).toEqual({ kind: "values", current: 10, previous: 3, wholeMonths: true, wholeDays: false });
     expect(compareValuesOf(months, "sum", "v", { field: "d", period: "week" }, NOW)).toEqual({ kind: "no_dates" });
   });
 });

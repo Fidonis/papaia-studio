@@ -450,6 +450,8 @@ export interface AppInfo {
   /** Release identifier. */
   readonly version: string;
   readonly status: AppStatus;
+  /** Whether speech recognition is set up; absent when the platform does not say (ADR-0090). */
+  readonly speech?: boolean;
 }
 
 // ---------------------------------------------------------------------------

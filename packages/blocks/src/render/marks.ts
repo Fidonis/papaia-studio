@@ -25,3 +25,8 @@ const ARROWS = { up: "M8 13V3M3.5 7.5 8 3l4.5 4.5", down: "M8 3v10M3.5 8.5 8 13l
 export function ArrowMark({ direction }: { direction: keyof typeof ARROWS }): ComponentChild {
   return html`<svg class="pb-mark pb-arrow" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="pb-mark-line" d=${ARROWS[direction]} /></svg>`;
 }
+
+/** Microphone; the button next to it says what happens. */
+export function MicMark(): ComponentChild {
+  return html`<svg class="pb-mark pb-mic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="pb-mark-line" d="M8 1.5a2.2 2.2 0 0 1 2.2 2.2v3.6a2.2 2.2 0 0 1-4.4 0V3.7A2.2 2.2 0 0 1 8 1.5ZM3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5" /></svg>`;
+}

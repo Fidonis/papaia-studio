@@ -771,7 +771,7 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         if (status !== "draft" && status !== "team" && status !== "reviewed") {
           throw protocolError();
         }
-        return { slug: asString(r["slug"]), name: asString(r["name"]), version: asString(r["version"]), status };
+        return { slug: asString(r["slug"]), name: asString(r["name"]), version: asString(r["version"]), status, ...(typeof r["speech"] === "boolean" ? { speech: r["speech"] } : {}) };
       },
     },
     on: (event, handler) => connection.on(event, handler),

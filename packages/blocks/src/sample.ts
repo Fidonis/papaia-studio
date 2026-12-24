@@ -18,11 +18,13 @@ import type {
   Where,
 } from "@papaia-studio/sdk";
 
-import type { Block, Column, ScreensV1, Source, StatusRule } from "./types.js";
+import type { Block, Column, ScreensV1, Source, StatusRule, ToolSource } from "./types.js";
 
 export interface SampleClientOptions {
   /** Rows per data view name; views without an entry get generated rows. */
   viewSamples?: Record<string, object[]>;
+  /** Fields of the entries a function answers with, by `connector/tool`, when they are known. */
+  toolFields?: Readonly<Record<string, readonly Column[]>>;
   /** Language of the generated sample words; English when left out. */
   locale?: "de" | "en";
 }
@@ -100,6 +102,8 @@ const WORDS_BY_LOCALE: Readonly<Record<"de" | "en", Words>> = {
 interface FieldUse {
   date?: true;
   number?: true;
+  /** Running text (the body of a document or a page). */
+  text?: true;
   rules?: readonly StatusRule[];
 }
 
@@ -120,6 +124,7 @@ function usedValue(field: string, use: FieldUse, i: number, rnd: () => number, w
   if (use.date === true) {
     return isoDay(periods ? daysAgo(i) : (VIEW_ROWS - 1 - i) * 3);
   }
+  if (use.text === true) return w.long[i % w.long.length] ?? "";
   const ruled = ruledNumber(use.rules, rnd);
   if (ruled !== undefined) return ruled;
   const named = use.rules?.filter((rule) => rule.op === "eq") ?? [];
@@ -188,9 +193,36 @@ function readsRows(block: Block): block is Extract<Block, { type: "kpi" | "chart
   return block.type === "kpi" || block.type === "chart" || block.type === "table" || block.type === "status";
 }
 
-/** Key of the rows behind a source; only views and own tables have sample rows. */
+/** Key of the rows behind a source; a Data metric has no sample rows. */
 function rowsKey(source: Source | undefined): string | undefined {
-  return source?.kind === "view" ? `view:${source.view}` : source?.kind === "table" ? `table:${source.table}` : undefined;
+  switch (source?.kind) {
+    case "view":
+      return `view:${source.view}`;
+    case "table":
+      return `table:${source.table}`;
+    case "tool":
+      return `tool:${source.connector}/${source.tool}`;
+    default:
+      return undefined;
+  }
+}
+
+/** The answer of a function with `rows` at every place the app's sources look for them. */
+function toolAnswer(sources: readonly ToolSource[], rows: readonly Row[]): unknown {
+  const paths = [...new Set(sources.flatMap((s) => (s.rows === undefined ? [] : [s.rows])))];
+  if (paths.length === 0) return rows;
+  const answer: Record<string, unknown> = { rows };
+  for (const path of paths) {
+    const parts = path.split(".");
+    let at = answer;
+    for (const part of parts.slice(0, -1)) {
+      const next: Record<string, unknown> = {};
+      at[part] = at[part] ?? next;
+      at = at[part] as Record<string, unknown>;
+    }
+    at[parts[parts.length - 1] ?? "rows"] = rows;
+  }
+  return answer;
 }
 
 /** Fields the blocks read from each view and table, and what they do with them. */
@@ -227,6 +259,15 @@ function sourceUses(screens: ScreensV1): Map<string, SourceUse> {
         add(block.source, block.valueField, { rules: block.rules });
       } else {
         for (const column of block.columns ?? []) add(block.source, column.field);
+      }
+    }
+    for (const block of screen.blocks) {
+      if (block.type !== "documents" && block.type !== "page") continue;
+      add(block.source, block.titleField);
+      if (block.type === "page") add(block.source, block.field, { text: true });
+      else {
+        add(block.source, block.textField, { text: true });
+        add(block.source, block.dateField, { date: true });
       }
     }
     // The preview cannot know the columns of a view. A filter field that no
@@ -304,7 +345,28 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
 
   const client: StudioClient = {
     data: {
-      call: () => Promise.reject(unsupported("Connector tools")),
+      // Only what the app reads has sample rows; writing functions do nothing here.
+      call: <T>(connector: string, tool: string): Promise<T> => {
+        const read = Object.values(screens.sources ?? {}).filter((s): s is ToolSource => s.kind === "tool" && s.connector === connector && s.tool === tool);
+        if (read.length === 0) return Promise.reject(unsupported("Connector tools"));
+        const name = `${connector}/${tool}`;
+        const rnd = random(seedOf(name));
+        const use = uses.get(`tool:${name}`);
+        const periods = use?.periods === true;
+        const known = opts.toolFields?.[name] ?? [];
+        const names = new Set([...known.map((c) => c.name), ...(use?.fields.keys() ?? [])]);
+        if (names.size === 0) for (const field of ["name", "category", "amount", "date"]) names.add(field);
+        const rows = Array.from({ length: periods ? PERIOD_ROWS : VIEW_ROWS }, (_, i) =>
+          Object.fromEntries(
+            [...names].map((field) => {
+              const column = known.find((c) => c.name === field);
+              const how = use?.fields.get(field) ?? {};
+              return [field, column === undefined || column.type === "text" ? usedValue(field, how, i, rnd, words, periods) : columnValue(column, i, rnd, words, periods, how)];
+            }),
+          ),
+        );
+        return Promise.resolve(toolAnswer(read, rows) as T);
+      },
       view: <T>(name: string): Promise<T> => {
         const given = opts.viewSamples?.[name];
         if (given !== undefined) {

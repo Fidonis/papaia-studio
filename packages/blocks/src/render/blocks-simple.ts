@@ -29,11 +29,20 @@ const SPARK_POINTS = 12;
 export type Comparison =
   /** Why there is nothing to compare: no fitting dates, nothing now, nothing before. */
   | { readonly kind: "no_dates" | "no_current" | "no_previous" }
-  | { readonly kind: "values"; readonly current: number; readonly previous: number; /** The data only name months. */ readonly wholeMonths: boolean };
+  | {
+      readonly kind: "values";
+      readonly current: number;
+      readonly previous: number;
+      /** The data only name months. */
+      readonly wholeMonths: boolean;
+      /** The data only name days: today so far stands next to the whole of yesterday. */
+      readonly wholeDays: boolean;
+    };
 
 /**
  * The current calendar period up to `now` against the previous one up to the
- * same point in time. Days without a time count in full on both sides.
+ * same point in time. Days without a time count in full on both sides, so for
+ * the period "day" the two sides are not comparable (`wholeDays`).
  */
 export function compareValuesOf(rows: readonly DataRow[], kind: KpiAggregate, field: string | undefined, compare: KpiCompare, now: Date): Comparison {
   const start = periodStart(now, compare.period);
@@ -43,11 +52,13 @@ export function compareValuesOf(rows: readonly DataRow[], kind: KpiAggregate, fi
   const previous: DataRow[] = [];
   let dated = 0;
   let wholeMonths = false;
+  let wholeDays = false;
   for (const row of rows) {
     const date = cellDate(row[compare.field]);
     if (date === undefined || !fitsPeriod(date.grain, compare.period)) continue;
     dated += 1;
     if (date.grain === "month") wholeMonths = true;
+    if (date.grain === "day" && compare.period === "day") wholeDays = true;
     if (date.start >= start && date.start <= now) current.push(row);
     else if (date.start >= before && date.start <= until) previous.push(row);
   }
@@ -57,7 +68,7 @@ export function compareValuesOf(rows: readonly DataRow[], kind: KpiAggregate, fi
   if (old === undefined) return { kind: "no_previous" };
   // Nothing has happened yet in this period: a sum of nothing is 0, an average of nothing is no value.
   const value = current.length === 0 && kind === "sum" ? 0 : aggregate(current, kind, field);
-  return value === undefined ? { kind: "no_current" } : { kind: "values", current: value, previous: old, wholeMonths };
+  return value === undefined ? { kind: "no_current" } : { kind: "values", current: value, previous: old, wholeMonths, wholeDays };
 }
 
 export interface SparkPoint {
@@ -142,6 +153,8 @@ export class Kpi extends SourceBlock<KpiBlock> {
   }
 
   private value(): number | undefined {
+    // One answer with several lists is not one entry.
+    if (this.state.unclear === true) return undefined;
     return aggregate(this.filtered().rows, this.kind(), this.field());
   }
 
@@ -166,21 +179,27 @@ export class Kpi extends SourceBlock<KpiBlock> {
     }
     const { current, previous } = result;
     const difference = tidy(current - previous);
-    const detail = `${t(`kpi.now.${compare.period}`)}: ${this.text(current)}. ${t(`kpi.before.${compare.period}`)}: ${this.text(previous)}.`;
+    const detail = `${t(`kpi.now.${compare.period}`)}: ${this.text(current)}. ${t(result.wholeDays ? "kpi.before.whole_day" : `kpi.before.${compare.period}`)}: ${this.text(previous)}.`;
+    if (result.wholeDays) return { direction: undefined, good: false, text: t("kpi.whole_days"), detail, note: undefined };
     const note = result.wholeMonths ? t("kpi.whole_months") : undefined;
-    if (difference === 0) return { direction: "same", good: false, text: t("kpi.unchanged"), detail, note };
+    // The large figure counts everything; the change is about this period only, so it says so first.
+    const about = (text: string): string => t("kpi.about", { period: t(`kpi.now.${compare.period}`), change: text });
+    if (difference === 0) return { direction: "same", good: false, text: about(t("kpi.unchanged")), detail, note };
     const signed = `${difference > 0 ? "+" : "−"}${this.text(Math.abs(difference))}`;
     // A share changes by points; a change from 0 has no percentage.
+    const points = Math.round(tidy(Math.abs(difference) * 100) * 100) / 100;
     const change =
       block.format === "percent"
-        ? t("kpi.points", { points: `${difference > 0 ? "+" : "−"}${formatNumber(Math.abs(difference) * 100, env.locale)}` })
+        ? points === 0
+          ? undefined
+          : t("kpi.points", { points: `${difference > 0 ? "+" : "−"}${formatNumber(points, env.locale)}` })
         : previous === 0
           ? signed
           : formatPercentChange(difference / Math.abs(previous), env.locale);
-    if (change === undefined) return { direction: "same", good: false, text: `${t("kpi.almost")} (${signed})`, detail, note };
+    if (change === undefined) return { direction: "same", good: false, text: about(block.format === "percent" ? t("kpi.almost") : `${t("kpi.almost")} (${signed})`), detail, note };
     const up = difference > 0;
     const good = up === ((block.better ?? "up") === "up");
-    return { direction: up ? "up" : "down", good, text: t(`kpi.${up ? "up" : "down"}_${good ? "good" : "bad"}`, { change }), detail, note };
+    return { direction: up ? "up" : "down", good, text: about(t(`kpi.${up ? "up" : "down"}_${good ? "good" : "bad"}`, { change })), detail, note };
   }
 
   private target(value: number | undefined, target: number): { met: boolean | undefined; text: string; share: number | undefined } {
@@ -194,8 +213,8 @@ export class Kpi extends SourceBlock<KpiBlock> {
     }
     if (value >= target) return { met: true, text: env.t("kpi.target_reached", { target: shown }), share: target > 0 ? 1 : undefined };
     if (target <= 0 || value < 0) return { met: false, text: env.t("kpi.target_missing_plain", { target: shown, gap }), share: undefined };
-    // Rounded down: 99.9 % must not read as 100 %.
-    const share = Math.floor((value / target) * 100) / 100;
+    // Rounded down: 99.9 % must not read as 100 %. Without the noise of binary fractions 29 of 100 is 29 %.
+    const share = Math.floor(tidy((value / target) * 100)) / 100;
     return { met: false, text: env.t("kpi.target_missing", { target: shown, gap, share: formatKpi(share, "percent", undefined, env.locale) }), share };
   }
 
@@ -206,7 +225,8 @@ export class Kpi extends SourceBlock<KpiBlock> {
     if (value === undefined) return undefined;
     const parts = [`${block.label}: ${this.text(value)}.`];
     if (block.target !== undefined) parts.push(`${this.target(value, block.target).text}.`);
-    if (block.compare !== undefined) {
+    if (this.state.rows.length === 0) parts.push(this.props.env.t("empty.rows"));
+    else if (block.compare !== undefined && this.state.cut !== true) {
       const { text, detail } = this.change(block.compare);
       parts.push(detail === undefined ? text : `${text}. ${detail}`);
     }
@@ -234,7 +254,9 @@ export class Kpi extends SourceBlock<KpiBlock> {
     const { block, env } = this.props;
     const value = this.value();
     const target = block.target === undefined ? undefined : this.target(value, block.target);
-    const change = block.compare === undefined ? undefined : this.change(block.compare);
+    // Nothing recorded yet, or only a part of the rows: neither says anything about periods.
+    const periods = this.state.rows.length > 0 && this.state.cut !== true;
+    const change = block.compare === undefined || !periods ? undefined : this.change(block.compare);
     return html`<p class="pb-kpi-value">${value === undefined ? env.t("kpi.none") : this.text(value)}</p>
       ${target === undefined
         ? null
@@ -251,7 +273,22 @@ export class Kpi extends SourceBlock<KpiBlock> {
             ${change.detail === undefined ? null : html`<p class="pb-kpi-detail">${change.detail}</p>`}
             ${change.note === undefined ? null : html`<p class="pb-kpi-detail">${change.note}</p>`}
           </div>`}
-      ${block.spark === undefined ? null : this.spark(block.spark)}`;
+      ${block.spark === undefined || !periods ? null : this.spark(block.spark)}
+      ${this.state.rows.length === 0 ? this.nothingYet() : null}
+      ${this.state.cut === true && (block.compare !== undefined || block.spark !== undefined) ? html`<p class="pb-kpi-detail">${env.t("kpi.cut")}</p>` : null}`;
+  }
+
+  /** The source has no rows at all: say so, and where entries come from when the app has a form for them. */
+  private nothingYet(): ComponentChild {
+    const { block, env } = this.props;
+    const table = env.hub.tableOf(block.source);
+    const screen = table === undefined ? undefined : env.screens.screens.find((s) => s.blocks.some((b) => b.type === "form" && b.table === table));
+    return html`<p class="pb-kpi-detail">${env.t("empty.rows")}</p>
+      ${screen === undefined || screen.id === env.screenId
+        ? null
+        : html`<button type="button" class="pb-link" onClick=${() => {
+            env.voice.dispatch({ kind: "screen", screen: screen.id });
+          }}>${env.t("empty.add", { screen: screen.title })}</button>`}`;
   }
 
   /** Cells that should be numbers and are not; they are missing in the figure. */

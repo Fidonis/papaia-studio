@@ -6,6 +6,7 @@
 import type { DataMetricResult, StudioClient } from "@papaia-studio/sdk";
 
 import type { DataSource, ScreensV1, Source } from "../types.js";
+import { ColorSlots } from "./colors.js";
 import type { DataRow } from "./format.js";
 
 /** Rows read per `store.query` page, and the most rows a block works with. */
@@ -33,17 +34,59 @@ function at(value: unknown, path: string): unknown {
   return current;
 }
 
+/** Usual names of the list in an answer; an empty list is only recognised by its name. */
+const LIST_NAMES: ReadonlySet<string> = new Set(["items", "results", "data", "rows", "records", "entries", "values", "hits"]);
+
+function isList(key: string, value: unknown): value is unknown[] {
+  return Array.isArray(value) && (value.length === 0 ? LIST_NAMES.has(key) : value.every((item) => typeof item === "object" && item !== null && !Array.isArray(item)));
+}
+
+/** Whether a field next to the list says something about the list and is no content of its own. */
+function isAboutList(key: string, value: unknown): boolean {
+  if (value === null || value === undefined || value === "" || typeof value === "number" || typeof value === "boolean") return true;
+  if (typeof value === "string") return /token|page|next|prev/iu.test(key);
+  return !Array.isArray(value) && /^(?:meta|metadata|paging|pagination|page_?info|links?)$/iu.test(key);
+}
+
+/** Path to the one list an answer wraps (`items`, `data.items`); `undefined` when the answer is something else. */
+function wrappedList(value: unknown, depth = 0): string | undefined {
+  const entries = Object.entries(record(value));
+  const lists = entries.filter(([key, v]) => isList(key, v));
+  const [first] = lists;
+  if (first !== undefined) return lists.length === 1 && entries.every(([key, v]) => key === first[0] || isAboutList(key, v)) ? first[0] : undefined;
+  const content = entries.filter(([key, v]) => !isAboutList(key, v));
+  const [only] = content;
+  if (depth > 0 || content.length !== 1 || only === undefined) return undefined;
+  const inner = wrappedList(only[1], depth + 1);
+  return inner === undefined ? undefined : `${only[0]}.${inner}`;
+}
+
+interface ToolAnswer {
+  readonly rows: DataRow[];
+  readonly cut: boolean;
+  /** The answer is one object that holds lists, and it is not clear which one is meant. */
+  readonly unclear: boolean;
+}
+
+/** Rows of a tool result and what the objects around them say about the list. */
+export function readTool(result: unknown, path?: string): ToolAnswer {
+  const way = path ?? (Array.isArray(record(result)["rows"]) ? undefined : wrappedList(result));
+  const value = way === undefined ? result : at(result, way);
+  // The mark "there is more" stands next to the list or anywhere above it.
+  const parts = way?.split(".") ?? [];
+  const cut = [result, ...parts.map((_, i) => at(result, parts.slice(0, i + 1).join(".")))].some(saysCut);
+  if (Array.isArray(value) || Array.isArray(record(value)["rows"])) return { rows: viewRows(value), cut, unclear: false };
+  if (typeof value !== "object" || value === null) return { rows: [], cut, unclear: false };
+  return { rows: [value as DataRow], cut, unclear: Object.entries(value).some(([key, v]) => isList(key, v)) };
+}
+
 /**
  * Rows of a tool result. With `path` the list found there; without, the
- * result itself, its `rows`, or, for a single object (a page, an answer), that
- * object as the only row.
+ * result itself, its `rows`, the one list it wraps, or, for a single object
+ * (a page, an answer), that object as the only row.
  */
 export function toolRows(result: unknown, path?: string): DataRow[] {
-  const value = path === undefined ? result : at(result, path);
-  if (Array.isArray(value) || (typeof value === "object" && value !== null && Array.isArray((value as { rows?: unknown }).rows))) {
-    return viewRows(value);
-  }
-  return typeof value === "object" && value !== null ? [value as DataRow] : [];
+  return readTool(result, path).rows;
 }
 
 /** What listeners hear when every source is read again ("Aktualisieren"). */
@@ -54,6 +97,10 @@ export interface LoadedRows {
   readonly rows: DataRow[];
   /** The source has more rows than were loaded: every figure made from these is incomplete. */
   readonly cut: boolean;
+  /** The only row is an answer with several lists: nothing can be counted from it. */
+  readonly unclear?: boolean | undefined;
+  /** The source leaves out groups below a minimum size. */
+  readonly smallGroups?: boolean | undefined;
   /** Time of the file behind the rows, when the platform named one. */
   readonly asOf?: string | undefined;
   /** Data's answer, for a `data` source. */
@@ -101,10 +148,15 @@ export class DataHub {
   private readonly cache = new Map<string, Promise<LoadedRows>>();
   /** Data answers of this frame only, per binding; "Aktualisieren" drops them all. */
   private readonly metrics = new Map<string, Promise<DataMetricResult>>();
-  private readonly listeners = new Set<(table: string) => void>();
+  /** They hear the name of a table, the key of a source or `REFRESH_ALL`. */
+  private readonly listeners = new Set<(changed: string) => void>();
   private running: Promise<boolean> | undefined;
   /** Sources whose last load failed, by definition. */
   private readonly failures = new Set<string>();
+  /** When the rows in the cache were read, by definition. */
+  private readonly times = new Map<string, Date>();
+  /** Colours of the values in the charts of this app. */
+  readonly colors = new ColorSlots();
 
   constructor(
     readonly client: StudioClient,
@@ -144,7 +196,9 @@ export class DataHub {
     this.cache.set(key, pending);
     pending.then(
       () => {
+        if (this.cache.get(key) !== pending) return;
         this.failures.delete(key);
+        this.times.set(key, new Date());
       },
       () => {
         // A failed load is not cached, so "try again" really tries again. A newer load keeps its place.
@@ -161,11 +215,12 @@ export class DataHub {
       case "view": {
         const result: unknown = await this.client.data.view(source.view, {});
         const asOf = record(record(result)["meta"])["as_of"];
-        return { rows: viewRows(result), cut: saysCut(result), ...(typeof asOf === "string" ? { asOf } : {}) };
+        const smallGroups = record(record(result)["meta"])["small_groups_hidden"] === true;
+        return { rows: viewRows(result), cut: saysCut(result), ...(smallGroups ? { smallGroups } : {}), ...(typeof asOf === "string" ? { asOf } : {}) };
       }
       case "tool": {
         const result = await this.toolResult(id, {});
-        return { rows: toolRows(result, source.rows), cut: saysCut(result) };
+        return readTool(result, source.rows);
       }
       case "data": {
         const meta = await this.metric(id);
@@ -203,6 +258,11 @@ export class DataHub {
     return this.failures.size === 0;
   }
 
+  /** When the oldest of the rows that are shown was read; `undefined` before anything was. */
+  get oldest(): Date | undefined {
+    return [...this.times.values()].reduce<Date | undefined>((min, time) => (min === undefined || time < min ? time : min), undefined);
+  }
+
   /**
    * Waits until every load that has begun has ended, also those begun in the
    * meantime. Resolves to whether all of them brought rows; never rejects.
@@ -230,6 +290,7 @@ export class DataHub {
       this.cache.clear();
       this.metrics.clear();
       this.failures.clear();
+      this.times.clear();
       for (const listener of [...this.listeners]) {
         listener(REFRESH_ALL);
       }
@@ -269,9 +330,29 @@ export class DataHub {
     return { rows: rows.slice(0, MAX_ROWS), cut: pageToken !== undefined || rows.length > MAX_ROWS };
   }
 
-  /** Forget the cached rows of one source (after a row action wrote into its connection). */
-  forget(id: string): void {
-    this.cache.delete(this.sourceKey(id));
+  private drop(key: string): void {
+    this.cache.delete(key);
+    this.times.delete(key);
+  }
+
+  /**
+   * A row action wrote into a connection: every block that shows the source, or
+   * another function of the same connection, reads it again.
+   */
+  written(id: string, connector: string): void {
+    const keys = new Set([this.sourceKey(id)]);
+    for (const [other, source] of Object.entries(this.screens.sources ?? {})) {
+      if (source.kind === "tool" && source.connector === connector) keys.add(this.sourceKey(other));
+    }
+    for (const key of keys) this.drop(key);
+    for (const key of keys) {
+      for (const listener of [...this.listeners]) listener(key);
+    }
+  }
+
+  /** Whether what a listener heard is about this source. */
+  concerns(id: string, changed: string): boolean {
+    return changed === REFRESH_ALL || changed === this.sourceKey(id) || changed === this.tableOf(id);
   }
 
   /** Forget cached rows of a table and tell every block that reads it. */
@@ -279,7 +360,7 @@ export class DataHub {
     for (const key of [...this.cache.keys()]) {
       const source = JSON.parse(key) as Source;
       if (source.kind === "table" && source.table === table) {
-        this.cache.delete(key);
+        this.drop(key);
       }
     }
     for (const listener of this.listeners) {
@@ -287,7 +368,7 @@ export class DataHub {
     }
   }
 
-  subscribe(listener: (table: string) => void): () => void {
+  subscribe(listener: (changed: string) => void): () => void {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);

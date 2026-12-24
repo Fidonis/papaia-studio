@@ -1,0 +1,25 @@
+{
+  "description": "A pattern matches the whole text, also a line break at the end.",
+  "screens": {
+    "version": 1,
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "t\n",
+            "type": "text",
+            "text": "Hello"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/0/id"
+    }
+  ]
+}

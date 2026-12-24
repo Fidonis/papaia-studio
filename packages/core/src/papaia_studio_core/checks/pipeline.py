@@ -2,8 +2,8 @@
 
 ``run_checks`` is what both ``papaia-studio check`` (CLI) and the control plane
 run before promotion, so an author sees exactly the findings a reviewer will
-see. Order: bundle structure and size, manifest (parse + lint + risk), vetted
-library copies (S3), file content scans by type, secrets, fixture personal
+see. Order: bundle structure and size, manifest (parse + lint + risk), screens
+of a block app, vetted library copies (S3), file content scans by type, secrets, fixture personal
 data, dependencies and licences, SBOM, capability diff against the previous
 release.
 
@@ -23,6 +23,7 @@ from pathlib import PurePosixPath
 from typing import Any
 
 from papaia_studio_core.catalog import CatalogView
+from papaia_studio_core.checks.block_app import check_block_app
 from papaia_studio_core.checks.bundle import Bundle, SizeLimits, check_size
 from papaia_studio_core.checks.dependencies import (
     DependencyAllowlist,
@@ -180,6 +181,8 @@ def run_checks(bundle: Bundle, config: CheckConfig | None = None) -> CheckReport
             path=config.manifest_path,
         )
         findings.extend(lint_findings)
+
+    findings.extend(check_block_app(bundle, manifest, config.manifest_path))
 
     vendor_findings, vetted = check_vendor_files(bundle.files, config.vetted_libraries)
     findings.extend(vendor_findings)

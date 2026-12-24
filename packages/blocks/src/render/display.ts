@@ -8,6 +8,8 @@ import { localeTag } from "./i18n.js";
 export interface DisplayBarProps {
   readonly display: Display;
   readonly env: Env;
+  /** Builder preview: looks like the display, but does not rotate, refresh or take keys. */
+  readonly still?: boolean;
   /** Moment the figures were last read completely; `undefined` before the first time. */
   readonly asOf: Date | undefined;
   /** The last refresh did not bring every figure. */
@@ -41,7 +43,7 @@ function usesArrows(target: EventTarget | null): boolean {
 }
 
 export class DisplayBar extends Component<DisplayBarProps, State> {
-  override state: State = { now: Date.now(), playing: this.props.display.rotateSeconds !== undefined && !reducedMotion(), online: navigator.onLine };
+  override state: State = { now: Date.now(), playing: this.props.still !== true && this.props.display.rotateSeconds !== undefined && !reducedMotion(), online: navigator.onLine };
   private ticker: ReturnType<typeof setInterval> | undefined;
   /** Start of the time the current screen has been shown. */
   private shownAt = Date.now();
@@ -49,6 +51,7 @@ export class DisplayBar extends Component<DisplayBarProps, State> {
   private triedAt = Date.now();
 
   override componentDidMount(): void {
+    if (this.props.still === true) return;
     this.ticker = setInterval(this.tick, TICK_MS);
     document.addEventListener("keydown", this.onKey);
     document.addEventListener("visibilitychange", this.tick);
@@ -139,7 +142,8 @@ export class DisplayBar extends Component<DisplayBarProps, State> {
 
   /** What is wrong with the figures; `undefined` while they are current. */
   private problem(): string | undefined {
-    const { env, asOf, failed } = this.props;
+    const { env, asOf, failed, still } = this.props;
+    if (still === true) return undefined;
     const { now, online } = this.state;
     const wanted = this.props.display.refreshSeconds ?? DEFAULT_REFRESH_SECONDS;
     const old = asOf !== undefined && now - asOf.getTime() > (wanted + GRACE_SECONDS) * 1000;
@@ -155,7 +159,9 @@ export class DisplayBar extends Component<DisplayBarProps, State> {
   }
 
   override render(): ComponentChild {
-    const { display, env, asOf } = this.props;
+    const { display, env, still } = this.props;
+    // Sample rows are always of now.
+    const asOf = still === true ? new Date(this.state.now) : this.props.asOf;
     const { now, playing } = this.state;
     const { t } = env;
     const { screens } = env.screens;
@@ -174,7 +180,7 @@ export class DisplayBar extends Component<DisplayBarProps, State> {
             <button type="button" class="pb-button" aria-label=${t("display.next")} onClick=${() => {
               this.turn(1);
             }}><span aria-hidden="true">→</span></button>
-            ${display.rotateSeconds === undefined ? null : html`<button type="button" class="pb-button" onClick=${this.toggle}>${t(playing ? "display.pause" : "display.play")}</button>`}
+            ${display.rotateSeconds === undefined || still === true ? null : html`<button type="button" class="pb-button" onClick=${this.toggle}>${t(playing ? "display.pause" : "display.play")}</button>`}
           </div>`}
       <div class="pb-display-times">
         ${asOf === undefined ? null : html`<span class="pb-display-as-of">${t("data.as_of", { time: this.moment(asOf) })}</span>`}

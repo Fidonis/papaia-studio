@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { chartData, type ChartData } from "../src/render/chart.js";
+import { ColorSlots } from "../src/render/colors.js";
 import type { DataRow } from "../src/render/format.js";
 import { translator } from "../src/render/i18n.js";
 import type { ChartBlock } from "../src/types.js";
@@ -26,7 +27,36 @@ describe("chartData", () => {
   });
 
   it("does not show the noise of binary fractions", () => {
-    expect(values(run(sum, [{ x: "a", y: 0.1 }, { x: "a", y: 0.2 }, { x: "b", y: 1.005 }, { x: "b", y: 1e-9 }]))).toEqual([[1.01, 0.3]]);
+    expect(values(run(sum, [{ x: "a", y: 0.1 }, { x: "a", y: 0.2 }, { x: "b", y: 1.005 }, { x: "b", y: 1e-9 }]))).toEqual([[1.005000001, 0.3]]);
+  });
+
+  it("small rates are values of their own, not 0", () => {
+    const data = run({ y: "y", aggregate: "avg", chart: "pie" }, [{ x: "a", y: 0.001 }, { x: "b", y: 0.004 }]);
+    expect([labels(data), values(data)]).toEqual([["b", "a"], [[0.004, 0.001]]]);
+  });
+
+  it("round charts name six slices at most, each with a colour of its own, and add up the rest", () => {
+    const rows = Array.from({ length: 30 }, (_, i) => ({ x: `k${String(i)}`, y: 100 - i }));
+    for (const part of [{ limit: 20 }, {}, { aggregate: "avg" as const }]) {
+      const data = run({ ...sum, chart: "donut", ...part }, rows);
+      expect(data.categories.map((c) => c.label)).toEqual(["k0", "k1", "k2", "k3", "k4", "k5", "Other"]);
+      expect(new Set(data.categories.map((c) => c.slot)).size).toBe(7);
+      expect(data.categories[6]?.slot).toBeUndefined();
+    }
+    expect(run({ ...sum, chart: "pie", limit: 3 }, rows).categories).toHaveLength(3);
+    // Dates beyond the colours are not dropped either.
+    const days = run({ ...sum, chart: "pie" }, Array.from({ length: 9 }, (_, i) => ({ x: `2026-05-0${String(i + 1)}`, y: 1 })));
+    expect([days.categories.length, values(days)[0]?.[6]]).toEqual([7, 3]);
+  });
+
+  it("a value has the same colour in every chart of the app", () => {
+    const colors = new ColorSlots();
+    const chart = (block: Partial<ChartBlock>, rows: DataRow[]): ChartData => chartData({ id: "c", type: "chart", source: "s", x: "x", ...block }, rows, "en", t, rows, colors);
+    const split = chart({ series: "status" }, [{ x: "a", status: "open" }, { x: "a", status: "overdue" }, { x: "a", status: "paid" }]);
+    // The ring sorts by size and reads another source, in which one value is missing.
+    const ring = chart({ x: "status", chart: "donut" }, [{ status: "paid" }, { status: "paid" }, { status: "overdue" }]);
+    const slots = (names: readonly { label: string; slot?: number | undefined }[]): Record<string, number | undefined> => Object.fromEntries(names.map((n) => [n.label, n.slot]));
+    expect(slots(split.sets)).toMatchObject(slots(ring.categories));
   });
 
   it("sums the smaller categories up as other, nothing gets lost", () => {
@@ -82,6 +112,16 @@ describe("chartData", () => {
     const weeks = run({ ...sum, dateGroup: "week", limit: 50 }, rows);
     expect([labels(weeks)[0], values(weeks)[0]?.[0], weeks.categories.length]).toEqual(["Week 5, 2026", 3, 14]);
     expect(run({ dateGroup: "week" }, [{ x: "2026-01" }]).undated).toBe(1);
+  });
+
+  it("goes on with 0 up to today, unless nothing would be left to see", () => {
+    const rows = [{ x: "2026-09-10", y: 1 }, { x: "2026-10-10", y: 2 }];
+    const at = (block: Partial<ChartBlock>, until: Date): ChartData => chartData({ id: "c", type: "chart", source: "s", x: "x", dateGroup: "month", ...block }, rows, "en", t, rows, undefined, undefined, until);
+    const december = new Date(2026, 11, 24);
+    expect(values(at(sum, december))).toEqual([[1, 2, 0, 0]]);
+    expect(values(at({}, december))).toEqual([[1, 1, 0, 0]]);
+    expect(values(at({ y: "y", aggregate: "avg" }, december))).toEqual([[1, 2]]);
+    expect(values(at(sum, new Date(2029, 0, 1)))).toEqual([[1, 2]]);
   });
 
   it("keeps the latest periods and says how many there are", () => {

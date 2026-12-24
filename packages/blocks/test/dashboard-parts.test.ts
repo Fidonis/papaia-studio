@@ -72,15 +72,15 @@ describe("key figures", () => {
   it("shows the change with sign, words and both values", async () => {
     await mount(kpi({ compare }), { v: [{ d: "2026-05-02", n: 108 }, { d: "2026-04-02", n: 100 }, { d: "2026-04-30", n: 500 }] });
     expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("708");
-    expect(texts(block("k"), ".pb-kpi-compare p")).toEqual(["+8% higher, an improvement", "This month: 108. Last month up to this point: 100."]);
+    expect(texts(block("k"), ".pb-kpi-compare p")).toEqual(["This month: +8% higher, an improvement", "This month: 108. Last month up to this point: 100."]);
   });
 
   it("lower can be better; German wording; negative values before", async () => {
     await mount(kpi({ compare, better: "down" }), { v: [{ d: "2026-05-02", n: -150 }, { d: "2026-04-02", n: -100 }] }, undefined, "de");
-    expect(texts(block("k"), ".pb-kpi-line")).toEqual(["−50\u00a0% niedriger, eine Verbesserung"]);
+    expect(texts(block("k"), ".pb-kpi-line")).toEqual(["Dieser Monat: −50\u00a0% niedriger, eine Verbesserung"]);
     handle?.destroy();
     await mount(kpi({ compare, better: "down" }), { v: [{ d: "2026-05-02", n: -50 }, { d: "2026-04-02", n: -100 }] });
-    expect(texts(block("k"), ".pb-kpi-line")).toEqual(["+50% higher, a change for the worse"]);
+    expect(texts(block("k"), ".pb-kpi-line")).toEqual(["This month: +50% higher, a change for the worse"]);
   });
 
   it("never shows 0 % or infinity where nothing can be compared", async () => {
@@ -92,11 +92,11 @@ describe("key figures", () => {
       return text;
     };
     expect(await line([{ d: "2026-05-02", n: 1 }])).toBe("No comparison: there is no value for the period before.");
-    expect(await line([{ d: "2026-05-02", n: 5 }, { d: "2026-04-02", n: 0 }])).toBe("+5 higher, an improvement");
-    expect(await line([{ d: "2026-05-02", n: 5 }, { d: "2026-04-02", n: 5 }])).toBe("Unchanged");
-    expect(await line([{ d: "2026-05-02", n: 100_001 }, { d: "2026-04-02", n: 100_000 }])).toBe("Almost unchanged (+1)");
+    expect(await line([{ d: "2026-05-02", n: 5 }, { d: "2026-04-02", n: 0 }])).toBe("This month: +5 higher, an improvement");
+    expect(await line([{ d: "2026-05-02", n: 5 }, { d: "2026-04-02", n: 5 }])).toBe("This month: Unchanged");
+    expect(await line([{ d: "2026-05-02", n: 100_001 }, { d: "2026-04-02", n: 100_000 }])).toBe("This month: Almost unchanged (+1)");
     expect(await line([{ d: "x", n: 5 }])).toBe("No comparison: “d” holds no matching dates.");
-    expect(await line([{ d: "2026-05-02", n: 0.3 }, { d: "2026-04-02", n: 0.25 }], { aggregate: "avg", format: "percent" })).toBe("+5 percentage points higher, an improvement");
+    expect(await line([{ d: "2026-05-02", n: 0.3 }, { d: "2026-04-02", n: 0.25 }], { aggregate: "avg", format: "percent" })).toBe("This month: +5 percentage points higher, an improvement");
   });
 
   it("the target tells what is missing and is not rounded up", async () => {
@@ -343,7 +343,7 @@ describe("charts in the page", () => {
 describe("status block", () => {
   it("the first rule decides, urgent entries first, always with text and shape", async () => {
     await board();
-    expect(texts(block("s"), ".pb-states-item")).toEqual(["(empty)8Check", "South2Watch", "South4Watch", "North1Fine"]);
+    expect(texts(block("s"), ".pb-states-item")).toEqual(["(empty)8Check", "South2Watch", "South4Watch", "NorthFine"]);
     expect([...block("s").querySelectorAll(".pb-states-item svg")].map((s) => s.getAttribute("class"))).toEqual(["pb-mark pb-tone-bad", "pb-mark pb-tone-warn", "pb-mark pb-tone-warn", "pb-mark pb-tone-good"]);
     expect(new Set([...block("s").querySelectorAll(".pb-state-counts .pb-mark-outline")].map((p) => p.getAttribute("d"))).size).toBe(3);
     expect(texts(block("s"), ".pb-state-counts li")).toEqual(["Check: 1", "Watch: 2", "Fine: 1"]);
@@ -544,7 +544,7 @@ describe("voice and accessibility", () => {
       await flush();
       return root.querySelector(".pb-voice")?.textContent ?? "";
     };
-    expect(await ask("sum")).toContain("Sum: 15. 75% of the target 20, 5 to go. −12.5% lower, a change for the worse. This year: 7. Last year up to this point: 8.");
+    expect(await ask("sum")).toContain("Sum: 15. 75% of the target 20, 5 to go. This year: −12.5% lower, a change for the worse. This year: 7. Last year up to this point: 8.");
     expect(await ask("states")).toContain("States: Check: 1, No state: 3.");
   });
 

@@ -6,6 +6,7 @@ import type { Row } from "@papaia-studio/sdk";
 import { describe, expect, it } from "vitest";
 
 import { neutralScreens, sampleClient, STARTER_KINDS, starterScreens, type ScreensV1 } from "../src/index.js";
+import { DataHub } from "../src/render/hub.js";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 
@@ -68,6 +69,30 @@ describe("sample rows", () => {
     const reserves = rows.map((r) => Number(r["reserve"]));
     expect(reserves.some((n) => n < 20)).toBe(true);
     expect(reserves.some((n) => n >= 20)).toBe(true);
+  });
+
+  it("stand in for the answer of a function, at the place the source names", async () => {
+    const screens: ScreensV1 = {
+      version: 1,
+      sources: { a: { kind: "tool", connector: "demo", tool: "list_invoices", rows: "items" }, b: { kind: "tool", connector: "demo", tool: "other" } },
+      screens: [
+        {
+          id: "m",
+          title: "M",
+          blocks: [
+            { id: "k", type: "kpi", source: "a", label: "Net", aggregate: "sum", field: "net", compare: { field: "issue_date", period: "month" } },
+            { id: "t", type: "table", source: "a", action: { label: "Pay", connector: "demo", tool: "pay", args: { id: { field: "id" } } } },
+            { id: "d", type: "documents", source: "b", titleField: "title", textField: "body" },
+          ],
+        },
+      ],
+    };
+    const client = sampleClient(screens, { toolFields: { "demo/list_invoices": [{ name: "status", type: "choice", options: ["open", "paid"] }] } });
+    const rows = await new DataHub(client, screens).rows("a");
+    expect(rows.length).toBeGreaterThan(12);
+    expect(rows.every((r) => typeof r["net"] === "number" && /^"\d{4}-/u.test(JSON.stringify(r["issue_date"])) && (r["status"] === "open" || r["status"] === "paid"))).toBe(true);
+    expect(Object.keys((await new DataHub(client, screens).rows("b"))[0] ?? {})).toEqual(["title", "body"]);
+    await expect(client.data.call("demo", "pay", {})).rejects.toMatchObject({ code: "unsupported" });
   });
 
   it("do not invent a filter field for a view when a table of the app has it", async () => {

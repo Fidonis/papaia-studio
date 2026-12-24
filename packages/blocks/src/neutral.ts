@@ -44,7 +44,7 @@ const TEXT = {
     sum: "Summe: {field}",
     by: "Nach {field}",
     trend: "Verlauf",
-    say: { new: ["Eintrag anlegen", "etwas eintragen"], list: ["Einträge zeigen", "zurück zur Übersicht"], all: ["alles anzeigen"], refresh: ["neu laden"], count: ["wie viele Einträge"], only: "nur {field}" },
+    say: { new: ["Eintrag anlegen", "etwas eintragen"], list: ["Einträge zeigen", "zurück zur Übersicht"], all: ["alles anzeigen"], refresh: ["neu laden"], count: ["wie viele Einträge"], only: "nur {field}", period: ["Zeitraum"] },
     items: "Punkte",
     item: "Punkt {n}",
     fields: {
@@ -77,7 +77,7 @@ const TEXT = {
     sum: "Total: {field}",
     by: "By {field}",
     trend: "Trend",
-    say: { new: ["add an entry", "record something"], list: ["show the entries", "back to the overview"], all: ["show everything"], refresh: ["load again"], count: ["how many entries"], only: "only {field}" },
+    say: { new: ["add an entry", "record something"], list: ["show the entries", "back to the overview"], all: ["show everything"], refresh: ["load again"], count: ["how many entries"], only: "only {field}", period: ["period"] },
     items: "Points",
     item: "Point {n}",
     fields: {
@@ -165,7 +165,8 @@ function voiceCommands(say: (typeof TEXT)["de" | "en"]["say"], columns: readonly
   add("count", say.count, { kind: "read", block: "kpi-count" });
   filters.forEach((f, i) => {
     const label = columns.find((c) => c.name === f.field)?.label ?? f.field;
-    if (f.control !== "daterange") add(`only-${String(i + 1)}`, [say.only.replace("{field}", label)], { kind: "filter", filter: "filter", field: f.field });
+    if (f.control === "daterange") add("period", say.period, { kind: "filter", filter: "filter", field: f.field });
+    else add(`only-${String(i + 1)}`, [say.only.replace("{field}", label)], { kind: "filter", filter: "filter", field: f.field });
   });
   columns.forEach((c, i) => {
     if (c.type !== "photo" && c.type !== "boolean") add(`fill-${String(i + 1)}`, [c.label ?? c.name], { kind: "fill", block: "entry-form", column: c.name });
@@ -239,7 +240,7 @@ export function neutralScreens(kind: StarterKind, opts: NeutralOptions = {}): Sc
     return {
       ...base,
       screens: [
-        { id: "main", title, blocks: [introBlock, ...filter, { id: "kpi-count", type: "kpi", width: "third", source: "entries", label: x.count, aggregate: "count" }, { ...list, search: false }] },
+        { id: "main", title, blocks: [introBlock, ...filter, { id: "kpi-count", type: "kpi", width: "full", source: "entries", label: x.count, aggregate: "count" }, { ...list, search: false }] },
         { id: "new", title: x.newEntry, blocks: [form] },
       ],
       voice,
@@ -250,9 +251,11 @@ export function neutralScreens(kind: StarterKind, opts: NeutralOptions = {}): Sc
   const group = withChoices.find((c) => c.type === "choice") ?? date ?? withChoices[0];
   // With a date in the entries the figures can say how this month compares.
   const periods: Pick<KpiBlock, "compare" | "spark"> = date === undefined ? {} : { compare: { field: date.name, period: "month" }, spark: { field: date.name, period: "week" } };
+  // One figure fills the row, two share it: no empty place next to them.
+  const width = numeric === undefined ? ("full" as const) : ("half" as const);
   const figures: Block[] = [
-    { id: "kpi-count", type: "kpi", width: "third", source: "entries", label: x.count, aggregate: "count", ...periods },
-    ...(numeric === undefined ? [] : [{ id: "kpi-sum", type: "kpi" as const, width: "third" as const, source: "entries", label: fill(x.sum, { field: numeric.label ?? numeric.name }).slice(0, 120), aggregate: "sum" as const, field: numeric.name, ...periods }]),
+    { id: "kpi-count", type: "kpi", width, source: "entries", label: x.count, aggregate: "count", ...periods },
+    ...(numeric === undefined ? [] : [{ id: "kpi-sum", type: "kpi" as const, width, source: "entries", label: fill(x.sum, { field: numeric.label ?? numeric.name }).slice(0, 120), aggregate: "sum" as const, field: numeric.name, ...periods }]),
     ...(group === undefined || group === date
       ? []
       : [

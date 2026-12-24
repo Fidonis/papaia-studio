@@ -21,6 +21,51 @@ export function toNumber(value: Value): number | undefined {
   return undefined;
 }
 
+/** A number that arrives as text with its fraction, as connectors send decimals ("19.00"). */
+const DECIMAL_TEXT = /^-?(?:0|[1-9]\d*)\.\d{1,6}$/u;
+
+/** Whether a cell of a field without a known type is shown as a number. */
+export function isNumeric(value: Value): boolean {
+  return typeof value === "number" || (typeof value === "string" && DECIMAL_TEXT.test(value));
+}
+
+/** Whether two values are the same choice; 19 and "19.00" are, two different texts never. */
+export function sameValue(a: Value, b: Value): boolean {
+  if (typeof a === "object" || typeof b === "object" || a === undefined || b === undefined) return false;
+  if (String(a) === String(b)) return true;
+  if (typeof a !== "number" && typeof b !== "number") return false;
+  const x = toNumber(a);
+  return x !== undefined && x === toNumber(b);
+}
+
+/**
+ * A number as a person writes it: "2.400,5" in German, "2,400.5" in English.
+ * The sign of the other language is taken as the decimal sign only when it
+ * cannot be a thousands separator ("2.4" in German); everything else that is
+ * not certain is refused.
+ */
+export function parseNumber(text: string, locale: Locale): number | undefined {
+  const [group, point] = locale === "de" ? [".", ","] : [",", "."];
+  const compact = text.replace(/\s+/gu, "").replace("−", "-");
+  const [, sign = "", body = ""] = /^([+-]?)(.*)$/u.exec(compact) ?? [];
+  const [whole = "", fraction, ...more] = body.split(point);
+  if (more.length > 0 || (fraction !== undefined && !/^\d+$/u.test(fraction))) return undefined;
+  const groups = whole.split(group);
+  let digits: string;
+  if (groups.length === 1 && /^\d+$/u.test(whole)) digits = whole;
+  else if (/^[1-9]\d{0,2}$/u.test(groups[0] ?? "") && groups.slice(1).every((g) => /^\d{3}$/u.test(g))) digits = groups.join("");
+  else if (fraction === undefined && groups.length === 2 && /^\d+$/u.test(groups[0] ?? "") && /^\d+$/u.test(groups[1] ?? "")) digits = groups.join(".");
+  else return undefined;
+  const value = Number(`${sign === "-" ? "-" : ""}${digits}${fraction === undefined ? "" : `.${fraction}`}`);
+  return Number.isFinite(value) ? value : undefined;
+}
+
+/** A stored number as `parseNumber` reads it back, without thousands separators. */
+export function editableNumber(value: number, locale: Locale): string {
+  // Never in the form 1e-7, which nobody types.
+  return new Intl.NumberFormat(localeTag(locale), { useGrouping: false, maximumFractionDigits: 20 }).format(value);
+}
+
 /** Sum without the noise of binary fractions: 0.1 + 0.2 is 0.3. */
 export function tidy(sum: number): number {
   return Number(sum.toPrecision(14));
@@ -70,7 +115,15 @@ export function formatPercentChange(ratio: number, locale: Locale): string | und
 }
 
 export function formatNumber(value: number, locale: Locale): string {
-  return new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 2 }).format(value);
+  // Two decimals, but a small rate keeps two significant digits instead of turning into 0.
+  const small = value !== 0 && Math.abs(value) < 0.1;
+  return new Intl.NumberFormat(localeTag(locale), small ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 2 }).format(value);
+}
+
+/** A decimal that arrived as text, in the notation of the language and with the digits it came with. */
+function formatDecimalText(value: string, locale: Locale): string {
+  const digits = value.length - value.indexOf(".") - 1;
+  return new Intl.NumberFormat(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(value));
 }
 
 function formatDate(text: string, locale: Locale): string {
@@ -102,6 +155,7 @@ export function formatCell(value: Value, type: ColumnType | undefined, locale: L
   if (typeof value === "object") return JSON.stringify(value);
   if ((type === "date" || type === undefined) && ISO_DATE.test(value)) return formatDate(value, locale);
   if ((type === "datetime" || type === undefined) && ISO_DATETIME.test(value)) return formatDateTime(value, locale);
+  if (type === undefined && DECIMAL_TEXT.test(value)) return formatDecimalText(value, locale);
   const number = type === "integer" || type === "decimal" ? toNumber(value) : undefined;
   return number === undefined ? value : formatNumber(number, locale);
 }

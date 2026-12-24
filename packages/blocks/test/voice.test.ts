@@ -309,6 +309,104 @@ describe("voice bar", () => {
   });
 });
 
+describe("keyboard and screen reader", () => {
+  it("the microphone keeps the focus whatever comes out of the recording", async () => {
+    const outcomes: Listen[] = [fails("media_cancelled"), fails("timeout"), says("help")];
+    for (const listen of outcomes) {
+      handle?.destroy();
+      await mount(listen);
+      const speak = button("Speak", bar());
+      speak.focus();
+      speak.click();
+      await flush(1);
+      expect(speak.disabled).toBe(false);
+      await flush();
+      expect(document.activeElement).toBe(speak);
+    }
+  });
+
+  it("dictation that brings nothing leaves the focus on its button", async () => {
+    for (const listen of [fails("media_cancelled"), fails("timeout")]) {
+      handle?.destroy();
+      await mount(listen, { screenId: "new" });
+      const dictate = button("Dictate: Customer");
+      dictate.focus();
+      dictate.click();
+      await flush();
+      expect(document.activeElement).toBe(dictate);
+    }
+    handle?.destroy();
+    await mount(fails("unsupported"), { screenId: "new" });
+    button("Dictate: Customer").focus();
+    button("Dictate: Customer").click();
+    await flush();
+    expect(document.activeElement?.getAttribute("name")).toBe("customer");
+  });
+
+  it("a choice moves the focus to the text field before the list goes", async () => {
+    await mount();
+    await command("help");
+    button("only south", bar()).focus();
+    button("only south", bar()).click();
+    await flush();
+    expect(answer()).toContain("Filter set");
+    expect(document.activeElement).toBe(input());
+    await command("region");
+    button("North", bar()).click();
+    await flush();
+    expect(document.activeElement).toBe(input());
+  });
+
+  it("the same answer is announced again", async () => {
+    await mount();
+    await command("quatsch");
+    const seen: MutationRecord[] = [];
+    const observer = new MutationObserver((records) => seen.push(...records));
+    const region = bar().querySelector('[role="status"]');
+    if (region === null) throw new Error("no live region");
+    observer.observe(region, { childList: true, characterData: true, subtree: true });
+    await command("quatsch");
+    await flush();
+    observer.disconnect();
+    expect(seen.some((r) => [...r.addedNodes].some((n) => n.textContent === "There is no command for this."))).toBe(true);
+  });
+});
+
+describe("a command that does not fit", () => {
+  const FIELDS: ScreensV1 = {
+    ...APP,
+    screens: APP.screens.map((s) => (s.id === "new" ? { ...s, blocks: s.blocks.map((b) => (b.type === "form" ? { ...b, fields: [...b.fields, { column: "due" }] } : b)) } : s)),
+    voice: { language: "en", commands: [{ id: "fill-due", phrases: ["Due"], action: { kind: "fill", block: "form", column: "due" } }, { id: "amount", phrases: ["amount is"], action: { kind: "fill", block: "form", column: "amount" } }] },
+  };
+
+  it("opens no page", async () => {
+    await mount(undefined, {}, FIELDS);
+    await command("amount is plenty");
+    expect([title(), answer()]).toEqual(["Orders", "Text: “amount is plenty” | “plenty” does not fit the field “Amount”. The field was not changed."]);
+  });
+
+  it("the filter of the page is meant before a form on another one", async () => {
+    await mount(undefined, {}, FIELDS);
+    await command("due last 7 days");
+    expect([title(), filters()["due"]]).toEqual(["Orders", { kind: "named", range: "last_7_days" }]);
+    await command("due 2 March 2026");
+    await vi.waitFor(() => {
+      expect([title(), field("due")]).toEqual(["New order", "2026-03-02"]);
+    });
+  });
+});
+
+describe("where speech is not set up", () => {
+  it("no microphone is offered from the start", async () => {
+    client = sampleClient(APP);
+    vi.spyOn(client.app, "info").mockResolvedValue({ slug: "a", name: "A", version: "1", status: "team", speech: false });
+    handle = renderApp(root, APP, { client, locale: "en" });
+    await flush();
+    expect(bar().querySelector(".pb-voice-mic")).toBeNull();
+    expect(input()).toBeTruthy();
+  });
+});
+
 describe("dictation", () => {
   const open = { screenId: "new" };
 

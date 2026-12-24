@@ -56,8 +56,9 @@ permission, the person's rights, the data class and kill switches (including
 `source_missing` for a platform source that is gone, ADR-0070). `args` are
 fixed values only; who is asking reaches the connector through the gateway's
 token exchange, never as an argument. `rows` is the dotted path to the list
-in the result; without it the result itself, its `rows`, or a single object
-is used.
+in the result; without it the result itself, its `rows`, the only list it
+wraps (`items`, `data.items`), or a single object is used. An answer with
+several lists is not counted as an entry.
 
 - `documents {source, titleField, textField?, dateField?, linkField?, searchArg?, pageSize?}`:
   a list; with `searchArg` (tool sources only) the search text is passed as
@@ -84,6 +85,7 @@ nothing is sent.
   `dateGroup`, `limit`, `drill` (ADR-0088).
 - `filter {fields: [{field, control, label?, default?}]}` filters the rows of the blocks on the
   same screen; `status {source, labelField, valueField, rules}` shows entries with a state each.
+- `labels {field: {value: text}}` at the top level names stored values for people.
 - `display` at the top level marks an app that only shows data (ADR-0089).
 - `voice` at the top level adds commands by voice or typed text (ADR-0090). Commands are compared
   with `foldPhrase`; none of their actions writes.

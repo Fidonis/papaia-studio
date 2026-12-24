@@ -7,7 +7,6 @@ import type { Env, FilteredRows } from "./env.js";
 import { html } from "./env.js";
 import { filterLabel } from "./filter.js";
 import { errorKey, formatNumber, isKilled, type DataRow } from "./format.js";
-import { REFRESH_ALL } from "./hub.js";
 import type { MessageKey } from "./i18n.js";
 import { ToneMark } from "./marks.js";
 
@@ -24,6 +23,10 @@ export interface SourceState {
   readonly meta?: DataMetricResult | undefined;
   /** The source has more rows than were loaded. */
   readonly cut?: boolean | undefined;
+  /** The only row is an answer with several lists. */
+  readonly unclear?: boolean | undefined;
+  /** The source leaves out groups below a minimum size. */
+  readonly smallGroups?: boolean | undefined;
   /** Time of the file behind the rows, when the platform named one. */
   readonly asOf?: string | undefined;
 }
@@ -59,12 +62,8 @@ export abstract class SourceBlock<B extends { source: string }, S = object> exte
   private generation = 0;
 
   override componentDidMount(): void {
-    this.unsubscribe = this.props.env.hub.subscribe((table) => {
-      const { hub } = this.props.env;
-      const id = this.props.block.source;
-      if (table === REFRESH_ALL || hub.tableOf(id) === table) {
-        this.reload();
-      }
+    this.unsubscribe = this.props.env.hub.subscribe((changed) => {
+      if (this.props.env.hub.concerns(this.props.block.source, changed)) this.reload();
     });
     this.load(true);
   }
@@ -78,6 +77,11 @@ export abstract class SourceBlock<B extends { source: string }, S = object> exte
 
   override componentWillUnmount(): void {
     this.unsubscribe?.();
+    this.outdate();
+  }
+
+  /** The answer of a load that is still running no longer counts. */
+  protected outdate(): void {
     this.generation += 1;
   }
 
@@ -91,14 +95,14 @@ export abstract class SourceBlock<B extends { source: string }, S = object> exte
       this.setState({ status: "loading", error: undefined } as Partial<SourceState & S>);
     }
     hub.load(id).then(
-      ({ rows, cut, asOf, meta }) => {
-        if (generation === this.generation) this.setState({ status: "ready", rows, error: undefined, meta, cut, asOf } as Partial<SourceState & S>);
+      ({ rows, cut, unclear, smallGroups, asOf, meta }) => {
+        if (generation === this.generation) this.setState({ status: "ready", rows, error: undefined, meta, cut, unclear, smallGroups, asOf } as Partial<SourceState & S>);
       },
       (error: unknown) => {
         if (generation !== this.generation) return;
         if (isKilled(error)) this.props.env.killed();
         // No old figures stay visible next to a failure (STU-18-A5).
-        this.setState({ status: "error", rows: [], meta: undefined, cut: undefined, asOf: undefined, error: errorKey(error, "error.load") } as Partial<SourceState & S>);
+        this.setState({ status: "error", rows: [], meta: undefined, cut: undefined, unclear: undefined, smallGroups: undefined, asOf: undefined, error: errorKey(error, "error.load") } as Partial<SourceState & S>);
       },
     );
   }
@@ -151,6 +155,9 @@ export abstract class SourceBlock<B extends { source: string }, S = object> exte
     const { env } = this.props;
     const plain = [
       ...more,
+      ...(this.state.unclear === true ? [env.t("note.unclear")] : []),
+      ...(this.state.smallGroups === true ? [env.t("note.small_groups")] : []),
+      ...(this.filtered().partMonths === true ? [env.t("note.part_months")] : []),
       ...(ignored.length === 0 ? [] : [env.t("note.not_filtered", { fields: ignored.map((field) => filterLabel(env, field)).join(", ") })]),
       ...(this.state.asOf === undefined ? [] : [env.t("data.as_of", { time: formatAsOf(this.state.asOf, env) })]),
     ];

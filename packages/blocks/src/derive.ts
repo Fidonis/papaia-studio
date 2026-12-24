@@ -249,3 +249,14 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
   }
   return part;
 }
+
+/**
+ * Own tables a display app shows. Nothing can fill them: the app holds no form,
+ * and no other app writes into them. Such a display stays empty.
+ */
+export function unfilledTables(screens: ScreensV1): string[] {
+  if (screens.display === undefined) return [];
+  const shown = new Set(screens.screens.flatMap((s) => s.blocks).flatMap(sourcesOf));
+  const tables = Object.entries(screens.sources ?? {}).flatMap(([id, source]) => (source.kind === "table" && shown.has(id) ? [source.table] : []));
+  return [...new Set(tables)];
+}

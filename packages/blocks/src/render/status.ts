@@ -6,8 +6,8 @@
 import type { ComponentChild } from "preact";
 
 import type { StatusBlock, StatusRule, StatusTone } from "../types.js";
-import { html, tableOfSource, uid, type Env } from "./env.js";
-import { formatCell, toNumber, type DataRow, type Value } from "./format.js";
+import { cellText, html, tableOfSource, uid, type Env } from "./env.js";
+import { toNumber, type DataRow, type Value } from "./format.js";
 import { ToneMark } from "./marks.js";
 import { Empty, SourceBlock, type SourceState } from "./source-block.js";
 
@@ -37,6 +37,7 @@ function matches(cell: Value, rule: StatusRule): boolean {
 
 export interface Entry {
   readonly label: string;
+  /** Empty when the text of the rule already names the value. */
   readonly value: string;
   readonly tone: StatusTone;
   readonly text: string;
@@ -45,14 +46,14 @@ export interface Entry {
 /** Every entry with its state, the most urgent first, else in the order of the source. */
 export function statusEntries(block: StatusBlock, rows: readonly DataRow[], env: Pick<Env, "screens" | "locale" | "t">): Entry[] {
   const columns = tableOfSource(env.screens, block.source)?.columns;
-  const text = (row: DataRow, field: string): string => formatCell(row[field], columns?.find((c) => c.name === field)?.type, env.locale, env.t);
+  const text = (row: DataRow, field: string): string => cellText(env, field, row[field], columns?.find((c) => c.name === field)?.type);
   return rows
     .map((row) => {
       const rule = block.rules.find((r) => matches(row[block.valueField], r));
       const value = text(row, block.valueField);
       return {
         label: text(row, block.labelField) || env.t("chart.empty_label"),
-        value,
+        value: rule?.op === "eq" ? "" : value,
         tone: rule?.tone ?? ("neutral" as const),
         text: rule?.text ?? env.t(value === "" ? "status.no_value" : "status.none"),
       };

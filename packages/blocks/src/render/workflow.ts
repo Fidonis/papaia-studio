@@ -8,8 +8,8 @@ import { Component, type ComponentChild } from "preact";
 
 import type { WorkflowBlock, WorkflowField } from "../types.js";
 import { html, uid, type Env } from "./env.js";
-import { errorKey, isKilled } from "./format.js";
-import type { MessageKey } from "./i18n.js";
+import { errorKey, isKilled, parseNumber } from "./format.js";
+import type { Locale, MessageKey } from "./i18n.js";
 
 type Value = string | number;
 
@@ -17,6 +17,7 @@ type Value = string | number;
 export function workflowInput(
   fields: readonly WorkflowField[],
   values: Readonly<Record<string, string>>,
+  locale: Locale,
 ): { input: Record<string, Value> } | { error: MessageKey; field: WorkflowField } {
   const input: Record<string, Value> = {};
   for (const field of fields) {
@@ -26,8 +27,8 @@ export function workflowInput(
       continue;
     }
     if (field.type === "number") {
-      const number = Number(raw.replace(",", "."));
-      if (!Number.isFinite(number)) return { error: "workflow.number", field };
+      const number = parseNumber(raw, locale);
+      if (number === undefined) return { error: "workflow.number", field };
       input[field.name] = number;
     } else {
       input[field.name] = raw.slice(0, 4000);
@@ -51,7 +52,7 @@ export class Workflow extends Component<{ readonly block: WorkflowBlock; readonl
     event.preventDefault();
     const { block, env } = this.props;
     if (env.editor || env.isKilled || this.state.busy) return;
-    const checked = workflowInput(block.fields ?? [], this.state.values);
+    const checked = workflowInput(block.fields ?? [], this.state.values, env.locale);
     if ("error" in checked) {
       this.setState({ error: env.t(checked.error, { field: checked.field.label ?? checked.field.name }), message: "" });
       return;

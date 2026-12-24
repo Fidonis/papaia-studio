@@ -2,9 +2,9 @@
 import { Component, type ComponentChild } from "preact";
 
 import { DATE_RANGE_NAMES, type Column, type DataScalar, type DateRangeName, type FilterBlock, type FilterDefault, type FilterField, type Screen } from "../types.js";
-import { html, tableOfSource, uid, type Env, type FilteredRows, type FilterValue, type FilterValues } from "./env.js";
-import { compareValues, formatCell, formatDayLabel, formatNumber, type DataRow, type Value } from "./format.js";
-import { cellDate, isoDay } from "./periods.js";
+import { cellText, html, tableOfSource, uid, valueLabel, type Env, type FilteredRows, type FilterValue, type FilterValues } from "./env.js";
+import { compareValues, formatDayLabel, formatNumber, sameValue, type DataRow, type Value } from "./format.js";
+import { cellDate, isoDay, periodEnd } from "./periods.js";
 
 /** The start value of a filter field as a choice; the validator made sure that it fits the control. */
 export function startValue(field: FilterField): FilterValue | undefined {
@@ -60,9 +60,9 @@ function textOf(cell: Value): string | undefined {
 function matches(cell: Value, wanted: Exclude<FilterValue, { kind: "named" }>): boolean {
   switch (wanted.kind) {
     case "one":
-      return textOf(cell) === String(wanted.value);
+      return sameValue(cell, wanted.value);
     case "many":
-      return wanted.values.length === 0 || wanted.values.some((value) => textOf(cell) === String(value));
+      return wanted.values.length === 0 || wanted.values.some((value) => sameValue(cell, value));
     case "search":
       return textOf(cell)?.toLowerCase().includes(wanted.text.trim().toLowerCase()) ?? false;
     case "range": {
@@ -78,6 +78,13 @@ function matches(cell: Value, wanted: Exclude<FilterValue, { kind: "named" }>): 
   }
 }
 
+/** Whether the cell names a month that the range covers only in part. */
+function cutsMonth(cell: Value, wanted: Exclude<FilterValue, { kind: "named" }>): boolean {
+  const date = wanted.kind === "range" ? cellDate(cell) : undefined;
+  if (wanted.kind !== "range" || date?.grain !== "month") return false;
+  return (wanted.from !== undefined && wanted.from > isoDay(date.start)) || (wanted.to !== undefined && wanted.to < isoDay(periodEnd(date.start, "month")));
+}
+
 /**
  * Rows that meet every choice. A field that no row carries cannot be applied
  * and is named in `ignored`, so the block can say so instead of showing nothing.
@@ -89,8 +96,10 @@ export function applyFilters(rows: readonly DataRow[], values: FilterValues, now
   const active = chosen
     .filter(([field]) => carried.has(field))
     .map(([field, value]) => [field, value.kind === "named" ? { kind: "range" as const, ...namedRange(value.range, now) } : value] as const);
+  const kept = active.length === 0 ? rows : rows.filter((row) => active.every(([field, value]) => matches(row[field], value)));
   return {
-    rows: active.length === 0 ? rows : rows.filter((row) => active.every(([field, value]) => matches(row[field], value))),
+    rows: kept,
+    ...(kept.some((row) => active.some(([field, value]) => cutsMonth(row[field], value))) ? { partMonths: true } : {}),
     ignored: chosen.map(([field]) => field).filter((field) => !carried.has(field)),
   };
 }
@@ -118,7 +127,7 @@ export function filterLabel(env: Env, field: string): string {
 /** A choice in words, for the live region and for choices a control cannot show itself. */
 export function describeFilter(env: Env, field: string, value: FilterValue): string {
   const { t, locale } = env;
-  const cell = (v: DataScalar): string => formatCell(v, filterColumn(env, field)?.type, locale, t);
+  const cell = (v: DataScalar): string => cellText(env, field, v, filterColumn(env, field)?.type);
   switch (value.kind) {
     case "one":
       return cell(value.value);
@@ -225,7 +234,9 @@ export class Filter extends Component<FilterProps, FilterState> {
           const value = row[field];
           if (value !== "" && (typeof value === "string" || typeof value === "number" || typeof value === "boolean") && !values.has(String(value))) values.set(String(value), value);
         }
-        return [field, [...values.values()].sort((a, b) => compareValues(a, b, env.locale))];
+        // In the order people read them.
+        const shown = (value: DataScalar): DataScalar => valueLabel(env.screens, field, value) ?? value;
+        return [field, [...values.values()].sort((a, b) => compareValues(shown(a), shown(b), env.locale))];
       }),
     );
     this.setState({ found, loading: false, failed: results.some((r) => r.status === "rejected") });
@@ -238,8 +249,7 @@ export class Filter extends Component<FilterProps, FilterState> {
       if (!all.has(String(value))) all.set(String(value), value);
     }
     const values = [...all.values()].slice(0, MAX_OPTIONS);
-    const listed = new Set(values.map(String));
-    return { values: [...values, ...chosen.filter((v) => !listed.has(String(v)))], many: all.size > MAX_OPTIONS };
+    return { values: [...values, ...chosen.filter((v) => !values.some((listed) => sameValue(listed, v)))], many: all.size > MAX_OPTIONS };
   }
 
   private choose(field: FilterField, value: FilterValue | undefined): void {
@@ -264,7 +274,7 @@ export class Filter extends Component<FilterProps, FilterState> {
     const { env } = this.props;
     const chosen = value?.kind === "one" ? value.value : value?.kind === "many" && value.values.length === 1 ? value.values[0] : undefined;
     const { values, many } = this.options(field.field, chosen === undefined ? [] : [chosen]);
-    const current = value === undefined ? "" : chosen === undefined ? FOREIGN : String(chosen);
+    const current = value === undefined ? "" : chosen === undefined ? FOREIGN : String(values.find((v) => sameValue(v, chosen)) ?? chosen);
     return html`<div class="pb-field pb-filter-field">
       <label class="pb-label" for=${id}>${label}</label>
       <select id=${id} class="pb-input" value=${current} onChange=${(event: Event) => {
@@ -284,7 +294,7 @@ export class Filter extends Component<FilterProps, FilterState> {
     const { env } = this.props;
     const chosen = value?.kind === "many" ? value.values : value?.kind === "one" ? [value.value] : [];
     const { values, many } = this.options(field.field, chosen);
-    const picked = new Set(chosen.map(String));
+    const picked = new Set(values.filter((v) => chosen.some((c) => sameValue(c, v))).map(String));
     const summary =
       value !== undefined && value.kind !== "many" && value.kind !== "one"
         ? `${label}: ${describeFilter(env, field.field, value)}`
@@ -300,7 +310,7 @@ export class Filter extends Component<FilterProps, FilterState> {
             (v, i) => html`<label class="pb-choice" for=${`${id}-${String(i)}`} key=${String(v)}>
               <input id=${`${id}-${String(i)}`} type="checkbox" checked=${picked.has(String(v))} onChange=${(event: Event) => {
                 const on = (event.currentTarget as HTMLInputElement).checked;
-                const next = on ? [...chosen, v] : chosen.filter((c) => String(c) !== String(v));
+                const next = on ? [...chosen, v] : chosen.filter((c) => !sameValue(c, v));
                 this.choose(field, next.length === 0 ? undefined : { kind: "many", values: next });
               }} />
               <span>${describeFilter(env, field.field, { kind: "one", value: v })}</span>

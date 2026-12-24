@@ -214,7 +214,7 @@ class Evaluator {
     const required = schema["required"];
     if (Array.isArray(required)) {
       for (const name of required as string[]) {
-        if (!(name in value)) {
+        if (!Object.hasOwn(value, name)) {
           this.add(pointer(path, name), "is required");
         }
       }
@@ -232,7 +232,8 @@ class Evaluator {
           continue;
         }
       }
-      const sub = properties[key];
+      // Own properties only: "constructor" is not a property of the schema.
+      const sub = Object.hasOwn(properties, key) ? properties[key] : undefined;
       if (sub !== undefined) {
         this.check(sub, value[key], child);
       } else if (additional === false) {
@@ -395,7 +396,8 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
   const add = (path: string, message: string): void => {
     issues.push({ path, message });
   };
-  const sources = app.sources ?? {};
+  // Without a prototype, so that a source called "constructor" is only there when the app declares it.
+  const sources: Readonly<Record<string, Source>> = Object.assign(Object.create(null) as Record<string, Source>, app.sources);
   const tables = new Map<string, Table>();
   (app.tables ?? []).forEach((table, t) => {
     const path = `/tables/${String(t)}`;
@@ -540,6 +542,9 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
           }
           if (block.series !== undefined && (block.chart === "pie" || block.chart === "donut")) {
             add(`${path}/series`, "pie and donut charts show one data set; leave out the series");
+          }
+          if (block.chart === "stacked_bar" && block.aggregate === "avg") {
+            add(`${path}/aggregate`, "stacked bars add up, and averages cannot be added; choose another chart");
           }
           if ((block.aggregate ?? "count") !== "count" && block.y === undefined) {
             add(`${path}/y`, `"${block.aggregate ?? ""}" needs a field to calculate with`);

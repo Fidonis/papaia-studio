@@ -2,6 +2,7 @@
 import type { StudioClient } from "@papaia-studio/sdk";
 import { Component, render, type ComponentChild } from "preact";
 
+import { sourcesOf } from "../derive.js";
 import type { Block, Screen, ScreensV1 } from "../types.js";
 import { validateScreens, type ValidationIssue } from "../validate.js";
 import { formatAsOf } from "./data-facts.js";
@@ -110,7 +111,7 @@ interface AppState {
   readonly refreshing: boolean;
   /** The last reading did not bring every source. */
   readonly failed: boolean;
-  /** Moment all figures were last read; `undefined` before the first time. */
+  /** When the oldest of the figures was read; `undefined` until all were there once. */
   readonly asOf: Date | undefined;
   /** False once the platform said that speech recognition is not set up. */
   readonly speech: boolean;
@@ -174,6 +175,7 @@ class App extends Component<AppProps, AppState> {
     this.mounted = true;
     document.addEventListener("visibilitychange", this.onVisible);
     void this.watchLoading();
+    void this.askForSpeech();
     this.offKilled = this.props.options.client.on("killed", () => {
       this.setState({ killed: true });
     });
@@ -196,9 +198,21 @@ class App extends Component<AppProps, AppState> {
     }, 50);
   }
 
+  /** Asks once whether speech is set up, so that nobody presses a microphone that cannot work. */
+  private async askForSpeech(): Promise<void> {
+    const { options, screens } = this.props;
+    if (options.editor !== undefined || screens.voice === undefined) return;
+    try {
+      const { speech } = await options.client.app.info();
+      if (speech === false && this.mounted) this.setState({ speech: false });
+    } catch {
+      // Not known: the answer to the first recording tells.
+    }
+  }
+
   /** Whether some block shows figures of a source that can be read again. */
   private readsSources(): boolean {
-    return this.props.screens.screens.some((s) => s.blocks.some((b) => "source" in b && b.type !== "ask"));
+    return this.props.screens.screens.some((s) => s.blocks.some((b) => b.type !== "ask" && sourcesOf(b).length > 0));
   }
 
   /** Notes when the sources of a screen that has just appeared are there, or that some failed. */
@@ -208,7 +222,7 @@ class App extends Component<AppProps, AppState> {
     await hub.settled();
     // A refresh that started in the meantime reports for itself.
     if (!this.mounted || this.refreshing || hub !== this.props.hub) return;
-    this.setState((state) => (hub.complete ? { asOf: state.asOf ?? new Date(), failed: false } : { failed: true }));
+    this.setState(hub.complete ? { asOf: hub.oldest, failed: false } : { failed: true });
   }
 
   /** Reads every source again, without reloading the page (STU-18-A2). Never two at a time. */
@@ -220,7 +234,7 @@ class App extends Component<AppProps, AppState> {
     const complete = await this.props.hub.refreshAll();
     this.refreshing = false;
     if (!this.mounted) return;
-    this.setState(complete ? { refreshing: false, failed: false, asOf: new Date() } : { refreshing: false, failed: true });
+    this.setState(complete ? { refreshing: false, failed: false, asOf: this.props.hub.oldest } : { refreshing: false, failed: true });
     if (announce) this.announce(translator(this.locale())(complete ? "data.refreshed" : "refresh.partly"));
   }
 
@@ -441,7 +455,7 @@ class App extends Component<AppProps, AppState> {
     const floor = screen.mode === "floor";
     const env = this.env(t, screen);
     const editor = this.props.options.editor;
-    const display = editor === undefined ? screens.display : undefined;
+    const display = screens.display;
     // The one block frame in the tab order: the selected one, else the first.
     this.focusId = editor?.selected !== undefined && screen.blocks.some((b) => b.id === editor.selected) ? editor.selected : screen.blocks[0]?.id;
     const classes = ["pb-app", floor ? "pb-floor" : "", display === undefined ? "" : "pb-display", this.props.options.editor === undefined ? "" : "pb-editor"].filter((c) => c !== "").join(" ");
@@ -464,7 +478,7 @@ class App extends Component<AppProps, AppState> {
       </header>
       ${this.dataBar(t, env)}
       ${display !== undefined
-        ? html`<${DisplayBar} display=${display} env=${env} asOf=${this.state.asOf} failed=${this.state.failed} show=${(id: string) => {
+        ? html`<${DisplayBar} display=${display} env=${env} still=${editor !== undefined} asOf=${this.state.asOf} failed=${this.state.failed} show=${(id: string) => {
             this.choose(id);
           }} refresh=${() => {
             void this.refresh(false);

@@ -514,8 +514,9 @@ function list(x: (key: string) => string, title: string): ScreensV1 {
 }
 
 /**
- * Shows only: no form fills the table, so an author connects the blocks to a
- * data view or to a table that another app fills. The preview shows sample rows.
+ * Shows only: nothing can fill the table (`unfilledTables`), so an author has to
+ * connect the blocks to company data. The preview shows sample rows, and the
+ * builder says that a source is missing.
  */
 function display(x: (key: string) => string, title: string): ScreensV1 {
   return {

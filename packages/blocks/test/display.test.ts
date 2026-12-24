@@ -230,6 +230,18 @@ describe("clock and refresh", () => {
 });
 
 describe("look", () => {
+  it("the builder shows the layout of the display, standing still", async () => {
+    const screens: ScreensV1 = { ...APP, display: { rotateSeconds: 10 } };
+    handle = renderApp(root, screens, { client: sampleClient(screens), locale: "en", editor: {} });
+    await flush();
+    expect(root.querySelector(".pb-app")?.className).toContain("pb-display");
+    expect(root.querySelector(".pb-display-time")).not.toBeNull();
+    expect(root.querySelector(".pb-display-problem p")).toBeNull();
+    await pass(30);
+    expect(title()).toBe("One");
+    expect([...root.querySelectorAll(".pb-display-controls button")].map((b) => b.getAttribute("aria-label"))).toEqual(["Previous screen", "Next screen"]);
+  });
+
   it("fills the screen, without navigation and refresh bar, and is accessible", async () => {
     await mount({ rotateSeconds: 30 });
     expect(root.querySelector(".pb-app")?.classList.contains("pb-display")).toBe(true);

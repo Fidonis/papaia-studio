@@ -10,6 +10,7 @@ import { draftFromWords, withoutFullStop } from "./commands.js";
 import { html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, isKilled } from "./format.js";
 import type { MessageKey } from "./i18n.js";
+import { MicMark } from "./marks.js";
 import { columnInput, defaultDraft, rowFromDrafts, type Draft } from "./inputs.js";
 
 interface Props {
@@ -68,7 +69,7 @@ export class Form extends Component<Props, State> {
   }
 
   private initialDrafts(): Record<string, Draft> {
-    return Object.fromEntries(this.fields().map(({ field, column }) => [column.name, defaultDraft(column, field.default)]));
+    return Object.fromEntries(this.fields().map(({ field, column }) => [column.name, defaultDraft(column, field.default, this.props.env.locale)]));
   }
 
   private fieldId(column: string): string {
@@ -103,12 +104,15 @@ export class Form extends Component<Props, State> {
 
   private async dictate({ column, label }: BoundField): Promise<void> {
     const { env } = this.props;
-    if (this.state.dictating !== undefined) return;
+    if (this.state.dictating !== undefined || this.state.busy || env.isKilled) return;
     this.setState({ dictating: column.name, result: undefined });
     const heard = await env.voice.listen();
     this.setState({ dictating: undefined });
+    const field = (): HTMLElement | null | undefined => this.formRef.current?.querySelector<HTMLElement>(`#${this.fieldId(column.name)}`);
     if (heard.status === "nothing") return;
     if (heard.status === "failed") {
+      // The button is gone where speech turned out not to be set up; the field is the next best place.
+      if (!this.props.env.voice.canListen) field()?.focus();
       this.setState({ result: { kind: "error", text: env.t(heard.error) } });
       return;
     }
@@ -119,15 +123,15 @@ export class Form extends Component<Props, State> {
     }
     this.set(column.name, draft);
     env.announce(env.t("form.dictated", { field: label }));
-    this.formRef.current?.querySelector<HTMLElement>(`#${this.fieldId(column.name)}`)?.focus();
+    field()?.focus();
   }
 
   private dictateButton(bound: BoundField): ComponentChild {
     const { env } = this.props;
     if (env.screens.voice?.dictation !== true || !env.voice.canListen || (bound.column.type !== "text" && bound.column.type !== "longtext")) return null;
     const { dictating } = this.state;
-    return html`<button type="button" class="pb-button pb-dictate" aria-label=${env.t("form.dictate_field", { field: bound.label })} disabled=${this.state.busy || env.isKilled || dictating !== undefined}
-      onClick=${() => void this.dictate(bound)}>${env.t("form.dictate")}</button>`;
+    return html`<button type="button" class="pb-button pb-dictate" aria-label=${env.t("form.dictate_field", { field: bound.label })} disabled=${env.isKilled} aria-disabled=${this.state.busy || dictating !== undefined ? "true" : undefined}
+      onClick=${() => void this.dictate(bound)}><${MicMark} />${env.t("form.dictate")}</button>`;
   }
 
   private async capture(column: string): Promise<void> {
@@ -150,7 +154,7 @@ export class Form extends Component<Props, State> {
     if (this.state.busy || env.isKilled) return;
     const fields = this.fields();
     const columns = fields.map((f) => f.column);
-    const { row, errors } = rowFromDrafts(columns, this.drafts);
+    const { row, errors } = rowFromDrafts(columns, this.drafts, env.locale);
     const messages: Record<string, MessageKey> = Object.fromEntries(Object.entries(errors).map(([name, kind]) => [name, PARSE_ERRORS[kind] ?? "form.missing"]));
     if (Object.keys(messages).length > 0) {
       this.setState({ errors: messages, result: { kind: "error", text: env.t("form.errors") } });
