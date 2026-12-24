@@ -222,6 +222,38 @@ async def test_a_changed_declaration_is_recorded_and_announced(api: Any, ctx: Ap
     ) in kinds
 
 
+@pytest.mark.parametrize(
+    "operating", [{"state": "stopped"}, {"azp": ["papaia-work"]}], ids=["stopped", "callers"]
+)
+async def test_a_stop_or_an_approved_caller_is_no_change(
+    api: Any, ctx: AppContext, operating: dict[str, Any]
+) -> None:
+    """The core moves ``content_hash`` with both; an administrator decided on neither."""
+    entry = _probe("probe-4711.items")
+    _write(ctx, _catalogue(extra=(entry,)))
+    await _sync(ctx)
+    moved = {**entry, **operating}
+    moved["content_hash"] = content_hash(moved)
+    assert moved["content_hash"] != entry["content_hash"]
+
+    async def reports() -> tuple[int, int]:
+        async with ctx.db.session() as session:
+            bodies = (await session.execute(select(TrailEvent.body))).scalars().all()
+            notices = (await session.execute(select(Notification.kind))).scalars().all()
+        return (
+            sum(b["type"] == "platform.sources_changed" for b in bodies),
+            sum(kind == "platform.source_changed" for kind in notices),
+        )
+
+    before = await reports()
+    for document in (moved, entry):  # there and back
+        _write(ctx, _catalogue(extra=(document,)))
+        assert await _sync(ctx) == 0
+        listed = (await _listed(api))["probe-4711.items"]
+        assert listed["connectable"] is (document.get("state") != "stopped")
+    assert await reports() == before
+
+
 async def test_offers_grant_nothing_and_only_admins_see_them(api: Any, ctx: AppContext) -> None:
     _write(ctx, _catalogue())
     await _sync(ctx)

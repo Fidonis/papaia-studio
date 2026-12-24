@@ -25,6 +25,23 @@ removed from the volumes; replaying the line after a restore removes them again.
 the database's applied line again and records one trail event per tenant. Exit code 1 (journal
 unreadable, target not reachable, gap) keeps Studio down. Studio never replays on its own.
 
+**Restore without the core profile `lifecycle`.** There is no journal at the backup target then.
+Core 1.14.0 and later runs the action with `PAPAIA_ERASURE_TARGET=none`, and Studio applies its
+local copy (volume `papaia-erasure`) instead. The `erasure_replayed` row on standard output carries
+`source: "local_copy"` and `local_copy`:
+
+| `local_copy` | Meaning | Core |
+|---|---|---|
+| `complete` | The copy reaches the state of the restored database or beyond; every line after it is applied | Starts Studio |
+| `behind` | The copy ends before the restored database | Starts Studio with a warning |
+| `missing` | There is no copy, for example after `restore --restart-clean` or `rollback` | Starts Studio with a warning |
+
+After a warning, repeat by hand what was deleted since the restore point. A damaged or unreadable
+copy ends with exit code 1 and keeps Studio down. Known limit: a copy that began anew at line 1
+while the database had applied more lines is reported as `complete` once it has grown past them,
+although its first lines are skipped; the numbering belongs to the contract package. Switch the
+profile `lifecycle` on before you rely on restores.
+
 **Start check.** At start the control plane compares its database with the journal (kit start
 check). Behind the journal, every request gets 503 `PK-UPSTREAM-001` with `Retry-After: 60`,
 `/readyz` reports `state_epoch_behind`, no job runs, and the log says
@@ -45,6 +62,9 @@ plane serves again. Each call writes one `papaia.audit/1` record to the log `pap
   den Volumes; spätere Sicherungen enthalten sie nicht mehr.
 - Nach einer Wiederherstellung fehlen gelöschte Apps und nach Art. 17 gelöschte Zeilen weiterhin;
   die Spur zeigt „Löschungen nach Wiederherstellung erneut angewendet".
+- Ohne das Profil `lifecycle` wendet Studio nach einer Wiederherstellung seine lokale Kopie des
+  Löschjournals an (ab Kern 1.14.0). Warnt der Kern dabei, sind Löschungen seit dem
+  Wiederherstellungspunkt von Hand zu wiederholen.
 - Meldet Studio 503 und im Protokoll „Datenstand älter als das Löschjournal", wurde ein älterer
   Stand ohne `restore` zurückgespielt: `papaia-ctl recover-snapshot` ausführen.
 - Das Löschjournal enthält keine Inhalte, nur Kennung, Art, Zeit und Grund.

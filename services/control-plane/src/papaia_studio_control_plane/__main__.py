@@ -5,7 +5,7 @@ Subcommands: ``serve`` (default), ``migrate`` (apply migrations and exit),
 ``erasure-replay`` (the module action ``papaia-ctl restore`` and ``rollback``
 run before Studio starts: migrate, then apply the erasure journal again; the
 trigger and correlation id come from ``PAPAIA_ERASURE_TRIGGER`` and
-``PAPAIA_CORRELATION_ID``).
+``PAPAIA_CORRELATION_ID``; ``PAPAIA_ERASURE_TARGET=none`` applies the local copy).
 
 A failed migration refuses the start with exit status 3 and one line on
 standard error naming the migration, its cause and the revision the database
@@ -38,6 +38,7 @@ async def _erasure_replay(settings: Settings) -> int:
             ctx,
             trigger=os.environ.get("PAPAIA_ERASURE_TRIGGER", ""),
             correlation_id=os.environ.get("PAPAIA_CORRELATION_ID"),
+            target=os.environ.get("PAPAIA_ERASURE_TARGET"),
         )
     finally:
         await ctx.db.dispose()
