@@ -151,6 +151,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Reviewers see their reviews in Mein Bereich, the workplace and Flow. The tokens those modules exchange name
   no qualification level, so Studio answered with an empty list; it now uses the level of the person's last
   console sign-in (migration `0035`), shown under "My data".
+- The first page after a sign-in no longer fails when one of its requests is slow. All of them write the record of
+  the person; the lock lasted as long as the slowest request, and the others ended with an error after 5
+  seconds.
 - Names in tables stay readable on a phone, the text about an empty table stays in view, and the frame bar says
   "1 area".
 - The builder MCP server reaches the gateway in the add-on, the Compose stack and the chart: the gateway was

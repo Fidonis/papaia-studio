@@ -181,21 +181,26 @@ async def get_actor(request: Request, ctx: ContextDep, session: SessionDep, now:
         ctx.settings,
         query=request.url.query,
     )
-    record = (
-        await session.execute(
-            select(PrincipalRecord).where(
-                PrincipalRecord.tenant_id == claims.tenant, PrincipalRecord.sub == claims.sub
+    from_console = claims.channel not in {"me", "tasks"} and claims.caller is None
+    # A transaction of its own, finished before the request's begins: within the
+    # request's, the row would stay locked until a slow request ends, and every other
+    # request of the same page would wait for it and fail (first sign-in, new groups).
+    async with ctx.db.session() as own:
+        record = (
+            await own.execute(
+                select(PrincipalRecord).where(
+                    PrincipalRecord.tenant_id == claims.tenant, PrincipalRecord.sub == claims.sub
+                )
             )
-        )
-    ).scalar_one_or_none()
-    if record is not None and not record.active:
-        raise ProblemError(403, "principal_deactivated", "This account is deactivated.")
+        ).scalar_one_or_none()
+        if record is not None and not record.active:
+            raise ProblemError(403, "principal_deactivated", "This account is deactivated.")
+        if from_console:
+            await _record_principal(own, record, claims, now)
     evidence: tuple[Evidence, ...] = await load_valid_evidence(
         session, ctx.signer, claims.tenant, claims.sub
     )
-    if claims.channel not in {"me", "tasks"} and claims.caller is None:
-        await _record_principal(session, record, claims, now)
-    elif record is not None and not claim_evidence(claims):
+    if not from_console and record is not None and not claim_evidence(claims):
         # The exchange of another module names no level: a reviewer would see no
         # review there. The level of the last console sign-in counts, as its groups do.
         evidence += recorded_evidence(record)

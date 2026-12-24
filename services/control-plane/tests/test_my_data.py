@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from datetime import datetime
 from typing import Any
@@ -9,6 +10,7 @@ from typing import Any
 import pytest
 
 from papaia_studio_control_plane.answer_by import answer_by
+from papaia_studio_control_plane.api import my_data as my_data_api
 
 PRIVACY = {"roles": ("privacy_coordinator",)}
 
@@ -269,3 +271,35 @@ async def test_my_data_hides_apps_the_caller_cannot_open_and_scans_once(
             )
         ).scalar_one()
     assert notified <= 1
+
+
+async def test_a_slow_request_does_not_hold_up_the_others_of_the_same_page(
+    flow: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The record of the person is written before the request's own transaction begins.
+
+    At the first sign-in every request of the page wants to write it. While one of
+    them works, the others must not wait for its transaction.
+    """
+    working, finish = asyncio.Event(), asyncio.Event()
+
+    async def slow(*_: Any) -> list[dict[str, object]]:
+        working.set()
+        await finish.wait()
+        return []
+
+    monkeypatch.setattr(my_data_api, "store_row_counts", slow)
+    claims = {"groups": ("sales",)}
+    first = asyncio.create_task(
+        flow.api.request("GET", "/api/v1/me/data", "u-newcomer", claims=claims)
+    )
+    try:
+        await asyncio.wait_for(working.wait(), 5)
+        for groups in (("sales",), ("sales", "hr")):
+            other = flow.api.request(
+                "GET", "/api/v1/me/apps", "u-newcomer", claims={"groups": groups}
+            )
+            assert (await asyncio.wait_for(other, 2)).status_code == 200
+    finally:
+        finish.set()
+    assert (await first).status_code == 200
