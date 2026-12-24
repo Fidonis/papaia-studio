@@ -198,6 +198,21 @@
       ]
     }
   ],
+  "labels": {
+    "industry": {
+      "machinery": "Machinery",
+      "food": "Food",
+      "construction": "Construction",
+      "logistics": "Logistics",
+      "wholesale": "Wholesale",
+      "electrical": "Electrical"
+    },
+    "segment": {
+      "key_account": "Key accounts",
+      "standard": "Standard customers",
+      "small": "Small customers"
+    }
+  },
   "voice": {
     "class": "internal",
     "language": "en",

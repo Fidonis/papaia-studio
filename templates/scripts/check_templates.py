@@ -23,6 +23,8 @@ import json
 import sys
 from pathlib import Path
 
+from block_runtime import is_current
+
 from papaia_studio_core.catalog import (
     CatalogView,
     ConnectorEntry,
@@ -151,6 +153,12 @@ def main(argv: list[str] | None = None) -> int:
             _print_report(label, report)
     if args.json:
         print(json.dumps(reports, indent=2, sort_keys=True))
+    if not is_current():
+        print(
+            "block-runtime.json is outdated: see templates/scripts/block_runtime.py",
+            file=sys.stderr,
+        )
+        return 1
     if blocked:
         print(f"blocking findings in: {', '.join(blocked)}", file=sys.stderr)
         return 1

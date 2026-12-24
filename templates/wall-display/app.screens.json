@@ -54,7 +54,7 @@
           "type": "kpi",
           "width": "third",
           "source": "open",
-          "label": "Offen",
+          "label": "Offen, alle Jahre",
           "aggregate": "count"
         },
         {
@@ -62,7 +62,7 @@
           "type": "kpi",
           "width": "third",
           "source": "overdue",
-          "label": "Überfällig",
+          "label": "Überfällig, alle Jahre",
           "aggregate": "count",
           "target": 20,
           "better": "down"
@@ -72,7 +72,7 @@
           "type": "chart",
           "width": "half",
           "source": "invoices",
-          "title": "Rechnungen je Monat",
+          "title": "Rechnungen je Monat, seit Juli",
           "chart": "area",
           "x": "issue_date",
           "aggregate": "count",
@@ -83,7 +83,7 @@
           "type": "chart",
           "width": "half",
           "source": "invoices",
-          "title": "Rechnungen nach Status",
+          "title": "Rechnungen nach Status, seit Juli",
           "chart": "donut",
           "x": "status",
           "aggregate": "count"
@@ -91,15 +91,15 @@
       ]
     },
     {
-      "id": "latest",
-      "title": "Neueste Rechnungen",
+      "id": "attention",
+      "title": "Rechnungen mit Handlungsbedarf",
       "blocks": [
         {
-          "id": "latest-states",
+          "id": "states",
           "type": "status",
           "width": "half",
           "source": "invoices",
-          "title": "Stand der neuesten Rechnungen",
+          "title": "Seit Juli, das Dringendste zuerst",
           "labelField": "invoice_id",
           "valueField": "status",
           "rules": [
@@ -129,7 +129,7 @@
           "type": "chart",
           "width": "half",
           "source": "overdue",
-          "title": "Überfällige Rechnungen nach Quartal",
+          "title": "Überfällige Rechnungen nach Quartal, alle Jahre",
           "chart": "bar",
           "x": "due_date",
           "aggregate": "count",
@@ -138,6 +138,14 @@
       ]
     }
   ],
+  "labels": {
+    "status": {
+      "open": "Offen",
+      "overdue": "Überfällig",
+      "paid": "Bezahlt",
+      "draft": "Entwurf"
+    }
+  },
   "display": {
     "refreshSeconds": 300,
     "rotateSeconds": 30,

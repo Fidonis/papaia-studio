@@ -54,7 +54,7 @@
           "type": "kpi",
           "width": "third",
           "source": "open",
-          "label": "Open",
+          "label": "Open, all years",
           "aggregate": "count"
         },
         {
@@ -62,7 +62,7 @@
           "type": "kpi",
           "width": "third",
           "source": "overdue",
-          "label": "Overdue",
+          "label": "Overdue, all years",
           "aggregate": "count",
           "target": 20,
           "better": "down"
@@ -72,7 +72,7 @@
           "type": "chart",
           "width": "half",
           "source": "invoices",
-          "title": "Invoices by month",
+          "title": "Invoices by month, since July",
           "chart": "area",
           "x": "issue_date",
           "aggregate": "count",
@@ -83,7 +83,7 @@
           "type": "chart",
           "width": "half",
           "source": "invoices",
-          "title": "Invoices by status",
+          "title": "Invoices by status, since July",
           "chart": "donut",
           "x": "status",
           "aggregate": "count"
@@ -91,15 +91,15 @@
       ]
     },
     {
-      "id": "latest",
-      "title": "Latest invoices",
+      "id": "attention",
+      "title": "Invoices that need attention",
       "blocks": [
         {
-          "id": "latest-states",
+          "id": "states",
           "type": "status",
           "width": "half",
           "source": "invoices",
-          "title": "State of the latest invoices",
+          "title": "Since July, the most urgent first",
           "labelField": "invoice_id",
           "valueField": "status",
           "rules": [
@@ -129,7 +129,7 @@
           "type": "chart",
           "width": "half",
           "source": "overdue",
-          "title": "Overdue invoices by quarter",
+          "title": "Overdue invoices by quarter, all years",
           "chart": "bar",
           "x": "due_date",
           "aggregate": "count",
@@ -138,6 +138,14 @@
       ]
     }
   ],
+  "labels": {
+    "status": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "paid": "Paid",
+      "draft": "Draft"
+    }
+  },
   "display": {
     "refreshSeconds": 300,
     "rotateSeconds": 30,

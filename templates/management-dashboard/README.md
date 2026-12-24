@@ -27,6 +27,10 @@ node templates/scripts/vendor-blocks.mjs templates/management-dashboard
 
 ## Data
 
+The overdue invoices are those of all years, everything else on that page counts invoices since
+July 2026; the titles say so. `labels` holds the words shown instead of the codes the connector
+returns (`paid`, `key_account`).
+
 The app reads the demo connector (`services/demo-connector`, class `internal`, invented companies).
 To use your own data, change the entries under `sources` to a data view or another connector.
 

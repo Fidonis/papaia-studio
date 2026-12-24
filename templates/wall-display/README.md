@@ -1,7 +1,7 @@
 # Template: wall-display
 
 A display for a screen in the office (ADR-0089): the number of open and overdue invoices, their
-development, and the state of the latest ones. It reads the data again every five minutes and
+development, and a list of the invoices since July with the most urgent ones first. It reads the data again every five minutes and
 changes between its two pages every 30 seconds.
 
 Open it with `/run/<app>?view=display` to hide the console around it.
@@ -32,6 +32,10 @@ node templates/scripts/vendor-blocks.mjs templates/wall-display
 ```
 
 ## Data
+
+The figures *open* and *overdue* and the chart by quarter count invoices of all years; everything
+else counts invoices since July 2026 (`issued_from`). The titles say which. `labels` holds the
+words shown instead of the codes the connector returns.
 
 The app reads the demo connector (`services/demo-connector`, class `internal`). To use your own
 data, change the entries under `sources` to a data view or another connector. `list_invoices`

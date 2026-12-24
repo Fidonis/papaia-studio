@@ -198,6 +198,21 @@
       ]
     }
   ],
+  "labels": {
+    "industry": {
+      "machinery": "Maschinenbau",
+      "food": "Lebensmittel",
+      "construction": "Bau",
+      "logistics": "Logistik",
+      "wholesale": "Großhandel",
+      "electrical": "Elektrotechnik"
+    },
+    "segment": {
+      "key_account": "Großkunden",
+      "standard": "Standardkunden",
+      "small": "Kleine Kunden"
+    }
+  },
   "voice": {
     "class": "internal",
     "language": "de",

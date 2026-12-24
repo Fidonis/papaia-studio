@@ -39,7 +39,7 @@
         {
           "id": "intro",
           "type": "text",
-          "text": "Invoices since July 2026. The filter applies to all figures and charts on this page."
+          "text": "Invoices since July 2026, overdue ones of all years. The filter applies to all figures and charts on this page."
         },
         {
           "id": "filter",
@@ -115,7 +115,7 @@
           "type": "kpi",
           "width": "quarter",
           "source": "overdue",
-          "label": "Overdue, gross",
+          "label": "Overdue gross, all years",
           "aggregate": "sum",
           "field": "gross",
           "target": 250000,
@@ -152,7 +152,7 @@
           "type": "status",
           "width": "half",
           "source": "overdue",
-          "title": "Overdue invoices",
+          "title": "Overdue invoices, all years",
           "labelField": "invoice_id",
           "valueField": "gross",
           "rules": [
@@ -182,7 +182,7 @@
           "type": "table",
           "width": "half",
           "source": "invoices",
-          "title": "All invoices",
+          "title": "Invoices since July 2026",
           "columns": [
             {
               "field": "invoice_id",
@@ -292,5 +292,26 @@
         }
       ]
     }
-  ]
+  ],
+  "labels": {
+    "status": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "paid": "Paid",
+      "draft": "Draft"
+    },
+    "industry": {
+      "machinery": "Machinery",
+      "food": "Food",
+      "construction": "Construction",
+      "logistics": "Logistics",
+      "wholesale": "Wholesale",
+      "electrical": "Electrical"
+    },
+    "segment": {
+      "key_account": "Key accounts",
+      "standard": "Standard customers",
+      "small": "Small customers"
+    }
+  }
 }

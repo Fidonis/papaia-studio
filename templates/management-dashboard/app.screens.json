@@ -39,7 +39,7 @@
         {
           "id": "intro",
           "type": "text",
-          "text": "Rechnungen seit Juli 2026. Der Filter gilt für alle Zahlen und Diagramme auf dieser Seite."
+          "text": "Rechnungen seit Juli 2026, überfällige aus allen Jahren. Der Filter gilt für alle Zahlen und Diagramme auf dieser Seite."
         },
         {
           "id": "filter",
@@ -115,7 +115,7 @@
           "type": "kpi",
           "width": "quarter",
           "source": "overdue",
-          "label": "Überfällig brutto",
+          "label": "Überfällig brutto, alle Jahre",
           "aggregate": "sum",
           "field": "gross",
           "target": 250000,
@@ -152,7 +152,7 @@
           "type": "status",
           "width": "half",
           "source": "overdue",
-          "title": "Überfällige Rechnungen",
+          "title": "Überfällige Rechnungen, alle Jahre",
           "labelField": "invoice_id",
           "valueField": "gross",
           "rules": [
@@ -182,7 +182,7 @@
           "type": "table",
           "width": "half",
           "source": "invoices",
-          "title": "Alle Rechnungen",
+          "title": "Rechnungen seit Juli 2026",
           "columns": [
             {
               "field": "invoice_id",
@@ -292,5 +292,26 @@
         }
       ]
     }
-  ]
+  ],
+  "labels": {
+    "status": {
+      "open": "Offen",
+      "overdue": "Überfällig",
+      "paid": "Bezahlt",
+      "draft": "Entwurf"
+    },
+    "industry": {
+      "machinery": "Maschinenbau",
+      "food": "Lebensmittel",
+      "construction": "Bau",
+      "logistics": "Logistik",
+      "wholesale": "Großhandel",
+      "electrical": "Elektrotechnik"
+    },
+    "segment": {
+      "key_account": "Großkunden",
+      "standard": "Standardkunden",
+      "small": "Kleine Kunden"
+    }
+  }
 }
