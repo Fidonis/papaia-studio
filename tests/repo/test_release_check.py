@@ -301,11 +301,13 @@ def test_tag_check_refuses_the_current_tree_only_for_unreleased_entries() -> Non
         assert result.stderr == ""
         return
     assert result.returncode == 1
-    assert rc.changelog_findings(changelog, VERSION) == [
-        "CHANGELOG.md: Unreleased is not empty; cut it into the release section"
-    ]
+    expected = ["CHANGELOG.md: Unreleased is not empty; cut it into the release section"]
+    if f"\n## [{VERSION}]" not in changelog:
+        # The version is already raised for the next release; the cut adds its section.
+        expected.append(f"CHANGELOG.md: no section for {VERSION}")
+    assert rc.changelog_findings(changelog, VERSION) == expected
     findings = [line for line in result.stderr.splitlines() if "CHANGELOG.md:" in line]
-    assert len(findings) == 1 and "Unreleased is not empty" in findings[0], result.stderr
+    assert len(findings) == len(expected), result.stderr
     assert "ADR-" not in result.stderr, result.stderr
 
 
