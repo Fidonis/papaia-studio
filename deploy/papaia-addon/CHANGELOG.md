@@ -22,6 +22,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   [Setting up voice input](https://github.com/Fidonis/papaia-studio/blob/main/docs/guides/voice.md)
   before switching it on. A reverse proxy that sets `Permissions-Policy` itself has to allow
   `microphone=(self)` for the console.
+- Platform updates: `/run/papaia-halt` also carries the core's `write-lock.json`. While it is active Studio
+  refuses writes with `STUDIO-HALT-003` (ADR-0100); no new mount or variable.
 - Restore without the core profile `lifecycle` (core 1.14.0): the control plane carries the label
   `de.fidonis.erasure.local-copy: "1"`, and `erasure-replay` with `PAPAIA_ERASURE_TARGET=none`
   applies the local copy of the erasure journal instead of refusing (#28).
@@ -29,6 +31,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ### Changed
 - Requires papaia 1.14.0 or later (`addon_api` 24).
 - Contract kit 0.4.1, the visual line of suite 1.14. No new environment variable.
+- `integration/papaia-studio/builder-clients.yaml` fits the schema and is switched off: LibreChat needs a
+  browser authorization, which the gateway does not offer (ADR-0099).
 
 ### Upgrade notes
 - Confirm the pairings in the README ("Pairings"). Until then Me names Studio as not reachable in its task
@@ -42,8 +46,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   (`killswitch`, `dpo`, `iso`, `works_council` and the others) out of its token scope at every run. Map
   them again after each sync; until then nobody can trigger the emergency stop in Studio (README,
   "Roles").
-- The control plane migrates its schema to `0035` (one table for started workflows, one for requests to
-  enable a workflow, and the level of a person's last sign-in); the gateway has no new migration. Take the usual restore point first.
+- The control plane migrates its schema to `0036` (one table for started workflows, one for requests to
+  enable a workflow, the level of a person's last sign-in, and answer and lists of a privacy request); the gateway has no new migration. Take the usual restore point first.
+- Registered chat clients now take effect. Look through *Administration › Settings › External programs*
+  after the upgrade.
 - After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed

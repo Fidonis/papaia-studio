@@ -110,7 +110,7 @@ die Person eine Antwort haben muss: einen Kalendermonat nach dem Eingang. Danach
 | Sie sehen | Worauf Sie achten |
 |---|---|
 | Einen Baustein „Filter“ | Er schützt nichts: Der Browser hat alle Einträge. Rechte gehören in die Datensicht, die Tabelle oder die Anbindung |
-| Summen über große Quellen | Nur 2000 Einträge werden geladen; die App sagt das. Ist die Zahl dann noch brauchbar, oder sollte die Datensicht zusammenzählen? |
+| Summen über große Quellen | Zahlen aus den eigenen Tabellen der App gelten für alle Einträge, die die Person lesen darf. Die Antwort einer Datensicht oder Anbindung kann gekürzt sein; die App sagt das. Ist die Zahl dann noch brauchbar, oder sollte die Datensicht zusammenzählen? |
 | Eine Anzeige-App (Abschnitt `display`) | Sie enthält nichts, was schreibt, sendet, exportiert, aufnimmt oder ein Modell fragt. Passt die Datenklasse zu einem Bildschirm, den alle im Vorbeigehen sehen? Eine App über eigene Tabellen nennt weiter die gewöhnliche Tabellenberechtigung; das ist eine Grenze des Manifests |
 | Die Berechtigung `media:speech` | Neu oder erweitert: Die App will Sprache aufnehmen und in Text umwandeln lassen. Ist Sprechen nötig? Ist die Klasse hoch genug für das, was gesagt wird (Personen: mindestens `personal`)? |
 | Sprachbefehle | Sie können öffnen, filtern, zurücksetzen, aktualisieren, vorlesen und Felder ausfüllen; keiner schreibt. Wird etwas vorgelesen, das andere im Raum nicht hören dürfen? |

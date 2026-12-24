@@ -3,7 +3,7 @@
 Runs [papaia Studio](https://github.com/Fidonis/papaia-studio) on a [papAIa](https://github.com/Fidonis/papaia)
 stack: employees build, share and run small internal apps under central governance, and the apps
 reach company data only through the papaia Studio gateway. The add-on reuses the stack's Keycloak for
-sign-in, its model gateway (LiteLLM) for language models, its LibreChat as a builder client, and the MCP servers of
+sign-in, its model gateway (LiteLLM) for language models, and the MCP servers of
 the platform (Paperless, Qdrant; optionally the wiki and the knowledge map) as connectors.
 
 **Requires papaia >= 1.14.0** (`addon_api` 24: the core offers Studio's widgets to the workplace, puts
@@ -179,6 +179,10 @@ The gateway mounts the core's `${PAPAIA_CONFIG_DIR}/state` folder read-only at `
 (`STUDIO-HALT-002`), keeps reading possible and shows the fixed notice on every signed-in console surface (shell, app runner, Flow task, kiosk). A
 missing folder counts as an active halt, so the core must create `state/` before `up`.
 
+The folder also carries `write-lock.json`, which the core sets during `papaia-ctl upgrade`. While it is
+active Studio refuses writes with `STUDIO-HALT-003` and says that the platform is being updated; reading,
+signing in and model calls go on (ADR-0100). No further mount or variable is needed.
+
 ### Connections
 
 Connections come only from the core's platform catalog (S-03). The core renders every add-on's
@@ -309,9 +313,12 @@ papaia-ctl addon start papaia-studio
    same name is not shipped with the add-on: it is Studio's register client and the audience of
    the `exposes` entry `studio.builder`, so the core's realm sync creates and keeps it after its
    client table (confidential, PKCE S256, no token exchange, no `offline_access`, no service
-   account, no redirect URI, so Keycloak signs nobody in with it). LibreChat is registered as an
-   external builder client with ceiling `internal` in
-   [integration/papaia-studio/builder-clients.yaml](integration/papaia-studio/builder-clients.yaml).
+   account, no redirect URI, so Keycloak signs nobody in with it). Chat clients sign in by device
+   sign-in (RFC 8628). `papaia-studio-builder` works without a registration; other ids are registered in
+   the console (*Administration › Settings › External programs*). LibreChat needs a browser
+   authorization, which the gateway does not offer; its example registration
+   [integration/papaia-studio/builder-clients.yaml](integration/papaia-studio/builder-clients.yaml) is
+   switched off.
 3. The realm sync creates `studio-member`, `studio-author`, `studio-reviewer` and `studio-admin`
    (see "Roles"). Create the duty roles from
    `integration/infra/keycloak/papaia-studio-realm-roles.json` and assign them; at least two holders
@@ -395,7 +402,7 @@ serves as well. Since generation 7 a source's `key_tools` must be operations of 
 `exposes:` (core 1.10.0 refuses the add-on otherwise), so the manifest declares the builder MCP
 server as the entry `studio.builder`: kind `mcp`, address `papaia-studio-builder-mcp:8090/mcp`,
 audience `papaia-studio-builder-mcp` (the registered resource server of the builder; persons sign
-in at the Studio gateway, see LibreChat below), identity `person`, every builder tool as an
+in at the Studio gateway, see the Keycloak checklist), identity `person`, every builder tool as an
 operation of class `internal` at most, and the standard operations `describe_access` and
 `check_access` (the apps the person owns, by address, with `read` and `write`; never `delete`).
 Studio does not offer its own entry as a platform source (ADR-0044).
@@ -408,8 +415,10 @@ the list must contain `papaia-studio-gateway`.
 
 ## LibreChat
 
-The LibreChat fragment `librechat.yaml` under `integration/` (merged into the core's LibreChat
-configuration by path) registers the builder MCP server with per-user OAuth sign-in (`requiresOAuth`). Replace the placeholder host
+**LibreChat cannot connect to the builder server yet.** It signs people in through a browser
+authorization, and the gateway offers the device sign-in only (ADR-0099). The LibreChat fragment
+`librechat.yaml` under `integration/` (merged into the core's LibreChat configuration by path) holds the
+entry of the builder MCP server with per-user OAuth sign-in (`requiresOAuth`). To prepare it, replace the placeholder host
 with your `PAPAIA_STUDIO_PUBLIC_URL` host in the customer overlay, in `url` and `allowedDomains`; the
 URL must be `<PAPAIA_STUDIO_PUBLIC_URL>/builder/mcp`, because the token audience is checked against
 it.

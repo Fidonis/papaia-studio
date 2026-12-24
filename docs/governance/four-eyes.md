@@ -31,8 +31,9 @@ Never affected by the setting:
 - the role and qualification checks of every route (no reviewer role, no approval);
 - functional (non-personal) accounts, which never approve;
 - distinct people for several required roles of one review (`approver_not_distinct`);
-- every other configuration change (role mappings, builder clients, presets, branding), which keeps
-  its second person;
+- every other configuration change (role mappings, presets, branding), which keeps its second person;
+- registered chat clients (ADR-0099): adding, switching on and raising the class need a second person;
+  switching off, lowering and renaming apply at once;
 - lifting a kill switch: one person requests it, a different person completes it; neither the
   requester nor the person who triggered the switch completes it, under any of their accounts
   (`four_eyes_required`, trail event `kill.lift_denied`).

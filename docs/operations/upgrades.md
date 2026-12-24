@@ -101,6 +101,17 @@ with the same keys. Hence:
   with its own identity provider is not affected: there `reviewer` still gives no right.
 - **Profile `kritis`.** `PAPAIA_STUDIO_FLOW_URL` and `PAPAIA_STUDIO_DATA_URL` must be `https`; otherwise the
   gateway names them and does not start, because a person's token would travel in clear.
+- **Gateway and control plane together.** A new gateway refuses chat clients that build apps (`503`,
+  `builder_clients_unknown`) while the control plane is still the older version.
+- **Registered chat clients take effect.** Registrations stored earlier had no effect. Look through
+  *Administration › Settings › External programs* after the update and switch off what should not
+  connect. With several tenants, an id must also be registered in the default tenant
+  (`PAPAIA_STUDIO_TENANT_DEFAULT`), or its sign-in does not start (ADR-0099).
+- **Migration 0036** adds two columns to `subject_requests`; no setting changes. Erasure requests opened
+  before the upgrade do not name the person's started and requested workflows, favourites and recent
+  apps: open a new request to cover them.
+- **Updates from now on.** With the papaia add-on, saving is refused while `papaia-ctl upgrade` holds the
+  write lock (`STUDIO-HALT-003`, ADR-0100). Reading goes on until the containers restart.
 
 ## Standalone procedure
 

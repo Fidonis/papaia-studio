@@ -113,6 +113,12 @@ cannot read the flag (it needs a session) and offer no app action; the gateway s
 there what it refuses everywhere. A file that cannot be read or has another format, and a missing folder, count as an active
 halt. Studio's own kill switches stay and are checked in addition.
 
+The same folder holds the write lock of a platform update (`write-lock.json`). While it is active,
+writes, sends, deletes and flow starts are refused with `unavailable`, reason `platform_update` and
+module code `STUDIO-HALT-003`; reading, signing in, model calls and setting an emergency stop go on,
+and the console shows a quiet line instead of the red notice
+([ADR-0100](../adr/0100-platform-updates-and-complete-erasure.md)).
+
 ## Forks
 
 A fork copies code only — no data, approvals or scopes. It starts as draft, records its origin in

@@ -95,10 +95,11 @@ person may not see has to be kept back by the view, the rights of the table or t
   to data.
 - Good, because filter, drill-down and voice commands (ADR-0090) change the same state.
 - Bad, because sums over more than 2000 rows are not possible in the browser. For those the source
-  has to aggregate: a view, or a metric of papaia Data.
+  has to aggregate: a view, or a metric of papaia Data. For app tables the gateway does it since
+  [ADR-0096](0096-figures-over-a-whole-app-table.md).
 - Neutral, because a chosen filter is gone after a reload.
 - Neutral, because the 2000 loaded rows of a longer table are not the latest ones: the store knows no
-  order by time without a date column.
+  order by time without a date column. Changed by ADR-0096: the latest rows are loaded.
 
 ### Confirmation
 
