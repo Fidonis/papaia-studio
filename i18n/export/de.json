@@ -8960,6 +8960,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.unitWins",
+    "text": "Die eigene Einheit geht dem Zahlenformat des Feldes vor.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.unknownField",
     "text": "{name} (nicht mehr vorhanden)",
     "kind": "text"
@@ -9770,8 +9775,23 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.source.notLoaded",
+    "text": "Konnte nicht geladen werden.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.source.number",
     "text": "Bitte geben Sie eine Zahl ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.numbersKnown",
+    "text": "Als Zahl erkannt: {fields}. Die Art eines Feldes können Sie später im Reiter „Daten“ ändern.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.numbersNone",
+    "text": "Keines dieser Felder wurde als Zahl erkannt. Die App zählt dann nur Einträge. Die Art eines Feldes können Sie später im Reiter „Daten“ ändern, zum Beispiel in „{type}“.",
     "kind": "text"
   },
   {
@@ -12201,7 +12221,7 @@
   },
   {
     "key": "features/runner/i18n:device.offline.explain",
-    "text": "Solange keine Verbindung besteht, werden neue Einträge von Apps, die das erlauben, verschlüsselt auf diesem Gerät gespeichert und automatisch gesendet, sobald Sie wieder online und angemeldet sind. Das schützt sie davor, dass jemand die Dateien des Browsers kopiert; es schützt nicht davor, dass jemand dieses Gerät bei entsperrtem Browserprofil benutzt.",
+    "text": "Solange keine Verbindung besteht oder die Plattform aktualisiert wird, werden neue Einträge von Apps, die das erlauben, verschlüsselt auf diesem Gerät gespeichert und automatisch gesendet, sobald die Plattform sie wieder annimmt und Sie angemeldet sind. Das schützt sie davor, dass jemand die Dateien des Browsers kopiert; es schützt nicht davor, dass jemand dieses Gerät bei entsperrtem Browserprofil benutzt.",
     "kind": "text"
   },
   {
@@ -17250,6 +17270,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.subjectLists.unknown",
+    "text": "Zu dieser Kennung kennt die Plattform kein Konto. Gestartete Abläufe, angefragte Freischaltungen, Favoriten und zuletzt genutzte Apps der Person sind deshalb nicht erfasst. Legen Sie eine neue Anfrage mit der Kennung der Person aus dem Identitätsanbieter (sub) an.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.unknownTitle",
+    "text": "Person nicht erkannt",
+    "kind": "title"
+  },
+  {
     "key": "i18n/user:user.submit.back",
     "text": "Zurück",
     "kind": "text"
@@ -21301,7 +21331,7 @@
   },
   {
     "key": "i18n:base.privacy.identifierHint",
-    "text": "Zum Beispiel E-Mail-Adresse oder Personalnummer.",
+    "text": "Am sichersten ist die Kennung der Person aus dem Identitätsanbieter (sub). E-Mail-Adresse oder Personalnummer finden Einträge in Apps, das Konto der Person aber nur, wenn Ihr Verzeichnis sie an die Plattform übermittelt.",
     "kind": "text"
   },
   {
@@ -21352,6 +21382,11 @@
   {
     "key": "i18n:base.privacy.newRequest",
     "text": "Neue Anfrage",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.noAppMatches",
+    "text": "Keine Einträge in Apps gefunden.",
     "kind": "text"
   },
   {

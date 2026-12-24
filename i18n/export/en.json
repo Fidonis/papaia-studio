@@ -8960,6 +8960,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.unitWins",
+    "text": "This unit takes precedence over the number format of the field.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.unknownField",
     "text": "{name} (no longer there)",
     "kind": "text"
@@ -9770,8 +9775,23 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.source.notLoaded",
+    "text": "Could not be loaded.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.source.number",
     "text": "Please enter a number.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.numbersKnown",
+    "text": "Recognised as a number: {fields}. You can change the type of a field later on the “Data” tab.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.numbersNone",
+    "text": "None of these fields was recognised as a number. The app then only counts entries. You can change the type of a field later on the “Data” tab, for example to “{type}”.",
     "kind": "text"
   },
   {
@@ -12201,7 +12221,7 @@
   },
   {
     "key": "features/runner/i18n:device.offline.explain",
-    "text": "While there is no connection, new entries of apps that allow it are kept on this device, encrypted, and sent automatically once you are online and signed in again. This protects them against someone copying the browser's files; it does not protect against someone using this device while your browser profile is unlocked.",
+    "text": "While there is no connection or the platform is being updated, new entries of apps that allow it are kept on this device, encrypted, and sent automatically once the platform accepts them again and you are signed in. This protects them against someone copying the browser's files; it does not protect against someone using this device while your browser profile is unlocked.",
     "kind": "text"
   },
   {
@@ -17250,6 +17270,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.subjectLists.unknown",
+    "text": "The platform knows no account for this identifier. Started workflows, requests to enable a workflow, favourites and recently used apps of the person are therefore not covered. Open a new request with the id of the person from the identity provider (sub).",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.unknownTitle",
+    "text": "Person not recognised",
+    "kind": "title"
+  },
+  {
     "key": "i18n/user:user.submit.back",
     "text": "Back",
     "kind": "text"
@@ -21301,7 +21331,7 @@
   },
   {
     "key": "i18n:base.privacy.identifierHint",
-    "text": "For example e-mail address or personnel number.",
+    "text": "The id of the person from the identity provider (sub) is the safest choice. An e-mail address or personnel number finds entries in apps, but the account of the person only if your directory sends it to the platform.",
     "kind": "text"
   },
   {
@@ -21352,6 +21382,11 @@
   {
     "key": "i18n:base.privacy.newRequest",
     "text": "New request",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.noAppMatches",
+    "text": "No entries were found in apps.",
     "kind": "text"
   },
   {
