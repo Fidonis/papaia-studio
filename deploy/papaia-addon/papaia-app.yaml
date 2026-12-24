@@ -1,5 +1,5 @@
 name: papaia-studio
-version: 0.2.0
+version: 0.3.0
 addon_repo: papaia-studio
 requires:
   # Contract generations of the core this manifest builds on. Generations are
@@ -42,42 +42,42 @@ components:
     role: primary
     kind: fidonis
     image_var: PAPAIA_STUDIO_GATEWAY_IMAGE
-    version: "0.2.0"
+    version: "0.3.0"
     source: https://github.com/Fidonis/papaia-studio
   - id: papaia-studio-control-plane
     name: papaia Studio control plane
     role: primary
     kind: fidonis
     image_var: PAPAIA_STUDIO_CONTROL_PLANE_IMAGE
-    version: "0.2.0"
+    version: "0.3.0"
     source: https://github.com/Fidonis/papaia-studio
   - id: papaia-studio-console
     name: papaia Studio console
     role: primary
     kind: fidonis
     image_var: PAPAIA_STUDIO_CONSOLE_IMAGE
-    version: "0.2.0"
+    version: "0.3.0"
     source: https://github.com/Fidonis/papaia-studio
   - id: papaia-studio-app-host
     name: papaia Studio app host
     role: primary
     kind: fidonis
     image_var: PAPAIA_STUDIO_APP_HOST_IMAGE
-    version: "0.2.0"
+    version: "0.3.0"
     source: https://github.com/Fidonis/papaia-studio
   - id: papaia-studio-builder-mcp
     name: papaia Studio builder MCP server
     role: sidecar
     kind: fidonis
     image_var: PAPAIA_STUDIO_BUILDER_MCP_IMAGE
-    version: "0.2.0"
+    version: "0.3.0"
     source: https://github.com/Fidonis/papaia-studio
   - id: papaia-studio-demo-connector
     name: papaia Studio demo connector
     role: sidecar
     kind: fidonis
     image_var: PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE
-    version: "0.2.0"
+    version: "0.3.0"
     source: https://github.com/Fidonis/papaia-studio
   - id: postgres
     name: PostgreSQL

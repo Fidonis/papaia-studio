@@ -1,6 +1,6 @@
 {
   "name": "@papaia-studio/templates",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Starter apps for papaia Studio (form approval, KPI dashboard, calculator, document search, checklist, summary assistant, inspection with photos, DATEV deadlines, shift handover, Christmas bingo, block apps), the prompt pack and the vetted libraries.",
   "license": "MIT",

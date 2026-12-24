@@ -134,7 +134,7 @@ Nothing in this list is present in 0.2; the interim column says what holds inste
 - Forms with approval and PDF output; 10–15 templates (MIG-10, MIG-08). *(RF-15)*
 - Exit formats complete (STA-03); compatibility report before upgrades (OPS-03).
 
-## After 0.2.0 (unreleased)
+## 0.3.0 (unreleased)
 
 Prepared for the next release; the [changelog](../CHANGELOG.md) lists the details.
 
@@ -147,7 +147,7 @@ Prepared for the next release; the [changelog](../CHANGELOG.md) lists the detail
 Not planned: a speech model shipped with the platform, recognition of speakers, and commands that
 save, send or delete.
 
-## 0.3
+## Later (before 1.0)
 
 - Egress channel web search, allowlisted and classified (EGR-04). Workflow webhooks and mail moved
   to 0.2 (S12).

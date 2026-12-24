@@ -34,7 +34,7 @@ services:
 
   speech-stub:
     profiles: [dev]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.3.0}
     entrypoint: ["python", "/stub/stub.py"]
     user: "10001:10001"
     read_only: true

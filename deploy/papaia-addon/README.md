@@ -42,12 +42,12 @@ lives under the directory name `papaia-studio`, which must equal `name` in the m
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [papaia Studio gateway](https://github.com/Fidonis/papaia-studio) | `0.2.0` | primary | `PAPAIA_STUDIO_GATEWAY_IMAGE` |
-| [papaia Studio control plane](https://github.com/Fidonis/papaia-studio) | `0.2.0` | primary | `PAPAIA_STUDIO_CONTROL_PLANE_IMAGE` |
-| [papaia Studio console](https://github.com/Fidonis/papaia-studio) | `0.2.0` | primary | `PAPAIA_STUDIO_CONSOLE_IMAGE` |
-| [papaia Studio app host](https://github.com/Fidonis/papaia-studio) | `0.2.0` | primary | `PAPAIA_STUDIO_APP_HOST_IMAGE` |
-| [papaia Studio builder MCP server](https://github.com/Fidonis/papaia-studio) | `0.2.0` | sidecar | `PAPAIA_STUDIO_BUILDER_MCP_IMAGE` |
-| [papaia Studio demo connector](https://github.com/Fidonis/papaia-studio) | `0.2.0` | sidecar | `PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE` |
+| [papaia Studio gateway](https://github.com/Fidonis/papaia-studio) | `0.3.0` | primary | `PAPAIA_STUDIO_GATEWAY_IMAGE` |
+| [papaia Studio control plane](https://github.com/Fidonis/papaia-studio) | `0.3.0` | primary | `PAPAIA_STUDIO_CONTROL_PLANE_IMAGE` |
+| [papaia Studio console](https://github.com/Fidonis/papaia-studio) | `0.3.0` | primary | `PAPAIA_STUDIO_CONSOLE_IMAGE` |
+| [papaia Studio app host](https://github.com/Fidonis/papaia-studio) | `0.3.0` | primary | `PAPAIA_STUDIO_APP_HOST_IMAGE` |
+| [papaia Studio builder MCP server](https://github.com/Fidonis/papaia-studio) | `0.3.0` | sidecar | `PAPAIA_STUDIO_BUILDER_MCP_IMAGE` |
+| [papaia Studio demo connector](https://github.com/Fidonis/papaia-studio) | `0.3.0` | sidecar | `PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE` |
 | [PostgreSQL](https://www.postgresql.org) | `16.16-alpine` | sidecar | `PAPAIA_STUDIO_POSTGRES_IMAGE` |
 <!-- components:end -->
 

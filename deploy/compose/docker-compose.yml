@@ -64,7 +64,7 @@ x-common-env: &common-env
 # `docker compose up --build` has to pass them. The kit version is the one of
 # kit.lock (deploy/tests/test_compose_build.py keeps them equal).
 x-build-args: &build-args
-  VERSION: ${PAPAIA_STUDIO_VERSION:-0.2.0}
+  VERSION: ${PAPAIA_STUDIO_VERSION:-0.3.0}
   KIT_VERSION: "0.1.0"
 
 # Python services expose /healthz (liveness) and /readyz (readiness) on 8080
@@ -111,7 +111,7 @@ services:
   # ---------------------------------------------------------------------------
   caddy:
     <<: [*hardening]
-    image: papaia-studio-proxy:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: papaia-studio-proxy:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ./caddy
       args:
@@ -163,7 +163,7 @@ services:
   # ---------------------------------------------------------------------------
   console:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-console:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-console:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: apps/console/Dockerfile
@@ -188,7 +188,7 @@ services:
   # ---------------------------------------------------------------------------
   gateway:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-gateway:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-gateway:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: services/gateway/Dockerfile
@@ -338,7 +338,7 @@ services:
   # ---------------------------------------------------------------------------
   control-plane:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: services/control-plane/Dockerfile
@@ -403,7 +403,7 @@ services:
   # One-shot schema migration (Alembic) of the control plane.
   migrate:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.3.0}
     restart: "no"
     # The image entrypoint is the control-plane CLI; `migrate` applies the
     # schema and exits.
@@ -425,7 +425,7 @@ services:
   # ---------------------------------------------------------------------------
   app-host:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-app-host:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-app-host:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: services/app-host/Dockerfile
@@ -466,7 +466,7 @@ services:
   # ---------------------------------------------------------------------------
   demo-connector:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: services/demo-connector/Dockerfile
@@ -500,7 +500,7 @@ services:
   identity-probe:
     <<: [*hardening, *papaia-studio-user, *tmp]
     profiles: [dev]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.3.0}
     entrypoint: ["python", "/probe/probe.py"]
     environment:
       PROBE_GATEWAY_ISSUER: ${PAPAIA_STUDIO_PUBLIC_URL}
@@ -528,7 +528,7 @@ services:
   builder-mcp:
     <<: [*hardening, *papaia-studio-user, *tmp]
     profiles: [builder]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-builder-mcp:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-builder-mcp:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: packages/builder-mcp/Dockerfile

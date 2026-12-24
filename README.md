@@ -5,9 +5,9 @@
 [![CI](https://github.com/Fidonis/papaia-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Fidonis/papaia-studio/actions/workflows/ci.yml)
 [![Security](https://github.com/Fidonis/papaia-studio/actions/workflows/security.yml/badge.svg)](https://github.com/Fidonis/papaia-studio/actions/workflows/security.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Status: 0.2.0](https://img.shields.io/badge/status-release%200.2.0-orange.svg)
+![Status: 0.3.0](https://img.shields.io/badge/status-release%200.3.0-orange.svg)
 
-> **Status: release 0.2.0 (pre-1.0).** Interfaces and data model may still change between minor releases. Not yet recommended for production.
+> **Status: release 0.3.0 (pre-1.0).** Interfaces and data model may still change between minor releases. Not yet recommended for production.
 
 papaia Studio is a self-hosted platform on which employees build, share and run small internal
 applications (dashboards, forms, calculators, assistants) under central governance. Every app is
