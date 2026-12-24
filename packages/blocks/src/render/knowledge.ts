@@ -70,28 +70,50 @@ export class Documents extends SourceBlock<DocumentsBlock, { query: string; sear
   private readonly ids = { title: uid("docs"), search: uid("docs-search") };
   private searchGeneration = 0;
 
+  /** Text of the search whose hits are shown. */
+  private searchedFor = "";
+
   private search = (event: Event): void => {
     event.preventDefault();
-    const { block, env } = this.props;
     const query = this.state.query.trim();
-    if (query === "" || block.searchArg === undefined) {
+    if (query === "" || this.props.block.searchArg === undefined) {
       this.load(true);
       this.setState({ searched: false });
       return;
     }
-    const generation = ++this.searchGeneration;
+    this.searchedFor = query;
     this.setState({ status: "loading", error: undefined, searched: true });
+    this.find(query);
+  };
+
+  /** A refresh keeps the hits of a search and only looks for them again. */
+  protected override reload(): void {
+    if (this.state.searched) this.find(this.searchedFor);
+    else super.reload();
+  }
+
+  /** Loads and searches replace each other: only the answer to the latest of them is shown. */
+  protected override load(showLoading: boolean): void {
+    this.searchGeneration += 1;
+    super.load(showLoading);
+  }
+
+  private find(query: string): void {
+    const { block, env } = this.props;
+    if (block.searchArg === undefined) return;
+    this.outdate();
+    const generation = ++this.searchGeneration;
     env.hub.callTool(block.source, { [block.searchArg]: query }).then(
       (rows) => {
-        if (generation === this.searchGeneration) this.setState({ status: "ready", rows, error: undefined });
+        if (generation === this.searchGeneration) this.setState({ status: "ready", rows, error: undefined, cut: undefined, unclear: undefined, asOf: undefined });
       },
       (error: unknown) => {
         if (generation !== this.searchGeneration) return;
         if (isKilled(error)) env.killed();
-        this.setState({ status: "error", error: errorKey(error, "error.load") });
+        this.setState({ status: "error", rows: [], error: errorKey(error, "error.load") });
       },
     );
-  };
+  }
 
   private open(url: string): void {
     void this.props.env.hub.client.ui.openLink(url).catch(() => undefined);
@@ -99,13 +121,14 @@ export class Documents extends SourceBlock<DocumentsBlock, { query: string; sear
 
   override render(): ComponentChild {
     const { block, env } = this.props;
-    const rows = this.state.rows.slice(0, block.pageSize ?? 10);
+    const { rows: filtered, ignored } = this.filtered();
+    const rows = filtered.slice(0, block.pageSize ?? 10);
     const title = block.title ?? env.t("documents.title");
     let body = this.stateView();
     if (body === undefined) {
       body =
         rows.length === 0
-          ? html`<${Empty} text=${env.t(this.state.searched ? "empty.search" : "empty.rows")} />`
+          ? html`<${Empty} text=${env.t(this.state.rows.length > 0 ? "empty.filter" : this.state.searched ? "empty.search" : "empty.rows")} />`
           : html`<ul class="pb-docs">
               ${rows.map((row) => {
                 const name = fieldText(row, block.titleField) || env.t("documents.untitled");
@@ -136,6 +159,7 @@ export class Documents extends SourceBlock<DocumentsBlock, { query: string; sear
             <button type="submit" class="pb-button">${env.t("documents.search")}</button>
           </form>`}
       <div aria-live="polite">${body}</div>
+      ${this.notes(ignored)}
     </section>`;
   }
 }
@@ -146,7 +170,8 @@ export class Page extends SourceBlock<PageBlock> {
 
   override render(): ComponentChild {
     const { block, env } = this.props;
-    const row = this.state.rows[0];
+    const { rows, ignored } = this.filtered();
+    const row = rows[0];
     const title = block.title ?? (fieldText(row, block.titleField) || env.t("page.title"));
     const text = paragraphs(fieldText(row, block.field));
     const body =
@@ -155,6 +180,7 @@ export class Page extends SourceBlock<PageBlock> {
     return html`<section class="pb-card pb-page" aria-labelledby=${this.titleId}>
       <${env.heading(1)} class="pb-card-title" id=${this.titleId}>${title}<//>
       ${body}
+      ${this.notes(ignored)}
     </section>`;
   }
 }

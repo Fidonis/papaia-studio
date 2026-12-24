@@ -25,11 +25,11 @@
 .simple-start__subtitle { margin: 0 0 var(--space-1); }
 .simple-start__doors { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
-.starter-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(13rem, 100%), 1fr)); }
+.starter-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
 .starter-grid > li { display: flex; }
 .starter-card {
   flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2);
-  padding: var(--space-5); min-height: 13rem; text-align: left; cursor: pointer;
+  padding: var(--space-5); min-height: 11rem; text-align: left; cursor: pointer;
   font: inherit; color: var(--color-text);
   border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); background: var(--color-surface-raised);
   transition: border-color var(--duration-fast) var(--ease-standard), box-shadow var(--duration-fast) var(--ease-standard), transform var(--duration-fast) var(--ease-standard);
@@ -81,13 +81,19 @@ html:has(.simple-bar) { scroll-padding-top: calc(var(--topbar-height) + var(--si
 .traffic-light--unknown .traffic-light__lamp { background: var(--color-neutral-surface); color: var(--color-neutral-text); }
 
 /* Workspace grid ------------------------------------------------------------ */
-.simple-ws { display: grid; grid-template-columns: 15rem minmax(0, 1fr) minmax(18rem, 22rem); gap: var(--space-4); align-items: start; }
+.simple-ws { display: grid; grid-template-columns: 17rem minmax(0, 1fr) minmax(18rem, 22rem); gap: var(--space-4); align-items: start; }
 .simple-ws__left, .simple-ws__right { display: grid; gap: var(--space-3); min-width: 0; }
 .simple-ws__right, .simple-ws__center { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); padding: var(--space-3); background: var(--color-surface-raised); min-width: 0; }
+/* Never wider than the pane: long labels and four tabs would push the fields out of it. */
+.simple-ws__right { grid-template-columns: minmax(0, 1fr); }
+.simple-ws__right > *, .simple-ws__right .simple-inspector, .simple-ws__right .simple-inspector > * { min-width: 0; }
+.simple-ws__right .simple-inspector { grid-template-columns: minmax(0, 1fr); }
+.simple-ws__right .tabs__list { flex-wrap: wrap; }
+.simple-ws__right .tabs [role="tab"] { padding-inline: var(--space-2); }
 .simple-ws__right { position: sticky; top: calc(var(--topbar-height) + var(--simple-bar-height, 0px) + var(--space-3)); max-height: calc(100vh - var(--topbar-height) - var(--simple-bar-height, 0px) - var(--space-6)); overflow: auto; }
 /* Tablet: palette and canvas side by side, inspector below. */
 @media (max-width: 80rem) {
-  .simple-ws { grid-template-columns: 15rem minmax(0, 1fr); }
+  .simple-ws { grid-template-columns: 17rem minmax(0, 1fr); }
   .simple-ws__right { grid-column: 1 / -1; position: static; max-height: none; }
 }
 /* Phone: one column in DOM order, so reading, tab and visual order agree (WCAG 1.3.2, 2.4.3);
@@ -98,16 +104,21 @@ html:has(.simple-bar) { scroll-padding-top: calc(var(--topbar-height) + var(--si
   .simple-ws__jump { display: inline-flex; align-items: center; min-height: var(--target-touch); font-weight: var(--weight-semibold); }
 }
 
+/* Large preview: the panes on both sides step aside until it is switched off. */
+.simple-ws--wide { grid-template-columns: minmax(0, 1fr); }
+.simple-ws--wide > :is(.simple-ws__left, .simple-ws__right, .simple-ws__jump) { display: none; }
+
 .simple-pane { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); padding: var(--space-3); background: var(--color-surface-raised); min-width: 0; }
 .simple-pane__title { margin: 0 0 var(--space-2); font-size: var(--text-md); }
 
 /* Palette ------------------------------------------------------------------- */
 .simple-palette__list { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
 .simple-palette__item {
-  display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 2.75rem;
-  padding: var(--space-2); font: inherit; font-size: var(--text-sm); text-align: left; color: var(--color-text);
+  display: flex; align-items: center; gap: var(--space-1-5); width: 100%; min-height: 2.75rem;
+  padding: var(--space-2) var(--space-1-5); font: inherit; font-size: var(--text-sm); text-align: left; color: var(--color-text);
   border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); background: var(--color-surface); cursor: grab;
 }
+.simple-palette__item span { min-width: 0; overflow-wrap: anywhere; }
 .simple-palette__item:hover { background: var(--color-surface-hover); border-color: var(--color-border); }
 .simple-palette__item:active { cursor: grabbing; }
 
@@ -122,18 +133,20 @@ html:has(.simple-bar) { scroll-padding-top: calc(var(--topbar-height) + var(--si
   padding: var(--space-1) var(--space-2); font: inherit; text-align: left; color: var(--color-text);
   border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer;
 }
-.simple-outline__screen-name { font-weight: var(--weight-semibold); }
+.simple-outline__screen-name { font-weight: var(--weight-semibold); overflow-wrap: anywhere; }
 .simple-outline__screen-name[aria-current="page"] { color: var(--color-primary-text); }
 /* Full names that wrap, never cut off (WCAG 1.4.12; the accessible name stays complete). */
 .simple-outline__block-name span { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .simple-outline__screen-name:hover, .simple-outline__block-name:hover { background: var(--color-surface-hover); }
 .simple-outline__blocks { display: grid; gap: var(--space-0-5); padding-left: var(--space-3); min-height: 2rem; border-left: 1px solid var(--color-border-subtle); margin-left: var(--space-3); }
-.simple-outline__block { display: flex; align-items: center; min-width: 0; gap: var(--space-0-5); border-radius: var(--radius-sm); border-top: 2px solid transparent; }
+/* The name keeps a readable width; without room for both, the actions go below it. */
+.simple-outline__block { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; gap: var(--space-0-5); border-radius: var(--radius-sm); border-top: 2px solid transparent; }
 .simple-outline__block--selected { background: var(--color-primary-surface); }
 .simple-outline__block--selected .simple-outline__block-name { color: var(--color-primary-text); font-weight: var(--weight-medium); }
 .simple-outline__block--drop { border-top-color: var(--color-primary-text); }
 .simple-outline__handle { display: grid; place-items: center; width: 1.25rem; color: var(--color-text-muted); cursor: grab; }
-.simple-outline__actions { display: inline-flex; gap: 0; flex: none; }
+.simple-outline__block .simple-outline__block-name { flex: 1 0 8rem; }
+.simple-outline__actions { display: inline-flex; gap: 0; flex: none; margin-left: auto; }
 .simple-outline__empty { padding: var(--space-1) var(--space-2); }
 
 /* History ------------------------------------------------------------------- */
@@ -150,6 +163,8 @@ html:has(.simple-bar) { scroll-padding-top: calc(var(--topbar-height) + var(--si
 .simple-device__item[aria-pressed="true"] { background: var(--color-surface-raised); box-shadow: var(--shadow-sm); font-weight: var(--weight-semibold); }
 .simple-canvas__device { margin: var(--space-3) auto 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-sunken); overflow: auto; transition: max-width var(--duration-base) var(--ease-standard); }
 .simple-canvas__device--desktop { max-width: 100%; }
+/* As wide as the pane; the app inside has its own width and is scaled (Canvas.tsx). */
+.simple-canvas__pane { min-width: 0; overflow-x: auto; overflow-y: hidden; }
 .simple-canvas__device--tablet { max-width: 48rem; }
 .simple-canvas__device--phone { max-width: 24.375rem; }
 @media (prefers-reduced-motion: reduce) { .simple-canvas__device { transition: none; } }
@@ -185,6 +200,25 @@ html:has(.simple-bar) { scroll-padding-top: calc(var(--topbar-height) + var(--si
 .simple-view { display: grid; gap: var(--space-1); padding: var(--space-2); border: 1px solid var(--color-border-subtle); border-radius: var(--radius-md); }
 .simple-view__name { margin: 0; font-weight: var(--weight-semibold); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .simple-param { display: grid; gap: var(--space-1); }
+
+/* Rules of a status list, selection fields and voice commands: one card each, the
+   tone of a rule as a thicker edge next to its words (never colour alone). */
+.simple-command summary { cursor: pointer; overflow-wrap: anywhere; }
+.simple-command__phrase { font-weight: var(--weight-semibold); }
+.simple-command__body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); padding-top: var(--space-2); }
+.simple-command .textarea { min-height: 0; }
+.simple-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.simple-rule { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+.simple-rule, .simple-command { padding: var(--space-3); border: 1px solid var(--color-border-subtle); border-left-width: 4px; border-radius: var(--radius-md); background: var(--color-surface); min-width: 0; }
+.simple-rule .field, .simple-command .field { margin: 0; }
+.simple-rule > button, .simple-command__body > button { justify-self: end; }
+.simple-rule--good { border-left-color: var(--color-signal-green); }
+.simple-rule--warn { border-left-color: var(--color-signal-yellow); }
+.simple-rule--bad { border-left-color: var(--color-signal-red); }
+.simple-rule__actions { display: flex; justify-content: flex-end; }
+.simple-commands { display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--color-border-subtle); }
+.simple-commands > .btn { justify-self: start; }
+.simple-kind { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-border-subtle); }
 
 /* Problems that keep the app from being saved (error summary, M3) ----------- */
 .simple-problems { margin: var(--space-3) 0 0; padding: var(--space-3); border: 1px solid var(--color-border-subtle); border-left: 4px solid var(--color-signal-red); border-radius: var(--radius-md); background: var(--color-danger-surface); }

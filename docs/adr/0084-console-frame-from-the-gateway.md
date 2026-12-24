@@ -57,7 +57,10 @@ Chosen option: **1**.
 - **Document route.** `GET` and `HEAD` with `Accept: text/html` on every path except `/gw/`,
   `/api/`, `/scim/`, `/.well-known/`, `/assets/`, `/_kit/` and `/builder/mcp`. A signed-in person
   gets the frame. A signed-out browser is sent to `/gw/v1/auth/login?return_to=<path>` and comes
-  back to the same path. The return path is same-origin only; a `next` value is dropped, a
+  back to the same path. Two pages are open without a session, because a shared terminal has
+  nobody yet: its start page `/kiosk` and `/kiosk/enrol` (S9). They get the console bundle
+  without the frame and without any data; what they show comes from the device cookie or the
+  one-time code. The return path is same-origin only; a `next` value is dropped, a
   `from` value is kept only when the kit's `resolve_from` resolves it against the catalog
   (kit vectors `from.json`). Any other request on these paths is `404`.
 - **Content security policy of the document.** `script-src` names the entry script by its full

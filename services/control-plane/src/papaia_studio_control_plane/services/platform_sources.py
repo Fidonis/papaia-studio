@@ -12,9 +12,10 @@ Three duties:
   never an active connector; an entry a valid file no longer lists becomes
   ``missing``, and connectors made from it are marked ``source_missing`` in
   the policy bundle (the gateway refuses them). An entry whose
-  ``content_hash`` changed (a changed declaration, for example a function
+  ``approval_hash`` changed (a changed declaration, for example a function
   that now writes) is stored and reported as ``changed`` with a notice to
-  connector administrators. Every change is one trail event.
+  connector administrators. A stop, a start or a changed list of approved
+  callers is stored without a report. Every change is one trail event.
 * **Connect.** Builds a connector from an offer and submits it through the
   normal connector route. A creation always waits for approval; nothing here
   writes an active connector.
@@ -48,6 +49,7 @@ from papaia_studio_core.platform_services import (
     MAX_BYTES,
     OfferedService,
     PlatformCatalogue,
+    approval_hash,
     connector_proposal,
     load_catalogue,
     parse_origin,
@@ -177,7 +179,7 @@ async def run_sync(ctx: AppContext, session: AsyncSession, now: datetime) -> int
         else:
             if row.state == MISSING:
                 returned.append(service.id)
-            if row.content_hash != service.content_hash:
+            if approval_hash(row.entry) != service.approval_hash:
                 changed.append(service.id)
         _store(row, service, now)
     for row in rows.values():

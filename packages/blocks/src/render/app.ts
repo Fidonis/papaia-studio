@@ -2,19 +2,26 @@
 import type { StudioClient } from "@papaia-studio/sdk";
 import { Component, render, type ComponentChild } from "preact";
 
-import type { Block, ScreensV1 } from "../types.js";
+import { sourcesOf } from "../derive.js";
+import type { Block, Screen, ScreensV1 } from "../types.js";
 import { validateScreens, type ValidationIssue } from "../validate.js";
+import { formatAsOf } from "./data-facts.js";
 import { Heading, Kpi, Text } from "./blocks-simple.js";
 import { Chart } from "./chart.js";
 import { Checklist } from "./checklist.js";
 import { Custom } from "./custom.js";
-import { html, type CustomBlockFunction, type Env, headingTag } from "./env.js";
+import { DisplayBar } from "./display.js";
+import { html, type CustomBlockFunction, type Env, type FilterValue, type FilterValues, type Heard, headingTag, type VoiceOutcome, type VoiceRequest, type VoiceTarget } from "./env.js";
+import { applyFilters, Filter, startValues } from "./filter.js";
 import { Form } from "./form.js";
 import { Ask, Documents, Page } from "./knowledge.js";
 import { Workflow } from "./workflow.js";
 import { DataHub } from "./hub.js";
+import { errorKey, isKilled } from "./format.js";
 import { detectLocale, translator, type Locale, type MessageKey, type Translate } from "./i18n.js";
+import { Status } from "./status.js";
 import { Table } from "./table.js";
+import { VoiceBar } from "./voice.js";
 
 export interface EditorOptions {
   /** Id of the selected block; it is highlighted and marked with `aria-current`. */
@@ -30,6 +37,7 @@ export interface EditorOptions {
    * Let people try the preview: the sample inputs and buttons become usable.
    * Off by default: block bodies are then `inert`, so the canvas is one tab
    * stop with arrow keys between blocks instead of every sample control.
+   * The voice bar then appears with its text field, never with the microphone.
    */
   interactive?: boolean;
 }
@@ -98,8 +106,17 @@ interface AppState {
   readonly screenId: string | undefined;
   readonly announcement: string;
   readonly killed: boolean;
-  /** Seconds between automatic refreshes of Data figures; 0 is off (the default). */
+  /** Seconds between automatic refreshes; 0 is off (the default). */
   readonly auto: number;
+  readonly refreshing: boolean;
+  /** The last reading did not bring every source. */
+  readonly failed: boolean;
+  /** When the oldest of the figures was read; `undefined` until all were there once. */
+  readonly asOf: Date | undefined;
+  /** False once the platform said that speech recognition is not set up. */
+  readonly speech: boolean;
+  /** Filter choices by screen id; a screen without an entry has its start values. In memory only. */
+  readonly filters: Readonly<Record<string, FilterValues>>;
 }
 
 /** Choices of the automatic refresh: off, 1, 5 or 15 minutes (S-16 Nr. 3). */
@@ -131,24 +148,42 @@ function blockBody(block: Block, env: Env): ComponentChild {
       return html`<${Ask} block=${block} env=${env} />`;
     case "workflow":
       return html`<${Workflow} block=${block} env=${env} />`;
+    case "filter":
+      return html`<${Filter} block=${block} env=${env} />`;
+    case "status":
+      return html`<${Status} block=${block} env=${env} />`;
   }
 }
 
 class App extends Component<AppProps, AppState> {
-  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0 };
+  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, filters: {} };
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private autoTimer: ReturnType<typeof setInterval> | undefined;
   private offKilled: (() => void) | undefined;
+  /** A refresh is running (`state.refreshing` follows with the next render). */
+  private refreshing = false;
+  /** An automatic refresh fell due while the page was hidden. */
+  private missed = false;
+  private listening = false;
+  private mounted = false;
   /** Editor mode: id of the block frame that is in the tab order. */
   private focusId: string | undefined;
+  /** What the mounted blocks offer to voice commands, by block id. */
+  private readonly targets = new Map<string, VoiceTarget>();
 
   override componentDidMount(): void {
+    this.mounted = true;
+    document.addEventListener("visibilitychange", this.onVisible);
+    void this.watchLoading();
+    void this.askForSpeech();
     this.offKilled = this.props.options.client.on("killed", () => {
       this.setState({ killed: true });
     });
   }
 
   override componentWillUnmount(): void {
+    this.mounted = false;
+    document.removeEventListener("visibilitychange", this.onVisible);
     this.offKilled?.();
     if (this.announceTimer !== undefined) clearTimeout(this.announceTimer);
     if (this.autoTimer !== undefined) clearInterval(this.autoTimer);
@@ -163,11 +198,49 @@ class App extends Component<AppProps, AppState> {
     }, 50);
   }
 
-  /** Every Data figure is read again, without reloading the page (STU-18-A2). */
-  private refreshData(announce: boolean): void {
-    this.props.hub.refreshData();
-    if (announce) this.announce(translator(this.locale())("data.refreshed"));
+  /** Asks once whether speech is set up, so that nobody presses a microphone that cannot work. */
+  private async askForSpeech(): Promise<void> {
+    const { options, screens } = this.props;
+    if (options.editor !== undefined || screens.voice === undefined) return;
+    try {
+      const { speech } = await options.client.app.info();
+      if (speech === false && this.mounted) this.setState({ speech: false });
+    } catch {
+      // Not known: the answer to the first recording tells.
+    }
   }
+
+  /** Whether some block shows figures of a source that can be read again. */
+  private readsSources(): boolean {
+    return this.props.screens.screens.some((s) => s.blocks.some((b) => b.type !== "ask" && sourcesOf(b).length > 0));
+  }
+
+  /** Notes when the sources of a screen that has just appeared are there, or that some failed. */
+  private async watchLoading(): Promise<void> {
+    const { hub } = this.props;
+    if (this.props.options.editor !== undefined || !this.readsSources()) return;
+    await hub.settled();
+    // A refresh that started in the meantime reports for itself.
+    if (!this.mounted || this.refreshing || hub !== this.props.hub) return;
+    this.setState(hub.complete ? { asOf: hub.oldest, failed: false } : { failed: true });
+  }
+
+  /** Reads every source again, without reloading the page (STU-18-A2). Never two at a time. */
+  private async refresh(announce: boolean): Promise<void> {
+    if (this.refreshing || this.state.killed) return;
+    this.refreshing = true;
+    this.missed = false;
+    this.setState({ refreshing: true });
+    const complete = await this.props.hub.refreshAll();
+    this.refreshing = false;
+    if (!this.mounted) return;
+    this.setState(complete ? { refreshing: false, failed: false, asOf: this.props.hub.oldest } : { refreshing: false, failed: true });
+    if (announce) this.announce(translator(this.locale())(complete ? "data.refreshed" : "refresh.partly"));
+  }
+
+  private onVisible = (): void => {
+    if (!document.hidden && this.missed) void this.refresh(false);
+  };
 
   private setAuto(seconds: number): void {
     if (this.autoTimer !== undefined) clearInterval(this.autoTimer);
@@ -175,18 +248,21 @@ class App extends Component<AppProps, AppState> {
     const allowed = (AUTO_REFRESH as readonly number[]).includes(seconds) ? seconds : 0;
     if (allowed > 0) {
       this.autoTimer = setInterval(() => {
-        this.refreshData(false);
+        // Nobody looks at a hidden page: it is read again when it is shown.
+        if (document.hidden) this.missed = true;
+        else void this.refresh(false);
       }, allowed * 1000);
     }
     this.setState({ auto: allowed });
   }
 
-  private dataBar(t: Translate): ComponentChild {
-    if (this.props.options.editor !== undefined || !this.props.hub.hasData()) return null;
+  private dataBar(t: Translate, env: Env): ComponentChild {
+    if (this.props.options.editor !== undefined || this.props.screens.display !== undefined || !this.readsSources()) return null;
+    const { asOf, failed, refreshing } = this.state;
     const id = "pb-data-auto";
     return html`<div class="pb-data-bar">
-      <button type="button" class="pb-button" onClick=${() => {
-        this.refreshData(true);
+      <button type="button" class="pb-button" aria-disabled=${refreshing ? "true" : undefined} onClick=${() => {
+        void this.refresh(true);
       }}>${t("data.refresh")}</button>
       <label for=${id}>${t("data.auto")}</label>
       <select id=${id} class="pb-input pb-data-auto" value=${String(this.state.auto)} onChange=${(event: Event) => {
@@ -194,10 +270,14 @@ class App extends Component<AppProps, AppState> {
       }}>
         ${AUTO_REFRESH.map((seconds) => html`<option value=${String(seconds)}>${t(`data.auto.${String(seconds)}` as MessageKey)}</option>`)}
       </select>
+      ${refreshing ? html`<span class="pb-data-state">${t("refresh.running")}</span>` : asOf === undefined ? null : html`<span class="pb-data-state">${t("data.as_of", { time: formatAsOf(asOf.toISOString(), env) })}</span>`}
+      ${failed && !refreshing ? html`<span class="pb-data-state pb-data-partly">${t("refresh.partly")}</span>` : null}
     </div>`;
   }
 
-  override componentDidUpdate(previous: AppProps): void {
+  override componentDidUpdate(previous: AppProps, before: AppState): void {
+    if (previous.hub !== this.props.hub) this.setState({ asOf: undefined, failed: false });
+    if (previous.hub !== this.props.hub || before.screenId !== this.state.screenId) void this.watchLoading();
     const wanted = this.props.options.screenId;
     if (wanted !== undefined && wanted !== previous.options.screenId && wanted !== this.state.screenId) {
       this.setState({ screenId: wanted });
@@ -208,18 +288,112 @@ class App extends Component<AppProps, AppState> {
     return this.props.options.locale ?? detectLocale();
   }
 
-  private env(t: Translate, floor: boolean): Env {
+  /** Changes the filter choices of a screen; `change` gets the current ones. */
+  private setFilters(screen: Screen, change: (current: FilterValues) => FilterValues): void {
+    this.setState((state) => ({ filters: { ...state.filters, [screen.id]: change(state.filters[screen.id] ?? startValues(screen)) } }));
+  }
+
+  private setFilter(screen: Screen, field: string, value: FilterValue | undefined): void {
+    this.setFilters(screen, (current) => {
+      const others = Object.fromEntries(Object.entries(current).filter(([name]) => name !== field));
+      return value === undefined ? others : { ...others, [field]: value };
+    });
+  }
+
+  private dispatch(screen: Screen, request: VoiceRequest): VoiceOutcome {
+    switch (request.kind) {
+      case "screen":
+        if (!this.props.screens.screens.some((s) => s.id === request.screen)) return { status: "no_target" };
+        this.choose(request.screen);
+        return { status: "done" };
+      case "filter": {
+        const target = this.props.screens.screens.find((s) => s.id === (request.screen ?? screen.id));
+        if (target === undefined) return { status: "no_target" };
+        this.setFilter(target, request.field, request.value);
+        if (target.id !== screen.id) this.choose(target.id);
+        return { status: "done" };
+      }
+      case "reset":
+        this.setFilters(screen, () => startValues(screen));
+        return { status: "done" };
+      case "refresh":
+        void this.refresh(false);
+        return { status: "done" };
+      case "read": {
+        const target = this.targets.get(request.block);
+        if (target?.read === undefined) return { status: "no_target" };
+        const text = target.read();
+        return text === undefined ? { status: "not_possible" } : { status: "done", text };
+      }
+      case "fill": {
+        const target = this.targets.get(request.block);
+        if (target?.fill === undefined) return { status: "no_target" };
+        return { status: target.fill(request.column, request.text) ? "done" : "not_possible" };
+      }
+    }
+  }
+
+  private async listen(): Promise<Heard> {
+    const { options, screens } = this.props;
+    if (options.editor !== undefined) return { status: "failed", error: "voice.preview" };
+    // The shell has one dialog; a second button press while it is open changes nothing.
+    if (this.listening || this.state.killed) return { status: "nothing" };
+    this.listening = true;
+    try {
+      const { text } = await options.client.media.listen({ language: screens.voice?.language ?? this.locale() });
+      return text.trim() === "" ? { status: "nothing" } : { status: "heard", text: text.trim() };
+    } catch (error) {
+      const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
+      if (code === "media_cancelled" || code === "cancelled") return { status: "nothing" };
+      if (code === "unsupported" || code === "method_not_allowed") {
+        this.setState({ speech: false });
+        return { status: "failed", error: "voice.not_set_up" };
+      }
+      if (isKilled(error)) this.setState({ killed: true });
+      return { status: "failed", error: errorKey(error, "voice.failed") };
+    } finally {
+      this.listening = false;
+    }
+  }
+
+  private env(t: Translate, screen: Screen): Env {
     const { options, hub, screens } = this.props;
+    const values = this.state.filters[screen.id] ?? startValues(screen);
     return {
+      screenId: screen.id,
+      filters: {
+        values,
+        set: (field, value) => {
+          this.setFilter(screen, field, value);
+        },
+        reset: () => {
+          this.setFilters(screen, () => startValues(screen));
+        },
+        apply: (rows) => applyFilters(rows, values),
+      },
+      voice: {
+        register: (blockId, target) => {
+          this.targets.set(blockId, target);
+          return () => {
+            if (this.targets.get(blockId) === target) this.targets.delete(blockId);
+          };
+        },
+        dispatch: (request) => this.dispatch(screen, request),
+        canListen: this.state.speech,
+        listen: () => this.listen(),
+      },
       hub,
       screens,
       locale: this.locale(),
       t,
       editor: options.editor !== undefined,
-      floor,
+      floor: screen.mode === "floor",
       heading: (depth) => headingTag((options.headingOffset ?? 1) + depth),
       modules: options.modules ?? {},
       isKilled: this.state.killed,
+      reread: () => {
+        void this.watchLoading();
+      },
       announce: (message) => {
         this.announce(message);
       },
@@ -279,15 +453,16 @@ class App extends Component<AppProps, AppState> {
       return html`<div class="pb-app"><p class="pb-state pb-state-error" role="alert">${t("error.no_screen")}</p></div>`;
     }
     const floor = screen.mode === "floor";
-    const env = this.env(t, floor);
+    const env = this.env(t, screen);
     const editor = this.props.options.editor;
+    const display = screens.display;
     // The one block frame in the tab order: the selected one, else the first.
     this.focusId = editor?.selected !== undefined && screen.blocks.some((b) => b.id === editor.selected) ? editor.selected : screen.blocks[0]?.id;
-    const classes = ["pb-app", floor ? "pb-floor" : "", this.props.options.editor === undefined ? "" : "pb-editor"].filter((c) => c !== "").join(" ");
+    const classes = ["pb-app", floor ? "pb-floor" : "", display === undefined ? "" : "pb-display", this.props.options.editor === undefined ? "" : "pb-editor"].filter((c) => c !== "").join(" ");
     return html`<div class=${classes} lang=${this.locale()}>
       <header class="pb-header">
         <${env.heading(0)} class="pb-title">${screen.title}<//>
-        ${screens.screens.length > 1
+        ${screens.screens.length > 1 && display === undefined
           ? html`<nav class="pb-nav" aria-label=${t("nav.label")}>
               <ul>
                 ${screens.screens.map(
@@ -301,7 +476,17 @@ class App extends Component<AppProps, AppState> {
             </nav>`
           : null}
       </header>
-      ${this.dataBar(t)}
+      ${this.dataBar(t, env)}
+      ${display !== undefined
+        ? html`<${DisplayBar} display=${display} env=${env} still=${editor !== undefined} asOf=${this.state.asOf} failed=${this.state.failed} show=${(id: string) => {
+            this.choose(id);
+          }} refresh=${() => {
+            void this.refresh(false);
+          }} />`
+        : null}
+      ${screens.voice !== undefined && (editor === undefined || editor.interactive === true)
+        ? html`<${VoiceBar} voice=${screens.voice} env=${editor === undefined ? env : { ...env, voice: { ...env.voice, canListen: false } }} />`
+        : null}
       ${this.state.killed ? html`<p class="pb-banner pb-state-error" role="alert">${t("error.killed")}</p>` : null}
       ${this.props.options.editor === undefined
         ? html`<main class="pb-grid" key=${screen.id}>${screen.blocks.map((block) => this.frame(block, env))}</main>`

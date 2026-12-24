@@ -32,6 +32,21 @@ def _compose(**images: str) -> dict[str, Any]:
     return {"services": {name: {"image": image} for name, image in images.items()}}
 
 
+def _version_files() -> list[str]:
+    """Every file ``version_findings`` reads."""
+    overlays = (REPO / "deploy" / "compose").glob("docker-compose*.yml")
+    return [
+        *rc.PYPROJECTS,
+        *rc.PACKAGE_JSONS,
+        "uv.lock",
+        "package-lock.json",
+        "README.md",
+        "deploy/papaia-addon/papaia-app.yaml",
+        "deploy/helm/papaia-studio/Chart.yaml",
+        *(path.relative_to(REPO).as_posix() for path in overlays),
+    ]
+
+
 # --- the real tree ---------------------------------------------------------
 
 
@@ -47,6 +62,19 @@ def test_command_passes_and_prints_the_version() -> None:
 
 def test_project_version_is_semantic() -> None:
     assert rc.VERSION.fullmatch(VERSION)
+
+
+def test_an_overlay_that_lags_behind_is_named(tmp_path: Path) -> None:
+    for relative in _version_files():
+        target = tmp_path / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(REPO / relative, target)
+    assert rc.version_findings(tmp_path, VERSION) == []
+    overlay = tmp_path / "deploy/compose/docker-compose.speech-test.yml"
+    text = overlay.read_text(encoding="utf-8")
+    overlay.write_text(text.replace(f"VERSION:-{VERSION}", "VERSION:-0.0.1"), encoding="utf-8")
+    (finding,) = rc.version_findings(tmp_path, VERSION)
+    assert finding.startswith("deploy/compose/docker-compose.speech-test.yml PAPAIA_STUDIO_VERSION")
 
 
 def test_every_published_dockerfile_is_checked() -> None:
@@ -260,12 +288,27 @@ def test_cut_adrs_are_the_ones_the_requirement_names() -> None:
     assert rc.RELEASE_ADRS == ("0070", "0071", "0072", "0073", "0074")
 
 
-def test_tag_check_passes_on_the_current_tree() -> None:
-    # The tree is cut for its version: "Unreleased" is empty, the release section
-    # is dated, and every ADR the cut names is decided. The tag mode passes.
+def test_tag_check_refuses_the_current_tree_only_for_unreleased_entries() -> None:
+    # A cut tree passes the tag mode: the release section is dated and every ADR
+    # the cut names is decided. Between two releases CONTRIBUTING.md asks for
+    # entries under "Unreleased"; then the tag must be refused, for exactly that
+    # reason, so that nothing else hides behind it until the next cut.
+    changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+    unreleased = changelog.split("## [Unreleased]", 1)[1].split("\n## ", 1)[0].strip()
     result = _run("--tag", f"v{VERSION}")
-    assert result.returncode == 0, result.stderr
-    assert result.stderr == ""
+    if not unreleased:
+        assert result.returncode == 0, result.stderr
+        assert result.stderr == ""
+        return
+    assert result.returncode == 1
+    expected = ["CHANGELOG.md: Unreleased is not empty; cut it into the release section"]
+    if f"\n## [{VERSION}]" not in changelog:
+        # The version is already raised for the next release; the cut adds its section.
+        expected.append(f"CHANGELOG.md: no section for {VERSION}")
+    assert rc.changelog_findings(changelog, VERSION) == expected
+    findings = [line for line in result.stderr.splitlines() if "CHANGELOG.md:" in line]
+    assert len(findings) == len(expected), result.stderr
+    assert "ADR-" not in result.stderr, result.stderr
 
 
 @pytest.mark.parametrize("tag", ["v1", "latest", "v" + "1" * 300, "v1.2.3;rm"])

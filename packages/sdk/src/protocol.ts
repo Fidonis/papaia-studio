@@ -52,7 +52,9 @@ export const SHELL_METHODS = [
   "ui.setTitle",
   "ui.navigate",
   "ui.openLink",
+  "ui.speak",
   "media.capture",
+  "media.listen",
 ] as const;
 
 /** A method the gateway answers. */
@@ -105,13 +107,19 @@ export const ERROR_CODES = {
   unsupported: "unsupported",
   timeout: "timeout",
   cancelled: "cancelled",
-  /** The person closed the shell's capture dialog without taking a photo (`media.capture`). */
+  /** The person closed the shell's dialog without a photo or a spoken text (`media.capture`, `media.listen`). */
   mediaCancelled: "media_cancelled",
   notEmbedded: "not_embedded",
   protocolError: "protocol_error",
   transportError: "transport_error",
   internal: "internal",
 } as const;
+
+/**
+ * Message key of the `unsupported` answer to `media.listen` when the platform has
+ * no speech recognition set up. Apps then offer typing instead of the microphone.
+ */
+export const SPEECH_NOT_SET_UP_KEY = "error.speech_not_set_up";
 
 /** Any error code defined by protocol v1. Receivers must tolerate unknown codes. */
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

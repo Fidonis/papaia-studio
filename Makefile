@@ -348,6 +348,7 @@ compose-down: ## Stop the standalone stack (volumes are kept)
 RP_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/rights-proof/docker-compose.rights-proof.yml
 ENTRA_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.entra-mock.yml
 MAIL_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.mail-test.yml
+SPEECH_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.speech-test.yml
 LOADTEST_PEAK_VUS ?= 30
 K6_IMAGE ?= docker.io/grafana/k6:1.3.0@sha256:3ddc8b1a33a2c3d8edc6e99b6a762ae36cba08788463458f5e6a7703e14eb77d
 LOADTEST_PROFILE ?= load
@@ -379,9 +380,26 @@ mail-test-up: ## Start the stack with mail over STARTTLS, a webhook stub and the
 	$(COMPOSE_DIR)/mailpit/make-test-cert.sh
 	$(MAIL_COMPOSE) --profile dev up -d --build --wait
 
+# The full-stack projects of Playwright exist only for a known address: the one
+# in the environment, else the public URL of the stack's own env file.
+E2E_BASE_URL ?= $(shell sed -n 's/^PAPAIA_STUDIO_PUBLIC_URL=//p' $(COMPOSE_ENV) 2>/dev/null | tail -n 1)
+PAPAIA_STUDIO_E2E_BASE_URL ?= $(E2E_BASE_URL)
+NEEDS_STACK = @test -n "$(PAPAIA_STUDIO_E2E_BASE_URL)" || { echo "no stack to test: set PAPAIA_STUDIO_E2E_BASE_URL, or PAPAIA_STUDIO_PUBLIC_URL in $(COMPOSE_ENV)"; exit 1; }
+
 .PHONY: mail-test
 mail-test: ## Run the mail and webhook suite against `make mail-test-up`
-	cd tests/e2e && PAPAIA_STUDIO_E2E_MAIL=1 npx playwright test full-stack/mail.spec.ts
+	$(NEEDS_STACK)
+	cd tests/e2e && PAPAIA_STUDIO_E2E_BASE_URL="$(PAPAIA_STUDIO_E2E_BASE_URL)" PAPAIA_STUDIO_E2E_MAIL=1 npx playwright test full-stack/mail.spec.ts
+
+.PHONY: speech-test-up
+speech-test-up: ## Start the stack with a stand-in for the speech model (fixed answers, ADR-0090)
+	@test -f $(COMPOSE_ENV) || { echo "$(COMPOSE_ENV) missing"; exit 1; }
+	$(SPEECH_COMPOSE) --profile dev up -d --build --wait
+
+.PHONY: speech-test
+speech-test: ## Run the voice suite against `make speech-test-up`
+	$(NEEDS_STACK)
+	cd tests/e2e && PAPAIA_STUDIO_E2E_BASE_URL="$(PAPAIA_STUDIO_E2E_BASE_URL)" PAPAIA_STUDIO_E2E_SPEECH=1 npx playwright test full-stack/speech.spec.ts
 
 .PHONY: entra-test
 entra-test: ## Run the Entra suite against `make entra-mock-up`

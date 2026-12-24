@@ -349,6 +349,18 @@ async def test_main_carries_the_entry_of_the_manifest_and_no_inline_script(
     assert "form-action 'self' https://idp.example.com;" in policy
     assert "frame-ancestors 'none'" in policy
     assert response.headers["x-frame-options"] == "DENY"
+    # The shell's own photo and recording dialogs (ADR-0042, ADR-0090).
+    allowed = response.headers["permissions-policy"]
+    assert "camera=(self)" in allowed and "microphone=(self)" in allowed
+    assert "geolocation=()" in allowed and "display-capture=()" in allowed
+
+
+async def test_the_signed_out_page_gets_no_device(console: Harness) -> None:
+    response = await console.client.get("/_kit/signed-out", headers=HTML)
+    assert response.status_code == 200
+    allowed = response.headers["permissions-policy"]
+    assert "camera=()" in allowed and "microphone=()" in allowed
+    assert "(self)" not in allowed
 
 
 async def test_frame_shows_the_session_person_and_its_csrf_token(console: Harness) -> None:
@@ -433,6 +445,29 @@ async def test_signed_out_document_goes_through_sign_in_and_back(
     assert callback.headers["location"] == f"/run/{APP_ID}?tab=runs"
     document = await console.client.get(callback.headers["location"], headers=HTML)
     assert document.status_code == 200 and 'id="pk-main"' in document.text
+
+
+@pytest.mark.parametrize("path", ["/kiosk", "/kiosk/", "/kiosk/enrol"])
+async def test_a_terminal_starts_without_a_session(console: Harness, path: str) -> None:
+    """S9: nobody is signed in on a shared terminal; enrolling it takes a code, no person."""
+    response = await console.client.get(path, headers=HTML, follow_redirects=False)
+    assert response.status_code == 200
+    assert "/assets/index-Bx1.js" in response.text
+    assert 'class="pk-shell' not in response.text
+    assert "pk_csrf" not in response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert "microphone=()" in response.headers["permissions-policy"]
+    assert "camera=()" in response.headers["permissions-policy"]
+    policy = response.headers["content-security-policy"]
+    nonce = re.search(r"'nonce-([^']+)'", policy)
+    assert nonce is not None
+    assert f'<meta name="papaia-csp-nonce" content="{nonce[1]}">' in response.text
+
+
+@pytest.mark.parametrize("path", ["/kiosk/other", "/kiosk/enrol/x", "/kiosks"])
+async def test_no_other_kiosk_path_is_open(console: Harness, path: str) -> None:
+    response = await console.client.get(path, headers=HTML, follow_redirects=False)
+    assert response.status_code == 303
 
 
 async def test_a_signed_out_request_that_is_no_document_is_not_redirected(

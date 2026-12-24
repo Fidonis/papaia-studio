@@ -42,7 +42,8 @@ ARG SOURCE_DATE_EPOCH
 # newest digest of the tag carries neither fix either.
 # CVE-2026-136270 (HIGH) in libc6 and libc-bin 2.36-9+deb12u14 and
 # CVE-2026-53613 (HIGH) in the util-linux packages 2.38.1-5+deb12u3 are fixed
-# in bookworm-security as well. This step upgrades exactly these sixteen
+# in bookworm-security as well, and so is CVE-2026-150246 (HIGH) in login and
+# passwd 1:4.13+dfsg1-1+deb12u2. This step upgrades exactly these eighteen
 # packages from bookworm-security in the runtime stage and goes away with the
 # next base re-pin that includes them. It
 # removes the package lists, logs and caches apt and dpkg write, so two builds
@@ -65,6 +66,8 @@ RUN apt-get update \
       mount=2.38.1-5+deb12u4 \
       util-linux=2.38.1-5+deb12u4 \
       util-linux-extra=2.38.1-5+deb12u4 \
+      login=1:4.13.1+dfsg1-0+deb12u1 \
+      passwd=1:4.13.1+dfsg1-0+deb12u1 \
  && apt-get clean \
  && rm -rf /var/lib/apt/lists/* /var/cache/apt/*.bin /var/log/apt /var/log/dpkg.log \
       /var/log/alternatives.log \

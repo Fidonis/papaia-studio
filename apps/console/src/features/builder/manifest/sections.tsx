@@ -313,48 +313,57 @@ export function LlmSection(): ReactNode {
   );
 }
 
+/** Photos and speech are separate choices with a class each; a file may still list both in one entry. */
 export function MediaSection(): ReactNode {
   const { data, edit, issue, readOnly } = useForm();
   const tr = useI18n();
   const { t } = tr;
   const media = permissions(data, ["media"]);
-  const captures = schemaEnum("MediaCapture");
   return (
     <FormSection title={t("manifestForm.section.media")} description={t("manifestForm.section.mediaIntro")}>
-      <Checkbox
-        label={t("manifestForm.media.photo")}
-        description={t("manifestForm.media.photoHint")}
-        checked={media.length > 0}
-        disabled={readOnly}
-        onChange={(on) => {
-          edit((e) => {
-            if (on) e.append(["spec", "permissions"], { kind: "media", capture: [captures[0] ?? "photo"] });
-            else for (const p of [...media].reverse()) e.removeAt(["spec", "permissions"], p.index);
-          });
-        }}
-      />
-      {media.map(({ index, value }) => {
-        const base: Path = ["spec", "permissions", index];
+      {(["photo", "speech"] as const).map((capture) => {
+        const entries = media.filter((p) => strings(p.value, ["capture"]).includes(capture));
         return (
-          <div key={index} className="manifest-card">
-            {captures.length > 1 ? (
-              <At path={[...base, "capture"]}>
-                <ChoiceGroup label={t("manifestForm.data.kind.media")} multiple options={captures.map((c) => ({ value: c, label: c }))} selected={strings(value, ["capture"])} error={issue([...base, "capture"])} disabled={readOnly} onChange={(v) => { edit((e) => { e.set([...base, "capture"], v); }); }} />
-              </At>
-            ) : null}
-            <At path={[...base, "class"]}>
-              <SelectField
-                label={t("manifestForm.media.class")}
-                hint={t("manifestForm.media.classHint")}
-                required
-                value={text(value, ["class"])}
-                emptyLabel={t("manifestForm.none")}
-                options={schemaEnum("DataClass").map((c) => ({ value: c, label: tr.label("dataClass", c) }))}
-                error={issue([...base, "class"])}
-                disabled={readOnly}
-                onChange={(v) => { edit((e) => { e.set([...base, "class"], v === "" ? undefined : v); }); }}
-              />
-            </At>
+          <div key={capture} className="stack-sm">
+            <Checkbox
+              label={t(`manifestForm.media.${capture}`)}
+              description={t(`manifestForm.media.${capture}Hint`)}
+              checked={entries.length > 0}
+              disabled={readOnly}
+              {...errorProp(entries.map(({ index }) => issue(["spec", "permissions", index, "capture"])).find((x) => x !== undefined))}
+              onChange={(on) => {
+                edit((e) => {
+                  if (on) e.append(["spec", "permissions"], { kind: "media", capture: [capture] });
+                  else {
+                    for (const { index, value } of [...entries].reverse()) {
+                      const rest = strings(value, ["capture"]).filter((c) => c !== capture);
+                      if (rest.length === 0) e.removeAt(["spec", "permissions"], index);
+                      else e.set(["spec", "permissions", index, "capture"], rest);
+                    }
+                  }
+                });
+              }}
+            />
+            {entries.map(({ index, value }) => {
+              const path: Path = ["spec", "permissions", index, "class"];
+              return (
+                <div key={index} className="manifest-card">
+                  <At path={path}>
+                    <SelectField
+                      label={t(capture === "photo" ? "manifestForm.media.class" : "manifestForm.media.speechClass")}
+                      hint={t(capture === "photo" ? "manifestForm.media.classHint" : "manifestForm.media.speechClassHint")}
+                      required
+                      value={text(value, ["class"])}
+                      emptyLabel={t("manifestForm.none")}
+                      options={schemaEnum("DataClass").map((c) => ({ value: c, label: tr.label("dataClass", c) }))}
+                      error={issue(path)}
+                      disabled={readOnly}
+                      onChange={(v) => { edit((e) => { e.set(path, v === "" ? undefined : v); }); }}
+                    />
+                  </At>
+                </div>
+              );
+            })}
           </div>
         );
       })}

@@ -120,6 +120,85 @@ read before, whichever is higher. The app gets an attachment id; `studio.media.r
 the picture, and `export.create({format: "pdf", layout: "form", ...})` puts it into the PDF.
 Everything in the dialog works with the keyboard and in German and English.
 
+## Building a dashboard
+
+Everything here works without code, with building blocks in the builder. Start with **Dashboard** on
+the new-app page, or with the dashboard template. In the repository the templates are called
+`management-dashboard`, `wall-display` and `voice-app` (`templates/README.md`).
+
+![Dashboard with filters, key figures and charts](../screenshots/en/app-dashboard-light-desktop.png)
+
+| Building block | What it does | Good to know |
+|---|---|---|
+| **Key figure** | Count, sum, average, smallest or largest value | Optional: a target, a comparison with the period before, a small trend line |
+| **Chart** | Bars (upright, horizontal, stacked), lines, areas, pie, ring | Optional: combine dates by day to year, split into up to 6 data sets (the rest is "Other"), select by clicking a group |
+| **Filter** | One choice for everything on the page: a value, several values, a period, a search | Kept only while the app is open. A building block without the field says "Not filtered by" |
+| **States** | One entry per line with a state such as "Check" or "Fine" | The first rule that matches decides; every state has a text and a shape, never only a colour |
+
+- **Comparisons are fair.** On 10 March, "month" compares 1 to 10 March with 1 to 10 February, not
+  with the whole of February. Data that name only the month are compared with the whole month before,
+  and the app says so. Without earlier values it says "no comparison". Comparing by day needs a time in
+  the date column: without one the app shows today and the whole of yesterday next to each other and
+  gives no verdict.
+- **The large figure counts everything**, not only the period of the comparison. Comparison and trend
+  line name their periods; a filter on their own date column does not change them, other filters do.
+- **Periods show the latest.** A chart over time shows the latest periods up to its limit and says how
+  many there are; months without entries count as 0. Other charts add up the smallest groups as
+  "Other", pie and ring from the seventh group on.
+- **Functions** of a connected system bring their field names along when the connection describes its
+  answer; otherwise you type them. When the answer holds several lists, choose the one with the entries
+  on the **Data** tab.
+- **Codes of other systems** such as `paid` get readable names on the **Data** tab under **Names for
+  values**.
+- **Large preview** shows the page at the width of a real screen; the desktop preview is scaled to fit.
+- **At most 2000 entries** of an app table are loaded. When there are more, or a source reports that
+  its answer is incomplete, the building block says so, and its sum covers only the loaded entries. Ask the data owner for a view that already adds
+  up, or use a metric of papaia Data.
+- **A filter is not a protection.** The browser has already received all entries, and an export
+  contains all of them. What someone must not see has to be kept back by the view, the table's
+  rights or the integration.
+
+## Building a display app
+
+A display app hangs on a screen and only shows data. Start with **Display** on the new-app page, or
+turn an app into one with **Show only**; the builder first says what will be removed. It cannot
+contain forms, checklists, workflows, question boxes, filters, own code, editable tables, row
+buttons, exports or voice; the builder and the check refuse them.
+
+**A display needs company data as its source**: a data view or a function of a connected system,
+added on the **Data** tab. A table of the display app itself stays empty: nobody can enter anything in
+a display, and no other app writes into it. The start point shows sample rows in the preview; as long
+as it reads its own table, the builder says that the display stays empty.
+
+You choose how often the data is read again, whether pages take turns, whether a clock is shown,
+and light or dark. **Everyone in front of the screen sees the data with the rights of the person
+who signed in there.** Choose data that suits the place. Setting up the screen:
+[display.md](display.md).
+
+## Building a voice app
+
+People can operate an app by voice or by typing the same words. Start with **Voice app** on the
+new-app page, or switch on **Operate by voice** in an app you have; the builder can suggest matching
+commands. You need three decisions:
+
+1. **How sensitive are the spoken words?** This is the class of the voice section. If people will
+   talk about persons, choose at least `personal`. The recording may only go to a speech model
+   approved for this class, and it can raise the review tier of the app.
+2. **Which commands?** At most 40, each with 1 to 8 phrases. A command can open a page, set a
+   filter, reset the filters, load the data again, read out a key figure or a status, or put words
+   into a form field. Page titles, "Refresh", "Reset filters" and "Help" work without
+   configuration.
+3. **Dictation?** If you allow it, people can dictate into the text fields of forms.
+
+**No command saves, sends or deletes anything.** After dictating, the person reads the text and
+presses save. Commands are compared word for word (case, umlauts and punctuation do not matter);
+the longest phrase wins, and nothing is guessed. Choose phrases that sound different from each
+other, and try them by typing.
+
+Speech recognition needs a model that your administration sets up ([voice.md](voice.md)). Without
+it the app still works: it says that speech recognition is not set up, and people type. With
+**Try out** you can type the commands in the preview; it uses sample data and never records.
+
 ## Sharing
 
 1. Click **Submit for approval**. The platform shows:

@@ -46,6 +46,8 @@ export interface FrameBarProps {
    * or with its label in the phone sheet; absent: no star (kiosk).
    */
   readonly renderFavourite?: (withLabel: boolean) => ReactNode;
+  /** Opens the display view (ADR-0089); absent where it makes no sense (kiosk, Flow task). */
+  readonly onShowOnScreen?: () => void;
 }
 
 /** Whether the frame bar must show the automated-system notice (LLM-06). */
@@ -72,7 +74,7 @@ export function distinctPageTitle(appName: string, pageTitle: string | undefined
 /** Width up to which the bar collapses into one line with a details button (phones, ADR-0063). */
 export const COMPACT_QUERY = "(max-width: 40rem)";
 
-export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitchPerson, renderFavourite }: FrameBarProps): ReactNode {
+export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitchPerson, renderFavourite, onShowOnScreen }: FrameBarProps): ReactNode {
   const { t } = useI18n();
   const [sheetOpen, setSheetOpen] = useState(false);
   const classLabel = useDataClassLabel();
@@ -175,6 +177,13 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
       <span>{t("runner.reportProblem")}</span>
     </button>
   );
+  const showOnScreen =
+    onShowOnScreen === undefined ? null : (
+      <button type="button" className={compact ? "btn" : "btn btn--small"} onClick={onShowOnScreen}>
+        <Icon name="monitor" />
+        <span>{t("device.display.show")}</span>
+      </button>
+    );
   const switchPerson =
     onSwitchPerson === undefined ? null : (
       <button type="button" className="btn btn--kiosk btn--primary" onClick={onSwitchPerson}>
@@ -241,6 +250,7 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
             {access}
             <div className="frame-bar__actions">
               {renderFavourite?.(true)}
+              {showOnScreen}
               {info === null ? null : (
                 <button
                   type="button"
@@ -286,6 +296,7 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
       <div className="frame-bar__actions">
         <OfflineStatus />
         {renderFavourite?.(false)}
+        {showOnScreen}
         {info}
         {report}
         {switchPerson}

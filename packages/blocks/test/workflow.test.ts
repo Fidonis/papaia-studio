@@ -75,9 +75,10 @@ describe("workflow block", () => {
 
   it("builds typed input and names the first missing or wrong field", () => {
     const fields = SCREENS.screens[0]?.blocks[0]?.type === "workflow" ? (SCREENS.screens[0].blocks[0].fields ?? []) : [];
-    expect(workflowInput(fields, { days: "2,5", note: " x " })).toEqual({ input: { days: 2.5, note: "x" } });
-    expect(workflowInput(fields, { note: "x" })).toMatchObject({ error: "form.missing" });
-    expect(workflowInput(fields, { days: "many" })).toMatchObject({ error: "workflow.number" });
+    expect(workflowInput(fields, { days: "2,5", note: " x " }, "de")).toEqual({ input: { days: 2.5, note: "x" } });
+    expect(workflowInput(fields, { days: "2.500", note: "x" }, "de")).toEqual({ input: { days: 2500, note: "x" } });
+    expect(workflowInput(fields, { note: "x" }, "de")).toMatchObject({ error: "form.missing" });
+    expect(workflowInput(fields, { days: "many" }, "de")).toMatchObject({ error: "workflow.number" });
   });
 
   it("starts the run with the entered values and shows the run number", async () => {

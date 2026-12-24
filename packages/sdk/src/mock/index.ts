@@ -9,7 +9,7 @@
  */
 import { errorPayload } from "../errors.js";
 import { ERROR_CODES, isPlainObject, isRpcErrorPayload, type RpcErrorPayload, type RpcResponse } from "../protocol.js";
-import type { BridgeTransport, GatewayCall } from "../bridge/types.js";
+import type { BridgeHost, BridgeTransport, GatewayCall, ListenOutcome, SpeakRequest } from "../bridge/types.js";
 import type { JsonValue, Row, Where } from "../types.js";
 import { matchesWhere } from "../where.js";
 
@@ -62,6 +62,21 @@ export interface MockFixtures {
    * and size. A mock capture host adds more with {@link MockTransport.addPhoto}.
    */
   readonly media?: Readonly<Record<string, MockPhoto>>;
+  /**
+   * What the person "says", for {@link createMockSpeech}: one entry per
+   * `media.listen`, in order; the last one repeats. Without it speech
+   * recognition is not set up.
+   */
+  readonly speech?: readonly MockSpeech[];
+}
+
+/** One answer of the mock recording dialog. */
+export type MockSpeech = { readonly text: string; readonly language?: string } | { readonly cancelled: true } | { readonly error: string };
+
+/** Shell side of the mock: the `listen` and `speak` hooks of a bridge host. */
+export interface MockSpeechHost extends Required<Pick<BridgeHost, "listen" | "speak">> {
+  /** Every text the app had read aloud, in order. Nothing is played. */
+  readonly spoken: readonly SpeakRequest[];
 }
 
 /** A stored photo of the mock gateway (wire format of `media.read`, without the id). */
@@ -407,6 +422,51 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
   };
 }
 
+/**
+ * `listen` and `speak` for a bridge host, answered from the fixtures. It never
+ * touches a microphone or a loudspeaker. With `scopes`, listening needs
+ * `media:speech`, as in the shell.
+ */
+export function createMockSpeech(fixtures: Pick<MockFixtures, "speech" | "scopes"> = {}): MockSpeechHost {
+  const spoken: SpeakRequest[] = [];
+  const entries = fixtures.speech ?? [];
+  let next = 0;
+  return {
+    spoken,
+    listen: (request): Promise<ListenOutcome> => {
+      if (fixtures.scopes !== undefined && !fixtures.scopes.includes("media:speech")) {
+        return Promise.resolve({ status: "refused", code: ERROR_CODES.undeclared });
+      }
+      const entry = entries[Math.min(next, entries.length - 1)];
+      next += 1;
+      if (entry === undefined) {
+        return Promise.resolve({ status: "not_set_up" });
+      }
+      if ("cancelled" in entry) {
+        return Promise.resolve({ status: "cancelled" });
+      }
+      return Promise.resolve(
+        "error" in entry
+          ? { status: "refused", code: entry.error }
+          : { status: "heard", text: entry.text, language: entry.language ?? request.language ?? "en" },
+      );
+    },
+    speak: (request): boolean => {
+      spoken.push(request);
+      return true;
+    },
+  };
+}
+
+function isMockSpeech(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    (value["cancelled"] === true ||
+      typeof value["error"] === "string" ||
+      (typeof value["text"] === "string" && (value["language"] === undefined || typeof value["language"] === "string")))
+  );
+}
+
 function fixtureError(path: string, expected: string): TypeError {
   return new TypeError(`Invalid mock fixtures at ${path}: expected ${expected}.`);
 }
@@ -495,6 +555,10 @@ export function parseMockFixtures(json: unknown): MockFixtures {
       !["draft", "team", "reviewed"].includes(app["status"] as string))
   ) {
     throw fixtureError("$.app", "{slug, name, version, status}");
+  }
+  const speech = json["speech"];
+  if (speech !== undefined && (!Array.isArray(speech) || !speech.every(isMockSpeech))) {
+    throw fixtureError("$.speech", "an array of {text, language?}, {cancelled: true} or {error}");
   }
   const media = json["media"];
   if (media !== undefined) {

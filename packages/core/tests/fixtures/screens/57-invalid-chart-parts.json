@@ -1,0 +1,120 @@
+{
+  "description": "Data sets do not fit pie and donut; periods need a date; the data set field must exist.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "a",
+            "type": "chart",
+            "source": "orders",
+            "chart": "pie",
+            "x": "region",
+            "series": "kind"
+          },
+          {
+            "id": "b",
+            "type": "chart",
+            "source": "orders",
+            "chart": "donut",
+            "x": "region",
+            "series": "kind"
+          },
+          {
+            "id": "c",
+            "type": "chart",
+            "source": "orders",
+            "chart": "bar",
+            "x": "region",
+            "dateGroup": "month"
+          },
+          {
+            "id": "d",
+            "type": "chart",
+            "source": "orders",
+            "chart": "bar",
+            "x": "region",
+            "series": "gone"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "series_not_allowed",
+      "path": "/screens/0/blocks/0/series"
+    },
+    {
+      "code": "series_not_allowed",
+      "path": "/screens/0/blocks/1/series"
+    },
+    {
+      "code": "date_group_needs_date",
+      "path": "/screens/0/blocks/2/dateGroup"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/3/series"
+    }
+  ]
+}

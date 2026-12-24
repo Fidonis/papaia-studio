@@ -389,6 +389,37 @@ export interface CapturedPhoto {
   readonly mime: "image/jpeg";
 }
 
+/** Languages speech can be recognised and spoken in. */
+export type SpeechLanguage = "de" | "en";
+
+/** Options for `studio.media.listen`. */
+export interface ListenOptions extends CallOptions {
+  /** Spoken language; default: the person's language. */
+  readonly language?: SpeechLanguage;
+  /** Longest recording in seconds, 1 to 60. Default 15. */
+  readonly maxSeconds?: number;
+}
+
+/**
+ * What the person said, as text. The app never gets the microphone or the
+ * recording; the shell records, the platform turns it into text and drops it.
+ */
+export interface SpokenText {
+  readonly text: string;
+  readonly language: string;
+}
+
+/** Options for `studio.ui.speak`. */
+export interface SpeakOptions extends CallOptions {
+  /** Language of the text; default: the person's language. */
+  readonly language?: SpeechLanguage;
+}
+
+/** Result of `studio.ui.speak`; `spoken: false` is not an error. */
+export interface SpeakResult {
+  readonly spoken: boolean;
+}
+
 // ---------------------------------------------------------------------------
 // UI, user, app
 // ---------------------------------------------------------------------------
@@ -419,6 +450,8 @@ export interface AppInfo {
   /** Release identifier. */
   readonly version: string;
   readonly status: AppStatus;
+  /** Whether speech recognition is set up; absent when the platform does not say (ADR-0090). */
+  readonly speech?: boolean;
 }
 
 // ---------------------------------------------------------------------------

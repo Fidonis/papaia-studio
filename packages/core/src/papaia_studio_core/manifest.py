@@ -242,9 +242,11 @@ class ColumnType(StrEnum):
 
 
 class MediaCapture(StrEnum):
-    """Device media an app may ask the shell to capture (ADR-0042)."""
+    """Device media an app may ask the shell to capture (ADR-0042, ADR-0090)."""
 
     PHOTO = "photo"
+    #: Spoken words turned into text; the recording itself is never kept.
+    SPEECH = "speech"
 
 
 #: Limits of ``max_bytes`` on attachment columns (contract section 2.1).
@@ -386,11 +388,13 @@ class MediaPermission(_Model):
     """Capture of device media through the shell, never inside the app frame.
 
     The frame keeps ``allow`` empty; the shell opens its own dialog, strips
-    location and device data and uploads the result (ADR-0042). ``class`` is
+    location and device data and uploads the result (ADR-0042). Speech is
+    turned into text and the recording is dropped (ADR-0090). ``class`` is
     how sensitive the author expects the captured content to be; it labels
-    every attachment. It is optional in the model so that a missing class is
-    reported as the dedicated, explainable finding ``manifest.media_class_missing``
-    instead of a generic schema error.
+    every attachment and raises the frame that receives a spoken text. It is
+    optional in the model so that a missing class is reported as the
+    dedicated, explainable finding ``manifest.media_class_missing`` instead of
+    a generic schema error.
     """
 
     kind: Literal["media"]

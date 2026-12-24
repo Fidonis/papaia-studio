@@ -6,6 +6,7 @@ import { adminAreaEn } from "../features/admin/i18n/en";
 import { suiteAdminEn } from "../features/admin/i18n/suite.en";
 import { inventoryAreaEn } from "../features/inventory/i18n/en";
 import { simpleEn } from "../features/builder/simple/i18n/en";
+import { catalogKindEn } from "../features/catalog/i18n/en";
 import { homeEn } from "../features/home/i18n/en";
 import { tourEn } from "../features/tour/i18n/en";
 import type { Messages } from "./index";
@@ -129,6 +130,9 @@ const base = {
     title: "Sign in",
     intro: "Sign in with your company account to use and build apps.",
     expired: "Your session has expired. Entries in apps were not sent.",
+    displayTitle: "Display stopped",
+    displayExpired: "The sign-in has expired. Please sign this device in again.",
+    displayApp: "Display: {app}",
     signIn: "Sign in",
     unreachableTitle: "Platform unreachable",
     unreachable: "Your sign-in cannot be checked right now. Please try again in a few minutes.",
@@ -254,6 +258,9 @@ const base = {
     checklist: "Checklist",
     "summary-assistant": "Summary assistant",
     "christmas-bingo": "Christmas bingo",
+    "management-dashboard": "Invoices and revenue (dashboard)",
+    "wall-display": "Invoices on a screen (display)",
+    "voice-app": "Customer notes by voice",
   },
   runner: {
     backToCatalog: "Back to the app catalog",
@@ -1250,4 +1257,4 @@ const base = {
 };
 
 /** Shared catalog plus the release 0.2 feature catalogs; must have exactly the German keys. */
-export const en: Messages = extend(extend(extend(extend(base, release02En), consumerEn), suiteAdminEn), { tour: tourEn, simple: simpleEn, home: homeEn, ...routesEn });
+export const en: Messages = extend(extend(extend(extend(base, release02En), consumerEn), suiteAdminEn), { tour: tourEn, simple: simpleEn, catalogKind: catalogKindEn, home: homeEn, ...routesEn });

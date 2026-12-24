@@ -162,9 +162,12 @@ def version_findings(root: Path, version: str) -> list[str]:
     expect("Chart.yaml version", chart.get("version"))
     expect("Chart.yaml appVersion", chart.get("appVersion"))
 
-    standalone = _text(root, "deploy/compose/docker-compose.yml")
-    for found in sorted(set(re.findall(r"\$\{PAPAIA_STUDIO_VERSION:-([^}]+)\}", standalone))):
-        expect("deploy/compose/docker-compose.yml PAPAIA_STUDIO_VERSION", found)
+    # The overlays too: a test stack must not start images of the release before.
+    for path in sorted((root / "deploy" / "compose").glob("docker-compose*.yml")):
+        relative = path.relative_to(root).as_posix()
+        defaults = re.findall(r"\$\{PAPAIA_STUDIO_VERSION:-([^}]+)\}", _text(root, relative))
+        for found in sorted(set(defaults)):
+            expect(f"{relative} PAPAIA_STUDIO_VERSION", found)
     findings.extend(readme_findings(_text(root, "README.md"), version))
     return findings
 

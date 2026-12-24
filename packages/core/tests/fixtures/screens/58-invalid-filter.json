@@ -1,0 +1,170 @@
+{
+  "description": "One filter per field and screen; a date range needs a date; start values must fit the control.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "t",
+            "type": "table",
+            "source": "orders"
+          },
+          {
+            "id": "f",
+            "type": "filter",
+            "fields": [
+              {
+                "field": "region",
+                "control": "select",
+                "default": [
+                  "North"
+                ]
+              },
+              {
+                "field": "kind",
+                "control": "multi",
+                "default": "new"
+              },
+              {
+                "field": "amount",
+                "control": "daterange"
+              },
+              {
+                "field": "due",
+                "control": "daterange",
+                "default": "next_year"
+              },
+              {
+                "field": "created",
+                "control": "daterange",
+                "default": {
+                  "from": "2026-02-30"
+                }
+              },
+              {
+                "field": "customer",
+                "control": "search",
+                "default": 5
+              }
+            ]
+          },
+          {
+            "id": "g",
+            "type": "filter",
+            "fields": [
+              {
+                "field": "region",
+                "control": "search"
+              },
+              {
+                "field": "photo",
+                "control": "daterange",
+                "default": {
+                  "from": "2026-02-01",
+                  "to": "2026-01-01"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "filter_value_mismatch",
+      "path": "/screens/0/blocks/1/fields/0/default"
+    },
+    {
+      "code": "filter_value_mismatch",
+      "path": "/screens/0/blocks/1/fields/1/default"
+    },
+    {
+      "code": "field_not_date",
+      "path": "/screens/0/blocks/1/fields/2/control"
+    },
+    {
+      "code": "filter_value_mismatch",
+      "path": "/screens/0/blocks/1/fields/3/default"
+    },
+    {
+      "code": "filter_value_mismatch",
+      "path": "/screens/0/blocks/1/fields/4/default"
+    },
+    {
+      "code": "filter_value_mismatch",
+      "path": "/screens/0/blocks/1/fields/5/default"
+    },
+    {
+      "code": "duplicate_filter_field",
+      "path": "/screens/0/blocks/2/fields/0/field"
+    },
+    {
+      "code": "field_not_date",
+      "path": "/screens/0/blocks/2/fields/1/control"
+    },
+    {
+      "code": "filter_value_mismatch",
+      "path": "/screens/0/blocks/2/fields/1/default"
+    }
+  ]
+}

@@ -82,9 +82,9 @@ export class BridgeError extends PapaiaStudioError {
 }
 
 /**
- * The person closed the shell's photo dialog without taking or choosing a
- * photo (`studio.media.capturePhoto`). Not a failure: apps usually just say
- * that no photo was added.
+ * The person closed the shell's dialog without taking or choosing a photo
+ * (`studio.media.capturePhoto`) or without a spoken text (`studio.media.listen`).
+ * Not a failure: apps usually just say that nothing was added.
  */
 export class MediaCancelledError extends PapaiaStudioError {
   constructor(payload: RpcErrorPayload, options?: ErrorOptions) {

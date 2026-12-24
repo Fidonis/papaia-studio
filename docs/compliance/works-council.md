@@ -55,6 +55,31 @@ The following are residual risks and belong in the agreement as such:
 - **Detection of evaluation logic in app code** is not possible once data is in the browser —
   which is why employee data reaches apps only as aggregates.
 
+## Voice input
+
+Voice input exists only when the operator has set up a speech model (`PAPAIA_STUDIO_SPEECH_MODEL`)
+**and** an app has been reviewed with the permission `media:speech`. A microphone at the workplace
+deserves its own talk before it is switched on.
+
+| Question | Answer |
+|---|---|
+| Can an app listen in secret? | No. The platform records, not the app, only after the person presses a button, with a visible state, for at most 60 seconds. There is no wake word and no recording in the background |
+| Who receives the recording? | The speech recognition the operator has set up, and nobody else. If it is run by a provider, the recording leaves the organisation's own systems |
+| What is kept? | papaia Studio stores neither recording nor text. The decision log records under a pseudonym that speech input was used. Text a person saves in an app is data of that app |
+| Is anyone recognised or evaluated? | papaia Studio recognises no speaker and derives no mood, attention or performance. It cannot rule out that a speech recognition of a provider does; the agreement with the provider has to |
+| Does anyone have to speak? | No. Every command also works by typing |
+| Can commands trigger something? | They open pages, filter, refresh, read aloud and fill in fields. None saves, sends or deletes |
+
+Points for the agreement: which speech recognition, where it runs and what it keeps; in which areas
+the microphone may be used; that speaking stays voluntary and typing is never treated as worse; that
+people nearby are told and not recorded. Outside papaia Studio's control: what else can be heard in
+the room, and what the provider does with a recording. In Germany recording the spoken word of
+others without permission can be an offence (§ 201 StGB).
+
+The purpose category of an app does not change because it uses voice. If the council wants to decide
+on every such app, agree that apps with `media:speech` are labelled as a purpose category in
+`case_by_case`; the platform does not derive this from the permission.
+
 ## Category model instead of per-app approval
 
 The works council cannot review every app individually. The agreement defines categories

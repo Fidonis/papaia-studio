@@ -20,7 +20,11 @@ spec §3 and drives the real SDK build.
 | `full-stack/a11y.spec.ts` | axe-core (WCAG 2.0/2.1/2.2 A and AA) on every console route and the runner (with a private app the spec publishes itself), light and dark; serious or critical violations fail. | the Compose stack |
 | `full-stack/ui-*.spec.ts` | Console fixes of the third review round (`docs/security/review-2026-11.md`): upload dialog after fixes and without duplicate apps, deputy picker, "My data" labels, the changeable-claim warning (`ui-user`), kiosk, works-council feed and size-profile screens (`ui-kiosk`, `ui-workscouncil`, `ui-profile`). | the Compose stack |
 | `full-stack/mail.spec.ts` | Outbound mail and webhooks (S12) and the works-council mail reminder (M8): an app mails a fixed target over STARTTLS with its own export attached; refusals after reading data above the target's class and for recipients outside the organisation's mail domains (configuration and send); an export of another app of the same session cannot be attached (RT-02); a workflow stub receives the envelope and verifies the gateway token; a works-council member who chose German gets the immediate mail for a new presentation once, with purpose, deadline, users only from k and a feed link, no personal data, and can opt out. Only with `PAPAIA_STUDIO_E2E_MAIL=1`; the digest part is Chromium only and must not run in parallel with `ui-workscouncil` and `release-02`. | the Compose stack with `make mail-test-up` |
-| `full-stack/screenshots.spec.ts` | Documentation images of every console page, light/dark × desktop/mobile, into `docs/screenshots/` (only with `PAPAIA_STUDIO_E2E_SCREENSHOTS=1`, Chromium only). | the Compose stack |
+| `full-stack/ui-dashboard.spec.ts` | Dashboard from blocks (ADR-0088): figures under one and two filters equal the count of the rows the connector returns to the same app; drill-down from the table of a chart by keyboard; refresh by button and every minute keeps the filter; a refresh without connection says so. | the Compose stack |
+| `full-stack/ui-display.spec.ts` | Display app (ADR-0089): display view without the console's frame, arrow keys, pause, rotation (none under reduced motion), way out by keyboard, no new rights for the frame; no form element on any page, and every writing, sending, exporting, model and speech call made with the app's own frame is refused by the gateway; a version that asks for a writing tool or contains an export is blocked before release; figures are marked without a connection and gone after the end of the session. | the Compose stack |
+| `full-stack/ui-voice.spec.ts` | Voice app by typed commands in every engine (ADR-0090): filter, count, screens, unknown command and value, `fill` puts text into the form and only the person saves. On a stack without a speech model: no microphone, and a recording is answered with "not set up". | the Compose stack |
+| `full-stack/speech.spec.ts` | Voice input (ADR-0090) against a stand-in for the speech model: the recording of the shell's dialog becomes the text of the app's command line and runs its built-in help; a spoken command sets a filter, an unknown sentence changes nothing, dictated text waits in the field; closing the dialog or cancelling halfway sends nothing and releases the microphone; a recording in a wrong container, without CSRF token or for an app without the permission is refused. It shows the way through dialog, gateway, model catalog and app, not that speech is recognised. Only with `PAPAIA_STUDIO_E2E_SPEECH=1`; recording is Chromium only: with the browser's fake device on Linux, with a generated tone on macOS, where headless Chromium never opens that device. | the Compose stack with `make speech-test-up` |
+| `full-stack/screenshots.spec.ts` | Documentation images of every console page, light/dark × desktop/mobile, into `docs/screenshots/`, and of the three kinds of block apps (`-g "app kinds"`, needs `make speech-test-up`) (only with `PAPAIA_STUDIO_E2E_SCREENSHOTS=1`, Chromium only). | the Compose stack |
 
 Projects: `chromium`, `firefox`, `webkit`, `mobile-chromium` (Pixel 7),
 `mobile-webkit` (iPhone 13), `unit`, `exfil-*`, `console-chromium`, `console-mobile-chromium`, and `full-stack-chromium`,
@@ -46,7 +50,7 @@ PAPAIA_STUDIO_E2E_SCREENSHOTS=1 npx playwright test --project=full-stack-chromiu
 
 | Variable | Default |
 |---|---|
-| `PAPAIA_STUDIO_E2E_BASE_URL` | `PAPAIA_STUDIO_PUBLIC_URL` from the env file |
+| `PAPAIA_STUDIO_E2E_BASE_URL` | none for `npx playwright test`: without it there are no full-stack tests. `make mail-test` and `make speech-test` take `PAPAIA_STUDIO_PUBLIC_URL` from the env file |
 | `PAPAIA_STUDIO_E2E_USERCONTENT_URL` | `PAPAIA_STUDIO_USERCONTENT_URL` from the env file |
 | `PAPAIA_STUDIO_E2E_PASSWORD` | `PAPAIA_STUDIO_DEV_USER_PASSWORD` from the env file |
 | `PAPAIA_STUDIO_E2E_ENV_FILE` | `deploy/compose/.env` |
@@ -54,6 +58,7 @@ PAPAIA_STUDIO_E2E_SCREENSHOTS=1 npx playwright test --project=full-stack-chromiu
 | `PAPAIA_STUDIO_E2E_SLOW` | unset; `1` runs the test that waits for an access-token expiry |
 | `PAPAIA_STUDIO_E2E_CA_FILE` | none; the proxy's local root certificate for the CLI device-login test (`docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt .`) |
 | `PAPAIA_STUDIO_E2E_MAIL` | unset; `1` runs `mail.spec.ts` (needs `make mail-test-up`) |
+| `PAPAIA_STUDIO_E2E_SPEECH` | unset; `1` runs `speech.spec.ts` (needs `make speech-test-up`) |
 | `PAPAIA_STUDIO_E2E_MAILPIT_URL` | `http://127.0.0.1:<MAILPIT_HTTP_PORT>` (Mailpit API) |
 | `PAPAIA_STUDIO_E2E_WORKFLOW_SINK_URL` | `https://127.0.0.1:<WORKFLOW_SINK_PORT>` (webhook stub, test CA) |
 

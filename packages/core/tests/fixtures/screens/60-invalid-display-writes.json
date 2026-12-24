@@ -1,0 +1,230 @@
+{
+  "description": "A display app holds nothing that writes, asks, exports or listens.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      },
+      "docs": {
+        "kind": "tool",
+        "connector": "dms",
+        "tool": "search"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      },
+      {
+        "name": "checks",
+        "columns": [
+          {
+            "name": "item",
+            "type": "text"
+          },
+          {
+            "name": "done",
+            "type": "boolean"
+          },
+          {
+            "name": "period",
+            "type": "text"
+          },
+          {
+            "name": "note",
+            "type": "longtext"
+          }
+        ]
+      }
+    ],
+    "display": {},
+    "voice": {},
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "new",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "amount"
+              },
+              {
+                "column": "urgent"
+              },
+              {
+                "column": "photo"
+              }
+            ]
+          },
+          {
+            "id": "l",
+            "type": "checklist",
+            "table": "checks",
+            "items": [
+              "Doors"
+            ]
+          },
+          {
+            "id": "w",
+            "type": "workflow",
+            "target": "report"
+          },
+          {
+            "id": "q",
+            "type": "ask",
+            "source": "docs",
+            "questionArg": "q",
+            "answerField": "text"
+          },
+          {
+            "id": "x",
+            "type": "custom",
+            "module": "x.js"
+          },
+          {
+            "id": "f",
+            "type": "filter",
+            "fields": [
+              {
+                "field": "region",
+                "control": "select"
+              }
+            ]
+          },
+          {
+            "id": "t",
+            "type": "table",
+            "source": "orders",
+            "editable": true,
+            "export": true,
+            "action": {
+              "label": "Close",
+              "connector": "erp",
+              "tool": "close",
+              "args": {}
+            }
+          },
+          {
+            "id": "c",
+            "type": "chart",
+            "source": "orders",
+            "chart": "bar",
+            "x": "region",
+            "drill": true
+          },
+          {
+            "id": "d",
+            "type": "documents",
+            "source": "docs",
+            "titleField": "title",
+            "searchArg": "q"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "display_read_only",
+      "path": "/voice"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/0/type"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/1/type"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/2/type"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/3/type"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/4/type"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/5/type"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/6/editable"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/6/export"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/6/action"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/7/drill"
+    },
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/8/searchArg"
+    }
+  ]
+}

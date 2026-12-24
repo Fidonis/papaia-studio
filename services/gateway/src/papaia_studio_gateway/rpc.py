@@ -67,6 +67,7 @@ from papaia_studio_core.manifest import (
     ExportFormat,
     LlmPermission,
     Manifest,
+    MediaCapture,
     MediaPermission,
     Reach,
     RowScope,
@@ -229,6 +230,17 @@ from papaia_studio_gateway.platform_audit import (
 from papaia_studio_gateway.ratelimit import BucketSpec, RateLimiter
 from papaia_studio_gateway.secrets import SecretResolutionError, SecretResolver
 from papaia_studio_gateway.sessions import Session, SessionStore
+from papaia_studio_gateway.speech import (
+    RecordingError,
+    RecordingTooLongError,
+    SpeechBusyError,
+    SpeechLanguage,
+    SpeechSettings,
+    SpeechSlots,
+    Transcript,
+    inspect_recording,
+    speech_language,
+)
 from papaia_studio_gateway.sql import UserContext
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.store import (
@@ -543,6 +555,8 @@ class RpcSettings:
     own_hosts: tuple[str, ...] = ()
     #: Claim of the session's IdP token that names the person (``PAPAIA_STUDIO_CLAIM_SUBJECT``).
     subject_claim: str = "sub"
+    #: Speech recognition (ADR-0090); the default has none.
+    speech: SpeechSettings = field(default_factory=SpeechSettings)
 
 
 @dataclass(slots=True)
@@ -692,8 +706,13 @@ _HALTED_METHODS: Final[Mapping[str, HaltEffect]] = {
     "flow.run": HaltEffect.FLOW_START,
     "task.complete": HaltEffect.WRITE,
     "llm.chat": HaltEffect.MODEL,
+    "media.listen": HaltEffect.MODEL,
 }
 
+#: Recordings of one session: a sentence every two seconds, ten in a row.
+_SPEECH_BUCKET: Final = BucketSpec(rate=0.5, burst=10)
+#: Seconds until another recording is worth a try when too many are under way.
+_SPEECH_RETRY: Final = 3
 #: Scopes that read or write through a connection (connector tools, views).
 _CONNECTION_SCOPES: Final = frozenset({ScopeKind.TOOL, ScopeKind.VIEW})
 #: Module code of a call refused by a switch on its connection (spec S-06 no. 1).
@@ -760,6 +779,7 @@ class RpcService:
         self._log = access_log
         self._security = security
         self._limiter = rate_limiter
+        self._speech_slots = SpeechSlots(settings.speech)
         self._mcp = mcp
         self._exchange_cache = exchange_cache
         self._http = http
@@ -850,6 +870,11 @@ class RpcService:
     def attachments(self) -> AttachmentStore | None:
         """Attachment storage (upload and download routes)."""
         return self._attachments
+
+    @property
+    def speech_available(self) -> bool:
+        """Whether the operator named a model for speech recognition (ADR-0090)."""
+        return self._settings.speech.model is not None
 
     @property
     def offline(self) -> OfflineReceipts | None:
@@ -947,16 +972,7 @@ class RpcService:
         handler = self._handlers.get(envelope.method)
         if handler is None:
             raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "unknown method")
-        # Resolving a release asks the control plane; a per-session bucket in
-        # front of it keeps random slugs or a killed app from turning into a
-        # flood of control-plane lookups (SR-09). Generous: four times the
-        # per-app user bucket, because one session may run several apps.
-        spec = self._settings.user_bucket
-        taken = await self._limiter.take(
-            f"s:{session.id_hash.hex()}", BucketSpec(rate=spec.rate * 4, burst=spec.burst * 4)
-        )
-        if not taken.allowed:
-            raise RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
+        await self._take_session_rate(session)
         call = await self._new_call(
             session,
             slug=envelope.app_slug,
@@ -972,6 +988,21 @@ class RpcService:
             call, envelope.frame, lambda c: handler(c, envelope.params), started
         )
         return RpcResult(result, call.receipt)
+
+    async def _take_session_rate(self, session: Session) -> None:
+        """The bucket of one session, taken before its release is resolved.
+
+        Resolving a release asks the control plane; a per-session bucket in
+        front of it keeps random slugs or a killed app from turning into a
+        flood of control-plane lookups (SR-09). Generous: four times the
+        per-app user bucket, because one session may run several apps.
+        """
+        spec = self._settings.user_bucket
+        taken = await self._limiter.take(
+            f"s:{session.id_hash.hex()}", BucketSpec(rate=spec.rate * 4, burst=spec.burst * 4)
+        )
+        if not taken.allowed:
+            raise RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
 
     async def _new_call(
         self, session: Session, *, slug: str, version: str, app_id: str | None, method: str
@@ -1337,9 +1368,7 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "attachments not configured")
         call.detail = True
         await self._decide(call, Scope.media("photo"))
-        media = next(iter(call.manifest.permissions_of(MediaPermission)), None)
-        if media is None or media.class_ is None:  # pragma: no cover - the manifest lint refuses it
-            raise error_for_reason(ReasonCode.UNDECLARED)
+        media_class = self._media_class(call, MediaCapture.PHOTO)
         try:
             clean, width, height = inspect_jpeg(data)
         except AttachmentError as exc:
@@ -1360,7 +1389,7 @@ class RpcService:
             height=height,
             # The photo carries the frame's label as well as the media class
             # (S6): what the frame already read stays attached to what it stores.
-            label=call.label.join(Label(media.class_)),
+            label=call.label.join(Label(media_class)),
             data=clean,
             created_at=call.now,
             expires_at=expires,
@@ -1368,6 +1397,145 @@ class RpcService:
         await self._attachments.put(record)
         call.result_size = len(clean)
         return record
+
+    @staticmethod
+    def _media_class(call: _Call, capture: MediaCapture) -> DataClass:
+        """The declared class of what is captured (the highest of several entries).
+
+        Photos and speech are separate entries, because both can differ in class.
+        """
+        classes = [
+            p.class_ for p in call.manifest.permissions_of(MediaPermission) if capture in p.capture
+        ]
+        known = [c for c in classes if c is not None]
+        if not known or len(known) != len(classes):
+            # The manifest lint refuses an entry without a class.
+            raise error_for_reason(ReasonCode.UNDECLARED)  # pragma: no cover
+        return max(known)
+
+    async def transcribe(  # noqa: PLR0913 - the parts of one recording
+        self,
+        session: Session,
+        *,
+        slug: str,
+        version: str,
+        frame: str | None,
+        read: Callable[[], Awaitable[bytes]],
+        content_type: str,
+        language: SpeechLanguage | None = None,
+        browser: str | None = None,
+    ) -> Transcript:
+        """Turn a recording of the shell into text (ADR-0090, ``POST /gw/v1/speech``).
+
+        Decided like an SDK call (scope ``media:speech``, kill switches, halt,
+        kiosk, rate limits, budgets, frame) and recorded in the decision log as
+        method ``media.listen``. Neither the recording nor the text is stored,
+        logged or part of any record. ``read`` fetches the recording; it is
+        called once the call is allowed and there is room for it, because the
+        bytes stay in memory until the model has answered.
+        """
+        await self._take_session_rate(session)
+        holder = session.id_hash.hex()
+        taken = await self._limiter.take(f"speech:{holder}", _SPEECH_BUCKET)
+        if not taken.allowed:
+            raise RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
+        try:
+            with self._speech_slots.take(holder):
+                call = await self._new_call(
+                    session, slug=slug, version=version, app_id=None, method="media.listen"
+                )
+                call.language = browser
+
+                async def body(call: _Call) -> Transcript:
+                    return await self._transcribe(call, read, content_type, language)
+
+                found: Transcript = await self._run(call, frame, body, time.monotonic())
+                return found
+        except SpeechBusyError:
+            raise RpcError.gateway(
+                ErrorCode.RATE_LIMITED, "recordings in flight", retry_after=_SPEECH_RETRY
+            ) from None
+
+    async def _transcribe(
+        self,
+        call: _Call,
+        read: Callable[[], Awaitable[bytes]],
+        content_type: str,
+        language: SpeechLanguage | None,
+    ) -> Transcript:
+        call.detail = True
+        await self._decide(call, Scope.media(MediaCapture.SPEECH.value))
+        label = Label(self._media_class(call, MediaCapture.SPEECH))
+        speech = self._settings.speech
+        model = call.bundle.llm_model(speech.model) if speech.model is not None else None
+        if model is None:
+            raise reason_error("speech_not_set_up", ErrorCode.METHOD_NOT_ALLOWED)
+        self._require_model_right(call, model)
+        try:
+            recording = inspect_recording(await read(), content_type)
+        except RecordingTooLongError as exc:
+            raise reason_error("speech_too_long", ErrorCode.PAYLOAD_TOO_LARGE, str(exc)) from exc
+        except RecordingError as exc:
+            raise reason_error("speech_invalid", ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        # What the frame has seen may be spoken about, so the recording is at
+        # least as sensitive as the frame's label and as the declared class.
+        data_class = call.label.join(label).data_class
+        routes = self._model_routes.current()
+        backend = choose_backend(model, data_class, call.preset, routes)
+        if backend is None:
+            if routes is not None:
+                await self._audit_route_refusal(
+                    call, model, routes, data_class, operation="transcribe"
+                )
+            error = error_for_reason(ReasonCode.CLASS_POLICY)
+            error.extra_reasons = (IfcReason.LLM_LABEL.value,)
+            raise error
+        spoken = language or speech_language(call.session.identity.locale, call.language)
+        try:
+            text = await self._ask_model(
+                call,
+                backend,
+                alias=model.alias,
+                data_class=data_class,
+                operation="transcribe",
+                send=lambda: self._llm.transcribe(
+                    backend,
+                    data_class=data_class,
+                    recording=recording,
+                    language=spoken,
+                    max_seconds=speech.timeout,
+                ),
+            )
+        except RpcError as exc:
+            if exc.code is ErrorCode.UNAVAILABLE:
+                exc.message_key = "gateway.speech_failed"
+            raise
+        # The person's own words are input, not model output: they do not set
+        # the mark ``model`` (ADR-0090). Their class reaches the frame first.
+        await self._raise(call, label)
+        return Transcript(text, spoken)
+
+    def _require_model_right(self, call: _Call, model: LlmModelConfig) -> None:
+        """The catalog's limits of a model the app does not name itself.
+
+        ``llm.chat`` gets them from its ``llm:`` scope. Speech has the scope
+        ``media:speech``, so the groups of the model and the switches on its
+        scopes are checked here.
+        """
+        for with_data in (False, True):
+            if call.switches.match(
+                tenant=call.release.tenant,
+                app_id=call.release.app_id,
+                release_id=call.release.release_id,
+                owners=call.release.owners,
+                scope=Scope.llm(model.alias, with_data=with_data),
+            ):
+                raise error_for_reason(ReasonCode.KILLED)
+        needed = frozenset(model.required_groups)
+        if needed and needed.isdisjoint(call.principal.groups):
+            raise error_for_reason(ReasonCode.USER_FORBIDDEN)
+        if needed and not call.context.reviewed and needed.isdisjoint(call.context.author.groups):
+            raise error_for_reason(ReasonCode.AUTHOR_CEILING)
 
     async def read_attachment(
         self, session: Session, *, slug: str, version: str, frame: str | None, attachment_id: str
@@ -1816,7 +1984,13 @@ class RpcService:
         return AuditTarget(catalog, safe_operation(tool_name), effect, azp, None, data_class)
 
     async def _audit_route_refusal(
-        self, call: _Call, model: LlmModelConfig, routes: PlatformRoutes, data_class: DataClass
+        self,
+        call: _Call,
+        model: LlmModelConfig,
+        routes: PlatformRoutes,
+        data_class: DataClass,
+        *,
+        operation: str = "chat",
     ) -> None:
         """The ``papaia.audit/1`` row of a model call refused for its data class.
 
@@ -1832,7 +2006,7 @@ class RpcService:
             operation_event(
                 target=AuditTarget(
                     "studio.llm",
-                    "chat",
+                    operation,
                     "send",
                     self._audit_client,
                     {"type": "model_alias", "id": model.alias},
@@ -1848,20 +2022,20 @@ class RpcService:
         )
 
     async def _audit_gateway_refusal(
-        self, call: _Call, alias: str, data_class: DataClass, code: str
+        self, call: _Call, alias: str, data_class: DataClass, code: str, *, operation: str
     ) -> None:
         """The ``papaia.audit/1`` row of a model call the platform's model gateway refused.
 
-        Same row as a refusal by Studio's own check (``studio.llm``, ``chat``,
-        ``send``, the alias, the request class), with the gateway's code as
-        ``error_code``. Never content.
+        Same row as a refusal by Studio's own check (``studio.llm``, ``chat``
+        or ``transcribe``, ``send``, the alias, the request class), with the
+        gateway's code as ``error_code``. Never content.
         """
         await record_quietly(
             self.audit,
             operation_event(
                 target=AuditTarget(
                     "studio.llm",
-                    "chat",
+                    operation,
                     "send",
                     self._audit_client,
                     {"type": "model_alias", "id": alias},
@@ -2603,11 +2777,17 @@ class RpcService:
         )
         await self._raise(call, Label.of_source(label_class, view.required_groups))
         payload: dict[str, Any] = {"columns": columns, "rows": rows, "truncated": result.truncated}
+        meta: dict[str, Any] = {}
         if result.as_of is not None:
             # Freshness of file-backed views (C3): the app shows "data as of".
-            meta: dict[str, Any] = {"as_of": result.as_of.isoformat()}
+            meta["as_of"] = result.as_of.isoformat()
             if view.stale_after_hours is not None:
                 meta["stale_after_hours"] = view.stale_after_hours
+        if k_min is not None:
+            # Said for every such view, whether or not a group was left out:
+            # the answer must not tell that a small group exists.
+            meta["small_groups_hidden"] = True
+        if meta:
             payload["meta"] = meta
         if masked:
             call.notes.append(IfcReason.FIELDS_MASKED.value)
@@ -2734,36 +2914,23 @@ class RpcService:
             and backend.location.value != "local"
         ):  # pragma: no cover - the core validated this very backend
             raise error_for_reason(ReasonCode.LLM_ROUTE_UNAVAILABLE)
-        self._check_outbound(call, str(backend.base_url))
-        team = call.manifest.metadata.team
-        try:
-            await self._llm.check_budget(
-                tenant=call.principal.tenant,
-                app_id=call.release.app_id,
-                team=team,
-                budgets=call.bundle.budgets,
-            )
-            # The class sent to the model gateway is the frame label computed
-            # above, never a value of the app (the parameters have no such field).
-            result, tokens = await self._llm.chat(
+        # The class sent to the model gateway is the frame label computed
+        # above, never a value of the app (the parameters have no such field).
+        result = await self._ask_model(
+            call,
+            backend,
+            alias=params.model,
+            data_class=data_class,
+            operation="chat",
+            send=lambda: self._llm.chat(
                 backend,
                 alias=params.model,
                 data_class=data_class,
                 system_prompts=call.release.system_prompts,
                 messages=[m.model_dump() for m in params.messages],
                 opts=params.opts.model_dump(exclude_none=True) if params.opts else {},
-            )
-        except BudgetExceededError as exc:
-            raise RpcError.gateway(ErrorCode.QUOTA_EXCEEDED, str(exc)) from exc
-        except GatewayRefusalError as exc:
-            await self._audit_gateway_refusal(call, params.model, data_class, exc.code)
-            raise _gateway_refusal(exc.code) from exc
-        except (LlmBackendError, SecretResolutionError) as exc:
-            raise RpcError.gateway(ErrorCode.UNAVAILABLE, str(exc), retry_after=5) from exc
-        await self._llm.record_usage(
-            tenant=call.principal.tenant, app_id=call.release.app_id, team=team, tokens=tokens
+            ),
         )
-        call.result_size = tokens
         # Model output is data (PLT-60): the frame remembers that it holds an
         # answer, so no write, send or delete follows from it without the
         # person; and no address outside the installation reaches the app.
@@ -2778,6 +2945,45 @@ class RpcService:
             call.notes.append(MODEL_ADDRESSES_REMOVED)
             call.details["addresses_removed"] = removed
         result["message"]["content"] = content
+        return result
+
+    async def _ask_model[T](  # noqa: PLR0913 - the parts of one model request
+        self,
+        call: _Call,
+        backend: LlmBackendConfig,
+        *,
+        alias: str,
+        data_class: DataClass,
+        operation: str,
+        send: Callable[[], Awaitable[tuple[T, int]]],
+    ) -> T:
+        """Outbound check, budget, request, refusals and usage of one model request.
+
+        The one way to a backend for ``llm.chat`` and speech recognition.
+        """
+        self._check_outbound(call, str(backend.base_url))
+        team = call.manifest.metadata.team
+        try:
+            await self._llm.check_budget(
+                tenant=call.principal.tenant,
+                app_id=call.release.app_id,
+                team=team,
+                budgets=call.bundle.budgets,
+            )
+            result, tokens = await send()
+        except BudgetExceededError as exc:
+            raise RpcError.gateway(ErrorCode.QUOTA_EXCEEDED, str(exc)) from exc
+        except GatewayRefusalError as exc:
+            await self._audit_gateway_refusal(
+                call, alias, data_class, exc.code, operation=operation
+            )
+            raise _gateway_refusal(exc.code) from exc
+        except (LlmBackendError, SecretResolutionError) as exc:
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, str(exc), retry_after=5) from exc
+        await self._llm.record_usage(
+            tenant=call.principal.tenant, app_id=call.release.app_id, team=team, tokens=tokens
+        )
+        call.result_size = tokens
         return result
 
     # ---------------------------------------------------------------- store
@@ -3611,6 +3817,8 @@ class RpcService:
             "name": call.release.name,
             "version": call.release.release_id,
             "status": call.release.status,
+            # Apps with voice commands hide the microphone where it cannot work.
+            "speech": self.speech_available,
         }
 
 

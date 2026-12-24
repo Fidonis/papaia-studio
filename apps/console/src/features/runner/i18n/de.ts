@@ -1,4 +1,4 @@
-/** Deutsche Texte der Geräte-Funktionen der Shell: Foto-Dialog und Offline-Warteschlange (`device.*`, Vertrag S6 und C2). */
+/** Deutsche Texte der Geräte-Funktionen der Shell: Foto-Dialog, Offline-Warteschlange, Sprachaufnahme und Anzeige (`device.*`, Vertrag S6 und C2, ADR-0089, ADR-0090). */
 export const deviceDe = {
   capture: {
     title: "Foto für {app}",
@@ -25,6 +25,36 @@ export const deviceDe = {
       encode_failed: "Das Foto konnte nicht aufbereitet werden. Bitte erneut versuchen.",
       upload: "Das Foto konnte nicht gespeichert werden. Bitte Verbindung prüfen und erneut versuchen.",
     },
+  },
+  listen: {
+    title: "Spracheingabe für {app}",
+    intro: "{app} möchte hören, was Sie sagen. Die App erhält nur den erkannten Text. Ein von Ihrer Organisation eingerichtetes Modell wandelt die Aufnahme in Text um; die Plattform speichert sie nicht.",
+    start: "Aufnahme starten",
+    stop: "Aufnahme beenden",
+    cancel: "Abbrechen",
+    ready: "Es wird noch nichts aufgenommen. Eine Aufnahme dauert höchstens {seconds} Sekunden.",
+    starting: "Mikrofon wird gestartet …",
+    recording: "Aufnahme läuft",
+    recognising: "Sprache wird in Text umgewandelt …",
+    secondsLeft: "noch {seconds} s",
+    errors: {
+      denied: "Der Mikrofonzugriff wurde nicht erlaubt. Sie können den Text stattdessen in der App eintippen.",
+      missing: "Es wurde kein Mikrofon gefunden. Sie können den Text stattdessen in der App eintippen.",
+      failed: "Die Aufnahme ließ sich nicht starten oder wurde unterbrochen. Bitte erneut versuchen.",
+      nothing: "Es wurde nichts verstanden. Bitte erneut aufnehmen und näher am Mikrofon sprechen.",
+      hidden: "Die Aufnahme wurde beendet und verworfen, weil die Seite nicht mehr sichtbar war.",
+      recognition: "Die Aufnahme konnte nicht in Text umgewandelt werden. Bitte Verbindung prüfen und erneut aufnehmen.",
+    },
+  },
+  display: {
+    show: "Auf Bildschirm zeigen",
+    label: "Anzeige",
+    exit: "Anzeige beenden",
+    fullscreen: "Vollbild",
+    leaveFullscreen: "Vollbild beenden",
+    offline: "Keine Verbindung. Die Werte können veraltet sein.",
+    unreachable: "Die Plattform antwortet nicht. Die Werte können veraltet sein.",
+    mayTurnOff: "Der Bildschirm kann sich abschalten.",
   },
   offline: {
     queued: { one: "{count} Eintrag wartet auf das Senden", other: "{count} Einträge warten auf das Senden" },

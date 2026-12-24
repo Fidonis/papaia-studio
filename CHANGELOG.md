@@ -7,6 +7,125 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- Format of block apps (`screens.v1.json`, all optional): more chart kinds, data sets, periods and
+  drill-down, targets, comparison and trend for key figures, the blocks `filter` and `status`
+  (ADR-0088), the section `display` for apps that only show data (ADR-0089) and the section `voice`
+  for commands by voice or typed text (ADR-0090). The Python and the TypeScript validator now run
+  the same cases.
+- Dashboards in the block runtime: a filter per page, key figures against the period before, status
+  lists and drill-down from chart or table. A part whose source was cut at 2000 rows says so, and so
+  does a part that a filter does not apply to. The refresh button, the automatic refresh and the
+  time of the data now appear in every app with a readable source, not only with papaia Data.
+- Display view: "Show on screen" above an app or `/a/<short name>?view=display` hides the console, offers
+  full screen, keeps the screen on where the browser can, and always shows the exit. Not on kiosk
+  devices and not for tasks of papaia Flow. An ended session leads to the sign-in, not to old figures.
+- Voice input through the shell: a recording dialog with visible state, level and time limit, and
+  `POST /gw/v1/speech`, which has the recording recognised by a model of the existing catalog and
+  drops it. Off until `PAPAIA_STUDIO_SPEECH_MODEL` names an alias; further settings
+  `PAPAIA_STUDIO_SPEECH_MAX_BYTES` and `PAPAIA_STUDIO_SPEECH_TIMEOUT` (Compose, add-on, and Helm
+  `speech.*`). **With it, recordings of people's voices go to the configured backend**; read
+  `docs/guides/voice.md` before switching it on.
+- Compose test overlay `docker-compose.speech-test.yml` (`make speech-test-up`, `make speech-test`): a
+  stand-in with fixed answers takes the place of a speech model, so that voice input can be tried and
+  tested end to end. It recognises nothing and is not part of a deployment.
+- Guides for screens and voice input in German and English; the record of processing, GDPR,
+  works-council, threat-model and exfiltration documents cover both.
+- Manifest: `speech` as a second kind of the `media` permission, scope `media:speech`.
+- Restore without a journal at the backup target: `erasure-replay` with
+  `PAPAIA_ERASURE_TARGET=none` applies the local copy and reports it as `complete`, `behind` or
+  `missing` (#28).
+- `deploy/compose/scripts/init-env.sh` takes a project name, an image name prefix and host ports, so
+  that a second stack runs on the same host.
+- SDK: `studio.media.listen()` returns what the person said as text, `studio.ui.speak()` has a short
+  text read aloud by a voice of the device. New bridge host hooks `listen` and `speak`;
+  `createMockSpeech` answers them from fixtures.
+- Starter apps `display` and `voice`, a dashboard starter with filter, comparison, trend and states,
+  and the same kinds as neutral starting points. The preview's sample rows cover several months
+  where a block works with periods, and suit filters and status rules.
+- Templates `management-dashboard`, `wall-display` and `voice-app` over the demo connector, in German
+  and English.
+- Catalog cards mark apps that only show data and apps that can be operated by voice (`features` of
+  `GET /api/v1/apps/catalog`).
+- The records of processing (`GET /api/v1/exports/vvt`) list every app that takes speech; the backend
+  and a possible third-country transfer are marked for the DPO.
+- Metric `papaia_studio_speech_requests_total`. The session answer says with `speech` whether speech
+  recognition is set up.
+- Custom blocks: `ctx.filter(rows)` applies the filters of the page and `ctx.onChange(listener)` tells
+  about a refresh, a changed table or another choice. A custom block with sources that ignores the
+  filters is labelled "Not filtered by".
+- A display that cannot be opened tries again every 30 seconds, and its app has the keyboard at once.
+- The describe assistant builds dashboards, displays and voice apps. Comparisons, data sets, filter
+  fields and voice commands that lack data are removed, and the summary says so.
+
+- `labels` in `app.screens.json` names stored values for people (`paid` as "Paid") in tables, charts,
+  filters and status lists; the builder edits it on the Data tab.
+- The check before a release validates `app.screens.json`: a file the runtime would refuse, or a
+  display app that asks for more than it shows, is blocked (`screens.invalid`,
+  `screens.display_permission`). A display over its own, never filled table is a warning.
+- The simple builder takes the fields of a function from its pinned output schema
+  (`output_lists` of `GET /api/v1/builder/manifest-options`), finds the list in the answer, fills the
+  preview of functions with sample rows and warns about unknown fields and displays that stay empty.
+- Desktop preview at the width of a real screen, scaled to the pane, with a large preview without the
+  side panes; displays appear in their own layout.
+- The templates `management-dashboard`, `wall-display` and `voice-app` are in the console's gallery.
+- `studio.app.info()` says with `speech` whether speech recognition is set up; apps then offer no
+  microphone from the start.
+
+### Changed
+
+- Numbers typed into forms, tables and process starts are read in the language of the app: "2.400" is
+  2400 in German, "2,400" is 2400 in English. Before, "2.400" was stored as 2.4 and "2.400,00" was refused.
+- Cards of one row have the same height. A pie or donut names at most six slices and adds up the rest
+  as "Other"; a value keeps its colour across the charts of an app; charts no longer round to two
+  decimals; counts have whole numbers on the axis.
+- Decimals that connectors send as text are shown in the notation of the language, aligned right.
+- A page of `store.query` without `order_by` starts behind the last row of the page before, so entries
+  added between two pages neither repeat nor hide others. Page tokens of an older version stay valid.
+- Answers of aggregating views carry `meta.small_groups_hidden`.
+- Figures of existing block apps: an average or sum over entries without any number shows "–" instead
+  of 0. A pie chart with values below zero, or without one above, shows only its table and says why.
+  A chart that only counts is labelled "Count", even when
+  `y` is set. Charts say how many entries hold no readable number.
+- An answer of a tool that a row limit shortened carries `truncated: true`; blocks mark figures made
+  from it as incomplete.
+- The app address `?view=display` belongs to the console and no longer reaches the app.
+- Photos take the class of the `media` permission that names `photo`, not of the first one.
+- The console documents send `Permissions-Policy: microphone=(self)`, so that the shell's own dialog
+  can record. App frames and the app host keep the microphone at `'none'`. An operator's proxy that
+  sets this header itself has to follow for voice input.
+- The block runtime refuses a sum, average, minimum or maximum over a table column that holds no
+  numbers, as the server check already did. The server check accepts `id` as a field of a table
+  block, as the runtime already did.
+
+### Fixed
+
+- **A person removed from a group kept its rights in a running session** when the session had used a
+  connector with token exchange: Keycloak then refreshes without a new ID token, and the gateway kept
+  the groups of the sign-in. It now reads them from userinfo; a provider that names no rights there
+  is reported in the log.
+- Shared terminals: `/kiosk` and `/kiosk/enrol` open again without a sign-in. The gateway sent the
+  browser to the identity provider first, so a terminal could not be enrolled or show its start page
+  (ADR-0084).
+- Signing out through the console frame's menu discards the entries that wait on the device, as the
+  offline guide says. The form left the page without emptying the queue.
+- The Python-based images upgrade `login` and `passwd` from bookworm-security (CVE-2026-150246).
+- Development realm: the identity probe's audience is `mcp-identity-probe`, a name the exchange
+  accepts. Token exchange with it was refused.
+- "Dark mode", "Collapse side bar" and the language choice of the console frame no longer end on a
+  bare "405 Not Allowed" page.
+- The builder and the server check agree on duplicate form columns, the reserved column `id`, the
+  period column of checklists, view parameters of different types and names ending in a line break.
+- `make speech-test` and `make mail-test` take the address of the stack from the Compose env file
+  instead of ending with "No tests found". `make check-release` also checks the Compose overlays.
+- `make compose-up` and `docker compose up --build` build the images again: the standalone Compose
+  file passes `VERSION` and `KIT_VERSION`, which every component Dockerfile requires, and the
+  console image pins busybox `1.37.0-r35`, because `r32` left the Alpine branch.
+- A stop or start of an add-on and a change of its approved callers no longer count as a changed
+  platform source: no trail event and no notice to connector administrators (#17).
+- Lifetimes in the refusal tests of the gateway count from the test, not from the collection (#18).
+
 ## [0.2.0] - 2026-11-30
 
 First published release. It contains the 0.1 foundation (the pilot scope of the roadmap, which

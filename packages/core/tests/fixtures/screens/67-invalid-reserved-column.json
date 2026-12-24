@@ -1,0 +1,41 @@
+{
+  "description": "The platform adds the column id itself.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          {
+            "name": "id",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "f",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "id"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "reserved_column",
+      "path": "/tables/0/columns/0/name"
+    }
+  ]
+}

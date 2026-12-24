@@ -392,16 +392,39 @@ def _fingerprint(table: str, where: Any, order_by: Any) -> str:
     return hashlib.sha256(material.encode("utf-8")).hexdigest()[:16]
 
 
-def encode_page_token(offset: int, table: str, where: Any, order_by: Any) -> str:
-    """Opaque token for the next page, bound to the query it belongs to."""
-    raw = json.dumps({"o": offset, "f": _fingerprint(table, where, order_by)}).encode("utf-8")
+def encode_page_token(
+    offset: int, table: str, where: Any, order_by: Any, *, after: str | None = None
+) -> str:
+    """Opaque token for the next page, bound to the query it belongs to.
+
+    ``after`` is the id of the last row of a page in the order of the ids. The
+    next page then starts behind that row, so that entries added or removed in
+    the meantime neither repeat nor hide another row.
+    """
+    data: dict[str, Any] = {"o": offset, "f": _fingerprint(table, where, order_by)}
+    if after is not None:
+        data["a"] = after
+    raw = json.dumps(data).encode("utf-8")
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
 
 def decode_page_token(token: str | None, table: str, where: Any, order_by: Any) -> int:
     """Offset from a page token; rejects tokens of another query."""
-    if token is None:
-        return 0
+    return 0 if token is None else int(_page(token, table, where, order_by)["o"])
+
+
+def page_after(token: str | None, table: str, where: Any, order_by: Any) -> uuid.UUID | None:
+    """Id of the row the page starts behind; ``None`` when the token counts rows instead."""
+    last = None if token is None else _page(token, table, where, order_by).get("a")
+    if last is None:
+        return None
+    try:
+        return uuid.UUID(last)
+    except (ValueError, AttributeError, TypeError) as exc:
+        raise StoreParamError("invalid page token") from exc
+
+
+def _page(token: str, table: str, where: Any, order_by: Any) -> dict[str, Any]:
     try:
         data = json.loads(base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)))
     except (binascii.Error, ValueError) as exc:
@@ -413,7 +436,7 @@ def decode_page_token(token: str | None, table: str, where: Any, order_by: Any) 
         or not 0 <= data["o"] <= MAX_OFFSET
     ):
         raise StoreParamError("invalid page token")
-    return int(data["o"])
+    return data
 
 
 def _rows_digest(table: str, rows: Sequence[Any]) -> bytes:
@@ -943,18 +966,30 @@ class AppStore:
         question about the rows that did not match.
         """
         offset = decode_page_token(page_token, table.name, where, order_by)
+        after = page_after(page_token, table.name, where, order_by)
         params: list[Any] = [tenant]
         condition = compile_where(table, where, params)
         visible = access.predicate(params)
-        order = compile_order(table, order_by)
-        params.extend([limit + 1, offset])
+        # By the column itself: the bare name ``id`` would mean the text of the select list.
+        order = (
+            compile_order(table, order_by)
+            if order_by
+            else sql.SQL("{} ASC").format(sql.Identifier(schema_name(app_id), table.name, "id"))
+        )
+        behind: sql.Composable = sql.SQL("TRUE")
+        if after is not None:
+            behind = sql.SQL("id > %s")
+            params.append(after)
+        params.extend([limit + 1, 0 if after is not None else offset])
         statement = sql.SQL(
-            "SELECT {} FROM {} WHERE _tenant = %s AND {} AND {} ORDER BY {} LIMIT %s OFFSET %s"
+            "SELECT {} FROM {} WHERE _tenant = %s AND {} AND {} AND {} "
+            "ORDER BY {} LIMIT %s OFFSET %s"
         ).format(
             self._select_list(table),
             sql.Identifier(schema_name(app_id), table.name),
             condition,
             visible,
+            behind,
             order,
         )
         async with self._pool.connection() as conn, conn.transaction():
@@ -971,7 +1006,13 @@ class AppStore:
             )
         rows, label = _split_labels(names, raw[:limit])
         next_token = (
-            encode_page_token(offset + limit, table.name, where, order_by)
+            encode_page_token(
+                offset + limit,
+                table.name,
+                where,
+                order_by,
+                after=None if order_by else str(rows[-1]["id"]),
+            )
             if len(raw) > limit and offset + limit <= MAX_OFFSET
             else None
         )

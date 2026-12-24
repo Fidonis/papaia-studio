@@ -60,6 +60,7 @@ export const CATALOG_APP: CatalogApp = {
   criticality: "medium",
   release_number: 3,
   updated_at: "2026-11-01T10:00:00Z",
+  features: [],
 };
 
 export const page = <T,>(items: readonly T[]): { items: readonly T[]; next_page_token: null } => ({ items, next_page_token: null });

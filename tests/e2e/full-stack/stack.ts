@@ -329,6 +329,98 @@ export function templateFiles(template: string): { path: string; content_base64:
   return files;
 }
 
+/** A published app of the suite: what {@link Api.rpc} needs to speak for its frame. */
+export interface PublishedApp {
+  readonly id: string;
+  readonly slug: string;
+  readonly releaseId: string;
+}
+
+/**
+ * A block app template as a private app that is live without a review. With
+ * `locale: "en"` the app is built from the template's English screens.
+ */
+export async function publishTemplate(api: Api, template: string, slug: string, options: { locale?: "de" | "en"; name?: string } = {}): Promise<PublishedApp> {
+  let files = templateFiles(template);
+  if (options.locale === "en") {
+    const screens = readFileSync(join(REPO_ROOT, "templates", template, "app.screens.en.json"), "utf8");
+    // The app's own texts follow the language of its page (boot.ts of the block runtime).
+    const page = readFileSync(join(REPO_ROOT, "templates", template, "index.html"), "utf8").replace('<html lang="de">', '<html lang="en">');
+    const english: Record<string, string> = { "index.html": page, "app.screens.json": screens, "app.screens.js": `export default ${screens.trimEnd()};\n` };
+    files = files.map((file) => {
+      const text = english[file.path];
+      return text === undefined ? file : { ...file, content_base64: Buffer.from(text, "utf8").toString("base64") };
+    });
+  }
+  const name = options.name ?? slug;
+  const app = await api.json<{ id: string }>("POST", "/api/v1/apps", { slug, name, team: "purchasing", files, via: "ui" });
+  const draft = await api.json<{ head_commit_id: string }>("GET", `/api/v1/apps/${app.id}/drafts/main`);
+  const manifest = readFileSync(join(REPO_ROOT, "templates", template, "papaia-studio.yaml"), "utf8")
+    .replace(/^ {2}slug: .*$/mu, `  slug: ${slug}`)
+    .replace(/^ {2}name: .*$/mu, `  name: ${JSON.stringify(name)}`)
+    .replace(/^ {2}team: .*$/mu, "  team: purchasing");
+  await api.json("PUT", `/api/v1/apps/${app.id}/drafts/main/files?path=papaia-studio.yaml`, { content: manifest, base_commit_id: draft.head_commit_id, note: "e2e: own slug" });
+  const release = await api.json<{ id: string; status: string }>("POST", `/api/v1/apps/${app.id}/releases`, { draft: "main" });
+  expect(release.status).toBe("approved");
+  return { id: app.id, slug, releaseId: release.id };
+}
+
+/** All rows a read tool of the demo connector returns to `app`, for comparing them with what the app shows. */
+export async function demoRows(api: Api, app: PublishedApp, tool: string, args: Record<string, unknown>): Promise<Record<string, unknown>[]> {
+  const answer = await api.rpc(app, "data.call", { connector: "demo", tool, args });
+  expect(answer.ok, JSON.stringify(answer.error)).toBe(true);
+  // The answer nests the rows; their list is the only one called `items`.
+  const find = (value: unknown): Record<string, unknown>[] | undefined => {
+    if (typeof value !== "object" || value === null) return undefined;
+    const { items } = value as { items?: unknown };
+    if (Array.isArray(items)) return items as Record<string, unknown>[];
+    return Object.values(value).map(find).find((rows) => rows !== undefined);
+  };
+  const rows = find(answer.result);
+  expect(rows, `rows of ${tool}`).toBeDefined();
+  return rows ?? [];
+}
+
+/** One second of silence as WAV; the text for the stand-in follows in a chunk of its own. */
+export function recordingOf(text: string): Buffer {
+  const rate = 8_000;
+  const format = Buffer.alloc(24);
+  format.write("fmt ", 0, "latin1");
+  format.writeUInt32LE(16, 4);
+  format.writeUInt16LE(1, 8);
+  format.writeUInt16LE(1, 10);
+  format.writeUInt32LE(rate, 12);
+  format.writeUInt32LE(rate, 16);
+  format.writeUInt16LE(1, 20);
+  format.writeUInt16LE(8, 22);
+  const chunk = (id: string, body: Buffer): Buffer => {
+    const head = Buffer.alloc(8);
+    head.write(id, 0, "latin1");
+    head.writeUInt32LE(body.length, 4);
+    return Buffer.concat([head, body, Buffer.alloc(body.length % 2)]);
+  };
+  const body = Buffer.concat([Buffer.from("WAVE", "latin1"), format, chunk("data", Buffer.alloc(rate, 0x80)), chunk("note", Buffer.from(`speech-stub:${text}\0`, "utf8"))]);
+  return chunk("RIFF", body);
+}
+
+/** Sends a recording as the shell does after its dialog. */
+export async function sendRecording(page: Page, app: PublishedApp, frame: string, data: Buffer, options: { type?: string; csrf?: string } = {}): Promise<APIResponse> {
+  const cookies = await page.context().cookies(BASE_URL);
+  return page.context().request.post(`${BASE_URL}/gw/v1/speech`, {
+    headers: {
+      "Content-Type": options.type ?? "audio/wav",
+      Origin: BASE_URL,
+      "X-Papaia-Studio-CSRF": options.csrf ?? cookies.find((c) => c.name === "__Host-ty_csrf")?.value ?? "",
+      "X-Papaia-Studio-App": app.slug,
+      "X-Papaia-Studio-Version": app.releaseId,
+      "X-Papaia-Studio-Frame": frame,
+      "X-Papaia-Studio-Language": "de",
+    },
+    data,
+    failOnStatusCode: false,
+  });
+}
+
 /** A file of an app fixture (default: the records probe), with per-run placeholders replaced. */
 export function probeFile(name: string, replacements: Record<string, string> = {}, fixture = "records-app"): string {
   let text = readFileSync(join(here, "fixtures", fixture, name), "utf8");
@@ -338,7 +430,11 @@ export function probeFile(name: string, replacements: Record<string, string> = {
   return text;
 }
 
-/** Console routes with the role that can open them (a11y and screenshots). */
+/**
+ * Console routes with the role that can open them (a11y and screenshots).
+ * `/compliance/audit` and `/admin/users` are missing: both belong to the
+ * platform's manager (S-25, PLT-77) and answer 404 on a stack without one.
+ */
 export const CONSOLE_ROUTES: readonly { path: string; user: DevUser; name: string }[] = [
   { path: "/catalog", user: USERS.hrUser, name: "catalog" },
   { path: "/apps", user: USERS.authorQ3, name: "my-apps" },
@@ -350,7 +446,6 @@ export const CONSOLE_ROUTES: readonly { path: string; user: DevUser; name: strin
   { path: "/qualification", user: USERS.authorQ2, name: "qualification" },
   { path: "/compliance/works-council", user: USERS.worksCouncil, name: "works-council" },
   { path: "/compliance/privacy", user: USERS.dpo, name: "privacy" },
-  { path: "/compliance/audit", user: USERS.admin, name: "audit" },
   { path: "/compliance/metrics", user: USERS.admin, name: "metrics" },
   { path: "/about/manager-visibility", user: USERS.nonHrUser, name: "manager-visibility" },
   { path: "/help/why", user: USERS.nonHrUser, name: "why-not" },
@@ -365,7 +460,6 @@ export const CONSOLE_ROUTES: readonly { path: string; user: DevUser; name: strin
   { path: "/admin/policies", user: USERS.admin, name: "admin-policies" },
   { path: "/admin/security-events", user: USERS.admin, name: "admin-security-events" },
   { path: "/admin/settings", user: USERS.admin, name: "admin-settings" },
-  { path: "/admin/users", user: USERS.admin, name: "admin-users" },
   // Release 0.2 pages.
   { path: "/me/data", user: USERS.authorQ2, name: "my-data" },
   { path: "/admin/kiosk-devices", user: USERS.admin, name: "admin-kiosk-devices" },
@@ -474,11 +568,12 @@ async function approveAsSecondAdmin(admin: Api, changeId: string): Promise<void>
  * - connector `idp-sts` (`gateway_sts`, audience `identity-probe-sts`),
  * - connector `idp-tx` (`token_exchange` against the development IdP: the
  *   gateway's client exchanges the person's token for one with audience
- *   `identity-probe`, RFC 8693),
+ *   `mcp-identity-probe`, RFC 8693),
  * - data source `idp-probe` (REST, service credential) with the views
  *   `idp-team-summary` and `invoice-kpis` (`service_view`).
  */
 export async function seedIdentityProbe(admin: Api, viewOwner: string): Promise<void> {
+  await new IdpAdmin().allowAudience("papaia-studio-gateway", "mcp-identity-probe");
   const tools = probeTools().map((tool) => ({
     name: tool.name,
     data_class: "internal",
@@ -501,7 +596,7 @@ export async function seedIdentityProbe(admin: Api, viewOwner: string): Promise<
     name: "idp-tx",
     url: "http://identity-probe:8090/tx/mcp",
     auth_mode: "token_exchange",
-    audience: "identity-probe",
+    audience: "mcp-identity-probe",
     processor_agreement: true,
     location: "local",
     token_exchange: {
@@ -509,7 +604,7 @@ export async function seedIdentityProbe(admin: Api, viewOwner: string): Promise<
       token_endpoint: `${IDP_ISSUER}/protocol/openid-connect/token`,
       client_id: "papaia-studio-gateway",
       client_secret_ref: "env:PAPAIA_STUDIO_SECRET_TOKEN_EXCHANGE",
-      audience: "identity-probe",
+      audience: "mcp-identity-probe",
     },
   });
   await putCatalog(admin, "/api/v1/connectors/idp-tx/tools", { tools });
@@ -730,6 +825,46 @@ export class IdpAdmin {
   /** Sets the display name of a (throwaway) user, so a picker can find exactly this person. */
   async setName(userId: string, firstName: string, lastName: string): Promise<void> {
     await this.call("PUT", `/users/${userId}`, { firstName, lastName });
+  }
+
+  /**
+   * Lets `clientId` ask for tokens with the audience `audience` (idempotent).
+   * The gateway requests exactly one audience with `scope=aud-<audience>`, so
+   * the realm needs an optional client scope of that name. The development
+   * realm file cannot bring it: Keycloak creates its built-in scopes only for
+   * an import that lists no client scopes at all.
+   */
+  async allowAudience(clientId: string, audience: string): Promise<void> {
+    const name = `aud-${audience}`;
+    const scopeId = async (): Promise<string | undefined> =>
+      ((await (await this.call("GET", "/client-scopes")).json()) as { id: string; name: string }[]).find((scope) => scope.name === name)?.id;
+    const release = await acquireLock(`scope-${name}`, 60_000);
+    try {
+      if ((await scopeId()) === undefined) {
+        await this.call("POST", "/client-scopes", {
+          name,
+          protocol: "openid-connect",
+          attributes: { "include.in.token.scope": "false", "display.on.consent.screen": "false" },
+          protocolMappers: [
+            {
+              name: "audience",
+              protocol: "openid-connect",
+              protocolMapper: "oidc-audience-mapper",
+              config: { "included.client.audience": audience, "id.token.claim": "false", "access.token.claim": "true" },
+            },
+          ],
+        });
+      }
+      const client = async (id: string): Promise<{ id: string } | undefined> =>
+        ((await (await this.call("GET", `/clients?clientId=${encodeURIComponent(id)}`)).json()) as { id: string }[])[0];
+      // A realm imported by an older version does not know the resource server yet.
+      if ((await client(audience)) === undefined) {
+        await this.call("POST", "/clients", { clientId: audience, protocol: "openid-connect", bearerOnly: true, publicClient: false, standardFlowEnabled: false });
+      }
+      await this.call("PUT", `/clients/${(await client(clientId))?.id ?? ""}/optional-client-scopes/${(await scopeId()) ?? ""}`);
+    } finally {
+      release();
+    }
   }
 
   /** Gives a (throwaway) user a realm role of the development realm, for example `works_council`. */

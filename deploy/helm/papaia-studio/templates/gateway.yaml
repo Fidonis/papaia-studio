@@ -130,6 +130,15 @@ spec:
               value: {{ .Values.kiosk.acrValues | quote }}
             - name: PAPAIA_STUDIO_KNOWLEDGE_MAP_URL
               value: {{ .Values.knowledgeMap.url | quote }}
+            {{- if .Values.speech.model }}
+            # Speech recognition (ADR-0090); without a model apps offer typing only.
+            - name: PAPAIA_STUDIO_SPEECH_MODEL
+              value: {{ .Values.speech.model | quote }}
+            - name: PAPAIA_STUDIO_SPEECH_MAX_BYTES
+              value: {{ .Values.speech.maxBytes | int64 | quote }}
+            - name: PAPAIA_STUDIO_SPEECH_TIMEOUT
+              value: {{ .Values.speech.timeoutSeconds | quote }}
+            {{- end }}
             {{- if .Values.flowTasks.enabled }}
             - name: PAPAIA_STUDIO_FLOW_TASKS_ENABLED
               value: "true"

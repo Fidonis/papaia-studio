@@ -308,6 +308,34 @@ describe("offline replay rules", () => {
     expect(await store.all()).toEqual([]);
   });
 
+  it("empties the device before the frame's sign-out form is sent", async () => {
+    const sender = vi.fn<OfflineSender>(() => Promise.resolve({ ok: false, error: { code: "transport_error", message_key: "x" } }));
+    const store = renderProbe(sender);
+    const form = document.createElement("form");
+    form.method = "post";
+    form.setAttribute("action", "/auth/logout");
+    form.innerHTML = '<button type="submit">Sign out</button>';
+    document.body.append(form);
+    onTestFinished(() => {
+      form.remove();
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "queue" }));
+    await waitFor(async () => {
+      expect((await store.all()).length).toBe(1);
+    });
+    let left: number | undefined;
+    const submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {
+      void store.all().then((entries) => {
+        left = entries.length;
+      });
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => {
+      expect(left).toBe(0);
+    });
+    expect(submit).toHaveBeenCalledTimes(1);
+  });
+
   it("never sends another person's entries and discards everything on sign-out", async () => {
     const store = new MemoryQueueStore();
     const sender = vi.fn<OfflineSender>(() => Promise.resolve({ ok: true, result: { ids: ["x"] } }));

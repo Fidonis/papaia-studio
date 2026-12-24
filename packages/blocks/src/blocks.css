@@ -43,11 +43,6 @@
   --pb-success-surface: #e2f3eb;
   --pb-shadow: 0 1px 2px rgb(11 14 18 / 6%), 0 1px 3px rgb(11 14 18 / 8%);
   --pb-chart-1: #0a2f4d;
-  --pb-chart-2: #c8972a;
-  --pb-chart-3: #2b6fa8;
-  --pb-chart-4: #0d724e;
-  --pb-chart-5: #8a6014;
-  --pb-chart-6: #5b2fb0;
 
   color-scheme: light;
   background: var(--pb-bg);
@@ -84,11 +79,6 @@
     --pb-success-surface: #10291d;
     --pb-shadow: 0 1px 2px rgb(0 0 0 / 40%);
     --pb-chart-1: #5aaee2;
-    --pb-chart-2: #d1a33c;
-    --pb-chart-3: #46c98a;
-    --pb-chart-4: #c3d2de;
-    --pb-chart-5: #ef6a6a;
-    --pb-chart-6: #b69cf0;
 
     color-scheme: dark;
   }
@@ -118,11 +108,6 @@
   --pb-success-surface: #10291d;
   --pb-shadow: 0 1px 2px rgb(0 0 0 / 40%);
   --pb-chart-1: #5aaee2;
-  --pb-chart-2: #d1a33c;
-  --pb-chart-3: #46c98a;
-  --pb-chart-4: #c3d2de;
-  --pb-chart-5: #ef6a6a;
-  --pb-chart-6: #b69cf0;
 
   color-scheme: dark;
 }
@@ -213,11 +198,17 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--pb-gap);
-  align-items: start;
 }
 
+/* Cards next to each other end at the same height. */
 .pb-block {
+  display: grid;
   grid-column: span 12;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.pb-block > * {
   min-width: 0;
 }
 
@@ -369,6 +360,283 @@
 .pb-details summary {
   min-height: 2rem;
   color: var(--pb-primary-text);
+  font-weight: 600;
+}
+
+/* Data sets side by side: neighbours stay apart with colour vision deficiency too. The order
+   is part of that; "other" is always the grey. */
+.pb-root {
+  --pb-series-1: #2b6fa8;
+  --pb-series-2: #b07f1a;
+  --pb-series-3: #0f8f68;
+  --pb-series-4: #6f45c4;
+  --pb-series-5: #d0557f;
+  --pb-series-6: #8a6014;
+  --pb-series-other: #7b8794;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pb-root {
+    --pb-series-1: #3d8fce;
+    --pb-series-2: #c08a1e;
+    --pb-series-3: #1f9d72;
+    --pb-series-4: #8a6fe0;
+    --pb-series-5: #d85a84;
+    --pb-series-6: #a07a30;
+    --pb-series-other: #7f8a95;
+  }
+}
+
+:root[data-theme="dark"] .pb-root {
+  --pb-series-1: #3d8fce;
+  --pb-series-2: #c08a1e;
+  --pb-series-3: #1f9d72;
+  --pb-series-4: #8a6fe0;
+  --pb-series-5: #d85a84;
+  --pb-series-6: #a07a30;
+  --pb-series-other: #7f8a95;
+}
+
+.pb-chart-tall {
+  height: 28rem;
+}
+
+.pb-chart-tallest {
+  height: 56rem;
+}
+
+.pb-chart-drill canvas {
+  cursor: pointer;
+}
+
+.pb-chart-reset {
+  margin-top: 0.75rem;
+}
+
+.pb-button[aria-disabled="true"] {
+  opacity: 0.55;
+}
+
+/* What a reader has to know about the figures of a block. */
+.pb-notes {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pb-text-muted);
+  font-size: 0.875rem;
+}
+
+.pb-note-cut {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--pb-accent);
+  border-radius: var(--pb-radius);
+  color: var(--pb-text);
+  font-weight: 600;
+}
+
+/* Shapes of the states; the shape and the text next to it say the same as the colour. */
+.pb-mark {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  margin-right: 0.375em;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.pb-mark-outline {
+  fill: currentcolor;
+}
+
+.pb-mark-sign {
+  stroke: var(--pb-surface);
+}
+
+.pb-mark-line {
+  stroke: currentcolor;
+}
+
+.pb-tone-good {
+  color: var(--pb-success-text);
+}
+
+.pb-tone-warn {
+  color: #9a6a00;
+}
+
+.pb-tone-bad {
+  color: var(--pb-danger-text);
+}
+
+.pb-tone-neutral {
+  color: var(--pb-text-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pb-tone-warn {
+    color: var(--pb-accent);
+  }
+}
+
+:root[data-theme="dark"] .pb-tone-warn {
+  color: var(--pb-accent);
+}
+
+/* Key figures: target, comparison and trend. */
+.pb-kpi-line,
+.pb-kpi-detail {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.pb-kpi-line {
+  font-weight: 600;
+}
+
+.pb-kpi-detail {
+  color: var(--pb-text-muted);
+}
+
+.pb-kpi-target,
+.pb-kpi-compare {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+}
+
+.pb-kpi-target .pb-progress {
+  width: 100%;
+}
+
+.pb-kpi-good {
+  color: var(--pb-success-text);
+}
+
+.pb-kpi-bad {
+  color: var(--pb-danger-text);
+}
+
+.pb-spark {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  height: auto;
+  margin-top: 0.75rem;
+}
+
+.pb-spark-line {
+  fill: none;
+  stroke: var(--pb-text-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.pb-spark-end {
+  fill: var(--pb-primary-text);
+  stroke: var(--pb-surface);
+  stroke-width: 2;
+}
+
+/* Filter block. */
+.pb-filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.75rem 1rem;
+}
+
+.pb-filter-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 24rem;
+  margin: 0;
+}
+
+.pb-filter-multi summary {
+  display: list-item;
+  min-height: var(--pb-control);
+  padding: 0.5rem 0;
+}
+
+/* In line with the controls next to it, which have a label above. */
+.pb-filter-multi,
+.pb-filter-reset {
+  margin-top: 1.875rem;
+}
+
+@container pb-root (max-width: 640px) {
+  .pb-filter-multi,
+  .pb-filter-reset {
+    margin-top: 0;
+  }
+}
+
+.pb-filter-multi[open] {
+  flex-basis: 100%;
+  margin-top: 0;
+  max-width: none;
+}
+
+.pb-filter-multi .pb-choice-list {
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+
+.pb-filter-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pb-filter-dates .pb-field {
+  flex: 1 1 9rem;
+}
+
+/* Status block. */
+.pb-state-counts,
+.pb-states {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-state-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.5rem;
+  color: var(--pb-text-muted);
+  font-size: 0.875rem;
+}
+
+.pb-states-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--pb-border-subtle);
+}
+
+.pb-states-label {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pb-states-value {
+  color: var(--pb-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-states-text {
   font-weight: 600;
 }
 
@@ -909,7 +1177,12 @@ textarea.pb-input {
 
 /* The block's own content; inert in the editor unless the preview is being tried out. */
 .pb-block-body {
-  display: contents;
+  display: grid;
+  min-width: 0;
+}
+
+.pb-block-body > * {
+  min-width: 0;
 }
 
 .pb-editor .pb-editable:focus-visible .pb-block-tag,
@@ -1059,4 +1332,202 @@ textarea.pb-input {
 .pb-data-facts .pb-link {
   justify-self: start;
   font-size: inherit;
+}
+
+/* Voice: command bar and dictation (ADR-0090) ----------------------------------- */
+
+.pb-voice {
+  margin-bottom: var(--pb-gap);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pb-border-subtle);
+  border-radius: var(--pb-radius-lg);
+  background: var(--pb-surface);
+}
+
+.pb-voice-title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.pb-voice-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.pb-voice-form label {
+  font-weight: 600;
+}
+
+.pb-voice-form .pb-input {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
+}
+
+.pb-voice-result p {
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.pb-voice-understood {
+  color: var(--pb-text-muted);
+}
+
+.pb-voice-problem p:last-child {
+  color: var(--pb-danger-text);
+  font-weight: 600;
+}
+
+.pb-voice-choices > p {
+  margin: 0.75rem 0 0.375rem;
+  font-weight: 600;
+}
+
+.pb-voice-choices ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-voice-choices .pb-button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pb-dictate {
+  align-self: start;
+}
+
+/* Display apps: large type, the whole screen (ADR-0089) --------------------------- */
+
+.pb-display {
+  --pb-control: 3rem;
+  --pb-gap: clamp(1rem, 1.5cqi, 2rem);
+
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(0.75rem, 2cqi, 2.5rem);
+  font-size: clamp(1.125rem, 0.9rem + 0.7cqi, 2rem);
+}
+
+.pb-display .pb-header {
+  margin-bottom: 0.5rem;
+}
+
+.pb-display .pb-title {
+  font-size: clamp(1.75rem, 1rem + 2.4cqi, 4rem);
+}
+
+.pb-display .pb-card-title {
+  font-size: clamp(1.25rem, 1rem + 0.9cqi, 2.25rem);
+}
+
+.pb-display .pb-heading-1 {
+  font-size: clamp(1.5rem, 1rem + 1.6cqi, 3rem);
+}
+
+.pb-display .pb-heading-2 {
+  font-size: clamp(1.25rem, 1rem + 1.1cqi, 2.5rem);
+}
+
+.pb-display .pb-kpi-label {
+  font-size: clamp(1.125rem, 0.9rem + 0.8cqi, 2rem);
+}
+
+.pb-display .pb-kpi-value {
+  font-size: clamp(2.5rem, 1rem + 4.5cqi, 7rem);
+}
+
+.pb-display .pb-text {
+  max-width: none;
+}
+
+.pb-display .pb-table thead th,
+.pb-display .pb-doc-meta,
+.pb-display .pb-count,
+.pb-display .pb-kpi-line,
+.pb-display .pb-kpi-detail,
+.pb-display .pb-notes,
+.pb-display .pb-state-counts,
+.pb-display .pb-data-facts {
+  font-size: 0.875em;
+}
+
+.pb-display .pb-chart-canvas {
+  height: clamp(12rem, 28vh, 48rem);
+}
+
+/* The rows share the height that is left; more content than fits scrolls. */
+.pb-display .pb-grid {
+  flex: 1 1 auto;
+  align-content: stretch;
+}
+
+.pb-display-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: var(--pb-gap);
+}
+
+.pb-display-controls,
+.pb-display-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.pb-display-times {
+  margin-inline-start: auto;
+  color: var(--pb-text-muted);
+}
+
+.pb-display-clock {
+  color: var(--pb-text);
+}
+
+.pb-display-time {
+  font-size: 1.5em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-display-problem {
+  flex: 1 0 100%;
+}
+
+.pb-display-problem p {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid currentcolor;
+  border-radius: var(--pb-radius);
+  background: var(--pb-danger-surface);
+  color: var(--pb-danger-text);
+  font-weight: 700;
+}
+
+/* The builder shows a display in a frame of its own size, not of the window. */
+.pb-editor.pb-display {
+  min-height: 56.25cqi;
+}
+
+.pb-editor.pb-display .pb-chart-canvas {
+  height: 15.75cqi;
+}
+
+/* Microphone in buttons. */
+.pb-mic {
+  margin-right: 0.5em;
 }

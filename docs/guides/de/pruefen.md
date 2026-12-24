@@ -85,6 +85,20 @@ Jede Entscheidung braucht eine Begründung und steht im Audit-Log. Ob Sie freige
 Sie selbst beantragt oder geschrieben haben, regelt das Vier-Augen-Prinzip der Plattform (nächster
 Abschnitt).
 
+## Dashboards, Anzeige-Apps und Sprache prüfen
+
+| Sie sehen | Worauf Sie achten |
+|---|---|
+| Einen Baustein „Filter“ | Er schützt nichts: Der Browser hat alle Einträge. Rechte gehören in die Datensicht, die Tabelle oder die Anbindung |
+| Summen über große Quellen | Nur 2000 Einträge werden geladen; die App sagt das. Ist die Zahl dann noch brauchbar, oder sollte die Datensicht zusammenzählen? |
+| Eine Anzeige-App (Abschnitt `display`) | Sie enthält nichts, was schreibt, sendet, exportiert, aufnimmt oder ein Modell fragt. Passt die Datenklasse zu einem Bildschirm, den alle im Vorbeigehen sehen? Eine App über eigene Tabellen nennt weiter die gewöhnliche Tabellenberechtigung; das ist eine Grenze des Manifests |
+| Die Berechtigung `media:speech` | Neu oder erweitert: Die App will Sprache aufnehmen und in Text umwandeln lassen. Ist Sprechen nötig? Ist die Klasse hoch genug für das, was gesagt wird (Personen: mindestens `personal`)? |
+| Sprachbefehle | Sie können öffnen, filtern, zurücksetzen, aktualisieren, vorlesen und Felder ausfüllen; keiner schreibt. Wird etwas vorgelesen, das andere im Raum nicht hören dürfen? |
+| `media:speech` zusammen mit `llm`, E-Mail oder Abläufen | Die App kann den gesprochenen Text weitergeben. Verfolgen Sie, wohin |
+
+Ob am Arbeitsplatz Sprache aufgenommen werden darf, entscheidet die Organisation, nicht diese
+Prüfung ([Leitfaden für den Betriebsrat](../../compliance/works-council.md#voice-input), englisch).
+
 ## Vier-Augen-Prinzip
 
 Es gibt genau eine Einstellung für alle Module: **Freigaben: Vier-Augen-Prinzip an|aus**

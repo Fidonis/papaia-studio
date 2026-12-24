@@ -1,6 +1,6 @@
 [project]
 name = "papaia-studio-demo-connector"
-version = "0.2.0"
+version = "0.3.0"
 description = "MCP server with synthetic data for previews and training."
 readme = "README.md"
 requires-python = ">=3.12"

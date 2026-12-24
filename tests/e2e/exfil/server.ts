@@ -223,8 +223,9 @@ async function onShell(req: IncomingMessage, res: ServerResponse): Promise<void>
     "Content-Security-Policy": SHELL_CSP,
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
-    // As the console: the shell may use the camera for its photo dialog (S6), no frame may.
-    "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
+    // As the console: the shell may use the camera for its photo dialog (S6) and
+    // the microphone for its recording dialog (ADR-0090), no frame may.
+    "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()",
   };
   if (url.pathname === "/__exfil/health") {
     send(res, 200, "ok");

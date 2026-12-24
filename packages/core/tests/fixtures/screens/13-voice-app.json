@@ -1,0 +1,354 @@
+{
+  "description": "Voice app with a photo form: photos and speech are two media entries, each with its own class.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "pick",
+            "type": "filter",
+            "width": "full",
+            "title": "Selection",
+            "fields": [
+              {
+                "field": "region",
+                "control": "select",
+                "default": "North"
+              },
+              {
+                "field": "kind",
+                "label": "Kind",
+                "control": "multi",
+                "default": [
+                  "new",
+                  "repeat"
+                ]
+              },
+              {
+                "field": "due",
+                "control": "daterange",
+                "default": "this_month"
+              },
+              {
+                "field": "created",
+                "control": "daterange",
+                "default": {
+                  "from": "2026-01-01",
+                  "to": "2026-06-30"
+                }
+              },
+              {
+                "field": "customer",
+                "control": "search",
+                "default": "Ltd"
+              },
+              {
+                "field": "urgent",
+                "control": "select"
+              }
+            ]
+          },
+          {
+            "id": "count",
+            "type": "kpi",
+            "source": "orders",
+            "label": "Orders"
+          },
+          {
+            "id": "state",
+            "type": "status",
+            "source": "orders",
+            "title": "Large orders",
+            "labelField": "customer",
+            "valueField": "amount",
+            "rules": [
+              {
+                "op": "gte",
+                "value": 1000,
+                "tone": "bad",
+                "text": "Check"
+              },
+              {
+                "op": "gt",
+                "value": 500,
+                "tone": "warn",
+                "text": "Watch"
+              },
+              {
+                "op": "lte",
+                "value": 500,
+                "tone": "good",
+                "text": "Fine"
+              },
+              {
+                "op": "lt",
+                "value": 0,
+                "tone": "neutral",
+                "text": "Credit"
+              }
+            ],
+            "limit": 10
+          },
+          {
+            "id": "new",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "amount"
+              },
+              {
+                "column": "urgent"
+              },
+              {
+                "column": "photo"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "voice": {
+      "class": "personal",
+      "language": "en",
+      "dictation": true,
+      "commands": [
+        {
+          "id": "go",
+          "phrases": [
+            "show orders",
+            "Orders, please!"
+          ],
+          "action": {
+            "kind": "screen",
+            "screen": "main"
+          }
+        },
+        {
+          "id": "north",
+          "phrases": [
+            "only north"
+          ],
+          "action": {
+            "kind": "filter",
+            "filter": "pick",
+            "field": "region",
+            "value": "North"
+          }
+        },
+        {
+          "id": "region",
+          "phrases": [
+            "region"
+          ],
+          "action": {
+            "kind": "filter",
+            "filter": "pick",
+            "field": "region"
+          }
+        },
+        {
+          "id": "kind",
+          "phrases": [
+            "new ones"
+          ],
+          "action": {
+            "kind": "filter",
+            "filter": "pick",
+            "field": "kind",
+            "value": "new"
+          }
+        },
+        {
+          "id": "today",
+          "phrases": [
+            "due today"
+          ],
+          "action": {
+            "kind": "filter",
+            "filter": "pick",
+            "field": "due",
+            "value": "today"
+          }
+        },
+        {
+          "id": "all",
+          "phrases": [
+            "everything"
+          ],
+          "action": {
+            "kind": "reset"
+          }
+        },
+        {
+          "id": "again",
+          "phrases": [
+            "load again"
+          ],
+          "action": {
+            "kind": "refresh"
+          }
+        },
+        {
+          "id": "say",
+          "phrases": [
+            "how many"
+          ],
+          "action": {
+            "kind": "read",
+            "block": "count"
+          }
+        },
+        {
+          "id": "states",
+          "phrases": [
+            "read states"
+          ],
+          "action": {
+            "kind": "read",
+            "block": "state"
+          }
+        },
+        {
+          "id": "who",
+          "phrases": [
+            "customer is"
+          ],
+          "action": {
+            "kind": "fill",
+            "block": "new",
+            "column": "customer"
+          }
+        }
+      ]
+    }
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "orders"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "internal"
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "speech"
+        ],
+        "class": "personal"
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "orders",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "customer",
+              "type": "text"
+            },
+            {
+              "name": "region",
+              "type": "text"
+            },
+            {
+              "name": "kind",
+              "type": "text"
+            },
+            {
+              "name": "amount",
+              "type": "decimal"
+            },
+            {
+              "name": "urgent",
+              "type": "boolean"
+            },
+            {
+              "name": "due",
+              "type": "date"
+            },
+            {
+              "name": "created",
+              "type": "datetime"
+            },
+            {
+              "name": "photo",
+              "type": "attachment"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

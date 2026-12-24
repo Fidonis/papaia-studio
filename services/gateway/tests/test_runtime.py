@@ -44,6 +44,7 @@ from papaia_studio_gateway.store import (
     compile_where,
     decode_page_token,
     encode_page_token,
+    page_after,
     schema_name,
 )
 from papaia_studio_gateway.views import ViewError, ViewParamError, validate_view_params
@@ -664,6 +665,20 @@ def test_compile_where_and_order() -> None:
     ):
         with pytest.raises(StoreParamError):
             compile_order(TABLE, bad)
+
+
+def test_a_page_token_can_name_the_row_the_next_page_starts_behind() -> None:
+    last = "0b9f0000-0000-4000-8000-000000000001"
+    token = encode_page_token(100, "t", {"a": 1}, None, after=last)
+    assert str(page_after(token, "t", {"a": 1}, None)) == last
+    assert page_after(encode_page_token(100, "t", {}, None), "t", {}, None) is None
+    assert page_after(None, "t", {}, None) is None
+    for bad in ("x' OR true", 7):
+        forged = encode_page_token(1, "t", {}, None, after=bad)  # type: ignore[arg-type]
+        with pytest.raises(StoreParamError):
+            page_after(forged, "t", {}, None)
+    with pytest.raises(StoreParamError):
+        page_after(token, "t", {"a": 2}, None)
 
 
 def test_page_tokens_are_bound_to_their_query() -> None:

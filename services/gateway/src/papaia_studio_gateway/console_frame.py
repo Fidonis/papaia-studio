@@ -92,6 +92,9 @@ RESERVED_PREFIXES: Final = (
     "/_kit/",
     "/builder/mcp",
 )
+#: Pages of a shared terminal before anybody signs in (S9): the start page names
+#: the device, the enrolment page takes the one-time code of an administrator.
+KIOSK_PUBLIC_PATHS: Final = frozenset({"/kiosk", "/kiosk/enrol"})
 _ASSET = re.compile(r"assets/[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.(?:js|css)")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]+")
 # pchar of RFC 3986 without "%" (escaped by quote) and "/" (kept as separator).
@@ -185,6 +188,11 @@ def is_document_path(path: str) -> bool:
     if not path.startswith("/") or path.startswith("//"):
         return False
     return not any(path == p.rstrip("/") or path.startswith(p) for p in RESERVED_PREFIXES)
+
+
+def is_kiosk_public(path: str) -> bool:
+    """Whether ``path`` is a terminal's start or enrolment page, open without a session."""
+    return (path.rstrip("/") or "/") in KIOSK_PUBLIC_PATHS
 
 
 def wants_html(accept: str | None) -> bool:
@@ -466,6 +474,34 @@ class ConsoleFrame:
                 }
             )
         return render_shell(checked, content)
+
+    def render_public(self, *, lang: str, theme: str, nonce: str) -> str:
+        """A console page nobody is signed in on: the console bundle without the frame.
+
+        The frame names a person and their areas; a shared terminal has nobody
+        yet. The page draws its own heading and reads everything it shows from
+        routes that need no session (:data:`KIOSK_PUBLIC_PATHS`).
+        """
+        appearance = Markup(' data-theme="{}"').format(theme) if theme != "system" else Markup("")
+        return str(
+            Markup(
+                '<!doctype html>\n<html lang="{}"{}>\n<head>\n<meta charset="utf-8">\n'
+                '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+                '<meta name="color-scheme" content="light dark">\n'
+                '<meta name="papaia-kit" content="{}">\n'
+                '<link rel="icon" type="image/svg+xml" href="/favicon.svg">\n'
+                '<link rel="stylesheet" href="/_kit/{}/css/papaia-kit.css">\n'
+                "<title>{}</title>\n</head>\n<body>\n"
+                '<main id="pk-main" tabindex="-1">{}</main>\n</body>\n</html>\n'
+            ).format(
+                lang,
+                appearance,
+                KIT_VERSION,
+                KIT_VERSION,
+                self.installation[:MAX_INSTALLATION],
+                self.content(nonce),
+            )
+        )
 
     def policy(self, nonce: str) -> str:
         """Content security policy of a console document.

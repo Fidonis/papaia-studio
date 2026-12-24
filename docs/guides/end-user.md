@@ -95,6 +95,38 @@ app, asks for the camera, shows a preview and lets you retake the picture. The p
 the entry, like the other fields, and shown only to the people who may see the entry. If you
 cancel, nothing is stored.
 
+## Dashboards: filtering and comparing
+
+- A **filter** changes everything on the page that knows the field; other parts say "Not filtered
+  by" and name it. **Reset filters** goes back to the start. Your choice is not stored: after
+  reloading, the start values are back.
+- In some charts you can choose a category to filter by it. The table below a chart offers the same
+  with the keyboard.
+- "As of" tells you when the data was read. You can load it again by button or have it loaded every
+  1, 5 or 15 minutes.
+- When an app says "Incomplete", its sums and counts cover only the entries that were loaded.
+- **An export contains all entries**, also those your filter hides. The app says so next to the button.
+
+## Speaking instead of typing
+
+![App with voice commands](../screenshots/en/app-voice-light-desktop.png)
+
+Some apps can be operated by voice. **Speak** opens a window of the platform, not of the app. It
+records only after you press **Start recording**, shows that it records, and ends with **Stop
+recording** or after a short time (15 seconds unless the app asks for another time, at most 60). If
+you cancel or switch to another page, the recording is discarded.
+
+- **Where your voice goes:** the recording goes to the speech recognition your organisation has set
+  up, is turned into text there, and Studio does not keep it. The app receives only the text.
+  Your administration can tell you who runs the speech recognition.
+- **What it can do:** open pages, set filters, load data again, read out figures and fill in fields.
+  It never saves, sends or deletes. Check dictated text before you save it: recognition mishears.
+- **What to say:** **What can I say?** shows the commands. You can also **type** every command;
+  without a microphone, or when speech recognition is not set up, that is the way.
+- Think of people nearby: do not record others, and do not speak confidential things aloud where
+  others can hear them. Spoken questions are answered aloud when the device has a voice installed,
+  so others can hear the answer too. Typed ones are answered in writing only.
+
 ## Shared terminals (kiosk)
 
 On a shared terminal in a hall or warehouse you always sign in yourself, even if someone else used

@@ -252,6 +252,9 @@ class CatalogAppOut(Output):
     criticality: Literal["low", "medium", "high"] | None
     release_number: int
     updated_at: datetime
+    #: ``display``: the app only shows data (ADR-0089); ``voice``: it takes spoken
+    #: commands or dictation (ADR-0090). Of the current release, in this order.
+    features: list[Literal["display", "voice"]]
 
 
 class CatalogFacetsOut(Output):

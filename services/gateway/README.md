@@ -17,12 +17,13 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 | `GET /gw/v1/auth/login` | Starts OIDC Authorization Code + PKCE (S256); `return_to` must be a local path |
 | `GET /gw/v1/auth/callback` | Verifies state, nonce, issuer, audience and signature; creates the session |
 | `POST /gw/v1/auth/logout` | Ends the session (CSRF required) and returns the IdP logout URL |
-| `GET /gw/v1/session` | Display name, locale and expiry of the current session; `kiosk` (device name, idle seconds, maximum minutes) on a shift terminal |
+| `GET /gw/v1/session` | Display name, locale and expiry of the current session; `kiosk` (device name, idle seconds, maximum minutes) on a shift terminal; `speech`: whether speech recognition is set up |
 | `POST /gw/v1/auth/backchannel-logout` | OIDC Back-Channel Logout 1.0 (form `logout_token`); ends the IdP session's sessions, or all of the person's sessions and grants; any failure is a bare `400` |
 | `/scim/v2/*` | SCIM 2.0 pass-through to the control plane for the IdP (M6): bearer token required and checked by the control plane, no principal assertion, refused with a session cookie or from a cross-site browser context, 1 MiB body, rate-limited per address |
 | `POST /gw/v1/kiosk/enrol` | Redeems a one-time enrolment code (5 per minute and address) and sets `__Host-ty_device` (S9) |
 | `GET /gw/v1/kiosk/device` | Name and location of the enrolled device of this browser, for the signed-out kiosk start page (device cookie only, no session; 404 otherwise) |
 | `POST /gw/v1/attachments`, `GET /gw/v1/attachments/{id}` | Photos captured by the shell (JPEG only, metadata stripped, `media:photo` required); app, release and frame travel in `X-Papaia-Studio-App`, `-Version`, `-Frame` (S6) |
+| `POST /gw/v1/speech` | Text of a recording made by the shell's dialog (ADR-0090): raw body `audio/webm`, `audio/ogg`, `audio/mp4` or `audio/wav`, app, release and frame in the same headers as photos, optional `X-Papaia-Studio-Language` (`de`, `en`); answers `{"text", "language"}`, an empty `text` when nothing was understood. Needs `media:speech`; recorded as `media.listen`; recording and text are neither stored nor logged. `403` with `speech_not_set_up` without `PAPAIA_STUDIO_SPEECH_MODEL`. Counter `papaia_studio_speech_requests_total` by outcome |
 | `POST /gw/v1/builder/knowledge-hints` | Where data for a stated purpose lives, from the knowledge map with the person's own token; `{"available": false}` on any failure (KM-5) |
 | `POST /gw/v1/rpc` | Every SDK method of [PROTOCOL.md](../../packages/sdk/PROTOCOL.md) |
 | `GET /gw/v1/exports/{id}` | One-time, session-bound export download |

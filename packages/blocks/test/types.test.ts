@@ -13,7 +13,18 @@ import {
   BLOCK_TYPES,
   COLUMN_TYPES,
   DATA_CLASSES,
+  PERIODS,
   WIDTHS,
+  type Display,
+  type FilterBlock,
+  type FilterField,
+  type KpiCompare,
+  type KpiSpark,
+  type StatusBlock,
+  type StatusRule,
+  type Voice,
+  type VoiceAction,
+  type VoiceCommand,
   type ChartBlock,
   type ChecklistBlock,
   type Column,
@@ -77,9 +88,27 @@ function enumOf(node: Schema): unknown[] {
 }
 
 const sources = (def("Source")["oneOf"] as Schema[]);
+const actions = def("VoiceAction")["oneOf"] as Schema[];
 
 const CASES: [string, Schema, Record<string, string>][] = [
-  ["ScreensV1", schema, { version: "required", sources: "optional", tables: "optional", screens: "required" } satisfies Keys<ScreensV1>],
+  ["ScreensV1", schema, { version: "required", sources: "optional", tables: "optional", screens: "required", labels: "optional", display: "optional", voice: "optional" } satisfies Keys<ScreensV1>],
+  ["Display", def("Display"), { refreshSeconds: "optional", rotateSeconds: "optional", clock: "optional", theme: "optional" } satisfies Keys<Display>],
+  ["Voice", def("Voice"), { class: "optional", language: "optional", commands: "optional", dictation: "optional" } satisfies Keys<Voice>],
+  ["VoiceCommand", def("VoiceCommand"), { id: "required", phrases: "required", action: "required" } satisfies Keys<VoiceCommand>],
+  ["VoiceAction screen", at(actions[0], "action 0"), { kind: "required", screen: "required" } satisfies Keys<Extract<VoiceAction, { kind: "screen" }>>],
+  ["VoiceAction filter", at(actions[1], "action 1"), { kind: "required", filter: "required", field: "required", value: "optional" } satisfies Keys<Extract<VoiceAction, { kind: "filter" }>>],
+  ["VoiceAction read", at(actions[4], "action 4"), { kind: "required", block: "required" } satisfies Keys<Extract<VoiceAction, { kind: "read" }>>],
+  ["VoiceAction fill", at(actions[5], "action 5"), { kind: "required", block: "required", column: "required" } satisfies Keys<Extract<VoiceAction, { kind: "fill" }>>],
+  ["KpiCompare", prop(def("KpiBlock"), "compare"), { field: "required", period: "required" } satisfies Keys<KpiCompare>],
+  ["KpiSpark", prop(def("KpiBlock"), "spark"), { field: "required", period: "required" } satisfies Keys<KpiSpark>],
+  ["FilterBlock", def("FilterBlock"), { id: "required", type: "required", width: "optional", title: "optional", fields: "required" } satisfies Keys<FilterBlock>],
+  ["FilterField", items(def("FilterBlock"), "fields"), { field: "required", label: "optional", control: "required", default: "optional" } satisfies Keys<FilterField>],
+  [
+    "StatusBlock",
+    def("StatusBlock"),
+    { id: "required", type: "required", width: "optional", source: "required", title: "optional", labelField: "required", valueField: "required", rules: "required", limit: "optional" } satisfies Keys<StatusBlock>,
+  ],
+  ["StatusRule", items(def("StatusBlock"), "rules"), { op: "required", value: "required", tone: "required", text: "required" } satisfies Keys<StatusRule>],
   ["ViewSource", at(sources[0], "source 0"), { kind: "required", view: "required", params: "optional" } satisfies Keys<ViewSource>],
   ["TableSource", at(sources[1], "source 1"), { kind: "required", table: "required" } satisfies Keys<TableSource>],
   ["ToolSource", at(sources[2], "source 2"), { kind: "required", connector: "required", tool: "required", args: "optional", rows: "optional" } satisfies Keys<ToolSource>],
@@ -93,12 +122,12 @@ const CASES: [string, Schema, Record<string, string>][] = [
   [
     "KpiBlock",
     def("KpiBlock"),
-    { id: "required", type: "required", width: "optional", source: "required", label: "required", aggregate: "optional", field: "optional", format: "optional", unit: "optional" } satisfies Keys<KpiBlock>,
+    { id: "required", type: "required", width: "optional", source: "required", label: "required", aggregate: "optional", field: "optional", format: "optional", unit: "optional", target: "optional", better: "optional", compare: "optional", spark: "optional" } satisfies Keys<KpiBlock>,
   ],
   [
     "ChartBlock",
     def("ChartBlock"),
-    { id: "required", type: "required", width: "optional", source: "required", title: "optional", chart: "optional", x: "required", y: "optional", aggregate: "optional" } satisfies Keys<ChartBlock>,
+    { id: "required", type: "required", width: "optional", source: "required", title: "optional", chart: "optional", x: "required", y: "optional", aggregate: "optional", series: "optional", dateGroup: "optional", limit: "optional", drill: "optional" } satisfies Keys<ChartBlock>,
   ],
   [
     "TableBlock",
@@ -191,8 +220,17 @@ describe("types match screens.v1.json", () => {
     expect(enumOf(prop(kpi, "aggregate"))).toEqual(["count", "sum", "avg", "min", "max"] satisfies KpiBlock["aggregate"][]);
     expect(enumOf(prop(kpi, "format"))).toEqual(["number", "currency", "percent"] satisfies KpiBlock["format"][]);
     const chart = def("ChartBlock");
-    expect(enumOf(prop(chart, "chart"))).toEqual(["bar", "line", "pie"] satisfies ChartBlock["chart"][]);
+    expect(enumOf(prop(chart, "chart"))).toEqual(["bar", "line", "pie", "area", "donut", "stacked_bar", "horizontal_bar"] satisfies ChartBlock["chart"][]);
     expect(enumOf(prop(chart, "aggregate"))).toEqual(["count", "sum", "avg"] satisfies ChartBlock["aggregate"][]);
+    expect(enumOf(def("Period"))).toEqual([...PERIODS]);
+    expect(enumOf(prop(kpi, "better"))).toEqual(["up", "down"] satisfies KpiBlock["better"][]);
+    expect(enumOf(prop(items(def("FilterBlock"), "fields"), "control"))).toEqual(["select", "multi", "daterange", "search"] satisfies FilterField["control"][]);
+    const rule = items(def("StatusBlock"), "rules");
+    expect(enumOf(prop(rule, "op"))).toEqual(["eq", "gte", "lte", "gt", "lt"] satisfies StatusRule["op"][]);
+    expect(enumOf(prop(rule, "tone"))).toEqual(["good", "warn", "bad", "neutral"] satisfies StatusRule["tone"][]);
+    expect(enumOf(prop(def("Display"), "theme"))).toEqual(["auto", "light", "dark"] satisfies Display["theme"][]);
+    expect(enumOf(prop(def("Voice"), "language"))).toEqual(["de", "en"] satisfies Voice["language"][]);
+    expect(actions.map((a) => prop(a, "kind")["const"])).toEqual(["screen", "filter", "reset", "refresh", "read", "fill"] satisfies VoiceAction["kind"][]);
     const checklist = def("ChecklistBlock");
     expect(enumOf(prop(checklist, "period"))).toEqual(["day", "shift", "none"] satisfies ChecklistBlock["period"][]);
     expect(enumOf(prop(def("Screen"), "mode"))).toEqual(["normal", "floor"] satisfies Screen["mode"][]);

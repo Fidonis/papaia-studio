@@ -1,6 +1,6 @@
 {
   "name": "@papaia-studio/console",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "papaia Studio console: shell, app runner, catalog, builder, reviews and administration.",
   "license": "MIT",
@@ -36,8 +36,8 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.44.2",
-    "@papaia-studio/blocks": "^0.2.0",
-    "@papaia-studio/sdk": "^0.2.0",
+    "@papaia-studio/blocks": "^0.3.0",
+    "@papaia-studio/sdk": "^0.3.0",
     "@papaia/kit": "file:../../vendor/papaia-kit/js/papaia-kit-0.1.0.tgz",
     "@tanstack/react-query": "^5.108.4",
     "react": "^19.3.1",

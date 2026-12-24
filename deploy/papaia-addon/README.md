@@ -42,12 +42,12 @@ lives under the directory name `papaia-studio`, which must equal `name` in the m
 <!-- components:start -->
 | Component | Version | Role | Image variable |
 |---|---|---|---|
-| [papaia Studio gateway](https://github.com/Fidonis/papaia-studio) | `0.2.0` | primary | `PAPAIA_STUDIO_GATEWAY_IMAGE` |
-| [papaia Studio control plane](https://github.com/Fidonis/papaia-studio) | `0.2.0` | primary | `PAPAIA_STUDIO_CONTROL_PLANE_IMAGE` |
-| [papaia Studio console](https://github.com/Fidonis/papaia-studio) | `0.2.0` | primary | `PAPAIA_STUDIO_CONSOLE_IMAGE` |
-| [papaia Studio app host](https://github.com/Fidonis/papaia-studio) | `0.2.0` | primary | `PAPAIA_STUDIO_APP_HOST_IMAGE` |
-| [papaia Studio builder MCP server](https://github.com/Fidonis/papaia-studio) | `0.2.0` | sidecar | `PAPAIA_STUDIO_BUILDER_MCP_IMAGE` |
-| [papaia Studio demo connector](https://github.com/Fidonis/papaia-studio) | `0.2.0` | sidecar | `PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE` |
+| [papaia Studio gateway](https://github.com/Fidonis/papaia-studio) | `0.3.0` | primary | `PAPAIA_STUDIO_GATEWAY_IMAGE` |
+| [papaia Studio control plane](https://github.com/Fidonis/papaia-studio) | `0.3.0` | primary | `PAPAIA_STUDIO_CONTROL_PLANE_IMAGE` |
+| [papaia Studio console](https://github.com/Fidonis/papaia-studio) | `0.3.0` | primary | `PAPAIA_STUDIO_CONSOLE_IMAGE` |
+| [papaia Studio app host](https://github.com/Fidonis/papaia-studio) | `0.3.0` | primary | `PAPAIA_STUDIO_APP_HOST_IMAGE` |
+| [papaia Studio builder MCP server](https://github.com/Fidonis/papaia-studio) | `0.3.0` | sidecar | `PAPAIA_STUDIO_BUILDER_MCP_IMAGE` |
+| [papaia Studio demo connector](https://github.com/Fidonis/papaia-studio) | `0.3.0` | sidecar | `PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE` |
 | [PostgreSQL](https://www.postgresql.org) | `16.16-alpine` | sidecar | `PAPAIA_STUDIO_POSTGRES_IMAGE` |
 <!-- components:end -->
 
@@ -141,6 +141,14 @@ externally issued token and cannot be connected; use the OIDC wiki MCP server.
 Tool names and data classes in the catalog are starting points: the control plane pins each
 server's published tool schema per release, reports drift, and treats unknown tools as the
 highest class.
+
+## Voice input (off by default)
+
+Apps can take spoken commands and dictation (ADR-0090). It works only after `PAPAIA_STUDIO_SPEECH_MODEL`
+names an alias of the model catalog whose backend turns speech into text; `PAPAIA_STUDIO_SPEECH_MAX_BYTES`
+(1 MiB) and `PAPAIA_STUDIO_SPEECH_TIMEOUT` (60 s) bound a recording. With an alias set, recordings of
+people's voices go to that backend. Read [Setting up voice input](../../docs/guides/voice.md) first; it
+also names what a reverse proxy has to allow.
 
 ## Language models
 
@@ -427,6 +435,13 @@ and applies every journal line after the last one the database knows, so an app 
 after the restore point stays deleted. A journal that cannot be read in full keeps Studio down;
 the core runs the action again on the next start. The governance trail records
 "Löschungen nach Wiederherstellung erneut angewendet" per tenant.
+
+Without the core profile `lifecycle` there is no journal at the target. Core 1.14.0 then runs the
+action with `PAPAIA_ERASURE_TARGET=none`, because the control plane carries the label
+`de.fidonis.erasure.local-copy: "1"`: Studio applies its local copy and reports it as `complete`,
+`behind` or `missing`; the last two start Studio with a warning of the core
+([backup-restore.md](../../docs/operations/backup-restore.md)). An older core refuses the step as
+before.
 
 If a database comes back without `restore` (a VM or volume backup played back), the control
 plane compares it with the journal at start, answers every request with 503 and runs no job until

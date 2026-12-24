@@ -8,6 +8,7 @@ import { adminAreaDe } from "../features/admin/i18n/de";
 import { suiteAdminDe } from "../features/admin/i18n/suite.de";
 import { inventoryAreaDe } from "../features/inventory/i18n/de";
 import { simpleDe } from "../features/builder/simple/i18n/de";
+import { catalogKindDe } from "../features/catalog/i18n/de";
 import { homeDe } from "../features/home/i18n/de";
 import { tourDe } from "../features/tour/i18n/de";
 import { consumerDe } from "./consumer.de";
@@ -132,6 +133,9 @@ const base = {
     title: "Anmelden",
     intro: "Melden Sie sich mit Ihrem Unternehmenskonto an, um Apps zu nutzen und zu bauen.",
     expired: "Ihre Sitzung ist abgelaufen. Ihre Eingaben in Apps wurden nicht übertragen.",
+    displayTitle: "Anzeige angehalten",
+    displayExpired: "Die Anmeldung ist abgelaufen. Bitte melden Sie dieses Gerät neu an.",
+    displayApp: "Anzeige: {app}",
     signIn: "Anmelden",
     unreachableTitle: "Plattform nicht erreichbar",
     unreachable: "Die Anmeldung kann gerade nicht geprüft werden. Bitte versuchen Sie es in einigen Minuten erneut.",
@@ -257,6 +261,9 @@ const base = {
     checklist: "Checkliste",
     "summary-assistant": "Textzusammenfassung",
     "christmas-bingo": "Weihnachts-Bingo",
+    "management-dashboard": "Rechnungen und Umsatz (Dashboard)",
+    "wall-display": "Rechnungen auf dem Bildschirm (Anzeige)",
+    "voice-app": "Kundennotizen per Sprache",
   },
   runner: {
     backToCatalog: "Zurück zum Katalog",
@@ -1253,4 +1260,4 @@ const base = {
 };
 
 /** Shared catalog plus the release 0.2 feature catalogs, the guided tour and the simple builder (merged, never overwritten). */
-export const de = extend(extend(extend(extend(base, release02De), consumerDe), suiteAdminDe), { tour: tourDe, simple: simpleDe, home: homeDe, ...routesDe });
+export const de = extend(extend(extend(extend(base, release02De), consumerDe), suiteAdminDe), { tour: tourDe, simple: simpleDe, catalogKind: catalogKindDe, home: homeDe, ...routesDe });

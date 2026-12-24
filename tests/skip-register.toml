@@ -166,6 +166,12 @@ kind = "engine"
 why = "tenant-wide profile and feed; one engine at a time"
 
 [[skip]]
+path = "tests/e2e/full-stack/speech.spec.ts"
+count = 1
+kind = "engine"
+why = "fake or generated microphone: checked in Chromium only"
+
+[[skip]]
 path = "tests/e2e/full-stack/release-02.spec.ts"
 count = 3
 kind = "engine"
@@ -208,6 +214,18 @@ path = "tests/e2e/full-stack/mail.spec.ts"
 count = 1
 kind = "opt-in"
 why = "mail overlay (make mail-test-up, make mail-test)"
+
+[[skip]]
+path = "tests/e2e/full-stack/speech.spec.ts"
+count = 1
+kind = "opt-in"
+why = "speech overlay (make speech-test-up, make speech-test)"
+
+[[skip]]
+path = "tests/e2e/full-stack/ui-voice.spec.ts"
+count = 1
+kind = "opt-in"
+why = "a stack without a speech model; the default stack, not the speech overlay"
 
 [[skip]]
 path = "tests/e2e/full-stack/release-02.spec.ts"

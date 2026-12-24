@@ -38,6 +38,8 @@ export const LIMITS = {
   formAttachments: 50,
   mediaEdgeMin: 640,
   mediaEdgeMax: 4096,
+  listenSeconds: 60,
+  speak: 500,
 } as const;
 
 /** Attachment ids are UUIDs in lower-case canonical form (gateway `app_attachments.id`). */
@@ -55,6 +57,10 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u;
 const PATH_CHARS = /^[A-Za-z0-9\-._~!$&'()*+,;=:@%/?#]*$/;
 
 type Params = Readonly<Record<string, unknown>>;
+
+function isSpeechLanguage(value: unknown): boolean {
+  return value === "de" || value === "en";
+}
 
 function isId(value: unknown): value is string {
   return typeof value === "string" && IDENTIFIER.test(value);
@@ -384,6 +390,9 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
   "ui.navigate": (p) => isInnerPath(p["path"]),
   "ui.openLink": (p) => isText(p["url"], LIMITS.url, 1) && optional(p["reason"], (v) => isText(v, LIMITS.linkReason)),
   "media.capture": (p) => optional(p["max_edge"], (v) => isIntInRange(v, LIMITS.mediaEdgeMin, LIMITS.mediaEdgeMax)),
+  "media.listen": (p) =>
+    optional(p["language"], isSpeechLanguage) && optional(p["max_seconds"], (v) => isIntInRange(v, 1, LIMITS.listenSeconds)),
+  "ui.speak": (p) => isText(p["text"], LIMITS.speak, 1) && optional(p["language"], isSpeechLanguage),
   "media.read": (p) => isAttachmentId(p["attachment_id"]),
   "egress.send": isEgress,
   "flow.run": (p) =>

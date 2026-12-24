@@ -9,7 +9,8 @@ follows from it, and renders it inside the app sandbox.
 validateScreens(input): { ok: true; value: ScreensV1 } | { ok: false; errors: { path; message }[] }
 deriveManifestSpec(screens): ManifestSpecPart          // spec.permissions + spec.store
 renderApp(root, screens, options): { update(screens, options?), destroy() }
-starterScreens("dashboard" | "form" | "checklist" | "list", { title?, locale? })
+starterScreens(kind, { title?, locale? })              // example app; kinds: STARTER_KINDS
+neutralScreens(kind, { title?, intro?, fields?, locale? }) // the same kinds without example content
 sampleClient(screens, { viewSamples? })                // in-memory client for previews
 bootBlockApp({ root, client, screens, modules? })      // start-up used by block apps
 screensModule(screens)                                 // source of app.screens.js
@@ -19,9 +20,12 @@ screensModule(screens)                                 // source of app.screens.
 
 Error paths are JSON Pointers into the screens file (`""` is the root).
 Beyond the schema, the validator checks references (sources, tables,
-columns, fields), duplicate ids, the reserved column name `id`, and that one
+columns, fields), duplicate ids, the reserved column name `id`, that one
 view is not used with different parameters (the gateway binds parameters per
-view).
+view), that periods get a date and aggregates a number, that start values fit
+their filter control, that voice commands point at existing parts, and that a
+display app holds nothing that writes, asks, exports or listens. The Python
+implementation runs the same cases (`packages/core/tests/fixtures/screens`).
 
 ## Derived manifest part
 
@@ -36,10 +40,12 @@ view).
 - one `{kind: store, tables}` with the tables blocks use;
 - `{kind: export, formats: [csv]}` when a table block has `export: true`;
 - `{kind: media, capture: [photo], class}` when a form has a photo field,
-  with the most sensitive class of those tables.
+  with the most sensitive class of those tables;
+- `{kind: media, capture: [speech], class}` when the file has `voice`, as an
+  entry of its own.
 
-The manifest has no `spec.media`; photo capture is only the `permissions`
-entry, and `ManifestSpecPart.media` is always undefined. The result is
+The manifest has no `spec.media`; photos and speech are only `permissions`
+entries, and `ManifestSpecPart.media` is always undefined. The result is
 deterministic and valid against `manifest.v1.json`.
 
 ## Tool sources and the documents, page and ask blocks
@@ -50,8 +56,9 @@ permission, the person's rights, the data class and kill switches (including
 `source_missing` for a platform source that is gone, ADR-0070). `args` are
 fixed values only; who is asking reaches the connector through the gateway's
 token exchange, never as an argument. `rows` is the dotted path to the list
-in the result; without it the result itself, its `rows`, or a single object
-is used.
+in the result; without it the result itself, its `rows`, the only list it
+wraps (`items`, `data.items`), or a single object is used. An answer with
+several lists is not counted as an entry.
 
 - `documents {source, titleField, textField?, dateField?, linkField?, searchArg?, pageSize?}`:
   a list; with `searchArg` (tool sources only) the search text is passed as
@@ -71,6 +78,49 @@ through the flow egress target `target` (ADR-0071) with the entered fields (`tex
 run starts as the signed-in person; the block shows only the run number. In the editor preview
 nothing is sent.
 
+## Dashboards, display apps and voice
+
+- `kpi` takes `target`, `better`, `compare {field, period}` and `spark {field, period}`;
+  `chart` the kinds `area`, `donut`, `stacked_bar`, `horizontal_bar` and `series`,
+  `dateGroup`, `limit`, `drill` (ADR-0088).
+- `filter {fields: [{field, control, label?, default?}]}` filters the rows of the blocks on the
+  same screen; `status {source, labelField, valueField, rules}` shows entries with a state each.
+- `labels {field: {value: text}}` at the top level names stored values for people.
+- `display` at the top level marks an app that only shows data (ADR-0089).
+- `voice` at the top level adds commands by voice or typed text (ADR-0090). Commands are compared
+  with `foldPhrase`; none of their actions writes.
+
+Blocks use two interfaces of `Env` for this: `env.filters` (choices of the screen, `apply` for
+rows) and `env.voice` (blocks register what can be read or filled, the voice bar dispatches).
+
+Bars above the screen, outside the editor:
+
+- **Refresh**: in every app with a readable source, a button, an automatic refresh (off, 1, 5 or
+  15 minutes) and the time of the data. Refreshes never overlap and wait while the page is hidden.
+- **Display** (apps with `display`, instead of the refresh bar): previous, next, start and stop of the
+  rotation, arrow keys, clock, time of the data, and a clear note when figures are out of date.
+- **Voice** (apps with `voice`): text field, microphone and "What can I say?". Without speech
+  recognition the microphone disappears after the first try. In the editor the bar appears only with
+  `interactive`, and never with a microphone.
+
+## Custom blocks
+
+The default export of a module gets an element and a context: `rows(source)`, `table(name)`,
+`announce(message)`, `filter(rows)` and `onChange(listener)`. `filter` applies the choices of the
+screen. The listener runs after a refresh, a change of a declared table and another choice:
+
+```js
+export default function (element, ctx) {
+  const show = async () => {
+    element.textContent = String(ctx.filter(await ctx.rows("orders")).length);
+  };
+  ctx.onChange(() => void show());
+  return show();
+}
+```
+
+A block with sources that never calls `filter` gets the note "Not filtered by" while a filter is set.
+
 ## Rendering
 
 Preact and htm, imported from the vetted files
@@ -86,7 +136,7 @@ Options of `renderApp` beyond the client:
 |---|---|
 | `screenId`, `onScreenChange` | Current screen and navigation callback. |
 | `locale` | `de` or `en` for the runtime's texts and number formats. |
-| `editor: { selected, onSelect }` | Builder preview: blocks are outlined and selectable; writes still go to the given client. |
+| `editor: { selected, onSelect, interactive }` | Builder preview: blocks are outlined and selectable; with `interactive` they can be tried out. Writes still go to the given client. |
 | `modules` | Custom block modules keyed by their `module` path; pages import them statically. |
 | `headingOffset` | Heading level of the screen title, default 1. Heading blocks of level 1/2 and card titles render one and two levels below (default h2/h3, card titles h2). A host page with its own h1, such as the console's builder preview, passes 2. |
 

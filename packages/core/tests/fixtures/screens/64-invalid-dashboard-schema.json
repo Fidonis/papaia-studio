@@ -1,0 +1,135 @@
+{
+  "description": "Limits of the dashboard parts.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "a",
+            "type": "chart",
+            "source": "orders",
+            "chart": "bar",
+            "x": "region",
+            "limit": 2,
+            "dateGroup": "hour"
+          },
+          {
+            "id": "b",
+            "type": "chart",
+            "source": "orders",
+            "chart": "radar",
+            "x": "region"
+          },
+          {
+            "id": "f",
+            "type": "filter",
+            "fields": []
+          },
+          {
+            "id": "s",
+            "type": "status",
+            "source": "orders",
+            "labelField": "customer",
+            "valueField": "amount",
+            "rules": []
+          },
+          {
+            "id": "k",
+            "type": "kpi",
+            "source": "orders",
+            "label": "K",
+            "better": "same",
+            "compare": {
+              "field": "due"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/0/limit"
+    },
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/0/dateGroup"
+    },
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/1/chart"
+    },
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/2/fields"
+    },
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/3/rules"
+    },
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/4/better"
+    }
+  ]
+}

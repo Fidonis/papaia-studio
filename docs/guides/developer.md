@@ -105,6 +105,26 @@ for denials.
 
 Model output is untrusted: render it as text, never as HTML.
 
+### Speech
+
+```yaml
+permissions:
+  - { kind: media, capture: [speech], class: internal }
+```
+
+```ts
+const { text } = await studio.media.listen({ language: "en", maxSeconds: 15 }); // 1 to 60 seconds
+const { spoken } = await studio.ui.speak("12 open orders");                     // else { spoken: false }
+```
+
+The shell records in its own dialog; the app gets text, never audio. Handle two outcomes as normal:
+the person closes the dialog (`MediaCancelledError`), and the installation has no speech recognition
+(code `unsupported`, message key `error.speech_not_set_up`); offer typing in both. Speech and
+photos are two separate `media` entries when their classes differ. The text raises the frame to the
+class of the permission. `ui.speak` works only within 60 seconds after a successful `listen` in the
+same frame and only with voices installed on the device. Test with `createMockSpeech` from the SDK
+mock. Details: `packages/sdk/PROTOCOL.md`, section 4.10.
+
 ## Check pipeline
 
 `papaia-studio check` and the server run: manifest lint (schema, over-broad scopes, missing purpose or

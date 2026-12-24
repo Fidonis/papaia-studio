@@ -30,7 +30,7 @@ export {
   ValidationError,
   errorFromPayload,
 } from "./errors.js";
-export { ACTIVITY_EVENTS, ACTIVITY_INTERVAL_MS, ERROR_CODES, PROTOCOL_VERSION, SUPPORTED_PROTOCOLS } from "./protocol.js";
+export { ACTIVITY_EVENTS, ACTIVITY_INTERVAL_MS, ERROR_CODES, PROTOCOL_VERSION, SPEECH_NOT_SET_UP_KEY, SUPPORTED_PROTOCOLS } from "./protocol.js";
 export type { ErrorCode, Method, RpcErrorPayload, ShellEventName } from "./protocol.js";
 export { ChatStream } from "./stream.js";
 export type * from "./types.js";

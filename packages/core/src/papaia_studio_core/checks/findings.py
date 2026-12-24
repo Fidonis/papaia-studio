@@ -67,6 +67,10 @@ class CheckCode(StrEnum):
     DIFF_CHANGE = "diff.change"
     #: A column of an app table would no longer be visible (STU-09-A3).
     STORE_DATA_HIDDEN = "store.data_hidden"
+    # block apps (app.screens.json)
+    SCREENS_INVALID = "screens.invalid"
+    SCREENS_DISPLAY_PERMISSION = "screens.display_permission"
+    SCREENS_DISPLAY_EMPTY = "screens.display_empty"
     # JavaScript
     JS_EVAL = "js.eval"
     JS_FUNCTION_CONSTRUCTOR = "js.function_constructor"

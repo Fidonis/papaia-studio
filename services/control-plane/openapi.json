@@ -1476,6 +1476,17 @@
             "title": "Description",
             "type": "string"
           },
+          "features": {
+            "items": {
+              "enum": [
+                "display",
+                "voice"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1569,7 +1580,8 @@
           "reach",
           "criticality",
           "release_number",
-          "updated_at"
+          "updated_at",
+          "features"
         ],
         "title": "CatalogAppOut",
         "type": "object"
@@ -14324,6 +14336,52 @@
         "title": "ToolChangeOut",
         "type": "object"
       },
+      "ToolFieldOut": {
+        "description": "One field of the entries a tool answers with.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "text",
+                  "number",
+                  "boolean",
+                  "date",
+                  "datetime"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ToolFieldOut",
+        "type": "object"
+      },
       "ToolInputOut": {
         "description": "Compact form of a pinned input schema: top-level arguments and the required ones.",
         "properties": {
@@ -14347,6 +14405,28 @@
           "required"
         ],
         "title": "ToolInputOut",
+        "type": "object"
+      },
+      "ToolListOut": {
+        "description": "A list of entries in the answer of a tool.",
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ToolFieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "fields"
+        ],
+        "title": "ToolListOut",
         "type": "object"
       },
       "ToolOptionOut": {
@@ -14389,6 +14469,13 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "output_lists": {
+            "items": {
+              "$ref": "#/components/schemas/ToolListOut"
+            },
+            "title": "Output Lists",
+            "type": "array"
           }
         },
         "required": [
@@ -14398,6 +14485,7 @@
           "max_access",
           "arguments",
           "input_schema",
+          "output_lists",
           "access"
         ],
         "title": "ToolOptionOut",
@@ -16378,7 +16466,7 @@
       "name": "MIT"
     },
     "title": "papaia Studio control plane",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "openapi": "3.1.0",
   "paths": {

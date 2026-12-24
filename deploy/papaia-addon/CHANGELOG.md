@@ -7,6 +7,21 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Added
+- Voice input for apps, **off by default**: `PAPAIA_STUDIO_SPEECH_MODEL` (alias of the model catalog),
+  `PAPAIA_STUDIO_SPEECH_MAX_BYTES` (default 1 MiB) and `PAPAIA_STUDIO_SPEECH_TIMEOUT` (default 60 s)
+  of the gateway. With an alias set, recordings of people's voices go to the backend behind it; read
+  [Setting up voice input](https://github.com/Fidonis/papaia-studio/blob/main/docs/guides/voice.md)
+  before switching it on. A reverse proxy that sets `Permissions-Policy` itself has to allow
+  `microphone=(self)` for the console.
+- Restore without the core profile `lifecycle` (core 1.14.0): the control plane carries the label
+  `de.fidonis.erasure.local-copy: "1"`, and `erasure-replay` with `PAPAIA_ERASURE_TARGET=none`
+  applies the local copy of the erasure journal instead of refusing (#28).
+
+### Fixed
+- A stopped or started add-on and a changed list of approved callers no longer notify the
+  connector administrators of a changed source (#17).
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

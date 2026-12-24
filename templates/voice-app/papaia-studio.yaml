@@ -1,0 +1,47 @@
+# Starter block app: operated by voice or typed commands (ADR-0090).
+#
+# The shell records, the platform turns the recording into text, and fixed
+# commands act on it. No command saves anything. Without a speech model the
+# typed commands still work. The table holds no names of people, so it stays
+# internal and needs no retention period.
+#
+# The permissions below are derived from app.screens.json (deriveManifestSpec
+# in @papaia-studio/blocks) and must not be edited by hand: change the screens
+# instead. Every template starts with private reach.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: voice-app
+  name: Customer notes by voice
+  description: Block app to look up customers and take notes by voice or typed command.
+  team: example-team
+  purpose: Look up customers and take notes without using the keyboard
+  criticality: low
+  report_relevant: false
+  labels: [template, blocks, voice]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.2"
+  visibility:
+    reach: private
+  # Derived from app.screens.json: do not edit by hand.
+  permissions:
+    - kind: tool
+      connector: demo
+      tools: [search_customers]
+    - kind: store
+      tables: [customer_notes]
+    - kind: media
+      capture: [speech]
+      class: internal
+  store:
+    tables:
+      - name: customer_notes
+        class: internal
+        columns:
+          - {name: customer, type: text}
+          - {name: topic, type: text}
+          - {name: note, type: text}
+          - {name: state, type: text}
+          - {name: noted_on, type: date}

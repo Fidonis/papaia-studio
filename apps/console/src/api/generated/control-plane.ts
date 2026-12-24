@@ -5137,6 +5137,8 @@ export interface components {
             readonly department: string | null;
             /** Description */
             readonly description: string;
+            /** Features */
+            readonly features: readonly ("display" | "voice")[];
             /**
              * Id
              * Format: uuid
@@ -10241,6 +10243,18 @@ export interface components {
             readonly tool: string;
         };
         /**
+         * ToolFieldOut
+         * @description One field of the entries a tool answers with.
+         */
+        readonly ToolFieldOut: {
+            /** Name */
+            readonly name: string;
+            /** Options */
+            readonly options?: readonly string[] | null;
+            /** Type */
+            readonly type?: ("text" | "number" | "boolean" | "date" | "datetime") | null;
+        };
+        /**
          * ToolInputOut
          * @description Compact form of a pinned input schema: top-level arguments and the required ones.
          */
@@ -10251,6 +10265,16 @@ export interface components {
             };
             /** Required */
             readonly required: readonly string[];
+        };
+        /**
+         * ToolListOut
+         * @description A list of entries in the answer of a tool.
+         */
+        readonly ToolListOut: {
+            /** Fields */
+            readonly fields: readonly components["schemas"]["ToolFieldOut"][];
+            /** Path */
+            readonly path: string;
         };
         /**
          * ToolOptionOut
@@ -10273,6 +10297,8 @@ export interface components {
             readonly max_access: "read" | "write" | "delete";
             /** Name */
             readonly name: string;
+            /** Output Lists */
+            readonly output_lists: readonly components["schemas"]["ToolListOut"][];
         };
         /**
          * ToolOut

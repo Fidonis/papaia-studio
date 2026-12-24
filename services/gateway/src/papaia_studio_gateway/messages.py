@@ -258,6 +258,25 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "The photo could not be accepted. Use a JPEG photo of at most 10 MB.",
         "Das Foto konnte nicht angenommen werden. Verwenden Sie ein JPEG-Foto mit höchstens 10 MB.",
     ),
+    "speech_not_set_up": (
+        "Speech recognition is not set up on this platform. Please type instead.",
+        "Die Spracherkennung ist auf dieser Plattform nicht eingerichtet. Bitte tippen Sie "
+        "stattdessen.",
+    ),
+    "speech_invalid": (
+        "The recording could not be read. Please record again or type instead.",
+        "Die Aufnahme konnte nicht gelesen werden. Bitte nehmen Sie noch einmal auf oder tippen "
+        "Sie stattdessen.",
+    ),
+    "speech_too_long": (
+        "The recording is too long. Please speak for at most 60 seconds.",
+        "Die Aufnahme ist zu lang. Bitte sprechen Sie höchstens 60 Sekunden.",
+    ),
+    "speech_failed": (
+        "The recording could not be turned into text. Please try again or type instead.",
+        "Die Aufnahme konnte nicht in Text umgewandelt werden. Bitte versuchen Sie es noch einmal "
+        "oder tippen Sie stattdessen.",
+    ),
     "attachment_unknown": (
         "The attachment does not exist or belongs to another app.",
         "Der Anhang existiert nicht oder gehört zu einer anderen App.",

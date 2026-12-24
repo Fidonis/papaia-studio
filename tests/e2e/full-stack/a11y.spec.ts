@@ -44,7 +44,7 @@ test.beforeAll(() => {
 
 /** Waits until the route rendered its main heading (or an error state) and settled. */
 async function settle(page: Page): Promise<void> {
-  await expect(page.locator("main h1").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 20_000 });
   await page.waitForLoadState("networkidle");
   // Skeletons fade out; wait until no loading indicator is left.
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });

@@ -97,7 +97,9 @@ _STOP: Final = frozenset(
         "soll",
     ]
 )
-_DATE_HINT = re.compile(r"(date|datum|_on$|_at$|^day$|^tag$|deadline|frist)")
+_DATE_HINT = re.compile(
+    r"(date|datum|_on$|_at$|_am$|^day$|^tag$|deadline|frist|^created$|^erstellt$)"
+)
 _MONTH_HINT = re.compile(r"(month|monat|period|periode)")
 _DECIMAL_HINT = re.compile(
     r"(amount|total|sum|betrag|price|preis|revenue|umsatz|cost|kosten|value|wert|eur)"

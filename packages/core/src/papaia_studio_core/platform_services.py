@@ -25,12 +25,17 @@ from papaia_kit.catalog import (
     SERVICES_FORMAT,
     CatalogError,
     Entry,
+    content_hash,
     parse_services,
 )
 
 from papaia_studio_core.classes import DataClass
 from papaia_studio_core.model_routes import PlatformRoutes
 from papaia_studio_core.write_actions import actions_from_operations
+
+#: Fields of an entry that say nothing about what it offers: whether its add-on
+#: runs and which callers the core approved. The core changes both on its own.
+_OPERATING_FIELDS: Final = ("state", "azp")
 
 #: Studio's own provider name in the catalog: its entries describe Studio (the builder
 #: server ``studio.builder``, the personal-area API) and are never offered as sources.
@@ -44,6 +49,7 @@ __all__ = [
     "OfferedFunction",
     "OfferedService",
     "PlatformCatalogue",
+    "approval_hash",
     "connector_proposal",
     "is_source_target",
     "load_catalogue",
@@ -102,6 +108,11 @@ class OfferedService:
     raw: dict[str, Any]
 
     @property
+    def approval_hash(self) -> str:
+        """What an administrator decided on; equal while only ``state`` or ``azp`` moves."""
+        return approval_hash(self.raw)
+
+    @property
     def origin(self) -> str:
         """``platform:<provider>/<id>@<version>``: stored on connectors made from this entry."""
         return f"platform:{self.provider}/{self.id}@{self.version}"
@@ -146,6 +157,17 @@ class PlatformCatalogue:
     services: tuple[OfferedService, ...]
     #: Class of every model route (block ``models``); modules take it only from here.
     routes: PlatformRoutes = PlatformRoutes()
+
+
+def approval_hash(entry: Mapping[str, Any]) -> str:
+    """Hash of what an entry offers: the kit's entry hash without ``state`` and ``azp``.
+
+    ``content_hash`` covers the whole entry, so every stop or start of an
+    add-on and every approved caller moves it. This value is the one the
+    kit's own ``approval_hash`` is defined as; it computes from a stored entry
+    as well, so rows written earlier need no migration.
+    """
+    return content_hash({k: v for k, v in entry.items() if k not in _OPERATING_FIELDS})
 
 
 def _text(value: Any) -> dict[str, str]:

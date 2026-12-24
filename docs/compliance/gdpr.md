@@ -123,6 +123,7 @@ API: `GET /api/v1/me/data`, `GET` and `POST /api/v1/me/data/requests`.
 |---|---|---|
 | App store rows | `retention_days` from manifest (required for personal data) | Per app |
 | Uploads (private) | 30 days | Preset |
+| Voice recordings and their text | Not stored; only processed while the recording is recognised. Retention at the speech backend: its operator | No |
 | Access log (detailed) | 90 days, then aggregated (0.1: in the operator's SIEM, ADR-0019) | Preset / agreement |
 | Security events | Per framework agreement | Yes |
 | Governance trail | Long; actors pseudonymous; mapping key destroyed after retention | Yes |
@@ -151,6 +152,29 @@ Uploads are the most likely path for shadow copies (resolves RF-02, ADR-0007):
 - column detection warns about names, e-mail addresses, IBANs, dates of birth; Art. 9 patterns
   block,
 - never shareable directly; a data owner can turn a file into a classified *view from file*.
+
+## Voice input
+
+Off until the operator sets `PAPAIA_STUDIO_SPEECH_MODEL` ([voice.md](../guides/voice.md),
+[ADR-0090](../adr/0090-voice-commands-and-dictation.md)). With it:
+
+- A voice recording is personal data of the person speaking, and of anyone heard in the background.
+  papaia Studio uses it only to obtain the text, does not identify speakers, and so does not process
+  it as biometric data for identification (Art. 9(1)). The content can still belong to a special
+  category, for example when someone dictates a diagnosis; the class of the permission has to
+  cover that.
+- papaia Studio keeps the recording only until it has been recognised and logs neither recording nor
+  text. **The backend is a separate matter:** what it logs or stores is decided by its operator.
+  Check this before switching on, and conclude a processor agreement when it is not your own
+  (Art. 28).
+- The class of the permission decides which backend may receive the recording, as for language
+  models. A third-country backend needs a transfer mechanism (Chapter V).
+- Inform people before the first use (Art. 13): purpose, operator of the recognition, retention
+  there, and that typing is always possible. The dialog does not replace this notice.
+- Access and erasure (Art. 15, 17): there is no recording to hand out or erase in papaia Studio;
+  text saved in an app is covered by the subject search like other entries.
+- Assess whether a DPIA is needed. The microphone at the workplace, new technology and employees as
+  data subjects speak for writing the assessment down even when the result is "not needed".
 
 ## LLM backends
 

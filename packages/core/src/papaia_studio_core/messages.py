@@ -261,6 +261,24 @@ _CHECK: dict[CheckCode, tuple[str, str]] = {
         "Daten in dieser Spalte wären in dieser Version nicht mehr sichtbar. Die Daten bleiben "
         "gespeichert; behalten Sie die Spalte mit ihrem Typ, wenn die App sie weiter zeigen soll.",
     ),
+    CheckCode.SCREENS_INVALID: (
+        "The description of the screens (app.screens.json) contains an error, so the app could "
+        "not be shown.",
+        "Die Beschreibung der Seiten (app.screens.json) enthält einen Fehler; die App ließe sich "
+        "nicht anzeigen.",
+    ),
+    CheckCode.SCREENS_DISPLAY_PERMISSION: (
+        "A display app only shows data. It may not ask for a permission beyond reading what its "
+        "screens show.",
+        "Eine Anzeige-App zeigt nur Daten. Sie darf keine Berechtigung anfordern, die über das "
+        "Lesen des Gezeigten hinausgeht.",
+    ),
+    CheckCode.SCREENS_DISPLAY_EMPTY: (
+        "This display shows one of its own tables, which nothing can fill. It will stay empty; "
+        "choose company data as the source.",
+        "Diese Anzeige zeigt eine eigene Tabelle, die niemand füllen kann. Sie bleibt leer; "
+        "wählen Sie Firmendaten als Quelle.",
+    ),
     CheckCode.JS_EVAL: (
         "Running code from text (eval) is not allowed.",
         "Code aus Text auszuführen (eval) ist nicht erlaubt.",
@@ -540,9 +558,10 @@ _CHECK: dict[CheckCode, tuple[str, str]] = {
         "Gruppenraum sehen die Zusammenfassung auch Mitglieder, die die Zeilen nicht sehen dürfen.",
     ),
     CheckCode.MANIFEST_MEDIA_CLASS_MISSING: (
-        "The photo permission has no data class. State how sensitive the photos are.",
-        "Für die Foto-Berechtigung fehlt die Datenklasse. Geben Sie an, wie sensibel die Fotos "
-        "sind.",
+        "The permission for photos or speech has no data class. State how sensitive the photos or "
+        "spoken words are.",
+        "Für die Berechtigung für Fotos oder Sprache fehlt die Datenklasse. Geben Sie an, wie "
+        "sensibel die Fotos oder gesprochenen Worte sind.",
     ),
 }
 
@@ -978,12 +997,13 @@ _FIX: dict[CheckCode, tuple[tuple[str, str], tuple[str, str]]] = {
         ),
     ),
     CheckCode.MANIFEST_MEDIA_CLASS_MISSING: (
-        ("State the class of the photos", "Klasse der Fotos angeben"),
+        ("State the class of photos or speech", "Klasse der Fotos oder der Sprache angeben"),
         (
-            "Add class to the media permission, for example internal for photos of machines or "
-            "personal when people may be visible.",
+            "Add class to the media permission, for example internal for photos of machines, or "
+            "personal when people may be visible or are spoken about.",
             "Ergänzen Sie class in der Medien-Berechtigung, zum Beispiel internal für Fotos von "
-            "Maschinen oder personal, wenn Personen zu sehen sein können.",
+            "Maschinen oder personal, wenn Personen zu sehen sein können oder über sie gesprochen "
+            "wird.",
         ),
     ),
 }

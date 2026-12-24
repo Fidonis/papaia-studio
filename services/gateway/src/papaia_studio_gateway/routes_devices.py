@@ -5,12 +5,13 @@
 ``POST /gw/v1/kiosk/enrol``                    redeem an enrolment code (no session), S9
 ``POST /gw/v1/attachments``                    upload a JPEG photo (session, CSRF, frame), S6
 ``GET /gw/v1/attachments/{id}``                read a photo (session, frame), S6
+``POST /gw/v1/speech``                         text of a recording (session, CSRF, frame), ADR-0090
 ``POST /gw/v1/builder/knowledge-hints``        where data for a purpose lives (session), KM-5
 ``GET /gw/v1/me/tasks``                        "Meine Aufgaben" of every module, PLT-81
 ``GET /gw/v1/tasks/{task_id}``                 which app serves a Flow task (session), S-18
 =============================================  ==============================================
 
-Photo routes name the app and the frame in headers rather than in the URL so
+Photo and speech routes name the app and the frame in headers rather than in the URL so
 frame tokens never appear in proxy access logs: ``X-Papaia-Studio-App``
 (slug), ``X-Papaia-Studio-Version`` (release id) and ``X-Papaia-Studio-Frame``.
 """
@@ -28,10 +29,11 @@ from papaia_kit.errors import normalize_correlation_id
 from papaia_kit.exchange import ExchangeError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from papaia_studio_core.metrics import Counter
 from papaia_studio_core.observability import current_request_id
 from papaia_studio_gateway.attachments import MAX_ATTACHMENT_BYTES
 from papaia_studio_gateway.controlplane import ControlPlaneError
-from papaia_studio_gateway.errors import ErrorCode, RpcError
+from papaia_studio_gateway.errors import ErrorCode, RpcError, reason_error
 from papaia_studio_gateway.flow_steps import TASK_ID_PATTERN
 from papaia_studio_gateway.kiosk import (
     DEVICE_COOKIE,
@@ -41,6 +43,8 @@ from papaia_studio_gateway.kiosk import (
 )
 from papaia_studio_gateway.ratelimit import BucketSpec
 from papaia_studio_gateway.revocation import LogoutRejectedError
+from papaia_studio_gateway.rpc import browser_language
+from papaia_studio_gateway.speech import AUDIO_TYPES, SPEECH_LANGUAGES
 from papaia_studio_gateway.web import (
     BodyTooLargeError,
     StrictJsonError,
@@ -107,7 +111,9 @@ def _bad_request() -> Response:
     return PlainTextResponse("", status_code=400, headers=_NO_STORE)
 
 
-def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0915 - route table
+def register_device_routes(  # noqa: PLR0915 - route table
+    app: FastAPI, gateway: Gateway, speech_requests: Counter
+) -> None:
     """Register the release 0.2 device, logout and hint routes."""
     config = gateway.config
 
@@ -278,6 +284,58 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
                 "Cross-Origin-Resource-Policy": "same-origin",
             },
         )
+
+    # ---------------------------------------------------------------- speech
+    @app.post("/gw/v1/speech")
+    async def speech(request: Request) -> Response:
+        """Turn a recording of the shell's dialog into text (ADR-0090)."""
+        try:
+            response = await _speech(request)
+        except RpcError as exc:
+            failed = exc.code in {ErrorCode.UNAVAILABLE, ErrorCode.INTERNAL}
+            speech_requests.inc(outcome="failed" if failed else "refused")
+            return _error(exc)
+        except Exception as exc:  # noqa: BLE001 - no traceback of a request with a recording
+            _LOG.error("speech failed", extra={"error_type": type(exc).__name__})  # noqa: TRY400
+            speech_requests.inc(outcome="failed")
+            return _error(RpcError.gateway(ErrorCode.INTERNAL))
+        speech_requests.inc(outcome="recognised")
+        return response
+
+    async def _speech(request: Request) -> Response:
+        session = await gateway.load_session(request)
+        if session is None:
+            raise RpcError.gateway(ErrorCode.SESSION_EXPIRED)
+        if is_cross_site(request, config.public_url) or not gateway.csrf_ok(request, session):
+            gateway.security.emit("csrf_failure", tenant=session.identity.tenant, path="speech")
+            raise RpcError.gateway(ErrorCode.CSRF_FAILED)
+        content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        if content_type not in AUDIO_TYPES:
+            raise reason_error("speech_invalid", ErrorCode.INVALID_PARAMS, "content type")
+        target = _app_headers(request)
+        named = request.headers.get("x-papaia-studio-language")
+        language = next((known for known in SPEECH_LANGUAGES if known == named), None)
+        if target is None or (named is not None and language is None):
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "app headers")
+
+        async def read() -> bytes:
+            try:
+                return await read_body(request, gateway.rpc.settings.speech.max_bytes)
+            except BodyTooLargeError:
+                raise reason_error("speech_too_long", ErrorCode.PAYLOAD_TOO_LARGE) from None
+
+        slug, version, frame = target
+        heard = await gateway.rpc.transcribe(
+            session,
+            slug=slug,
+            version=version,
+            frame=frame,
+            read=read,
+            content_type=content_type,
+            language=language,
+            browser=browser_language(request.headers.get("accept-language")),
+        )
+        return JSONResponse({"text": heard.text, "language": heard.language}, headers=_NO_STORE)
 
     # ------------------------------------------------------- "Meine Aufgaben"
     @app.get("/gw/v1/me/tasks")

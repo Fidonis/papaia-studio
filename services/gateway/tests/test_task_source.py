@@ -189,7 +189,7 @@ async def test_a_valid_token_names_the_person_and_the_caller(keys: AssistKeys) -
         ({"azp": None}, ("caller", 403)),
         ({"client_id": "papaia-me"}, ("service_token", 403)),
         ({"exp": int(time.time()) - 60}, ("expired", 401)),
-        ({"exp": int(time.time()) + 3600}, ("lifetime", 401)),
+        ({"exp_in": 3600}, ("lifetime", 401)),
     ],
 )
 async def test_tokens_outside_the_contract_are_refused(

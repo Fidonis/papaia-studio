@@ -1416,7 +1416,7 @@ requires-dist = [
 
 [[package]]
 name = "papaia-studio-app-host"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "services/app-host" }
 dependencies = [
     { name = "anyio" },
@@ -1437,7 +1437,7 @@ requires-dist = [
 
 [[package]]
 name = "papaia-studio-builder-mcp"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/builder-mcp" }
 dependencies = [
     { name = "httpx" },
@@ -1460,7 +1460,7 @@ requires-dist = [
 
 [[package]]
 name = "papaia-studio-cli"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/cli" }
 dependencies = [
     { name = "httpx" },
@@ -1489,7 +1489,7 @@ requires-dist = [
 
 [[package]]
 name = "papaia-studio-context-verifier"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/context-verifier" }
 dependencies = [
     { name = "pyjwt", extra = ["crypto"] },
@@ -1500,7 +1500,7 @@ requires-dist = [{ name = "pyjwt", extras = ["crypto"], specifier = ">=2.9,<3" }
 
 [[package]]
 name = "papaia-studio-control-plane"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "services/control-plane" }
 dependencies = [
     { name = "alembic" },
@@ -1541,7 +1541,7 @@ requires-dist = [
 
 [[package]]
 name = "papaia-studio-core"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "packages/core" }
 dependencies = [
     { name = "jsonschema" },
@@ -1560,7 +1560,7 @@ requires-dist = [
 
 [[package]]
 name = "papaia-studio-demo-connector"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "services/demo-connector" }
 dependencies = [
     { name = "httpx" },
@@ -1585,7 +1585,7 @@ requires-dist = [
 
 [[package]]
 name = "papaia-studio-gateway"
-version = "0.2.0"
+version = "0.3.0"
 source = { editable = "services/gateway" }
 dependencies = [
     { name = "cryptography" },

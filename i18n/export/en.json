@@ -5266,7 +5266,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.data.kind.media",
-    "text": "Photos",
+    "text": "Photos and speech",
     "kind": "text"
   },
   {
@@ -5805,6 +5805,26 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speech",
+    "text": "Turn spoken words into text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speechClass",
+    "text": "How sensitive is what is spoken?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speechClassHint",
+    "text": "The class applies to recording and text. Without it the highest class applies.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speechHint",
+    "text": "The app may ask the platform to record up to 60 seconds at the press of a button. It receives only the text; the recording is not stored.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.missing",
     "text": "This app has no manifest yet. Create it in the code view or start from a template.",
     "kind": "text"
@@ -6021,12 +6041,12 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.section.media",
-    "text": "Photos",
+    "text": "Photos and speech",
     "kind": "text"
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.section.mediaIntro",
-    "text": "Whether the app may take photos. The camera is always opened by the platform, never by the app itself; location and device data are removed.",
+    "text": "Whether the app may take photos or have spoken words turned into text. Camera and microphone are always opened by the platform, never by the app itself; location and device data are removed.",
     "kind": "text"
   },
   {
@@ -6485,6 +6505,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.blocks.filter",
+    "text": "Filter",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.blocks.form",
     "text": "Form",
     "kind": "text"
@@ -6502,6 +6527,11 @@
   {
     "key": "features/builder/simple/i18n:simple.blocks.page",
     "text": "Page",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.blocks.status",
+    "text": "States",
     "kind": "text"
   },
   {
@@ -6577,6 +6607,11 @@
   {
     "key": "features/builder/simple/i18n:simple.canvas.tryOutNote",
     "text": "Trying out: fields and buttons work on sample data. Click a building block to select it, or switch off “Try out” to move between building blocks with the arrow keys.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.canvas.wide",
+    "text": "Large preview",
     "kind": "text"
   },
   {
@@ -6693,6 +6728,46 @@
     "key": "features/builder/simple/i18n:simple.data.defaultOption",
     "text": "Option 1",
     "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelAdd",
+    "text": "Add name",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelField",
+    "text": "Field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelOf",
+    "text": "{field}: “{value}” is called",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelRemove",
+    "text": "Remove the name for “{value}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelText",
+    "text": "Name in the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelValue",
+    "text": "Returned value",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelsIntro",
+    "text": "Other systems often return codes such as “paid”. Say what tables, charts, filters and states show instead. The data itself stays as it is.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelsTitle",
+    "text": "Names for values",
+    "kind": "title"
   },
   {
     "key": "features/builder/simple/i18n:simple.data.newTableName",
@@ -6835,6 +6910,31 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.toolList",
+    "text": "List with the entries",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListChoose",
+    "text": "The function returns more than one list. Choose the one whose entries the app should show.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListHint",
+    "text": "Only needed when the answer of the function holds several lists: the name of the field with the list, for example “items”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListNone",
+    "text": "Please choose",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListWhole",
+    "text": "The whole answer",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.toolsIntro",
     "text": "Read-only functions of connected systems, such as a document search. They run as you, with your rights.",
     "kind": "text"
@@ -6945,6 +7045,26 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.defaults.status",
+    "text": "Status",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.defaults.statusGood",
+    "text": "Fine",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.defaults.statusHigh",
+    "text": "High",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.defaults.statusOther",
+    "text": "Open",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.defaults.submit",
     "text": "Save",
     "kind": "button"
@@ -6957,6 +7077,156 @@
   {
     "key": "features/builder/simple/i18n:simple.defaults.text",
     "text": "Your text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askBlock",
+    "text": "“{name}” is removed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askCancel",
+    "text": "Cancel",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askConfirm",
+    "text": "Turn into a display",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askOption",
+    "text": "“{name}” stays, but without editing, downloading, clicking and searching.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askTitle",
+    "text": "A display cannot hold everything",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askUndo",
+    "text": "“Undo” brings everything back.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askVoice",
+    "text": "Voice and voice commands are removed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.audienceText",
+    "text": "The screen shows what the signed-in person may see. Only show data that everyone at that place may see.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.audienceTitle",
+    "text": "Everyone in front of the screen sees it",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.clock",
+    "text": "Show the time",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.howTo",
+    "text": "After the approval, open the app on the screen and choose “Show on screen”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.intro",
+    "text": "How the app behaves on the screen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.kindTitle",
+    "text": "Kind of app",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.minutes.one",
+    "text": "{count} minute",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.minutes.other",
+    "text": "{count} minutes",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.only",
+    "text": "Show only",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.onlyHint",
+    "text": "For screens in a hall, an office or a meeting room: the app only shows data. Nobody can enter, change, send or download anything there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.ownText",
+    "text": "This display reads from: {tables}. These are tables of this app itself. Nobody can enter anything in a display, and other apps do not write into them. Add a data source or function of the company on the Data tab and choose it in the building blocks.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.ownTitle",
+    "text": "The display stays empty like this",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.refresh",
+    "text": "Reload data every",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotate",
+    "text": "Change pages every",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotateHint",
+    "text": "The change can be paused on the screen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotateOff",
+    "text": "Do not change",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotateOnePage",
+    "text": "Takes effect from two pages on.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.seconds.one",
+    "text": "{count} second",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.seconds.other",
+    "text": "{count} seconds",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.theme",
+    "text": "Colours",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.themes.auto",
+    "text": "Like the device",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.themes.dark",
+    "text": "Dark",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.themes.light",
+    "text": "Light",
     "kind": "text"
   },
   {
@@ -6990,8 +7260,43 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.history.commandAdded",
+    "text": "Voice command added",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.commandChanged",
+    "text": "Voice command “{phrase}” changed",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.commandRemoved",
+    "text": "Voice command “{phrase}” removed",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.commandsSuggested",
+    "text": "Suggested voice commands taken over",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.created",
     "text": "App created",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.displayChanged",
+    "text": "Display: {field} changed",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.displayOff",
+    "text": "An ordinary app again",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.displayOn",
+    "text": "Turned into a display",
     "kind": "text"
   },
   {
@@ -7007,6 +7312,21 @@
   {
     "key": "features/builder/simple/i18n:simple.history.floorMode",
     "text": "Shop-floor mode changed",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.labelAdded",
+    "text": "Name for “{value}” added",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.labelChanged",
+    "text": "Name for “{value}” changed",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.labelRemoved",
+    "text": "Name for “{value}” removed",
     "kind": "text"
   },
   {
@@ -7105,6 +7425,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.history.toolList",
+    "text": "List of function “{function}” chosen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.toolRemoved",
     "text": "Function “{function}” removed",
     "kind": "text"
@@ -7127,6 +7452,21 @@
   {
     "key": "features/builder/simple/i18n:simple.history.viewRemoved",
     "text": "Data source “{view}” removed",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.voiceChanged",
+    "text": "Voice: {field} changed",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.voiceOff",
+    "text": "Voice switched off",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.voiceOn",
+    "text": "Voice switched on",
     "kind": "text"
   },
   {
@@ -7165,6 +7505,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.better",
+    "text": "Better is",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.down",
+    "text": "a lower value",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.up",
+    "text": "a higher value",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.chartTableNote",
     "text": "For every chart the app generates a table for screen readers.",
     "kind": "text"
@@ -7175,8 +7530,23 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.area",
+    "text": "Area",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.charts.bar",
     "text": "Bar",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.donut",
+    "text": "Ring",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.horizontal_bar",
+    "text": "Bar (horizontal)",
     "kind": "text"
   },
   {
@@ -7187,6 +7557,11 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.charts.pie",
     "text": "Pie",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.stacked_bar",
+    "text": "Bar (stacked)",
     "kind": "text"
   },
   {
@@ -7210,8 +7585,73 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.compare",
+    "text": "Comparison",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.compareHint",
+    "text": "Compares up to the same point in time, for example the 1st to 12th with the 1st to 12th of last month. For a comparison by day the field needs a time as well. The large figure still counts all periods. A filter on this date does not change the comparison.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.compareNone",
+    "text": "No comparison",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.day",
+    "text": "Today with yesterday",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.month",
+    "text": "This month with last month",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.quarter",
+    "text": "This quarter with last quarter",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.week",
+    "text": "This week with last week",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.year",
+    "text": "This year with last year",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.customNote",
     "text": "This building block contains custom code ({module}). It runs only in the real app and is edited in the code view.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.dateField",
+    "text": "{setting}: date from column",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.dateGroup",
+    "text": "Combine dates by",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.dateGroupNone",
+    "text": "Do not combine",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.drill",
+    "text": "Clicking filters",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.drillHint",
+    "text": "A click on a group narrows everything on the page down to it.",
     "kind": "text"
   },
   {
@@ -7252,6 +7692,76 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.fieldNameHint",
     "text": "Name of the field as the data source returns it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterAdd",
+    "text": "Add filter field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterAll",
+    "text": "Show everything",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterBy",
+    "text": "Filter by",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControl",
+    "text": "Control",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.daterange",
+    "text": "Choose a period",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.multi",
+    "text": "Choose several options",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.search",
+    "text": "Search for a text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.select",
+    "text": "Choose one option",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterFieldN",
+    "text": "Filter field {n}: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterFields",
+    "text": "Filter fields",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterHint",
+    "text": "A filter applies to everything on this page that knows the field.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterRemove",
+    "text": "Remove filter field “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterStart",
+    "text": "At the start",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterUntouched",
+    "text": "Does not apply to: {names}. These data have none of the filter fields.",
     "kind": "text"
   },
   {
@@ -7320,6 +7830,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.labelField",
+    "text": "Name of the entry from column",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.level",
     "text": "Size",
     "kind": "text"
@@ -7335,13 +7850,33 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.limit",
+    "text": "At most this many groups",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.limitHint",
+    "text": "Fewer groups are easier to read. With periods, the latest ones stay; otherwise the rest is summed up as “Other”.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.moreTables",
     "text": "More own tables",
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.moreTools",
+    "text": "Functions of connected systems",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.moreViews",
     "text": "Company data sources",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.needsDate",
+    "text": "This needs a column of the type date in the table. You add it in the “Data” tab.",
     "kind": "text"
   },
   {
@@ -7375,6 +7910,31 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.eq",
+    "text": "equals",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.gt",
+    "text": "is greater than",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.gte",
+    "text": "is at least",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.lt",
+    "text": "is less than",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.lte",
+    "text": "is at most",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.pageSize",
     "text": "Rows per page",
     "kind": "text"
@@ -7382,6 +7942,31 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.period",
     "text": "Starts over",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.day",
+    "text": "Day",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.month",
+    "text": "Month",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.quarter",
+    "text": "Quarter",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.week",
+    "text": "Week",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.year",
+    "text": "Year",
     "kind": "text"
   },
   {
@@ -7400,6 +7985,41 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.rangeOwn",
+    "text": "Fixed period (from the code view)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.last_30_days",
+    "text": "Last 30 days",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.last_7_days",
+    "text": "Last 7 days",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.this_month",
+    "text": "This month",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.this_quarter",
+    "text": "This quarter",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.this_year",
+    "text": "This year",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.today",
+    "text": "Today",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.remove",
     "text": "Remove",
     "kind": "text"
@@ -7412,6 +8032,61 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.requiredColumn",
     "text": "Required",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleAdd",
+    "text": "Add rule",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleDown",
+    "text": "Move rule “{text}” down",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleN",
+    "text": "Rule {n}: {text}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleRemove",
+    "text": "Remove rule “{text}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleText",
+    "text": "Text shown",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleTone",
+    "text": "Meaning",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleUp",
+    "text": "Move rule “{text}” up",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleValue",
+    "text": "Value",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleWhen",
+    "text": "When the value",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.rules",
+    "text": "Rules",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.rulesHint",
+    "text": "The first rule that fits applies. The text always stands next to the symbol, so the state never depends on colour alone.",
     "kind": "text"
   },
   {
@@ -7440,8 +8115,78 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.series",
+    "text": "Split by",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.seriesHint",
+    "text": "Shows up to six data sets side by side; the rest becomes “Other”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.seriesNone",
+    "text": "Do not split",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.source",
     "text": "Data from",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.spark",
+    "text": "Trend line",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkHint",
+    "text": "A small line below the figure. A filter on this date does not change it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkNone",
+    "text": "No line",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.day",
+    "text": "One point per day",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.month",
+    "text": "One point per month",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.quarter",
+    "text": "One point per quarter",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.week",
+    "text": "One point per week",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.year",
+    "text": "One point per year",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.statusField",
+    "text": "State from column",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.statusFieldHint",
+    "text": "The rules look at this column.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.statusLimit",
+    "text": "At most this many entries",
     "kind": "text"
   },
   {
@@ -7460,6 +8205,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.target",
+    "text": "Target value",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.targetHint",
+    "text": "Leave empty when there is no target.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.targetTitle",
+    "text": "Target",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.text",
     "text": "Text",
     "kind": "text"
@@ -7473,6 +8233,26 @@
     "key": "features/builder/simple/i18n:simple.inspector.title",
     "text": "Title",
     "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.bad",
+    "text": "Bad",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.good",
+    "text": "Good",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.neutral",
+    "text": "Neutral",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.warn",
+    "text": "Attention",
+    "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.inspector.toolBlockNote",
@@ -7650,6 +8430,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.light.displayEmpty",
+    "text": "The display stays empty: “{table}” is a table of its own that nobody can enter anything into. Choose company data as the source.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.light.label",
     "text": "State of the app",
     "kind": "text"
@@ -7695,6 +8480,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.light.unknownField",
+    "text": "{name}: the data source returns no field “{field}”.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.light.waiting",
     "text": "Submitted on {date}, waiting for approval",
     "kind": "text"
@@ -7702,6 +8492,16 @@
   {
     "key": "features/builder/simple/i18n:simple.light.waitingFor",
     "text": "Then usable by: {audience}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.light.warnings.one",
+    "text": "One point should be checked first",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.light.warnings.other",
+    "text": "{count} points should be checked first",
     "kind": "text"
   },
   {
@@ -7840,8 +8640,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.palette.displayHint",
+    "text": "A display only shows data. That is why building blocks for input and filtering are missing here.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.palette.hint",
     "text": "Click to add, or drag a building block into the outline.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.palette.nothingToFilter",
+    "text": "Every field of this page can be filtered already. The existing filter is open now.",
     "kind": "text"
   },
   {
@@ -7867,6 +8677,16 @@
   {
     "key": "features/builder/simple/i18n:simple.problems.columnAny",
     "text": "Table “{table}”, column “{column}”: a setting is missing or does not fit",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.problems.command",
+    "text": "Voice command “{phrase}”: its phrases are used twice, or its target does not fit",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.problems.display",
+    "text": "Display: a setting is missing or does not fit",
     "kind": "text"
   },
   {
@@ -7910,6 +8730,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.problems.voice",
+    "text": "Voice: a setting is missing or does not fit",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.redo",
     "text": "Redo",
     "kind": "text"
@@ -7927,6 +8752,11 @@
   {
     "key": "features/builder/simple/i18n:simple.redoneAnnounce",
     "text": "Redone: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.removedAnnounce",
+    "text": "Removed: {name}",
     "kind": "text"
   },
   {
@@ -8035,6 +8865,16 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.speechScope.added",
+    "text": "The app may have spoken words turned into text. Recording only starts at the press of a button.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.speechScope.removed",
+    "text": "The app may no longer have spoken words turned into text.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.describeHint",
     "text": "For example, what should be recorded, shown or checked off, and who uses it.",
     "kind": "text"
@@ -8130,6 +8970,26 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.defaultName",
+    "text": "My display",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.kicker",
+    "text": "Show only",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.text",
+    "text": "Figures and states in large type on a screen, without any input.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.title",
+    "text": "Display",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.kinds.form.defaultName",
     "text": "My form",
     "kind": "text"
@@ -8167,6 +9027,26 @@
   {
     "key": "features/builder/simple/i18n:simple.start.kinds.list.title",
     "text": "List / table",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.defaultName",
+    "text": "My voice app",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.kicker",
+    "text": "By voice",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.text",
+    "text": "Filter, listen to figures and dictate, spoken or typed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.title",
+    "text": "Voice app",
     "kind": "title"
   },
   {
@@ -8226,7 +9106,12 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.start.templates.dashboard",
-    "text": "Key figures, charts and a list of all orders.",
+    "text": "Orders with a filter, a comparison with last month, trend and state.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.display",
+    "text": "Deliveries, pallets and the state of the gates for the screen in the hall.",
     "kind": "text"
   },
   {
@@ -8237,6 +9122,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.list",
     "text": "Keep and search stock with location and quantity.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.voice",
+    "text": "Check machines on a walk-round, dictate remarks and ask for states.",
     "kind": "text"
   },
   {
@@ -8275,6 +9165,11 @@
     "kind": "tab"
   },
   {
+    "key": "features/builder/simple/i18n:simple.tabs.display",
+    "text": "Display",
+    "kind": "tab"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.tabs.label",
     "text": "App properties",
     "kind": "tab"
@@ -8282,6 +9177,11 @@
   {
     "key": "features/builder/simple/i18n:simple.tabs.settings",
     "text": "Settings",
+    "kind": "tab"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.tabs.voice",
+    "text": "Voice",
     "kind": "tab"
   },
   {
@@ -8310,8 +9210,228 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.validation.number",
+    "text": "Please enter a number. Until then, the last valid value stays in place.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.validation.required",
     "text": "Please fill this in. Until then, “{kept}” stays in place.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.action",
+    "text": "What happens then",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.fill",
+    "text": "Enter into a form field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.filter",
+    "text": "Set a filter",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.read",
+    "text": "Read a key figure or state aloud",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.refresh",
+    "text": "Reload the data",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.reset",
+    "text": "Reset the filters",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.screen",
+    "text": "Open a page",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.add",
+    "text": "Add command",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.builtIn",
+    "text": "Without any setup, the app understands the names of the pages as well as “Refresh”, “Reset” and “Help”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.class",
+    "text": "How confidential is what is spoken?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.classHint",
+    "text": "This decides which model may turn the recording into text. Recordings are not stored.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.command",
+    "text": "Command “{phrase}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.commands.one",
+    "text": "1 command of your own",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.commands.other",
+    "text": "{count} commands of your own",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.commandsHint",
+    "text": "A command consists of phrases someone says or types, and what happens then.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.dictation",
+    "text": "Dictate into text fields",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.dictationHint",
+    "text": "The text then stands in the field. Nothing is saved until someone presses the button.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.fillHint",
+    "text": "What is said after the phrase is entered. Nothing is saved until someone presses the button.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.fillTarget",
+    "text": "Form field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.filterTarget",
+    "text": "Filter field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.language",
+    "text": "Spoken language",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.languageApp",
+    "text": "Like the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.languages.de",
+    "text": "German",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.languages.en",
+    "text": "English",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.newPhrase",
+    "text": "New command",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.on",
+    "text": "Operate by voice",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.onHint",
+    "text": "Every command can also be typed. No command saves, sends or deletes anything.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.phrases",
+    "text": "What someone says",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.phrasesHint",
+    "text": "One phrase per line, at most eight.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.readTarget",
+    "text": "Read aloud",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.remove",
+    "text": "Remove command “{phrase}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.screenTarget",
+    "text": "Page",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggest.one",
+    "text": "Suggest 1 matching command",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggest.other",
+    "text": "Suggest {count} matching commands",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggestedAnnounce.one",
+    "text": "1 command added.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggestedAnnounce.other",
+    "text": "{count} commands added.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.value",
+    "text": "Select",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.valueHint",
+    "text": "For example, “Region North” selects the option “North”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.valueSpoken",
+    "text": "What is said after it",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.display",
+    "text": "Show only",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.displayMeaning",
+    "text": "This app only shows data. It cannot save, send or download anything and suits a screen on the wall.",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.voice",
+    "text": "By voice",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.voiceMeaning",
+    "text": "This app can be operated by voice or typed commands. It records only at the press of a button; recordings are not stored.",
     "kind": "text"
   },
   {
@@ -9763,6 +10883,126 @@
     "key": "features/runner/i18n:device.capture.useCamera",
     "text": "Use camera",
     "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.exit",
+    "text": "Exit display",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.fullscreen",
+    "text": "Full screen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.label",
+    "text": "Display",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.leaveFullscreen",
+    "text": "Leave full screen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.mayTurnOff",
+    "text": "The screen may turn off.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.offline",
+    "text": "No connection. The figures may be out of date.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.show",
+    "text": "Show on screen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.unreachable",
+    "text": "The platform does not answer. The figures may be out of date.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.cancel",
+    "text": "Cancel",
+    "kind": "button"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.denied",
+    "text": "Microphone access was not allowed. You can type the text in the app instead.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.failed",
+    "text": "The recording could not be started or was interrupted. Please try again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.hidden",
+    "text": "The recording was stopped and discarded because the page was no longer visible.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.missing",
+    "text": "No microphone was found. You can type the text in the app instead.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.nothing",
+    "text": "Nothing was understood. Please record again and speak closer to the microphone.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.recognition",
+    "text": "The recording could not be turned into text. Check the connection and record again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.intro",
+    "text": "{app} wants to hear what you say. The app gets only the recognised text. A model set up by your organisation turns the recording into text; the platform does not store it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.ready",
+    "text": "Nothing is being recorded yet. A recording takes at most {seconds} seconds.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.recognising",
+    "text": "Turning speech into text …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.recording",
+    "text": "Recording",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.secondsLeft",
+    "text": "{seconds} s left",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.start",
+    "text": "Start recording",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.starting",
+    "text": "Starting the microphone …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.stop",
+    "text": "Stop recording",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.title",
+    "text": "Voice input for {app}",
+    "kind": "title"
   },
   {
     "key": "features/runner/i18n:device.offline.details",
@@ -12790,6 +14030,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.gallery.demoNote",
+    "text": "Reads from the demo connection. Without it the template stays empty until you choose functions of your own.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.gallery.description.calculator",
     "text": "A calculator without company data, for example for quotes or surcharges.",
     "kind": "text"
@@ -12820,8 +14065,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.gallery.description.management-dashboard",
+    "text": "Revenue, invoices and customers with filter, comparison and trend, on two pages.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.gallery.description.summary-assistant",
     "text": "Summarises pasted text with a language model.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.gallery.description.voice-app",
+    "text": "Look up customers and dictate notes, spoken or typed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.gallery.description.wall-display",
+    "text": "State of the invoices in large type on a screen, changing between two pages, without any input.",
     "kind": "text"
   },
   {
@@ -12887,6 +14147,11 @@
   {
     "key": "i18n/user:user.gallery.permission.llm",
     "text": "Language model",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.gallery.permission.media",
+    "text": "Recording",
     "kind": "text"
   },
   {
@@ -16338,6 +17603,21 @@
     "key": "i18n:base.audit.verifying",
     "text": "Checking the chain …",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.auth.displayApp",
+    "text": "Display: {app}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.auth.displayExpired",
+    "text": "The sign-in has expired. Please sign this device in again.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.auth.displayTitle",
+    "text": "Display stopped",
+    "kind": "title"
   },
   {
     "key": "i18n:base.auth.expired",
@@ -20000,8 +21280,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.templates.management-dashboard",
+    "text": "Invoices and revenue (dashboard)",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.templates.summary-assistant",
     "text": "Summary assistant",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.templates.voice-app",
+    "text": "Customer notes by voice",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.templates.wall-display",
+    "text": "Invoices on a screen (display)",
     "kind": "text"
   },
   {
