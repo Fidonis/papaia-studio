@@ -32,7 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from papaia_studio_control_plane.answer_by import answer_by
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
-from papaia_studio_control_plane.errors import unprocessable
+from papaia_studio_control_plane.errors import conflict, unprocessable
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import (
     App,
@@ -48,12 +48,22 @@ from papaia_studio_control_plane.services import works_council_digest as wc_dige
 from papaia_studio_control_plane.services.notifications import notify_role
 from papaia_studio_control_plane.services.runner import visible_apps
 
-__all__ = ["MAX_NOTE", "RequestKind", "open_self_request", "router", "store_row_counts"]
+__all__ = [
+    "MAX_NOTE",
+    "MAX_OPEN_CORRECTIONS",
+    "RequestKind",
+    "open_self_request",
+    "router",
+    "store_row_counts",
+]
 
 router = APIRouter(prefix="/me/data", tags=["people"])
 RequestKind = Literal["access", "erasure", "rectification"]
 #: Longest note of a request (``#/$defs/erasure_request`` of the personal area's contract).
 MAX_NOTE = 2000
+#: Corrections one person may have open at the same time: each one notifies every
+#: coordinator, so more would bury the requests of others.
+MAX_OPEN_CORRECTIONS = 10
 #: What the platform deliberately does not keep about a person.
 NOT_HELD = ["access_log_identity", "content", "keystrokes", "screen_time"]
 #: How long one person's store scan is reused for "My data" (RT-09).
@@ -315,6 +325,8 @@ async def open_self_request(
     scan, no second notification of every coordinator. Two corrections are
     the same only when they say the same: each may be about another entry.
     A correction is stored without identifiers or matches and starts no scan.
+    One person has at most :data:`MAX_OPEN_CORRECTIONS` of them open (409
+    ``corrections_open_limit``).
     """
     rectification = kind == subjects.RECTIFICATION
     same = (
@@ -341,6 +353,19 @@ async def open_self_request(
     ).scalar_one_or_none()
     if open_request is not None:
         return open_request, False
+    if rectification:
+        waiting = await session.execute(
+            select(func.count())
+            .select_from(SubjectRequest)
+            .where(
+                SubjectRequest.tenant_id == actor.tenant,
+                SubjectRequest.origin == "self",
+                SubjectRequest.subject_sub == actor.sub,
+                SubjectRequest.status == subjects.RECTIFICATION_OPEN,
+            )
+        )
+        if waiting.scalar_one() >= MAX_OPEN_CORRECTIONS:
+            raise conflict("corrections_open_limit", "Wait for an answer to the open corrections.")
     identifiers: list[str] = []
     results: list[dict[str, Any]] = []
     if not rectification:

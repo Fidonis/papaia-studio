@@ -18,8 +18,10 @@ from typing import Any
 import httpx
 from sqlalchemy import select
 
+from papaia_studio_control_plane.api.my_data import MAX_OPEN_CORRECTIONS
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.models import (
+    FlowEnableRequest,
     FlowRunStart,
     LegacyTool,
     MeErasure,
@@ -168,6 +170,7 @@ async def test_every_declared_group_and_category_is_served() -> None:
         "favourites": "self",
         "recent_apps": "self",
         "started_processes": "self",
+        "process_requests": "none",
         "owned_apps": "none",
         "app_rows": "request",
         "profile": "none",
@@ -445,6 +448,7 @@ async def test_summary_counts_without_content(flow: Any) -> None:
         "favourites": 0,
         "recent_apps": 0,
         "started_processes": 0,
+        "process_requests": 0,
         "owned_apps": 1,
         "app_rows": 0,
         "profile": 1,
@@ -665,6 +669,39 @@ async def test_a_correction_goes_to_the_coordinators_and_starts_no_search(
     assert row.erasure_requested_by is None
 
 
+async def test_open_corrections_are_limited_per_person(api: Any) -> None:
+    path = "/data/app_rows/erasure-request"
+    for n in range(MAX_OPEN_CORRECTIONS):
+        body = {"kind": "rectification", "note": f"Entry {n}"}
+        filed = await call(api, "POST", path, idempotency=key(), body=body)
+        assert filed.status_code == 202, filed.text
+    body = {"kind": "rectification", "note": "One more"}
+    problem(await call(api, "POST", path, idempotency=key(), body=body), 409, "not_allowed_now")
+    assert (await call(api, "POST", path, idempotency=key(), body={})).status_code == 202
+
+
+async def test_requests_to_enable_a_process_are_shown_and_exported(
+    api: Any, ctx: AppContext
+) -> None:
+    async with ctx.db.session() as session:
+        for sub, workflow in ((PERSON, "leave"), ("u-other", "travel")):
+            session.add(
+                FlowEnableRequest(
+                    tenant_id="acme",
+                    workflow=workflow,
+                    title=workflow.title(),
+                    sub=sub,
+                    state="open",
+                    created_at=ctx.clock(),
+                )
+            )
+    summary = (await call(api, "GET", "/data/summary")).json()["categories"]
+    assert {c["id"]: c["count"] for c in summary}["process_requests"] == 1
+    (own,) = (await call(api, "GET", "/data/export")).json()["process_requests"]
+    assert (own["workflow"], own["title"], own["state"]) == ("leave", "Leave", "open")
+    assert set(own) == {"workflow", "title", "state", "created_at", "closed_at", "reason"}
+
+
 async def test_started_processes_are_exported_and_erased_with_a_receipt(
     api: Any, ctx: AppContext, monkeypatch: Any
 ) -> None:
@@ -865,6 +902,7 @@ async def test_summary_and_export_cover_everything_studio_keeps(flow: Any, ctx: 
         "favourites": 0,
         "recent_apps": 0,
         "started_processes": 0,
+        "process_requests": 0,
         "owned_apps": 0,
         "app_rows": 0,
         "profile": 1,

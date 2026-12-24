@@ -177,10 +177,12 @@ async def test_requests_to_enable_a_workflow_reach_the_people_who_decide(
     assert item["kind"] == "integration_request"
     assert item["title"] == {
         "de": "Ablauf für Apps freischalten: Urlaubsantrag",
-        "en": "Enable process for apps: Urlaubsantrag",
+        "en": "Enable workflow for apps: Urlaubsantrag",
     }
     assert item["href"] == f"/admin/integrations/catalog?tab=targets&request={request_id}"
     assert await _tasks(flow, "u-anna", {}) == []
+    # A connector administrator could only decline it: it is not their task.
+    assert await _tasks(flow, "u-admin1", {"roles": ("connector_admin",)}) == []
 
 
 async def test_deputy_sees_overdue_reviews_of_the_person_they_stand_in_for(

@@ -1055,10 +1055,29 @@ class FlowEnableRequestsOut(BaseModel):
     items: list[FlowEnableRequestOut]
 
 
+class FlowDeclinedOut(BaseModel):
+    """The last answer to the asserted person's own request was no."""
+
+    workflow: str
+    closed_at: datetime
+    reason: str | None
+    #: Nobody answered in time.
+    expired: bool
+
+
 class FlowRequestedOut(BaseModel):
-    """Workflows with an open request, without who asked."""
+    """Workflows with an open request, without who asked, and the person's own declined ones."""
 
     workflows: list[str]
+    declined: list[FlowDeclinedOut]
+
+
+class FlowDeclineIn(BaseModel):
+    """What the person who asked reads; optional for a gateway of an older version."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Annotated[str, Field(max_length=500)] | None = None
 
 
 @router.post("/flow-enable-requests", status_code=202, response_model=FlowEnableOut)
@@ -1080,7 +1099,13 @@ async def flow_requested(
     """Which workflows have an open request (for the builder's list)."""
     actor = await _requesting_actor(request, ctx, session, tenant)
     return FlowRequestedOut(
-        workflows=await flow_requests.requested_workflows(session, actor.tenant)
+        workflows=await flow_requests.requested_workflows(session, actor.tenant),
+        declined=[
+            FlowDeclinedOut(
+                workflow=d.workflow, closed_at=d.closed_at, reason=d.reason, expired=d.expired
+            )
+            for d in await flow_requests.declined_for(ctx, session, actor)
+        ],
     )
 
 
@@ -1090,7 +1115,7 @@ async def flow_enable_requests(
 ) -> FlowEnableRequestsOut:
     """Open requests for platform and connector administrators (403 for everyone else)."""
     actor = await _requesting_actor(request, ctx, session, tenant)
-    actor.require_role(*flow_requests.DECIDERS)
+    actor.require_role(*flow_requests.VIEWERS)
     return FlowEnableRequestsOut(
         items=[
             FlowEnableRequestOut(
@@ -1106,16 +1131,19 @@ async def flow_enable_requests(
 
 
 @router.post("/flow-enable-requests/{request_id}/decline", status_code=204)
-async def decline_flow_enabling(
+async def decline_flow_enabling(  # noqa: PLR0913 - path, body and dependencies
     request_id: uuid.UUID,
     request: Request,
     tenant: TenantQuery,
     ctx: ContextDep,
     session: SessionDep,
+    body: FlowDeclineIn | None = None,
 ) -> None:
     """Close an open request without a target (administrators; 404 when it is not open)."""
     actor = await _requesting_actor(request, ctx, session, tenant)
-    await flow_requests.decline(ctx, session, actor, request_id)
+    await flow_requests.decline(
+        ctx, session, actor, request_id, None if body is None else body.reason
+    )
 
 
 class RoleMappingDocument(BaseModel):

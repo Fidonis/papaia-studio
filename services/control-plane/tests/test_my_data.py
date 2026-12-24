@@ -109,6 +109,36 @@ async def test_a_correction_is_closed_by_a_coordinator_and_never_deletes(flow: A
     assert [r["status"] for r in mine.json()] == ["rectified"]
 
 
+async def test_one_person_cannot_bury_the_requests_of_others(flow: Any, clock: Any) -> None:
+    """Corrections with different notes coexist, up to a number a person can mean."""
+    path = "/api/v1/me/data/requests"
+
+    async def ask(kind: str, note: str, sub: str = flow.AUTHOR) -> Any:
+        claims = _fresh(flow.author_claims(sub))
+        return await flow.api.request(
+            "POST", path, sub, claims=claims, json={"kind": kind, "note": note}
+        )
+
+    for n in range(10):
+        assert (await ask("rectification", f"Entry {n}")).status_code == 201
+    refused = await ask("rectification", "One more")
+    assert (refused.status_code, refused.json()["code"]) == (409, "corrections_open_limit")
+    # The same one again, another kind and another person still work.
+    assert (await ask("rectification", "Entry 3")).status_code == 200
+    assert (await ask("access", "")).status_code == 201
+    assert (await ask("rectification", "Mine", "u-ben")).status_code == 201
+    first = await flow.api.request("GET", "/api/v1/subjects/requests", "u-priv", claims=PRIVACY)
+    ident = next(r["id"] for r in first.json() if r["kind"] == "rectification")
+    closed = await flow.api.request(
+        "POST",
+        f"/api/v1/subjects/requests/{ident}:close",
+        "u-priv",
+        claims=_fresh(PRIVACY),
+        json={"outcome": "done"},
+    )
+    assert closed.status_code == 200, closed.text
+
+
 async def test_a_correction_is_not_closed_by_the_person_who_asked(flow: Any) -> None:
     created = await flow.api.request(
         "POST",

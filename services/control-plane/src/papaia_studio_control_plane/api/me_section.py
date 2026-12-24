@@ -32,6 +32,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from papaia_studio_control_plane.api.my_data import MAX_NOTE, open_self_request, store_row_counts
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
+from papaia_studio_control_plane.errors import ProblemError
 from papaia_studio_control_plane.models import (
     App,
     AppOwner,
@@ -85,14 +86,25 @@ _CATEGORY_TEXTS: Final[dict[str, dict[str, Any]]] = {
         },
     },
     "started_processes": {
-        "title": {"de": "Gestartete Abläufe", "en": "Started processes"},
+        "title": {"de": "Gestartete Abläufe", "en": "Started workflows"},
         "purpose": {
             "de": "Zeigt Ihnen in Apps, was aus Ihren Anträgen geworden ist.",
             "en": "Shows you in apps what became of your requests.",
         },
         "retention": {
             "de": "90 Tage oder bis Sie die Liste löschen; der Ablauf bleibt in Flow.",
-            "en": "90 days or until you delete the list; the process stays in Flow.",
+            "en": "90 days or until you delete the list; the workflow run stays in Flow.",
+        },
+    },
+    "process_requests": {
+        "title": {"de": "Angefragte Abläufe", "en": "Requested workflows"},
+        "purpose": {
+            "de": "Damit die Verwaltung einen Ablauf für Apps freischaltet und Ihnen antwortet.",
+            "en": "So the administration enables a workflow for apps and answers you.",
+        },
+        "retention": {
+            "de": "Offen höchstens 90 Tage, nach der Antwort noch 90 Tage.",
+            "en": "Open for at most 90 days, and 90 more days after the answer.",
         },
     },
     "owned_apps": {
@@ -384,6 +396,9 @@ async def summary(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> Resp
         "favourites": favourites,
         "recent_apps": recent,
         "started_processes": len(await flow_requests.runs_of(session, actor.tenant, actor.sub)),
+        "process_requests": len(
+            await flow_requests.enable_requests_of(session, actor.tenant, actor.sub)
+        ),
         "owned_apps": len(await _owned(session, actor)),
         "app_rows": sum(int(str(r["rows"])) for r in rows),
         "profile": 0 if await _profile(session, actor) is None else 1,
@@ -532,6 +547,9 @@ async def export(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> Respo
         "favourites": [{"slug": v.app.slug, "name": v.app.name} for v in lists.favourites],
         "recent_apps": [{"slug": v.app.slug, "name": v.app.name} for v in lists.recent],
         "started_processes": await flow_requests.runs_of(session, actor.tenant, actor.sub),
+        "process_requests": await flow_requests.enable_requests_of(
+            session, actor.tenant, actor.sub
+        ),
         "owned_apps": await _owned(session, actor),
         "app_rows": await store_row_counts(ctx, session, actor),
         **await _personal_records(ctx, session, actor),
@@ -622,7 +640,12 @@ async def erasure_request(
 
         async def work() -> Stored:
             kind, note = _request(await _json_object(request))
-            opened, _ = await open_self_request(ctx, session, actor, kind, note)
+            try:
+                opened, _ = await open_self_request(ctx, session, actor, kind, note)
+            except ProblemError as exc:
+                if exc.code != "corrections_open_limit":
+                    raise
+                raise MeError(409, "not_allowed_now", detail=exc.detail) from exc
             return Stored(
                 202,
                 {

@@ -95,7 +95,7 @@ async def test_one_open_request_per_workflow_for_the_administration(
     assert refused.status_code == 403
     # The builder learns that somebody asked, not who.
     known = await call(flow, "GET", f"{REQUESTS}/open", "u-ben", author(flow, "u-ben"))
-    assert known.json() == {"workflows": ["purchase"]}
+    assert known.json() == {"workflows": ["purchase"], "declined": []}
     (event,) = await events(ctx)
     assert event.event_type == "flow_enable_request.created"
     assert "Anna" not in str(event.body)
@@ -135,11 +135,67 @@ async def test_a_declined_request_is_closed_and_may_be_made_again(
     (item,) = (await call(flow, "GET", REQUESTS, "u-padm", PADMIN)).json()["items"]
     path = f"{REQUESTS}/{item['id']}/decline"
     assert (await call(flow, "POST", path, "u-anna", author(flow))).status_code == 403
-    assert (await call(flow, "POST", path, "u-cora", CADMIN)).status_code == 204
-    assert (await call(flow, "POST", path, "u-cora", CADMIN)).status_code == 404
+    # Only who could enable it decides: connector administrators see it.
+    assert (await call(flow, "POST", path, "u-cora", CADMIN)).status_code == 403
+    too_long = await call(flow, "POST", path, "u-padm", PADMIN, json={"reason": "x" * 501})
+    assert too_long.status_code == 422
+    assert (await call(flow, "POST", path, "u-padm", PADMIN)).status_code == 204
+    assert (await call(flow, "POST", path, "u-padm", PADMIN)).status_code == 404
     assert (await call(flow, "GET", REQUESTS, "u-padm", PADMIN)).json() == {"items": []}
     assert (await ask(flow)).status_code == 202
     assert len((await call(flow, "GET", REQUESTS, "u-padm", PADMIN)).json()["items"]) == 1
+
+
+async def _answers(flow: Any, sub: str = "u-anna") -> Any:
+    known = await call(flow, "GET", f"{REQUESTS}/open", sub, author(flow, sub))
+    return known.json()
+
+
+async def test_the_person_who_asked_reads_the_answer(
+    flow: Any, clock: Any, ctx: AppContext
+) -> None:
+    await ask(flow)
+    (item,) = (await call(flow, "GET", REQUESTS, "u-padm", PADMIN)).json()["items"]
+    reason = "Please use the leave app."
+    path = f"{REQUESTS}/{item['id']}/decline"
+    declined = await call(flow, "POST", path, "u-padm", PADMIN, json={"reason": f" {reason} "})
+    assert declined.status_code == 204, declined.text
+    (answer,) = (await _answers(flow))["declined"]
+    assert (answer["workflow"], answer["reason"], answer["expired"]) == ("purchase", reason, False)
+    assert answer["closed_at"]
+    # Nobody else learns of it, and the trail keeps no free text.
+    assert await _answers(flow, "u-ben") == {"workflows": [], "declined": []}
+    assert reason not in str([e.body for e in await events(ctx)])
+    # Enabled later: the last answer is yes.
+    clock.now += timedelta(minutes=1)
+    await ask(flow)
+    assert (await _answers(flow))["workflows"] == ["purchase"]
+    clock.now += timedelta(minutes=1)
+    await enable(flow)
+    assert await _answers(flow) == {"workflows": [], "declined": []}
+
+
+async def test_a_request_without_an_answer_ends_and_is_deleted(
+    flow: Any, clock: Any, ctx: AppContext
+) -> None:
+    await ask(flow)
+    clock.now += timedelta(days=89)
+    await run_jobs_once(ctx)
+    assert (await _answers(flow))["workflows"] == ["purchase"]
+    clock.now += timedelta(days=1, minutes=1)
+    await run_jobs_once(ctx)
+    assert (await call(flow, "GET", REQUESTS, "u-padm", PADMIN)).json() == {"items": []}
+    answers = await _answers(flow)
+    assert answers["workflows"] == []
+    assert [(d["workflow"], d["expired"]) for d in answers["declined"]] == [("purchase", True)]
+    async with ctx.db.session() as session:
+        (kept,) = await flow_requests.enable_requests_of(session, "acme", "u-anna")
+        assert (kept["title"], kept["state"], kept["reason"]) == ("Einkauf", "declined", None)
+        assert await flow_requests.enable_requests_of(session, "acme", "u-ben") == []
+    clock.now += timedelta(days=90, minutes=1)
+    await run_jobs_once(ctx)
+    async with ctx.db.session() as session:
+        assert (await session.execute(select(FlowEnableRequest))).first() is None
 
 
 async def test_the_list_for_tasks_is_empty_for_everyone_else(flow: Any, ctx: AppContext) -> None:

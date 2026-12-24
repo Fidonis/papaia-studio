@@ -140,6 +140,8 @@ def test_the_widgets_read_operations_of_their_entry(manifest: dict[str, Any]) ->
     assert surface["targets"]["overview"] == {"pattern": "/"}
     assert [w["id"] for w in builder["widgets"]] == ["my-apps", "recent-apps", "my-tasks"]
     for widget in builder["widgets"]:
+        # No Studio role contains another: a reviewer or administrator needs them named.
+        assert widget["visible_for_roles"] == surface["visible_for_roles"]
         assert effects[widget["operation"]] == "read"
         link = widget["link_target"]
         assert link["module"] == surface["id"]

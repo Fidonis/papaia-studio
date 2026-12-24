@@ -4,7 +4,8 @@
 with Flow that the person may start it and takes the title from Flow. There is
 one open request per workflow and tenant, whoever asks again. It closes when a
 start target for the workflow is in force, which needs the second person every
-target needs, or when an administrator declines it.
+target needs, when an administrator declines it, or after 90 days without an
+answer. The person who asked reads the last answer at the building block.
 
 **Runs.** For the list "my requests" Studio keeps which run a person started
 from which app and target, for 90 days. What a run is about and what became of
@@ -41,9 +42,13 @@ from papaia_studio_core.observability import current_request_id
 __all__ = [
     "DECIDERS",
     "RETENTION",
+    "VIEWERS",
+    "DeclinedRequest",
     "OpenEnableRequest",
     "close_fulfilled",
     "decline",
+    "declined_for",
+    "enable_requests_of",
     "erase_runs",
     "open_enable_requests",
     "purge",
@@ -54,9 +59,12 @@ __all__ = [
     "runs_of",
 ]
 
-#: Roles that see and decide enabling requests.
-DECIDERS: Final = (Role.PLATFORM_ADMIN, Role.CONNECTOR_ADMIN)
-#: How long a started run and a closed request are kept.
+#: Roles that decide enabling requests and get them as a task: only platform
+#: administrators may propose and approve the start target that answers one.
+DECIDERS: Final = (Role.PLATFORM_ADMIN,)
+#: Roles that see the open requests.
+VIEWERS: Final = (*DECIDERS, Role.CONNECTOR_ADMIN)
+#: How long a started run and a closed request are kept, and how long a request stays open.
 RETENTION: Final = timedelta(days=90)
 #: Runs of one app and target a person gets at most.
 MAX_RUNS: Final = 20
@@ -73,6 +81,17 @@ class OpenEnableRequest:
     #: Display name of the person who asked, if the directory knows one.
     requested_by: str | None
     created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class DeclinedRequest:
+    """The answer to a person's own request, as the building block shows it."""
+
+    workflow: str
+    closed_at: datetime
+    reason: str | None
+    #: Nobody answered within :data:`RETENTION`.
+    expired: bool
 
 
 # -- enabling requests -------------------------------------------------------------
@@ -175,9 +194,55 @@ async def requested_workflows(session: AsyncSession, tenant: str) -> list[str]:
     return sorted({row.workflow for row, _ in await _open_rows(session, tenant)})
 
 
+async def declined_for(
+    ctx: AppContext, session: AsyncSession, actor: Actor
+) -> list[DeclinedRequest]:
+    """The person's own requests whose last answer was no, newest first."""
+    rows = (
+        await session.execute(
+            select(FlowEnableRequest)
+            .where(
+                FlowEnableRequest.tenant_id == actor.tenant,
+                FlowEnableRequest.sub == actor.sub,
+                FlowEnableRequest.closed_at >= ctx.clock() - RETENTION,
+            )
+            .order_by(FlowEnableRequest.closed_at.desc(), FlowEnableRequest.id)
+            .limit(_MAX_OPEN)
+        )
+    ).scalars()
+    last: dict[str, FlowEnableRequest] = {}
+    for row in rows:
+        last.setdefault(row.workflow, row)
+    return [
+        DeclinedRequest(row.workflow, row.closed_at, row.reason, expired=row.closed_by is None)
+        for row in last.values()
+        if row.state == "declined" and row.closed_at is not None
+    ]
+
+
+async def enable_requests_of(session: AsyncSession, tenant: str, sub: str) -> list[dict[str, Any]]:
+    """Every enabling request a person made, newest first (data export)."""
+    rows = await session.execute(
+        select(FlowEnableRequest)
+        .where(FlowEnableRequest.tenant_id == tenant, FlowEnableRequest.sub == sub)
+        .order_by(FlowEnableRequest.created_at.desc(), FlowEnableRequest.id)
+    )
+    return [
+        {
+            "workflow": row.workflow,
+            "title": row.title,
+            "state": row.state,
+            "created_at": row.created_at.isoformat(),
+            "closed_at": None if row.closed_at is None else row.closed_at.isoformat(),
+            "reason": row.reason,
+        }
+        for row in rows.scalars()
+    ]
+
+
 async def open_enable_requests(session: AsyncSession, actor: Actor) -> list[OpenEnableRequest]:
-    """Open requests for people who decide them, newest first; empty for everyone else."""
-    if not actor.has_role(*DECIDERS):
+    """Open requests for people who may see them, newest first; empty for everyone else."""
+    if not actor.has_role(*VIEWERS):
         return []
     return [
         OpenEnableRequest(row.id, row.workflow, row.title, name, row.created_at)
@@ -186,9 +251,16 @@ async def open_enable_requests(session: AsyncSession, actor: Actor) -> list[Open
 
 
 async def decline(
-    ctx: AppContext, session: AsyncSession, actor: Actor, request_id: uuid.UUID
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    request_id: uuid.UUID,
+    reason: str | None = None,
 ) -> None:
-    """Close an open request without enabling the process (administrators only)."""
+    """Close an open request without enabling the process (platform administrators only).
+
+    ``reason`` is for the person who asked; it stays out of the governance trail.
+    """
     actor.require_role(*DECIDERS)
     now = ctx.clock()
     row = (
@@ -199,7 +271,12 @@ async def decline(
                 FlowEnableRequest.id == request_id,
                 FlowEnableRequest.state == "open",
             )
-            .values(state="declined", closed_at=now, closed_by=actor.sub)
+            .values(
+                state="declined",
+                closed_at=now,
+                closed_by=actor.sub,
+                reason=(reason or "").strip() or None,
+            )
             .returning(FlowEnableRequest)
         )
     ).scalar_one_or_none()
@@ -331,13 +408,37 @@ async def erase_runs(session: AsyncSession, tenant: str, sub: str) -> int:
     return len(erased.scalars().all())
 
 
+async def _expire(ctx: AppContext, session: AsyncSession, now: datetime) -> None:
+    """Close the requests nobody answered within :data:`RETENTION`."""
+    rows = (
+        (
+            await session.execute(
+                update(FlowEnableRequest)
+                .where(
+                    FlowEnableRequest.state == "open",
+                    FlowEnableRequest.created_at < now - RETENTION,
+                )
+                .values(state="declined", closed_at=now, closed_by=None)
+                .returning(FlowEnableRequest)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for row in rows:
+        await _trail(
+            ctx, session, row, TrailEventType.FLOW_ENABLE_DECLINED, actor_sub=None, now=now
+        )
+
+
 async def purge(ctx: AppContext, session: AsyncSession, now: datetime) -> int:
-    """Close fulfilled requests, then drop runs and closed requests past 90 days."""
+    """Close fulfilled and unanswered requests, then drop what is past 90 days."""
     tenants = await session.execute(
         select(FlowEnableRequest.tenant_id).where(FlowEnableRequest.state == "open").distinct()
     )
     for tenant in tenants.scalars().all():
         await close_fulfilled(ctx, session, tenant, None, now)
+    await _expire(ctx, session, now)
     cutoff = now - RETENTION
     runs = await session.execute(
         delete(FlowRunStart).where(FlowRunStart.started_at < cutoff).returning(FlowRunStart.id)

@@ -369,7 +369,8 @@ exposes:
             without approvals for data protection, security or the works council.
 
   # Studio for the other modules (ADR-0091): the one entry with the audience
-  # `papaia-studio`, which Flow, Me and the workplace look for. Persons only, reads
+  # `papaia-studio`, which Me and Flow look for (the workplace once it reads task
+  # lists; today it uses `studio.builder` below). Persons only, reads
   # only, each caller its own few routes: the task routes for papaia-me,
   # papaia-work and flow-console, the app list for flow-console alone (exactly
   # with limit=200; it answers id, name and description). The gateway and the
@@ -782,7 +783,8 @@ exposes:
         resource: {type: app, id_field: resources}
         rights_check: server
     # Views for a start page of the suite (kit 0.4, the workplace). Each reads one
-    # operation above as the person who looks at it and links into Studio.
+    # operation above as the person who looks at it and links into Studio. All four
+    # roles: no Studio role contains another, and the tasks matter to reviewers most.
     widgets:
       - id: my-apps
         title: {de: "Meine Apps", en: "My apps"}
@@ -790,7 +792,7 @@ exposes:
         input: {which: favourites}
         content_type: list
         refresh: 300
-        visible_for_roles: [studio-member]
+        visible_for_roles: [studio-member, studio-author, studio-reviewer, studio-admin]
         link_target: {module: studio, target: overview, item_target: app_run}
       - id: recent-apps
         title: {de: "Zuletzt genutzte Apps", en: "Recently used apps"}
@@ -798,14 +800,14 @@ exposes:
         input: {which: recent}
         content_type: list
         refresh: 300
-        visible_for_roles: [studio-member]
+        visible_for_roles: [studio-member, studio-author, studio-reviewer, studio-admin]
         link_target: {module: studio, target: overview, item_target: app_run}
       - id: my-tasks
         title: {de: "Offene Aufgaben in Studio", en: "Open tasks in Studio"}
         operation: list_my_tasks
         content_type: count
         refresh: 300
-        visible_for_roles: [studio-member]
+        visible_for_roles: [studio-member, studio-author, studio-reviewer, studio-admin]
         link_target: {module: studio, target: tasks}
 
 # What Studio keeps for each person, for the personal area (contract version
@@ -824,6 +826,7 @@ personal_settings:
       - {id: favourites, erasure: self, erasure_endpoint: /api/v1/me/section/data/favourites/erase}
       - {id: recent_apps, erasure: self, erasure_endpoint: /api/v1/me/section/data/recent_apps/erase}
       - {id: started_processes, erasure: self, erasure_endpoint: /api/v1/me/section/data/started_processes/erase}
+      - {id: process_requests, erasure: none}
       - {id: owned_apps, erasure: none}
       - {id: app_rows, erasure: request, erasure_endpoint: /api/v1/me/section/data/app_rows/erasure-request}
       - {id: profile, erasure: none}
@@ -1025,8 +1028,10 @@ install_notes:
     papaia-studio-gateway. Every realm sync takes that mapping out again, so repeat it after each
     one; until then nobody can trigger the emergency stop (README, section Roles).
   - >-
-    Confirm the pairings with Me, the workplace and Flow (README, section Pairings); until then
-    each of them simply shows nothing of Studio.
+    Confirm the pairings with Me, the workplace and Flow (README, section Pairings). Until then
+    Me says in its task list that Studio is not reachable. Flow 0.2 says so in any case, because
+    it has no network path to Studio yet; that ends with a Flow release that joins
+    papaia-studio-modules.
   - "Give users the ty_qual attribute (0-4) or a papaia-studio-q<level> group; without it everyone is Q1."
   - >-
     A second domain only for apps is recommended (the core's INGRESS_APP_DOMAIN);

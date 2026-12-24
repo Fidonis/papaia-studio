@@ -6525,6 +6525,31 @@ export interface components {
             readonly title_key: string;
         };
         /**
+         * FlowDeclineIn
+         * @description What the person who asked reads; optional for a gateway of an older version.
+         */
+        readonly FlowDeclineIn: {
+            /** Reason */
+            readonly reason?: string | null;
+        };
+        /**
+         * FlowDeclinedOut
+         * @description The last answer to the asserted person's own request was no.
+         */
+        readonly FlowDeclinedOut: {
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            readonly closed_at: string;
+            /** Expired */
+            readonly expired: boolean;
+            /** Reason */
+            readonly reason: string | null;
+            /** Workflow */
+            readonly workflow: string;
+        };
+        /**
          * FlowEnableIn
          * @description A process to enable; the gateway takes the title from Flow, never from the client.
          */
@@ -6620,9 +6645,11 @@ export interface components {
         };
         /**
          * FlowRequestedOut
-         * @description Workflows with an open request, without who asked.
+         * @description Workflows with an open request, without who asked, and the person's own declined ones.
          */
         readonly FlowRequestedOut: {
+            /** Declined */
+            readonly declined: readonly components["schemas"]["FlowDeclinedOut"][];
             /** Workflows */
             readonly workflows: readonly string[];
         };
@@ -18040,7 +18067,11 @@ export interface operations {
             };
             readonly cookie?: never;
         };
-        readonly requestBody?: never;
+        readonly requestBody?: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["FlowDeclineIn"] | null;
+            };
+        };
         readonly responses: {
             /** @description Successful Response */
             readonly 204: {

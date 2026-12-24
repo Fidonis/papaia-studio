@@ -26,7 +26,8 @@ One list of everything that waits for the caller as the second person:
 * requests to enable a connection for apps ("Freischaltung anfragen",
   STU-31-A8), for platform and connector administrators, until a connection
   becomes active after the request.
-* requests to enable a workflow for apps, for the people who decide on them.
+* requests to enable a workflow for apps, for platform administrators: only they
+  may propose and approve the target that answers one.
 
 Every item follows the suite format ``papaia.task-item/1`` (the same shape
 the workflow module answers), so other modules can list Studio's items and the
@@ -557,6 +558,8 @@ async def _privacy_items(session: AsyncSession, actor: Actor) -> list[TaskItemOu
                         & (SubjectRequest.created_by != actor.sub)
                     ),
                 )
+                # The oldest is due first and must never fall behind the cap.
+                .order_by(SubjectRequest.created_at, SubjectRequest.id)
                 .limit(MAX_TASKS)
             )
         )
@@ -661,13 +664,15 @@ async def _integration_request_items(session: AsyncSession, actor: Actor) -> lis
 
 async def _flow_enable_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
     """Workflows people want to start from apps (empty for people who do not decide)."""
+    if not actor.has_role(*flow_requests.DECIDERS):
+        return []
     return [
         TaskItemOut(
             id=f"studio:flow_enable:{item.id}",
             kind="integration_request",
             title=_title(
                 f"Ablauf für Apps freischalten: {item.title}",
-                f"Enable process for apps: {item.title}",
+                f"Enable workflow for apps: {item.title}",
             ),
             subject=item.requested_by,
             folder=None,

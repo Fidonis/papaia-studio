@@ -1,4 +1,4 @@
-"""Migration 0033 runs forward from the last release on a filled database (ADR-0092)."""
+"""Migrations 0033 and 0034 run forward from the last release on a filled database (ADR-0092)."""
 
 from __future__ import annotations
 

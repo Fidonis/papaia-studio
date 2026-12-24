@@ -1646,8 +1646,10 @@ class FlowEnableRequest(Base):
 
     One open request per workflow. It closes when an approved start target
     for the workflow is in force (``fulfilled``) or an administrator declines
-    it. ``title`` is Flow's title of the process when the request was made;
-    the person is stored by subject only.
+    it, or after 90 days without an answer (``declined`` without ``closed_by``).
+    ``title`` is Flow's title of the process when the request was made; the
+    person is stored by subject only. ``reason`` is what the administrator
+    tells them with a decline.
     """
 
     __tablename__ = "flow_enable_requests"
@@ -1672,3 +1674,4 @@ class FlowEnableRequest(Base):
     created_at: Mapped[datetime] = _created()
     closed_at: Mapped[datetime | None]
     closed_by: Mapped[str | None] = mapped_column(String(SUB_LEN))
+    reason: Mapped[str | None] = mapped_column(String(500))
