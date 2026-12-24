@@ -31,7 +31,11 @@ body {
   color: var(--color-text);
 }
 
-h1, h2, h3, h4 {
+/* Rules for bare elements stop at the platform frame (navigation and page
+   header): the kit styles it in cascade layers, and any unlayered rule here
+   would win over them. Without this the group titles of the navigation grew
+   and its entries moved in, unlike in the other modules. */
+:is(h1, h2, h3, h4):not(:where(.pk-sidebar, .pk-page-header) *) {
   font-family: var(--font-heading);
   line-height: var(--leading-tight);
   margin: 0 0 var(--space-3);
@@ -40,15 +44,15 @@ h1, h2, h3, h4 {
   color: var(--color-text);
 }
 /* Manrope at 800 with tight tracking, as the website's headlines. */
-h1 { font-size: var(--text-2xl); font-weight: var(--weight-extrabold); letter-spacing: var(--tracking-heading); }
-h2 { font-size: var(--text-lg); }
-h3 { font-size: var(--text-md); }
-h4 { font-size: var(--text-base); }
-p { margin: 0 0 var(--space-3); }
-ul, ol { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
+h1:not(:where(.pk-sidebar, .pk-page-header) *) { font-size: var(--text-2xl); font-weight: var(--weight-extrabold); letter-spacing: var(--tracking-heading); }
+h2:not(:where(.pk-sidebar, .pk-page-header) *) { font-size: var(--text-lg); }
+h3:not(:where(.pk-sidebar, .pk-page-header) *) { font-size: var(--text-md); }
+h4:not(:where(.pk-sidebar, .pk-page-header) *) { font-size: var(--text-base); }
+p:not(:where(.pk-sidebar, .pk-page-header) *) { margin: 0 0 var(--space-3); }
+:is(ul, ol):not(:where(.pk-sidebar, .pk-page-header) *) { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
 /* Primary-hued text uses --color-primary-text: --color-primary is a fill. */
-a { color: var(--color-primary-text); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
-a:hover { color: var(--color-primary-text); text-decoration-thickness: 2px; }
+a:not(:where(.pk-sidebar, .pk-page-header) *) { color: var(--color-primary-text); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover:not(:where(.pk-sidebar, .pk-page-header) *) { color: var(--color-primary-text); text-decoration-thickness: 2px; }
 strong, b { font-weight: var(--weight-semibold); }
 small { font-size: var(--text-sm); }
 hr { border: 0; border-top: 1px solid var(--color-border-subtle); margin: var(--space-6) 0; }
@@ -62,7 +66,7 @@ code, pre, kbd, samp { font-family: var(--font-mono); font-size: 0.92em; }
 }
 img, svg { max-width: 100%; }
 svg { flex-shrink: 0; }
-button { font: inherit; color: inherit; }
+button:not(:where(.pk-sidebar, .pk-page-header) *) { font: inherit; color: inherit; }
 ::selection { background: var(--color-primary-surface); color: var(--color-primary-text); }
 
 :focus-visible {
