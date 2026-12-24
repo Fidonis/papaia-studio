@@ -446,7 +446,7 @@ def oauth_clients(settings: Settings) -> dict[str, OAuthClient]:
       introspection and token exchange), only when its secret is configured.
     """
     api = settings.oauth_api_audience
-    resource = settings.public_url + "/builder/mcp"
+    resource = builder_resource(settings)
     clients = {
         CLI_CLIENT_ID: OAuthClient(
             CLI_CLIENT_ID,
@@ -474,6 +474,11 @@ def oauth_clients(settings: Settings) -> dict[str, OAuthClient]:
             resources=frozenset({resource, api}),
         )
     return clients
+
+
+def builder_resource(settings: Settings) -> str:
+    """Address of the builder MCP server, the audience of its tokens (RFC 8707)."""
+    return (settings.builder_resource_url or settings.public_url + "/builder/mcp").rstrip("/")
 
 
 def _internal_tls(settings: Settings, *, client_certificate: bool = True) -> dict[str, Any]:
@@ -834,7 +839,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         OAuthSettings(
             issuer=settings.public_url,
             api_audience=settings.oauth_api_audience,
-            builder_resource=settings.public_url + "/builder/mcp",
+            builder_resource=builder_resource(settings),
             device_code_ttl=settings.oauth_device_code_ttl,
             poll_interval=settings.oauth_poll_interval,
             access_token_ttl=settings.oauth_access_token_ttl,

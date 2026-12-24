@@ -145,6 +145,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Chat clients can sign in at a builder server installed with the Helm chart. The chart publishes it at
+  `https://<host>/mcp`, while the gateway issued tokens for `<public URL>/builder/mcp`; it now reads
+  `PAPAIA_STUDIO_BUILDER_RESOURCE_URL` as the server does.
 - An app can reject a papaia Flow step that shows business values. Flow names every step with a form `form`;
   the gateway refused a decision on those, so the app could only send the form, which Flow counts as the
   first outcome.

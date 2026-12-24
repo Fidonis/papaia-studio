@@ -55,6 +55,9 @@ spec:
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_PSEUDONYM_KEY" "key" "pseudonym-key") | nindent 12 }}
             {{- if .Values.builderMcp.enabled }}
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_BUILDER_MCP_CLIENT_SECRET" "key" "builder-client-secret") | nindent 12 }}
+            # The server has its own host here; both sides name one address.
+            - name: PAPAIA_STUDIO_BUILDER_RESOURCE_URL
+              value: {{ printf "https://%s/mcp" .Values.builderMcp.host | quote }}
             {{- end }}
             {{- if .Values.redis.external }}
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_REDIS_URL" "key" "redis-url") | nindent 12 }}

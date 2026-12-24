@@ -235,3 +235,17 @@ def test_app_host_never_on_the_shell_host() -> None:
     result = _render("hosts.shell=studio.example.com", "hosts.usercontent=studio.example.com")
     assert result.returncode != 0
     assert "hosts.shell and hosts.usercontent must differ" in result.stderr
+
+
+def test_gateway_and_builder_server_name_one_address() -> None:
+    """The address is the token audience: two names refuse every chat client."""
+    docs = _manifests("builderMcp.enabled=true", "builderMcp.host=builder.example.com")
+    deployments = _by_kind(docs, "Deployment")
+    found = {
+        component: {
+            entry["name"]: entry.get("value")
+            for entry in deployments[component]["spec"]["template"]["spec"]["containers"][0]["env"]
+        }["PAPAIA_STUDIO_BUILDER_RESOURCE_URL"]
+        for component in ("gateway", "builder-mcp")
+    }
+    assert found == dict.fromkeys(("gateway", "builder-mcp"), "https://builder.example.com/mcp")
