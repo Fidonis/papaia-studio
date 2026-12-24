@@ -36,7 +36,7 @@ from urllib.parse import urlsplit
 
 import psycopg
 from papaia_kit.audit import AUDIT_FORMAT, AuditEventError
-from papaia_kit.audit.outbox import OutboxStatus, outbox_ddl, prepare_row
+from papaia_kit.audit.outbox import OutboxStatus, prepare_row
 from papaia_kit.audit.transport import AsyncIngestTransport, HttpsIngestTransport, IngestError
 from papaia_kit.audit.writer import AsyncAuditWriter
 from psycopg_pool import AsyncConnectionPool
@@ -86,10 +86,20 @@ _UNCHECKED: Final = "unchecked"
 Effect = Literal["read", "write", "send", "delete"]
 Result = Literal["allowed", "denied", "error"]
 
-#: The kit's outbox tables in the gateway's own schema (gateway migration 8).
-OUTBOX_MIGRATION = ";\n".join(
-    statement.replace("audit_outbox", "gateway.audit_outbox")
-    for statement in outbox_ddl("postgres")
+#: The kit's outbox tables in the gateway's own schema (gateway migration 8), written
+#: out: a released migration never changes. The kit's ``outbox_ddl`` also lists the
+#: tables of the quarantine since kit 0.4, which only a writer with the option
+#: ``source`` needs. The gateway's writer does not set it (a refused row holds the
+#: outbox, as before); setting it needs a new migration with both tables.
+OUTBOX_MIGRATION: Final = (
+    "CREATE TABLE IF NOT EXISTS gateway.audit_outbox_state ("
+    " id smallint PRIMARY KEY CHECK (id = 1),"
+    " last_source_seq bigint NOT NULL CHECK (last_source_seq >= 0));\n"
+    "INSERT INTO gateway.audit_outbox_state (id, last_source_seq) VALUES (1, 0)"
+    " ON CONFLICT (id) DO NOTHING;\n"
+    "CREATE TABLE IF NOT EXISTS gateway.audit_outbox ("
+    " source_seq bigint PRIMARY KEY CHECK (source_seq >= 1),"
+    " created_at text NOT NULL, body text NOT NULL)"
 )
 
 _CATALOG = re.compile(r"[a-z0-9][a-z0-9_-]*(\.[a-z0-9][a-z0-9_-]*)*")

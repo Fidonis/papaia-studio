@@ -16,7 +16,7 @@ dependencies = [
     "papaia-studio-core",
     # Platform contract package: token exchange (one audience per token).
     # Vendored wheel, bound by path and hash in the workspace root (kit.lock).
-    "papaia-kit==0.1.0",
+    "papaia-kit==0.4.1",
     "fastapi>=0.115,<1",
     "uvicorn>=0.34,<1",
     "httpx>=0.28,<1",

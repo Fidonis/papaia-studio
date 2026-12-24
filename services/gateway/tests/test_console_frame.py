@@ -8,9 +8,10 @@ import hashlib
 import json
 import re
 from collections.abc import AsyncIterator
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
-from urllib.parse import parse_qs, unquote, urlsplit
+from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
 import httpx
 import papaia_kit
@@ -31,6 +32,7 @@ from test_auth import FakeIdp, _login
 
 import papaia_studio_gateway.__main__ as entry
 from papaia_studio_core.qualification import QualificationLevel
+from papaia_studio_gateway import __version__ as STUDIO_VERSION  # noqa: N812 - a constant
 from papaia_studio_gateway import doctor
 from papaia_studio_gateway.bootstrap import console_frame
 from papaia_studio_gateway.config import ConfigError, load_settings
@@ -44,6 +46,7 @@ from papaia_studio_gateway.console_frame import (
     parse_manifest,
     return_path,
     wants_html,
+    way_back,
 )
 from papaia_studio_gateway.web import CSRF_COOKIE
 
@@ -268,7 +271,7 @@ def _appearance_button(html: str) -> tuple[str, str, str, str]:
     return button.group(1), label.group(1).strip(), button.group(2), button.group(3)
 
 
-# The switch names the appearance it turns on (kit 0.1.0): "Dunkler Modus" while
+# The switch names the appearance it turns on (kit shell contract 7): "Dunkler Modus" while
 # light shows, "Heller Modus" while dark shows. Without a stored choice (system
 # setting) the server renders it like light; the kit's shell script then reads
 # ``prefers-color-scheme`` and takes the label from the data attributes.
@@ -681,3 +684,186 @@ async def test_doctor_fails_without_a_readable_manifest(tmp_path: Path) -> None:
             tmp_path / "missing.json", console_origin="http://console:8080", client=c
         )
     assert result.status.value == "fail"
+
+
+# --- shell contract of kit 0.4: brand, version line, symbols ---------------------------------
+
+SPRITE = frozenset(
+    re.findall(
+        r'<symbol id="pk-icon-([a-z0-9-]+)"',
+        (papaia_kit.ui_dist_dir() / "icons" / "sprite.svg").read_text(encoding="utf-8"),
+    )
+)
+
+
+@pytest.fixture
+async def suite(control_plane: FakeControlPlane, tmp_path: Path) -> AsyncIterator[Harness]:
+    """Studio in the platform: the kit's reference catalog with every module, workplace too."""
+    reader = ServicesReader(_catalog_file(tmp_path, _reference_catalog()))
+    h = build_harness(control_plane, console=_frame(catalog=reader))
+    yield h
+    await h.client.aclose()
+    for closer in h.gateway.closers:
+        await closer()
+
+
+@pytest.mark.parametrize("locale", ["de", "en"])
+async def test_the_frame_has_the_version_line_and_the_brand_leads_to_the_own_start(
+    suite: Harness, locale: str
+) -> None:
+    await suite.login()
+    suite.client.cookies.set("pk_ui", f"light.{locale}.etag-1", domain="tools.example.com")
+    text = (await suite.client.get("/catalog", headers=HTML)).text
+    assert f'<html lang="{locale}"' in text
+    version = re.search(r'<p class="pk-version"><span class="pk-label">([^<]+)</span></p>', text)
+    assert version is not None
+    assert version.group(1).endswith(f"Studio {STUDIO_VERSION}")
+    brand = re.search(r'data-pk-zone="brand".*?<a [^>]*href="([^"]+)"', text, re.S)
+    assert brand is not None and brand.group(1) == "/"
+
+
+async def test_the_version_line_names_studio_without_a_platform(console: Harness) -> None:
+    await console.login()
+    text = (await console.client.get("/", headers=HTML)).text
+    assert f'<span class="pk-label">Studio {STUDIO_VERSION}</span></p>' in text
+
+
+def _used_symbols(html: str) -> set[str]:
+    return set(re.findall(r'<use href="[^"#]*#pk-icon-([a-z0-9-]+)"', html))
+
+
+async def test_every_switcher_row_names_a_symbol_of_the_served_sprite(suite: Harness) -> None:
+    roles = {r for s in _reference_catalog()["services"] for u in s.get("ui", ())
+             for r in u.get("visible_for_roles", ())}  # fmt: skip
+    assert "work-user" in roles
+    await suite.login(default_identity(roles=frozenset(roles | {"platform_admin"})))
+    text = (await suite.client.get("/", headers=HTML)).text
+    switcher = re.search(r'data-pk-zone="switcher".*?</details>', text, re.S)
+    assert switcher is not None
+    rows = re.findall(r"<li\b.*?</li>", switcher.group(0), re.S)
+    surfaces = [u for s in _reference_catalog()["services"] for u in s.get("ui", ())]
+    assert len(rows) >= len([u for u in surfaces if u["id"] != "studio"])
+    assert "work" in _used_symbols(switcher.group(0))
+    for row in rows:
+        assert _used_symbols(row) and _used_symbols(row) <= SPRITE, row
+    assert _used_symbols(text) <= SPRITE
+    # The sprite the page names is the one the gateway serves.
+    (sprite,) = set(re.findall(r'<use href="([^"#]*)#', text))
+    served = await suite.client.get(sprite)
+    assert served.status_code == 200
+    assert 'id="pk-icon-work"' in served.text
+
+
+# --- the way back (papaia-way-back) ----------------------------------------------------------
+
+
+class _WayBack(HTMLParser):
+    """The content of ``<meta name="papaia-way-back">`` as a browser reads it."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.found: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = dict(attrs)
+        if tag == "meta" and values.get("name") == "papaia-way-back":
+            self.found.append(values.get("content") or "")
+
+
+def _way_back(html: str) -> dict[str, str] | None:
+    parser = _WayBack()
+    parser.feed(html)
+    if not parser.found:
+        return None
+    (content,) = parser.found
+    data: dict[str, str] = json.loads(content)
+    return data
+
+
+def _from_catalog(tmp_path: Path) -> ServicesReader:
+    return ServicesReader(_catalog_file(tmp_path, copy.deepcopy(FROM_VECTORS["catalog"])))
+
+
+@pytest.fixture
+async def called(control_plane: FakeControlPlane, tmp_path: Path) -> AsyncIterator[Harness]:
+    """Studio with the catalog of the kit's vectors for ``from`` (one module is stopped)."""
+    h = build_harness(control_plane, console=_frame(catalog=_from_catalog(tmp_path)))
+    yield h
+    await h.client.aclose()
+    for closer in h.gateway.closers:
+        await closer()
+
+
+@pytest.mark.parametrize("path", [f"/run/{APP_ID}", "/a/expenses", "/A/expenses"])
+@pytest.mark.parametrize("locale", ["de", "en"])
+async def test_a_called_page_names_the_way_back(called: Harness, path: str, locale: str) -> None:
+    await called.login()
+    called.client.cookies.set("pk_ui", f"light.{locale}.e1", domain="tools.example.com")
+    response = await called.client.get(f"{path}?tab=x&from=me:reminders:-", headers=HTML)
+    assert response.status_code == 200
+    me = next(s for s in FROM_VECTORS["catalog"]["services"] if s["id"] == "me")["ui"][0]
+    assert _way_back(response.text) == {
+        "title": me["title"][locale],
+        "url": "https://portal.example.org/me/reminders",
+    }
+    # Word for word as the console's contract names it.
+    assert '<meta name="papaia-way-back" content="{&quot;title&quot;: &quot;' in response.text
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "",
+        "from=",
+        "from=unbekannt:x:1",
+        "from=flow:nothing:abc",
+        # Resolves, but the module is stopped.
+        "from=knowledge-map:topic:01JD8Z5Q4W2C9V3XKZ7M0N6B1R",
+        "from=https://evil.example/CANARY",
+        "from=//evil.example/CANARY",
+        "from=javascript:alert:CANARY",
+        "from=me:reminders:CANARY",
+        "from=%22%3E%3Cscript%3ECANARY%3C/script%3E",
+        "from=me:reminders:-&from=https://evil.example/CANARY",
+        "from=me:reminders:-&from=me:reminders:-",
+        "title=CANARY&url=https://evil.example/CANARY",
+        "&".join(f"a{i}=1" for i in range(60)) + "&from=me:reminders:-",
+    ],
+)
+async def test_without_a_valid_reference_there_is_no_way_back(called: Harness, query: str) -> None:
+    await called.login()
+    response = await called.client.get(f"/run/{APP_ID}?{query}", headers=HTML)
+    assert response.status_code == 200
+    assert "papaia-way-back" not in response.text
+    # No text of the parameter reaches the document.
+    assert "CANARY" not in response.text and "evil.example" not in response.text
+
+
+async def test_only_called_pages_name_the_way_back(called: Harness, console: Harness) -> None:
+    await called.login()
+    for path in ("/", "/catalog", "/tasks", "/run", "/help"):
+        response = await called.client.get(f"{path}?from=me:reminders:-", headers=HTML)
+        assert "papaia-way-back" not in response.text, path
+    # Standalone there is no catalog, so there is no module to go back to.
+    await console.login()
+    alone = await console.client.get(f"/run/{APP_ID}?from=me:reminders:-", headers=HTML)
+    assert alone.status_code == 200 and "papaia-way-back" not in alone.text
+
+
+@pytest.mark.parametrize("case", _FROM_CARRIED, ids=lambda c: str(c.get("from"))[:40])
+def test_the_way_back_follows_the_vectors_of_the_kit(case: dict[str, Any]) -> None:
+    catalog = parse_services(json.dumps(FROM_VECTORS["catalog"]).encode())
+    query = urlencode({"from": case["from"]})
+    found = _way_back(str(way_back("/tasks/7", query, catalog, "de")))
+    expected = case["expect"]
+    if expected is None or not expected["running"]:
+        assert found is None
+    else:
+        assert found is not None and found["url"] == expected["url"]
+
+
+async def test_the_way_back_survives_the_sign_in(called: Harness) -> None:
+    response = await called.client.get(f"/run/{APP_ID}?from=me:reminders:-", headers=HTML)
+    assert response.status_code == 303
+    (back,) = parse_qs(urlsplit(response.headers["location"]).query)["return_to"]
+    assert back == f"/run/{APP_ID}?from=me:reminders:-"

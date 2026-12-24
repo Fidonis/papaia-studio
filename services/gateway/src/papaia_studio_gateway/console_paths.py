@@ -26,11 +26,13 @@ __all__ = [
     "ADMIN_URL",
     "MOVED",
     "TARGETS",
+    "WAY_BACK_PREFIXES",
     "Move",
     "ObjectRef",
     "Target",
     "moved_to",
     "object_of",
+    "takes_way_back",
 ]
 
 #: The catalog's ``admin_url``: the target ``admin`` resolves to it (kit pages.md 1).
@@ -50,9 +52,9 @@ class Move:
 
 #: Old path -> new path (S-25; the kit's admin map: ``/admin/halt``, ``/admin/stop``,
 #: ``/admin/connect``, ``/review``). ``/admin/connections`` is the console's own earlier
-#: address of the same page (the kit release 0.1.0 names the platform's ``/admin/connect``
-#: instead). ``/admin/audit`` leads into the manager and is answered from the admin map
-#: with the catalog.
+#: address of the same page (the kit names the platform's ``/admin/connect`` instead).
+#: ``/admin/audit`` leads into the manager and is answered from the admin map with the
+#: catalog.
 MOVED: Final[tuple[Move, ...]] = (
     Move("/my-apps", "/apps", below="/apps"),
     Move("/builder", "/build/new", below="/build"),
@@ -110,6 +112,7 @@ class Target:
 
 #: Studio's named targets (oberflaeche 2.5, S-25); ``admin`` is the catalog's ``admin_url``.
 TARGETS: Final[tuple[Target, ...]] = (
+    Target("overview", "/"),
     Target("app", "/apps/{app_id}", check="app"),
     Target("app_run", "/run/{app_id}", check="app"),
     Target("draft", "/build/{draft_id}", check="draft"),
@@ -122,6 +125,16 @@ TARGETS: Final[tuple[Target, ...]] = (
 _OWN_PAGES: Final = frozenset({"/apps/new", "/build/new", "/build/developers"})
 #: Flow's task ids (integers), as ``GET /gw/v1/tasks/{task_id}`` accepts them.
 _TASK_ID: Final = re.compile(r"[0-9]{1,18}")
+
+
+#: Pages another module opens for one thing (an app, a task): only they name the way back.
+WAY_BACK_PREFIXES: Final = ("/run/", "/a/", "/tasks/")
+
+
+def takes_way_back(path: str) -> bool:
+    """Whether the page at ``path`` tells the console where the person came from."""
+    lowered = path.lower()
+    return any(lowered.startswith(p) and len(lowered) > len(p) for p in WAY_BACK_PREFIXES)
 
 
 @dataclass(frozen=True)

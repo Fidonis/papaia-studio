@@ -51,7 +51,7 @@ def _addon(
     (root / "packages" / "core" / "pyproject.toml").write_text(
         f'[project]\nname = "papaia-studio-core"\nversion = "{VERSION}"\n', encoding="utf-8"
     )
-    (root / "kit.lock").write_text('version = "0.1.0"\n', encoding="utf-8")
+    (root / "kit.lock").write_text('version = "0.4.1"\n', encoding="utf-8")
     refs = refs if refs is not None else {i.component: _ref(i.component) for i in ri.IMAGES}
     addon = root / "deploy" / "papaia-addon"
     addon.mkdir(parents=True, exist_ok=True)
@@ -336,7 +336,7 @@ def _command(tmp_path: Path, image: ri.Image | None = None) -> list[str]:
         image or ri.IMAGES[0],
         builder="papaia-studio-images",
         version=VERSION,
-        kit_version="0.1.0",
+        kit_version="0.4.1",
         revision="0" * 40,
         epoch=1764000000,
         out=tmp_path,
@@ -371,7 +371,7 @@ def test_the_build_names_its_inputs_and_writes_one_archive(tmp_path: Path) -> No
     assert command[command.index("--file") + 1] == str(REPO / "services/gateway/Dockerfile")
     assert f"dest={tmp_path / 'gateway.oci.tar'}" in command[command.index("--output") + 1]
     assert command[command.index("--metadata-file") + 1] == str(tmp_path / "gateway.build.json")
-    for arg in (f"VERSION={VERSION}", "KIT_VERSION=0.1.0", "REVISION=" + "0" * 40):
+    for arg in (f"VERSION={VERSION}", "KIT_VERSION=0.4.1", "REVISION=" + "0" * 40):
         assert arg in command
     assert "--push" not in command and not any("push=true" in arg for arg in command)
     assert command[-1] == str(REPO)
@@ -391,7 +391,7 @@ def test_the_build_command_refuses_bad_input(tmp_path: Path, kwargs: dict[str, o
     args: dict[str, object] = {
         "builder": "b",
         "version": VERSION,
-        "kit_version": "0.1.0",
+        "kit_version": "0.4.1",
         "revision": "0" * 40,
         "epoch": 0,
         "out": tmp_path,
@@ -756,7 +756,7 @@ def test_the_release_push_sends_the_pinned_build_by_digest(tmp_path: Path) -> No
         ri.IMAGES[0],
         builder="papaia-studio-images",
         version=VERSION,
-        kit_version="0.1.0",
+        kit_version="0.4.1",
         revision="0" * 40,
         epoch=1764000000,
         out=tmp_path,

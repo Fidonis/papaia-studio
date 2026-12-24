@@ -13,7 +13,8 @@
 - ``/_kit/specimen``: the kit's reference content in the console's frame.
 - ``/_kit/brand/logo``: the logo next to the catalog, only while its SHA-256
   equals ``branding.logo_sha256`` and it is PNG, JPEG or WebP of at most 1 MiB.
-- ``POST /_kit/sidebar``: the browser's ``pk_sidebar`` cookie, with one
+- ``POST /_kit/sidebar``: the browser's ``pk_sidebar`` cookie as the kit writes it
+  (``sidebar_set_cookie``), for Studio's own host, with one
   ``papaia.audit/1`` row that names the setting, not the value.
 - ``POST /_kit/appearance``, ``/_kit/language``: no write. Language and
   appearance live in the platform's ``prefs``, and Studio has no token for
@@ -59,7 +60,7 @@ from papaia_kit.exchange import ExchangeError
 from papaia_kit.ui.admin_map import load_admin_map
 from papaia_kit.ui.edge import MAX_LOGO_BYTES as MAX_EDGE_LOGO_BYTES
 from papaia_kit.ui.edge import EdgePageError, csp_style_source, fill_edge_page
-from papaia_kit.ui.prefs import return_target
+from papaia_kit.ui.prefs import return_target, sidebar_set_cookie
 from papaia_kit.ui.specimen import TEXTS as SPECIMEN_TEXTS
 from papaia_kit.ui.specimen import specimen_body
 
@@ -119,8 +120,6 @@ MAX_FIELD: Final = 256
 #: The values each frame form accepts (kit shell contract 7, ``papaia_kit.ui.prefs``).
 APPEARANCES: Final = ("light", "dark")
 LANGUAGES: Final = ("browser", "de", "en")
-#: ``pk_sidebar`` is a convenience of this browser: kept for a year, never shared.
-SIDEBAR_MAX_AGE: Final = 365 * 24 * 3600
 _NO_STORE: Final = {"Cache-Control": "no-store"}
 #: An object's name must not hold up the first byte of a page for long.
 NAME_TIMEOUT: Final = 2.0
@@ -532,6 +531,7 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             breadcrumb=breadcrumb,
             content=content,
             level=level,
+            query=request.url.query,
         )
         headers = {**_DOCUMENT_HEADERS, "Content-Security-Policy": frame.policy(nonce)}
         body = b"" if request.method == "HEAD" else html.encode("utf-8")
@@ -631,15 +631,8 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             ),
         )
         response = RedirectResponse(back(request), status_code=303, headers=_NO_STORE)
-        response.set_cookie(
-            SIDEBAR_COOKIE,
-            value,
-            max_age=SIDEBAR_MAX_AGE,
-            path="/",
-            secure=True,
-            httponly=True,
-            samesite="lax",
-        )
+        # Studio knows no platform domain of ``pk_ui``, so the cookie stays host-only.
+        response.headers.append("set-cookie", sidebar_set_cookie(value, domain=None))
         return response
 
     async def to_my_area(request: Request, name: str, allowed: tuple[str, ...]) -> Response:

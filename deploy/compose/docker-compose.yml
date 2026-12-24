@@ -65,7 +65,7 @@ x-common-env: &common-env
 # kit.lock (deploy/tests/test_compose_build.py keeps them equal).
 x-build-args: &build-args
   VERSION: ${PAPAIA_STUDIO_VERSION:-0.3.0}
-  KIT_VERSION: "0.1.0"
+  KIT_VERSION: "0.4.1"
 
 # Python services expose /healthz (liveness) and /readyz (readiness) on 8080
 # (docs/operations/monitoring.md). The slim images ship no curl, so the probe

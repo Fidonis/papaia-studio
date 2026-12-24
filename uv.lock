@@ -22,7 +22,7 @@ members = [
 [manifest.dependency-groups]
 dev = [
     { name = "mypy", specifier = ">=1.17" },
-    { name = "papaia-kit", path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" },
+    { name = "papaia-kit", path = "vendor/papaia-kit/0.4.1/papaia_kit-0.4.1-py3-none-any.whl" },
     { name = "pytest", specifier = ">=8.4" },
     { name = "pytest-asyncio", specifier = ">=1.1" },
     { name = "pytest-cov", specifier = ">=6.2" },
@@ -1390,8 +1390,8 @@ wheels = [
 
 [[package]]
 name = "papaia-kit"
-version = "0.1.0"
-source = { path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" }
+version = "0.4.1"
+source = { path = "vendor/papaia-kit/0.4.1/papaia_kit-0.4.1-py3-none-any.whl" }
 dependencies = [
     { name = "cryptography" },
     { name = "jinja2" },
@@ -1401,7 +1401,7 @@ dependencies = [
     { name = "referencing" },
 ]
 wheels = [
-    { filename = "papaia_kit-0.1.0-py3-none-any.whl", hash = "sha256:e95ed57af96e1514b4cc3e5f773aa5b0ffb00478c741c2237833a1b55689a7e2" },
+    { filename = "papaia_kit-0.4.1-py3-none-any.whl", hash = "sha256:53ae8de6f4a4b18e4a8cddf8e2ddbaa010357c13df9d8f1b5ee4d7cb34ca8ec2" },
 ]
 
 [package.metadata]
@@ -1528,7 +1528,7 @@ requires-dist = [
     { name = "dulwich", specifier = ">=0.22,<2" },
     { name = "fastapi", specifier = ">=0.122,<1" },
     { name = "httpx", specifier = ">=0.28,<1" },
-    { name = "papaia-kit", path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" },
+    { name = "papaia-kit", path = "vendor/papaia-kit/0.4.1/papaia_kit-0.4.1-py3-none-any.whl" },
     { name = "papaia-studio-core", editable = "packages/core" },
     { name = "pydantic", specifier = ">=2.14.4,<3" },
     { name = "pydantic-settings", specifier = ">=2.8,<3" },
@@ -1553,7 +1553,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "jsonschema", specifier = ">=4.23,<5" },
-    { name = "papaia-kit", path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" },
+    { name = "papaia-kit", path = "vendor/papaia-kit/0.4.1/papaia_kit-0.4.1-py3-none-any.whl" },
     { name = "pydantic", specifier = ">=2.14.4,<3" },
     { name = "pyyaml", specifier = ">=6.0.2,<7" },
 ]
@@ -1622,7 +1622,7 @@ requires-dist = [
     { name = "httpx2", specifier = ">=2.10,<3" },
     { name = "mcp", specifier = ">=2.3,<3" },
     { name = "openpyxl", specifier = ">=3.1.5,<4" },
-    { name = "papaia-kit", path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" },
+    { name = "papaia-kit", path = "vendor/papaia-kit/0.4.1/papaia_kit-0.4.1-py3-none-any.whl" },
     { name = "papaia-studio-core", editable = "packages/core" },
     { name = "psycopg", extras = ["binary", "pool"], specifier = ">=3.3.9,<4" },
     { name = "pydantic", specifier = ">=2.14.4,<3" },
