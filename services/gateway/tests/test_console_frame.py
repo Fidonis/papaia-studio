@@ -333,9 +333,9 @@ async def test_main_carries_the_entry_of_the_manifest_and_no_inline_script(
     assert '<link rel="stylesheet" href="/assets/index-D2k.css" data-pk-console>' in main.group(1)
     assert '<link rel="stylesheet" href="/assets/vendor-E7q.css" data-pk-console>' in main.group(1)
     # Every script has a source; nothing inline.
-    for tag in re.findall(r"<script\b[^>]*>(.*?)</script>", response.text, re.S):
+    for tag in re.findall(r"<script\b[^>]*>(.*?)</script\b[^>]*>", response.text, re.S | re.I):
         assert tag.strip() == ""
-    assert re.findall(r"<script\b(?![^>]*\bsrc=)", response.text) == []
+    assert re.findall(r"<script\b(?![^>]*\bsrc=)", response.text, re.I) == []
     policy = response.headers["content-security-policy"]
     nonce = re.search(r"'nonce-([^']+)'", policy)
     assert nonce is not None

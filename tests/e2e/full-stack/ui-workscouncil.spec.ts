@@ -16,13 +16,15 @@
  * `release-02.spec.ts` and `mail.spec.ts`, because all of them switch the
  * size profile and the works council.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { acquireTenantLock, Api, IdpAdmin, putCatalog, requireStack, seedIdentityProbe, signIn, TENANT_LOCK_WAIT_MS, USERS } from "./stack.ts";
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 const APP_NAME = `Absence cover ${run}`;
 const PURPOSE = "Plan shift cover from aggregated absence figures";
 const VIEW_PURPOSE = `Absence figures per department (synthetic ${run})`;

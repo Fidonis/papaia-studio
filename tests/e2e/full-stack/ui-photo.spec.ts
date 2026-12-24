@@ -8,6 +8,7 @@
  * uploads is a re-encoded JPEG of at most 2048 px without any of it, bound
  * to the app's frame; the app shows the stored photo.
  */
+import { randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -17,7 +18,7 @@ import { Api, REPO_ROOT, requireStack, signIn, templateFiles, USERS } from "./st
 
 test.describe.configure({ timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 const FIXTURE = join(REPO_ROOT, "tests", "e2e", "full-stack", "fixtures", "photo-with-gps.jpg");
 
 test.beforeAll(() => {

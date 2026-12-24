@@ -21,6 +21,7 @@
  * engines can run in parallel without sharing state.
  */
 import { spawn, spawnSync } from "node:child_process";
+import { randomInt } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -56,7 +57,7 @@ interface Me {
 
 test.describe.configure({ mode: "serial", timeout: 120_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 let slug = "";
 let app: AppOut;
 let release: ReleaseOut;

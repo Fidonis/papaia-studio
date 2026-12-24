@@ -4,13 +4,15 @@
  * second half is checked at the gateway with the app's own frame, as hostile
  * code in that frame would call it, not only by looking for missing buttons.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, type Page, test } from "@playwright/test";
 
 import { Api, demoRows, type PublishedApp, publishTemplate, recordingOf, requireStack, seedDemoConnector, sendRecording, signIn, USERS } from "./stack.ts";
 
 test.describe.configure({ timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 test.beforeAll(async ({ browser }) => {
   requireStack();

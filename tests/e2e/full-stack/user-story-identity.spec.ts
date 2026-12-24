@@ -28,6 +28,8 @@
  * Revocation: a person removed from the sharing group in the IdP loses the
  * app at the next sign-in; a kill switch stops a running app within 2 s.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 
 import { Api, approveInConsole, IdpAdmin, probeFile, requireStack, seedIdentityProbe, signIn, templateFiles, USERCONTENT_URL, USERS } from "./stack.ts";
@@ -63,7 +65,7 @@ interface Target {
 
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 const AUTHOR = USERS.authorQ3;
 /** In `purchasing` (the app's team). */
 const PERSON_A = USERS.authorQ2;

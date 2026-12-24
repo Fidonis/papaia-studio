@@ -22,7 +22,7 @@
  * Run: `node tests/e2e/harness/server.ts` (Node >= 22.18 strips the types).
  */
 import { createHash, randomBytes } from "node:crypto";
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { Duplex } from "node:stream";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
@@ -158,8 +158,7 @@ function within(root: string, relative: string): string | null {
 
 async function readFileIfExists(path: string): Promise<Buffer | null> {
   try {
-    const info = await stat(path);
-    return info.isFile() ? await readFile(path) : null;
+    return await readFile(path);
   } catch {
     return null;
   }

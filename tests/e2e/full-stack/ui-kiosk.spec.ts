@@ -10,13 +10,15 @@
  * - UI-02 is proven in the harness (`kiosk-idle.spec.ts`) and the exfiltration
  *   suite (the real prelude), where input inside the frame can be timed.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { Api, BASE_URL, DEV_PASSWORD, requireStack, signIn, spacedSignIn, templateFiles, USERS } from "./stack.ts";
 
 test.describe.configure({ timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 /** Glove size (UI-12, `--control-kiosk`). */
 const KIOSK_MIN_PX = 56;

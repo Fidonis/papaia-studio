@@ -23,6 +23,7 @@
  * Chromium only (the server-side behaviour is engine independent); the UI
  * flows run in all three engines.
  */
+import { randomInt } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
@@ -33,7 +34,7 @@ import { acquireTenantLock, Api, BASE_URL, Cli, IdpAdmin, putCatalog, REPO_ROOT,
 
 test.describe.configure({ timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 test.beforeAll(() => {
   requireStack();

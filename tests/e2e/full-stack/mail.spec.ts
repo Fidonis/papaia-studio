@@ -25,6 +25,8 @@
  * in Chromium only and, like `ui-workscouncil.spec.ts` and the M8 block of
  * `release-02.spec.ts`, must not run in parallel with those files.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Browser } from "@playwright/test";
 
 import { acquireTenantLock, Api, BASE_URL, IdpAdmin, putCatalog, requireStack, seedDemoConnector, seedIdentityProbe, signIn, stackEnv, TENANT_LOCK_WAIT_MS, USERS, type DevUser } from "./stack.ts";
@@ -39,7 +41,7 @@ const DOMAIN = "papaia-studio.example";
 const SENDER = "noreply@papaia-studio.example";
 const COUNCIL_ADDRESS = `works-council@${DOMAIN}`;
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 test.beforeAll(() => {
   test.skip(!ENABLED, "mail overlay not running (PAPAIA_STUDIO_E2E_MAIL=1, make mail-test-up)");
