@@ -83,9 +83,11 @@ only, so users cannot raise their own level through the account console.
 
 ### Token exchange (profile `dev`)
 
-The realm has a bearer-only client `identity-probe` and an audience mapper on the
-`papaia-studio-gateway` client, so a `token_exchange` connector with audience `identity-probe` gets
-an RFC 8693 token whose subject is the signed-in person, whose `azp` is the gateway client and
+The realm has a bearer-only client `mcp-identity-probe` and an audience mapper on the
+`papaia-studio-gateway` client. The gateway asks for one audience with `scope=aud-<audience>`; the
+end-to-end suite adds the optional client scope `aud-mcp-identity-probe` through the realm's admin
+API, because Keycloak leaves out its built-in scopes when a realm file lists any. With it, a
+`token_exchange` connector with audience `mcp-identity-probe` gets an RFC 8693 token whose subject is the signed-in person, whose `azp` is the gateway client and
 whose audience is that connector only. The gateway authenticates the exchange with its own client
 secret: `scripts/init-env.sh` copies it into `PAPAIA_STUDIO_TOKEN_EXCHANGE_CLIENT_SECRET` for the
 `dev` profile, and the gateway reads it as the secret reference `env:PAPAIA_STUDIO_SECRET_TOKEN_EXCHANGE`.

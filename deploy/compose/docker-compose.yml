@@ -507,7 +507,7 @@ services:
       PROBE_GATEWAY_JWKS_URL: http://gateway:8080/.well-known/jwks.json
       PROBE_IDP_ISSUER: ${PAPAIA_STUDIO_OIDC_ISSUER:?required}
       PROBE_STS_AUDIENCE: identity-probe-sts
-      PROBE_TX_AUDIENCE: identity-probe
+      PROBE_TX_AUDIENCE: mcp-identity-probe
       PROBE_SERVICE_CREDENTIAL: ${PAPAIA_STUDIO_DEV_PROBE_SECRET:-}
       PROBE_REALM_FILE: /probe/realm.json
     volumes:
