@@ -1,5 +1,7 @@
 {
   "de": {
+    "builder_clients.off": "Das Bauen von Apps aus Chat-Clients und anderen externen Programmen ist in Ihrer Organisation ausgeschaltet. Bauen Sie in der Konsole von papaia Studio, oder fragen Sie die Verwaltung.",
+    "builder_clients.unknown": "papaia Studio kann gerade nicht feststellen, ob das Bauen von Apps aus externen Programmen erlaubt ist. Bitte versuchen Sie es gleich noch einmal.",
     "check.blob.base64": "Ein großer Abschnitt codierter Daten wurde gefunden. Legen Sie Dateien als eigene Dateien ab.",
     "check.blob.base64_large": "Ein sehr großer Abschnitt codierter Daten wurde gefunden. Das ist nicht erlaubt.",
     "check.bundle.invalid_path": "Ein Dateipfad ist nicht erlaubt (absolut, enthält '..' oder ist keine normale Datei).",
@@ -282,6 +284,8 @@
     "review.self": "Sie können Ihre eigene Version nicht prüfen. Es wurde nichts geändert. Bitten Sie eine zweite Person mit der Rolle Studio-Prüfer um die Prüfung."
   },
   "en": {
+    "builder_clients.off": "Building apps from chat clients and other external programs is switched off in your organisation. Build in the papaia Studio console, or ask the administrators.",
+    "builder_clients.unknown": "papaia Studio cannot check right now whether building apps from external programs is allowed. Please try again in a moment.",
     "check.blob.base64": "A large piece of encoded data was found. Store files as separate files.",
     "check.blob.base64_large": "A very large piece of encoded data was found. This is not allowed.",
     "check.bundle.invalid_path": "A file path is not allowed (absolute, contains '..' or is not a regular file).",

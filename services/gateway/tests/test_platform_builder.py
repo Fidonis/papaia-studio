@@ -134,6 +134,7 @@ def enable(
         {**oauth_clients(load_settings(ENV)), **(extra or {})},
         principal_lookup=lookup,
         platform_tokens=verifier(keys),
+        builder_clients=harness.gateway.state.builder_clients,
     )
     # The routes hold the server of the application's start; swap its content.
     old.__dict__.update(server.__dict__)
@@ -229,6 +230,7 @@ async def test_introspection_answers_in_the_shape_of_a_builder_token(
         "ty_tenant": TENANT,
         "ty_channel": "builder",
         "ty_class_ceiling": "internal",
+        "ty_builder_clients": "on",
     }
 
 
@@ -632,6 +634,7 @@ async def test_the_workplace_reaches_the_tools_through_all_three_parts(
     double = _RealApi()
     harness = build_harness(double)
     enable(harness, keys)
+    await harness.gateway.state.poll_once()
     builder = create_builder(
         BuilderSettings.from_env(
             {
@@ -693,6 +696,21 @@ async def test_the_workplace_reaches_the_tools_through_all_three_parts(
             assert tasks["count"] == 1
             assert tasks["items"][0]["title"] == "Baurecht für eine Person"
             assert set(tasks["items"][0]) == {"title", "time"}
+
+            # Switched off meanwhile: the same token still reads, and builds no more.
+            double.bundle["preset"]["builder_clients_enabled"] = False
+            double.policy_version += 1
+            await harness.gateway.state.poll_once()
+            assert (await call("list_my_tasks", {}))["count"] == 1
+            assert (await call("find_apps", {"purpose": "approve purchases"}))["items"] == []
+            for name, arguments in (
+                ("create_draft", {"template": "starter", "slug": "a-new-app"}),
+                ("get_build_rules", {}),
+            ):
+                refused = await session.call_tool(name, arguments)
+                assert refused.is_error
+                text = refused.content[0].text  # type: ignore[union-attr]
+                assert "in Ihrer Organisation ausgeschaltet" in text
     await harness.client.aclose()
     for closer in harness.gateway.closers:
         await closer()

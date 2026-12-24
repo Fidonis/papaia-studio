@@ -38,6 +38,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping, Sequence
+from enum import StrEnum
 from types import MappingProxyType
 
 __all__ = [
@@ -47,6 +48,9 @@ __all__ = [
     "CALLER_RULES",
     "STEP_UP_RULES",
     "TASK_RULES",
+    "WORKPLACE_CALLER",
+    "BuilderClients",
+    "builder_reads",
     "caller_query_allowed",
     "channel_allows",
     "needs_step_up",
@@ -125,6 +129,31 @@ _CLI_ONLY = _rules(
 #: ``list_my_apps`` and ``list_my_tasks``: the person's own lists, no content.
 _BUILDER_ONLY = _rules((("GET", r"me/apps"), ("GET", r"me/tasks")))
 
+#: The suite's workplace. It calls the builder server for a signed-in person
+#: (ADR-0094) and is a task source caller.
+WORKPLACE_CALLER = "papaia-work"
+
+#: What the workplace still reads while ``builder_clients_enabled`` is off, for the
+#: tools ``find_apps``, ``list_my_apps`` and ``list_my_tasks``: nothing of it builds.
+_WORKPLACE_READS = _rules(
+    (("GET", r"apps/similar"), ("GET", r"me/apps"), ("GET", r"me/tasks")),
+)
+
+
+class BuilderClients(StrEnum):
+    """The preset's ``builder_clients_enabled`` as the gateway knows it for a tenant."""
+
+    ON = "on"
+    OFF = "off"
+    #: The policy cannot be read; treated like ``OFF``.
+    UNKNOWN = "unknown"
+
+    @property
+    def message_key(self) -> str:
+        """Key of the refusal text (``OFF`` and ``UNKNOWN`` only)."""
+        return f"builder_clients.{self.value}"
+
+
 #: The two routes of a task source (``papaia.task-item/1``), open to every
 #: caller of the channel ``tasks``.
 TASK_RULES = _rules((("GET", r"me/tasks"), ("GET", r"me/tasks/summary")))
@@ -140,7 +169,7 @@ CALLER_RULES: Mapping[str, tuple[Rule, ...]] = MappingProxyType(
     {
         "papaia-me": TASK_RULES,
         "papaia-studio-gateway": TASK_RULES,
-        "papaia-work": TASK_RULES,
+        WORKPLACE_CALLER: TASK_RULES,
         APP_LIST_CALLER: TASK_RULES + _rules((("GET", re.escape(APP_LIST_PATH)),)),
     }
 )
@@ -220,6 +249,14 @@ def channel_allows(channel: str, method: str, path: str, *, caller: str | None =
     if _matches(_SHARED, method, path):
         return True
     return _matches(_CLI_ONLY if channel == "cli" else _BUILDER_ONLY, method, path)
+
+
+def builder_reads(caller: str, method: str, path: str) -> bool:
+    """Whether ``caller`` may send this request while builder clients are switched off.
+
+    Only the workplace, and only the routes that read without building.
+    """
+    return caller == WORKPLACE_CALLER and _matches(_WORKPLACE_READS, method, path)
 
 
 def caller_query_allowed(channel: str, path: str, query: str) -> bool:

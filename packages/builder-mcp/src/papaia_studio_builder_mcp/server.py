@@ -46,6 +46,7 @@ from papaia_studio_builder_mcp.settings import BuilderSettings
 from papaia_studio_cli.errors import ApiError, CliError, plain_message_for
 from papaia_studio_core.backchannel import Backchannel
 from papaia_studio_core.classes import DataClass
+from papaia_studio_core.messages import message as core_message
 from papaia_studio_core.metrics import CONTENT_TYPE as METRICS_CONTENT_TYPE
 from papaia_studio_core.metrics import HttpMetrics, Registry, metrics_endpoint_allowed
 from papaia_studio_core.observability import inject_trace_headers
@@ -125,12 +126,25 @@ def _internal(payload: dict[str, Any]) -> CallToolResult:
     )
 
 
-def current_identity() -> BuilderIdentity:
-    """Identity of the authenticated caller of the current tool invocation."""
+def current_identity(*, reads: bool = False) -> BuilderIdentity:
+    """Identity of the authenticated caller of the current tool invocation.
+
+    Refuses while the organisation has builder clients switched off; ``reads``
+    marks the tools the workplace keeps then.
+    """
     identity = identity_from_token(get_access_token())
     if identity is None:
         raise ToolError("You are not signed in to papaia Studio. Connect the builder again.")
+    refusal = identity.refusal(reads=reads)
+    if refusal is not None:
+        raise ToolError(core_message(refusal, identity.locale))
     return identity
+
+
+def _check_switch() -> None:
+    """The same refusal for tools that need no identity (rules, templates, schema)."""
+    if get_access_token() is not None:
+        current_identity()
 
 
 async def _guard[T](call: Callable[[], Awaitable[T]]) -> T:
@@ -172,11 +186,13 @@ def build_server(
     @server.tool(annotations=read_only)
     def list_templates() -> list[dict[str, str]]:
         """List the starter templates (name and description) for create_draft."""
+        _check_switch()
         return service.list_templates()
 
     @server.tool(annotations=read_only)
     def get_manifest_schema() -> dict[str, Any]:
         """Return the JSON Schema of the app manifest papaia-studio.yaml."""
+        _check_switch()
         return service.get_manifest_schema()
 
     @server.tool(annotations=read_only)
@@ -189,6 +205,7 @@ def build_server(
 
         Follow them when writing code: apps that break them are blocked by the checks.
         """
+        _check_switch()
         return service.get_build_rules(locale)
 
     @server.tool(annotations=read_only)
@@ -204,7 +221,7 @@ def build_server(
         limit: Annotated[int, Field(ge=1, le=25, description="Maximum number of matches.")] = 10,
     ) -> dict[str, Any]:
         """Find existing apps with a similar purpose that you may open (name, team, link)."""
-        identity = current_identity()
+        identity = current_identity(reads=True)
         return await _guard(lambda: service.find_apps(identity, purpose=purpose, limit=limit))
 
     @server.tool(annotations=read_only)
@@ -216,7 +233,7 @@ def build_server(
         limit: MyListLimit = MY_LIST_MAX,
     ) -> Annotated[CallToolResult, MyApps]:
         """List your favourite or recently used papaia Studio apps, newest first."""
-        identity = current_identity()
+        identity = current_identity(reads=True)
         return _internal(
             await _guard(lambda: service.list_my_apps(identity, which=which, limit=limit))
         )
@@ -229,7 +246,7 @@ def build_server(
 
         Tasks of other modules are not included.
         """
-        identity = current_identity()
+        identity = current_identity(reads=True)
         return _internal(await _guard(lambda: service.list_my_tasks(identity, limit=limit)))
 
     @server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False))

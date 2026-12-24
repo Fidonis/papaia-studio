@@ -51,7 +51,9 @@ from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field
 
 from papaia_studio_core import channels as channel_rules
+from papaia_studio_core.channels import BuilderClients
 from papaia_studio_core.classes import DataClass
+from papaia_studio_core.messages import message as core_message
 from papaia_studio_core.metrics import CONTENT_TYPE as METRICS_CONTENT_TYPE
 from papaia_studio_core.metrics import HttpMetrics, Registry, metrics_endpoint_allowed
 from papaia_studio_core.observability import (
@@ -797,6 +799,24 @@ def _problem(status: int, title: str) -> JSONResponse:
     )
 
 
+def _builder_clients_problem(state: BuilderClients, locale: str | None) -> JSONResponse:
+    off = state is BuilderClients.OFF
+    status = 403 if off else 503
+    return JSONResponse(
+        {
+            "type": "about:blank",
+            "title": "Forbidden" if off else "Service unavailable",
+            "status": status,
+            "code": f"builder_clients_{state.value}",
+            "message_key": state.message_key,
+            "detail": core_message(state.message_key, locale),
+        },
+        status_code=status,
+        media_type="application/problem+json",
+        headers=_NO_STORE,
+    )
+
+
 def person_tag(log: AccessLog, tenant: str, sub: str) -> str:
     """Keyed hash of a person for the shell's offline queue (C2).
 
@@ -1381,6 +1401,22 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                 user=gateway.access_log.pseudonym(identity.tenant, identity.sub),
             )
             return _problem(403, "Forbidden")
+        elif (
+            channel is Channel.BUILDER
+            and gateway.oauth is not None
+            and not channel_rules.builder_reads(grant.client_id, request.method, unquote(relative))
+        ):
+            # Asked on every request: tokens issued before the switch was turned
+            # off stop with the policy, not at their end.
+            clients = await gateway.oauth.builder_clients(identity.tenant)
+            if clients is not BuilderClients.ON:
+                gateway.security.emit(
+                    "builder_clients_refused",
+                    tenant=identity.tenant,
+                    client=grant.client_id,
+                    user=gateway.access_log.pseudonym(identity.tenant, identity.sub),
+                )
+                return _builder_clients_problem(clients, identity.locale)
         if (
             session is not None
             and session.is_kiosk

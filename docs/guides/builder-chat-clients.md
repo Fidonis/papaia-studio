@@ -29,7 +29,9 @@ The papaia add-on already contains everything; check these points:
    (`integration/papaia-studio/builder-clients.yaml`).
 4. The size profile allows builder clients (`builder_clients_enabled`: on in `small`,
    `professional`, `midsize`; off in `large`, where the attack surface is weighed differently;
-   see [size-profiles.md](../governance/size-profiles.md)).
+   see [size-profiles.md](../governance/size-profiles.md)). Switched off, no chat client can connect,
+   and existing connections stop within seconds; [presets.md](../governance/presets.md) lists what the
+   switch covers.
 
 Check from a shell: an unauthenticated request to `https://<shell>/builder/mcp` answers `401` with
 a `WWW-Authenticate: Bearer resource_metadata="…"` header, and the protected-resource metadata at
@@ -94,6 +96,9 @@ already, and Work calls the server with a short token for the person
   functions are available in Work's conversations.
 - **What applies.** The same limits as for a chat client: drafts only, nothing above `internal`,
   no publishing. Work's token ends after five minutes at most and opens nothing else in Studio.
+- **When builder clients are off.** The three functions `find_apps`, `list_my_apps` and
+  `list_my_tasks` keep working, so the start page stays filled. Every building function is refused
+  with the reason.
 - **What you see in Studio.** These calls are no sign-in of a device; the list of connected
   devices stays as it is.
 - **Tasks.** The number counts tasks in Studio only. Tasks in Flow and Data come from those
@@ -107,7 +112,9 @@ approved there and that Studio runs in the papaia stack (`PAPAIA_STUDIO_MODE=sui
 | Symptom | Cause and fix |
 |---|---|
 | "Connect" opens a page that says the audience is wrong | The LibreChat `url` is not exactly `<PAPAIA_STUDIO_PUBLIC_URL>/builder/mcp` |
-| Connected, but every function says "not allowed" | Builder clients are off in the active profile, or the person lacks Q1 |
+| "Connect" opens the page "This program cannot be connected", or every function says that building from external programs is switched off | Builder clients are off in the active profile (`builder_clients_enabled`) |
+| Functions say that papaia Studio cannot check whether building is allowed | The gateway cannot read the policy; try again, then check gateway and control plane |
+| Connected, but building functions say "not allowed" | The person lacks Q1 |
 | `create_draft` works, `request_publish` returns a console link that shows "qualification required" | Sharing needs a higher qualification; publish privately or complete the module |
 | The chat client invents data views or integration names | Ask it to call `get_build_rules` again; the rules tell it to ask instead |
 | The connection drops after some hours | The platform session ended (8 hours, or 1 hour idle); connect again |

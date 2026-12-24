@@ -24,7 +24,7 @@ import respx
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 
-from papaia_studio_builder_mcp.auth import CEILING_CLAIM, CHANNEL_CLAIM
+from papaia_studio_builder_mcp.auth import BUILDER_CLIENTS_CLAIM, CEILING_CLAIM, CHANNEL_CLAIM
 from papaia_studio_builder_mcp.server import create_app
 from papaia_studio_builder_mcp.settings import BuilderSettings
 
@@ -65,6 +65,7 @@ def _gateway(router: respx.MockRouter) -> None:
                 "exp": 4_102_444_800,
                 CEILING_CLAIM: "internal",
                 CHANNEL_CLAIM: "builder",
+                BUILDER_CLIENTS_CLAIM: "on",
             },
         )
 

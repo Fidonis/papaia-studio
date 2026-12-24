@@ -848,6 +848,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
             "grant_revoked_deprovisioned", tenant=grant.tenant, grants=1
         ),
         platform_tokens=platform_builder_tokens(settings, http, claim_mapping(settings)),
+        builder_clients=state.builder_clients,
     )
     builder = BuilderService(
         llm_http,

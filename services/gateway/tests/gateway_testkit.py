@@ -916,6 +916,7 @@ def build_harness(
                 }
             )
         ),
+        builder_clients=state.builder_clients,
     )
     oidc = OidcClient(
         http,

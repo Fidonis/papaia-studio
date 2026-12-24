@@ -175,6 +175,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   platform source: no trail event and no notice to connector administrators (#17).
 - Lifetimes in the refusal tests of the gateway count from the test, not from the collection (#18).
 
+### Security
+
+- The policy switch `builder_clients_enabled` is now enforced; before, it was shown and stored without any
+  effect. **Organisations that have it off (preset `large`) lose existing connections of chat clients
+  with this update.** Off means: no connection, no new, renewed or exchanged token, and no request with a
+  token that already exists, per tenant and within seconds. The workplace of the platform keeps the
+  reading functions `find_apps`, `list_my_apps` and `list_my_tasks`. If the policy cannot be read,
+  building is refused. Not covered are the command line and the console
+  (`docs/governance/presets.md`).
+
 ## [0.2.0] - 2026-11-30
 
 First published release. It contains the 0.1 foundation (the pilot scope of the roadmap, which

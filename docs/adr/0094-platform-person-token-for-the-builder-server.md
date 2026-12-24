@@ -79,6 +79,15 @@ Tasks carry a title and since when they wait; no subject, folder or reference. T
 tasks of other modules, which the workplace reads from those modules. Every answer names its data
 class, `internal`.
 
+**Builder clients switched off.** The preset field `builder_clients_enabled` covers building from
+programs outside Studio. For chat clients everything stops. The workplace is a module of the
+platform and shows a person their own lists, so its three reading tools (`find_apps`,
+`list_my_apps`, `list_my_tasks`) stay; every other tool is refused. The gateway enforces this per
+request on the routes behind the tools (`papaia_studio_core.channels.builder_reads`), so a token
+issued earlier gains nothing. Introspection names the state (`ty_builder_clients`: `on`, `off`,
+`unknown`) and the builder server answers with the reason; a missing value or a policy that cannot
+be read counts as off. The exchange stays open for the workplace, because reading needs it.
+
 ### Consequences
 
 - Good, because the workplace shows Studio's apps and tasks without a second sign-in.
@@ -95,7 +104,8 @@ class, `internal`.
 `services/gateway/tests/test_platform_builder.py`: every rule above with a negative test, the
 clients that may not present the token, the surfaces that stay closed, no refresh token, no rows
 piling up, and one test in which the workplace's token reaches the tools through builder server,
-gateway and control plane. `packages/builder-mcp/tests/test_my_lists.py`: the answers against the
+gateway and control plane. `test_builder_clients_switch.py` in both packages: the switch.
+`packages/builder-mcp/tests/test_my_lists.py`: the answers against the
 rules of the widget contract, the internal host name and refused other names.
 
 ## Pros and cons of the other options

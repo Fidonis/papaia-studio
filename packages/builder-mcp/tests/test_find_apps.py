@@ -13,7 +13,7 @@ from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.auth.provider import AccessToken
 from mcp.server.mcpserver.exceptions import ToolError
 
-from papaia_studio_builder_mcp.auth import CEILING_CLAIM, BuilderIdentity
+from papaia_studio_builder_mcp.auth import BUILDER_CLIENTS_CLAIM, CEILING_CLAIM, BuilderIdentity
 from papaia_studio_builder_mcp.server import build_server
 from papaia_studio_builder_mcp.service import (
     FIND_APPS_MAX,
@@ -171,7 +171,7 @@ async def test_find_apps_tool_is_read_only(
         client_id="chat-client",
         scopes=[],
         subject="user-1",
-        claims={CEILING_CLAIM: "internal"},
+        claims={CEILING_CLAIM: "internal", BUILDER_CLIENTS_CLAIM: "on"},
     )
     reset = auth_context_var.set(AuthenticatedUser(token))
     try:
