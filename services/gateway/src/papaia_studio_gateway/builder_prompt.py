@@ -101,8 +101,10 @@ platform; never edit them by hand in a block app.
   decides, so order rules from strict to loose. All operators but `eq` need numbers.
 - Periods are `day`, `week`, `month`, `quarter`, `year`. `compare` sets the current period
   against the previous one, `spark` draws a small trend; both, and `dateGroup`, need a date field.
-  `series` splits a chart into data sets (not for pie and donut). With `drill`, choosing a
-  category sets the filter for `x`.
+  `series` splits a chart into data sets (not for pie and donut); `stacked_bar` takes no `avg`.
+  With `drill`, choosing a category sets the filter for `x`.
+- `labels: {<field>: {<stored value>: <text>}}` at the top level gives codes a readable name in
+  tables, charts, filters and status lists.
 - `display: {refreshSeconds?, rotateSeconds?, clock?, theme?: auto|light|dark}` at the top level
   makes an app that only shows, for a screen on the wall. It allows no `form`, `checklist`,
   `workflow`, `ask`, `custom` or `filter` block, no `editable`, `action`, `export`, `drill` or
@@ -182,6 +184,7 @@ _SCREENS_RULES: Final = """\
    `status` when people need to see which entries need attention.
 8. Use `display` only when the app is for a screen, monitor or TV that people look at and do not
    operate. Two or three screens with few large blocks each; `rotateSeconds` when there are several.
+   Nothing can fill a table of a display app: prefer a listed view or tool as its source.
 9. Use `voice` only when the description asks for speaking, dictating or hands-free use. Give each
    command two or three short phrases people would really say, and set `language`.
 10. Write titles, labels and phrases in the language of the description.

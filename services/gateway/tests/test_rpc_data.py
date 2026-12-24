@@ -98,8 +98,10 @@ async def test_k_min_suppresses_small_groups(harness: Harness) -> None:
     )
     await harness.login()
     response = await harness.rpc("data.view", {"view": "absence-stats", "params": {}})
-    rows = response.json()["result"]["rows"]
-    assert [r["team"] for r in rows] == ["a", "c"]
+    result = response.json()["result"]
+    assert [r["team"] for r in result["rows"]] == ["a", "c"]
+    # Said for every such view: the mark does not tell that a group is missing here.
+    assert result["meta"] == {"small_groups_hidden": True}
     assert (await harness.label()).data_class is DataClass.EMPLOYEE
 
 

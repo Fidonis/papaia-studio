@@ -192,7 +192,7 @@ class Settings(BaseModel):
     #: backends serve ``/audio/transcriptions``. Unset: speech is not set up.
     speech_model: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")] | None = None
     #: Largest recording and longest recognition, in bytes and seconds.
-    speech_max_bytes: Annotated[int, Field(ge=65_536, le=10_485_760)] = 6_291_456
+    speech_max_bytes: Annotated[int, Field(ge=65_536, le=10_485_760)] = 1_048_576
     speech_timeout: Annotated[float, Field(gt=0, le=300)] = 60.0
     #: TLS towards the language-model backends and the builder model
     #: (ADR-0068): a private CA bundle, a client certificate with key, and the

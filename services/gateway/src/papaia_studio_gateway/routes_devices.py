@@ -317,17 +317,20 @@ def register_device_routes(  # noqa: PLR0915 - route table
         language = next((known for known in SPEECH_LANGUAGES if known == named), None)
         if target is None or (named is not None and language is None):
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "app headers")
-        try:
-            data = await read_body(request, gateway.rpc.settings.speech.max_bytes)
-        except BodyTooLargeError:
-            raise reason_error("speech_too_long", ErrorCode.PAYLOAD_TOO_LARGE) from None
+
+        async def read() -> bytes:
+            try:
+                return await read_body(request, gateway.rpc.settings.speech.max_bytes)
+            except BodyTooLargeError:
+                raise reason_error("speech_too_long", ErrorCode.PAYLOAD_TOO_LARGE) from None
+
         slug, version, frame = target
         heard = await gateway.rpc.transcribe(
             session,
             slug=slug,
             version=version,
             frame=frame,
-            data=data,
+            read=read,
             content_type=content_type,
             language=language,
             browser=browser_language(request.headers.get("accept-language")),

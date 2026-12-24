@@ -17,7 +17,9 @@ from ``repr`` so that no traceback or log line can carry them.
 from __future__ import annotations
 
 import struct
+from collections import Counter
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Final, Literal
 
@@ -28,8 +30,10 @@ __all__ = [
     "Recording",
     "RecordingError",
     "RecordingTooLongError",
+    "SpeechBusyError",
     "SpeechLanguage",
     "SpeechSettings",
+    "SpeechSlots",
     "Transcript",
     "inspect_recording",
     "speech_language",
@@ -66,6 +70,10 @@ class RecordingError(ValueError):
     """The body is no recording the platform takes (messages never quote it)."""
 
 
+class SpeechBusyError(RuntimeError):
+    """Too many recordings are being recognised at this moment."""
+
+
 class RecordingTooLongError(RecordingError):
     """The recording is longer than :data:`MAX_SECONDS`."""
 
@@ -76,9 +84,48 @@ class SpeechSettings:
 
     #: Alias of the tenant's model catalog that recognises speech.
     model: str | None = None
-    max_bytes: int = 6 * 1024 * 1024
+    #: The shell records at 32 kbit/s, so a minute stays below 300 kB.
+    max_bytes: int = 1024 * 1024
     #: Total time of one recognition, not of one network step.
     timeout: float = 60.0
+
+
+#: Memory the recordings of one gateway process may take together. A recording
+#: is held about three times while it is sent on (body, form, buffer).
+_MEMORY: Final = 96 * 1024 * 1024
+_COPIES: Final = 3
+#: Recordings one session may have under way: the shell has one dialog per window.
+_PER_SESSION: Final = 2
+
+
+class SpeechSlots:
+    """Bounds the recordings in flight, per session and for the process.
+
+    A recording stays in memory until the model has answered. A slow model must
+    therefore not let recordings pile up: whoever comes too many is asked to
+    try again before a byte of the body is read.
+    """
+
+    def __init__(self, settings: SpeechSettings) -> None:
+        self.total = max(2, _MEMORY // (_COPIES * settings.max_bytes))
+        self._running: Counter[str] = Counter()
+
+    @contextmanager
+    def take(self, session: str) -> Iterator[None]:
+        """Hold a slot; raises :class:`SpeechBusyError` when there is none."""
+        if self._running[session] >= _PER_SESSION or self._running.total() >= self.total:
+            raise SpeechBusyError
+        self._running[session] += 1
+        try:
+            yield
+        finally:
+            self._running[session] -= 1
+            if not self._running[session]:
+                del self._running[session]
+
+
+#: Bytes per second the shell records at (32 kbit/s).
+_USUAL_RATE: Final = 4_000
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +136,18 @@ class Recording:
     container: str
     #: Length named by the container; ``None`` when it names none.
     seconds: float | None
+
+    @property
+    def booked_seconds(self) -> float:
+        """Length for the budget when the model reports no usage.
+
+        WebM, Ogg and MP4 state their length in fields the sender writes, so a
+        short length never counts for less than the size suggests.
+        """
+        if self.container == "wav" and self.seconds is not None:
+            return self.seconds
+        stated = MAX_SECONDS if self.seconds is None else self.seconds
+        return max(stated, len(self.data) / _USUAL_RATE)
 
     @property
     def mime(self) -> str:
@@ -303,7 +362,10 @@ def _wav_seconds(data: bytes) -> float | None:
             return None
         kind, size = data[at : at + 4], int(struct.unpack_from("<I", data, at + 4)[0])
         if kind == b"fmt ":
-            rate = int(struct.unpack_from("<I", data, at + 16)[0])
+            channels, samples, rate, block, bits = struct.unpack_from("<HIIHH", data, at + 10)
+            # Decoders play by samples, channels and width; a rate that differs hides the length.
+            if block * 8 != channels * bits or rate != samples * block:
+                raise RecordingError("malformed WAV")
         elif kind == b"data":
             # Counted from the bytes that are there: streamed files declare any size.
             return min(size, len(data) - at - 8) / rate if rate else None

@@ -196,6 +196,32 @@ async def _ok(h: Harness, method: str, params: dict[str, Any]) -> Any:
     return body["result"]
 
 
+async def test_paging_survives_changes_between_two_pages(store_harness: Harness) -> None:
+    """Neither a new nor a removed entry repeats or hides another one (ADR-0088)."""
+    h = store_harness
+    await h.login()
+
+    async def add(count: int) -> list[str]:
+        rows = [{"title": "x", "count": i} for i in range(count)]
+        ids: list[str] = (await _ok(h, "store.insert", {"table": "requests", "rows": rows}))["ids"]
+        return ids
+
+    there = sorted(await add(20))
+    first = await _ok(h, "store.query", {"table": "requests", "limit": 10})
+    assert [r["id"] for r in first["rows"]] == there[:10]
+    # Entries before and after the end of the first page; one read before goes away.
+    await add(20)
+    await _ok(h, "store.delete", {"table": "requests", "where": {"id": there[0]}})
+    seen, token = list(first["rows"]), first["next_page_token"]
+    while token is not None:
+        page = await _ok(h, "store.query", {"table": "requests", "limit": 10, "page_token": token})
+        seen += page["rows"]
+        token = page["next_page_token"]
+    ids = [r["id"] for r in seen]
+    assert len(ids) == len(set(ids))
+    assert set(there) <= set(ids)
+
+
 async def test_store_crud_and_paging(store_harness: Harness) -> None:
     h = store_harness
     await h.login()

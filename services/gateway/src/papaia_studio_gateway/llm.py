@@ -57,7 +57,7 @@ from papaia_studio_gateway.controlplane import (
 )
 from papaia_studio_gateway.outbound import ResponseTooLargeError, capped_request
 from papaia_studio_gateway.secrets import SecretResolver
-from papaia_studio_gateway.speech import MAX_SECONDS, Recording
+from papaia_studio_gateway.speech import Recording
 
 __all__ = [
     "CLASS_EXCEEDED",
@@ -240,13 +240,12 @@ _TRANSCRIPTION_CAP: Final = 256 * 1024
 
 
 def _speech_tokens(usage: Any, recording: Recording, text: str) -> int:
-    """Reported tokens, else an estimate; an unknown length counts as the longest."""
+    """Reported tokens, else an estimate from the length of the recording."""
     if isinstance(usage, dict):
         total = usage.get("total_tokens")
         if isinstance(total, int) and not isinstance(total, bool) and total > 0:
             return total
-    seconds = MAX_SECONDS if recording.seconds is None else recording.seconds
-    return max(1, math.ceil(seconds * SPEECH_TOKENS_PER_SECOND + len(text) / 4))
+    return max(1, math.ceil(recording.booked_seconds * SPEECH_TOKENS_PER_SECOND + len(text) / 4))
 
 
 def _clean_transcript(value: Any) -> str:

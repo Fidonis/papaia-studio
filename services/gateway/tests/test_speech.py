@@ -65,9 +65,12 @@ from papaia_studio_gateway.ratelimit import BucketSpec
 from papaia_studio_gateway.rpc import IfcSettings
 from papaia_studio_gateway.sessions import KioskInfo
 from papaia_studio_gateway.speech import (
+    MAX_SECONDS,
     RecordingError,
     RecordingTooLongError,
+    SpeechBusyError,
     SpeechSettings,
+    SpeechSlots,
     Transcript,
     inspect_recording,
     speech_language,
@@ -190,6 +193,37 @@ def test_recordings_over_a_minute_are_refused(make: Any, kind: str) -> None:
     assert inspect_recording(make(60), kind).seconds == pytest.approx(60, abs=0.1)
     with pytest.raises(RecordingTooLongError):
         inspect_recording(make(63), kind)
+
+
+def test_a_wav_cannot_hide_its_length_in_the_byte_rate() -> None:
+    pcm = b"\x80" * (8_000 * 600)
+    for rate, block in ((0xFFFFFFFF, 1), (8_000, 0xFFFF)):
+        fmt = b"fmt " + struct.pack("<IHHIIHH", 16, 1, 1, 8_000, rate, block, 8)
+        data = b"RIFF" + bytes(4) + b"WAVE" + fmt + b"data" + struct.pack("<I", len(pcm)) + pcm
+        with pytest.raises(RecordingError):
+            inspect_recording(data, "audio/wav")
+
+
+def test_a_short_stated_length_does_not_make_a_large_recording_cheap() -> None:
+    padding = _element("EC", bytes(400_000))
+    recording = inspect_recording(webm(1) + padding, "audio/webm")
+    assert recording.seconds == pytest.approx(1, abs=0.01)
+    assert recording.booked_seconds > 100
+    assert inspect_recording(webm(3), "audio/webm").booked_seconds == pytest.approx(3, abs=0.01)
+    assert inspect_recording(wav(3), "audio/wav").booked_seconds == pytest.approx(3, abs=0.01)
+    unknown = inspect_recording(_box(b"ftyp", b"isom"), "audio/mp4")
+    assert unknown.booked_seconds == MAX_SECONDS
+
+
+def test_slots_follow_the_size_of_a_recording() -> None:
+    assert SpeechSlots(SpeechSettings()).total == 32
+    assert SpeechSlots(SpeechSettings(max_bytes=10 * 1024 * 1024)).total == 3
+    slots = SpeechSlots(SpeechSettings(max_bytes=10 * 1024 * 1024))
+    taken = (slots.take("a"), slots.take("b"), slots.take("c"))
+    with taken[0], taken[1], taken[2], pytest.raises(SpeechBusyError), slots.take("d"):
+        raise AssertionError("no slot was free")
+    with slots.take("d"):
+        pass
 
 
 def test_a_file_without_a_length_is_left_to_the_size_cap() -> None:
@@ -325,6 +359,55 @@ def _error(response: httpx.Response, status: int, code: str, reason: str) -> dic
     assert "CANARY" not in response.text
     assert response.headers["cache-control"] == "no-store"
     return dict(body["error"])
+
+
+async def test_recordings_do_not_pile_up_while_the_model_is_slow() -> None:
+    """One session, twenty large recordings, a model that does not answer."""
+    answer = asyncio.Event()
+    held = read = 0
+
+    async def slow(_: httpx.Request) -> httpx.Response:
+        nonlocal held
+        held += 1
+        await answer.wait()
+        return httpx.Response(200, json={"text": SPOKEN})
+
+    async def body() -> AsyncIterator[bytes]:
+        nonlocal read
+        read += 1
+        yield webm()
+
+    with respx.mock(assert_all_called=False) as router:
+        router.post(ASR).mock(side_effect=slow)
+        h = await _start(_control_plane(), user_bucket=BucketSpec(rate=20, burst=40))
+        sent = [asyncio.create_task(_say(h, body())) for _ in range(20)]  # type: ignore[arg-type]
+        answers = asyncio.as_completed(sent)
+        refusals = [await next(answers) for _ in range(18)]
+        # Refused before a byte of the recording was read.
+        assert (held, read) == (2, 2)
+        for refused in refusals:
+            assert refused.status_code == 429
+            assert int(refused.headers["retry-after"]) >= 1
+        answer.set()
+        assert sorted(r.status_code for r in await asyncio.gather(*sent))[:2] == [200, 200]
+        # The slots are free again.
+        await asyncio.sleep(0)
+        assert not h.gateway.rpc._speech_slots._running
+        await _stop(h)
+
+
+async def test_a_refused_call_does_not_read_the_recording() -> None:
+    read = 0
+
+    async def body() -> AsyncIterator[bytes]:
+        nonlocal read
+        read += 1
+        yield webm()
+
+    h = await _start(_control_plane(), speech=SpeechSettings())
+    _error(await _say(h, body()), 403, "method_not_allowed", "speech_not_set_up")  # type: ignore[arg-type]
+    await _stop(h)
+    assert read == 0
 
 
 def _outcome(h: Harness, outcome: str) -> float:
@@ -855,7 +938,7 @@ def test_settings() -> None:
     }
     settings = load_settings(env)
     assert settings.speech_model is None
-    assert (settings.speech_max_bytes, settings.speech_timeout) == (6_291_456, 60)
+    assert (settings.speech_max_bytes, settings.speech_timeout) == (1_048_576, 60)
     for name, value in (
         ("MODEL", "../x"),
         ("MAX_BYTES", "99999999"),
