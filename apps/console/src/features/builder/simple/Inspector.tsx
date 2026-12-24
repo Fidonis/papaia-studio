@@ -150,7 +150,9 @@ function KpiInspector({ block }: { readonly block: KpiBlock }): ReactNode {
   const aggregate = block.aggregate ?? "count";
   const dataBound = useDataBound(block.source);
   // A count has no field whose format could apply.
-  const ofField = !dataBound && aggregate !== "count" && block.field !== undefined;
+  const hasField = !dataBound && aggregate !== "count" && block.field !== undefined;
+  // With a unit of its own the key figure is written as a plain number, whatever the field says.
+  const ofField = hasField && block.unit === undefined;
   return (
     <>
       <RequiredText id={fieldId(block.id, "label")} label={t("simple.inspector.label")} value={block.label} onCommit={(v) => { patch(t("simple.inspector.label"), { label: v }); }} />
@@ -176,7 +178,7 @@ function KpiInspector({ block }: { readonly block: KpiBlock }): ReactNode {
         onChange={(v) => { patch(t("simple.inspector.format"), { format: v === "" ? undefined : v }); }}
       />
       {ofField && block.format === undefined ? <FieldFormatChoice name={block.field} /> : null}
-      <TextField label={t("simple.inspector.unit")} value={block.unit ?? ""} maxLength={16} onChange={(v) => { patch(t("simple.inspector.unit"), { unit: v === "" ? undefined : v }); }} />
+      <TextField label={t("simple.inspector.unit")} value={block.unit ?? ""} maxLength={16} {...(hasField && block.unit !== undefined && block.format === undefined ? { hint: t("simple.inspector.unitWins") } : {})} onChange={(v) => { patch(t("simple.inspector.unit"), { unit: v === "" ? undefined : v }); }} />
       <fieldset className="simple-fieldset">
         <legend>{t("simple.inspector.targetTitle")}</legend>
         <NumberText id={fieldId(block.id, "target")} label={t("simple.inspector.target")} hint={t("simple.inspector.targetHint")} value={block.target} onCommit={(v) => { patch(t("simple.inspector.target"), { target: v }); }} />

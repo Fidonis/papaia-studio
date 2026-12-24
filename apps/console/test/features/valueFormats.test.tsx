@@ -72,7 +72,7 @@ const field = (name: string, type?: ColumnType): { name: string; label: string; 
 
 describe("the proposal", () => {
   it.each([
-    ["grand_total", "decimal", "currency"], ["Gesamtbetrag", "decimal", "currency"], ["stueckpreis", undefined, "currency"], ["net_amount", "text", "currency"],
+    ["grand_total", "decimal", "currency"], ["Gesamtbetrag", "decimal", "currency"], ["stueckpreis", undefined, "currency"], ["net_amount", "text", "currency"], ["Umsatz netto", "decimal", "currency"], ["total", "decimal", "currency"], ["cost_per_km", "decimal", "currency"], ["Preis pro Tonnen", "decimal", "currency"],
     ["anteil", "decimal", "percent"], ["Rabatt (%)", "decimal", "percent"], ["Ausschussquote", undefined, "percent"],
     ["Anzahl", "integer", "integer"], ["quantity", "decimal", "integer"], ["number_of_orders", "integer", "integer"], ["total_count", "integer", "integer"],
   ] as const)("%s (%s) looks like %s", (name, type, kind) => {
@@ -80,10 +80,21 @@ describe("the proposal", () => {
   });
 
   it.each([
-    ["postcode", "integer"], ["customer_no", "decimal"], ["id", "integer"], ["Kundennummer", "integer"], ["PLZ", undefined], ["account", "integer"], ["year", "integer"], ["Geschäftsjahr", "integer"], ["cost_center", "integer"], ["price_list", "text"],
+    ["postcode", "integer"], ["customer_no", "decimal"], ["id", "integer"], ["Kundennummer", "integer"], ["PLZ", undefined], ["account", "integer"],
+    ["total_hours", "decimal"], ["net_weight", "decimal"], ["Gesamtgewicht netto", "decimal"], ["Summe Stunden", "decimal"], ["Stundensumme", "decimal"], ["tax_rate", "decimal"], ["Steuersatz", "decimal"], ["year", "integer"], ["Geschäftsjahr", "integer"], ["cost_center", "integer"], ["price_list", "text"],
     ["weight", "decimal"], ["total", "date"], ["paid_amount", "boolean"], ["total", "choice"],
   ] as const)("%s (%s) gets none", (name, type) => {
     expect(proposeFormat(field(name, type))).toBeUndefined();
+  });
+
+  it("proposes a number with the unit % where 25 is stored for 25 percent", () => {
+    const percent = { kind: "number", unit: "%" };
+    expect(proposeFormat(field("Auslastung in Prozent", "integer"))).toEqual(percent);
+    expect(plain(formatExample(percent as FieldFormat, "de"))).toBe("25 %");
+    // A form does not ask for 0.25; a source may hold it.
+    const own: Screens = { ...APP, tables: [{ name: "own", columns: [{ name: "Rabatt (%)", type: "decimal" }] }] };
+    expect(proposeFormat(present(formatFields(own, catalogFields(OPTIONS)).find((f) => f.name === "Rabatt (%)")))).toEqual(percent);
+    expect(proposeFormat(field("Rabatt (%)", "decimal"))).toEqual({ kind: "percent" });
   });
 
   it("reads the currency from the name, and the example is written in the language", () => {
@@ -152,7 +163,12 @@ describe("workspace", () => {
       expect(within(section).queryByRole("listitem", { name: /customer_no|postcode/u })).toBeNull();
       expect(await axe(container)).toHaveNoViolations();
       expect(calls.some((c) => c.method === "POST" && c.url.endsWith("/commits"))).toBe(false);
-      await userEvent.click(within(entry).getByRole("button", { name: "Vorschlag übernehmen für „grand_total“" }));
+      within(entry).getByRole("button", { name: "Vorschlag übernehmen für „grand_total“" }).focus();
+      await userEvent.keyboard("{Enter}");
+      // The button is gone; the keyboard goes on at the format, which says what was set.
+      const format = within(entry).getByRole("combobox", { name: "Format" });
+      expect(format).toHaveFocus();
+      expect(plain(format.getAttribute("aria-describedby") === null ? "" : present(document.getElementById(present(format.getAttribute("aria-describedby")))).textContent)).toBe("Beispiel: 26.455,43 €");
       expect(within(entry).getByRole("combobox", { name: "Format" })).toHaveValue("currency");
       expect(within(entry).getByRole("combobox", { name: "Währung" })).toHaveValue("EUR");
       await userEvent.selectOptions(within(entry).getByRole("combobox", { name: "Nachkommastellen" }), "0");
@@ -178,6 +194,14 @@ describe("workspace", () => {
     expect(await screen.findByRole("combobox", { name: "Display" })).toHaveValue("");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Number format of “grand_total”" }), "currency");
     expect(screen.getByText("Example: €26,455.43")).toBeInTheDocument();
+    // A unit of its own decides: the choice for the field would have no effect here.
+    await userEvent.type(screen.getByRole("textbox", { name: "Unit" }), "t");
+    expect(screen.queryByRole("combobox", { name: /^Number format of/u })).toBeNull();
+    expect(screen.getByRole("combobox", { name: "Display" })).toHaveValue("number");
+    expect(screen.getByRole("textbox", { name: "Unit" })).toHaveAccessibleDescription("This unit takes precedence over the number format of the field.");
+    await userEvent.clear(screen.getByRole("textbox", { name: "Unit" }));
+    expect(screen.getByRole("combobox", { name: "Display" })).toHaveValue("");
+    expect(screen.getByRole("combobox", { name: "Number format of “grand_total”" })).toHaveValue("currency");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Display" }), "number");
     expect(screen.queryByRole("combobox", { name: /^Number format of/u })).toBeNull();
     await userEvent.click(within(outline).getByRole("button", { name: "Chart: By state" }));

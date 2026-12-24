@@ -180,6 +180,12 @@ describe("the first page from the known fields", () => {
     expect([readableName("grand_total"), readableName("grandTotal"), readableName("name")]).toEqual(["Grand total", "Grand total", "Name"]);
   });
 
+  it.each(["tax_rate", "vat_rate", "Steuersatz", "MwSt-Satz", "hourly_rate", "discount_percent"])("does not add up %s", (name) => {
+    const number = (n: string): KnownField => ({ name: n, label: n, type: "decimal" });
+    expect(pageFields([number(name), number("Umsatz")]).sum?.name).toBe("Umsatz");
+    expect(pageFields([number("total_hours")]).sum?.name).toBe("total_hours");
+  });
+
   it("asks only for what a fixed value can fill", () => {
     const tools = present(CONNECTED.connectors[0]).tools;
     const named = (name: string): (typeof tools)[number] => present(tools.find((x) => x.name === name));
@@ -338,10 +344,28 @@ describe("where the figures come from", () => {
     expect(blocksOf(screens)).toEqual(expect.arrayContaining([expect.objectContaining({ aggregate: "sum", field: "downtime_cost" })]));
   });
 
+  it("adds up figures of an own table and says when none was recognised", async () => {
+    const { calls } = start(BASE);
+    await userEvent.click(await tile("Dashboard"));
+    const fields = await screen.findByRole("textbox", { name: /What is recorded/u });
+    await userEvent.type(fields, "Kunde, Datum");
+    expect(screen.getByText(/^None of these fields was recognised as a number\..*“Decimal number”/u)).toBeInTheDocument();
+    await userEvent.clear(fields);
+    await userEvent.type(fields, "Umsatz, Kunde, Datum");
+    expect(screen.getByText(/^Recognised as a number: Umsatz\./u)).toBeInTheDocument();
+    await createApp();
+    expect(blocksOf(await result(calls))).toEqual(expect.arrayContaining([expect.objectContaining({ aggregate: "sum", field: "umsatz" })]));
+  });
+
   it("own tables stay possible when the question for company data fails", async () => {
     const { calls } = start(json({ title: "down" }, 500));
     await userEvent.click(await tile("Dashboard"));
-    await userEvent.click(await screen.findByRole("radio", { name: "Own table with a form" }, { timeout: 5000 }));
+    const own = await screen.findByRole("radio", { name: "Own table with a form" }, { timeout: 5000 });
+    // Nobody knows whether there are company data: nothing is said about it, and nothing chosen.
+    expect(own).not.toBeChecked();
+    expect(screen.getAllByText("Could not be loaded.")).toHaveLength(2);
+    expect(screen.queryByText(/There is no (?:function|data source) you can use yet/u)).toBeNull();
+    await userEvent.click(own);
     await createApp();
     await result(calls);
   });

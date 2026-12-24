@@ -845,6 +845,10 @@ describe("simple builder helpers", () => {
       { label: "Foto", type: "photo" },
       { label: "Preis", type: "decimal" },
     ]);
+    // The words of the number formats count here as well.
+    expect(fieldsFrom("Umsatz, Stunden, Krankheitstage, Gewicht (kg), Saldo, Anteil, Kundennummer, Kunde, Monat, Wochentage, Mitarbeiter").map((f) => f.type)).toEqual([
+      "decimal", "decimal", "decimal", "decimal", "decimal", "decimal", "text", "text", "text", "text", "text",
+    ]);
     expect(uniqueSlug("Purchase requests", ["purchase-requests", "purchase-requests-2"])).toBe("purchase-requests-3");
   });
 

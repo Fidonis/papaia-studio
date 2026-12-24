@@ -132,7 +132,7 @@ After **Dashboard** or **Display** the builder asks for the source. Nothing is c
 |---|---|
 | **Function of a connected system** | A function that reads, for example a list of invoices. When its answer holds several lists, choose one. Required inputs, for example a year, are asked as fixed values. |
 | **Company data source** | A data view your administration provides. A required filter takes a fixed value or an attribute from your sign-in, for example your department. |
-| **Own table with a form** | What is recorded, separated by commas. You and others enter the figures in the app. |
+| **Own table with a form** | What is recorded, separated by commas. You and others enter the figures in the app. Below it you read which fields were recognised as numbers, for example "Revenue" or "Hours"; only those can be added up. You can change the type of a field later on the **Data** tab. |
 
 - An entry you may not use is in the list with the reason and cannot be chosen, for example "needs
   qualification Q3". A function that requires a more complex input cannot be used here.
@@ -155,8 +155,9 @@ applies wherever the app shows the field; the data itself stays as it is.
   example and only apply after **Use suggestion**. Numbers that name something, such as a postcode, a customer
   number or a year, get none; choose **Unchanged** when they should look exactly as stored.
 - **Percent** expects shares: 0.25 becomes 25%. When your data hold 25 for 25 percent, choose **Number** with
-  the unit %.
+  the unit %. For whole numbers and fields of own tables the builder suggests exactly that.
 - A key figure with a **Display** of its own keeps it; with "As set for the field" the format of the field applies.
+  A **Unit** of its own takes precedence over the format of the field as well.
 - When you remove a data source, the formats of its fields go too, unless another source has them.
 
 ## Building a dashboard

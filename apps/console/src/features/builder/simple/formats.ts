@@ -26,7 +26,7 @@ export function withKind(format: FieldFormat | undefined, kind: FieldFormatKind)
   return compact({ kind, unit, decimals: takesDecimals(kind) ? format?.decimals : undefined });
 }
 
-/** An example number in the format: 0.25 for percent, else 26455.43. */
+/** An example number in the format: 0.25 for percent, 25 with the unit %, else 26455.43. */
 export function formatExample(format: FieldFormat, locale: "de" | "en"): string {
   const { kind, unit, decimals } = format;
   if (kind === "text") return "26455.43";
@@ -34,7 +34,7 @@ export function formatExample(format: FieldFormat, locale: "de" | "en"): string 
   const places = decimals === undefined ? {} : { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
   if (kind === "percent") return new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 1, ...places }).format(0.25);
   if (kind === "currency") return new Intl.NumberFormat(tag, { style: "currency", currency: unit ?? DEFAULT_CURRENCY, ...places }).format(26_455.43);
-  const text = new Intl.NumberFormat(tag, { maximumFractionDigits: kind === "integer" ? 0 : 2, ...(kind === "integer" ? {} : places) }).format(26_455.43);
+  const text = new Intl.NumberFormat(tag, { maximumFractionDigits: kind === "integer" ? 0 : 2, ...(kind === "integer" ? {} : places) }).format(unit === "%" ? 25 : 26_455.43);
   return unit === undefined || unit === "" ? text : `${text}${NBSP}${unit}`;
 }
 
@@ -53,7 +53,7 @@ function words(text: string): string[] {
     .filter((w) => w !== "");
 }
 
-type Meaning = "code" | "other" | "count" | "percent" | "amount";
+type Meaning = "code" | "other" | "count" | "percent" | "rate" | "amount" | "measure" | "qualifier";
 /** What the words of a field name say. German compounds carry the meaning at their end. */
 const MEANINGS: readonly (readonly [Meaning, RegExp])[] = [
   ["code", /^(?:ids?|uuid|key|no|nr|number|code|sku|ean|iban|bic|zip|postal|postcode|account|phone|fax)$|(?:nummer|nr|konto|plz|postleitzahl|telefon)$/u],
@@ -61,18 +61,31 @@ const MEANINGS: readonly (readonly [Meaning, RegExp])[] = [
   ["other", /^(?:year|month|week|day|date|version|center|centre|list|group|type|name|category|currency|status|state|text|note)$|(?:jahr|monat|woche|tag|datum|stelle|liste|gruppe|art|waehrung)$/u],
   ["count", /^(?:count|qty|quantity|pieces|pcs)$|(?:anzahl|menge|stueck|stueckzahl)$/u],
   ["percent", /^(?:percent|percentage|pct|ratio|share)$|(?:prozent|prozentsatz|anteil|quote)$/u],
-  ["amount", /^(?:amount|price|costs?|total|sum|revenue|turnover|balance|net|gross|eur|euros?|usd|chf|gbp)$|(?:betrag|preis|kosten|summe|umsatz|saldo|netto|brutto|gebuehr)$/u],
+  // Does not add up; whether 19 or 0.19 is stored nobody knows, and an hourly rate is a price.
+  ["rate", /^(?:rates?|satz)$|(?:steuer|mwst|zins|rabatt|stunden|tages|hebe|beitrags)satz$|(?:ausfall|fehler|erfolgs|ausschuss|wachstums|abbruch|reklamations|zins)rate$/u],
+  ["amount", /^(?:amount|price|costs?|revenue|turnover|balance|eur|euros?|usd|chf|gbp)$|(?:betrag|preis|kosten|umsatz|saldo|gebuehr)$/u],
+  ["measure", /^(?:hours|hrs|minutes|days|weeks|months|weight|length|width|height|distance|volume|kg|grams?|tons?|tonnes?|km|miles|lit(?:er|re)s?|kwh|std|hoehe|volumen|entfernung)$|(?:stunden|minuten|(?<!wochen)tage|wochen|monate|gewicht|kilogramm|tonnen|kilometer|laenge|breite|flaeche)$|(?:stunden|minuten|tage|gewichts?|kilometer)summe$/u],
+  // Says how something was added up, not what: an amount only where no measure stands beside it.
+  ["qualifier", /^(?:total|sum|net|gross)$|(?:summe|netto|brutto)$/u],
 ];
 
-/** The last word with a meaning decides: "share price" is a price, "total count" a number of things. */
-function meaningOf(text: string): Meaning | undefined {
+/** The last word with a meaning decides: "share price" is a price, "total count" a number of things, "net weight" a weight. */
+function meaningOf(text: string): Exclude<Meaning, "qualifier"> | undefined {
   const all = words(text);
   if (all[0] === "number" && all[1] === "of") return "count";
-  for (const word of [...all].reverse()) {
-    const found = MEANINGS.find(([, pattern]) => pattern.test(word));
-    if (found !== undefined) return found[0];
-  }
-  return undefined;
+  const found = [...all].reverse().flatMap((word) => MEANINGS.find(([, pattern]) => pattern.test(word))?.[0] ?? []);
+  const [last] = found;
+  if (last !== "qualifier" && last !== "measure") return last;
+  // "Price per km" and "total cost" are amounts, "total hours" are hours.
+  if (found.includes("amount")) return "amount";
+  return found.includes("measure") ? "measure" : "amount";
+}
+
+/** The type of number a field of this name holds; `undefined` when the name says nothing about it. */
+export function numberTypeOf(label: string): "integer" | "decimal" | undefined {
+  const meaning = meaningOf(label);
+  if (meaning === undefined || meaning === "code" || meaning === "other") return undefined;
+  return meaning === "count" ? "integer" : "decimal";
 }
 
 type Named = Pick<KnownField, "name" | "label">;
@@ -88,9 +101,9 @@ export function namesOnly(field: Named): boolean {
   return means(field, "code", "other");
 }
 
-/** Whether a field holds shares, which do not add up. */
+/** Whether a field holds shares or rates, which do not add up. */
 export function looksLikeShare(field: Named): boolean {
-  return means(field, "percent");
+  return means(field, "percent", "rate");
 }
 
 /** Whether numbers may stand in the field at all. Systems also send amounts as text ("26455.43"). */
@@ -98,11 +111,15 @@ function mayHoldNumbers(field: KnownField): boolean {
   return field.type === undefined || isNumberType(field.type) || (field.type === "text" && field.options === undefined);
 }
 
-/** The format that suits the field by its type, name and unit words; `undefined` when nothing speaks for one. */
-export function proposeFormat(field: KnownField): FieldFormat | undefined {
+/**
+ * The format that suits the field by its type, name and unit words; `undefined` when nothing
+ * speaks for one. `own`: a column of the app's own tables, which people fill in a form.
+ */
+export function proposeFormat(field: KnownField & { readonly own?: boolean }): FieldFormat | undefined {
   if (!mayHoldNumbers(field) || namesOnly(field)) return undefined;
   const meaning = meaningOf(field.label) ?? meaningOf(field.name);
-  if (meaning === "percent") return { kind: "percent" };
+  // The kind "percent" makes 25 % of 0.25. A whole number cannot hold that, and in a form people type 25.
+  if (meaning === "percent") return field.type === "integer" || field.own === true ? { kind: "number", unit: "%" } : { kind: "percent" };
   if (meaning === "count") return field.type === "text" ? undefined : { kind: "integer" };
   if (meaning !== "amount") return undefined;
   const all = new Set([...words(field.name), ...words(field.label)]);
@@ -114,6 +131,8 @@ export function proposeFormat(field: KnownField): FieldFormat | undefined {
 export interface FormatField extends KnownField {
   /** Its format can be set but nothing suggests that it needs one (unknown type, a code). */
   readonly quiet: boolean;
+  /** A column of the app's own tables. */
+  readonly own?: boolean;
 }
 
 /** Fields a format can be set for, each name once; with a set format, a proposal or a number first in mind. */
@@ -125,7 +144,7 @@ export function formatFields(screens: Screens, fieldsOf: FieldsOf): readonly For
     if (!set && (!mayHoldNumbers(field) || (own && !isNumberType(field.type)))) return;
     const quiet = !set && (own || proposeFormat(field) === undefined) && (!isNumberType(field.type) || namesOnly(field));
     const before = found.get(field.name);
-    if (before === undefined || (before.quiet && !quiet)) found.set(field.name, { ...field, quiet });
+    if (before === undefined || (before.quiet && !quiet)) found.set(field.name, { ...field, quiet, own });
   };
   for (const table of tables(screens)) for (const c of table.columns) add({ name: c.name, label: c.label ?? c.name, type: c.type, options: c.options }, true);
   for (const [id, source] of Object.entries(sources(screens))) if (source.kind !== "table") for (const field of sourceFields(screens, id, fieldsOf)) add(field, false);

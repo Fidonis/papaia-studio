@@ -44,7 +44,7 @@ and a wrong choice is hard to notice.
   The values can be changed on the Data tab.
 - **The first page follows from the types of the fields**: number of entries, a sum over the first number, a chart
   over the first choice or short text, a trend over the first date, a list of at most six fields, and for a dashboard a
-  filter. A name can only rule a field out: a customer number or a share is not added up. A field without a type is
+  filter. A name can only rule a field out: a customer number, a share or a rate is not added up. A field without a type is
   used in the list only. When the source does not describe its fields, the page holds the count and the
   list, and the app says so.
 - **No display over a table of its own.** Whatever a start path produces (tile, description with and without the
@@ -54,7 +54,10 @@ and a wrong choice is hard to notice.
   may be about to connect company data.
 - **Number formats** (`formats`, ADR-0097) are set per field on the Data tab, with a short choice next to the field in
   key figures, charts, tables and status lists. The builder proposes a format from the type and the words of the name,
-  shows it as a proposal with an example and applies it only after a click. Names of codes, accounts and years get none.
+  shows it as a proposal with an example and applies it only after a click. Names of codes, accounts and years get none, nor do
+  hours, weights and other measures: "net" or "total" makes an amount only where no measure stands beside it. The kind
+  percent makes 25 % of 0.25; whole numbers and columns of the app's own tables, where people type 25, get a number with
+  the unit %.
   Removing a source removes the formats of fields no other source has; while a source does not describe its fields,
   all are kept.
 

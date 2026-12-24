@@ -4,7 +4,7 @@
  * of a building block (ADR-0098). A proposal is shown as one, with an example,
  * and takes effect only when the author takes it over.
  */
-import { type ReactNode, useId, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "../../../components/Button";
 import { SelectField, TextField } from "../../../components/Form";
@@ -32,9 +32,18 @@ function KindChoice({ field, label }: { readonly field: FormatField; readonly la
   const example = current === undefined ? undefined : t("simple.formats.example", { example: formatExample(current, locale) });
   const percent = (current ?? proposal)?.kind === "percent" ? t("simple.formats.percentHint") : undefined;
   const id = useId();
+  const choice = `${id}-format`;
+  // The button goes with the proposal: the keyboard goes on at the format, whose hint then holds the example.
+  const taken = useRef(false);
+  useEffect(() => {
+    if (!taken.current || current === undefined) return;
+    taken.current = false;
+    document.getElementById(choice)?.focus();
+  }, [current, choice]);
   return (
     <>
       <SelectField
+        id={choice}
         label={label}
         value={current?.kind ?? ""}
         emptyLabel={t("simple.formats.none")}
@@ -55,6 +64,7 @@ function KindChoice({ field, label }: { readonly field: FormatField; readonly la
             aria-describedby={id}
             aria-label={t("simple.formats.takeOverFor", { field: field.label })}
             onClick={() => {
+              taken.current = true;
               set(field.name, proposal, true);
             }}
           >

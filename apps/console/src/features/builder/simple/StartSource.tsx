@@ -15,7 +15,8 @@ import { Alert, ErrorState, LoadingBlock } from "../../../components/Feedback";
 import { ChoiceGroup, SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
 import { NoConnection } from "./DataPanel";
-import { catalogFields, type ParamBinding, type Scalar } from "./model";
+import { fieldsFrom } from "./infer";
+import { catalogFields, isNumberType, type ParamBinding, type Scalar } from "./model";
 import { FixedValue, ParamInput } from "./SourceInputs";
 import { type CompanyData, listChoices, readableName, readingTools, type Refusal, requiredArgs, type StartData, toolRefusal, viewInput, viewRefusal } from "./startFromSource";
 
@@ -49,6 +50,15 @@ function KnownFields({ data, options }: { readonly data: CompanyData; readonly o
   return <p className="meta">{names.length === 0 ? t("simple.source.fieldsUnknown") : t("simple.source.fieldsKnown", { fields: `${names.slice(0, 12).join(", ")}${names.length > 12 ? " …" : ""}` })}</p>;
 }
 
+/** Which of the author's own fields are figures: only those can be added up. */
+function OwnFields({ text }: { readonly text: string }): ReactNode {
+  const { t } = useI18n();
+  const fields = fieldsFrom(text);
+  if (fields.length === 0) return null;
+  const numbers = fields.filter((f) => isNumberType(f.type)).map((f) => f.label);
+  return <p className="meta">{numbers.length === 0 ? t("simple.source.numbersNone", { type: t("simple.data.types.decimal") }) : t("simple.source.numbersKnown", { fields: numbers.join(", ") })}</p>;
+}
+
 export function StartSource({ kind, options, optionsError, onRetry, busy, onBack, onCreate }: StartSourceProps): ReactNode {
   const { t } = useI18n();
   const refusalText = useRefusalText();
@@ -77,9 +87,11 @@ export function StartSource({ kind, options, optionsError, onRetry, busy, onBack
   const tools = readingTools(options).map((entry) => ({ ...entry, key: `${entry.connector}/${entry.tool.name}`, refusal: toolRefusal(entry.tool) }));
   const views = (options?.views ?? []).map((view) => ({ view, refusal: viewRefusal(view) }));
   const loading = options === undefined && optionsError === undefined;
+  // Nobody knows what there is: neither "there is none" nor a choice made for the author.
+  const failed = options === undefined && optionsError !== undefined;
   const noConnection = options?.connectors.length === 0;
   // One way left: nothing to choose.
-  const way = chosen ?? (!loading && tools.length === 0 && views.length === 0 ? "table" : undefined);
+  const way = chosen ?? (!loading && !failed && tools.length === 0 && views.length === 0 ? "table" : undefined);
   const picked = tools.find((x) => x.key === toolKey);
   const lists = picked === undefined ? [] : listChoices(options, picked.connector, picked.tool.name);
   const inputs = picked === undefined ? [] : requiredArgs(picked.tool).inputs;
@@ -135,8 +147,8 @@ export function StartSource({ kind, options, optionsError, onRetry, busy, onBack
             selected={way === undefined ? [] : [way]}
             {...(missing && way === undefined ? { error: t("simple.source.wayRequired") } : {})}
             options={[
-              { value: "tool", label: t("simple.source.tool"), description: tools.length === 0 ? t("simple.source.toolNone") : t("simple.source.toolText"), disabled: tools.length === 0 },
-              { value: "view", label: t("simple.source.view"), description: views.length === 0 ? t("simple.source.viewNone") : t("simple.source.viewText"), disabled: views.length === 0 },
+              { value: "tool", label: t("simple.source.tool"), description: failed ? t("simple.source.notLoaded") : tools.length === 0 ? t("simple.source.toolNone") : t("simple.source.toolText"), disabled: tools.length === 0 },
+              { value: "view", label: t("simple.source.view"), description: failed ? t("simple.source.notLoaded") : views.length === 0 ? t("simple.source.viewNone") : t("simple.source.viewText"), disabled: views.length === 0 },
               { value: "table", label: t("simple.source.table"), description: t("simple.source.tableText") },
             ]}
             onChange={([next]) => {
@@ -205,6 +217,7 @@ export function StartSource({ kind, options, optionsError, onRetry, busy, onBack
           {way === "table" ? (
             <>
               <TextField label={t("simple.start.fieldsLabel")} hint={`${t("simple.start.fieldsHint")}. ${t("simple.source.fieldsEmpty")}`} value={fields} disabled={busy} maxLength={1000} onChange={setFields} />
+              <OwnFields text={fields} />
               {kind === "display" ? (
                 <Alert tone="info">
                   <p>{t("simple.source.displayTable")}</p>

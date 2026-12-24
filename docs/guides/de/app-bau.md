@@ -152,7 +152,7 @@ Sie **App erstellen** wählen.
 |---|---|
 | **Funktion eines verbundenen Systems** | Eine lesende Funktion, zum Beispiel eine Liste von Rechnungen. Enthält ihre Antwort mehrere Listen, wählen Sie eine. Pflichtangaben, zum Beispiel ein Jahr, geben Sie als festen Wert an. |
 | **Freigegebene Datenquelle** | Eine Datensicht, die Ihre Verwaltung bereitstellt. Ein Pflichtfilter bekommt einen festen Wert oder ein Merkmal aus Ihrer Anmeldung, zum Beispiel Ihre Abteilung. |
-| **Eigene Tabelle mit Formular** | Was erfasst wird, durch Kommas getrennt. Sie und andere tragen die Zahlen in der App ein. |
+| **Eigene Tabelle mit Formular** | Was erfasst wird, durch Kommas getrennt. Sie und andere tragen die Zahlen in der App ein. Darunter steht, welche Felder als Zahl erkannt wurden, zum Beispiel „Umsatz“ oder „Stunden“; nur sie lassen sich zusammenzählen. Die Art eines Feldes ändern Sie später im Reiter **Daten**. |
 
 - Was Sie nicht nutzen dürfen, steht mit dem Grund in der Liste und lässt sich nicht wählen, zum Beispiel
   „benötigt Qualifikation Q3“. Eine Funktion, die eine umfangreichere Angabe verlangt, geht hier nicht.
@@ -175,8 +175,9 @@ und Einheit steht in den Einstellungen von Kennzahl, Diagramm, Tabelle und Zust�
   Beispiel und gelten erst nach **Vorschlag übernehmen**. Zahlen, die etwas benennen, etwa Postleitzahl,
   Kundennummer oder Jahr, bekommen keinen; mit **Unverändert** sehen sie genau so aus, wie sie gespeichert sind.
 - **Prozent** erwartet Anteile: Aus 0,25 wird 25 %. Steht in Ihren Daten 25 für 25 Prozent, wählen Sie **Zahl** mit
-  der Einheit %.
-- Eine Kennzahl mit eigener **Darstellung** behält sie; bei „Wie beim Feld festgelegt“ gilt das Format des Feldes.
+  der Einheit %. Für ganze Zahlen und für Felder eigener Tabellen schlägt der Baukasten genau das vor.
+- Eine Kennzahl mit eigener **Darstellung** behält sie; bei „Wie beim Feld festgelegt“ gilt das Format des Feldes. Auch
+  eine eigene **Einheit** der Kennzahl geht dem Format des Feldes vor.
 - Entfernen Sie eine Datenquelle, gehen die Formate ihrer Felder mit, außer eine andere Quelle hat sie auch.
 
 ## Ein Dashboard bauen
