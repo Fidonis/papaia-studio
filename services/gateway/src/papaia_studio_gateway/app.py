@@ -71,8 +71,10 @@ from papaia_studio_gateway.claims import (
     ClaimMappingError,
     GraphGroupResolver,
     Identity,
+    current_claims,
     has_group_overage,
     map_claims,
+    subject_in_token,
 )
 from papaia_studio_gateway.console_frame import ConsoleFrame
 from papaia_studio_gateway.console_help import contact_of
@@ -437,13 +439,21 @@ class Gateway:
         fresh = await self.oidc.refresh(refresh_token)
         if fresh.refresh_token is None:
             fresh = replace(fresh, refresh_token=refresh_token)
-        sealed = seal_tokens(self.sealed, fresh)
+        identity: Identity | None
         if fresh.id_token is None:
-            # Without a new ID token the claims cannot be re-read.
+            # Allowed by OIDC Core 12.2, and what Keycloak does once a token of
+            # this session was exchanged. The session keeps its ID token: the
+            # sign-out names it to the provider.
+            fresh = replace(fresh, id_token=current.tokens(self.sealed).id_token)
+            identity = await self._identity_without_id_token(fresh)
+        else:
+            claims = await self.oidc.verify_id_token(fresh.id_token, nonce=None)
+            identity = await self.identity_from_tokens(fresh, claims)
+        sealed = seal_tokens(self.sealed, fresh)
+        if identity is None:
+            _LOG.warning("groups not re-read: neither ID token nor rights in userinfo")
             await self.sessions.update_tokens(current.id_hash, sealed)
             return replace(current, sealed_tokens=sealed)
-        claims = await self.oidc.verify_id_token(fresh.id_token, nonce=None)
-        identity = await self.identity_from_tokens(fresh, claims)
         if identity.sub != current.identity.sub:
             raise OidcRefusedError("refreshed ID token names another subject")
         await self.sessions.update_identity(current.id_hash, identity, sealed)
@@ -451,6 +461,16 @@ class Gateway:
             # Exchanged downstream tokens carry the old groups.
             self.exchange_cache.forget_session(current.id_hash)
         return replace(current, identity=identity, sealed_tokens=sealed)
+
+    async def _identity_without_id_token(self, tokens: TokenResponse) -> Identity | None:
+        """The person's identity of now, read from userinfo; ``None`` when it names no rights."""
+        if tokens.id_token is None:
+            return None
+        userinfo = await self.oidc.userinfo(tokens.access_token)
+        if userinfo and userinfo.get("sub") != subject_in_token(tokens.id_token, "sub"):
+            raise OidcRefusedError("userinfo subject mismatch")
+        claims = current_claims(self.claims, tokens.id_token, userinfo)
+        return None if claims is None else map_claims(self.claims, claims)
 
     def after_review_decision(self, session: Session) -> None:
         """Deliver the decision's notices now, with the deciding person's token.

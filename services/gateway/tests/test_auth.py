@@ -54,9 +54,9 @@ class FakeIdp:
         self.claims: dict[str, Any] = {}
         self.token_forms: list[dict[str, list[str]]] = []
         self.userinfo: dict[str, Any] | None = None
-        #: Answer to refresh grants: status and ID-token claims.
+        #: Answer to refresh grants: status and ID-token claims (``None``: no ID token).
         self.refresh_status = 200
-        self.refresh_claims: dict[str, Any] = {}
+        self.refresh_claims: dict[str, Any] | None = {}
         router.get(f"{ISSUER}/.well-known/openid-configuration").mock(
             return_value=httpx.Response(
                 200,
@@ -89,7 +89,11 @@ class FakeIdp:
                     "access_token": "idp-at",
                     "token_type": "Bearer",
                     "expires_in": 300,
-                    "id_token": _id_token(self.refresh_claims),
+                    **(
+                        {}
+                        if self.refresh_claims is None
+                        else {"id_token": _id_token(self.refresh_claims)}
+                    ),
                 },
             )
         nonce = self.claims.pop("__nonce")
@@ -394,6 +398,60 @@ async def test_expired_idp_tokens_are_refreshed_and_groups_follow_the_idp(
     assert tokens.expires_at is not None and tokens.expires_at > time.time()
     # The IdP sent no new refresh token: the old one is kept.
     assert tokens.refresh_token == "idp-rt"
+
+
+@respx.mock(assert_all_called=False)
+async def test_groups_follow_the_idp_without_a_new_id_token(
+    harness: Harness, respx_mock: respx.MockRouter
+) -> None:
+    """Keycloak sends no ID token on a refresh once a token of the session was exchanged."""
+    idp = FakeIdp(respx_mock)
+    await _login(harness, idp, groups=["purchasing", "share-group"])
+    id_hash = next(iter(harness.sessions._rows))  # noqa: SLF001
+    signed_in = harness.sessions._rows[id_hash].tokens(harness.gateway.sealed).id_token  # noqa: SLF001
+    idp.refresh_claims = None
+
+    _expire_idp_tokens(harness)
+    idp.userinfo = {"sub": "u-carol", "groups": ["purchasing"], "roles": ["employee"]}
+    assert (await harness.client.get("/gw/v1/session")).status_code == 200
+    stored = harness.sessions._rows[id_hash]  # noqa: SLF001
+    assert stored.identity.groups == {"purchasing"}
+    assert stored.identity.display_name == "Carol Example"
+    # Kept for the sign-out at the provider.
+    assert signed_in is not None
+    assert stored.tokens(harness.gateway.sealed).id_token == signed_in
+
+    # Out of the last group: the claim is missing, and the old one does not count.
+    _expire_idp_tokens(harness)
+    idp.userinfo = {"sub": "u-carol", "roles": ["employee"]}
+    assert (await harness.client.get("/gw/v1/session")).status_code == 200
+    assert harness.sessions._rows[id_hash].identity.groups == frozenset()  # noqa: SLF001
+
+
+@respx.mock(assert_all_called=False)
+async def test_a_provider_without_rights_in_userinfo_keeps_the_session_as_it_is(
+    harness: Harness, respx_mock: respx.MockRouter, caplog: pytest.LogCaptureFixture
+) -> None:
+    idp = FakeIdp(respx_mock)
+    await _login(harness, idp)
+    _expire_idp_tokens(harness)
+    idp.refresh_claims = None
+    assert (await harness.client.get("/gw/v1/session")).status_code == 200
+    stored = next(iter(harness.sessions._rows.values()))  # noqa: SLF001
+    assert stored.identity.groups == {"purchasing"}
+    assert "groups not re-read" in caplog.text
+
+
+@respx.mock(assert_all_called=False)
+async def test_userinfo_of_another_person_ends_the_session(
+    harness: Harness, respx_mock: respx.MockRouter
+) -> None:
+    idp = FakeIdp(respx_mock)
+    await _login(harness, idp)
+    _expire_idp_tokens(harness)
+    idp.refresh_claims = None
+    idp.userinfo = {"sub": "u-mallory", "groups": ["purchasing"]}
+    assert (await harness.client.get("/gw/v1/session")).status_code == 401
 
 
 @respx.mock(assert_all_called=False)

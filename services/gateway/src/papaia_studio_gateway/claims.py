@@ -198,6 +198,32 @@ def _single_string(value: Any) -> str | None:
     return None
 
 
+def current_claims(
+    mapping: ClaimMapping, id_token: str, userinfo: Mapping[str, Any]
+) -> dict[str, Any] | None:
+    """Claims of a person after a refresh that brought no new ID token.
+
+    ``userinfo`` was read with the fresh access token, so it is the state of
+    now; ``id_token`` is the session's own, verified at sign-in, and only adds
+    what userinfo does not repeat. Nothing that carries rights is taken from
+    it: a group that is gone from userinfo is gone. ``None`` when userinfo
+    names no right at all, because this provider then keeps them elsewhere.
+    """
+    names = [mapping.groups, mapping.roles, *mapping.attributes]
+    if mapping.qualification_group_pattern is None:
+        names.append(mapping.qualification)
+    if mapping.department is not None:
+        names.append(mapping.department)
+    if all(_nested(userinfo, name) is None for name in names):
+        return None
+    try:
+        signed_in = jwt.decode(id_token, options={"verify_signature": False})
+    except jwt.InvalidTokenError:
+        return None
+    rights = {name.split(".")[0] for name in names}
+    return {**{k: v for k, v in signed_in.items() if k not in rights}, **userinfo}
+
+
 def subject_of(mapping: ClaimMapping, claims: Mapping[str, Any]) -> str:
     """The subject claim named by the mapping; raises when it is unusable."""
     sub = _nested(claims, mapping.subject)
