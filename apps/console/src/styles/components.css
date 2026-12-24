@@ -744,7 +744,7 @@ table.table { border-collapse: separate; border-spacing: 0; width: 100%; font-si
 .data-table__state { padding: 0 !important; }
 .data-table__state .alert { margin: var(--space-4); }
 /* The text about an empty table stays in view while its wide columns scroll. */
-.data-table__state > .empty { position: sticky; left: 0; width: min(100%, calc(100vw - 4rem)); }
+@media (max-width: 40rem) { .data-table__state > .empty { position: sticky; left: 0; width: calc(100vw - 4rem); margin: 0; } }
 /* A name is what a row is found by: it scrolls with the table instead of breaking every few letters. */
 .data-table .table tbody th { min-width: 11rem; }
 .table tr.is-selected > * { background: color-mix(in srgb, var(--color-primary-surface) 70%, transparent); }
