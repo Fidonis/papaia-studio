@@ -36,13 +36,19 @@ Option 1.
 - **The presence of `display` decides.** Both validators then refuse the blocks form, checklist,
   workflow, ask, custom and filter, the options `editable`, `action` and `export` of a table,
   `drill` of a chart, `searchArg` of a document list, and the voice section. Custom blocks are
-  refused because their code could do any of this. The check pipeline runs the same rules, so an
-  app that breaks them cannot be released.
+  refused because their code could do any of this. The check pipeline validates
+  `app.screens.json` again and blocks a release that breaks the rules, also one that was committed
+  past the builder.
 - **The permissions follow.** They are derived from the blocks (ADR-0058). Without the refused
   parts there is no writing tool, no sending, no export, no model and no capture among them. The
+  check refuses a manifest of a display app that asks for more than its screens read. The
   permission for the app's own tables has no read-only form in the manifest; the runtime of a
   display app contains no part that writes to them, and the grants of the table (ADR-0076) stay the
   limit at the gateway.
+- **The mark in the catalog** ("only shows data") needs more than the word `display`: valid screens,
+  no permission beyond them, and no code but the unchanged runtime with its usual start-up.
+  `papaia_studio_core/vetted/block-runtime.json` lists the digests of the runtime per version. A
+  display app with other code can be released after its review, but carries no mark.
 - **The runtime** uses large type, fills the screen and reads the data again every
   `refreshSeconds` (30 to 3600, default 300). With `rotateSeconds` it changes between the screens.
   Rotation can be paused by button and controlled with the arrow keys, and it does not start by
@@ -63,15 +69,21 @@ promises that the app writes nothing.
 - Good, because a touch on the screen can at most pause or turn a page.
 - Bad, because whoever stands in front of the screen sees data with the rights of the person who
   signed in. The class of the data has to suit the place; the builder guide has to say so.
-- Bad, because an app that both shows and records needs two apps on the same data.
+- Bad, because an app that both shows and records needs two apps on the same company data. An app's
+  own tables belong to that app alone: a display cannot read the table another app fills, and
+  nothing fills its own. The builder and the check say so; until apps can share tables, a display
+  needs a view or a function as its source.
+- Neutral, because the digests of the runtime have to be written again with every change of it
+  (`templates/scripts/block_runtime.py`; `make test-templates` compares them).
 - Neutral, because sessions end as they do elsewhere. A screen that has to run for days needs an
   operating decision about its account, not a longer session for everyone.
 
 ### Confirmation
 
-`packages/core/tests/fixtures/screens` (cases 12, 60 and 62) in both test suites;
+`packages/core/tests/fixtures/screens` (cases 12, 60, 62 and 65) in both test suites;
 `test_a_display_app_derives_reading_only` and
-`test_every_acting_block_is_refused_in_a_display_app` in `packages/core/tests/test_screens.py`.
+`test_every_acting_block_is_refused_in_a_display_app` in `packages/core/tests/test_screens.py`;
+`packages/core/tests/test_checks_block_app.py` for the release and the mark.
 
 ## Pros and cons of the other options
 

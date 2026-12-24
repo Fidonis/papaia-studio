@@ -19,7 +19,7 @@ meant.
 ## Decision drivers
 
 - App code never gets the microphone or a recording.
-- No recording leaves the operator's own platform, and none is kept.
+- The operator decides which backend receives a recording; papaia Studio keeps none.
 - A spoken word never writes, sends or deletes anything.
 - Everything that works by voice also works by typing.
 - One catalog decides which model may see which data.
@@ -42,22 +42,30 @@ Option 1.
   permission.
 - **The shell records.** `studio.media.listen()` opens a dialog of the shell with a visible
   recording state, a button to start and stop, and an end after at most 60 seconds (default 15).
-  The microphone is released after every end, also when the page is hidden or the app is switched
+  The dialog opens with the focus on its title and takes no press in its first half second, so that
+  a key meant for the app does not start a recording. An app gets the dialog only after the person
+  did something, and not again right after they closed it. The microphone is released after every end, also when the page is hidden or the app is switched
   off. Only the shell documents allow it (`microphone=(self)`); the app frame and the app host keep
   `'none'`. The app receives text and language.
 - **The gateway decides and recognises.** `POST /gw/v1/speech` checks session, CSRF, frame, rights,
   kill switches, limits and budget like every other call, and looks at the content of the file, not
   at its name. The model comes from the existing model catalog by the alias in
   `PAPAIA_STUDIO_SPEECH_MODEL`, with the same bounds for class and location. Without this setting
-  the answer says that speech is not set up, and apps keep the text field.
+  the answer says that speech is not set up, and apps keep the text field; `studio.app.info()` tells
+  them beforehand, so that they show no microphone. A recording is read into memory only once the
+  call is allowed and a slot is free: two per session and a number for the process that follows from
+  the size limit. Everything beyond gets 429.
 - **Commands are a closed set.** Open a screen, set or reset a filter, refresh, read a figure or
   a status aloud, put text into a form field. None of them writes. After `fill` and dictation the
   text stands in the field and the person saves it. The comparison is fixed: case, umlauts,
   accents and punctuation do not count, the longest phrase wins, and an unknown or ambiguous
-  sentence is answered with examples. No model chooses an action.
+  sentence is answered with examples. Words that do not fit a field are refused before another
+  page is opened, and a filter of the current page is meant before a field of the same name on
+  another one. No model chooses an action.
 - **Reading aloud stays on the device.** `studio.ui.speak()` uses only voices installed on the
   device. It works only within 60 seconds after this frame has received a spoken text, so an app
-  cannot start talking in a room by itself. Otherwise nothing happens, and the app is told so.
+  cannot start talking in a room by itself, and never while a recording is open, so that the device
+  does not dictate to itself. Otherwise nothing happens, and the app is told so.
 
 ### Privacy
 
@@ -101,7 +109,9 @@ sets it as before.
 - Good, because the sandbox, the label model and the model catalog stay as they are.
 - Good, because typed commands serve people who cannot or may not speak, and work without a speech
   model.
-- Bad, because operators need a speech model of their own to use the microphone.
+- Bad, because operators need a speech model to use the microphone.
+- Bad, because a backend outside the operator's platform receives the recording in full, with the
+  voice and whatever else can be heard. The location in the model catalog says where that is.
 - Bad, because free sentences are not understood. People learn the phrases of the app; "help"
   lists them.
 - Neutral, because devices without an installed voice show the text only.

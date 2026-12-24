@@ -11,7 +11,7 @@ the workflow `Images` (`.github/workflows/images.yml`).
   (`X.Y.Z`). Every Python member, every npm workspace, `uv.lock`,
   `package-lock.json`, the add-on manifest (`deploy/papaia-addon/papaia-app.yaml`
   and its Studio components), the Helm chart (`version`, `appVersion`), the
-  Compose defaults and the README status name the same version; the check
+  Compose defaults (also those of the overlays) and the README status name the same version; the check
   fails on any drift.
 - The release tag is `vX.Y.Z` and names that version.
 

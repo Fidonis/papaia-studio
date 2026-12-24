@@ -45,7 +45,7 @@ person presses the button ─► platform dialog records (at most 60 s) ─► g
 | Setting of the gateway | Helm | Default | Meaning |
 |---|---|---|---|
 | `PAPAIA_STUDIO_SPEECH_MODEL` | `speech.model` | empty (off) | Alias of the model catalog |
-| `PAPAIA_STUDIO_SPEECH_MAX_BYTES` | `speech.maxBytes` | `6291456` (6 MiB) | Largest recording, 64 KiB to 10 MiB |
+| `PAPAIA_STUDIO_SPEECH_MAX_BYTES` | `speech.maxBytes` | `1048576` (1 MiB) | Largest recording, 64 KiB to 10 MiB |
 | `PAPAIA_STUDIO_SPEECH_TIMEOUT` | `speech.timeoutSeconds` | `60` | Longest wait for the text in seconds, at most 300 |
 
 Address, key, TLS, allowed outbound hosts, groups that may use the alias and token budgets work as
@@ -80,7 +80,9 @@ Otherwise the recording is refused, not sent to a weaker backend.
 
 | What people see | Cause |
 |---|---|
-| "Speech recognition is not set up here" after pressing **Speak**; the button then disappears | The setting is empty. When people can record first and see this afterwards, the setting names an alias that is not in the catalog |
+| Apps with voice show no **Speak** button | The setting is empty |
+| "Speech recognition is not set up here" after a recording; the button then disappears | The setting names an alias that is not in the catalog |
+| "Too many requests" while several people record | The backend is slow: at most two recordings per session and, with the default size limit, 32 per gateway process wait for it at a time |
 | "Microphone access was not allowed", or the browser does not ask | Page not opened over HTTPS, microphone blocked in the browser or by policy of the organisation, or a proxy forbids it |
 | Refused because of the data class | No backend with this alias is approved for the class of the app and of the data it has read |
 | "The recording could not be turned into text" | The backend does not answer in time, does not know the address or the model, or cannot read the format |

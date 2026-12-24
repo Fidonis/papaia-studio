@@ -59,11 +59,34 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The describe assistant builds dashboards, displays and voice apps. Comparisons, data sets, filter
   fields and voice commands that lack data are removed, and the summary says so.
 
+- `labels` in `app.screens.json` names stored values for people (`paid` as "Paid") in tables, charts,
+  filters and status lists; the builder edits it on the Data tab.
+- The check before a release validates `app.screens.json`: a file the runtime would refuse, or a
+  display app that asks for more than it shows, is blocked (`screens.invalid`,
+  `screens.display_permission`). A display over its own, never filled table is a warning.
+- The simple builder takes the fields of a function from its pinned output schema
+  (`output_lists` of `GET /api/v1/builder/manifest-options`), finds the list in the answer, fills the
+  preview of functions with sample rows and warns about unknown fields and displays that stay empty.
+- Desktop preview at the width of a real screen, scaled to the pane, with a large preview without the
+  side panes; displays appear in their own layout.
+- The templates `management-dashboard`, `wall-display` and `voice-app` are in the console's gallery.
+- `studio.app.info()` says with `speech` whether speech recognition is set up; apps then offer no
+  microphone from the start.
+
 ### Changed
 
+- Numbers typed into forms, tables and process starts are read in the language of the app: "2.400" is
+  2400 in German, "2,400" is 2400 in English. Before, "2.400" was stored as 2.4 and "2.400,00" was refused.
+- Cards of one row have the same height. A pie or donut names at most six slices and adds up the rest
+  as "Other"; a value keeps its colour across the charts of an app; charts no longer round to two
+  decimals; counts have whole numbers on the axis.
+- Decimals that connectors send as text are shown in the notation of the language, aligned right.
+- A page of `store.query` without `order_by` starts behind the last row of the page before, so entries
+  added between two pages neither repeat nor hide others. Page tokens of an older version stay valid.
+- Answers of aggregating views carry `meta.small_groups_hidden`.
 - Figures of existing block apps: an average or sum over entries without any number shows "–" instead
   of 0. A pie chart with values below zero, or without one above, shows only its table and says why.
-  Pie slices from the seventh on are paler. A chart that only counts is labelled "Count", even when
+  A chart that only counts is labelled "Count", even when
   `y` is set. Charts say how many entries hold no readable number.
 - An answer of a tool that a row limit shortened carries `truncated: true`; blocks mark figures made
   from it as incomplete.
@@ -78,6 +101,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- "Dark mode", "Collapse side bar" and the language choice of the console frame no longer end on a
+  bare "405 Not Allowed" page.
+- The builder and the server check agree on duplicate form columns, the reserved column `id`, the
+  period column of checklists, view parameters of different types and names ending in a line break.
+- `make speech-test` and `make mail-test` take the address of the stack from the Compose env file
+  instead of ending with "No tests found". `make check-release` also checks the Compose overlays.
 - `make compose-up` and `docker compose up --build` build the images again: the standalone Compose
   file passes `VERSION` and `KIT_VERSION`, which every component Dockerfile requires, and the
   console image pins busybox `1.37.0-r35`, because `r32` left the Alpine branch.

@@ -154,13 +154,22 @@ Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Sei
 
 - **Vergleiche sind gerecht.** Am 10. März vergleicht „Monat“ den 1. bis 10. März mit dem 1. bis
   10. Februar, nicht mit dem ganzen Februar. Nennen die Daten nur den Monat, zählt der Monat davor
-  ganz, und die App sagt das. Fehlen frühere Werte, steht dort „kein Vergleich“.
+  ganz, und die App sagt das. Fehlen frühere Werte, steht dort „kein Vergleich“. Ein Vergleich nach
+  Tagen braucht eine Uhrzeit im Datumsfeld: Ohne sie zeigt die App heute und den ganzen gestrigen Tag
+  nebeneinander und wertet nicht.
 - **Die große Zahl zählt alles**, nicht nur den Zeitraum des Vergleichs. Vergleich und
   Verlaufslinie nennen ihre Zeiträume; ein Filter auf ihr eigenes Datum ändert sie nicht, andere
   Filter schon.
 - **Bei Zeiträumen bleiben die neuesten.** Ein Diagramm über die Zeit zeigt die neuesten Zeiträume
-  bis zu seiner Grenze und sagt, wie viele es gibt. Andere Diagramme fassen die kleinsten Gruppen
-  als „Sonstige“ zusammen.
+  bis zu seiner Grenze und sagt, wie viele es gibt; Monate ohne Einträge zählen als 0. Andere
+  Diagramme fassen die kleinsten Gruppen als „Sonstige“ zusammen, Kreis und Ring ab der siebten.
+- **Funktionen** verbundener Systeme bringen ihre Feldnamen mit, wenn die Anbindung ihre Antwort
+  beschreibt; sonst tippen Sie die Namen ein. Enthält die Antwort mehrere Listen, wählen Sie im Reiter
+  **Daten** die mit den Einträgen.
+- **Kürzel anderer Systeme** wie `paid` bekommen im Reiter **Daten** unter **Bezeichnungen für Werte**
+  lesbare Namen.
+- **Große Vorschau** zeigt die Seite in der Breite eines echten Bildschirms; die Desktop-Vorschau ist
+  dafür verkleinert.
 - **Höchstens 2000 Einträge** einer App-Tabelle werden geladen. Sind es mehr oder meldet eine Quelle,
   dass ihre Antwort unvollständig ist, sagt der Baustein das, und seine Summe umfasst nur die
   geladenen Einträge. Bitten Sie dann den Dateneigentümer um eine Datensicht, die schon
@@ -175,7 +184,13 @@ Eine Anzeige-App hängt auf einem Bildschirm und zeigt nur Daten. Beginnen Sie a
 App“ mit **Anzeige**, oder wandeln Sie eine App mit **Nur anzeigen** um; der Baukasten sagt vorher,
 was dabei entfernt wird. Formulare, Checklisten, Abläufe, Fragefelder, Filter, eigener Code,
 bearbeitbare Tabellen, Schaltflächen in Zeilen, Export und Sprache sind darin nicht möglich;
-Baukasten und Prüfung lehnen sie ab. Zum Erfassen bauen Sie eine zweite App auf denselben Daten.
+Baukasten und Prüfung lehnen sie ab.
+
+**Eine Anzeige braucht Firmendaten als Quelle**: eine Datensicht oder eine Funktion eines verbundenen
+Systems, hinzugefügt im Reiter **Daten**. Eine eigene Tabelle der Anzeige bleibt leer: In einer
+Anzeige kann niemand etwas eintragen, und keine andere App schreibt hinein. Der Startpunkt zeigt in
+der Vorschau Beispielzeilen; solange er die eigene Tabelle liest, sagt der Baukasten, dass die
+Anzeige leer bleibt.
 
 Sie wählen, wie oft die Daten neu gelesen werden, ob die Seiten wechseln, ob eine Uhr zu sehen ist
 und ob die Anzeige hell oder dunkel ist. **Alle vor dem Bildschirm sehen die Daten mit den Rechten

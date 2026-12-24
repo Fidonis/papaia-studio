@@ -46,7 +46,7 @@ Person drückt die Schaltfläche ─► Fenster der Plattform nimmt auf (höchst
 | Einstellung des Gateways | Helm | Vorgabe | Bedeutung |
 |---|---|---|---|
 | `PAPAIA_STUDIO_SPEECH_MODEL` | `speech.model` | leer (aus) | Alias aus dem Modellkatalog |
-| `PAPAIA_STUDIO_SPEECH_MAX_BYTES` | `speech.maxBytes` | `6291456` (6 MiB) | Größte Aufnahme, 64 KiB bis 10 MiB |
+| `PAPAIA_STUDIO_SPEECH_MAX_BYTES` | `speech.maxBytes` | `1048576` (1 MiB) | Größte Aufnahme, 64 KiB bis 10 MiB |
 | `PAPAIA_STUDIO_SPEECH_TIMEOUT` | `speech.timeoutSeconds` | `60` | Längste Wartezeit auf den Text in Sekunden, höchstens 300 |
 
 Adresse, Schlüssel, TLS, erlaubte Ziele nach außen, Gruppen, die den Alias nutzen dürfen, und
@@ -84,7 +84,9 @@ Backend geschickt.
 
 | Was man sieht | Ursache |
 |---|---|
-| „Die Spracherkennung ist hier nicht eingerichtet“ nach dem Drücken von **Sprechen**; die Schaltfläche verschwindet dann | Die Einstellung ist leer. Kann man erst aufnehmen und sieht die Meldung danach, nennt die Einstellung einen Alias, der nicht im Katalog steht |
+| Apps mit Sprache zeigen keine Schaltfläche **Sprechen** | Die Einstellung ist leer |
+| „Die Spracherkennung ist hier nicht eingerichtet“ nach einer Aufnahme; die Schaltfläche verschwindet dann | Die Einstellung nennt einen Alias, der nicht im Katalog steht |
+| „Zu viele Anfragen“, während mehrere aufnehmen | Das Backend ist langsam: Höchstens zwei Aufnahmen je Sitzung und, mit der voreingestellten Größe, 32 je Gateway-Prozess warten gleichzeitig darauf |
 | „Der Mikrofonzugriff wurde nicht erlaubt“, oder der Browser fragt nicht | Seite nicht über HTTPS geöffnet, Mikrofon im Browser oder durch Vorgaben der Organisation gesperrt, oder ein Proxy verbietet es |
 | Ablehnung wegen der Datenklasse | Kein Backend mit diesem Alias ist für die Klasse der App und der gelesenen Daten freigegeben |
 | „Die Aufnahme konnte nicht in Text umgewandelt werden“ | Das Backend antwortet nicht rechtzeitig, kennt Adresse oder Modell nicht oder kann das Format nicht lesen |

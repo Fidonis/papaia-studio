@@ -135,11 +135,20 @@ the new-app page, or with the dashboard template. In the repository the template
 
 - **Comparisons are fair.** On 10 March, "month" compares 1 to 10 March with 1 to 10 February, not
   with the whole of February. Data that name only the month are compared with the whole month before,
-  and the app says so. Without earlier values it says "no comparison".
+  and the app says so. Without earlier values it says "no comparison". Comparing by day needs a time in
+  the date column: without one the app shows today and the whole of yesterday next to each other and
+  gives no verdict.
 - **The large figure counts everything**, not only the period of the comparison. Comparison and trend
   line name their periods; a filter on their own date column does not change them, other filters do.
 - **Periods show the latest.** A chart over time shows the latest periods up to its limit and says how
-  many there are. Other charts add up the smallest groups as "Other".
+  many there are; months without entries count as 0. Other charts add up the smallest groups as
+  "Other", pie and ring from the seventh group on.
+- **Functions** of a connected system bring their field names along when the connection describes its
+  answer; otherwise you type them. When the answer holds several lists, choose the one with the entries
+  on the **Data** tab.
+- **Codes of other systems** such as `paid` get readable names on the **Data** tab under **Names for
+  values**.
+- **Large preview** shows the page at the width of a real screen; the desktop preview is scaled to fit.
 - **At most 2000 entries** of an app table are loaded. When there are more, or a source reports that
   its answer is incomplete, the building block says so, and its sum covers only the loaded entries. Ask the data owner for a view that already adds
   up, or use a metric of papaia Data.
@@ -152,8 +161,12 @@ the new-app page, or with the dashboard template. In the repository the template
 A display app hangs on a screen and only shows data. Start with **Display** on the new-app page, or
 turn an app into one with **Show only**; the builder first says what will be removed. It cannot
 contain forms, checklists, workflows, question boxes, filters, own code, editable tables, row
-buttons, exports or voice; the builder and the check refuse them. For entering data, build a second
-app on the same data.
+buttons, exports or voice; the builder and the check refuse them.
+
+**A display needs company data as its source**: a data view or a function of a connected system,
+added on the **Data** tab. A table of the display app itself stays empty: nobody can enter anything in
+a display, and no other app writes into it. The start point shows sample rows in the preview; as long
+as it reads its own table, the builder says that the display stays empty.
 
 You choose how often the data is read again, whether pages take turns, whether a clock is shown,
 and light or dark. **Everyone in front of the screen sees the data with the rights of the person
