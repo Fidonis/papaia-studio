@@ -177,6 +177,7 @@ Classes attach to **connector tools, data views, and Qdrant collections / Paperl
 - kind: llm
   models: [default]     # logical model aliases from the LLM catalog
   with_data: true       # whether connector/view data may be passed into prompts
+  company_memory: false # whether the platform adds what the company keeps (ADR-0102)
 - kind: store
   tables: [requests]
 - kind: export

@@ -6210,6 +6210,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.llm.companyMemory",
+    "text": "Include what the company keeps",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.llm.companyMemoryEgress",
+    "text": "Not possible because this app may pass data on: what the company keeps must not reach people outside.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.llm.companyMemoryHint",
+    "text": "The model then knows what the company has stored in the memory, up to the data class of the request. Not for apps whose answers go to people outside the company.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.llm.enabled",
     "text": "Use a language model",
     "kind": "text"
@@ -19722,6 +19737,11 @@
   {
     "key": "i18n:base.diff.kind.governance",
     "text": "Purpose and retention details",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.llm_company_memory",
+    "text": "What the company keeps for a language model",
     "kind": "text"
   },
   {

@@ -592,8 +592,13 @@
     },
     "LlmPermission": {
       "additionalProperties": false,
-      "description": "Use of logical LLM model aliases from the LLM catalog.\n\n``with_data`` allows connector/view data in prompts. ``tool_use`` lets the\nmodel invoke the app's declared tool scopes (see ADR-0006); together with\na write-capable tool this is a critical-tier trigger.",
+      "description": "Use of logical LLM model aliases from the LLM catalog.\n\n``with_data`` allows connector/view data in prompts. ``tool_use`` lets the\nmodel invoke the app's declared tool scopes (see ADR-0006); together with\na write-capable tool this is a critical-tier trigger. ``company_memory``\nlets the platform add what the company keeps to the request (ADR-0102).",
       "properties": {
+        "company_memory": {
+          "default": false,
+          "title": "Company Memory",
+          "type": "boolean"
+        },
         "kind": {
           "const": "llm",
           "title": "Kind",

@@ -556,6 +556,7 @@ const base = {
       constraint: "Query restriction",
       view_params: "Data view parameter",
       llm_tool_use: "Function use by a language model",
+      llm_company_memory: "What the company keeps for a language model",
       system_prompt: "Instruction to the language model",
       dependency: "Library",
       store_table: "Table",

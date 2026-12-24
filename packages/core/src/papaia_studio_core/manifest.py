@@ -329,13 +329,15 @@ class LlmPermission(_Model):
 
     ``with_data`` allows connector/view data in prompts. ``tool_use`` lets the
     model invoke the app's declared tool scopes (see ADR-0006); together with
-    a write-capable tool this is a critical-tier trigger.
+    a write-capable tool this is a critical-tier trigger. ``company_memory``
+    lets the platform add what the company keeps to the request (ADR-0102).
     """
 
     kind: Literal["llm"]
     models: tuple[Name, ...] = Field(min_length=1, max_length=16)
     with_data: StrictBool = False
     tool_use: StrictBool = False
+    company_memory: StrictBool = False
 
     @field_validator("models")
     @classmethod
@@ -950,6 +952,14 @@ class Spec(_Model):
                     raise ValueError(
                         "store permission references undeclared table(s): " + ", ".join(missing)
                     )
+        # An answer that knows the company's entries must not leave the platform (ADR-0102).
+        if any(isinstance(p, LlmPermission) and p.company_memory for p in self.permissions) and any(
+            isinstance(p, EgressPermission) for p in self.permissions
+        ):
+            raise ValueError(
+                "company_memory is not possible in an app with an egress permission: "
+                "what the company keeps must not reach people outside"
+            )
         if self.offline is not None:
             permitted = {
                 table
