@@ -27,9 +27,8 @@ test.beforeAll(() => {
 
 async function expectGloveSize(target: Locator): Promise<void> {
   await expect(target).toBeVisible();
-  const box = await target.boundingBox();
-  expect(box, "control has a box").not.toBeNull();
-  expect(box?.height ?? 0).toBeGreaterThanOrEqual(KIOSK_MIN_PX - 0.5);
+  // A dialog grows while it opens: its controls have their size at the end.
+  await expect.poll(async () => (await target.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(KIOSK_MIN_PX - 0.5);
 }
 
 /** A released-or-not app with a unique name, created by an author. */
