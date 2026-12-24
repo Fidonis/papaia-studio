@@ -10,7 +10,7 @@
  *   with `sub` = the person and `act` = the app;
  * - connector `idp-tx`, `auth_mode: token_exchange`: the gateway exchanges
  *   the person's IdP token at the development Keycloak (standard token
- *   exchange, RFC 8693) for one with audience `identity-probe`;
+ *   exchange, RFC 8693) for one with audience `mcp-identity-probe`;
  * - view `idp-team-summary`, `service_view`: the only mode in which the
  *   downstream sees a service credential, and the data-flow register says so.
  *
@@ -181,7 +181,7 @@ test("both people open the same app; the probe sees each person, never the studi
 
     const tx = await call(api, app, "idp-tx", "team_records");
     expect(tx.seen).toMatchObject({ mode: "token_exchange", sub: me.sub, username: person });
-    expect(audiences(tx.seen)).toEqual(["identity-probe"]);
+    expect(audiences(tx.seen)).toEqual(["mcp-identity-probe"]);
     // The gateway's client is the party that asked, never the subject.
     expect(tx.seen.azp).toBe(GATEWAY_CLIENT);
     expect(tx.seen.sub).not.toBe(GATEWAY_CLIENT);

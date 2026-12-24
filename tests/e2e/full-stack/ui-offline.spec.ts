@@ -102,10 +102,9 @@ test("C2: signing out drops what waits on the device", async ({ browser, browser
   await handOver(page, `Signed out before sending ${run}`);
   await expect(page.getByRole("button", { name: /1 (entry waiting|Eintrag wartet)/u }).first()).toBeVisible();
 
-  // Still offline: back to the catalog inside the single-page app, then sign out.
-  await page.getByRole("link", { name: /Back to the catalog|Zurück zum Katalog/u }).click();
-  await page.getByRole("button", { name: /User menu|Benutzermenü/u }).click();
-  await page.getByRole("menuitem", { name: /Sign out|Abmelden/u }).click();
+  // Still offline: sign out in the account menu of the frame.
+  await page.locator(".pk-account > summary").click();
+  await page.locator('form[action="/auth/logout"] button').click();
   // The queue is cleared before the sign-out request, which fails offline.
   await page.waitForTimeout(1000);
   await page.context().setOffline(false);

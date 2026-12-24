@@ -37,8 +37,8 @@ test("UI-06: profile hints follow the shipped presets and the roles tile preview
   await expect(small).toBeVisible();
   await expect(page.getByText(/up to 10 people/u)).toHaveCount(0);
   const group = page.getByRole("group", { name: "Size" });
-  await expect(group).toContainText("Minimum role holders: platform administration 2, kill switch 2.");
-  await expect(group).toContainText("Minimum role holders: platform administration 1, kill switch 1.");
+  await expect(group).toContainText("Minimum role holders: platform administration 2, emergency stop 2.");
+  await expect(group).toContainText("Minimum role holders: platform administration 1, emergency stop 1.");
   await expect(group).toContainText("Highest review tier: H.");
   await expect(page.getByText(/Active rule set: (Mid-sized|Mid-sized with works council|Small|Professional practice|Large)\b/u)).toBeVisible();
   await expect(page.getByText(/Active rule set: (midsize|codetermined)$/u)).toHaveCount(0);

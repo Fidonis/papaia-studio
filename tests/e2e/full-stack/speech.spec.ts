@@ -9,22 +9,14 @@
  * on that way; it says nothing about recognising speech. Runs only with
  * PAPAIA_STUDIO_E2E_SPEECH=1.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
 
-import { type APIResponse, expect, type Page, test } from "@playwright/test";
-
-import { Api, BASE_URL, REPO_ROOT, requireStack, seedDemoConnector, signIn, templateFiles, USERS } from "./stack.ts";
+import { Api, type PublishedApp, publishTemplate, recordingOf, requireStack, seedDemoConnector, sendRecording, signIn, USERS } from "./stack.ts";
 
 test.describe.configure({ timeout: 180_000 });
 
 const ENABLED = process.env["PAPAIA_STUDIO_E2E_SPEECH"] === "1";
 const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
-
-interface App {
-  readonly slug: string;
-  readonly releaseId: string;
-}
 
 test.beforeAll(async ({ browser }) => {
   test.skip(!ENABLED, "speech overlay not running (PAPAIA_STUDIO_E2E_SPEECH=1, make speech-test-up)");
@@ -34,138 +26,201 @@ test.beforeAll(async ({ browser }) => {
   await admin.context().close();
 });
 
-/** A template as a private app that is live without a review. */
-async function publish(api: Api, template: string, slug: string): Promise<App> {
-  const app = await api.json<{ id: string }>("POST", "/api/v1/apps", { slug, name: slug, team: "purchasing", files: templateFiles(template), via: "ui" });
-  const draft = await api.json<{ head_commit_id: string }>("GET", `/api/v1/apps/${app.id}/drafts/main`);
-  const manifest = readFileSync(join(REPO_ROOT, "templates", template, "papaia-studio.yaml"), "utf8")
-    .replace(/^ {2}slug: .*$/mu, `  slug: ${slug}`)
-    .replace(/^ {2}name: .*$/mu, `  name: ${slug}`)
-    .replace(/^ {2}team: .*$/mu, "  team: purchasing");
-  await api.json("PUT", `/api/v1/apps/${app.id}/drafts/main/files?path=papaia-studio.yaml`, { content: manifest, base_commit_id: draft.head_commit_id, note: "e2e: own slug" });
-  const release = await api.json<{ id: string; status: string }>("POST", `/api/v1/apps/${app.id}/releases`, { draft: "main" });
-  expect(release.status).toBe("approved");
-  return { slug, releaseId: release.id };
-}
-
-/** One second of silence as WAV; the text for the stand-in follows in a chunk of its own. */
-function recordingOf(text: string): Buffer {
-  const rate = 8_000;
-  const format = Buffer.alloc(24);
-  format.write("fmt ", 0, "latin1");
-  format.writeUInt32LE(16, 4);
-  format.writeUInt16LE(1, 8);
-  format.writeUInt16LE(1, 10);
-  format.writeUInt32LE(rate, 12);
-  format.writeUInt32LE(rate, 16);
-  format.writeUInt16LE(1, 20);
-  format.writeUInt16LE(8, 22);
-  const chunk = (id: string, body: Buffer): Buffer => {
-    const head = Buffer.alloc(8);
-    head.write(id, 0, "latin1");
-    head.writeUInt32LE(body.length, 4);
-    return Buffer.concat([head, body, Buffer.alloc(body.length % 2)]);
-  };
-  const body = Buffer.concat([Buffer.from("WAVE", "latin1"), format, chunk("data", Buffer.alloc(rate, 0x80)), chunk("note", Buffer.from(`speech-stub:${text}\0`, "utf8"))]);
-  return chunk("RIFF", body);
-}
-
 /**
- * Gives the shell a generated tone as microphone. The browser's own fake
- * device does not answer on every host (headless Chromium on macOS waits for
- * it forever); recorder, dialog and everything behind them stay the real ones.
+ * The microphone of the shell. On Linux (CI, the Playwright image) it is the
+ * fake device of Chromium, which beeps. Headless Chromium on macOS waits for
+ * that device forever, so there the shell gets a generated tone. Recorder,
+ * dialog and everything behind them are the real ones in both cases. The
+ * stream stays reachable for the test, which checks that it was released.
  */
-async function useGeneratedMicrophone(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+async function useMicrophone(page: Page): Promise<void> {
+  await page.addInitScript((generated: boolean) => {
     if (window.top !== window) return;
-    navigator.mediaDevices.getUserMedia = async () => {
+    const { mediaDevices } = navigator;
+    const real = mediaDevices.getUserMedia.bind(mediaDevices);
+    const tone = async (): Promise<MediaStream> => {
       const context = new AudioContext();
-      const tone = context.createOscillator();
+      const oscillator = context.createOscillator();
       const microphone = context.createMediaStreamDestination();
-      tone.connect(microphone);
-      tone.start();
+      oscillator.connect(microphone);
+      oscillator.start();
       await context.resume();
       return microphone.stream;
     };
-  });
+    mediaDevices.getUserMedia = async (constraints) => {
+      const stream = generated ? await tone() : await real(constraints);
+      (window as { e2eMicrophone?: MediaStream }).e2eMicrophone = stream;
+      return stream;
+    };
+  }, process.platform === "darwin");
 }
 
-/** Sends a recording as the shell does after its dialog. */
-async function send(page: Page, app: App, frame: string, data: Buffer, options: { type?: string; csrf?: string } = {}): Promise<APIResponse> {
-  const cookies = await page.context().cookies(BASE_URL);
-  return page.context().request.post(`${BASE_URL}/gw/v1/speech`, {
-    headers: {
-      "Content-Type": options.type ?? "audio/wav",
-      Origin: BASE_URL,
-      "X-Papaia-Studio-CSRF": options.csrf ?? cookies.find((c) => c.name === "__Host-ty_csrf")?.value ?? "",
-      "X-Papaia-Studio-App": app.slug,
-      "X-Papaia-Studio-Version": app.releaseId,
-      "X-Papaia-Studio-Frame": frame,
-      "X-Papaia-Studio-Language": "de",
-    },
-    data,
-    failOnStatusCode: false,
+/** `live` or `ended` for the last microphone stream, `none` when the shell never asked for one. */
+function microphoneState(page: Page): Promise<string> {
+  return page.evaluate(() => (window as { e2eMicrophone?: MediaStream }).e2eMicrophone?.getTracks()[0]?.readyState ?? "none");
+}
+
+interface Opened {
+  readonly page: Page;
+  readonly api: Api;
+  readonly app: PublishedApp;
+  readonly frame: FrameLocator;
+  readonly result: Locator;
+  readonly dialog: Locator;
+  /** Recordings the shell has sent so far. */
+  readonly sent: () => number;
+}
+
+async function open(browser: Parameters<typeof signIn>[0], slug: string): Promise<Opened> {
+  const page = await signIn(browser, USERS.authorQ3, { locale: "de-DE" });
+  const api = new Api(page);
+  const app = await publishTemplate(api, "voice-app", slug);
+  let recordings = 0;
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/gw/v1/speech") recordings += 1;
+  });
+  await useMicrophone(page);
+  await page.goto(`/a/${app.slug}`);
+  const frame = page.frameLocator('iframe[name^="ty:"]');
+  await expect(frame.locator('[data-block-id="count"] .pb-kpi-value')).toBeVisible({ timeout: 30_000 });
+  return { page, api, app, frame, result: frame.locator(".pb-voice-result"), dialog: page.getByRole("dialog"), sent: () => recordings };
+}
+
+async function startRecording(dialog: Locator): Promise<void> {
+  await dialog.locator(".listen button").click();
+  await expect(dialog.locator('.listen[data-phase="recording"]')).toBeVisible();
+  // The level shows that sound arrives; the recorder then needs a moment to
+  // write it. A recording without any sound is refused by the gateway.
+  // Looked for in every frame: the fake device of Chromium only beeps briefly.
+  await dialog.page().waitForFunction(() => document.querySelector(".listen__bar--on") !== null, undefined, { polling: "raf", timeout: 10_000 });
+}
+
+/** Presses `button` in the app and records in the dialog of the shell until the text has arrived. */
+async function record({ page, dialog }: Opened, button: Locator): Promise<void> {
+  await button.click();
+  await startRecording(dialog);
+  await page.waitForTimeout(1_000);
+  await dialog.locator(".listen button").click();
+  await expect(dialog).toBeHidden({ timeout: 20_000 });
+  expect(await microphoneState(page)).toBe("ended");
+}
+
+/** From now on the stand-in hears `words` in whatever is recorded. */
+async function willSay(page: Page, words: string): Promise<void> {
+  await page.unroute("**/gw/v1/speech");
+  await page.route("**/gw/v1/speech", async (route) => {
+    await route.continue({ headers: { ...route.request().headers(), "content-type": "audio/wav" }, postData: recordingOf(words) });
   });
 }
 
 test("a recording becomes text through the model catalog, and only for an app that may listen", async ({ browser, browserName }) => {
   const page = await signIn(browser, USERS.authorQ3);
   const api = new Api(page);
-  const app = await publish(api, "voice-app", `voice-api-${browserName}-${run}`);
+  const app = await publishTemplate(api, "voice-app", `voice-api-${browserName}-${run}`);
   const frame = await api.newFrame(app);
 
-  const heard = await send(page, app, frame, recordingOf("Kunden in Musterstadt"));
+  const heard = await sendRecording(page, app, frame, recordingOf("Kunden in Musterstadt"));
   expect(heard.status(), await heard.text()).toBe(200);
   expect(await heard.json()).toEqual({ text: "Kunden in Musterstadt", language: "de" });
 
-  const mismatch = await send(page, app, frame, recordingOf("Hilfe"), { type: "audio/webm" });
+  const mismatch = await sendRecording(page, app, frame, recordingOf("Hilfe"), { type: "audio/webm" });
   expect(mismatch.ok()).toBe(false);
-  const forged = await send(page, app, frame, recordingOf("Hilfe"), { csrf: "forged" });
+  const forged = await sendRecording(page, app, frame, recordingOf("Hilfe"), { csrf: "forged" });
   expect(forged.status()).toBe(403);
 
-  const silent = await publish(api, "calculator", `voice-no-${browserName}-${run}`);
-  const refused = await send(page, silent, await api.newFrame(silent), recordingOf("Hilfe"));
+  const silent = await publishTemplate(api, "calculator", `voice-no-${browserName}-${run}`);
+  const refused = await sendRecording(page, silent, await api.newFrame(silent), recordingOf("Hilfe"));
   expect(refused.ok()).toBe(false);
   expect(await refused.text()).not.toContain("Hilfe");
   await page.context().close();
 });
 
-test("the shell records, the app runs the spoken command", async ({ browser, browserName }) => {
-  test.skip(browserName !== "chromium", "generated microphone: checked in Chromium only");
-  const page = await signIn(browser, USERS.authorQ3, { locale: "de-DE" });
-  const app = await publish(new Api(page), "voice-app", `voice-ui-${browserName}-${run}`);
-  await useGeneratedMicrophone(page);
-  await page.goto(`/a/${app.slug}`);
-  const frame = page.frameLocator('iframe[name^="ty:"]');
-  const result = frame.locator(".pb-voice-result");
-
-  const speak = async (): Promise<void> => {
-    await frame.getByRole("button", { name: "Sprechen" }).click();
-    const dialog = page.getByRole("dialog");
-    await dialog.locator(".listen button").click();
-    await expect(dialog.locator('.listen[data-phase="recording"]')).toBeVisible();
-    // The level shows that sound arrives; the recorder then needs a moment to
-    // write it. A recording without any sound is refused by the gateway.
-    await expect(dialog.locator(".listen__bar--on").first()).toBeAttached();
-    await page.waitForTimeout(1_000);
-    await dialog.locator(".listen button").click();
-    await expect(dialog).toBeHidden({ timeout: 20_000 });
-  };
-
-  // What the browser records reaches the stand-in, whose fixed answer is the built-in help.
-  await speak();
-  await expect(result).toContainText("Sprechen und Tippen bewirken dasselbe");
-  await expect(frame.locator(".pb-voice")).toContainText("nur Großkunden");
-
-  const segment = frame.getByRole("combobox", { name: "Kundengruppe", exact: true });
-  await expect(segment).toHaveValue("");
-
-  // The same way with a recording that carries a command of the app.
-  await page.route("**/gw/v1/speech", async (route) => {
-    await route.continue({ headers: { ...route.request().headers(), "content-type": "audio/wav" }, postData: recordingOf("nur Großkunden") });
-  });
-  await speak();
-  await expect(result).toContainText("nur Großkunden");
-  await expect(segment).not.toHaveValue("");
+test("the dialog can be closed without a recording, and nothing is sent", async ({ browser, browserName }) => {
+  const { page, frame, result, dialog, sent } = await open(browser, `voice-close-${browserName}-${run}`);
+  await frame.getByRole("button", { name: "Sprechen" }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(result).toContainText("Es wurde nichts aufgenommen.");
+  expect(await microphoneState(page)).toBe("none");
+  expect(sent()).toBe(0);
+  // Typing goes on as before.
+  const field = frame.getByRole("textbox", { name: "Befehl", exact: true });
+  await field.fill("Notiz anlegen");
+  await field.press("Enter");
+  await expect(frame.locator(".pb-title")).toHaveText("Notiz");
   await page.context().close();
+});
+
+test.describe("with a microphone", () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName !== "chromium", "fake or generated microphone: checked in Chromium only");
+  });
+
+  test("the shell records, the app runs the spoken command", async ({ browser, browserName }) => {
+    const opened = await open(browser, `voice-ui-${browserName}-${run}`);
+    const { page, frame, result } = opened;
+    const speak = frame.getByRole("button", { name: "Sprechen" });
+
+    // What the browser records reaches the stand-in, whose fixed answer is the built-in help.
+    await record(opened, speak);
+    await expect(result).toContainText("Sprechen und Tippen bewirken dasselbe");
+    await expect(frame.locator(".pb-voice")).toContainText("nur Großkunden");
+
+    // The same way with a recording that carries a command of the app.
+    const segment = frame.getByRole("combobox", { name: "Kundengruppe", exact: true });
+    await expect(segment).toHaveValue("");
+    await willSay(page, "nur Großkunden");
+    await record(opened, speak);
+    await expect(result).toContainText("nur Großkunden");
+    await expect(segment).toHaveValue("key_account");
+    await page.context().close();
+  });
+
+  test("an unknown sentence changes nothing and offers examples", async ({ browser, browserName }) => {
+    const opened = await open(browser, `voice-unknown-${browserName}-${run}`);
+    const { page, frame, result } = opened;
+    const count = frame.locator('[data-block-id="count"] .pb-kpi-value');
+    const before = await count.textContent();
+    await willSay(page, "Bestell bitte Kaffee");
+    await record(opened, frame.getByRole("button", { name: "Sprechen" }));
+    await expect(result).toContainText("Text: „Bestell bitte Kaffee“");
+    await expect(result).toContainText("Dafür gibt es keinen Befehl.");
+    await expect(frame.locator(".pb-voice-choices button").first()).toBeVisible();
+    await expect(count).toHaveText(before ?? "");
+    await expect(frame.locator(".pb-title")).toHaveText("Kunden");
+    await page.context().close();
+  });
+
+  test("dictated text stands in the field until the person saves it", async ({ browser, browserName }) => {
+    const opened = await open(browser, `voice-dictate-${browserName}-${run}`);
+    const { page, api, app, frame } = opened;
+    const saved = async (): Promise<number> => ((await api.rpc(app, "store.query", { table: "customer_notes" })).result as { rows: unknown[] }).rows.length;
+    await frame.getByRole("button", { name: "Notiz", exact: true }).click();
+    const form = frame.locator('[data-block-id="note-form"]');
+    // The words of a command are plain text here.
+    await willSay(page, "Alle Kunden anrufen.");
+    await record(opened, form.getByRole("button", { name: "Diktieren: Notiz" }));
+    await expect(form.getByRole("textbox", { name: /^Notiz/u })).toHaveValue("Alle Kunden anrufen.");
+    await expect(frame.locator(".pb-title")).toHaveText("Notiz");
+    expect(await saved()).toBe(0);
+    await form.getByRole("textbox", { name: /^Kunde/u }).fill("Kranich Logistik");
+    await form.getByRole("button", { name: "Notiz speichern" }).click();
+    await expect(frame.locator('[data-block-id="notes"]')).toContainText("Alle Kunden anrufen.");
+    expect(await saved()).toBe(1);
+    await page.context().close();
+  });
+
+  test("a recording cancelled halfway releases the microphone and is not sent", async ({ browser, browserName }) => {
+    const { page, frame, result, dialog, sent } = await open(browser, `voice-cancel-${browserName}-${run}`);
+    await frame.getByRole("button", { name: "Sprechen" }).click();
+    await startRecording(dialog);
+    expect(await microphoneState(page)).toBe("live");
+    await dialog.getByRole("button", { name: "Abbrechen" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(result).toContainText("Es wurde nichts aufgenommen.");
+    expect(await microphoneState(page)).toBe("ended");
+    expect(sent()).toBe(0);
+    await page.context().close();
+  });
 });
