@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "sources": {
+    "invoices": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "list_invoices",
+      "args": {
+        "issued_from": "2026-07-01",
+        "limit": 100
+      },
+      "rows": "items"
+    },
+    "open": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "list_invoices",
+      "args": {
+        "status": "open",
+        "limit": 100
+      },
+      "rows": "items"
+    },
+    "overdue": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "list_invoices",
+      "args": {
+        "status": "overdue",
+        "limit": 100
+      },
+      "rows": "items"
+    }
+  },
+  "screens": [
+    {
+      "id": "today",
+      "title": "Rechnungen auf einen Blick",
+      "blocks": [
+        {
+          "id": "issued",
+          "type": "kpi",
+          "width": "third",
+          "source": "invoices",
+          "label": "Rechnungen seit Juli",
+          "aggregate": "count",
+          "spark": {
+            "field": "issue_date",
+            "period": "month"
+          }
+        },
+        {
+          "id": "open-count",
+          "type": "kpi",
+          "width": "third",
+          "source": "open",
+          "label": "Offen",
+          "aggregate": "count"
+        },
+        {
+          "id": "overdue-count",
+          "type": "kpi",
+          "width": "third",
+          "source": "overdue",
+          "label": "Überfällig",
+          "aggregate": "count",
+          "target": 20,
+          "better": "down"
+        },
+        {
+          "id": "trend",
+          "type": "chart",
+          "width": "half",
+          "source": "invoices",
+          "title": "Rechnungen je Monat",
+          "chart": "area",
+          "x": "issue_date",
+          "aggregate": "count",
+          "dateGroup": "month"
+        },
+        {
+          "id": "by-status",
+          "type": "chart",
+          "width": "half",
+          "source": "invoices",
+          "title": "Rechnungen nach Status",
+          "chart": "donut",
+          "x": "status",
+          "aggregate": "count"
+        }
+      ]
+    },
+    {
+      "id": "latest",
+      "title": "Neueste Rechnungen",
+      "blocks": [
+        {
+          "id": "latest-states",
+          "type": "status",
+          "width": "half",
+          "source": "invoices",
+          "title": "Stand der neuesten Rechnungen",
+          "labelField": "invoice_id",
+          "valueField": "status",
+          "rules": [
+            {
+              "op": "eq",
+              "value": "overdue",
+              "tone": "bad",
+              "text": "Überfällig"
+            },
+            {
+              "op": "eq",
+              "value": "open",
+              "tone": "warn",
+              "text": "Offen"
+            },
+            {
+              "op": "eq",
+              "value": "paid",
+              "tone": "good",
+              "text": "Bezahlt"
+            }
+          ],
+          "limit": 8
+        },
+        {
+          "id": "overdue-months",
+          "type": "chart",
+          "width": "half",
+          "source": "overdue",
+          "title": "Überfällige Rechnungen nach Quartal",
+          "chart": "bar",
+          "x": "due_date",
+          "aggregate": "count",
+          "dateGroup": "quarter"
+        }
+      ]
+    }
+  ],
+  "display": {
+    "refreshSeconds": 300,
+    "rotateSeconds": 30,
+    "clock": true,
+    "theme": "auto"
+  }
+}

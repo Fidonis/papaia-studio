@@ -6,6 +6,14 @@ Netzwerkzugriff** aus. Daten, Speicher, Exporte und Nachrichten laufen über das
 das bei jedem Aufruf die Rechte der angemeldeten Person prüft. Code, der diese Regeln missachtet,
 wird von den Prüfungen blockiert oder scheitert zur Laufzeit.
 
+## Oft ist kein Code nötig
+
+Eine Baustein-App beschreibt ihre Seiten in `app.screens.json`, und die Plattform zeigt sie an:
+Kennzahlen mit Ziel und Vergleich, Diagramme, Filter, Statuslisten, Tabellen, Formulare, Anzeigen
+für einen Bildschirm an der Wand (`display`) und Befehle per Sprache oder Text (`voice`). Schlagen
+Sie das zuerst vor und bauen Sie es in der Konsole. Schreiben Sie Code nur für das, was Bausteine
+nicht können.
+
 ## Dateien
 
 - `papaia-studio.yaml` (Manifest), `index.html` (Einstieg), `app.js` (ES-Modul), `app.css`.
@@ -35,6 +43,7 @@ wird von den Prüfungen blockiert oder scheitert zur Laufzeit.
 | Export | `studio.export.create({format: "csv" \| "xlsx" \| "pdf", …})` | `{kind: export, formats: [...]}` |
 | Sprachmodell | `studio.llm.chat({model: "default", messages})` | `{kind: llm, models: [default]}` |
 | Foto (ab 0.2) | `studio.media.capturePhoto()` | `{kind: media, capture: [photo], class: <klasse>}` |
+| Gesprochenes als Text | `studio.media.listen({maxSeconds: 15})` | `{kind: media, capture: [speech], class: <klasse>}` |
 | Wer nutzt die App | `studio.user.me()` (Anzeigename, Sprache) | keine |
 
 Fragen Sie die Person, welche Sichten, Konnektoren und Tabellen es gibt; erfinden Sie keine

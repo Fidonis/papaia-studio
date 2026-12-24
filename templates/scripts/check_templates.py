@@ -43,6 +43,26 @@ TEMPLATES_ROOT = Path(__file__).resolve().parent.parent
 #: reference catalog is what a typical deployment registers.
 REFERENCE_CATALOG = CatalogView.of(
     connectors=[
+        # services/demo-connector: company data only, no contacts.
+        ConnectorEntry.of(
+            "demo",
+            [
+                ToolEntry(
+                    "list_invoices",
+                    DataClass.INTERNAL,
+                    input_properties=frozenset(
+                        {"customer_id", "status", "issued_from", "issued_to", "page_token", "limit"}
+                    ),
+                ),
+                ToolEntry(
+                    "search_customers",
+                    DataClass.INTERNAL,
+                    input_properties=frozenset(
+                        {"query", "industry", "city", "page_token", "limit"}
+                    ),
+                ),
+            ],
+        ),
         ConnectorEntry.of(
             "paperless",
             [
@@ -53,7 +73,7 @@ REFERENCE_CATALOG = CatalogView.of(
                 ),
                 ToolEntry("get_document", DataClass.INTERNAL, input_properties=frozenset({"id"})),
             ],
-        )
+        ),
     ],
     views=[
         ViewEntry("invoice-kpis", DataClass.INTERNAL, aggregating=True, k_min=5),

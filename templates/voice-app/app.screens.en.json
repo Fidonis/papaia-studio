@@ -1,0 +1,340 @@
+{
+  "version": 1,
+  "sources": {
+    "customers": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "search_customers",
+      "args": {
+        "limit": 100
+      },
+      "rows": "items"
+    },
+    "notes": {
+      "kind": "table",
+      "table": "customer_notes"
+    }
+  },
+  "tables": [
+    {
+      "name": "customer_notes",
+      "label": "Notes",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "customer",
+          "label": "Customer",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "topic",
+          "label": "Topic",
+          "type": "choice",
+          "options": [
+            "Quote",
+            "Delivery",
+            "Complaint"
+          ]
+        },
+        {
+          "name": "note",
+          "label": "Note",
+          "type": "longtext",
+          "required": true
+        },
+        {
+          "name": "state",
+          "label": "State",
+          "type": "choice",
+          "options": [
+            "To do",
+            "Done"
+          ]
+        },
+        {
+          "name": "noted_on",
+          "label": "Date",
+          "type": "date"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "customers",
+      "title": "Customers",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Use this app by voice or type the commands. \"Help\" shows what is possible. For example: \"customers in Musterstadt\" or \"how many customers\"."
+        },
+        {
+          "id": "filter",
+          "type": "filter",
+          "width": "full",
+          "fields": [
+            {
+              "field": "city",
+              "label": "City",
+              "control": "select"
+            },
+            {
+              "field": "segment",
+              "label": "Customer group",
+              "control": "select"
+            },
+            {
+              "field": "name",
+              "label": "Name",
+              "control": "search"
+            }
+          ]
+        },
+        {
+          "id": "count",
+          "type": "kpi",
+          "width": "third",
+          "source": "customers",
+          "label": "Customers",
+          "aggregate": "count"
+        },
+        {
+          "id": "list",
+          "type": "table",
+          "source": "customers",
+          "title": "Customer list",
+          "columns": [
+            {
+              "field": "name",
+              "label": "Name"
+            },
+            {
+              "field": "city",
+              "label": "City"
+            },
+            {
+              "field": "industry",
+              "label": "Industry"
+            },
+            {
+              "field": "segment",
+              "label": "Customer group"
+            }
+          ],
+          "pageSize": 10
+        }
+      ]
+    },
+    {
+      "id": "note",
+      "title": "Note",
+      "blocks": [
+        {
+          "id": "note-intro",
+          "type": "text",
+          "text": "Say for example \"note for Kranich Logistik\" or \"text delivery arrives on Monday\". Nothing is saved until you tap \"Save note\". Do not write down anything about individual people."
+        },
+        {
+          "id": "note-form",
+          "type": "form",
+          "width": "half",
+          "table": "customer_notes",
+          "title": "New note",
+          "fields": [
+            {
+              "column": "customer"
+            },
+            {
+              "column": "topic"
+            },
+            {
+              "column": "note"
+            },
+            {
+              "column": "state",
+              "default": "To do"
+            },
+            {
+              "column": "noted_on"
+            }
+          ],
+          "submitLabel": "Save note",
+          "successMessage": "The note has been saved.",
+          "clearAfterSubmit": true
+        },
+        {
+          "id": "note-states",
+          "type": "status",
+          "width": "half",
+          "source": "notes",
+          "title": "What is to be done",
+          "labelField": "customer",
+          "valueField": "state",
+          "rules": [
+            {
+              "op": "eq",
+              "value": "To do",
+              "tone": "warn",
+              "text": "Still open"
+            },
+            {
+              "op": "eq",
+              "value": "Done",
+              "tone": "good",
+              "text": "Completed"
+            }
+          ],
+          "limit": 5
+        },
+        {
+          "id": "notes",
+          "type": "table",
+          "source": "notes",
+          "title": "All notes",
+          "pageSize": 10
+        }
+      ]
+    }
+  ],
+  "voice": {
+    "class": "internal",
+    "language": "en",
+    "dictation": true,
+    "commands": [
+      {
+        "id": "new-note",
+        "phrases": [
+          "add a note",
+          "record something"
+        ],
+        "action": {
+          "kind": "screen",
+          "screen": "note"
+        }
+      },
+      {
+        "id": "customer-list",
+        "phrases": [
+          "show the customers",
+          "back to the customers"
+        ],
+        "action": {
+          "kind": "screen",
+          "screen": "customers"
+        }
+      },
+      {
+        "id": "city",
+        "phrases": [
+          "customers in",
+          "city"
+        ],
+        "action": {
+          "kind": "filter",
+          "filter": "filter",
+          "field": "city"
+        }
+      },
+      {
+        "id": "find-name",
+        "phrases": [
+          "search for",
+          "find"
+        ],
+        "action": {
+          "kind": "filter",
+          "filter": "filter",
+          "field": "name"
+        }
+      },
+      {
+        "id": "key-accounts",
+        "phrases": [
+          "only key accounts"
+        ],
+        "action": {
+          "kind": "filter",
+          "filter": "filter",
+          "field": "segment",
+          "value": "key_account"
+        }
+      },
+      {
+        "id": "all",
+        "phrases": [
+          "all customers",
+          "show everything"
+        ],
+        "action": {
+          "kind": "reset"
+        }
+      },
+      {
+        "id": "reload",
+        "phrases": [
+          "load again"
+        ],
+        "action": {
+          "kind": "refresh"
+        }
+      },
+      {
+        "id": "count",
+        "phrases": [
+          "how many customers"
+        ],
+        "action": {
+          "kind": "read",
+          "block": "count"
+        }
+      },
+      {
+        "id": "note-states",
+        "phrases": [
+          "what is left to do",
+          "read the tasks"
+        ],
+        "action": {
+          "kind": "read",
+          "block": "note-states"
+        }
+      },
+      {
+        "id": "fill-customer",
+        "phrases": [
+          "note for"
+        ],
+        "action": {
+          "kind": "fill",
+          "block": "note-form",
+          "column": "customer"
+        }
+      },
+      {
+        "id": "fill-topic",
+        "phrases": [
+          "topic"
+        ],
+        "action": {
+          "kind": "fill",
+          "block": "note-form",
+          "column": "topic"
+        }
+      },
+      {
+        "id": "fill-note",
+        "phrases": [
+          "text",
+          "write"
+        ],
+        "action": {
+          "kind": "fill",
+          "block": "note-form",
+          "column": "note"
+        }
+      }
+    ]
+  }
+}

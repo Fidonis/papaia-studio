@@ -1,0 +1,296 @@
+{
+  "version": 1,
+  "sources": {
+    "invoices": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "list_invoices",
+      "args": {
+        "issued_from": "2026-07-01",
+        "limit": 100
+      },
+      "rows": "items"
+    },
+    "overdue": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "list_invoices",
+      "args": {
+        "status": "overdue",
+        "limit": 100
+      },
+      "rows": "items"
+    },
+    "customers": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "search_customers",
+      "args": {
+        "limit": 100
+      },
+      "rows": "items"
+    }
+  },
+  "screens": [
+    {
+      "id": "revenue",
+      "title": "Revenue and invoices",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Invoices since July 2026. The filter applies to all figures and charts on this page."
+        },
+        {
+          "id": "filter",
+          "type": "filter",
+          "width": "full",
+          "fields": [
+            {
+              "field": "issue_date",
+              "label": "Issued on",
+              "control": "daterange"
+            },
+            {
+              "field": "status",
+              "label": "Status",
+              "control": "multi"
+            },
+            {
+              "field": "customer_id",
+              "label": "Customer",
+              "control": "search"
+            }
+          ]
+        },
+        {
+          "id": "net",
+          "type": "kpi",
+          "width": "quarter",
+          "source": "invoices",
+          "label": "Net revenue",
+          "aggregate": "sum",
+          "field": "net",
+          "compare": {
+            "field": "issue_date",
+            "period": "quarter"
+          },
+          "spark": {
+            "field": "issue_date",
+            "period": "month"
+          },
+          "format": "currency",
+          "unit": "EUR"
+        },
+        {
+          "id": "count",
+          "type": "kpi",
+          "width": "quarter",
+          "source": "invoices",
+          "label": "Invoices",
+          "aggregate": "count",
+          "compare": {
+            "field": "issue_date",
+            "period": "quarter"
+          },
+          "spark": {
+            "field": "issue_date",
+            "period": "month"
+          }
+        },
+        {
+          "id": "average",
+          "type": "kpi",
+          "width": "quarter",
+          "source": "invoices",
+          "label": "Average per invoice",
+          "aggregate": "avg",
+          "field": "net",
+          "target": 25000,
+          "format": "currency",
+          "unit": "EUR"
+        },
+        {
+          "id": "overdue-sum",
+          "type": "kpi",
+          "width": "quarter",
+          "source": "overdue",
+          "label": "Overdue, gross",
+          "aggregate": "sum",
+          "field": "gross",
+          "target": 250000,
+          "better": "down",
+          "format": "currency",
+          "unit": "EUR"
+        },
+        {
+          "id": "by-month",
+          "type": "chart",
+          "width": "half",
+          "source": "invoices",
+          "title": "Revenue by month and status",
+          "chart": "stacked_bar",
+          "x": "issue_date",
+          "y": "net",
+          "aggregate": "sum",
+          "dateGroup": "month",
+          "series": "status"
+        },
+        {
+          "id": "by-status",
+          "type": "chart",
+          "width": "half",
+          "source": "invoices",
+          "title": "Invoices by status",
+          "chart": "donut",
+          "x": "status",
+          "aggregate": "count",
+          "drill": true
+        },
+        {
+          "id": "overdue-list",
+          "type": "status",
+          "width": "half",
+          "source": "overdue",
+          "title": "Overdue invoices",
+          "labelField": "invoice_id",
+          "valueField": "gross",
+          "rules": [
+            {
+              "op": "gte",
+              "value": 20000,
+              "tone": "bad",
+              "text": "Clear up first"
+            },
+            {
+              "op": "gte",
+              "value": 5000,
+              "tone": "warn",
+              "text": "Clear up soon"
+            },
+            {
+              "op": "lt",
+              "value": 5000,
+              "tone": "neutral",
+              "text": "Keep an eye on it"
+            }
+          ],
+          "limit": 8
+        },
+        {
+          "id": "list",
+          "type": "table",
+          "width": "half",
+          "source": "invoices",
+          "title": "All invoices",
+          "columns": [
+            {
+              "field": "invoice_id",
+              "label": "Invoice"
+            },
+            {
+              "field": "customer_id",
+              "label": "Customer"
+            },
+            {
+              "field": "issue_date",
+              "label": "Issued on"
+            },
+            {
+              "field": "due_date",
+              "label": "Due on"
+            },
+            {
+              "field": "net",
+              "label": "Net (EUR)"
+            },
+            {
+              "field": "status",
+              "label": "Status"
+            }
+          ],
+          "search": true,
+          "pageSize": 10
+        }
+      ]
+    },
+    {
+      "id": "customers",
+      "title": "Customers",
+      "blocks": [
+        {
+          "id": "customer-filter",
+          "type": "filter",
+          "width": "full",
+          "fields": [
+            {
+              "field": "industry",
+              "label": "Industry",
+              "control": "multi"
+            },
+            {
+              "field": "segment",
+              "label": "Customer group",
+              "control": "select"
+            }
+          ]
+        },
+        {
+          "id": "customer-count",
+          "type": "kpi",
+          "width": "third",
+          "source": "customers",
+          "label": "Customers",
+          "aggregate": "count"
+        },
+        {
+          "id": "by-industry",
+          "type": "chart",
+          "width": "half",
+          "source": "customers",
+          "title": "Customers by industry",
+          "chart": "horizontal_bar",
+          "x": "industry",
+          "aggregate": "count",
+          "drill": true
+        },
+        {
+          "id": "by-segment",
+          "type": "chart",
+          "width": "half",
+          "source": "customers",
+          "title": "Customers by group",
+          "chart": "donut",
+          "x": "segment",
+          "aggregate": "count"
+        },
+        {
+          "id": "customer-list",
+          "type": "table",
+          "source": "customers",
+          "title": "All customers",
+          "columns": [
+            {
+              "field": "name",
+              "label": "Name"
+            },
+            {
+              "field": "industry",
+              "label": "Industry"
+            },
+            {
+              "field": "city",
+              "label": "City"
+            },
+            {
+              "field": "segment",
+              "label": "Customer group"
+            }
+          ],
+          "search": true,
+          "pageSize": 10
+        }
+      ]
+    }
+  ]
+}

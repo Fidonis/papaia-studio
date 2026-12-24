@@ -3,4 +3,4 @@
 */vendor/
 prompt-pack/examples/*/vendor/
 # Generated from app.screens.json by scripts/vendor-blocks.mjs.
-block-app/app.screens.js
+*/app.screens.js
