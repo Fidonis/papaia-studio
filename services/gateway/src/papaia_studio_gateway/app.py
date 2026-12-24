@@ -1539,7 +1539,8 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> Response:
-        return PlainTextResponse("ok")
+        # The kit's form (healthz.v1): the core's doctor reads the state there.
+        return JSONResponse({"status": "ok"})
 
     @app.get("/suitez", include_in_schema=False)
     async def suite_state(request: Request) -> Response:

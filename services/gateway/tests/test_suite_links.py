@@ -292,6 +292,8 @@ def _answering(status: dict[str, int]) -> httpx.AsyncClient:
             {"flow-module-relay": 200, "data": 200},
             ("reachable", "reachable"),
         ),
+        # The relay of Flow 0.1 has no health check; it is there all the same.
+        (_flow(), {}, {"flow-module-relay": 404}, ("reachable", "absent")),
         ([*_flow(), *_data()], {}, {"flow-module-relay": 503}, ("refused", "unreachable")),
         (_flow(), {"PAPAIA_STUDIO_FLOW_TASKS_ENABLED": "false"}, {}, ("off", "absent")),
     ],

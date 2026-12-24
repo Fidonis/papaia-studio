@@ -77,6 +77,9 @@ FLOW_AUDIENCE: Final = "flow"
 DATA_AUDIENCE: Final = "papaia-data"
 #: Every address in the catalog answers here without a sign-in (kit contract).
 _PROBE_PATH: Final = "/healthz"
+#: 404 is an answer as well: the relay of Flow 0.1 forwards the module routes
+#: only and knows no health check. It says nothing about the pairing.
+_ANSWERS: Final = frozenset({200, 404})
 _PROBE_TIMEOUT: Final = 3.0
 _PROBE_SECONDS: Final = 10.0
 #: Longest list of approved callers the catalog carries; a full one may be cut.
@@ -323,7 +326,7 @@ class SuiteLinks:
             )
         except httpx.HTTPError:
             return "unreachable"
-        if response.status_code != 200 or audience in self._refused:  # noqa: PLR2004
+        if response.status_code not in _ANSWERS or audience in self._refused:
             return "refused"
         return "reachable"
 

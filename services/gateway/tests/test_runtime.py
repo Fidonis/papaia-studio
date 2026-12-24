@@ -248,7 +248,7 @@ async def test_jwks_health_and_readiness(harness: Harness) -> None:
     jwks = (await harness.client.get("/.well-known/jwks.json")).json()
     assert jwks["keys"][0]["kty"] == "EC" and jwks["keys"][0]["crv"] == "P-256"
     assert "d" not in jwks["keys"][0]
-    assert (await harness.client.get("/healthz")).text == "ok"
+    assert (await harness.client.get("/healthz")).json() == {"status": "ok"}
     assert (await harness.client.get("/readyz")).status_code == 200
     # A stop signal drains: not ready, while the process still serves (ADR-0067).
     drain_state().begin()
