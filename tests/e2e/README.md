@@ -136,6 +136,22 @@ the pre-run fails as "nicht geprüft" and the suite in that browser is skipped, 
 `PAPAIA_STUDIO_EXFIL_*_PORT` (`SHELL`, `APP_HOST`, `ATTACKER_HTTP`, `ATTACKER_TCP`,
 `ATTACKER_UDP`, `CONTROL_HTTP`, `CONTROL_UDP`, `PROBE`; 4730 to 4737).
 
+## Suite tests (`suite/`)
+
+Studio beside the other modules, against `make suite-test-up` (`deploy/compose/docker-compose.suite-test.yml`):
+the gateway runs in the mode `suite` and finds papaia Flow in a platform catalog; a stand-in answers in the
+shapes of Flow's contract (`deploy/compose/suite-double/neighbours.py`).
+
+| Spec | Proves |
+|---|---|
+| `suite/flow.spec.ts` | An author sees the own workflows with fields; a request to enable one reaches the administrators and its answer comes back; an order form names the broken rule and no word of Flow; the order waits in "My requests", is rejected by someone else in a Studio app that serves the step, and reads rejected; the sender can neither open nor decide the step; "My data" names the number of started workflows. |
+| `suite/modules.spec.ts` | With exchanged person tokens: `papaia-me`, `papaia-work` and `flow-console` read the same Studio tasks as the console and reach nothing else; Flow's app list holds three fields; the personal area reads its section; the workplace calls the builder MCP server; foreign, forged and wrongly addressed tokens are refused; the way back takes no address from outside. |
+| `suite/states.spec.ts` | Flow stops and starts in the catalog while Studio runs: a quiet state, no error page, no way back into a module that does not run. |
+
+`make suite-test` runs them with one worker. The specs name nothing of the stand-in but its marker text, so
+they also run against a real papaia Flow under the same address that has the workflows `suite-order` and
+`suite-travel`. The stand-in is no proof of Flow itself.
+
 ## Known gaps recorded as tests
 
 - The app-host header set of spec §3 lacks `Access-Control-Allow-Origin`,

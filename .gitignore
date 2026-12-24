@@ -41,6 +41,9 @@ test-results/
 blob-report/
 playwright/.cache/
 
+# --- Suite test overlay (deploy/compose/suite-double/prepare.sh) ----------
+deploy/compose/suite-double/run/
+
 # --- Secrets and local configuration -------------------------------------
 .env
 .env.*

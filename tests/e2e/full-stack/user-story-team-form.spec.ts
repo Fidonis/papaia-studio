@@ -85,10 +85,10 @@ test("a second team member saves in the form and reads only the own entry", asyn
   await page.goto(`/a/${app.slug}`);
   const frame = page.frameLocator('iframe[name^="ty:"]');
   await frame.getByRole("textbox", { name: /^Betreff/u }).fill("From the colleague");
-  await frame.getByRole("combobox", { name: /^Bereich/u }).first().selectOption("Lager");
+  await frame.getByRole("group", { name: /^Bereich/u }).getByRole("radio", { name: "Lager" }).check();
   await frame.getByRole("button", { name: "Meldung absenden" }).click();
   await expect(frame.getByText("Danke! Ihre Meldung ist eingegangen.")).toBeVisible();
-  await expect(frame.getByRole("cell", { name: "From the colleague" })).toBeVisible();
+  await expect(frame.locator('[data-block-id="report-list"]').getByText("From the colleague")).toBeVisible();
   await expect(frame.getByText("From the author")).toHaveCount(0);
   expect(await subjects(new Api(page))).toEqual(["From the colleague"]);
   await page.context().close();

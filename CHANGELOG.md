@@ -100,6 +100,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `studio.app.info()` says with `speech` whether speech recognition is set up; apps then offer no
   microphone from the start.
 
+- "My data" names how many workflows the person started from apps and asked to enable.
+- Compose test overlay `docker-compose.suite-test.yml` (`make suite-test-up`, `make suite-test`): Studio in the
+  mode `suite` beside a stand-in for papaia Flow that it finds in a platform catalog, and the calls of
+  Mein Bereich, the workplace and Flow's console with exchanged tokens.
+
 ### Changed
 
 - The papaia add-on needs a core of 1.14.0 or later. With it every platform administrator becomes a
@@ -140,6 +145,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- An app can reject a papaia Flow step that shows business values. Flow names every step with a form `form`;
+  the gateway refused a decision on those, so the app could only send the form, which Flow counts as the
+  first outcome.
+- Reviewers see their reviews in Mein Bereich, the workplace and Flow. The tokens those modules exchange name
+  no qualification level, so Studio answered with an empty list; it now uses the level of the person's last
+  console sign-in (migration `0035`), shown under "My data".
+- Names in tables stay readable on a phone, the text about an empty table stays in view, and the frame bar says
+  "1 area".
+- The builder MCP server reaches the gateway in the add-on, the Compose stack and the chart: the gateway was
+  never given the server's secret, so every sign-in of a chat client or the workplace ended at the builder
+  server.
+- `tests/smoke/smoke.sh` runs with the Bash 3.2 of macOS, and a run that breaks off no longer counts as passed.
 - Saving in the simple builder no longer removes the rights of a table.
 - Averages, minimum, maximum and numbers of different values from papaia Data are no longer added up
   across groups; the building block says so instead of showing a wrong number. A released app gets this

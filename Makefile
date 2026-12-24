@@ -349,6 +349,7 @@ RP_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/rights-proof/docker-compose.rights-pr
 ENTRA_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.entra-mock.yml
 MAIL_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.mail-test.yml
 SPEECH_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.speech-test.yml
+SUITE_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.suite-test.yml
 LOADTEST_PEAK_VUS ?= 30
 K6_IMAGE ?= docker.io/grafana/k6:1.3.0@sha256:3ddc8b1a33a2c3d8edc6e99b6a762ae36cba08788463458f5e6a7703e14eb77d
 LOADTEST_PROFILE ?= load
@@ -400,6 +401,21 @@ speech-test-up: ## Start the stack with a stand-in for the speech model (fixed a
 speech-test: ## Run the voice suite against `make speech-test-up`
 	$(NEEDS_STACK)
 	cd tests/e2e && PAPAIA_STUDIO_E2E_BASE_URL="$(PAPAIA_STUDIO_E2E_BASE_URL)" PAPAIA_STUDIO_E2E_SPEECH=1 npx playwright test full-stack/speech.spec.ts
+
+# The builder MCP server needs its secret on both sides. The env file of the dev
+# profile may leave it empty, so a value of this start only is taken unless the
+# environment has one.
+.PHONY: suite-test-up
+suite-test-up: ## Start the stack beside a stand-in for papaia Flow, found in a platform catalog (ADR-0091)
+	@test -f $(COMPOSE_ENV) || { echo "$(COMPOSE_ENV) missing"; exit 1; }
+	$(COMPOSE_DIR)/suite-double/prepare.sh
+	@PAPAIA_STUDIO_BUILDER_CLIENT_SECRET="$${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:-$$(openssl rand -hex 32)}" \
+		$(SUITE_COMPOSE) --profile dev --profile builder up -d --build --wait
+
+.PHONY: suite-test
+suite-test: ## Run the suite tests against `make suite-test-up`
+	$(NEEDS_STACK)
+	cd tests/e2e && PAPAIA_STUDIO_E2E_BASE_URL="$(PAPAIA_STUDIO_E2E_BASE_URL)" npx playwright test -c suite/playwright.config.ts
 
 .PHONY: entra-test
 entra-test: ## Run the Entra suite against `make entra-mock-up`
