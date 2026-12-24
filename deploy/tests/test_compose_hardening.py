@@ -49,6 +49,7 @@ ONE_SHOT = {
     "migrate",
     "papaia-studio-migrate",
     "mssql-seed",
+    "postgres-image",
     "papaia-studio-doctor",
     *ROOT_ONE_SHOT,
 }

@@ -246,34 +246,27 @@ def _verify(bundle: Path, cert: Path, purpose: str) -> None:
     _openssl("verify", "-CAfile", str(bundle), "-purpose", purpose, str(cert))
 
 
-def _docker_reachable() -> bool:
-    docker = shutil.which("docker")
-    if docker is None:
-        return False
-    info = subprocess.run([docker, "info"], capture_output=True, check=False)  # noqa: S603
-    return info.returncode == 0
-
-
-@pytest.mark.skipif(
-    not _docker_reachable(),
-    reason="starts a throwaway PostgreSQL container; Docker is not reachable",
-)
-def test_postgres_with_the_tls_configuration_accepts_only_verified_tls(tmp_path: Path) -> None:
+def test_postgres_with_the_tls_configuration_accepts_only_verified_tls(
+    tmp_path: Path, postgres_image: str
+) -> None:
     """A throwaway PostgreSQL with the add-on's TLS files: verify-full works, plain is refused."""
     import psycopg  # noqa: PLC0415
 
     pki = tmp_path / "pki"
     subprocess.run(["bash", str(REPO / "scripts/dev-pki.sh"), str(pki)], check=True)  # noqa: S603, S607
-    image = BASE_ENV.get(
-        "PAPAIA_STUDIO_POSTGRES_IMAGE",
-        "docker.io/library/postgres:16.16-alpine"
-        "@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6",
-    )
+    # Readable copies for uid 70: the key of the development PKI belongs to this account.
+    source = tmp_path / "copies"
+    source.mkdir()
+    for path in (pki / "papaia-studio" / "papaia-studio-postgres").iterdir():
+        copy = source / path.name
+        copy.write_bytes(path.read_bytes())
+        copy.chmod(0o644)
+    source.chmod(0o755)
     name = f"papaia-studio-tls-test-{uuid.uuid4().hex[:8]}"
-    # The test copies the files into a tmpfs and hands them to uid 70, as the
-    # suite PKI does on the host (bind-mount ownership differs per platform).
+    # The server copies them into a tmpfs of its own, so that the key belongs to
+    # uid 70, as the suite PKI does on the host (bind-mount ownership differs per platform).
     script = (
-        "cp /src/* /etc/papaia-studio/tls/ && chown 70:70 /etc/papaia-studio/tls/* "
+        "cp /src/* /etc/papaia-studio/tls/ "
         "&& chmod 0400 /etc/papaia-studio/tls/tls.key "
         "&& exec docker-entrypoint.sh postgres "
         "-c config_file=/etc/papaia-studio/postgres/postgresql-tls.conf"
@@ -281,10 +274,10 @@ def test_postgres_with_the_tls_configuration_accepts_only_verified_tls(tmp_path:
     run = [
         "docker", "run", "-d", "--rm", "--name", name,
         "-e", "POSTGRES_PASSWORD=pw", "-e", "PGDATA=/var/lib/postgresql/data/pgdata",
-        "-v", f"{pki}/papaia-studio/papaia-studio-postgres:/src:ro",
+        "-v", f"{source}:/src:ro",
         "-v", f"{ADDON_DIR}/postgres/conf:/etc/papaia-studio/postgres:ro",
-        "--tmpfs", "/etc/papaia-studio/tls",
-        "-p", "127.0.0.1::5432", "--entrypoint", "sh", image, "-c", script,
+        "--tmpfs", "/etc/papaia-studio/tls:uid=70,gid=70,mode=0700",
+        "-p", "127.0.0.1::5432", "--entrypoint", "sh", postgres_image, "-c", script,
     ]  # fmt: skip
     subprocess.run(run, check=True, capture_output=True)  # noqa: S603
     try:

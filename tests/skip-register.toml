@@ -22,10 +22,16 @@
 # --- tool ------------------------------------------------------------------
 
 [[skip]]
-path = "deploy/tests/test_addon_internal_tls.py"
-count = 3
+path = "deploy/tests/conftest.py"
+count = 1
 kind = "tool"
-why = "openssl and a reachable Docker daemon; the deploy job provides both"
+why = "a reachable Docker daemon builds the PostgreSQL image; the deploy job provides it"
+
+[[skip]]
+path = "deploy/tests/test_addon_internal_tls.py"
+count = 2
+kind = "tool"
+why = "openssl; the deploy job provides it"
 
 [[skip]]
 path = "deploy/tests/test_addon_package.py"

@@ -86,6 +86,7 @@ def test_every_published_dockerfile_is_checked() -> None:
         "app-host",
         "builder-mcp",
         "demo-connector",
+        "postgres",
     }
 
 
@@ -321,9 +322,10 @@ def test_malformed_tag_is_refused_without_traceback(tag: str) -> None:
 def test_third_party_images_are_listed_for_the_scan() -> None:
     result = _run("--print-third-party")
     assert result.returncode == 0, result.stderr
-    images = result.stdout.split()
-    assert images and all(rc.THIRD_PARTY_IMAGE.fullmatch(image) for image in images)
-    assert not any(image.startswith(rc.OWN_PREFIX) for image in images)
+    # Every image of the add-on is built here since ADR-0101; one that is not would be listed.
+    assert all(rc.THIRD_PARTY_IMAGE.fullmatch(image) for image in result.stdout.split())
+    own = f"${{GW:-ghcr.io/fidonis/papaia-studio-gateway:{VERSION}@{DIGEST}}}"
+    assert rc.third_party_images(_compose(gw=own, db=f"${{PG:-{PG}}}")) == [PG]
 
 
 def test_unknown_root_is_refused(tmp_path: Path) -> None:

@@ -236,7 +236,7 @@ IMAGE_BUILDER ?= papaia-studio-images
 RELEASE_IMAGES := $(UV_RUN) python scripts/release_images.py
 
 .PHONY: image-build
-image-build: ## Reproducible build of the six images for amd64 and arm64 into $(IMAGE_OUT) (no push)
+image-build: ## Reproducible build of the seven images for amd64 and arm64 into $(IMAGE_OUT) (no push)
 	$(RELEASE_IMAGES) build --out $(IMAGE_OUT) --builder $(IMAGE_BUILDER) $(IMAGE_BUILD_FLAGS)
 
 # The release digests are the ones of the CI build (step summary of the

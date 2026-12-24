@@ -7,6 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- PostgreSQL comes from an own image, `papaia-studio-postgres` (ADR-0101): the official PostgreSQL 16.16
+  image on Alpine without the Go helper `gosu`, with the fixed busybox and `krb5-libs`. The scan
+  finds nothing on both platforms, and the 26 exceptions in `.trivyignore.yaml` are gone. Server, sort
+  order, entrypoint and data directory stay as they were. The image runs as `70:70` and refuses to start as root.
+  `POSTGRES_IMAGE` and `PAPAIA_STUDIO_POSTGRES_IMAGE` still name another image; Compose builds the
+  image with the one-shot service `postgres-image`.
+- **Chart:** the backup job runs `papaia-studio-postgres` as `70:70` and uses `global.imagePullSecrets`.
+  `backup.image.repository` and `tag` are empty by default; a repository of your own needs a tag.
+
 ### Added
 
 - Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds

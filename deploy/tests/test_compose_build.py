@@ -41,6 +41,7 @@ def _version(path: str) -> str:
 def test_every_component_image_is_built_by_the_stack() -> None:
     assert set(BUILDS) == {
         "console", "gateway", "control-plane", "app-host", "demo-connector", "builder-mcp",
+        "postgres-image",
     }  # fmt: skip
 
 

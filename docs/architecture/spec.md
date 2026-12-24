@@ -46,7 +46,8 @@ papaia-studio/
 │   ├── gateway/         FastAPI: BFF session, STS + JWKS, SDK RPC endpoint, connector proxy (MCP + data views),
 │   │                    LLM routing, app table storage, platform exporter, rate limits, access log
 │   ├── app-host/        Static content server for app bundles (separate origin), strict security headers
-│   └── demo-connector/  MCP server with synthetic data (customers, invoices, employees) for preview/training
+│   ├── demo-connector/  MCP server with synthetic data (customers, invoices, employees) for preview/training
+│   └── postgres/        Dockerfile of the PostgreSQL 16 image (official Alpine image without gosu)
 ├── apps/
 │   └── console/         React + Vite + TypeScript: shell (app runner + frame bar + SDK bridge), catalog,
 │                        builder, reviews, inventory, admin, qualification, compliance views. i18n de/en, WCAG 2.1 AA
@@ -380,7 +381,7 @@ Result: `CheckReport(findings[severity: info|warn|block, code, file, line, messa
 
 ## 13. Deployment
 
-- Images: `ghcr.io/<org>/papaia-studio-{control-plane,gateway,app-host,console,demo-connector,builder-mcp}`,
+- Images: `ghcr.io/<org>/papaia-studio-{control-plane,gateway,app-host,console,demo-connector,builder-mcp,postgres}`,
   non-root, read-only rootfs, distroless/slim, SBOM + cosign signature in CI.
 - Standalone Compose: postgres, control-plane, gateway, app-host, console, demo-connector, optional redis
   (rate limits; in-memory fallback), reverse proxy example (Caddy) for shell + usercontent domains.

@@ -123,7 +123,8 @@ The realm is imported when the `keycloak` container starts. After changing
 | `identity-probe` | `papaia-studio-demo-connector` | connectors, egress | Profile `dev` only. Test server for the end-to-end suite: records which identity a downstream system sees (`sub`, `aud`, `azp`, `act`) for `gateway_sts`, `token_exchange` and `service_view`, and answers with per-person rows ([identity-probe/](identity-probe/)). Needs egress only to read the dev IdP's signing keys |
 | `builder-mcp` | `papaia-studio-builder-mcp` | shell | Profile `builder`, served at `/builder/mcp` (listens on `/mcp`, port 8090); needs `PAPAIA_STUDIO_BUILDER_CLIENT_SECRET` |
 | `suite-double` | `papaia-studio-demo-connector` | connectors, egress | Only with `docker-compose.suite-test.yml` (`make suite-test-up`): a stand-in for papaia Flow that the gateway finds in a platform catalog ([suite-double/](suite-double/)). Test use only |
-| `postgres` | `postgres:16.16-alpine` (pinned by digest) | backend | Roles and schemas from [postgres/initdb](postgres/initdb/) |
+| `postgres-image` | `papaia-studio-postgres` | none | One-shot: builds the image from [services/postgres](../../services/postgres/) and exits |
+| `postgres` | `papaia-studio-postgres`, or `POSTGRES_IMAGE` | backend | PostgreSQL 16 as user `70:70`. Roles and schemas from [postgres/initdb](postgres/initdb/) |
 | `redis` | `valkey/valkey:8.1.4-alpine` | backend | Profile `redis`; shared rate limits, no persistence |
 | `keycloak` | `keycloak:26.7.0` | egress (alias `auth.localhost`) | Profile `dev` only |
 | `mailpit` | `axllent/mailpit` (pinned) | connectors, testhost | Profile `dev`: SMTP test relay for mail targets (S12) on `mailpit:1025`; web view on `MAILPIT_HTTP_PORT` (default 8025) |

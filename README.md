@@ -146,6 +146,7 @@ desktop and mobile are in [docs/screenshots/en/](docs/screenshots/en/) (German: 
 | [`services/gateway`](services/gateway) | BFF session, token service and JWKS, SDK RPC, connector proxy, LLM routing, app storage, access log | FastAPI |
 | [`services/app-host`](services/app-host) | Static server for immutable app bundles on a separate origin | Python |
 | [`services/demo-connector`](services/demo-connector) | MCP server with synthetic data for previews and training | Python |
+| [`services/postgres`](services/postgres) | PostgreSQL 16 image: the official Alpine image without `gosu` | Dockerfile |
 | [`apps/console`](apps/console) | Shell, app runner, catalog, builder, reviews, inventory, admin | React, Vite, TypeScript |
 | `templates/` | Starter apps | |
 | `deploy/` | Compose, Helm chart, papAIa add-on | |

@@ -23,6 +23,21 @@ cosign verify --key cosign.pub --insecure-ignore-tlog=true \
 
 Keep the SBOM of the deployed version with your records (CRA, NIS2 supply chain).
 
+## PostgreSQL image from 0.3.0
+
+Compose and the add-on run PostgreSQL from `papaia-studio-postgres` (ADR-0101). It opens the data
+directory of the official image as it is: PostgreSQL 16.16 and the same sort order (ICU collation
+version 153.136). Checked with data directories of both digests that 0.2.0 pinned, so no reindex and
+no dump and restore are needed.
+
+- A value of your own in `POSTGRES_IMAGE` or `PAPAIA_STUDIO_POSTGRES_IMAGE` stays in force. Another
+  image has to be PostgreSQL 16 on Alpine; Debian sorts text differently and damages indexes.
+- The image refuses to start as root. The data directory has to belong to `70:70`, as before.
+- Helm: the backup job runs as `70:70` (before: `10001:10001`) and writes through the `fsGroup` of
+  the claim. On a volume that ignores `fsGroup` (NFS, `hostPath`), run
+  `chown -R 70:10001 <directory>` once, or set `backup.podSecurityContext` to the old account. A
+  chart with `backup.image.repository` set needs `backup.image.tag` as well.
+
 ## Install and upgrade as a papAIa add-on
 
 Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.14.0). A German operator guide

@@ -597,8 +597,18 @@ backup:
   #    schema (control_plane, gateway, app_*).
   existingSecret: ""
   image:
-    repository: docker.io/library/postgres
-    tag: 16.16-alpine
+    # -- Image with pg_dump; empty takes papaia-studio-postgres (PostgreSQL 16)
+    #    from global.imageRegistry. A server newer than 16 needs an image with
+    #    its own pg_dump: set repository and tag.
+    repository: ""
+    # -- Tag; empty takes global.imageTag, then the chart appVersion. Required
+    #    with a repository of your own.
+    tag: ""
+  # -- Merged over the common podSecurityContext. 70:70 is the account of the
+  #    PostgreSQL image; the dumps stay writable through its fsGroup.
+  podSecurityContext:
+    runAsUser: 70
+    runAsGroup: 70
   persistence:
     # -- Existing claim for the dumps; empty creates one.
     existingClaim: ""

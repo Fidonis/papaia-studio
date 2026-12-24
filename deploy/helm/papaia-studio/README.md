@@ -50,7 +50,7 @@ lifetime (`sts.tokenTtl`, at most 300 s) has passed.
 
 | Control | How |
 |---|---|
-| Restricted Pod Security | `runAsNonRoot`, numeric uid 10001, `readOnlyRootFilesystem`, `capabilities.drop: [ALL]`, `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault`; the schema rejects weakening values |
+| Restricted Pod Security | `runAsNonRoot`, numeric uid 10001 (backup job: 70), `readOnlyRootFilesystem`, `capabilities.drop: [ALL]`, `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault`; the schema rejects weakening values |
 | No Kubernetes API access | Dedicated ServiceAccount, `automountServiceAccountToken: false` |
 | Default-deny networking | One deny-all policy plus explicit allows: app-host egress **only** to the control plane's kill-list endpoint and DNS (ADR-0012); demo connector reachable from the gateway only; control plane reachable from the gateway only; gateway egress limited to in-chart services, PostgreSQL, DNS and `networkPolicy.gatewayEgress` |
 | Separate origins | Two Ingress objects (shell, user content); templates fail when the hosts are equal. A second registrable domain for user content is recommended, not required |
@@ -88,6 +88,7 @@ All values are documented inline in [values.yaml](values.yaml) and validated by
 | `demoConnector.enabled` | `true` | Synthetic data for previews and training |
 | `builderMcp.enabled` / `builderMcp.host` | `false` / `""` | Builder MCP server at `https://<host>/mcp` on its own host (no ingress path rewrite); secret key `builder-client-secret` |
 | `backup.enabled` | `false` | Nightly `pg_dump` to a PVC with retention |
+| `backup.image.*` / `backup.podSecurityContext` | `papaia-studio-postgres` / `70:70` | Image with `pg_dump` (16) and the account it runs as. Volumes that ignore `fsGroup` (NFS, `hostPath`) must belong to that account |
 | `networkPolicy.ingressControllerPeers` | namespace `ingress-nginx` | Who may reach console, gateway, app-host |
 | `networkPolicy.postgres.peers` | `[]` (any destination on the port) | Tighten to the database address |
 | `networkPolicy.gatewayEgress` | HTTPS to any destination | Replace with IdP, LLM backends and connectors |

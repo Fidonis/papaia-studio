@@ -26,6 +26,7 @@ the authoritative files are in `deploy/`.
 | `papaia-studio-app-host` | Static app bundles with strict headers | User-content domain |
 | `papaia-studio-demo-connector` | Synthetic data for preview and training | Internal only |
 | `papaia-studio-builder-mcp` | Builder MCP server for chat clients | Optional, internal or shell domain path |
+| `papaia-studio-postgres` | PostgreSQL 16 of the Compose stack and the add-on; `pg_dump` of the chart's backup job | Internal only |
 
 All images run as non-root with read-only root filesystems and carry an SBOM and signature. Verify
 signatures before deployment (see [upgrades.md](upgrades.md#verify-images)).
