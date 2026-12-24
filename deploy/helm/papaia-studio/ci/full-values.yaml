@@ -60,3 +60,5 @@ dataHandover:
   tokenEndpoint: https://idp.example.com/realms/example/protocol/openid-connect/token
   clientId: papaia-studio-data
   clientSecretRef: env:PAPAIA_STUDIO_SECRET_DATA
+speech:
+  model: speech

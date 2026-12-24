@@ -1347,6 +1347,26 @@
         }
       }
     },
+    "speech": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^([A-Za-z0-9][A-Za-z0-9_.-]{0,127})?$"
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 65536,
+          "maximum": 10485760
+        },
+        "timeoutSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 300
+        }
+      }
+    },
     "knowledgeMap": {
       "type": "object",
       "additionalProperties": false,

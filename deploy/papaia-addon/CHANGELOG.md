@@ -7,6 +7,15 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Added
+- Restore without the core profile `lifecycle` (core 1.14.0): the control plane carries the label
+  `de.fidonis.erasure.local-copy: "1"`, and `erasure-replay` with `PAPAIA_ERASURE_TARGET=none`
+  applies the local copy of the erasure journal instead of refusing (#28).
+
+### Fixed
+- A stopped or started add-on and a changed list of approved callers no longer notify the
+  connector administrators of a changed source (#17).
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

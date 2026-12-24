@@ -123,19 +123,27 @@ def test_isolation_headers(name: str, value: str) -> None:
 def test_permissions_policy_denies_device_access() -> None:
     policy, _ = _headers()["permissions-policy"]
     features = dict(item.strip().split("=", 1) for item in policy.split(","))
-    for feature in ("microphone", "geolocation", "usb", "payment", "display-capture"):
+    for feature in ("geolocation", "usb", "payment", "display-capture"):
         assert features.get(feature) == "()", feature
-    # The photo dialog of the shell itself (S6); no frame, no other origin.
+    # The photo dialog (S6) and the recording dialog (ADR-0090) of the shell
+    # itself; no frame, no other origin.
     assert features.get("camera") == "(self)"
+    assert features.get("microphone") == "(self)"
 
 
-def test_the_app_frame_never_gets_the_camera() -> None:
-    """The shell may use the camera, the app iframe may not (S6, ADR-0042)."""
+def test_the_app_frame_never_gets_camera_or_microphone() -> None:
+    """The shell may use both, the app iframe neither (S6, ADR-0042, ADR-0090).
+
+    Full screen and the wake lock of the display view stay with the shell too
+    (ADR-0089).
+    """
     frame_ts = NGINX_DIR.parent / "src" / "features" / "runner" / "frame.ts"
     frame = frame_ts.read_text(encoding="utf-8")
     allow = re.search(r"export const APP_ALLOW = \[(.*?)\]", frame, flags=re.DOTALL)
     assert allow is not None
-    assert '"camera"' in allow.group(1)
+    for feature in ("camera", "microphone", "fullscreen", "screen-wake-lock"):
+        assert f'"{feature}"' in allow.group(1), feature
+    assert ".map((feature) => `${feature} 'none'`)" in frame
     sandbox = re.search(r'export const APP_SANDBOX = "([^"]+)"', frame)
     assert sandbox is not None
     assert "allow-same-origin" not in sandbox.group(1)

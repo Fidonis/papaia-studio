@@ -59,6 +59,14 @@ x-common-env: &common-env
   PAPAIA_STUDIO_OTEL_EXPORTER_OTLP_ENDPOINT: ${PAPAIA_STUDIO_OTEL_EXPORTER_OTLP_ENDPOINT:-}
   PAPAIA_STUDIO_SYSLOG_TARGET: ${PAPAIA_STUDIO_SYSLOG_TARGET:-}
 
+# Version metadata every component image carries as labels. The Dockerfiles
+# refuse a build without both (docs/operations/release.md), so a plain
+# `docker compose up --build` has to pass them. The kit version is the one of
+# kit.lock (deploy/tests/test_compose_build.py keeps them equal).
+x-build-args: &build-args
+  VERSION: ${PAPAIA_STUDIO_VERSION:-0.2.0}
+  KIT_VERSION: "0.1.0"
+
 # Python services expose /healthz (liveness) and /readyz (readiness) on 8080
 # (docs/operations/monitoring.md). The slim images ship no curl, so the probe
 # uses the interpreter that is already there.
@@ -159,6 +167,7 @@ services:
     build:
       context: ../..
       dockerfile: apps/console/Dockerfile
+      args: *build-args
     environment:
       <<: *common-env
       # Every console document comes from the gateway in the kit frame (ADR-0084).
@@ -183,6 +192,7 @@ services:
     build:
       context: ../..
       dockerfile: services/gateway/Dockerfile
+      args: *build-args
     environment:
       <<: *common-env
       PAPAIA_STUDIO_DATABASE_URL: >-
@@ -275,6 +285,11 @@ services:
       PAPAIA_STUDIO_BUILDER_LLM_TIMEOUT: ${PAPAIA_STUDIO_BUILDER_LLM_TIMEOUT:-120}
       PAPAIA_STUDIO_BUILDER_LLM_STRUCTURED_OUTPUT: ${PAPAIA_STUDIO_BUILDER_LLM_STRUCTURED_OUTPUT:-auto}
       PAPAIA_STUDIO_BUILDER_REPAIR_ROUNDS: ${PAPAIA_STUDIO_BUILDER_REPAIR_ROUNDS:-2}
+      # Speech recognition (ADR-0090): alias of the model catalog whose backends
+      # serve /audio/transcriptions. Empty: apps offer typing only.
+      PAPAIA_STUDIO_SPEECH_MODEL: ${PAPAIA_STUDIO_SPEECH_MODEL:-}
+      PAPAIA_STUDIO_SPEECH_MAX_BYTES: ${PAPAIA_STUDIO_SPEECH_MAX_BYTES:-6291456}
+      PAPAIA_STUDIO_SPEECH_TIMEOUT: ${PAPAIA_STUDIO_SPEECH_TIMEOUT:-60}
       # Read-only drop folder of file-backed data views (DATEV CSV, C3).
       PAPAIA_STUDIO_FILE_SOURCES_DIR: /var/lib/papaia-studio/file-sources
       PAPAIA_STUDIO_POWERBI_BASE_URL: ${PAPAIA_STUDIO_POWERBI_BASE_URL:-https://api.powerbi.com}
@@ -327,6 +342,7 @@ services:
     build:
       context: ../..
       dockerfile: services/control-plane/Dockerfile
+      args: *build-args
     # The control plane reads only PAPAIA_STUDIO_CP_* variables (its own prefix, so
     # a shared environment cannot leak gateway settings into it or back).
     environment: &control-plane-env
@@ -413,6 +429,7 @@ services:
     build:
       context: ../..
       dockerfile: services/app-host/Dockerfile
+      args: *build-args
     environment:
       <<: *common-env
       # Only the filesystem store is implemented (s3 is refused at start-up).
@@ -453,6 +470,7 @@ services:
     build:
       context: ../..
       dockerfile: services/demo-connector/Dockerfile
+      args: *build-args
     environment:
       PAPAIA_STUDIO_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
       PAPAIA_STUDIO_LOG_FORMAT: ${PAPAIA_STUDIO_LOG_FORMAT:-json}
@@ -514,6 +532,7 @@ services:
     build:
       context: ../..
       dockerfile: packages/builder-mcp/Dockerfile
+      args: *build-args
     environment:
       <<: *common-env
       # The gateway at PAPAIA_STUDIO_PUBLIC_URL is the OAuth authorization server

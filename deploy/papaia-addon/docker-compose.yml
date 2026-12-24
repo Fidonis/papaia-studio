@@ -303,6 +303,11 @@ services:
       # The builder ("from description") routes this catalog alias like an
       # app's llm.chat (seeded from integration/papaia-studio/seed).
       PAPAIA_STUDIO_BUILDER_LLM_ALIAS: papaia-structured
+      # Speech recognition (ADR-0090): alias of the model catalog whose backends
+      # serve /audio/transcriptions. Empty: apps offer typing only.
+      PAPAIA_STUDIO_SPEECH_MODEL: ${PAPAIA_STUDIO_SPEECH_MODEL:-}
+      PAPAIA_STUDIO_SPEECH_MAX_BYTES: ${PAPAIA_STUDIO_SPEECH_MAX_BYTES:-6291456}
+      PAPAIA_STUDIO_SPEECH_TIMEOUT: ${PAPAIA_STUDIO_SPEECH_TIMEOUT:-60}
       # Token endpoints of `token_exchange` connectors (ADR-0035). Empty: only
       # the token endpoint of OIDC_ISSUER, which covers every papAIa MCP server.
       PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST: ${PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST:-}
@@ -381,6 +386,11 @@ services:
 
   papaia-studio-control-plane:
     <<: *hardening
+    labels:
+      de.fidonis.module: papaia-studio
+      # `erasure-replay` knows PAPAIA_ERASURE_TARGET=none: without a journal at
+      # the backup target it applies the local copy (core 1.14.0).
+      de.fidonis.erasure.local-copy: "1"
     # The account of the configuration directory: the owner of the erasure
     # journal the core binds in (ADR-0087). The restore action runs as it too.
     user: "${UID:-1000}:${GID:-1000}"

@@ -122,6 +122,23 @@ def test_the_restore_action_runs_in_the_control_plane(
     }
 
 
+def test_the_service_of_the_restore_action_announces_its_local_copy(
+    compose: dict[str, Any],
+) -> None:
+    """The core asks for the local copy only where this label is (`lib/erasure_targetless.py`)."""
+    labels = {
+        name: service.get("labels", {}).get("de.fidonis.erasure.local-copy")
+        for name, service in iter_services(compose)
+    }
+    assert {name for name, value in labels.items() if value is not None} == {ACTION_SERVICE}
+    assert labels[ACTION_SERVICE] == "1"
+    # A label map of its own replaces the shared one; the module label stays.
+    assert all(
+        service["labels"]["de.fidonis.module"] == "papaia-studio"
+        for _, service in iter_services(compose)
+    )
+
+
 def test_only_the_control_plane_sees_the_journal(compose: dict[str, Any]) -> None:
     services = dict(iter_services(compose))
     # The key copy hands the local copy to the control plane's account.

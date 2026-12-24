@@ -26,6 +26,34 @@ docker compose -f deploy/compose/docker-compose.yml cp \
   caddy:/data/caddy/pki/authorities/local/root.crt ./papaia-studio-local-ca.crt
 ```
 
+### A second stack on the same host
+
+Ports 80 and 443 already taken, or one stack per checkout: `init-env.sh` writes a project name and
+free host ports into the new `.env`, and the port into the public URLs that browsers, the sign-in
+and the app frames compare.
+
+```bash
+deploy/compose/scripts/init-env.sh --project studio-two --image-registry studio-two \
+  --https-port 8443 --http-port 8088 --keycloak-port 8181 --mailpit-port 8026
+make compose-up
+```
+
+| Option | Variable | Effect |
+|---|---|---|
+| `--project` | `COMPOSE_PROJECT_NAME` | Containers, networks and volumes of its own; `make compose-down` stops only this stack |
+| `--image-registry` | `PAPAIA_STUDIO_IMAGE_REGISTRY` | Built images get names of their own and do not replace those of another checkout |
+| `--https-port` | `PAPAIA_STUDIO_HTTPS_PORT`, `PAPAIA_STUDIO_PUBLIC_URL`, `PAPAIA_STUDIO_USERCONTENT_URL` | Console `https://papaia-studio.localhost:8443`, apps `https://papaia-studio-apps.localhost:8443` |
+| `--http-port` | `PAPAIA_STUDIO_HTTP_PORT` | Redirect to https |
+| `--keycloak-port` | `KEYCLOAK_HTTP_PORT`, `PAPAIA_STUDIO_OIDC_ISSUER` | Development Keycloak |
+| `--mailpit-port` | `MAILPIT_HTTP_PORT` | Web view of the mail test relay |
+
+With the profile `builder` take 8443: the builder MCP server calls the public URL at the proxy
+container, which listens on 8443 inside the stack.
+Cookies ignore ports: two stacks under the same host names share one cookie jar, so signing in to
+one ends the session of the other in that browser. Use a private window or another browser
+profile, or other host names (`PAPAIA_STUDIO_SHELL_HOST`, `PAPAIA_STUDIO_USERCONTENT_HOST` and
+the two URLs). The rights-proof, Entra and `mssql` profiles have further ports of their own.
+
 ### Synthetic users (profile `dev`)
 
 All users share the password `PAPAIA_STUDIO_DEV_USER_PASSWORD` from `.env`. They are fictitious and

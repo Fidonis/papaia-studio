@@ -428,6 +428,13 @@ after the restore point stays deleted. A journal that cannot be read in full kee
 the core runs the action again on the next start. The governance trail records
 "Löschungen nach Wiederherstellung erneut angewendet" per tenant.
 
+Without the core profile `lifecycle` there is no journal at the target. Core 1.14.0 then runs the
+action with `PAPAIA_ERASURE_TARGET=none`, because the control plane carries the label
+`de.fidonis.erasure.local-copy: "1"`: Studio applies its local copy and reports it as `complete`,
+`behind` or `missing`; the last two start Studio with a warning of the core
+([backup-restore.md](../../docs/operations/backup-restore.md)). An older core refuses the step as
+before.
+
 If a database comes back without `restore` (a VM or volume backup played back), the control
 plane compares it with the journal at start, answers every request with 503 and runs no job until
 the core start gate replays the journal over `POST /internal/lifecycle` (mTLS, caller
