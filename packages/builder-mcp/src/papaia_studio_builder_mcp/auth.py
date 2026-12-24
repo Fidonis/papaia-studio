@@ -13,7 +13,10 @@ a bearer token. This module
   to a registered builder client and is rejected. The gateway also marks
   every token with the channel it was issued for (``ty_channel``); only
   ``builder`` is accepted here, so a CLI or browser session token can never
-  be replayed against the builder server, and vice versa (ADR-0022);
+  be replayed against the builder server, and vice versa (ADR-0022).
+  In the papaia stack the incoming token may also be the platform's person
+  token of the workplace (ADR-0094): the gateway verifies it and answers in
+  the same shape, so nothing here tells the two apart;
 * derives the **data ceiling**: at most ``internal`` (ADR-0008); an unknown
   ceiling value maps to ``public``, the most restrictive class;
 * **exchanges** the verified token (RFC 8693) for a short-lived token whose
@@ -43,6 +46,7 @@ __all__ = [
     "BUILDER_CHANNEL",
     "CEILING_CLAIM",
     "CHANNEL_CLAIM",
+    "LOCALE_CLAIM",
     "MAX_CEILING",
     "AuthError",
     "BuilderIdentity",
@@ -55,6 +59,7 @@ logger = logging.getLogger(__name__)
 
 CEILING_CLAIM: Final = "ty_class_ceiling"
 CHANNEL_CLAIM: Final = "ty_channel"
+LOCALE_CLAIM: Final = "locale"
 BUILDER_CHANNEL: Final = "builder"
 MAX_CEILING: Final = DataClass.INTERNAL
 TOKEN_EXCHANGE_GRANT: Final = "urn:ietf:params:oauth:grant-type:token-exchange"  # noqa: S105
@@ -76,6 +81,8 @@ class BuilderIdentity:
     client_id: str
     ceiling: DataClass
     token: str
+    #: The person's language as the identity provider names it; empty when unknown.
+    locale: str = ""
 
 
 def ceiling_from_claim(value: Any) -> DataClass:
@@ -91,11 +98,13 @@ def identity_from_token(token: AccessToken | None) -> BuilderIdentity | None:
     """Builder identity from a verified access token (``None`` if absent or malformed)."""
     if token is None or not token.subject or not token.claims:
         return None
+    locale = token.claims.get(LOCALE_CLAIM)
     return BuilderIdentity(
         subject=token.subject,
         client_id=token.client_id,
         ceiling=ceiling_from_claim(token.claims.get(CEILING_CLAIM)),
         token=token.token,
+        locale=locale if isinstance(locale, str) else "",
     )
 
 
@@ -199,7 +208,7 @@ class GatewayAuth:
         )
         if not all(checks):
             return None
-        scope = data.get("scope")
+        scope, locale = data.get("scope"), data.get(LOCALE_CLAIM)
         return AccessToken(
             token=token,
             client_id=str(data["client_id"]),
@@ -211,6 +220,7 @@ class GatewayAuth:
                 CEILING_CLAIM: data.get(CEILING_CLAIM),
                 CHANNEL_CLAIM: BUILDER_CHANNEL,
                 "iss": endpoints.issuer,
+                **({LOCALE_CLAIM: locale} if isinstance(locale, str) else {}),
             },
         )
 

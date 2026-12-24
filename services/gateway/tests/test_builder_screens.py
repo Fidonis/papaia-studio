@@ -476,7 +476,7 @@ def test_the_worked_examples_are_valid(example: tuple[str, str, dict[str, Any]])
 def test_the_prompt_names_every_part_of_the_format() -> None:
     schema = screens_json_schema()["$defs"]
     kinds = [schema[ref["$ref"].split("/")[-1]] for ref in schema["Block"]["oneOf"]]
-    names = {k["properties"]["type"]["const"] for k in kinds} - {"workflow"}
+    names = {k["properties"]["type"]["const"] for k in kinds}
     for name in names:
         assert f"`{name} " in BLOCK_FORMAT, name
     for chart in schema["ChartBlock"]["properties"]["chart"]["enum"]:
@@ -486,3 +486,62 @@ def test_the_prompt_names_every_part_of_the_format() -> None:
     for section in ("Display", "Voice"):
         for prop in schema[section]["properties"]:
             assert prop in BLOCK_FORMAT, (section, prop)
+
+
+def _request_app(target: str) -> dict[str, Any]:
+    fields = [{"name": "days", "type": "number"}]
+    blocks = [
+        {"id": "text", "type": "text", "text": "Leave"},
+        {"id": "ask", "type": "workflow", "target": target, "fields": fields},
+        {"id": "mine", "type": "requests", "target": target},
+    ]
+    return {"version": 1, "screens": [{"id": "main", "title": "Leave", "blocks": blocks}]}
+
+
+def test_processes_only_with_a_target_the_author_may_use() -> None:
+    document = _request_app("leave-request")
+    allowed = Grounding(allowed_processes=["leave-request"])
+    assert check_sources(document, allowed, "en") == (document, [])
+    # What the app uses already stays, also when the administration changed the target since.
+    assert check_sources(document, Grounding(), "en", document) == (document, [])
+    for locale, name in (("en", "Start process"), ("de", "Ablauf starten")):
+        checked, notes = check_sources(document, Grounding(), locale)
+        assert [b["id"] for b in checked["screens"][0]["blocks"]] == ["text"]
+        assert len(notes) == 1 and "'leave-request'" in notes[0] and name in notes[0]
+
+
+def test_summary_names_the_request_blocks() -> None:
+    assert "1× process start" in summarize(None, _request_app("leave"), "en")
+    assert "1× Liste der eigenen Anträge" in summarize(None, _request_app("leave"), "de")
+
+
+@respx.mock
+async def test_the_model_learns_the_processes_apps_may_start(
+    control_plane: FakeControlPlane,
+) -> None:
+    doc = bundle_doc()
+    flow = {"channel": "flow", "url": "https://flow.example.com", "connector": "flow"}
+    doc["egress_targets"] = [
+        {**flow, "target": "leave-request", "workflow": "leave", "mode": "start"},
+        {**flow, "target": "goods-in", "workflow": "goods", "mode": "signal", "signal": "in"},
+        {"channel": "mail", "target": "office", "recipients": ["office@example.com"]},
+    ]
+    control_plane.bundle = doc
+    h = build_harness(control_plane, builder=BuilderSettings(url=LLM, model="builder-model"))
+    try:
+        await h.gateway.state.poll_once()
+        llm = respx.post(LLM).mock(return_value=_answer(_request_app("leave-request")))
+        await h.login(_identity(qualification=QualificationLevel.Q3))
+        response = await _post(h, {"description": "Urlaubsantrag mit Freigabe"})
+        assert response.status_code == 200, response.text
+        context = json.loads(llm.calls.last.request.content)["messages"][1]["content"]
+        assert '"processes": [{"target": "leave-request"}]' in context
+        assert "goods-in" not in context and "flow.example.com" not in context
+        body = response.json()
+        assert body["manifest"]["permissions"] == [
+            {"kind": "egress", "channel": "flow", "targets": ["leave-request"]}
+        ]
+    finally:
+        await h.client.aclose()
+        for closer in h.gateway.closers:
+            await closer()

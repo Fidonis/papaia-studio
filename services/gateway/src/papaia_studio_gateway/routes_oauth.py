@@ -40,6 +40,7 @@ from papaia_studio_gateway.oauth import (
     format_user_code,
 )
 from papaia_studio_gateway.pages import DevicePage, render_device_page
+from papaia_studio_gateway.platform_builder import PlatformTokenError
 from papaia_studio_gateway.ratelimit import BucketSpec
 from papaia_studio_gateway.web import CSRF_COOKIE, BodyTooLargeError, is_cross_site, read_body
 
@@ -49,7 +50,8 @@ if TYPE_CHECKING:
 __all__ = ["register_oauth_routes"]
 
 _NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache", "X-Content-Type-Options": "nosniff"}
-_FORM_MAX_BYTES = 8 * 1024
+#: Holds the platform's person token (at most 16 KiB) and the other parameters (ADR-0094).
+_FORM_MAX_BYTES = 20 * 1024
 #: Lookups of user codes per session and minute (19^8 codes: guessing is hopeless).
 _LOOKUP_BUCKET = BucketSpec(rate=10 / 60, burst=10)
 
@@ -195,9 +197,12 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
             form = await _form(request)
         except OAuthError as exc:
             return _oauth_error(exc)
-        found = await server.introspect(form.get("token", ""), gateway.clock())
-        if found is not None and found.token.audience != client.audience:
-            # A resource server learns only about tokens issued for itself.
+        try:
+            found = await server.introspect_for(client, form.get("token", ""), gateway.clock())
+        except PlatformTokenError as exc:
+            gateway.security.emit("builder_platform_token_refused", code=exc.code)
+            if exc.status == 503:  # noqa: PLR2004
+                return _oauth_error(OAuthError("temporarily_unavailable", "Please try again.", 503))
             found = None
         return JSONResponse(server.introspection_body(found), headers=_NO_STORE)
 

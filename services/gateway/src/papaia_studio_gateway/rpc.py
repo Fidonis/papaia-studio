@@ -39,6 +39,7 @@ restrictions (S9), outbound mail (S12) and idempotent offline inserts (C2).
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import json
@@ -87,7 +88,7 @@ from papaia_studio_core.policy import (
     evaluate,
 )
 from papaia_studio_core.presets import Preset
-from papaia_studio_core.principal import Principal
+from papaia_studio_core.principal import AccountType, Principal
 from papaia_studio_core.scopes import Scope, ScopeError, ScopeKind, format_scope, parse_scope
 from papaia_studio_core.write_actions import WriteAction
 from papaia_studio_gateway.allowlist import (
@@ -106,7 +107,10 @@ from papaia_studio_gateway.audit import AccessLog, AccessRecord, SecurityEvents
 from papaia_studio_gateway.claims import subject_in_token
 from papaia_studio_gateway.controlplane import (
     ControlPlaneClient,
+    ControlPlaneError,
     DriftReport,
+    EgressTargetConfig,
+    FlowRunRecord,
     LlmBackendConfig,
     LlmModelConfig,
     PolicyBundle,
@@ -147,6 +151,7 @@ from papaia_studio_gateway.errors import (
     ErrorCode,
     RpcError,
     error_for_reason,
+    flow_error,
     halt_error,
     ifc_error,
     model_effect_error,
@@ -165,6 +170,8 @@ from papaia_studio_gateway.exporter import (
 from papaia_studio_gateway.flow_steps import (
     RUN_ID_PATTERN,
     TASK_ID_PATTERN,
+    FlowProcess,
+    FlowRun,
     FlowStepError,
     FlowSteps,
     FlowTask,
@@ -499,6 +506,10 @@ class _FlowRun(_Strict):
     run_id: Annotated[str, Field(pattern=RUN_ID_PATTERN)]
 
 
+class _FlowRuns(_Strict):
+    target: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
+
+
 class _TaskContext(_Strict):
     #: The app may name its task; any other than the frame's is refused (STU-21-A2).
     task_id: Annotated[str, Field(pattern=TASK_ID_PATTERN)] | None = None
@@ -517,6 +528,13 @@ class _TaskComplete(_Strict):
 TASK_DATA_CLASS = DataClass.PERSONAL
 #: Largest serialised ``fields`` object of one completion.
 _MAX_TASK_FIELDS = 64 * 1024
+#: ``flow.runs``: runs answered at most, states read from Flow at the same time
+#: and seconds for all of them; what is missing then has the status ``unknown``.
+_MAX_RUNS: Final = 20
+_RUN_READS: Final = 4
+_RUN_READS_SECONDS: Final = 10.0
+#: Seconds the start of a run waits for its entry in the person's list.
+_RUN_RECORD_SECONDS: Final = 3.0
 
 
 class _MediaRead(_Strict):
@@ -617,19 +635,41 @@ class _Call:
         if table is None:  # pragma: no cover - undeclared tables are denied by policy
             raise error_for_reason(ReasonCode.UNDECLARED)
         principal = self.principal
-        rows = _table_rows(table, self.release, principal, operation)
+        rows = _table_rows(
+            table,
+            self.release,
+            principal,
+            operation,
+            audience=_is_person(principal, kiosk=self.session.is_kiosk),
+        )
         if rows is None:
             raise store_grant_error()
         owner = principal.sub if rows is RowScope.OWN else None
         return RowAccess(self.clearance, principal.groups, owner)
 
 
+def _is_person(principal: Principal, *, kiosk: bool) -> bool:
+    """Whether the caller counts for a grant to everyone the app is shared with.
+
+    Such a grant is made for people: not for a shared terminal and not for a
+    shared, functional or service account.
+    """
+    return not kiosk and principal.account_type is AccountType.PERSONAL
+
+
 def _table_rows(
-    table: StoreTable, release: ReleaseDocument, principal: Principal, operation: TableOperation
+    table: StoreTable,
+    release: ReleaseDocument,
+    principal: Principal,
+    operation: TableOperation,
+    *,
+    audience: bool,
 ) -> RowScope | None:
     """The rows ``principal`` reaches with ``operation`` on ``table``; ``None``: not allowed."""
     is_owner = principal.sub in release.owners or principal.sub == release.author.sub
-    return table_access(table, is_owner=is_owner, groups=principal.groups).get(operation)
+    return table_access(table, is_owner=is_owner, groups=principal.groups, audience=audience).get(
+        operation
+    )
 
 
 _LANGUAGE_TAG = re.compile(r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8}){0,3}$")
@@ -762,7 +802,7 @@ class RpcService:
         mailer: Mailer | None = None,
         egress_counters: EgressCounters | None = None,
         flow_steps: FlowSteps | None = None,
-        data: DataMetrics | None = None,
+        data: DataMetrics | None | Callable[[], DataMetrics | None] = None,
         confirmations: WriteConfirmations | None = None,
         audit: AuditRecorder | None = None,
         audit_client: str,
@@ -807,7 +847,7 @@ class RpcService:
         )
         self._flow_steps = flow_steps if flow_steps is not None else FlowSteps(http, None)
         #: Dashboard figures from papaia Data (S-16); ``None`` answers ``STUDIO-DATA-001``.
-        self.data = data
+        self._data = data
         #: Platform halt (spec S-06 no. 3): checked before every effect.
         self._halt = halt if halt is not None else HaltGuard()
         #: Class of each model route in the platform catalog (STU-04-A3);
@@ -834,6 +874,7 @@ class RpcService:
             "export.create": self._export_create,
             "egress.send": self._egress_send,
             "flow.run": self._flow_run,
+            "flow.runs": self._flow_runs,
             "task.context": self._task_context,
             "task.complete": self._task_complete,
             "user.me": self._user_me,
@@ -886,6 +927,20 @@ class RpcService:
         """Outbound host policy (``PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS``)."""
         return self._outbound
 
+    @property
+    def flow_connected(self) -> bool:
+        """Whether the platform's Flow has an address and an exchange right now."""
+        return self._flow_steps.enabled
+
+    @property
+    def data(self) -> DataMetrics | None:
+        """papaia Data as configured right now (a callable is asked on every use)."""
+        return self._data() if callable(self._data) else self._data
+
+    @data.setter
+    def data(self, value: DataMetrics | None | Callable[[], DataMetrics | None]) -> None:
+        self._data = value
+
     # ------------------------------------------------------------------ entry
     async def resolve(
         self, session: Session, *, slug: str, release_id: str
@@ -928,7 +983,7 @@ class RpcService:
             raise _app_stopped()
         if task_id is not None:
             task = await self.open_task(session, task_id)
-            if task.app is None or task.app.slug != release.slug:
+            if task.app is None or not task.app.names(app_id=release.app_id, slug=release.slug):
                 raise reason_error("flow_task_app_mismatch", ErrorCode.USER_FORBIDDEN)
             low = task.app.min_release
             if low is not None and (release.number is None or release.number < low):
@@ -1241,7 +1296,13 @@ class RpcService:
             # With ``rows: own`` the caller's rows are theirs alone (spec S-10).
             person_bound = (
                 table is None
-                or _table_rows(table, call.release, call.principal, TableOperation.READ)
+                or _table_rows(
+                    table,
+                    call.release,
+                    call.principal,
+                    TableOperation.READ,
+                    audience=_is_person(call.principal, kiosk=call.session.is_kiosk),
+                )
                 is not RowScope.ALL
             )
         scopes: list[tuple[Scope, dict[str, Any]]] = [(Scope.assistant(spec.name), {})]
@@ -1256,7 +1317,13 @@ class RpcService:
                 if table is not None:
                     # The table's grants, as store.query would apply them to this member:
                     # no read grant, or only their own rows, means not the same answer.
-                    rows = _table_rows(table, call.release, principal, TableOperation.READ)
+                    rows = _table_rows(
+                        table,
+                        call.release,
+                        principal,
+                        TableOperation.READ,
+                        audience=_is_person(principal, kiosk=False),
+                    )
                     allowed &= rows is RowScope.ALL
                 for scope, arguments in scopes:
                     decision = evaluate(
@@ -1570,7 +1637,13 @@ class RpcService:
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
         if call.method == "export.create" and not kiosk.allow_export:
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
-        if call.method in {"egress.send", "flow.run", "task.context", "task.complete"}:
+        if call.method in {
+            "egress.send",
+            "flow.run",
+            "flow.runs",
+            "task.context",
+            "task.complete",
+        }:
             # Shared terminals neither send to Flow nor show a person's runs or tasks.
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
 
@@ -2490,6 +2563,7 @@ class RpcService:
                 pinned_hash=pin,
                 max_rows=int(max_rows_ob.value) if max_rows_ob and max_rows_ob.value else None,
                 meta=mcp_meta(call.correlation_id),
+                origin=connector.origin,
             )
         except SchemaDriftError as exc:
             self._security.emit(
@@ -2822,6 +2896,8 @@ class RpcService:
         call.arguments = {"metric": request.metric.id, "version": request.metric.version}
         if request.key() not in {b.key() for b in call.release.data_metrics}:
             raise reason_error("data_metric_unbound", ErrorCode.UNDECLARED)
+        # Before the token exchange: a range without two values is no query at all.
+        query = request.body()
         data = self.data
         if data is None:
             raise unavailable()
@@ -2843,7 +2919,7 @@ class RpcService:
         try:
             response = await self._http.post(
                 data.query_url(request),
-                json=request.body(),
+                json=query,
                 headers=data.headers(bearer),
                 timeout=self._settings.connector_timeout,
                 follow_redirects=False,
@@ -3350,9 +3426,10 @@ class RpcService:
         class Data admits for export (``DATA_EXPORT_CLASS_MAX``) nothing leaves
         as a file, also not through rows the app hands over itself.
         """
-        if self.data is None or not call.release.data_metrics:
+        data = self.data
+        if data is None or not call.release.data_metrics:
             return
-        if not self.data.exportable(call.label.join(label).data_class):
+        if not data.exportable(call.label.join(label).data_class):
             raise export_refused()
 
     async def _load_attachments(self, call: _Call, ids: list[str]) -> list[AttachmentRecord]:
@@ -3454,10 +3531,11 @@ class RpcService:
         operation = f"egress.{params.channel.value}"
         if params.channel.value == "mail":
             return await self._egress_mail(call, scope, params.payload, operation, params.target)
+        if params.channel.value == "flow":
+            self._require_flow()
+            return await self._egress_flow(call, scope, params.payload, operation, params.target)
         if not self._egress.enabled:
             raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "egress disabled")
-        if params.channel.value == "flow":
-            return await self._egress_flow(call, scope, params.payload, operation, params.target)
         await self._decide(
             call, scope, data_class=call.label.data_class, ifc_reason=IfcReason.EGRESS_LABEL
         )
@@ -3504,7 +3582,8 @@ class RpcService:
 
         Same gate as every egress channel (policy, allowlist, label ceiling and
         reader clauses), then the person's token is exchanged for the audience
-        of the target's connector. The app names only the target.
+        of the target's connector, or of the platform's Flow for a target
+        without an address (ADR-0092). The app names only the target.
         """
         await self._decide(
             call, scope, data_class=call.label.data_class, ifc_reason=IfcReason.EGRESS_LABEL
@@ -3513,26 +3592,25 @@ class RpcService:
         try:
             target = self._egress.target(call.bundle, scope)
             self._egress.check_label(target, call.label)
-            connector = call.bundle.connector(target.connector)
-            if connector is None or connector.token_exchange is None:
-                raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow connector not configured")
-            if target.url is not None:
-                self._check_outbound(call, str(target.url))
-            idp = call.session.tokens(self._sealed)
-            token = await self._exchange(
-                call, f"connector:{connector.id}", connector.token_exchange, idp.access_token
-            )
+            base_url, token = await self._flow_access(call, target)
             result = await self._egress.deliver_flow(
                 target,
                 token=token,
                 payload=payload,
                 request_id=current_request_id(),
-                idempotency_key=self._idempotency_key(call, scope),
+                idempotency_key=self._idempotency_key(call, format_scope(scope)),
                 origin=origin_label(call.release.name, slug=call.release.slug),
+                base_url=base_url,
             )
         except FlowRefusedError as exc:
+            if exc.kind == "refused" and exc.refusal.reason is not None:
+                raise flow_error(
+                    exc.refusal.reason,
+                    retry_after=exc.refusal.retry_after,
+                    fields=exc.refusal.fields,
+                ) from exc
             if exc.kind == "input":
-                raise reason_error("flow_input_invalid", ErrorCode.INVALID_PARAMS) from exc
+                raise flow_error("flow_input_invalid", fields=exc.refusal.fields) from exc
             raise RpcError.gateway(ErrorCode.DOWNSTREAM_DENIED, "flow refused") from exc
         except EgressNotAllowedError as exc:
             code = (
@@ -3545,17 +3623,84 @@ class RpcService:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
         except EgressDeliveryError as exc:
             raise RpcError.gateway(ErrorCode.UNAVAILABLE, str(exc), retry_after=30) from exc
+        if target.mode == "start" and result.run_id is not None:
+            await self._record_run(call, target_name, result.run_id)
         return result.to_dict()
 
-    def _idempotency_key(self, call: _Call, scope: Scope) -> str:
-        """Key of one call for Flow: the same call (envelope id) of the same
-        session, app and target repeats it, every other call is new."""
+    def _require_flow(self) -> None:
+        """Flow is reachable for apps: outbound sending is on, or the platform offers Flow."""
+        if not self._egress.flow_allowed:
+            raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
+
+    async def _flow_access(self, call: _Call, target: EgressTargetConfig) -> tuple[str, str]:
+        """``(base address, the person's token)`` of the Flow a target uses.
+
+        A target with address and connector names its own Flow. One without
+        both uses the platform's Flow; its address comes from the platform
+        catalog or the operator's settings, never from a document or an app.
+        """
+        if target.url is None and target.connector is None:
+            config = self._flow_steps.config
+            if config is None:
+                raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
+            return config.api_url, await self._flow_token(call, config.exchange)
+        connector = call.bundle.connector(target.connector)
+        if target.url is None or connector is None or connector.token_exchange is None:
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow connector not configured")
+        self._check_outbound(call, str(target.url))
+        idp = call.session.tokens(self._sealed)
+        token = await self._exchange(
+            call, f"connector:{connector.id}", connector.token_exchange, idp.access_token
+        )
+        return str(target.url), token
+
+    def _assertion(self, call: _Call) -> str:
+        """The control plane's assertion of the calling person."""
+        identity = call.session.identity
+        return self._tokens.mint_principal_assertion(
+            call.principal,
+            display_name=identity.display_name,
+            qualification_claims=identity.qualification_claims(),
+        )
+
+    async def _record_run(self, call: _Call, target: str, run_id: str) -> None:
+        """Keep the started run for the person's list; the start never fails for it.
+
+        The run exists in Flow by now. An entry that could not be stored is
+        missing in "my requests", nothing else.
+        """
+        try:
+            async with asyncio.timeout(_RUN_RECORD_SECONDS):
+                await self._control_plane.record_flow_run(
+                    tenant=call.principal.tenant,
+                    assertion=self._assertion(call),
+                    app_id=call.release.app_id,
+                    target=target,
+                    run_id=run_id,
+                )
+        except (ControlPlaneError, TimeoutError) as exc:
+            _LOG.warning(
+                "flow run not recorded",
+                extra={"error_type": type(exc).__name__, "app": call.release.app_id},
+            )
+
+    def _idempotency_key(self, call: _Call, scope: str) -> str:
+        """Key of one call for Flow: the same call of the same document repeats
+        it, every other call is new.
+
+        An app numbers its calls from one in every document it is loaded
+        into, so the envelope id alone would repeat after a reload and Flow
+        would answer with the run started before. The frame tells the
+        documents apart; the implicit frame of an old shell cannot.
+        """
+        frame = call.frame.key.hex() if call.frame is not None and call.frame.explicit else ""
         material = "\x1f".join(
             (
                 call.session.id_hash.hex(),
                 call.release.app_id,
                 call.release.release_id,
-                format_scope(scope),
+                scope,
+                frame,
                 call.call_id or call.decision_id,
             )
         )
@@ -3569,48 +3714,131 @@ class RpcService:
         an answer that does not fit) is ``not_found`` without data.
         """
         params: _FlowRun = self._parse(_FlowRun, raw)
-        try:
-            scope = Scope.egress(EgressChannel.FLOW, params.target)
-        except ScopeError as exc:
-            raise error_for_reason(ReasonCode.UNDECLARED) from exc
-        if not self._egress.enabled:
-            raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "egress disabled")
-        await self._decide(call, scope, data_class=DataClass.PUBLIC)
-        try:
-            target = self._egress.target(call.bundle, scope)
-        except EgressNotAllowedError as exc:
-            raise ifc_error(exc.reason.value, ErrorCode.USER_FORBIDDEN) from exc
-        connector = call.bundle.connector(target.connector)
-        if (
-            target.mode != "start"
-            or target.url is None
-            or connector is None
-            or connector.token_exchange is None
-        ):
-            raise RpcError.gateway(ErrorCode.NOT_FOUND, "no start target")
-        self._check_outbound(call, str(target.url))
-        idp = call.session.tokens(self._sealed)
-        token = await self._exchange(
-            call, f"connector:{connector.id}", connector.token_exchange, idp.access_token
-        )
+        target = await self._start_target(call, params.target)
+        base_url, token = await self._flow_access(call, target)
         try:
             run = await self._flow_steps.run(
-                str(target.url), params.run_id, token=token, request_id=current_request_id()
+                base_url, params.run_id, token=token, request_id=current_request_id()
             )
         except FlowStepError as exc:
+            if exc.kind == "refused":
+                raise _flow_step_error(exc) from exc
             if exc.kind == "unavailable":
                 raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow", retry_after=30) from exc
             raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND) from exc
-        if run.started_by != call.principal.sub or run.workflow != target.workflow:
+        if not _own_run(run, call.principal, target):
             # Runs of other people are not readable from an app (STU-20-A5),
             # whatever Flow would show the person elsewhere.
             raise reason_error("flow_run_not_found", ErrorCode.NOT_FOUND)
         return run.to_dict()
 
-    async def _flow_token(self, call: _Call) -> str:
-        """The person's token for Flow's audience (the task list's exchange settings)."""
+    async def _start_target(self, call: _Call, name: str) -> EgressTargetConfig:
+        """The declared start target ``name``, after the rights decision of the app."""
+        try:
+            scope = Scope.egress(EgressChannel.FLOW, name)
+        except ScopeError as exc:
+            raise error_for_reason(ReasonCode.UNDECLARED) from exc
+        self._require_flow()
+        await self._decide(call, scope, data_class=DataClass.PUBLIC)
+        try:
+            target = self._egress.target(call.bundle, scope)
+        except EgressNotAllowedError as exc:
+            raise ifc_error(exc.reason.value, ErrorCode.USER_FORBIDDEN) from exc
+        if target.mode != "start":
+            raise RpcError.gateway(ErrorCode.NOT_FOUND, "no start target")
+        return target
+
+    async def _flow_runs(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """The person's own runs of one declared start target, newest first (ADR-0092).
+
+        Studio keeps which runs the person started; what became of them is
+        read from Flow as the person, now. A run Flow does not name to them,
+        or cannot answer for, has the status ``unknown``.
+        """
+        params: _FlowRuns = self._parse(_FlowRuns, raw)
+        target = await self._start_target(call, params.target)
+        try:
+            records = await self._control_plane.flow_runs(
+                tenant=call.principal.tenant,
+                assertion=self._assertion(call),
+                app_id=call.release.app_id,
+                target=params.target,
+            )
+        except ControlPlaneError as exc:
+            _LOG.info("flow runs unavailable: %s", exc)
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, "flow runs", retry_after=30) from exc
+        records = records[:_MAX_RUNS]
+        states = await self._run_states(call, target, records) if records else {}
+        items: list[dict[str, Any]] = []
+        for record in records:
+            run = states.get(record.run_id)
+            items.append(
+                {
+                    "run_id": record.run_id,
+                    "started_at": record.started_at.astimezone(UTC).isoformat(),
+                    "status": "unknown" if run is None else run.status,
+                    "decision": None if run is None else run.decision,
+                }
+            )
+        call.rows = call.result_size = len(items)
+        return {"items": items}
+
+    async def _run_states(
+        self, call: _Call, target: EgressTargetConfig, records: Sequence[FlowRunRecord]
+    ) -> dict[str, FlowRun]:
+        """State per run id, a few at a time; runs without an answer are left out."""
+        try:
+            base_url, token = await self._flow_access(call, target)
+        except RpcError as exc:
+            if exc.code is ErrorCode.SESSION_EXPIRED:
+                raise
+            return {}
+        found: dict[str, FlowRun] = {}
+        slots = asyncio.Semaphore(_RUN_READS)
+        down = asyncio.Event()
+
+        async def read(run_id: str) -> None:
+            async with slots:
+                if down.is_set():
+                    return
+                try:
+                    run = await self._flow_steps.run(
+                        base_url, run_id, token=token, request_id=current_request_id()
+                    )
+                except FlowStepError as exc:
+                    # One run may be gone; no answer at all counts for all of them.
+                    if exc.kind in {"unavailable", "refused"}:
+                        down.set()
+                    return
+            if _own_run(run, call.principal, target):
+                found[run_id] = run
+
+        try:
+            async with asyncio.timeout(_RUN_READS_SECONDS), asyncio.TaskGroup() as group:
+                for record in records:
+                    group.create_task(read(record.run_id))
+        except TimeoutError:
+            _LOG.info("flow answered only a part of the runs in time")
+        return found
+
+    async def flow_processes(self, session: Session) -> tuple[FlowProcess, ...]:
+        """The workflows the session's person may start, as Flow lists them (ADR-0092)."""
+        config = self._flow_steps.config
+        if config is None:
+            raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
+        token = await self.exchange_for_session(session, "flow:tasks", config.exchange)
+        try:
+            return await self._flow_steps.processes(token=token, request_id=current_request_id())
+        except FlowStepError as exc:
+            raise _flow_step_error(exc) from exc
+
+    async def _flow_token(self, call: _Call, exchange: Any = None) -> str:
+        """The person's token for the audience of the platform's Flow."""
+        config = exchange if exchange is not None else self._flow_steps.exchange
+        if config is None:
+            raise reason_error("flow_not_connected", ErrorCode.METHOD_NOT_ALLOWED)
         idp = call.session.tokens(self._sealed)
-        return await self._exchange(call, "flow:tasks", self._flow_steps.exchange, idp.access_token)
+        return await self._exchange(call, "flow:tasks", config, idp.access_token)
 
     async def _bound_task(self, call: _Call, requested: str | None) -> FlowTask:
         """The frame's task, read fresh from Flow as the person."""
@@ -3673,7 +3901,7 @@ class RpcService:
         )
         token = await self._flow_token(call)
         try:
-            await self._flow_steps.complete(
+            vote = await self._flow_steps.complete(
                 task,
                 token=token,
                 decision=params.decision,
@@ -3685,10 +3913,18 @@ class RpcService:
                     release_id=call.release.release_id,
                 ),
                 request_id=current_request_id(),
+                call_key=self._idempotency_key(call, f"task:{task.task_id}"),
             )
         except FlowStepError as exc:
             raise _flow_step_error(exc) from exc
-        return {"completed": True, "task_id": task.task_id}
+        if vote.decided:
+            return {"completed": True, "task_id": task.task_id}
+        # The vote counts, the step still waits for the votes of others.
+        call.details["flow_vote_open"] = 1
+        answer: dict[str, Any] = {"completed": False, "task_id": task.task_id, "counted": True}
+        if vote.votes is not None and vote.quorum is not None:
+            answer |= {"votes": vote.votes, "quorum": vote.quorum}
+        return answer
 
     async def _egress_mail(
         self, call: _Call, scope: Scope, raw: Any, operation: str, target_name: str
@@ -3893,17 +4129,39 @@ def _default_class(access: Access) -> str:
     return "final" if access is Access.DELETE else "affects_others"
 
 
+def _own_run(run: FlowRun, principal: Principal, target: EgressTargetConfig) -> bool:
+    """Whether ``principal`` started ``run`` and it belongs to the target's workflow.
+
+    Flow names people by the claim its operator chose: the person id, where
+    Studio knows one, or the subject.
+    """
+    return (
+        run.started_by in {principal.person_id, principal.sub} and run.workflow == target.workflow
+    )
+
+
+#: Reason and code of a failure of Flow that carries no reason of its own.
+_FLOW_FAILURES: Final[Mapping[str, tuple[str, ErrorCode]]] = {
+    "not_assigned": ("flow_task_not_assigned", ErrorCode.USER_FORBIDDEN),
+    "not_found": ("flow_task_not_assigned", ErrorCode.USER_FORBIDDEN),
+    "done": ("flow_task_done", ErrorCode.CONFLICT),
+    "voted": ("flow_task_voted", ErrorCode.CONFLICT),
+    "invalid": ("flow_task_invalid", ErrorCode.INVALID_PARAMS),
+}
+
+
 def _flow_step_error(exc: FlowStepError) -> RpcError:
     """The protocol error for a refusal or failure of Flow (no text of Flow's)."""
-    if exc.kind == "not_assigned":
-        return reason_error("flow_task_not_assigned", ErrorCode.USER_FORBIDDEN)
-    if exc.kind == "done":
-        return reason_error("flow_task_done", ErrorCode.CONFLICT)
-    if exc.kind == "invalid":
-        return reason_error("flow_task_invalid", ErrorCode.INVALID_PARAMS)
-    if exc.kind == "not_found":
-        return reason_error("flow_task_not_assigned", ErrorCode.USER_FORBIDDEN)
-    return RpcError.gateway(ErrorCode.UNAVAILABLE, "flow", retry_after=30)
+    if exc.kind == "refused" and exc.refusal.reason is not None:
+        return flow_error(
+            exc.refusal.reason, retry_after=exc.refusal.retry_after, fields=exc.refusal.fields
+        )
+    known = _FLOW_FAILURES.get(exc.kind)
+    if known is None:
+        return RpcError.gateway(ErrorCode.UNAVAILABLE, "flow", retry_after=30)
+    error = reason_error(*known)
+    error.fields = exc.refusal.fields
+    return error
 
 
 def _origin(url: str | None) -> str | None:

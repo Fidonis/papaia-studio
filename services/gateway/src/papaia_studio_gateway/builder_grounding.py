@@ -248,6 +248,8 @@ class Grounding:
     allowed_views: dict[str, dict[str, Any]] = field(default_factory=dict)
     #: Read-only tools the author may request, keyed ``connector/tool`` (block apps).
     allowed_tools: dict[str, dict[str, Any]] = field(default_factory=dict)
+    #: Flow targets that start a process and that the author may request (ADR-0095).
+    allowed_processes: list[str] = field(default_factory=list)
     #: Views the author holds the groups for but may not request (reason code).
     unavailable_views: dict[str, str] = field(default_factory=dict)
 
@@ -396,6 +398,13 @@ def ground(
         described.extend(e for _, _, e in scored[:top_k])
         others.extend(name for _, name, _ in scored[top_k:])
 
+    grounding.allowed_processes = sorted(
+        target.target
+        for target in bundle.egress_targets
+        if target.channel == "flow"
+        and target.mode == "start"
+        and ceiling(Scope.egress("flow", target.target)) is None
+    )
     grounding.llm_models = [
         {"model": m.alias}
         for m in bundle.llm_models

@@ -1,11 +1,11 @@
 """Channel ``tasks``: other modules read the person's tasks in Studio (security 1.4).
 
 Studio is a task source of the list "Meine Aufgaben" like Data and Flow. The
-personal area (``papaia-me``), the workflow module (``flow-console``) and
-Studio's own gateway exchange the person's token for Studio's audience with the
-contract package's exchange client and call ``GET /api/v1/me/tasks`` and
-``GET /api/v1/me/tasks/summary``. The token is checked here before anything
-else happens:
+personal area (``papaia-me``), the workplace (``papaia-work``), the workflow
+module (``flow-console``) and Studio's own gateway exchange the person's token
+for Studio's audience with the contract package's exchange client and call
+``GET /api/v1/me/tasks`` and ``GET /api/v1/me/tasks/summary``. The token is
+checked here before anything else happens:
 
 * signature against the issuer's JWKS with an asymmetric algorithm (the
   algorithm must be one of :data:`_ALGORITHMS`; ``none`` and HMAC never pass);
@@ -17,15 +17,19 @@ else happens:
   the configured maximum (exchanged tokens are short-lived).
 
 The claims are mapped with the gateway's claim mapping, so groups, roles and
-``person_id`` mean the same as in a console session. Such a caller reaches only
-the two task routes (:data:`papaia_studio_core.channels.TASK_RULES`): the API
-proxy answers every other route with 403 and the control plane checks the
-channel again from the principal assertion. Refusals carry a stable ``code``
+``person_id`` mean the same as in a console session. Each caller reaches the
+routes of the caller table (:data:`papaia_studio_core.channels.CALLER_RULES`):
+the two task routes, and for ``flow-console`` also the list of the person's
+apps, reduced by :func:`app_choices`. The API proxy answers every other route
+with 403 and the control plane checks caller and channel again from the
+principal assertion. Refusals carry a stable ``code``
 that never contains token material.
 """
 
 from __future__ import annotations
 
+import json
+import re
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -34,6 +38,7 @@ from typing import Any, Final
 
 import jwt
 
+from papaia_studio_core.channels import CALLER_RULES
 from papaia_studio_gateway.assistant_auth import AssistantAuthError, JwksSource
 from papaia_studio_gateway.claims import ClaimMapping, ClaimMappingError, Identity, map_claims
 
@@ -43,12 +48,13 @@ __all__ = [
     "TaskSourceAuth",
     "TaskSourceError",
     "TaskSourceSurface",
+    "app_choices",
     "looks_like_jwt",
 ]
 
-#: Callers of the task routes (security 1.4): the personal area, the workflow
-#: module's console and Studio's own gateway.
-DEFAULT_CALLERS: Final = frozenset({"papaia-me", "flow-console", "papaia-studio-gateway"})
+#: Callers of the task routes (security 1.4): the personal area, the workplace,
+#: the workflow module's console and Studio's own gateway.
+DEFAULT_CALLERS: Final = frozenset(CALLER_RULES)
 _ALGORITHMS: Final = frozenset(
     {"RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512"}
 )
@@ -79,6 +85,50 @@ class TaskCaller:
 def looks_like_jwt(value: str) -> bool:
     """A compact JWS (three segments); device-grant tokens of the CLI are opaque."""
     return 0 < len(value) <= _MAX_TOKEN_BYTES and value.count(".") == 2  # noqa: PLR2004
+
+
+#: Bounds of the workflow module's reader: one item outside them and it drops
+#: the whole answer, so every text is brought inside them here.
+_MAX_CHOICES: Final = 200
+_MAX_CHOICE_NAME: Final = 200
+_MAX_CHOICE_TEXT: Final = 2000
+_CHOICE_ID: Final = re.compile(r"[A-Za-z0-9._:-]{1,128}")
+_NOT_TEXT: Final = re.compile(r"[\x00-\x20\x7f]+")
+
+
+def _choice_text(value: Any, limit: int) -> str:
+    return _NOT_TEXT.sub(" ", value).strip()[:limit] if isinstance(value, str) else ""
+
+
+def app_choices(content: bytes) -> dict[str, list[dict[str, str]]] | None:
+    """The control plane's app list as the workflow module may see it.
+
+    Only what an author chooses an app by: id, name and description. An app
+    that exists as a preview only cannot serve a step and is left out. ``None``
+    for an answer that is no app list.
+    """
+    try:
+        body = json.loads(content)
+    except ValueError:
+        return None
+    items = body.get("items") if isinstance(body, dict) else None
+    if not isinstance(items, list):
+        return None
+    chosen: dict[str, dict[str, str]] = {}
+    for item in items[:_MAX_CHOICES]:
+        if not isinstance(item, dict) or item.get("status") == "preview":
+            continue
+        app_id, name = item.get("id"), _choice_text(item.get("name"), _MAX_CHOICE_NAME)
+        if isinstance(app_id, str) and _CHOICE_ID.fullmatch(app_id) and name:
+            chosen.setdefault(
+                app_id,
+                {
+                    "id": app_id,
+                    "name": name,
+                    "description": _choice_text(item.get("description"), _MAX_CHOICE_TEXT),
+                },
+            )
+    return {"items": list(chosen.values())}
 
 
 def _audiences(value: Any) -> list[str]:

@@ -13,15 +13,20 @@ groups ("group overage") and instead sends ``_claim_names``/``_claim_sources``
 asks Microsoft Graph for the user's group ids with the user's access token.
 Without the flag, an overage is treated as "no groups", which is the fail
 closed reading: groups only ever grant rights.
+
+Role names of the platform (``studio-admin``, ``studio-reviewer``,
+``papaia-auditor``) are translated to Studio's own roles in exactly one place,
+:data:`BASE_ROLES`, before anything else sees the roles (ADR-0091).
 """
 
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from types import MappingProxyType
+from typing import Any, Final
 
 import httpx
 import jwt
@@ -30,11 +35,13 @@ from papaia_studio_core.principal import AccountType, Principal
 from papaia_studio_core.qualification import Evidence, EvidenceSource, QualificationLevel
 
 __all__ = [
+    "BASE_ROLES",
     "ClaimMapping",
     "ClaimMappingError",
     "GraphGroupResolver",
     "Identity",
     "map_claims",
+    "studio_roles",
     "subject_in_token",
     "subject_of",
 ]
@@ -46,6 +53,29 @@ _LOCALE_PATTERN = re.compile(r"^[A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8}){0,3}$")
 # person_id is the identity provider's user id, shared by the suite (CORE-P01):
 # 1 to 255 printable ASCII characters without spaces or quotes.
 _PERSON_ID_PATTERN = re.compile(r"[!#-~]{1,255}")
+
+
+#: Role of the platform (or an older shipped name) -> Studio's roles.
+#:
+#: ``studio-member`` and ``studio-author`` are missing on purpose: they give no
+#: administrative role. So are the duty roles: whoever administers Studio must
+#: not thereby stop apps, resolve pseudonyms or approve as data protection
+#: officer, information security officer, works council or data owner. Those
+#: roles are assigned to named people under their own names.
+BASE_ROLES: Final[Mapping[str, frozenset[str]]] = MappingProxyType(
+    {
+        "studio-reviewer": frozenset({"team_reviewer"}),
+        "reviewer": frozenset({"team_reviewer"}),
+        "studio-admin": frozenset({"platform_admin", "connector_admin", "inventory_admin"}),
+        "papaia-auditor": frozenset({"auditor"}),
+    }
+)
+
+
+def studio_roles(roles: Iterable[str]) -> frozenset[str]:
+    """``roles`` plus what they mean in Studio; the original names stay."""
+    held = frozenset(roles)
+    return held.union(*(BASE_ROLES[name] for name in held & BASE_ROLES.keys()))
 
 
 class ClaimMappingError(ValueError):
@@ -353,7 +383,7 @@ def map_claims(  # noqa: PLR0912 - one branch per mapped claim
         if extra_groups is not None
         else _string_list(_nested(claims, mapping.groups))
     )
-    roles = _string_list(_nested(claims, mapping.roles))
+    roles = studio_roles(_string_list(_nested(claims, mapping.roles)))
     level, source = _qualification(mapping, claims, groups)
 
     attributes: dict[str, str] = {}
@@ -399,7 +429,7 @@ def map_claims(  # noqa: PLR0912 - one branch per mapped claim
         display_name=str(display)[:200],
         locale=locale.replace("_", "-"),
         groups=frozenset(groups),
-        roles=frozenset(roles),
+        roles=roles,
         qualification=level,
         qualification_source=source,
         attributes=attributes,

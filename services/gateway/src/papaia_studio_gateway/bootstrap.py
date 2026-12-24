@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import logging
 import ssl
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -22,6 +22,7 @@ from urllib.parse import urlsplit
 import httpx
 from papaia_kit.catalog import ServicesReader
 
+from papaia_studio_core.backchannel import Backchannel
 from papaia_studio_core.classes import DataClass
 from papaia_studio_core.observability import inject_trace_headers
 from papaia_studio_core.pseudonym import Pseudonymizer
@@ -40,7 +41,7 @@ from papaia_studio_gateway.audit import (
     SecurityEvents,
     build_sinks,
 )
-from papaia_studio_gateway.backchannel import outbound_client
+from papaia_studio_gateway.backchannel import BackchannelTransport, outbound_client
 from papaia_studio_gateway.builder import BuilderService, BuilderSettings
 from papaia_studio_gateway.claims import ClaimMapping, GraphGroupResolver
 from papaia_studio_gateway.config import ConfigError, Settings
@@ -62,7 +63,7 @@ from papaia_studio_gateway.downloads import (
     PostgresDownloadStore,
 )
 from papaia_studio_gateway.egress import EgressGate
-from papaia_studio_gateway.flow_steps import FlowSteps, FlowTasksConfig
+from papaia_studio_gateway.flow_steps import FlowSteps
 from papaia_studio_gateway.frames import FrameStore, MemoryFrameStore, PostgresFrameStore
 from papaia_studio_gateway.halt import HaltGuard
 from papaia_studio_gateway.keys import FileKeyStore, KeyRing, KeyStore, MemoryKeyStore
@@ -80,7 +81,7 @@ from papaia_studio_gateway.mail import (
     MemoryEgressCounters,
     PostgresEgressCounters,
 )
-from papaia_studio_gateway.mcp_client import McpConnectorClient
+from papaia_studio_gateway.mcp_client import McpConnectorClient, platform_http
 from papaia_studio_gateway.me_auth import MeAuth
 from papaia_studio_gateway.model_routes import ModelRoutes
 from papaia_studio_gateway.my_tasks import MyTasks
@@ -107,6 +108,7 @@ from papaia_studio_gateway.platform_audit import (
     MemoryAuditRecorder,
     PostgresAuditRecorder,
 )
+from papaia_studio_gateway.platform_builder import platform_builder_tokens
 from papaia_studio_gateway.ratelimit import (
     BucketSpec,
     MemoryRateLimiter,
@@ -140,6 +142,7 @@ from papaia_studio_gateway.speech import SpeechSettings
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.sts import TokenService
+from papaia_studio_gateway.suite_links import SuiteLinks, SuiteTransport
 from papaia_studio_gateway.task_source import TaskSourceAuth, TaskSourceSurface
 from papaia_studio_gateway.token_exchange import KitClients, TokenExchangeCache, exchanger_for
 from papaia_studio_gateway.usage import UsageTracker
@@ -177,37 +180,30 @@ def _audit_transport(settings: Settings) -> AuditClientTransport | None:
     return transport
 
 
-def flow_tasks_config(settings: Settings) -> FlowTasksConfig | None:
-    """Where the workflow module's task list lives, when it is switched on (ADR-0066)."""
-    if not settings.flow_tasks_enabled:
-        return None
-    # The settings validator guarantees every value when the flag is set.
-    assert settings.flow_url and settings.flow_console_url  # noqa: S101
-    return FlowTasksConfig(
-        api_url=settings.flow_url,
-        console_url=settings.flow_console_url.rstrip("/"),
-        exchange=TokenExchangeConfig.model_validate(
-            {
-                "kind": "rfc8693",
-                "token_endpoint": settings.flow_token_endpoint,
-                "client_id": settings.flow_client_id,
-                "client_secret_ref": settings.flow_client_secret_ref,
-                "audience": settings.flow_audience,
-            }
-        ),
-    )
+def suite_links(settings: Settings) -> SuiteLinks:
+    """Flow and Data from the settings, else from the platform catalog (ADR-0091)."""
+    path = settings.platform_services_file or settings.platform_catalog
+    return SuiteLinks(settings, ServicesReader(path).get if path else lambda: None)
 
 
-def my_tasks_surface(settings: Settings, http: httpx.AsyncClient) -> MyTasks:
-    """'Meine Aufgaben': Studio's own tasks, plus Flow and Data where the catalog lists them."""
-    reader = (
-        ServicesReader(settings.platform_services_file) if settings.platform_services_file else None
-    )
-    flow = flow_tasks_config(settings)
-    return MyTasks(
-        http,
-        catalog=reader.get if reader is not None else lambda: None,
-        exchange=flow.exchange if flow is not None else None,
+def suite_client(
+    settings: Settings,
+    links: SuiteLinks,
+    *,
+    event_hooks: Mapping[str, list[Callable[..., Any]]] | None = None,
+) -> httpx.AsyncClient:
+    """The outbound client; with the suite PKI, Flow and Data are checked against its CA."""
+    if settings.mode != "suite" or not settings.internal_mtls_ca:
+        return outbound_client(settings, event_hooks=event_hooks)
+    inner: httpx.AsyncBaseTransport = httpx.AsyncHTTPTransport()
+    if settings.oidc_backchannel_origin is not None:
+        channel = Backchannel.of(settings.oidc_issuer, settings.oidc_backchannel_origin)
+        inner = BackchannelTransport(channel, inner)
+    return httpx.AsyncClient(
+        timeout=settings.connector_timeout,
+        follow_redirects=False,
+        event_hooks=event_hooks,
+        transport=SuiteTransport(links, settings.internal_mtls_ca, inner),
     )
 
 
@@ -253,15 +249,8 @@ def _data_exchange(settings: Settings) -> TokenExchangeConfig:
 
 
 def data_metrics(settings: Settings) -> DataMetrics | None:
-    """Dashboard figures from papaia Data (S-16), or ``None`` while Data is not configured."""
-    if not settings.data_configured:
-        return None
-    assert settings.data_url  # noqa: S101 - data_configured guarantees it
-    return DataMetrics(
-        data_url=settings.data_url,
-        exchange=_data_exchange(settings),
-        export_class_max=settings.data_export_class_max,
-    )
+    """Dashboard figures from papaia Data (S-16) as set explicitly, or ``None``."""
+    return SuiteLinks(settings, lambda: None).data()
 
 
 def assistant_surface(
@@ -537,7 +526,9 @@ async def build_gateway(  # noqa: PLR0915 - composition root
     trace = {"request": [inject_trace_headers]}
     # The identity provider is reached on the platform network when the add-on
     # names its internal origin (STU-13: no route off the host).
-    http = outbound_client(settings, event_hooks=trace)
+    links = suite_links(settings)
+    http = suite_client(settings, links, event_hooks=trace)
+    links.client = http
     cp_http = httpx.AsyncClient(
         base_url=settings.control_plane_url,
         timeout=10.0,
@@ -674,7 +665,12 @@ async def build_gateway(  # noqa: PLR0915 - composition root
     )
 
     usage = UsageTracker(pool)
-    egress = EgressGate(enabled=settings.egress_enabled, http=http, timeout=settings.egress_timeout)
+    egress = EgressGate(
+        enabled=settings.egress_enabled,
+        http=http,
+        timeout=settings.egress_timeout,
+        flow_enabled=links.flow_starts,
+    )
     limiter: RateLimiter
     if settings.redis_url is not None:
         client = redis_client(settings.redis_url.get_secret_value())
@@ -770,7 +766,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         access_log=access_log,
         security=security,
         rate_limiter=limiter,
-        mcp=McpConnectorClient(),
+        mcp=McpConnectorClient(platform_http_factory=platform_http(settings.internal_mtls_ca)),
         exchange_cache=exchange_cache,
         http=http,
         secrets=secrets,
@@ -800,8 +796,8 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         offline=offline,
         mailer=mailer,
         egress_counters=counters,
-        flow_steps=FlowSteps(http, flow_tasks_config(settings)),
-        data=data_metrics(settings),
+        flow_steps=FlowSteps(http, links.flow),
+        data=links.data,
         # Confirmation tokens are accepted once across replicas (S-04 no. 3).
         confirmations=WriteConfirmations(sealed, revocations),
         halt=halt,
@@ -834,6 +830,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         on_deprovisioned=lambda grant: security.emit(
             "grant_revoked_deprovisioned", tenant=grant.tenant, grants=1
         ),
+        platform_tokens=platform_builder_tokens(settings, http, claim_mapping(settings)),
     )
     builder = BuilderService(
         llm_http,
@@ -916,7 +913,10 @@ async def build_gateway(  # noqa: PLR0915 - composition root
             retry_after_s=settings.overload_retry_after_s,
         ),
         knowledge=KnowledgeHints(http, settings.knowledge_map_url),
-        my_tasks=my_tasks_surface(settings, http),
+        links=links,
+        my_tasks=MyTasks(
+            http, catalog=links.catalog, exchange=links.task_exchange, on_exchange=links.exchanged
+        ),
         assistant=assistant_surface(settings, http, claim_mapping(settings), revocations),
         data_handover=data_handover(settings, http, claim_mapping(settings)),
         task_source=task_source_surface(settings, http, claim_mapping(settings)),

@@ -15,7 +15,9 @@ trusted:
    dropped together with the blocks that read it, and fields a view does not
    return are removed, with the filter fields and voice commands that lose
    their data; the summary says so; a tool source survives only for
-   a read-only tool the author may request (ADR-0070);
+   a read-only tool the author may request (ADR-0070), and a process start or
+   a list of requests only for a flow target the app already uses or the
+   author may request (ADR-0095);
 3. the manifest is **derived** from the screens in Python
    (:func:`papaia_studio_core.screens.derive_manifest_spec`) and merged into
    the draft's manifest, so the permissions are exactly what the blocks use;
@@ -137,6 +139,7 @@ _BLOCK_NAMES: Final[dict[str, tuple[str, str]]] = {
     "workflow": ("process start", "Prozessstart"),
     "filter": ("filter", "Filter"),
     "status": ("status list", "Statusliste"),
+    "requests": ("list of own requests", "Liste der eigenen Anträge"),
 }
 
 
@@ -382,8 +385,40 @@ def _check_tool(
     ]
 
 
+def _flow_targets(document: Mapping[str, Any] | None) -> set[str]:
+    blocks = _blocks(document or {}).values()
+    return {str(b["target"]) for b in blocks if b.get("type") in {"workflow", "requests"}}
+
+
+def _check_processes(
+    document: dict[str, Any], grounding: Grounding, known: set[str], locale: str
+) -> list[str]:
+    """Keep process blocks only for a target the app uses already or the author may request."""
+    allowed = known | set(grounding.allowed_processes)
+    gone = sorted(_flow_targets(document) - allowed)
+    if not gone:
+        return []
+    for screen in document.get("screens", []):
+        screen["blocks"] = [
+            b
+            for b in screen.get("blocks", [])
+            if b.get("type") not in {"workflow", "requests"} or b["target"] in allowed
+        ]
+    names = ", ".join(repr(name) for name in gone)
+    return [
+        f"Der Ablauf {names} steht für Apps nicht zur Verfügung; der Baustein wurde entfernt. "
+        "Fügen Sie „Ablauf starten“ im Baukasten hinzu und wählen Sie dort einen Ablauf."
+        if _de(locale)
+        else f"The process {names} is not available to apps; its block was removed. "
+        "Add “Start process” in the builder and choose a process there."
+    ]
+
+
 def check_sources(
-    document: dict[str, Any], grounding: Grounding, locale: str
+    document: dict[str, Any],
+    grounding: Grounding,
+    locale: str,
+    current: Mapping[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Keep only views and tools the author may request; never trust a name from the model."""
     result = copy.deepcopy(document)
@@ -427,6 +462,7 @@ def check_sources(
                 )
                 continue
         notes.extend(_check_fields(result, key, allowed[name], locale))
+    notes.extend(_check_processes(result, grounding, _flow_targets(current), locale))
     notes.extend(_check_filters(result, grounding, locale))
     notes.extend(_check_commands(result, locale))
     return result, list(dict.fromkeys(notes))
@@ -625,6 +661,7 @@ def _messages(
 ) -> list[dict[str, str]]:
     nonce = secrets.token_hex(16)
     tools = list(grounding.allowed_tools.values())
+    processes = grounding.allowed_processes
     sources: dict[str, Any] = {"views": list(grounding.allowed_views.values()), "tools": tools}
     if len(grounding.allowed_views) > len(grounding.views):
         # Describe the best matches in full, name the rest.
@@ -638,6 +675,8 @@ def _messages(
                 if name not in described
             ],
         }
+    if processes:
+        sources["processes"] = [{"target": name} for name in processes]
     parts = [
         DATA_RULE.format(nonce=nonce),
         block(
@@ -713,7 +752,7 @@ async def build_screens(
             {"role": "user", "content": _feedback(errors)},
         ]
     assert isinstance(document, dict)  # noqa: S101 - validated above
-    checked, notes = check_sources(document, grounding, locale)
+    checked, notes = check_sources(document, grounding, locale, current)
     final_issues = validate_screens(checked)
     if not is_valid(final_issues):
         raise ScreensInvalidError("screens invalid after removing unavailable sources")

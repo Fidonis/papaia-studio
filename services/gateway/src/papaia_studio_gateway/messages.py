@@ -166,7 +166,7 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "wenn Sie ihn bestätigt haben, und diese App kann die Bestätigung noch nicht einholen. "
         "Es wurde nichts geändert.",
     ),
-    # Dashboard figures from papaia Data (S-16; codes STUDIO-DATA-001 to -004).
+    # Dashboard figures from papaia Data (S-16; codes STUDIO-DATA-001 to -005).
     "data_metric_unbound": (
         "This app does not show this figure from Data. Ask the person responsible for the app.",
         "Diese App zeigt diese Kennzahl aus Data nicht. Wenden Sie sich an die verantwortliche "
@@ -191,6 +191,12 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "These data may not be exported. Nothing was done. Use the view in the app.",
         "Diese Daten dürfen nicht exportiert werden. Es wurde nichts ausgeführt. Nutzen Sie die "
         "Ansicht in der App.",
+    ),
+    "data_selection": (
+        "Data does not accept this selection for the figure. No values are shown. Change the "
+        "filters or ask the person responsible for the app.",
+        "Data nimmt diese Auswahl für die Kennzahl nicht an. Es werden keine Werte angezeigt. "
+        "Ändern Sie die Filter, oder wenden Sie sich an die verantwortliche Person der App.",
     ),
     "write_not_enabled": (
         "The administration has not enabled this function for apps. Nothing was changed.",
@@ -287,9 +293,47 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
     ),
     "flow_input_invalid": (
         "The entries do not fit the workflow. Check the fields and send again; nothing was "
-        "started.",
+        "submitted.",
         "Die Eingaben passen nicht zum Ablauf. Prüfen Sie die Felder und senden Sie erneut; "
-        "es wurde nichts gestartet.",
+        "es wurde nichts übernommen.",
+    ),
+    "flow_delegation_required": (
+        "This workflow acts in your name and needs your consent first. Give it in Flow, then "
+        "send again; nothing was started.",
+        "Dieser Ablauf handelt in Ihrem Namen und braucht zuerst Ihre Zustimmung. Erteilen Sie "
+        "sie in Flow und senden Sie dann erneut; es wurde nichts gestartet.",
+    ),
+    "flow_not_startable": (
+        "This workflow cannot be started at the moment. Ask the person responsible for the "
+        "app; nothing was started.",
+        "Dieser Ablauf lässt sich derzeit nicht starten. Wenden Sie sich an die verantwortliche "
+        "Person der App; es wurde nichts gestartet.",
+    ),
+    "flow_quota": (
+        "This workflow has reached its limit of runs for now. Nothing was started; please try "
+        "again later.",
+        "Dieser Ablauf hat die zulässige Zahl an Läufen vorerst erreicht. Es wurde nichts "
+        "gestartet; bitte versuchen Sie es später erneut.",
+    ),
+    "flow_sign_in_again": (
+        "Flow did not accept your sign-in. Please sign out and in again; if it stays that way, "
+        "ask the administrators.",
+        "Flow hat Ihre Anmeldung nicht angenommen. Bitte melden Sie sich ab und wieder an; "
+        "bleibt es dabei, wenden Sie sich an die Verwaltung.",
+    ),
+    "flow_not_connected": (
+        "Flow is not available to Studio at the moment. Nothing was sent; please try again "
+        "later or ask the administrators.",
+        "Flow steht Studio derzeit nicht zur Verfügung. Es wurde nichts gesendet; bitte "
+        "versuchen Sie es später erneut oder wenden Sie sich an die Verwaltung.",
+    ),
+    "flow_process_enabled": (
+        "This workflow is already enabled for apps.",
+        "Dieser Ablauf ist bereits für Apps freigeschaltet.",
+    ),
+    "flow_enable_request_unknown": (
+        "This request is no longer open.",
+        "Diese Anfrage ist nicht mehr offen.",
     ),
     "flow_run_not_found": (
         "This run does not exist or was not started by you.",
@@ -303,6 +347,20 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
     "flow_task_done": (
         "This task is already done. There is nothing more to do.",
         "Diese Aufgabe ist bereits erledigt. Es ist nichts weiter zu tun.",
+    ),
+    "flow_task_self_approval": (
+        "You started this run yourself, so someone else has to decide. Nothing was sent.",
+        "Sie haben diesen Lauf selbst gestartet. Deshalb muss eine andere Person entscheiden. "
+        "Es wurde nichts gesendet.",
+    ),
+    "flow_task_changed": (
+        "This task has changed since you opened it. Open it again and check it; nothing was sent.",
+        "Diese Aufgabe hat sich geändert, seit Sie sie geöffnet haben. Öffnen Sie sie erneut "
+        "und prüfen Sie sie; es wurde nichts gesendet.",
+    ),
+    "flow_task_voted": (
+        "Your decision is already counted. Others still have to decide.",
+        "Ihre Entscheidung ist bereits gezählt. Weitere Personen müssen noch entscheiden.",
     ),
     "flow_task_foreign": (
         "This app can only work on the task it was opened for.",

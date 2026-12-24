@@ -40,6 +40,9 @@ TOOLS = {
     # The standard operations of the kit's exposes contract (entry studio.builder).
     "describe_access",
     "check_access",
+    # The person's own lists for the workplace (ADR-0094).
+    "list_my_apps",
+    "list_my_tasks",
 }
 PUBLISH_PATH = re.compile(r"/(releases|reviews|promote)|:promote|:publish|/publish")
 

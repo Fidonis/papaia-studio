@@ -951,7 +951,8 @@ def build_harness(
         my_tasks=MyTasks(
             http,
             catalog=lambda: platform_catalog,
-            exchange=flow.exchange if flow is not None else None,
+            exchange=lambda: flow.exchange if flow is not None else None,
+            resolves=lambda host: True,
         ),
         sealed=sealed,
         oidc=oidc,

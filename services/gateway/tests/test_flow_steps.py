@@ -156,6 +156,7 @@ async def test_open_answers_the_app_of_the_task_as_the_person(steps: Harness) ->
         "task_id": "7",
         "kind": "approval",
         "state": "open",
+        "app_ref": SLUG,
         "app_slug": SLUG,
         "min_release": 2,
     }
@@ -301,7 +302,10 @@ async def test_the_decision_returns_to_flow_once_as_the_person(steps: Harness) -
         "parameter_hash": "h-1",
         "form": {"note": "fine"},
     }
-    assert sent.headers["idempotency-key"] == "studio-task-7"
+    key = sent.headers["idempotency-key"]
+    # The same call (envelope id and frame) repeats its key.
+    assert key.startswith("studio-task-7-") and len(key) == len("studio-task-7-") + 64
+    assert decide.calls[1].request.headers["idempotency-key"] == key
     assert sent.headers["x-papaia-origin-label"] == f"Studio / Purchase requests ({RELEASE_ID})"
     token = sent.headers["authorization"].removeprefix("Bearer ")
     assert claims_of(token)["sub"] == "u-alice" and claims_of(token)["aud"] == "flow"

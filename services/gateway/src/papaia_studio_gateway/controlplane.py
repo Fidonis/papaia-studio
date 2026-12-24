@@ -12,6 +12,8 @@ boundary instead of being half-understood.
 ``GET /internal/v1/policy-bundle?tenant=``  :class:`PolicyBundle`
 ``GET /internal/v1/releases/resolve``       :class:`ReleaseDocument` (404 if unknown)
 ``POST /internal/v1/drift-reports``         :class:`DriftReport` (best effort)
+``/internal/v1/flow-runs``                  runs a person started (ADR-0092)
+``/internal/v1/flow-enable-requests``       requests to enable a Flow process (ADR-0092)
 =========================================  ======================================
 
 Secrets never travel through this API: data sources and LLM backends name a
@@ -74,6 +76,8 @@ __all__ = [
     "DataMetricRef",
     "DataSourceConfig",
     "DriftReport",
+    "FlowEnableRequest",
+    "FlowRunRecord",
     "KillSwitchDocument",
     "LlmBackendConfig",
     "LlmModelConfig",
@@ -518,6 +522,7 @@ class EgressTargetConfig(_Model):
     target: str
     url: HttpUrl | None = None
     #: ``flow`` targets (ADR-0071): connector for the token exchange, workflow, mode, signal.
+    #: Without ``url`` and ``connector`` the gateway uses the platform's Flow (ADR-0092).
     connector: str | None = None
     workflow: str | None = None
     mode: Literal["start", "signal"] | None = None
@@ -729,6 +734,8 @@ class AssistantApp(BaseModel):
     tier: str | None = None
     release_id: str
     queries: tuple[str, ...] = ()
+    #: ``display`` and ``voice``; empty from an older control plane.
+    features: tuple[str, ...] = ()
 
 
 class AssistantApps(BaseModel):
@@ -830,6 +837,45 @@ class ReleaseDocument(_Model):
     def approved(self) -> frozenset[Scope]:
         """Approved scopes as core objects."""
         return frozenset(parse_scope(s) for s in self.approved_scopes)
+
+
+class FlowRunRecord(BaseModel):
+    """A run the person started from one app and target; its state is only in Flow."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    run_id: Annotated[str, Field(pattern=r"^[0-9]{1,18}$")]
+    started_at: datetime
+
+
+class _FlowRunRecords(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    items: Annotated[list[FlowRunRecord], Field(max_length=100)]
+
+
+class FlowEnableRequest(BaseModel):
+    """An open request to enable a Flow process for apps."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    id: uuid.UUID
+    workflow: Annotated[str, Field(max_length=128)]
+    title: Annotated[str, Field(max_length=300)]
+    requested_by: Annotated[str, Field(max_length=255)] | None = None
+    created_at: datetime
+
+
+class _FlowEnableRequests(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    items: Annotated[list[FlowEnableRequest], Field(max_length=500)]
+
+
+class _FlowRequested(BaseModel):
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    workflows: Annotated[list[str], Field(max_length=5000)]
 
 
 class DriftReport(_Model):
@@ -937,6 +983,98 @@ class ControlPlaneClient:
             json={},
             headers=self._request_headers(**{"X-Papaia-Studio-Principal": assertion}),
         )
+
+    async def _for_person(  # noqa: PLR0913 - the parts of one call
+        self,
+        method: Literal["GET", "POST"],
+        path: str,
+        *,
+        tenant: str,
+        assertion: str,
+        params: dict[str, str] | None = None,
+        body: dict[str, Any] | None = None,
+    ) -> httpx.Response:
+        """One internal call for the asserted person; no answer is a :class:`ControlPlaneError`."""
+        try:
+            return await self._http.request(
+                method,
+                path,
+                params={"tenant": tenant, **(params or {})},
+                json=body,
+                headers=self._request_headers(**{"X-Papaia-Studio-Principal": assertion}),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+
+    async def record_flow_run(
+        self, *, tenant: str, assertion: str, app_id: str, target: str, run_id: str
+    ) -> None:
+        """Keep a started run for the person's own list (``POST /internal/v1/flow-runs``)."""
+        response = await self._for_person(
+            "POST",
+            "/internal/v1/flow-runs",
+            tenant=tenant,
+            assertion=assertion,
+            body={"app_id": app_id, "target": target, "run_id": run_id},
+        )
+        if response.status_code != 204:  # noqa: PLR2004
+            raise ControlPlaneError(f"control plane answered {response.status_code} for flow runs")
+
+    async def flow_runs(
+        self, *, tenant: str, assertion: str, app_id: str, target: str
+    ) -> list[FlowRunRecord]:
+        """The person's runs of one app and target, newest first (at most 20)."""
+        response = await self._for_person(
+            "GET",
+            "/internal/v1/flow-runs",
+            tenant=tenant,
+            assertion=assertion,
+            params={"app_id": app_id, "target": target},
+        )
+        return _validate(_FlowRunRecords, _json_of(response, "flow runs"), "flow runs").items
+
+    async def flow_requested(self, *, tenant: str, assertion: str) -> set[str]:
+        """Workflows with an open enabling request in the tenant (names only)."""
+        response = await self._for_person(
+            "GET", "/internal/v1/flow-enable-requests/open", tenant=tenant, assertion=assertion
+        )
+        data = _json_of(response, "flow requests")
+        return set(_validate(_FlowRequested, data, "flow requests").workflows)
+
+    async def flow_enable_requests(
+        self, *, tenant: str, assertion: str
+    ) -> list[FlowEnableRequest] | None:
+        """Open enabling requests; ``None`` when the person does not decide them."""
+        response = await self._for_person(
+            "GET", "/internal/v1/flow-enable-requests", tenant=tenant, assertion=assertion
+        )
+        if response.status_code == 403:  # noqa: PLR2004
+            return None
+        data = _json_of(response, "flow requests")
+        return _validate(_FlowEnableRequests, data, "flow requests").items
+
+    async def flow_enable_request(
+        self, *, tenant: str, assertion: str, workflow: str, title: str
+    ) -> int:
+        """File an enabling request for the person; the status (202, 403 or 409)."""
+        response = await self._for_person(
+            "POST",
+            "/internal/v1/flow-enable-requests",
+            tenant=tenant,
+            assertion=assertion,
+            body={"workflow": workflow, "title": title},
+        )
+        return response.status_code
+
+    async def flow_enable_decline(self, *, tenant: str, assertion: str, request_id: str) -> int:
+        """Decline an enabling request; the status (204, 403 or 404)."""
+        response = await self._for_person(
+            "POST",
+            f"/internal/v1/flow-enable-requests/{quote(request_id, safe='')}/decline",
+            tenant=tenant,
+            assertion=assertion,
+        )
+        return response.status_code
 
     async def assistant_apps(self, *, tenant: str, assertion: str) -> list[AssistantApp]:
         """Apps the asserted person may open that offer queries to assistants (ADR-0072)."""
@@ -1218,6 +1356,16 @@ class ControlPlaneClient:
         except httpx.HTTPError:
             return False
         return response.status_code < 300  # noqa: PLR2004
+
+
+def _json_of(response: httpx.Response, what: str) -> Any:
+    """The JSON body of a ``200``; anything else is a :class:`ControlPlaneError`."""
+    if response.status_code != 200:  # noqa: PLR2004
+        raise ControlPlaneError(f"control plane answered {response.status_code} for {what}")
+    try:
+        return response.json()
+    except ValueError as exc:
+        raise ControlPlaneError(f"control plane sent invalid JSON for {what}") from exc
 
 
 def _validate[M: BaseModel](model: type[M], data: Any, what: str) -> M:

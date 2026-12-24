@@ -1,14 +1,16 @@
 """Studio as a task source: the channel ``tasks`` (security 1.4, "Aufgabenquellen").
 
-The personal area (``papaia-me``), the workflow module (``flow-console``) and
-Studio itself (``papaia-studio-gateway``) exchange the person's token for
-Studio's audience and read ``GET /api/v1/me/tasks`` and ``/summary``. Such a
-caller reaches no other route: the gateway answers 403 before anything is
-forwarded, and the control plane checks the channel again.
+The personal area (``papaia-me``), the workplace (``papaia-work``), the workflow
+module (``flow-console``) and Studio itself (``papaia-studio-gateway``) exchange
+the person's token for Studio's audience and read ``GET /api/v1/me/tasks`` and
+``/summary``; ``flow-console`` also lists the person's apps. Such a caller
+reaches no other route: the gateway answers 403 before anything is forwarded,
+and the control plane checks caller and channel again (ADR-0091).
 """
 
 from __future__ import annotations
 
+import json
 import time
 from collections.abc import AsyncIterator
 from typing import Any
@@ -22,15 +24,18 @@ from gateway_testkit import FakeControlPlane, Harness, build_harness
 from papaia_studio_gateway.assistant_auth import JwksSource
 from papaia_studio_gateway.claims import ClaimMapping
 from papaia_studio_gateway.task_source import (
+    DEFAULT_CALLERS,
     TaskSourceAuth,
     TaskSourceError,
     TaskSourceSurface,
+    app_choices,
 )
 
 AUDIENCE = "papaia-studio"
-CALLERS = frozenset({"papaia-me", "flow-console", "papaia-studio-gateway"})
+CALLERS = frozenset({"papaia-me", "flow-console", "papaia-studio-gateway", "papaia-work"})
 TASKS = "/api/v1/me/tasks"
 SUMMARY = "/api/v1/me/tasks/summary"
+APPS = "/api/v1/apps/catalog?limit=200"
 
 
 @pytest.fixture(scope="module")
@@ -75,9 +80,17 @@ def _assertion(h: Harness) -> dict[str, Any]:
     return claims
 
 
+def test_the_shipped_callers_are_those_of_the_table() -> None:
+    from test_components import _env  # noqa: PLC0415
+
+    from papaia_studio_gateway.config import load_settings  # noqa: PLC0415
+
+    assert load_settings(_env()).task_source_parties == DEFAULT_CALLERS == CALLERS
+
+
 @pytest.mark.parametrize("caller", sorted(CALLERS))
 @pytest.mark.parametrize("path", [TASKS, SUMMARY])
-async def test_the_three_callers_read_the_task_routes(
+async def test_the_callers_read_the_task_routes(
     harness: Harness, keys: AssistKeys, caller: str, path: str
 ) -> None:
     bearer = _token(keys, azp=caller)
@@ -87,6 +100,7 @@ async def test_the_three_callers_read_the_task_routes(
     claims = _assertion(harness)
     assert claims["sub"] == "u-anna"
     assert claims["ty_channel"] == "tasks"
+    assert claims["ty_caller"] == caller
     assert claims["ty_person"] == "p-u-anna"
     # No sign-in time is vouched for: the channel reaches no step-up route.
     assert "auth_time" not in claims
@@ -95,7 +109,7 @@ async def test_the_three_callers_read_the_task_routes(
     assert response.headers["cache-control"] == "no-store"
 
 
-@pytest.mark.parametrize("caller", ["flow-console", "papaia-me"])
+@pytest.mark.parametrize("caller", sorted(CALLERS))
 @pytest.mark.parametrize(
     ("method", "path"),
     [
@@ -106,6 +120,14 @@ async def test_the_three_callers_read_the_task_routes(
         ("POST", TASKS),
         ("DELETE", TASKS),
         ("GET", "/api/v1/reviews"),
+        ("GET", "/api/v1/me/apps"),
+        ("GET", "/api/v1/apps/catalog"),
+        ("GET", "/api/v1/apps/catalog?limit=50"),
+        ("GET", "/api/v1/apps/catalog?limit=200&q=x"),
+        ("GET", "/api/v1/apps/catalog?limit=200&limit=200"),
+        ("GET", "/api/v1/apps/catalog?limit=20%30"),
+        ("GET", "/api/v1/apps/catalog/facets?limit=200"),
+        ("POST", "/api/v1/apps/catalog?limit=200"),
     ],
 )
 async def test_a_console_token_on_another_route_answers_403(
@@ -121,6 +143,104 @@ async def test_a_console_token_on_another_route_answers_403(
     assert event["caller"] == caller
     assert event["method"] == method
     assert bearer not in str(harness.sink.records)
+
+
+@pytest.mark.parametrize("caller", sorted(CALLERS - {"flow-console"}))
+async def test_only_flow_lists_the_apps(harness: Harness, keys: AssistKeys, caller: str) -> None:
+    headers = {"Authorization": f"Bearer {_token(keys, azp=caller)}"}
+    assert (await harness.client.get(APPS, headers=headers)).status_code == 403
+    assert harness.control_plane.proxied == []
+
+
+def _answer_apps(harness: Harness, monkeypatch: pytest.MonkeyPatch, answer: httpx.Response) -> None:
+    """The control plane answers the app list with ``answer``."""
+
+    async def send(request: httpx.Request, **_: Any) -> httpx.Response:
+        harness.control_plane.proxied.append(request)
+        return answer
+
+    client = harness.gateway.api_http or harness.gateway.control_plane_http
+    monkeypatch.setattr(client, "send", send)
+
+
+async def test_flow_gets_only_what_an_author_chooses_an_app_by(
+    harness: Harness, keys: AssistKeys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    app = {"slug": "s", "owner": {"display_name": "Anna"}, "data_class": "internal"}
+    items = [
+        {**app, "id": "6f1c2b9e-1111-4c4c-8888-0123456789ab", "status": "reviewed",
+         "name": "Leave\nrequest", "description": "Line one\n\x07\tline two"},
+        {**app, "id": "a2", "status": "private", "name": "x" * 500, "description": "y" * 5000},
+        {**app, "id": "a3", "status": "preview", "name": "Draft", "description": ""},
+        {**app, "id": "a2", "status": "private", "name": "Twice", "description": ""},
+        {**app, "id": "bad id", "status": "private", "name": "Bad", "description": ""},
+        {**app, "id": "a4", "status": "private", "name": " ", "description": ""},
+        {**app, "id": "a5", "status": "testgroup", "name": "No text", "description": None},
+        "no app",
+    ]  # fmt: skip
+    answer = httpx.Response(200, json={"items": items, "next_page_token": "t"})
+    _answer_apps(harness, monkeypatch, answer)
+    headers = {"Authorization": f"Bearer {_token(keys, azp='flow-console')}"}
+    response = await harness.client.get(APPS, headers=headers)
+    assert response.status_code == 200, response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {
+        "items": [
+            {
+                "id": "6f1c2b9e-1111-4c4c-8888-0123456789ab",
+                "name": "Leave request",
+                "description": "Line one line two",
+            },
+            {"id": "a2", "name": "x" * 200, "description": "y" * 2000},
+            {"id": "a5", "name": "No text", "description": ""},
+        ]
+    }
+    sent = harness.control_plane.proxied[-1]
+    assert (sent.url.path, sent.url.query) == ("/api/v1/apps/catalog", b"limit=200")
+    assert _assertion(harness)["ty_caller"] == "flow-console"
+
+
+def test_flows_list_never_exceeds_its_readers_bound() -> None:
+    items = [{"id": f"a{n}", "name": f"App {n}", "status": "private"} for n in range(400)]
+    choices = app_choices(json.dumps({"items": items}).encode())
+    assert choices is not None
+    assert len(choices["items"]) == 200
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        (403, b'{"detail":"secret"}', 403),
+        (500, b"boom", 502),
+        (200, b"no json", 502),
+        (200, b"[]", 502),
+    ],
+)
+async def test_an_app_list_that_cannot_be_read_says_nothing_else(  # noqa: PLR0913, PLR0917
+    harness: Harness,
+    keys: AssistKeys,
+    monkeypatch: pytest.MonkeyPatch,
+    status: int,
+    body: bytes,
+    expected: int,
+) -> None:
+    _answer_apps(harness, monkeypatch, httpx.Response(status, content=body))
+    headers = {"Authorization": f"Bearer {_token(keys, azp='flow-console')}"}
+    response = await harness.client.get(APPS, headers=headers)
+    assert response.status_code == expected
+    assert "secret" not in response.text and "boom" not in response.text
+
+
+async def test_a_client_the_operator_added_reads_tasks_only(keys: AssistKeys) -> None:
+    h = build_harness(FakeControlPlane())
+    h.gateway.task_source = TaskSourceSurface(_auth(keys, callers=CALLERS | {"own-portal"}))
+    try:
+        headers = {"Authorization": f"Bearer {_token(keys, azp='own-portal')}"}
+        assert (await h.client.get(TASKS, headers=headers)).status_code == 201
+        assert "ty_caller" not in _assertion(h)
+        assert (await h.client.get(APPS, headers=headers)).status_code == 403
+    finally:
+        await h.client.aclose()
 
 
 async def test_a_caller_outside_the_allow_list_is_refused(

@@ -1,0 +1,76 @@
+"""Platform roles mean Studio roles in one table (ADR-0091)."""
+
+from __future__ import annotations
+
+import pytest
+from test_components import _env, _service
+
+from papaia_studio_core.principal import Principal
+from papaia_studio_core.roles import PLATFORM_ROLE_NAMES
+from papaia_studio_core.scopes import Scope
+from papaia_studio_gateway.claims import BASE_ROLES, ClaimMapping, map_claims
+from papaia_studio_gateway.config import load_settings
+
+#: Roles nobody gets by administering Studio.
+DUTIES = {
+    "killswitch",
+    "iso",
+    "iso_breakglass",
+    "dpo",
+    "dpo_reader",
+    "privacy_coordinator",
+    "works_council",
+    "works_council_reader",
+    "data_owner",
+    "auditor",
+}
+
+
+def _roles(*names: str) -> frozenset[str]:
+    return map_claims(ClaimMapping(), {"sub": "u-anna", "roles": list(names)}).roles
+
+
+@pytest.mark.parametrize(
+    ("name", "given"),
+    [
+        ("studio-reviewer", {"team_reviewer"}),
+        ("reviewer", {"team_reviewer"}),
+        ("studio-admin", {"platform_admin", "connector_admin", "inventory_admin"}),
+        ("papaia-auditor", {"auditor"}),
+        ("studio-member", set()),
+        ("studio-author", set()),
+        ("papaia-admin", set()),
+        ("platform_admin", set()),
+        ("Studio-Admin", set()),
+    ],
+)
+def test_each_platform_role_gives_exactly_its_studio_roles(name: str, given: set[str]) -> None:
+    assert _roles(name) == {name} | given
+
+
+def test_all_base_roles_together_give_no_duty_role_but_the_auditor() -> None:
+    base = ["studio-member", "studio-author", "studio-reviewer", "studio-admin"]
+    assert not _roles(*base) & DUTIES
+    assert not _roles("studio-admin", "flow-admin", "papaia-admin") & DUTIES
+
+
+def test_the_table_names_only_roles_studio_knows() -> None:
+    assert frozenset().union(*BASE_ROLES.values()) <= PLATFORM_ROLE_NAMES
+
+
+@pytest.mark.parametrize("setting", ["", "own-admin"])
+def test_no_mapped_role_travels_to_a_connector(setting: str) -> None:
+    settings = load_settings(_env(PAPAIA_STUDIO_ROLE_DENYLIST=setting))
+    tokens = _service(settings.role_denylist_set)
+    principal = Principal(
+        sub="u-anna", tenant="default", roles=_roles(*BASE_ROLES, "studio-member", "sales")
+    )
+    token = tokens.mint_downstream(
+        principal,
+        audience="crm",
+        app_id="a",
+        release_id="r",
+        scopes=[Scope.tool("crm", "list_deals")],
+    )
+    claims = tokens.verify(token, audience="crm")
+    assert claims["ty_roles"] == ["sales", "studio-member"]

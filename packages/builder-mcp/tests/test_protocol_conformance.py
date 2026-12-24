@@ -167,7 +167,7 @@ async def test_official_client_session_flow(
             return data
 
         found = await call("find_apps", {"purpose": "approve purchases"})
-        assert found["items"][0]["link"] == f"{PUBLIC}/a/purchase-requests"
+        assert found["items"][0]["link"] == f"{PUBLIC}/run/{found['items'][0]['id']}"
         created = await call("create_draft", {"template": "starter", "slug": "new-requests"})
         assert created["similar_apps"][0]["name"] == "Purchase requests"
         patched = await call(

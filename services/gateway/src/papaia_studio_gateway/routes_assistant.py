@@ -93,6 +93,8 @@ __all__ = [
 ]
 
 FIND_FORMAT: Final = "papaia.find/1"
+#: The named target of the surface ``studio`` that opens an item by its ``id``.
+FIND_TARGET: Final = "app_run"
 DRAFT_PURPOSE: Final = "assistant-draft"
 PROTOCOL_VERSIONS: Final = ("2025-06-18", "2025-03-26")
 _MAX_BODY: Final = 64 * 1024
@@ -609,10 +611,16 @@ def register_assistant_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: 
             )
             items.append(
                 {
+                    # The id keeps working when the app's address (slug) changes;
+                    # with the target it is what a caller of the suite links with.
+                    "id": app.app_id,
+                    "target": FIND_TARGET,
                     "name": app.name,
                     "purpose": app.purpose or "",
                     "team": app.team,
-                    "link": f"{gateway.config.public_url}/a/{slug}",
+                    # "display" and "voice"; empty when the control plane names none.
+                    "features": list(app.features),
+                    "link": f"{gateway.config.public_url}/run/{app.app_id}",
                     "score": _score(purpose, haystack),
                     "tools": sorted(tool_name(slug, t.query.name) for t in offered),
                 }

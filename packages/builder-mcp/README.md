@@ -18,6 +18,8 @@ publishing rights (spec §11). Import package: `papaia_studio_builder_mcp`, comm
 | `apply_patch` | Unified diff, validated and applied locally, committed with the draft head as parent. Returns the check summary. |
 | `run_check` | Check pipeline on the draft head; findings without code excerpts or SBOM. |
 | `request_publish` | Returns the console link (`/builder/<app_id>?draft=<name>&action=request-publish`) where a person requests review. **Never publishes.** |
+| `list_my_apps` | The person's favourite or recently used apps: title, id and link; at most ten. |
+| `list_my_tasks` | Number of the person's open tasks in Studio and the first titles; no subject, folder or reference. |
 | `describe_access` | The apps the person owns, by address, with the rights `read` and `write`, and the time of the answer; no titles, no content. |
 | `check_access` | For up to 100 apps (`{type: app, id: <slug>}`) whether the person holds `read`, `write` or `delete`, in the asked order; `delete` is never allowed. |
 

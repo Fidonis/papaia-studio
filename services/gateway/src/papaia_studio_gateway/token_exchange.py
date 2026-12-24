@@ -46,9 +46,9 @@ import jwt
 from papaia_kit.errors import ErrorClass
 from papaia_kit.exchange import ClientSecret, ExchangeClient, ExchangeError
 
-from papaia_studio_core.observability import current_request_id
 from papaia_studio_gateway.allowlist import TokenEndpointAllowlist
 from papaia_studio_gateway.controlplane import TokenExchangeConfig
+from papaia_studio_gateway.correlation import current_correlation_id
 from papaia_studio_gateway.secrets import SecretResolver
 
 __all__ = [
@@ -334,7 +334,7 @@ class Rfc8693Exchanger:
                 client.exchange,
                 subject_token,
                 config.audience,
-                correlation_id=current_request_id() or None,
+                correlation_id=current_correlation_id(),
             )
         except ExchangeError as exc:
             detail = f"token exchange refused: {exc.error_class} ({exc.reason})"
