@@ -8,8 +8,9 @@ import { Alert, StatePage } from "../../components/Feedback";
 import { useI18n } from "../../i18n";
 import { inFrame } from "../../lib/frame";
 import { useFrameTitle } from "../../lib/frameHeader";
-import { useSelfRetry } from "../runner/displayView";
+import { useDisplayDocument, useSelfRetry } from "../runner/displayView";
 import { readView } from "../runner/frame";
+import "../runner/runner.css";
 
 export function LoadingScreen(): ReactNode {
   const { t } = useI18n();
@@ -20,13 +21,34 @@ export function LoadingScreen(): ReactNode {
   );
 }
 
+/** The end of the session on a wall screen (ADR-0089): no old figures, and nobody has to come close to see it. */
+function DisplaySignIn({ href }: { readonly href: string }): ReactNode {
+  const { t } = useI18n();
+  useDisplayDocument(true);
+  // `/run/<app>` or `/a/<app>`: the only name that is left once the session data are gone.
+  const app = /^\/(?:run|a)\/([^/]+)/u.exec(window.location.pathname)?.[1] ?? "";
+  return (
+    <div id="main" className="display-notice">
+      <h1 className="display-notice__title">{t("auth.displayTitle")}</h1>
+      <p role="status">{t("auth.displayExpired")}</p>
+      <a className="btn btn--primary display-notice__action" href={href}>
+        {t("auth.signIn")}
+      </a>
+      {app === "" ? null : <p className="display-notice__app">{t("auth.displayApp", { app })}</p>}
+    </div>
+  );
+}
+
 export function SignInScreen({ href, reason }: { readonly href: string; readonly reason: "signed_out" | "expired" }): ReactNode {
   const { t } = useI18n();
+  // A wall screen: large, alone on the page, and readable from across the room.
+  const display = readView(window.location.search).display;
   // Inside the kit frame (a session that ended in an open tab) the frame's heading carries the title.
   const framed = useFrameTitle(t("auth.title"));
   useEffect(() => {
     if (!framed) document.title = `${t("auth.title")} – ${t("app.name")}`;
   }, [framed, t]);
+  if (display) return <DisplaySignIn href={href} />;
   return (
     <div id="main" className="runner__notice">
       {framed ? null : <h1>{t("app.name")}</h1>}

@@ -5,7 +5,7 @@ import { type Option, SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
 import { DataBinding, useHandoverOrigin } from "../../handover/DataOrigin";
 import { useDefaultTexts, useEditor } from "./context";
-import { type Block, type ChartBlock, ensureTableSource, ensureViewSource, findBlock, findTable, isDateType, isNumberType, type KpiBlock, rulesFor, sourceFields, sources, type StatusBlock, type TableBlock, tables, updateBlock } from "./model";
+import { type Block, type ChartBlock, answerLists, ensureTableSource, ensureToolSource, ensureViewSource, findBlock, findTable, isDateType, isNumberType, type KpiBlock, rulesFor, sourceFields, sources, type StatusBlock, type TableBlock, tables, updateBlock } from "./model";
 
 /** Some settings of a block; `undefined` clears one. */
 export type Patch = Readonly<Record<string, unknown>>;
@@ -24,7 +24,7 @@ export function usePatch(block: Block): (field: string, patch: Patch) => void {
 
 export function SourceField({ block, label }: { readonly block: KpiBlock | ChartBlock | TableBlock | StatusBlock; readonly label: string }): ReactNode {
   const { t } = useI18n();
-  const { screens, change, options, appId } = useEditor();
+  const { screens, change, options, appId, viewFields } = useEditor();
   const texts = useDefaultTexts();
   const current = sources(screens);
   const origin = useHandoverOrigin(appId ?? "", Object.values(current).some((s) => s.kind === "data"));
@@ -51,6 +51,9 @@ export function SourceField({ block, label }: { readonly block: KpiBlock | Chart
   const newViews: Option[] = views
     .filter((v) => !used.has(`view:${v.name}`))
     .map((v) => ({ value: `view:${v.name}`, label: v.decision.allowed ? v.name : t("simple.inspector.viewNotAllowed", { name: v.name }), disabled: !v.decision.allowed }));
+  const newTools: Option[] = (options?.connectors ?? []).flatMap((c) =>
+    c.tools.filter((x) => x.max_access === "read" && !used.has(`tool:${c.name}/${x.name}`)).map((x) => ({ value: `tool:${c.name}/${x.name}`, label: t("simple.inspector.toolSource", { name: `${c.name}/${x.name}` }) })),
+  );
   const kind = t(`simple.blocks.${block.type}`);
   return (
     <SelectField
@@ -60,25 +63,31 @@ export function SourceField({ block, label }: { readonly block: KpiBlock | Chart
       groups={[
         ...(newTables.length > 0 ? [{ label: t("simple.inspector.moreTables"), options: newTables }] : []),
         ...(newViews.length > 0 ? [{ label: t("simple.inspector.moreViews"), options: newViews }] : []),
+        ...(newTools.length > 0 ? [{ label: t("simple.inspector.moreTools"), options: newTools }] : []),
       ]}
-      hint={views.length === 0 ? t("simple.inspector.noViewsHint") : undefined}
+      hint={views.length === 0 && (options?.connectors ?? []).length === 0 ? t("simple.inspector.noViewsHint") : undefined}
       onChange={(value) => {
         change(t("simple.history.changedField", { name: kind, field: label }), (s) => {
           let next = s;
           let id = value;
           if (value.startsWith("table:")) ({ screens: next, id } = ensureTableSource(s, value.slice(6)));
           else if (value.startsWith("view:")) ({ screens: next, id } = ensureViewSource(s, value.slice(5)));
+          else if (value.startsWith("tool:")) {
+            const [connector = "", tool = ""] = value.slice(5).split("/");
+            const lists = answerLists(options, connector, tool);
+            ({ screens: next, id } = ensureToolSource(s, connector, tool, lists.length === 1 ? lists[0]?.path : undefined));
+          }
           const found = findBlock(next, block.id);
           if (found === undefined) return s;
           // Field choices belong to the old source; keep only what the new one still has.
-          const fields = new Set(sourceFields(next, id).map((f) => f.name));
+          const fields = new Set(sourceFields(next, id, viewFields).map((f) => f.name));
           const keep = (name: string | undefined): string | undefined => (name !== undefined && (fields.size === 0 || fields.has(name)) ? name : undefined);
           const b = found.block;
           if (b.type === "kpi") return updateBlock(next, { ...b, source: id, field: keep(b.field), compare: keep(b.compare?.field) === undefined ? undefined : b.compare, spark: keep(b.spark?.field) === undefined ? undefined : b.spark });
           if (b.type === "chart") return updateBlock(next, { ...b, source: id, x: keep(b.x) ?? [...fields][0] ?? b.x, y: keep(b.y), series: keep(b.series), dateGroup: keep(b.x) === undefined ? undefined : b.dateGroup });
           if (b.type === "table") return updateBlock(next, { ...b, source: id, columns: undefined });
           if (b.type === "status") {
-            const known = sourceFields(next, id);
+            const known = sourceFields(next, id, viewFields);
             const label = known.find((x) => x.name === keep(b.labelField)) ?? known.find((x) => x.type === "text") ?? known[0];
             const value = known.find((x) => x.name === keep(b.valueField)) ?? known.find((x) => x.type === "choice") ?? known[0];
             return updateBlock(next, { ...b, source: id, labelField: label?.name ?? b.labelField, valueField: value?.name ?? b.valueField, rules: rulesFor(value, b.rules, texts) });

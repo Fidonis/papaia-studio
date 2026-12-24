@@ -122,6 +122,9 @@ export function withFlowBound(inner: BridgeTransport, onCall: () => void): Bridg
 }
 
 /** Transient user activation of the shell document, if the browser exposes it. */
+/** How long an app has to wait before it can ask again for a recording that was declined. */
+const LISTEN_PAUSE_MS = 1500;
+
 function userActivation(): { readonly isActive: boolean } | undefined {
   return (navigator as Navigator & { readonly userActivation?: { readonly isActive: boolean } }).userActivation;
 }
@@ -216,6 +219,8 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
   const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
   const [pendingListen, setPendingListen] = useState<PendingListen | null>(null);
+  /** When the person last closed the recording dialog without a recording. */
+  const listenClosedAt = useRef(Number.NEGATIVE_INFINITY);
   const main = useRef<HTMLDivElement>(null);
   const [pendingWrite, setPendingWrite] = useState<PendingWrite | null>(null);
   const offline = useOffline();
@@ -359,6 +364,8 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
       }
       // Nobody should record something the platform cannot turn into text.
       if (!speechAvailable) return Promise.resolve({ status: "not_set_up" });
+      // Only as the answer to something the person did, and not again right after they closed the dialog.
+      if (userActivation()?.isActive === false || performance.now() - listenClosedAt.current < LISTEN_PAUSE_MS) return Promise.resolve({ status: "cancelled" });
       // The microphone must not hear the device itself.
       stopSpeaking();
       return new Promise<ListenOutcome>((resolve) => {
@@ -378,7 +385,8 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         );
       });
     },
-    speak: (request, signal) => speakLocally(request, tr.locale, signal),
+    // While the dialog is open the microphone may be on.
+    speak: (request, signal) => (pendingListen === null ? speakLocally(request, tr.locale, signal) : false),
     confirmWrite: (request, signal) =>
       new Promise<boolean>((resolve) => {
         const pending: PendingWrite = { request, resolve };
@@ -616,6 +624,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         appName={launch.name}
         onRecorded={sendRecording}
         onCancel={() => {
+          listenClosedAt.current = performance.now();
           pendingListen?.resolve({ status: "cancelled" });
           setPendingListen(null);
         }}

@@ -8,15 +8,17 @@ import { createContext, useCallback, useContext } from "react";
 import type { ManifestOptions } from "../../../api/types";
 import { useI18n } from "../../../i18n";
 import type { Reach } from "../manifestEdit";
-import type { Block, DefaultTexts, Screens } from "./model";
+import type { Block, DefaultTexts, FieldsOf, Screens } from "./model";
 
 export interface Editor {
   readonly screens: Screens;
   readonly change: (label: string, fn: (screens: Screens) => Screens, options?: { readonly separate?: boolean }) => void;
   readonly options: ManifestOptions | undefined;
-  /** Known fields of a data view (empty when the catalog does not say). */
-  readonly viewFields: (view: string) => readonly string[];
+  /** Known fields of a data view or function (empty when the catalog does not say). */
+  readonly viewFields: FieldsOf;
   readonly select: (blockId: string | undefined) => void;
+  /** Tells screen readers what a step did when the place it was done at is gone. */
+  readonly announce?: ((message: string) => void) | undefined;
   /** Who can use the app (manifest reach); decides which data classes the author may mark. */
   readonly reach: Reach;
   /**
@@ -92,4 +94,16 @@ export function useDefaultTexts(): DefaultTexts {
     statusOther: t("simple.defaults.statusOther"),
     statusHigh: t("simple.defaults.statusHigh"),
   };
+}
+
+/**
+ * After an entry of a list was removed (its button is gone), the keyboard goes on
+ * at the next entry, else the one before, else at `fallback`.
+ */
+export function focusEntry(list: () => Element | null | undefined, index: number, fallback: () => HTMLElement | null | undefined): void {
+  window.setTimeout(() => {
+    const entries = [...(list()?.children ?? [])];
+    const entry = entries[index] ?? entries[entries.length - 1];
+    (entry?.querySelector<HTMLElement>("summary, select:not(:disabled), input:not(:disabled), textarea:not(:disabled)") ?? fallback())?.focus();
+  }, 0);
 }

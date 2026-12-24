@@ -1,7 +1,7 @@
 /** The shell's display view (ADR-0089): `?view=display`, the way out, wake lock, full screen, session end. */
 import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from "vitest";
 
 import type { Session } from "../../src/api/types";
 import { useSelfRetry, VIEW_ATTRIBUTE } from "../../src/features/runner/displayView";
@@ -209,9 +209,18 @@ describe("display view", () => {
   });
 
   it("removes the figures and asks to sign in once the session has ended", async () => {
+    // The sign-in screen stands outside the router and reads the address of the page.
+    window.history.pushState({}, "", "/run/app-123?view=display");
+    onTestFinished(() => {
+      window.history.pushState({}, "", "/");
+    });
     renderApp("/run/app-123?view=display", { routes: { ...LAUNCH_ROUTE, "GET /gw/v1/halt": () => json({ title: "Unauthorized" }, 401) } });
     expect(await screen.findByRole("link", { name: "Sign in" })).toBeInTheDocument();
     expect(screen.queryByTitle("App: Purchase requests")).toBeNull();
-    expect(document.documentElement).not.toHaveAttribute(VIEW_ATTRIBUTE);
+    // Large and alone on the screen, with its own words: a display has no entries to lose.
+    expect(screen.getByRole("heading", { name: "Display stopped" })).toBeInTheDocument();
+    expect(screen.getByText("Display: app-123")).toBeInTheDocument();
+    expect(screen.queryByText(/Entries in apps/u)).toBeNull();
+    expect(document.documentElement).toHaveAttribute(VIEW_ATTRIBUTE);
   });
 });

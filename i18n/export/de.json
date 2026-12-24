@@ -6610,6 +6610,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.canvas.wide",
+    "text": "Große Vorschau",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.codeToggle",
     "text": "Code",
     "kind": "text"
@@ -6723,6 +6728,46 @@
     "key": "features/builder/simple/i18n:simple.data.defaultOption",
     "text": "Option 1",
     "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelAdd",
+    "text": "Bezeichnung hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelField",
+    "text": "Feld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelOf",
+    "text": "{field}: „{value}“ heißt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelRemove",
+    "text": "Bezeichnung für „{value}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelText",
+    "text": "Bezeichnung in der App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelValue",
+    "text": "Gelieferter Wert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelsIntro",
+    "text": "Andere Systeme liefern oft Kürzel wie „paid“. Legen Sie fest, was stattdessen in Tabellen, Diagrammen, Filtern und Zuständen steht. Die Daten selbst bleiben unverändert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelsTitle",
+    "text": "Bezeichnungen für Werte",
+    "kind": "title"
   },
   {
     "key": "features/builder/simple/i18n:simple.data.newTableName",
@@ -6863,6 +6908,31 @@
     "key": "features/builder/simple/i18n:simple.data.tablesTitle",
     "text": "Eigene Tabellen",
     "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolList",
+    "text": "Liste mit den Einträgen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListChoose",
+    "text": "Die Funktion liefert mehr als eine Liste. Wählen Sie die, deren Einträge die App zeigen soll.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListHint",
+    "text": "Nur nötig, wenn die Antwort der Funktion mehrere Listen enthält: der Name des Feldes mit der Liste, zum Beispiel „items“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListNone",
+    "text": "Bitte wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListWhole",
+    "text": "Die ganze Antwort",
+    "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.data.toolsIntro",
@@ -7096,12 +7166,12 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.display.ownText",
-    "text": "Diese Anzeige liest aus: {tables}. In der Anzeige selbst kann niemand etwas eintragen. Wählen Sie bei den Bausteinen eine Datenquelle der Firma, wenn die Zahlen aus einem anderen System kommen sollen.",
+    "text": "Diese Anzeige liest aus: {tables}. Das sind eigene Tabellen dieser App. In einer Anzeige kann niemand etwas eintragen, und andere Apps schreiben nicht hinein. Fügen Sie im Reiter Daten eine Datenquelle oder Funktion der Firma hinzu und wählen Sie sie bei den Bausteinen.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.display.ownTitle",
-    "text": "Wer trägt die Daten ein?",
+    "text": "So bleibt die Anzeige leer",
     "kind": "title"
   },
   {
@@ -7245,6 +7315,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.history.labelAdded",
+    "text": "Bezeichnung für „{value}“ hinzugefügt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.labelChanged",
+    "text": "Bezeichnung für „{value}“ geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.labelRemoved",
+    "text": "Bezeichnung für „{value}“ entfernt",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.moved",
     "text": "{name} verschoben",
     "kind": "text"
@@ -7337,6 +7422,11 @@
   {
     "key": "features/builder/simple/i18n:simple.history.toolAdded",
     "text": "Funktion „{function}“ hinzugefügt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.toolList",
+    "text": "Liste der Funktion „{function}“ gewählt",
     "kind": "text"
   },
   {
@@ -7501,7 +7591,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.inspector.compareHint",
-    "text": "Verglichen wird bis zum gleichen Zeitpunkt, zum Beispiel der 1. bis 12. mit dem 1. bis 12. des Vormonats. Die große Zahl zählt weiter alle Zeiträume. Ein Filter auf dieses Datum ändert den Vergleich nicht.",
+    "text": "Verglichen wird bis zum gleichen Zeitpunkt, zum Beispiel der 1. bis 12. mit dem 1. bis 12. des Vormonats. Für einen Vergleich nach Tagen braucht das Feld auch eine Uhrzeit. Die große Zahl zählt weiter alle Zeiträume. Ein Filter auf dieses Datum ändert den Vergleich nicht.",
     "kind": "text"
   },
   {
@@ -7772,6 +7862,11 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.moreTables",
     "text": "Weitere eigene Tabellen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.moreTools",
+    "text": "Funktionen verbundener Systeme",
     "kind": "text"
   },
   {
@@ -8335,6 +8430,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.light.displayEmpty",
+    "text": "Die Anzeige bleibt leer: „{table}“ ist eine eigene Tabelle, in die niemand etwas eintragen kann. Wählen Sie Firmendaten als Quelle.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.light.label",
     "text": "Stand der App",
     "kind": "text"
@@ -8380,6 +8480,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.light.unknownField",
+    "text": "{name}: Die Datenquelle liefert kein Feld „{field}“.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.light.waiting",
     "text": "Eingereicht am {date}, wartet auf Freigabe",
     "kind": "text"
@@ -8387,6 +8492,16 @@
   {
     "key": "features/builder/simple/i18n:simple.light.waitingFor",
     "text": "Danach nutzbar für: {audience}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.light.warnings.one",
+    "text": "Ein Punkt sollte vorher geprüft werden",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.light.warnings.other",
+    "text": "{count} Punkte sollten vorher geprüft werden",
     "kind": "text"
   },
   {
@@ -8637,6 +8752,11 @@
   {
     "key": "features/builder/simple/i18n:simple.redoneAnnounce",
     "text": "Wiederholt: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.removedAnnounce",
+    "text": "Entfernt: {name}",
     "kind": "text"
   },
   {
@@ -8916,7 +9036,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.start.kinds.voice.kicker",
-    "text": "Freihändig",
+    "text": "Per Sprache",
     "kind": "text"
   },
   {
@@ -13910,6 +14030,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.gallery.demoNote",
+    "text": "Liest aus der Demo-Anbindung. Ohne sie bleibt die Vorlage leer, bis Sie eigene Funktionen wählen.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.gallery.description.calculator",
     "text": "Ein Rechner ohne Unternehmensdaten, zum Beispiel für Angebote oder Zuschläge.",
     "kind": "text"
@@ -13940,8 +14065,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.gallery.description.management-dashboard",
+    "text": "Umsatz, Rechnungen und Kunden mit Filter, Vergleich und Verlauf, auf zwei Seiten.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.gallery.description.summary-assistant",
     "text": "Fasst eingefügte Texte mit einem Modell zusammen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.gallery.description.voice-app",
+    "text": "Kunden nachschlagen und Notizen diktieren, per Sprache oder getippt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.gallery.description.wall-display",
+    "text": "Stand der Rechnungen groß auf einem Bildschirm, im Wechsel zwischen zwei Seiten, ohne Eingaben.",
     "kind": "text"
   },
   {
@@ -14007,6 +14147,11 @@
   {
     "key": "i18n/user:user.gallery.permission.llm",
     "text": "Modell",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.gallery.permission.media",
+    "text": "Aufnahme",
     "kind": "text"
   },
   {
@@ -17458,6 +17603,21 @@
     "key": "i18n:base.audit.verifying",
     "text": "Kette wird geprüft …",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.auth.displayApp",
+    "text": "Anzeige: {app}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.auth.displayExpired",
+    "text": "Die Anmeldung ist abgelaufen. Bitte melden Sie dieses Gerät neu an.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.auth.displayTitle",
+    "text": "Anzeige angehalten",
+    "kind": "title"
   },
   {
     "key": "i18n:base.auth.expired",
@@ -21120,8 +21280,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.templates.management-dashboard",
+    "text": "Rechnungen und Umsatz (Dashboard)",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.templates.summary-assistant",
     "text": "Textzusammenfassung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.templates.voice-app",
+    "text": "Kundennotizen per Sprache",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.templates.wall-display",
+    "text": "Rechnungen auf dem Bildschirm (Anzeige)",
     "kind": "text"
   },
   {

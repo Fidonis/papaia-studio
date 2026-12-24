@@ -8,7 +8,7 @@
  * "Share" (the existing publish flow) and the switch to the code view of the
  * same draft. No commit ids, no YAML, no check codes.
  */
-import { validateScreens } from "@papaia-studio/blocks";
+import { type Column as RuntimeColumn, unfilledTables, validateScreens } from "@papaia-studio/blocks";
 import { classes } from "@papaia/kit";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -36,7 +36,7 @@ import { HandoverBanner, useHandoverOrigin } from "../../handover/DataOrigin";
 import { DataPanel } from "./DataPanel";
 import { LeaveGuard } from "./LeaveGuard";
 import { BlockInspector, ScreenInspector } from "./Inspector";
-import { findBlock, fromRuntime, removeBlock, SCREENS_PATH, type Screens, sources, toRuntime } from "./model";
+import { catalogFields, findBlock, findTable, fromRuntime, removeBlock, SCREENS_PATH, type Screens, sources, toolFields, toRuntime, unknownFields } from "./model";
 import { AppKind, DisplayPanel, VoicePanel } from "./ModePanels";
 import { Outline, Palette } from "./Outline";
 import { type Problem, screenProblems } from "./problems";
@@ -301,6 +301,8 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
   const [device, setDevice] = useState<Device>("desktop");
   // Off by default: the sample controls stay out of the tab order (one tab stop for the canvas).
   const [tryOut, setTryOut] = useState(false);
+  /** The preview has the whole width; palette and settings step aside. */
+  const [wide, setWide] = useState(false);
   const [side, setSide] = useState<SideTab>("block");
   const [publishOpen, setPublishOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -323,6 +325,21 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
     setSelected(id);
     if (id !== undefined) setSide("block");
   }, []);
+
+  /** Chosen in the outline: the block also comes into view, whole or from its top. */
+  const selectAndShow = useCallback(
+    (id: string | undefined) => {
+      select(id);
+      if (id === undefined) return;
+      window.setTimeout(() => {
+        const element = document.querySelector(`.simple-canvas__app [data-block-id="${CSS.escape(id)}"]`);
+        if (element === null || typeof element.scrollIntoView !== "function") return;
+        const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        element.scrollIntoView({ block: element.getBoundingClientRect().height > window.innerHeight / 2 ? "start" : "nearest", behavior: still ? "auto" : "smooth" });
+      }, 50);
+    },
+    [select],
+  );
 
   // What keeps the state on screen from being saved, each leading to its field (M3).
   const problems = useMemo(() => screenProblems(screens), [screens]);
@@ -418,9 +435,28 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
   );
   // A draft from papaia Data names its origin and the way back (S-15, STU-16-A2).
   const origin = useHandoverOrigin(draft.app_id, Object.values(sources(screens)).some((s) => s.kind === "data"));
+  const viewFields = useMemo(() => catalogFields(options.data), [options.data]);
   const editor: Editor = useMemo(
-    () => ({ screens, change: block.change, options: options.data, viewFields: () => [], select, reach, added, fresh, appId: draft.app_id }),
-    [screens, block.change, options.data, select, reach, added, fresh, draft.app_id],
+    () => ({ screens, change: block.change, options: options.data, viewFields, select: selectAndShow, announce: setAnnouncement, reach, added, fresh, appId: draft.app_id }),
+    [screens, block.change, options.data, viewFields, selectAndShow, reach, added, fresh, draft.app_id],
+  );
+  // The preview fills functions with sample rows under the names the catalog gives.
+  const sampleFields = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.values(sources(screens)).flatMap((source) =>
+          source.kind === "tool" ? [[`${source.connector}/${source.tool}`, toolFields(options.data, source).map((f): RuntimeColumn => ({ name: f.name, type: f.type ?? "text", ...(f.options === undefined ? {} : { options: [...f.options] }) }))] as const] : [],
+        ),
+      ),
+    [screens, options.data],
+  );
+  // What nothing forbids but leaves the app empty.
+  const warnings = useMemo(
+    () => [
+      ...unfilledTables(toRuntime(screens)).map((name) => t("simple.light.displayEmpty", { table: findTable(screens, name)?.label ?? name })),
+      ...unknownFields(screens, viewFields).map((u) => t("simple.light.unknownField", { name: blockName(u.block), field: u.field })),
+    ],
+    [screens, viewFields, blockName, t],
   );
 
   // Undo and redo say what they did (screen readers do not see the canvas change).
@@ -597,6 +633,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
           stale={unsaved}
           shareDisabled={unsaved}
           problems={problems.map(problemText)}
+          warnings={warnings}
           onShare={() => {
             setPublishOpen(true);
           }}
@@ -641,7 +678,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
       <p className={classes.srOnly} role="status" aria-live="polite">
         {announcement}
       </p>
-      <div className="simple-ws" data-tour="builder-workspace">
+      <div className={wide ? "simple-ws simple-ws--wide" : "simple-ws"} data-tour="builder-workspace">
         {/* Phones show the columns in DOM order (WCAG 1.3.2); this link leads straight to the preview. */}
         <a className="simple-ws__jump" href="#simple-canvas">
           {t("simple.canvas.jump")}
@@ -682,10 +719,20 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
             >
               {t("simple.canvas.tryOut")}
             </button>
+            <button
+              type="button"
+              className="simple-device__item simple-canvas__try"
+              aria-pressed={wide}
+              onClick={() => {
+                setWide(!wide);
+              }}
+            >
+              {t("simple.canvas.wide")}
+            </button>
           </div>
           <ProblemList problems={problems} screens={screens} onGo={goToProblem} />
           <p className="meta">{tryOut ? t("simple.canvas.tryOutNote") : t("simple.canvas.note")}</p>
-          <Canvas screens={screens} screenId={currentScreen?.id ?? screenId} selected={selectedExists ? selected : undefined} device={device} onSelect={select} onScreenChange={setScreenId} interactive={tryOut} />
+          <Canvas screens={screens} screenId={currentScreen?.id ?? screenId} selected={selectedExists ? selected : undefined} device={device} onSelect={select} onScreenChange={setScreenId} interactive={tryOut} toolFields={sampleFields} />
         </section>
         <section className="simple-ws__right" aria-label={t("simple.tabs.label")} data-tour="simple-inspector">
           <Tabs

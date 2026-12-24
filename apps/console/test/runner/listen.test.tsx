@@ -3,7 +3,7 @@
  * bridge, the recorder's release of the microphone, and reading aloud with
  * voices of the device only.
  */
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +43,17 @@ class FakeRecorder extends EventTarget {
   }
 }
 
+/** Added to the clock of the page, for the pause after a declined request. */
+let passed = 0;
+/** Presses "Start recording" once the dialog takes it: not in its first moment. */
+async function start(): Promise<void> {
+  const button = await screen.findByRole("button", { name: "Start recording" });
+  await waitFor(() => {
+    expect(button).not.toHaveAttribute("aria-disabled");
+  });
+  await userEvent.click(button);
+}
+
 const stopTrack = vi.fn();
 const getUserMedia = vi.fn<(c: MediaStreamConstraints) => Promise<MediaStream>>();
 let visibility: DocumentVisibilityState = "visible";
@@ -56,6 +67,9 @@ function setVisibility(state: DocumentVisibilityState): void {
 
 beforeEach(() => {
   visibility = "visible";
+  passed = 0;
+  const now = performance.now.bind(performance);
+  vi.spyOn(performance, "now").mockImplementation(() => now() + passed);
   stopTrack.mockReset();
   getUserMedia.mockReset();
   getUserMedia.mockImplementation(() => Promise.resolve({ getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream));
@@ -110,11 +124,11 @@ describe("recording dialog", () => {
     const answer = request(port, "l1", "media.listen", { language: "de", max_seconds: 20 });
     const dialog = await screen.findByRole("dialog", { name: TITLE });
     expect(getUserMedia).not.toHaveBeenCalled();
-    expect(within(dialog).getByRole("button", { name: "Start recording" })).toHaveFocus();
+    expect(within(dialog).getByRole("heading", { name: TITLE })).toHaveFocus();
     expect(within(dialog).getByRole("status")).toHaveTextContent("at most 20 seconds");
     expect(await axe(dialog)).toHaveNoViolations();
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "Start recording" }));
+    await start();
     const stop = await within(dialog).findByRole("button", { name: "Stop recording" });
     expect(stop).toHaveFocus();
     expect(within(dialog).getByRole("status")).toHaveTextContent("Recording");
@@ -141,10 +155,63 @@ describe("recording dialog", () => {
     port.close();
   });
 
+  it("does not record because of a key that was meant for the app", async () => {
+    const { port } = await mount(VOICE_LAUNCH, heard);
+    void request(port, "l1", "media.listen", {});
+    await screen.findByRole("dialog", { name: TITLE });
+    // Somebody types in the app while it asks: a space, Enter, another space.
+    await userEvent.keyboard(" {Enter} ");
+    expect(getUserMedia).not.toHaveBeenCalled();
+    // The start button takes no press in the first moment and none from a held key.
+    const button = screen.getByRole("button", { name: "Start recording" });
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(button);
+    expect(getUserMedia).not.toHaveBeenCalled();
+    await waitFor(() => {
+      expect(button).not.toHaveAttribute("aria-disabled");
+    });
+    expect(fireEvent.keyDown(button, { key: " ", repeat: true })).toBe(false);
+    expect(fireEvent.keyDown(button, { key: " " })).toBe(true);
+    await userEvent.click(button);
+    expect(getUserMedia).toHaveBeenCalledOnce();
+    port.close();
+  });
+
+  it("does not come back right after the person closed it, and not without anybody having done something", async () => {
+    const { port } = await mount(VOICE_LAUNCH, heard);
+    void request(port, "l1", "media.listen", {});
+    await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(await request(port, "l2", "media.listen", {})).toMatchObject({ error: { code: "media_cancelled" } });
+    expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
+    passed += 2000;
+    Object.defineProperty(navigator, "userActivation", { configurable: true, value: { isActive: false } });
+    expect(await request(port, "l3", "media.listen", {})).toMatchObject({ error: { code: "media_cancelled" } });
+    Reflect.deleteProperty(navigator, "userActivation");
+    void request(port, "l4", "media.listen", {});
+    expect(await screen.findByRole("dialog", { name: TITLE })).toBeInTheDocument();
+    port.close();
+  });
+
+  it("the device does not speak into an open recording", async () => {
+    const speak = vi.fn();
+    vi.stubGlobal("speechSynthesis", Object.assign(new EventTarget(), { getVoices: () => [], cancel: vi.fn(), speak }));
+    const { port } = await mount(VOICE_LAUNCH, heard);
+    const first = request(port, "l1", "media.listen", {});
+    await start();
+    await userEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
+    await first;
+    void request(port, "l2", "media.listen", {});
+    await start();
+    await screen.findByRole("button", { name: "Stop recording" });
+    expect(await request(port, "s1", "ui.speak", { text: "words of the app" })).toMatchObject({ ok: true, result: { spoken: false } });
+    expect(speak).not.toHaveBeenCalled();
+    port.close();
+  });
+
   it("stops by itself at the limit", async () => {
     const { port } = await mount(VOICE_LAUNCH, heard);
     const answer = request(port, "l1", "media.listen", { max_seconds: 1 });
-    await userEvent.click(await screen.findByRole("button", { name: "Start recording" }));
+    await start();
     expect(await answer).toMatchObject({ ok: true });
     expect(stopTrack).toHaveBeenCalled();
     port.close();
@@ -153,7 +220,7 @@ describe("recording dialog", () => {
   it("releases the microphone and tells the app when the person cancels", async () => {
     const { port, calls } = await mount(VOICE_LAUNCH, heard);
     const answer = request(port, "l1", "media.listen", {});
-    await userEvent.click(await screen.findByRole("button", { name: "Start recording" }));
+    await start();
     await screen.findByRole("button", { name: "Stop recording" });
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(await answer).toMatchObject({ ok: false, error: { code: "media_cancelled" } });
@@ -167,7 +234,7 @@ describe("recording dialog", () => {
     getUserMedia.mockImplementation(() => new Promise((resolve) => (grant = resolve)));
     const { port } = await mount(VOICE_LAUNCH, heard);
     const answer = request(port, "l1", "media.listen", {});
-    await userEvent.click(await screen.findByRole("button", { name: "Start recording" }));
+    await start();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
     await answer;
     grant({ getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream);
@@ -181,7 +248,7 @@ describe("recording dialog", () => {
   it("discards the recording when the page is hidden", async () => {
     const { port, calls } = await mount(VOICE_LAUNCH, heard);
     void request(port, "l1", "media.listen", {});
-    await userEvent.click(await screen.findByRole("button", { name: "Start recording" }));
+    await start();
     await screen.findByRole("button", { name: "Stop recording" });
     setVisibility("hidden");
     expect(stopTrack).toHaveBeenCalled();
@@ -194,7 +261,7 @@ describe("recording dialog", () => {
   it("releases the microphone when the runner goes away", async () => {
     const { port, unmount } = await mount(VOICE_LAUNCH, heard);
     void request(port, "l1", "media.listen", {});
-    await userEvent.click(await screen.findByRole("button", { name: "Start recording" }));
+    await start();
     await screen.findByRole("button", { name: "Stop recording" });
     unmount();
     expect(stopTrack).toHaveBeenCalled();
@@ -204,7 +271,7 @@ describe("recording dialog", () => {
   it("closes when the app was stopped meanwhile", async () => {
     const { port } = await mount(VOICE_LAUNCH, () => json({ ok: false, error: { code: "killed", message_key: "error.killed" } }, 403));
     void request(port, "l1", "media.listen", {});
-    await userEvent.click(await screen.findByRole("button", { name: "Start recording" }));
+    await start();
     await userEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
     expect(await screen.findByText("Purchase requests is paused")).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: TITLE })).toBeNull();
@@ -214,7 +281,7 @@ describe("recording dialog", () => {
   it("says that speech is not set up", async () => {
     const { port } = await mount(VOICE_LAUNCH, () => json({ ok: false, error: { code: "method_not_allowed", message_key: "gateway.speech_not_set_up" } }, 403));
     const answer = request(port, "l1", "media.listen", {});
-    await userEvent.click(await screen.findByRole("button", { name: "Start recording" }));
+    await start();
     await userEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
     expect(await answer).toMatchObject({ ok: false, error: { code: "unsupported", message_key: "error.speech_not_set_up" } });
     port.close();
@@ -232,11 +299,11 @@ describe("recording dialog", () => {
     const { port } = await mount(VOICE_LAUNCH, () => answers.shift() ?? heard());
     const answer = request(port, "l1", "media.listen", {});
     for (const expected of [/Nothing was understood/u, /could not be turned into text/u]) {
-      await userEvent.click(await screen.findByRole("button", { name: "Start recording" }));
+      await start();
       await userEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
       expect(await screen.findByText(expected)).toBeInTheDocument();
     }
-    await userEvent.click(screen.getByRole("button", { name: "Start recording" }));
+    await start();
     await userEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
     expect(await answer).toMatchObject({ ok: true, result: { text: "Status offen" } });
     port.close();
@@ -246,9 +313,9 @@ describe("recording dialog", () => {
     getUserMedia.mockRejectedValueOnce(new DOMException("no", "NotAllowedError")).mockRejectedValueOnce(new DOMException("no", "NotFoundError"));
     const { port } = await mount(VOICE_LAUNCH, heard);
     void request(port, "l1", "media.listen", {});
-    await userEvent.click(await screen.findByRole("button", { name: "Start recording" }));
+    await start();
     expect(await screen.findByText(/access was not allowed/u)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Start recording" }));
+    await start();
     expect(await screen.findByText(/No microphone was found/u)).toBeInTheDocument();
     port.close();
   });

@@ -5,13 +5,13 @@
  * Turning an app into a display removes everything that acts. The author
  * sees what goes before it goes, and one undo brings it back.
  */
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { Button, IconButton } from "../../../components/Button";
 import { Alert } from "../../../components/Feedback";
 import { SelectField, Switch, TextArea } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
-import { useBlockName, useEditor } from "./context";
+import { focusEntry, useBlockName, useEditor } from "./context";
 import {
   type ColumnType,
   DATA_CLASSES,
@@ -114,7 +114,7 @@ export function DisplayPanel({ display }: { readonly display: Display }): ReactN
     <div className="simple-inspector">
       <p className="meta">{t("simple.display.intro")}</p>
       {own.length === 0 ? null : (
-        <Alert tone="info" title={t("simple.display.ownTitle")}>
+        <Alert tone="warning" title={t("simple.display.ownTitle")}>
           <p>{t("simple.display.ownText", { tables: own.map((x) => x.label ?? x.name).join(", ") })}</p>
         </Alert>
       )}
@@ -342,6 +342,8 @@ export function VoicePanel({ announce }: { readonly announce: (message: string) 
   const texts = voiceTexts(voice?.language ?? locale);
   const suggested = voice === undefined ? [] : suggestCommands(screens, texts);
   const targets = targetsOf(screens, blockName);
+  const list = useRef<HTMLOListElement>(null);
+  const adder = useRef<HTMLButtonElement>(null);
   return (
     <div className="simple-inspector">
       <Switch
@@ -378,14 +380,16 @@ export function VoicePanel({ announce }: { readonly announce: (message: string) 
                 onClick={() => {
                   change(t("simple.history.commandsSuggested"), (s) => setVoice(s, { commands: [...(s.voice?.commands ?? []), ...suggestCommands(s, texts)] }), { separate: true });
                   announce(tp("simple.voice.suggestedAnnounce", suggested.length));
+                  // The button goes with the last suggestion: on to the first of the new commands.
+                  focusEntry(() => list.current, commands.length, () => adder.current);
                 }}
               >
                 {tp("simple.voice.suggest", suggested.length)}
               </Button>
             )}
             {commands.length === 0 ? null : (
-              <ol className="simple-rules">
-                {commands.map((command) => (
+              <ol ref={list} className="simple-rules">
+                {commands.map((command, index) => (
                   <CommandCard
                     key={command.id}
                     command={command}
@@ -397,12 +401,15 @@ export function VoicePanel({ announce }: { readonly announce: (message: string) 
                     }}
                     onRemove={() => {
                       change(t("simple.history.commandRemoved", { phrase: command.phrases[0] ?? command.id }), (s) => setVoice(s, { commands: (s.voice?.commands ?? []).filter((c) => c.id !== command.id) }), { separate: true });
+                      announce(t("simple.removedAnnounce", { name: command.phrases[0] ?? command.id }));
+                      focusEntry(() => list.current, index, () => adder.current);
                     }}
                   />
                 ))}
               </ol>
             )}
             <Button
+              ref={adder}
               size="sm"
               icon="plus"
               disabled={commands.length >= MAX_COMMANDS}

@@ -104,6 +104,10 @@ html:has(.simple-bar) { scroll-padding-top: calc(var(--topbar-height) + var(--si
   .simple-ws__jump { display: inline-flex; align-items: center; min-height: var(--target-touch); font-weight: var(--weight-semibold); }
 }
 
+/* Large preview: the panes on both sides step aside until it is switched off. */
+.simple-ws--wide { grid-template-columns: minmax(0, 1fr); }
+.simple-ws--wide > :is(.simple-ws__left, .simple-ws__right, .simple-ws__jump) { display: none; }
+
 .simple-pane { border: 1px solid var(--color-border-subtle); border-radius: var(--radius-lg); padding: var(--space-3); background: var(--color-surface-raised); min-width: 0; }
 .simple-pane__title { margin: 0 0 var(--space-2); font-size: var(--text-md); }
 
@@ -159,6 +163,8 @@ html:has(.simple-bar) { scroll-padding-top: calc(var(--topbar-height) + var(--si
 .simple-device__item[aria-pressed="true"] { background: var(--color-surface-raised); box-shadow: var(--shadow-sm); font-weight: var(--weight-semibold); }
 .simple-canvas__device { margin: var(--space-3) auto 0; padding: var(--space-3); border-radius: var(--radius-lg); background: var(--color-surface-sunken); overflow: auto; transition: max-width var(--duration-base) var(--ease-standard); }
 .simple-canvas__device--desktop { max-width: 100%; }
+/* As wide as the pane; the app inside has its own width and is scaled (Canvas.tsx). */
+.simple-canvas__pane { min-width: 0; overflow-x: auto; overflow-y: hidden; }
 .simple-canvas__device--tablet { max-width: 48rem; }
 .simple-canvas__device--phone { max-width: 24.375rem; }
 @media (prefers-reduced-motion: reduce) { .simple-canvas__device { transition: none; } }

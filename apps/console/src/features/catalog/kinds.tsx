@@ -16,7 +16,7 @@ import { useI18n } from "../../i18n";
 export const APP_KINDS = ["display", "voice"] as const;
 export type AppKind = (typeof APP_KINDS)[number];
 
-const ICONS: Readonly<Record<AppKind, IconName>> = { display: "monitor", voice: "message-square" };
+const ICONS: Readonly<Record<AppKind, IconName>> = { display: "monitor", voice: "mic" };
 
 /** The kinds of an app the server names, in display order. */
 export function appKinds(app: CatalogApp): readonly AppKind[] {

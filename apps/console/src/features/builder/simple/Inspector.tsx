@@ -249,7 +249,7 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
         onChange={(v) => {
           // Round charts show one data set; stacked bars need several, so they start with a choice column.
           const split = v === "stacked_bar" && block.series === undefined ? fields.find((f) => f.type === "choice" && f.name !== block.x)?.name : block.series;
-          patch(t("simple.inspector.chartType"), { chart: v, series: v === "pie" || v === "donut" || dataBound ? undefined : split });
+          patch(t("simple.inspector.chartType"), { chart: v, series: v === "pie" || v === "donut" || dataBound ? undefined : split, ...(v === "stacked_bar" && block.aggregate === "avg" ? { aggregate: "sum" } : {}) });
         }}
       />
       {dataBound ? null : (
@@ -277,7 +277,7 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
           <SelectField
             label={t("simple.inspector.aggregate")}
             value={aggregate}
-            options={(["count", "sum", "avg"] as const).map((a) => ({ value: a, label: t(`simple.inspector.aggregates.${a}`) }))}
+            options={(["count", "sum", "avg"] as const).filter((a) => a !== "avg" || chart !== "stacked_bar").map((a) => ({ value: a, label: t(`simple.inspector.aggregates.${a}`) }))}
             onChange={(v) => { patch(t("simple.inspector.aggregate"), { aggregate: v, ...(v === "count" ? { y: undefined } : {}) }); }}
           />
           {aggregate === "count" ? null : (

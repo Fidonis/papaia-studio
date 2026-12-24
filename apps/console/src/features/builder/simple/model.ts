@@ -9,6 +9,7 @@
  * source for an app table is created when a block needs one. The runtime and
  * the server validate again; nothing here is trusted.
  */
+import type { ManifestOptions } from "../../../api/types";
 import { DISPLAY_REFUSED_BLOCKS, DISPLAY_REFUSED_OPTIONS, foldPhrase, type ScreensV1 } from "@papaia-studio/blocks";
 
 export const SCREENS_PATH = "app.screens.json";
@@ -273,6 +274,8 @@ export interface Screens {
   readonly sources?: Readonly<Record<string, Source>> | undefined;
   readonly tables?: readonly Table[] | undefined;
   readonly screens: readonly Screen[];
+  /** What people read instead of a stored value, by field and value. */
+  readonly labels?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
   readonly display?: Display | undefined;
   readonly voice?: Voice | undefined;
 }
@@ -359,14 +362,100 @@ export function findBlock(screens: Screens, id: string | undefined): { block: Bl
   return undefined;
 }
 
-/** Column names a source offers: the table's columns, or the known fields of a view (may be empty). */
-export function sourceFields(screens: Screens, sourceId: string | undefined, viewFields: (view: string) => readonly string[] = () => []): readonly KnownField[] {
+/**
+ * Fields of company data, as far as the catalog names them: of a view by its
+ * name, of a function from the schema of its answer. Empty when nothing is known.
+ */
+export type FieldsOf = (view: string, source: Source) => readonly (string | KnownField)[];
+
+/** Column names a source offers: the table's columns, or the known fields of a view or function (may be empty). */
+export function sourceFields(screens: Screens, sourceId: string | undefined, viewFields: FieldsOf = () => []): readonly KnownField[] {
   const source = sourceId === undefined ? undefined : sources(screens)[sourceId];
   if (source === undefined) return [];
   if (source.kind === "table") return (findTable(screens, source.table)?.columns ?? []).map((c) => ({ name: c.name, label: c.label ?? c.name, type: c.type, options: c.options }));
-  if (source.kind === "tool") return [];
   if (source.kind === "data") return (source.dimensions ?? []).map((name) => ({ name, label: name }));
-  return viewFields(source.view).map((name) => ({ name, label: name }));
+  return viewFields(source.kind === "view" ? source.view : "", source).map((field) => (typeof field === "string" ? { name: field, label: field } : field));
+}
+
+/** A list of entries in the answer of a function, as the catalog describes it. */
+export interface AnswerList {
+  /** Dotted path from the answer to the list; empty when the answer is the list. */
+  readonly path: string;
+  readonly fields: readonly KnownField[];
+}
+
+const FIELD_TYPES: Readonly<Record<string, ColumnType>> = { text: "text", number: "decimal", boolean: "boolean", date: "date", datetime: "datetime" };
+
+/** The lists a function answers with; empty when the catalog does not say. */
+export function answerLists(options: ManifestOptions | undefined, connector: string, tool: string): readonly AnswerList[] {
+  const found = options?.connectors.find((c) => c.name === connector)?.tools.find((x) => x.name === tool);
+  // A platform of an older version does not send the lists yet.
+  const lists = (found as Partial<NonNullable<typeof found>> | undefined)?.output_lists ?? [];
+  return lists.map(({ path, fields }) => ({
+    path,
+    fields: fields.map((f): KnownField => {
+      const options = f.options ?? undefined;
+      const type = options === undefined ? (f.type == null ? undefined : FIELD_TYPES[f.type]) : ("choice" as const);
+      return { name: f.name, label: f.name, ...(type === undefined ? {} : { type }), ...(options === undefined ? {} : { options }) };
+    }),
+  }));
+}
+
+/** Fields of the entries a function source reads: of the list it names, else of the only one there is. */
+export function toolFields(options: ManifestOptions | undefined, source: Source): readonly KnownField[] {
+  if (source.kind !== "tool") return [];
+  const lists = answerLists(options, source.connector, source.tool);
+  const named = lists.find((l) => l.path === (source.rows ?? ""));
+  return (named ?? (source.rows === undefined && lists.length === 1 ? lists[0] : undefined))?.fields ?? [];
+}
+
+/** Fields of a company view as the catalog declares them. */
+function viewColumns(options: ManifestOptions | undefined, view: string): readonly KnownField[] {
+  return (options?.views.find((v) => v.name === view)?.columns ?? []).map((c): KnownField => {
+    const type = c.type == null ? undefined : FIELD_TYPES[c.type];
+    return { name: c.name, label: c.name, ...(type === undefined ? {} : { type }) };
+  });
+}
+
+/** What the catalog knows about the fields of company data. */
+export function catalogFields(options: ManifestOptions | undefined): FieldsOf {
+  return (view, source) => (source.kind === "view" ? viewColumns(options, view) : toolFields(options, source));
+}
+
+/** A setting of a block that names a field its source does not have. */
+export interface UnknownField {
+  readonly block: Block;
+  readonly field: string;
+}
+
+/** Fields the blocks use that their view or function does not return; own tables are checked by the validator. */
+export function unknownFields(screens: Screens, fieldsOf: FieldsOf): UnknownField[] {
+  return screens.screens.flatMap((s) =>
+    s.blocks.flatMap((block) => {
+      if (!("source" in block) || sources(screens)[block.source]?.kind === "table") return [];
+      const known = new Set(sourceFields(screens, block.source, fieldsOf).map((f) => f.name));
+      if (known.size === 0) return [];
+      const used =
+        block.type === "kpi"
+          ? [block.field, block.compare?.field, block.spark?.field]
+          : block.type === "chart"
+            ? [block.x, block.y, block.series]
+            : block.type === "table"
+              ? (block.columns ?? []).map((c) => c.field)
+              : block.type === "status"
+                ? [block.labelField, block.valueField]
+                : [];
+      return [...new Set(used)].flatMap((field) => (field === undefined || known.has(field) ? [] : [{ block, field }]));
+    }),
+  );
+}
+
+/** Sets or (without `text`) removes what people read instead of a stored value. */
+export function setLabel(screens: Screens, field: string, value: string, text: string | undefined): Screens {
+  const others = Object.entries(screens.labels?.[field] ?? {}).filter(([key]) => key !== value);
+  const mine = Object.fromEntries(text === undefined ? others : [...others, [value, text]]);
+  const labels = Object.fromEntries([...Object.entries(screens.labels ?? {}).filter(([name]) => name !== field), ...(Object.keys(mine).length === 0 ? [] : [[field, mine] as const])]);
+  return compact({ ...screens, labels: Object.keys(labels).length === 0 ? undefined : labels });
 }
 
 /** A field blocks can read, with its type and choices when they are known (own tables). */
@@ -376,7 +465,7 @@ export const isDateType = (type: ColumnType | undefined): boolean => type === "d
 export const isNumberType = (type: ColumnType | undefined): boolean => type === "integer" || type === "decimal";
 
 /** Fields of every source the blocks of a page read, each name once: what a filter on that page can use. */
-export function screenFields(screens: Screens, screen: Screen, viewFields: (view: string) => readonly string[] = () => []): readonly KnownField[] {
+export function screenFields(screens: Screens, screen: Screen, viewFields: FieldsOf = () => []): readonly KnownField[] {
   const found = new Map<string, KnownField>();
   for (const block of screen.blocks) {
     if (!("source" in block)) continue;
@@ -527,12 +616,15 @@ export function ensureTableSource(screens: Screens, table: string): { screens: S
   return { screens: { ...screens, sources: { ...sources(screens), [id]: { kind: "table", table } } }, id };
 }
 
-/** The source id for tool `connector/tool`, creating the `sources` entry when missing. */
-export function ensureToolSource(screens: Screens, connector: string, tool: string): { screens: Screens; id: string } {
+/**
+ * The source id for tool `connector/tool`, creating the `sources` entry when
+ * missing. `rows` is the path to the list in the answer, when it is known.
+ */
+export function ensureToolSource(screens: Screens, connector: string, tool: string, rows?: string): { screens: Screens; id: string } {
   const existing = Object.entries(sources(screens)).find(([, s]) => s.kind === "tool" && s.connector === connector && s.tool === tool);
   if (existing !== undefined) return { screens, id: existing[0] };
   const id = unique(identifier(tool, 40, "tool"), Object.keys(sources(screens)));
-  return { screens: { ...screens, sources: { ...sources(screens), [id]: { kind: "tool", connector, tool } } }, id };
+  return { screens: { ...screens, sources: { ...sources(screens), [id]: { kind: "tool", connector, tool, ...(rows === undefined || rows === "" ? {} : { rows }) } } }, id };
 }
 
 /** The source id for data view `view`, creating the `sources` entry when missing. */

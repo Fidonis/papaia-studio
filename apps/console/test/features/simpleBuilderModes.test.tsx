@@ -8,14 +8,14 @@ import userEvent from "@testing-library/user-event";
 import { neutralScreens, sampleClient, starterScreens, validateScreens } from "@papaia-studio/blocks";
 import { describe, expect, it, vi } from "vitest";
 
-import type { Draft } from "../../src/api/types";
+import type { Draft, ManifestOptions } from "../../src/api/types";
 import { sampleKey } from "../../src/features/builder/simple/Canvas";
 import { numberText, parseNumber } from "../../src/features/builder/simple/fields";
 import { chooseStarter, STARTER_KINDS } from "../../src/features/builder/simple/infer";
 import { derivedSpec } from "../../src/features/builder/simple/manifestSync";
 import {
-  addBlock, type Block, type DefaultTexts, defaultRules, displayConflicts, endDisplay, findBlock, fromRuntime, makeDisplay, moveBlockToScreen, paletteFor, removeBlock, removeScreen,
-  rulesFor, type Screens, SCREENS_PATH, serialiseScreens, setVoice, suggestCommands, toRuntime, updateBlock, updateFilterField, upsertTable,
+  addBlock, answerLists, type Block, catalogFields, type DefaultTexts, defaultRules, displayConflicts, endDisplay, ensureToolSource, findBlock, fromRuntime, makeDisplay, moveBlockToScreen, paletteFor, removeBlock, removeScreen,
+  rulesFor, type Screens, SCREENS_PATH, serialiseScreens, setLabel, setVoice, sourceFields, suggestCommands, toolFields, toRuntime, unknownFields, updateBlock, updateFilterField, upsertTable,
 } from "../../src/features/builder/simple/model";
 import { screenProblems, targetOf } from "../../src/features/builder/simple/problems";
 import { voiceTexts } from "../../src/features/builder/simple/voiceTexts";
@@ -284,7 +284,7 @@ describe("workspace", () => {
     expect(await screen.findByRole("tab", { name: "Display", selected: true })).toBeInTheDocument();
     expect(screen.queryByRole("tab", { name: "Voice" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Add Form" })).toBeNull();
-    expect(screen.getByText(/Nobody can enter anything in the display itself/u)).toBeInTheDocument();
+    expect(screen.getByText(/Nobody can enter anything in a display/u)).toBeInTheDocument();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Reload data every" }), "60");
     expect(await axe(container)).toHaveNoViolations();
     const undo = within(screen.getByRole("region", { name: "Status, undo and submit" })).getByRole("button", { name: "Undo" });
@@ -329,5 +329,120 @@ describe("workspace", () => {
       expect(screen.getByDisplayValue("MACHINE!")).toHaveFocus();
     });
     expect(screen.getByDisplayValue("MACHINE!").closest("details")).toHaveAttribute("open");
+  });
+});
+
+describe("company functions", () => {
+  const allowed = { allowed: true, reason_code: "ok", required_level: "Q1", tier: "G" };
+  const tool = (name: string, output_lists: unknown[]): unknown => ({ name, description: "", data_class: "internal", max_access: "read", arguments: [], input_schema: { properties: {}, required: [] }, output_lists, access: [{ ...allowed, access: "read" }] });
+  const INVOICES = [{ path: "items", fields: [{ name: "issue_date", type: "date" }, { name: "net", type: "number" }, { name: "status", type: "text", options: ["open", "paid"] }] }];
+  const CONNECTED = {
+    ...OPTIONS,
+    connectors: [{ name: "demo", auth_mode: "gateway_sts", tools: [tool("list_invoices", INVOICES), tool("two_lists", [{ path: "open", fields: [{ name: "a", type: null }] }, { path: "done", fields: [{ name: "b", type: null }] }]), tool("silent", [])] }],
+  } as unknown as ManifestOptions;
+  const connected = (screens: Screens): Record<string, unknown> => ({ ...routes(screens), "GET /api/v1/builder/manifest-options": json(CONNECTED) });
+  const DISPLAY: Screens = fromRuntime(starterScreens("display", { locale: "en" }));
+
+  it("know where the entries are and what they are called", () => {
+    expect(answerLists(CONNECTED, "demo", "silent")).toEqual([]);
+    expect(answerLists(undefined, "demo", "list_invoices")).toEqual([]);
+    const { screens, id } = ensureToolSource(DISPLAY, "demo", "list_invoices", "items");
+    expect(present(screens.sources)[id]).toEqual({ kind: "tool", connector: "demo", tool: "list_invoices", rows: "items" });
+    const fields = sourceFields(screens, id, catalogFields(CONNECTED));
+    expect(fields.map((f) => [f.name, f.type])).toEqual([["issue_date", "date"], ["net", "decimal"], ["status", "choice"]]);
+    // Two lists and none chosen: nothing is guessed.
+    expect(toolFields(CONNECTED, { kind: "tool", connector: "demo", tool: "two_lists" })).toEqual([]);
+    expect(toolFields(CONNECTED, { kind: "tool", connector: "demo", tool: "two_lists", rows: "done" }).map((f) => f.name)).toEqual(["b"]);
+  });
+
+  it("name the settings that no field of the answer fits", () => {
+    const { screens, id } = ensureToolSource(DISPLAY, "demo", "list_invoices", "items");
+    const bound = updateBlock(screens, { id: "kpi-pallets", type: "kpi", source: id, label: "Net", aggregate: "sum", field: "betrag" });
+    expect(unknownFields(bound, catalogFields(CONNECTED)).map((u) => [u.block.id, u.field])).toEqual([["kpi-pallets", "betrag"]]);
+    expect(unknownFields(bound, () => [])).toEqual([]);
+  });
+
+  it("names for values are added, changed and removed", () => {
+    const one = setLabel(setLabel(DISPLAY, "status", "paid", "Paid"), "status", "open", "Open");
+    expect(one.labels).toEqual({ status: { paid: "Paid", open: "Open" } });
+    expect(validateScreens(toRuntime(one)).ok).toBe(true);
+    expect(setLabel(setLabel(one, "status", "paid", undefined), "status", "open", undefined)).not.toHaveProperty("labels");
+  });
+
+  it("can be added and bound without typing a field name, and an empty display is not called ready", async () => {
+    const { calls, container } = renderApp("/build/app-1", { routes: connected(DISPLAY) });
+    const bar = await screen.findByRole("region", { name: "Status, undo and submit" }, { timeout: 5000 });
+    expect(await within(bar).findByText("One point should be checked first")).toBeInTheDocument();
+    expect(within(bar).getByText(/The display stays empty/u)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("tab", { name: "Data" }));
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Add a function" }), "demo/two_lists");
+    const add = present(screen.getByRole("combobox", { name: "Add a function" }).closest("form"));
+    await userEvent.click(within(add).getByRole("button"));
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "List with the entries" }), "=done");
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(present(screen.getAllByRole("button", { name: /^Key figure: Pallets/u })[0]));
+    await userEvent.selectOptions(await screen.findByRole("combobox", { name: "Data from" }), "tool:demo/list_invoices");
+    const value = await screen.findByRole("combobox", { name: "Value from column" });
+    expect(within(value).getAllByRole("option").map((o) => o.textContent)).toEqual(expect.arrayContaining(["net"]));
+    await userEvent.selectOptions(value, "net");
+    await waitFor(() => {
+      const saved = present(savedScreens(calls));
+      expect(Object.values(present(saved.sources))).toEqual(expect.arrayContaining([
+        { kind: "tool", connector: "demo", tool: "two_lists", rows: "done" },
+        { kind: "tool", connector: "demo", tool: "list_invoices", rows: "items" },
+      ]));
+      expect(present(findBlock(saved, "kpi-pallets")).block).toMatchObject({ field: "net" });
+    }, { timeout: AUTOSAVE_DELAY_MS + 4000 });
+  });
+});
+
+describe("after an entry is gone", () => {
+  it("the keyboard goes on at a neighbour or the add button, and it is said", async () => {
+    renderApp("/build/app-1", { routes: routes(ROUND) });
+    await userEvent.click(await screen.findByRole("tab", { name: "Voice" }, { timeout: 5000 }));
+    const list = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(".simple-commands ol > li")];
+    const count = list().length;
+    expect(count).toBeGreaterThan(2);
+    const remove = async (index: number): Promise<void> => {
+      const entry = present(list()[index]);
+      await userEvent.click(present(entry.querySelector("summary")));
+      await userEvent.click(within(entry).getByRole("button", { name: /^Remove/u }));
+    };
+    await remove(0);
+    await waitFor(() => {
+      expect(present(list()[0]).querySelector("summary")).toHaveFocus();
+    });
+    expect(screen.getByText(/^Removed: /u)).toBeInTheDocument();
+    await remove(list().length - 1);
+    await waitFor(() => {
+      expect(present(list()[count - 3]).querySelector("summary")).toHaveFocus();
+    });
+    // The button that suggests what is missing goes away with its last use.
+    await userEvent.click(screen.getByRole("button", { name: /^Suggest/u }));
+    await waitFor(() => {
+      expect(present(list()[count - 2]).querySelector("summary")).toHaveFocus();
+    });
+  });
+
+  it("choosing a block in the outline brings it into view, choosing it in the preview does not move it", async () => {
+    const shown: string[] = [];
+    Element.prototype.scrollIntoView = function scroll(this: Element) {
+      shown.push(this.getAttribute("data-block-id") ?? "");
+    };
+    try {
+      renderApp("/build/app-1", { routes: routes(ORDERS) });
+      const outline = await screen.findByRole("button", { name: /^Table: /u }, { timeout: 5000 });
+      await userEvent.click(outline);
+      await waitFor(() => {
+        expect(shown).toEqual(["orders-table"]);
+      });
+      await userEvent.click(present(document.querySelector<HTMLElement>('.simple-canvas__app [data-block-id="kpi-count"]')));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      expect(shown).toEqual(["orders-table"]);
+      await userEvent.click(screen.getByRole("button", { name: "Large preview" }));
+      expect(document.querySelector(".simple-ws--wide")).not.toBeNull();
+    } finally {
+      Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+    }
   });
 });

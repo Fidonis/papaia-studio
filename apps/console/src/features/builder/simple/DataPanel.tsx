@@ -19,8 +19,10 @@ import { levelNumber, PERSONAL_DATA_LEVEL, useBlockName, useEditor } from "./con
 import { fieldId, RequiredText } from "./RequiredText";
 import {
   addColumn,
+  answerLists,
   type Column,
   COLUMN_TYPES,
+  compact,
   type ColumnType,
   DATA_CLASSES,
   type DataClass,
@@ -33,10 +35,12 @@ import {
   removeSource,
   removeTable,
   RESERVED_COLUMNS,
+  setLabel,
   setSource,
   sources,
   type Table,
   tables,
+  type ToolSource,
   upsertTable,
   usages,
 } from "./model";
@@ -390,6 +394,96 @@ function NoConnection(): ReactNode {
   );
 }
 
+/**
+ * Which list in the answer of a function holds the entries. Nothing to ask when
+ * there is one list; a path to type when the catalog does not describe the answer.
+ */
+function AnswerList({ id, name, source }: { readonly id: string; readonly name: string; readonly source: ToolSource }): ReactNode {
+  const { t } = useI18n();
+  const { change, options } = useEditor();
+  const lists = answerLists(options, source.connector, source.tool);
+  if (lists.length === 1 && (lists[0]?.path ?? "") === (source.rows ?? "")) return null;
+  const set = (rows: string): void => {
+    change(t("simple.history.toolList", { function: name }), (s) => {
+      return setSource(s, id, compact({ ...source, rows: rows === "" ? undefined : rows }));
+    });
+  };
+  if (lists.length === 0) {
+    return <TextField label={t("simple.data.toolList")} hint={t("simple.data.toolListHint")} value={source.rows ?? ""} maxLength={200} onChange={(v) => { if (v === "" || /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,4}$/u.test(v)) set(v); }} />;
+  }
+  const known = lists.some((l) => l.path === (source.rows ?? ""));
+  return (
+    <SelectField
+      label={t("simple.data.toolList")}
+      hint={t("simple.data.toolListChoose")}
+      value={known ? `=${source.rows ?? ""}` : ""}
+      {...(known ? {} : { emptyLabel: t("simple.data.toolListNone") })}
+      options={lists.map((l) => ({ value: `=${l.path}`, label: `${l.path === "" ? t("simple.data.toolListWhole") : l.path} (${l.fields.slice(0, 4).map((f) => f.name).join(", ")})` }))}
+      onChange={(v) => { if (v !== "") set(v.slice(1)); }}
+    />
+  );
+}
+
+/** Names people read instead of the values another system stores ("paid" is "Bezahlt"). */
+function ValueLabels(): ReactNode {
+  const { t } = useI18n();
+  const { screens, change } = useEditor();
+  const [field, setField] = useState("");
+  const [value, setValue] = useState("");
+  const [text, setText] = useState("");
+  const entries = Object.entries(screens.labels ?? {}).flatMap(([name, values]) => Object.entries(values).map(([stored, shown]) => ({ name, stored, shown })));
+  const complete = field.trim() !== "" && value !== "" && text.trim() !== "";
+  return (
+    <section className="stack-sm" aria-labelledby="simple-labels-title">
+      <h3 id="simple-labels-title" className="simple-pane__title">
+        {t("simple.data.labelsTitle")}
+      </h3>
+      <p className="meta">{t("simple.data.labelsIntro")}</p>
+      <ul className="simple-views">
+        {entries.map(({ name, stored, shown }) => (
+          <li key={JSON.stringify([name, stored])} className="simple-view">
+            <TextField
+              label={t("simple.data.labelOf", { field: name, value: stored })}
+              value={shown}
+              maxLength={120}
+              onChange={(v) => {
+                if (v.trim() !== "") change(t("simple.history.labelChanged", { value: stored }), (s) => setLabel(s, name, stored, v));
+              }}
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              icon="trash-2"
+              onClick={() => {
+                change(t("simple.history.labelRemoved", { value: stored }), (s) => setLabel(s, name, stored, undefined));
+              }}
+            >
+              {t("simple.data.labelRemove", { value: stored })}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="simple-inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!complete) return;
+          change(t("simple.history.labelAdded", { value }), (s) => setLabel(s, field.trim(), value, text.trim()));
+          setValue("");
+          setText("");
+        }}
+      >
+        <TextField label={t("simple.data.labelField")} value={field} maxLength={128} onChange={setField} />
+        <TextField label={t("simple.data.labelValue")} value={value} maxLength={120} onChange={setValue} />
+        <TextField label={t("simple.data.labelText")} value={text} maxLength={120} onChange={setText} />
+        <Button type="submit" size="sm" icon="plus" disabled={!complete}>
+          {t("simple.data.labelAdd")}
+        </Button>
+      </form>
+    </section>
+  );
+}
+
 /** Connector tools the app reads (ADR-0070): read-only tools the author may use. */
 function ToolSources(): ReactNode {
   const { t, label } = useI18n();
@@ -421,6 +515,7 @@ function ToolSources(): ReactNode {
                 {name} {option === undefined ? null : <Badge tone="neutral">{label("dataClass", option.data_class)}</Badge>}
               </p>
               {option === undefined || option.description === "" ? null : <p className="meta">{option.description}</p>}
+              <AnswerList id={id} name={name} source={source} />
               {used.length > 0 ? (
                 <p className="meta">{t("simple.data.usedBy", { names: used.map(blockName).join(", ") })}</p>
               ) : (
@@ -446,7 +541,9 @@ function ToolSources(): ReactNode {
             e.preventDefault();
             const picked = available.find((o) => o.key === choice);
             if (picked === undefined) return;
-            change(t("simple.history.toolAdded", { function: picked.key }), (s) => ensureToolSource(s, picked.connector, picked.tool.name).screens);
+            // The list of entries is known from the function's schema; with several the author chooses below.
+            const lists = answerLists(options, picked.connector, picked.tool.name);
+            change(t("simple.history.toolAdded", { function: picked.key }), (s) => ensureToolSource(s, picked.connector, picked.tool.name, lists.length === 1 ? lists[0]?.path : undefined).screens);
             setChoice("");
           }}
         >
@@ -491,6 +588,7 @@ export function DataPanel(): ReactNode {
       </section>
       <ViewSources />
       <ToolSources />
+      {Object.values(sources(screens)).some((s) => s.kind === "tool" || s.kind === "view") ? <ValueLabels /> : null}
     </div>
   );
 }

@@ -6,8 +6,11 @@
  * microphone (its `allow` attribute and the app host's Permissions-Policy
  * deny it); only the shell origin may use it.
  *
- * Nothing is recorded before the person presses "Start recording". The same
- * button stops; the recording also ends at `maxSeconds`. Cancelling, a hidden
+ * Nothing is recorded before the person presses "Start recording". An app may
+ * ask at any moment, also while somebody types in it: the dialog opens with the
+ * focus on its title, and the button takes a press only after a short time and
+ * never from a key that is held down, so that a key meant for the app does not
+ * open the microphone. The same button stops; the recording also ends at `maxSeconds`. Cancelling, a hidden
  * page, a closed dialog and unmounting discard it. The audio lives in memory
  * until the platform has answered and is never offered again: after a failure
  * the person records anew.
@@ -38,6 +41,9 @@ export interface ListenDialogProps {
 type Phase = "ready" | "starting" | "recording" | "recognising";
 type Notice = RecordFailure | "nothing" | "hidden" | "recognition";
 
+/** A press right after the dialog appeared was meant for what was there before. */
+const ARM_MS = 500;
+
 const LEVEL_STEPS = [0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95];
 
 export function ListenDialog({ request, appName, onRecorded, onCancel, deps }: ListenDialogProps): ReactNode {
@@ -45,13 +51,13 @@ export function ListenDialog({ request, appName, onRecorded, onCancel, deps }: L
   const open = request !== null;
   const maxSeconds = request?.maxSeconds ?? 15;
   const microphone = deps ?? browserRecorder();
-  const button = useRef<HTMLButtonElement>(null);
   const recording = useRef<Recording | null>(null);
   /** Aborted when the attempt is over: a late microphone or answer then changes nothing. */
   const attempt = useRef<AbortController | null>(null);
   const [phase, setPhase] = useState<Phase>("ready");
   const [notice, setNotice] = useState<Notice | null>(null);
   const [level, setLevel] = useState(0);
+  const [armed, setArmed] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(maxSeconds);
 
   const release = useCallback(() => {
@@ -65,12 +71,22 @@ export function ListenDialog({ request, appName, onRecorded, onCancel, deps }: L
   const [current, setCurrent] = useState(request);
   if (current !== request) {
     setCurrent(request);
+    setArmed(false);
     setPhase("ready");
     setNotice(null);
     setLevel(0);
   }
   // ... and the microphone never stays on behind it.
   useEffect(() => release, [request, release]);
+  useEffect(() => {
+    if (request === null) return undefined;
+    const timer = setTimeout(() => {
+      setArmed(true);
+    }, ARM_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [request]);
 
   // Nobody sees the recording state of a hidden page, so nothing is recorded there.
   useEffect(() => {
@@ -152,7 +168,6 @@ export function ListenDialog({ request, appName, onRecorded, onCancel, deps }: L
       description={t("device.listen.intro", { app: appName })}
       onClose={cancel}
       dismissible={false}
-      initialFocus={button}
       closeLabel={t("device.listen.cancel")}
       size="sm"
     >
@@ -164,12 +179,16 @@ export function ListenDialog({ request, appName, onRecorded, onCancel, deps }: L
       <div className="listen" data-phase={phase}>
         {/* One button for start and stop, so the focus stays where it is. */}
         <Button
-          ref={button}
           size="lg"
           variant={live ? "danger" : "primary"}
           icon={live ? "circle" : "circle-dot"}
           busy={phase === "starting" || phase === "recognising"}
+          aria-disabled={armed ? undefined : true}
+          onKeyDown={(event) => {
+            if (event.repeat) event.preventDefault();
+          }}
           onClick={() => {
+            if (!armed) return;
             if (live) recording.current?.stop();
             else if (phase === "ready") void record();
           }}

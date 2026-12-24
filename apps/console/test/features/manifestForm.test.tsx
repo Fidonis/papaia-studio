@@ -52,7 +52,7 @@ const OPTIONS: ManifestOptions = {
       name: "crm",
       auth_mode: "obo",
       tools: [
-        { name: "get_contact", description: "Read a contact", data_class: "partner_contact", max_access: "write", arguments: ["region"], input_schema: { properties: { region: { type: "string" } }, required: [] }, access: [{ ...allowed("T"), access: "read" }, { ...refused("H"), access: "write" }] },
+        { name: "get_contact", description: "Read a contact", data_class: "partner_contact", max_access: "write", arguments: ["region"], input_schema: { properties: { region: { type: "string" } }, required: [] }, output_lists: [], access: [{ ...allowed("T"), access: "read" }, { ...refused("H"), access: "write" }] },
       ],
     },
   ],

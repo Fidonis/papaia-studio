@@ -33,7 +33,7 @@ import { fieldsFrom, nameFrom, STARTER_KINDS, type StarterKind } from "./infer";
 import "../builder.css";
 import "./simple.css";
 
-const ICONS: Readonly<Record<StarterKind, IconName>> = { dashboard: "chart-column", display: "monitor", voice: "message-square", form: "clipboard-check", checklist: "list-checks", list: "table-2" };
+const ICONS: Readonly<Record<StarterKind, IconName>> = { dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2" };
 
 /** Wait after the last key before asking for similar apps. */
 const SIMILAR_DEBOUNCE_MS = 500;

@@ -2,12 +2,12 @@
  * Inspectors of the filter and the status block (ADR-0088): choices from
  * what the page and its tables hold, and rules written as short sentences.
  */
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { Button, IconButton } from "../../../components/Button";
 import { SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
-import { useBlockName, useDefaultTexts, useEditor } from "./context";
+import { focusEntry, useBlockName, useDefaultTexts, useEditor } from "./context";
 import { FieldPicker, NumberText, SourceField, usePatch } from "./fields";
 import {
   type ColumnType,
@@ -79,7 +79,7 @@ function StartValue({ field, known, onChange }: { readonly field: FilterField; r
 
 export function FilterInspector({ block }: { readonly block: FilterBlock }): ReactNode {
   const { t } = useI18n();
-  const { screens, change, viewFields } = useEditor();
+  const { screens, change, viewFields, announce } = useEditor();
   const blockName = useBlockName();
   const patch = usePatch(block);
   const page = findBlock(screens, block.id)?.screen;
@@ -88,6 +88,8 @@ export function FilterInspector({ block }: { readonly block: FilterBlock }): Rea
   const taken = new Set((page?.blocks ?? []).flatMap((b) => (b.type === "filter" ? b.fields.map((f) => f.field) : [])));
   const free = known.filter((f) => !taken.has(f.name));
   const what = t("simple.inspector.filterFields");
+  const list = useRef<HTMLOListElement>(null);
+  const adder = useRef<HTMLButtonElement>(null);
   const update = (index: number, field: FilterField): void => {
     change(t("simple.history.changedField", { name: t("simple.blocks.filter"), field: what }), (s) => updateFilterField(s, block.id, index, field));
   };
@@ -102,7 +104,7 @@ export function FilterInspector({ block }: { readonly block: FilterBlock }): Rea
       <fieldset className="simple-fieldset">
         <legend>{what}</legend>
         <p className="meta">{t("simple.inspector.filterHint")}</p>
-        <ol className="simple-rules">
+        <ol ref={list} className="simple-rules">
           {block.fields.map((field, i) => {
             const info = known.find((f) => f.name === field.field);
             const name = field.label ?? info?.label ?? field.field;
@@ -137,7 +139,11 @@ export function FilterInspector({ block }: { readonly block: FilterBlock }): Rea
                   size="sm"
                   label={t("simple.inspector.filterRemove", { name })}
                   disabled={block.fields.length <= 1}
-                  onClick={() => { patch(what, { fields: block.fields.filter((_, j) => j !== i) }); }}
+                  onClick={() => {
+                    patch(what, { fields: block.fields.filter((_, j) => j !== i) });
+                    announce?.(t("simple.removedAnnounce", { name }));
+                    focusEntry(() => list.current, i, () => adder.current);
+                  }}
                 />
               </li>
             );
@@ -145,6 +151,7 @@ export function FilterInspector({ block }: { readonly block: FilterBlock }): Rea
         </ol>
         {known.length > 0 && free.length === 0 ? null : (
           <Button
+            ref={adder}
             size="sm"
             icon="plus"
             disabled={block.fields.length >= MAX_FILTER_FIELDS}
@@ -197,12 +204,14 @@ function RuleValue({ id, rule, field, onChange }: { readonly id: string; readonl
 
 export function StatusInspector({ block }: { readonly block: StatusBlock }): ReactNode {
   const { t } = useI18n();
-  const { screens, viewFields } = useEditor();
+  const { screens, viewFields, announce } = useEditor();
   const texts = useDefaultTexts();
   const patch = usePatch(block);
   const fields = sourceFields(screens, block.source, viewFields);
   const field = fields.find((f) => f.name === block.valueField);
   const what = t("simple.inspector.rules");
+  const list = useRef<HTMLOListElement>(null);
+  const adder = useRef<HTMLButtonElement>(null);
   const setRules = (rules: readonly StatusRule[]): void => {
     patch(what, { rules });
   };
@@ -235,7 +244,7 @@ export function StatusInspector({ block }: { readonly block: StatusBlock }): Rea
       <fieldset className="simple-fieldset">
         <legend>{what}</legend>
         <p className="meta">{t("simple.inspector.rulesHint")}</p>
-        <ol className="simple-rules">
+        <ol ref={list} className="simple-rules">
           {block.rules.map((rule, i) => (
             <li key={i} className={`simple-rule simple-rule--${rule.tone}`} aria-label={t("simple.inspector.ruleN", { n: i + 1, text: rule.text })}>
               {opsFor(field?.type).length > 1 ? (
@@ -252,12 +261,17 @@ export function StatusInspector({ block }: { readonly block: StatusBlock }): Rea
               <span className="simple-rule__actions">
                 <IconButton icon="arrow-up" size="sm" label={t("simple.inspector.ruleUp", { text: rule.text })} disabled={i === 0} onClick={() => { swap(i, i - 1); }} />
                 <IconButton icon="arrow-down" size="sm" label={t("simple.inspector.ruleDown", { text: rule.text })} disabled={i === block.rules.length - 1} onClick={() => { swap(i, i + 1); }} />
-                <IconButton icon="trash-2" size="sm" label={t("simple.inspector.ruleRemove", { text: rule.text })} disabled={block.rules.length <= 1} onClick={() => { setRules(block.rules.filter((_, j) => j !== i)); }} />
+                <IconButton icon="trash-2" size="sm" label={t("simple.inspector.ruleRemove", { text: rule.text })} disabled={block.rules.length <= 1} onClick={() => {
+                  setRules(block.rules.filter((_, j) => j !== i));
+                  announce?.(t("simple.removedAnnounce", { name: rule.text }));
+                  focusEntry(() => list.current, i, () => adder.current);
+                }} />
               </span>
             </li>
           ))}
         </ol>
         <Button
+          ref={adder}
           size="sm"
           icon="plus"
           disabled={block.rules.length >= MAX_RULES}
