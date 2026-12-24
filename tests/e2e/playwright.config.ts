@@ -77,10 +77,12 @@ const projects: Project[] = [...harnessProjects, ...exfilProjects, ...consolePro
  * the release-0.2 flows (`release-02.spec.ts`), the user stories and the
  * console fixes of the third review round (`ui-*.spec.ts`), mail and webhooks
  * (`mail.spec.ts`, only with PAPAIA_STUDIO_E2E_MAIL=1 against `make mail-test-up`),
+ * voice input (`speech.spec.ts`, only with PAPAIA_STUDIO_E2E_SPEECH=1 against
+ * `make speech-test-up`),
  * each in Chromium, Firefox and WebKit. The local stack uses a private CA, so
  * certificate errors are ignored for these projects only.
  */
-const FULL_STACK_SPECS = /full-stack\/(full-stack|a11y|screenshots|release-02|mail|user-story-[a-z-]+|ui-[a-z-]+)\.spec\.ts$/u;
+const FULL_STACK_SPECS = /full-stack\/(full-stack|a11y|screenshots|release-02|mail|speech|user-story-[a-z-]+|ui-[a-z-]+)\.spec\.ts$/u;
 if (fullStackUrl !== undefined) {
   for (const [name, device] of [
     ["full-stack-chromium", devices["Desktop Chrome"]],

@@ -142,9 +142,10 @@ file-backed data views (C3).
 | [rights-proof/](rights-proof/) | Real papaia MCP servers (Paperless, Qdrant, optional wiki) behind the gateway; the source refuses what a person may not see (M2) | `make rights-proof-up`, then `make rights-proof-test` |
 | [docker-compose.entra-mock.yml](docker-compose.entra-mock.yml) | Sign-in against a mock of Entra ID and Graph: subject `oid`, group overage, on-behalf-of (S7; mock in [mock-entra/](mock-entra/)) | `make entra-mock-up`, then `make entra-test` |
 | [docker-compose.mail-test.yml](docker-compose.mail-test.yml) | Mailpit with required STARTTLS and a throw-away test CA ([mailpit/make-test-cert.sh](mailpit/make-test-cert.sh)) that the gateway validates; app mail, workflow webhooks to a verifying stub ([workflow-sink/](workflow-sink/), published on `WORKFLOW_SINK_PORT`, default 8444) and the works-council mail reminder switched on (S12, M8, ADR-0056) | `make mail-test-up`, then `make mail-test` |
+| [docker-compose.speech-test.yml](docker-compose.speech-test.yml) | Voice input without a speech model (ADR-0090): a stand-in on an internal network ([speech-stub/](speech-stub/)) that recognises nothing and answers every recording with a fixed sentence, "Hilfe" or "Help" (`SPEECH_STUB_TEXT_DE`, `SPEECH_STUB_TEXT_EN`); the catalog seed creates its model alias `speech-test` | `make speech-test-up`, then `make speech-test` |
 | [../loadtest/](../loadtest/) | k6 load test and sizing table (C1) | `make loadtest` |
 
-All four use synthetic people and data only and never belong in front of real users.
+All of them use synthetic people and data only and never belong in front of real users.
 
 [docker-compose.flow.yml](docker-compose.flow.yml) is not a test overlay: it joins the gateway to
 papaia Flow's module network so apps can start Flow workflows ([contract](../../docs/contracts/studio-flow.md#network)).

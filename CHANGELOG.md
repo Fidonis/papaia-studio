@@ -27,6 +27,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `PAPAIA_STUDIO_SPEECH_MAX_BYTES` and `PAPAIA_STUDIO_SPEECH_TIMEOUT` (Compose, add-on, and Helm
   `speech.*`). **With it, recordings of people's voices go to the configured backend**; read
   `docs/guides/voice.md` before switching it on.
+- Compose test overlay `docker-compose.speech-test.yml` (`make speech-test-up`, `make speech-test`): a
+  stand-in with fixed answers takes the place of a speech model, so that voice input can be tried and
+  tested end to end. It recognises nothing and is not part of a deployment.
 - Guides for screens and voice input in German and English; the record of processing, GDPR,
   works-council, threat-model and exfiltration documents cover both.
 - Manifest: `speech` as a second kind of the `media` permission, scope `media:speech`.

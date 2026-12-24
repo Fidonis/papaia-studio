@@ -1,0 +1,70 @@
+# Speech test overlay (ADR-0090): voice input end to end without a speech model.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.speech-test.yml \
+#     --profile dev up -d --wait
+#
+# `make speech-test-up` does the same. What changes against the dev profile:
+#
+# - `speech-stub` stands in for a speech model. It recognises nothing: every
+#   recording gets a fixed sentence (SPEECH_STUB_TEXT_DE, SPEECH_STUB_TEXT_EN),
+#   or the text a test has written into its file (speech-stub/stub.py).
+# - The catalog seed creates the model alias `speech-test` for it, and the
+#   gateway uses that alias.
+#
+# The stand-in is on the internal network `connectors` only: the gateway
+# reaches it, it reaches nothing outside, and it has no host port.
+#
+# The suite is tests/e2e/full-stack/speech.spec.ts (PAPAIA_STUDIO_E2E_SPEECH=1).
+# Test only: never a deployment.
+
+services:
+  gateway:
+    environment:
+      PAPAIA_STUDIO_SPEECH_MODEL: speech-test
+    depends_on:
+      speech-stub: {condition: service_healthy}
+
+  control-plane:
+    volumes:
+      - ./speech-stub/catalog:/etc/papaia-studio/catalog-seed:ro
+
+  migrate:
+    volumes:
+      - ./speech-stub/catalog:/etc/papaia-studio/catalog-seed:ro
+
+  speech-stub:
+    profiles: [dev]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    entrypoint: ["python", "/stub/stub.py"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    # A recording above 1 MiB is buffered in a temporary file, in memory only.
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    environment:
+      SPEECH_STUB_TEXT_DE: ${SPEECH_STUB_TEXT_DE:-}
+      SPEECH_STUB_TEXT_EN: ${SPEECH_STUB_TEXT_EN:-}
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./speech-stub/stub.py:/stub/stub.py:ro
+    networks: [connectors]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8090/healthz', timeout=3).status == 200 else 1)"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 128M}
