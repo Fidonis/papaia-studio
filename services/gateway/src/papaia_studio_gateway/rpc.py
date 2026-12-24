@@ -518,7 +518,7 @@ class _TaskContext(_Strict):
 
 class _TaskComplete(_Strict):
     task_id: Annotated[str, Field(pattern=TASK_ID_PATTERN)] | None = None
-    #: Approval steps: one of the task's outcomes.
+    #: One of the task's outcomes; without it a form step goes on with its first one.
     decision: Annotated[str, Field(pattern=r"^[A-Za-z0-9_.:-]{1,64}$")] | None = None
     #: Form steps (and optional form data of an approval); Flow checks the schema.
     fields: dict[str, Any] | None = None
@@ -3900,10 +3900,15 @@ class RpcService:
         ):
             raise RpcError.gateway(ErrorCode.PAYLOAD_TOO_LARGE)
         task = await self._bound_task(call, params.task_id)
-        if task.kind == "approval" and params.decision not in task.outcomes:
+        if params.decision is None:
+            if task.kind != "form":
+                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "decision")
+            if params.fields is None:
+                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "fields")
+        elif params.decision not in task.outcomes:
+            # A form step is decided as well: Flow calls every step with a form one,
+            # also an approval that only shows its values.
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "decision")
-        if task.kind == "form" and (params.fields is None or params.decision is not None):
-            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "fields")
         if not task.open:
             raise reason_error("flow_task_done", ErrorCode.CONFLICT)
         if params.fields is not None and not call.label.flows_to(Label.of_source(TASK_DATA_CLASS)):

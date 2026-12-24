@@ -351,7 +351,7 @@ export interface TaskContext {
   readonly taskId: string;
   readonly runId: string;
   readonly workflow: string;
-  /** `approval`: decide with one of `outcomes`; `form`: fill in `form`. */
+  /** `approval`: decide with one of `outcomes`; `form`: fill in `form`, or decide with one of `outcomes`. */
   readonly kind: "approval" | "form";
   /** `open` while the step waits; anything else means it is done. */
   readonly state: string;
@@ -364,7 +364,11 @@ export interface TaskContext {
   readonly dueAt?: string;
 }
 
-/** `studio.task.complete`: a decision (approval step) and/or form fields. */
+/**
+ * `studio.task.complete`: a decision and/or form fields. A step of the kind
+ * `form` may be decided too, with or without fields; with fields alone it goes
+ * on with the first of its `outcomes`.
+ */
 export interface TaskCompletion {
   readonly decision?: string;
   readonly fields?: JsonObject;

@@ -344,6 +344,31 @@ async def test_a_closed_task_is_not_sent_again(steps: Harness) -> None:
     assert not decide.called
 
 
+@pytest.mark.parametrize("fields", [None, {"note": "too expensive"}])
+async def test_a_step_with_a_form_can_be_rejected(
+    steps: Harness, fields: dict[str, Any] | None
+) -> None:
+    """Flow names every step with a form ``form``, also an approval that only shows its values."""
+    with respx.mock(assert_all_called=False) as router:
+        _mock_issuer(router)
+        frame = await _bound_frame(steps, router, kind="form", form={"type": "object"})
+        form = router.post(f"{TASK_URL}/form")
+        decide = router.post(f"{TASK_URL}/decision").mock(
+            return_value=httpx.Response(200, json={"decided": True})
+        )
+        params: dict[str, Any] = {"decision": "reject"}
+        params |= {} if fields is None else {"fields": fields}
+        body = (await steps.rpc("task.complete", params, frame=frame)).json()
+        unknown = (await steps.rpc("task.complete", {"decision": "maybe"}, frame=frame)).json()
+    assert body["ok"] is True, body
+    assert not form.called
+    sent = json.loads(decide.calls.last.request.content)
+    assert sent == {"outcome": "reject", "parameter_hash": "h-1"} | (
+        {} if fields is None else {"form": fields}
+    )
+    assert unknown["error"]["code"] == "invalid_params"
+
+
 async def test_the_form_step_result_returns_to_flow(steps: Harness) -> None:
     schema = {"type": "object", "properties": {"days": {"type": "integer"}}}
     with respx.mock() as router:

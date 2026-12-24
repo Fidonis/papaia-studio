@@ -231,8 +231,10 @@ platform's Flow, or the settings `PAPAIA_STUDIO_FLOW_*` where they are set:
    step; `input` holds its business values only: the initial values of the step's form
    (`form.initial`) and every key that is no setting. Assignees, escalation, quorum, outcomes, due
    time, form and `studio_app` stay out. Another task id is refused (`flow_task_foreign`).
-4. `studio.task.complete({decision, fields})` sends `POST /api/v1/tasks/{task}/decision`
-   (approval) or `/form` (form step) with `Idempotency-Key: studio-task-<task>-<call>` and the origin
+4. `studio.task.complete({decision, fields})` sends `POST /api/v1/tasks/{task}/decision` when it names a
+   decision, else `/form`. Flow names every step with a form `form`, also an approval that only shows its
+   values: such a step takes a decision as well, with or without fields. With fields alone it goes on with
+   the first of its outcomes, so an app that offers a choice always names the decision. Both calls carry `Idempotency-Key: studio-task-<task>-<call>` and the origin
    `Studio / <app> (<release>)` (see "Origin label"). Flow counts one vote per person: a second
    submission is `conflict` (`flow_task_done`).
 5. Where Flow answers `decided: false`, the step needs more votes. The app gets

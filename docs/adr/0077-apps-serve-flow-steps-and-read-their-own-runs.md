@@ -47,7 +47,8 @@ module relay offers the routes for both (`GET /api/v1/runs/{run}`, `GET /api/v1/
   stores the task id with the frame (gateway migration 7). A killed app gets no frame; the task
   stays open in Flow.
 - **Bridge**: `task.context` returns the step read only and raises the frame's label to
-  `personal`; `task.complete` sends the decision or the form once with
+  `personal`; `task.complete` sends the decision, with form fields if there are any, or the form alone
+  (a step of the kind `form` takes both, because Flow names every step with a form so) once with
   `Idempotency-Key: studio-task-<task>`. A task id other than the frame's is refused
   (`flow_task_foreign`, security event). A decided task, Flow's replay
   (`Idempotency-Replayed: true`) and Flow's "already decided" or "not open" are `conflict`

@@ -796,12 +796,14 @@ class FlowSteps:
         request_id: str,
         call_key: str,
     ) -> FlowVote:
-        """Send the decision (approval) or the form (form step) once.
+        """Send the decision, with the form if there is one, or the form alone, once.
+
+        Flow lets a step go on with its first outcome when only the form comes.
 
         ``call_key`` names this one attempt: the same call sent twice repeats
         its key, a new attempt of the person never does.
         """
-        if task.kind == "approval":
+        if decision is not None:
             path = f"/api/v1/tasks/{task.task_id}/decision"
             body: dict[str, Any] = {"outcome": decision, "parameter_hash": task.parameter_hash}
             if fields is not None:
