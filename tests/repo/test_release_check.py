@@ -260,12 +260,25 @@ def test_cut_adrs_are_the_ones_the_requirement_names() -> None:
     assert rc.RELEASE_ADRS == ("0070", "0071", "0072", "0073", "0074")
 
 
-def test_tag_check_passes_on_the_current_tree() -> None:
-    # The tree is cut for its version: "Unreleased" is empty, the release section
-    # is dated, and every ADR the cut names is decided. The tag mode passes.
+def test_tag_check_refuses_the_current_tree_only_for_unreleased_entries() -> None:
+    # A cut tree passes the tag mode: the release section is dated and every ADR
+    # the cut names is decided. Between two releases CONTRIBUTING.md asks for
+    # entries under "Unreleased"; then the tag must be refused, for exactly that
+    # reason, so that nothing else hides behind it until the next cut.
+    changelog = (REPO / "CHANGELOG.md").read_text(encoding="utf-8")
+    unreleased = changelog.split("## [Unreleased]", 1)[1].split("\n## ", 1)[0].strip()
     result = _run("--tag", f"v{VERSION}")
-    assert result.returncode == 0, result.stderr
-    assert result.stderr == ""
+    if not unreleased:
+        assert result.returncode == 0, result.stderr
+        assert result.stderr == ""
+        return
+    assert result.returncode == 1
+    assert rc.changelog_findings(changelog, VERSION) == [
+        "CHANGELOG.md: Unreleased is not empty; cut it into the release section"
+    ]
+    findings = [line for line in result.stderr.splitlines() if "CHANGELOG.md:" in line]
+    assert len(findings) == 1 and "Unreleased is not empty" in findings[0], result.stderr
+    assert "ADR-" not in result.stderr, result.stderr
 
 
 @pytest.mark.parametrize("tag", ["v1", "latest", "v" + "1" * 300, "v1.2.3;rm"])
