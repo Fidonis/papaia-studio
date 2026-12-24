@@ -382,20 +382,24 @@ def _person_id(mapping: ClaimMapping, claims: Mapping[str, Any]) -> str | None:
     return person_id
 
 
+def _with_names(groups: Iterable[str]) -> frozenset[str]:
+    """``groups`` plus the name of every one given as a full path (``/Sales/Purchasing``)."""
+    held = frozenset(groups)
+    names = {g.rstrip("/").rpartition("/")[2] for g in held if g.startswith("/")} - {""}
+    return held | names
+
+
 def complete_groups(
     mapping: ClaimMapping, identity: Identity, known: Iterable[str] = ()
 ) -> Identity:
     """The identity of a token another module exchanged, with the groups Studio knows by name.
 
     Such a token is mapped by the exchanging module's client: it may carry no
-    groups at all, or full paths (``/Sales/Purchasing``) where the console's
-    sign-in has the name. ``known`` are the groups of the person's last sign-in in
+    groups at all, or full paths. ``known`` are the groups of the person's last sign-in in
     the console; they count only when the token names none. A path adds the
     group's name. A level written as a group is read again from the result.
     """
-    held = identity.groups or frozenset(_string_list(list(known)))
-    names = {g.rstrip("/").rpartition("/")[2] for g in held if g.startswith("/")} - {""}
-    groups = held | names
+    groups = _with_names(identity.groups or _string_list(list(known)))
     if groups == identity.groups:
         return identity
     completed = replace(identity, groups=groups)
@@ -427,6 +431,10 @@ def map_claims(  # noqa: PLR0912 - one branch per mapped claim
         if extra_groups is not None
         else _string_list(_nested(claims, mapping.groups))
     )
+    if mapping.suite:
+        # The stack's client sends full paths, which name one group exactly; apps
+        # and reviews name a team by its name.
+        groups = sorted(_with_names(groups))
     roles = studio_roles(_string_list(_nested(claims, mapping.roles)), suite=mapping.suite)
     level, source = _qualification(mapping, claims, groups)
 

@@ -104,3 +104,14 @@ def test_a_group_carries_the_level_in_the_stack(
 ) -> None:
     found = map_claims(ClaimMapping(suite=suite), {"sub": "u-anna", **claims}).qualification
     assert (None if found is None else int(found)) == level
+
+
+def test_a_sign_in_of_the_stack_has_path_and_name_of_each_group() -> None:
+    claims = {"sub": "u-anna", "groups": ["/Werk/Lager", "Einkauf"]}
+    assert map_claims(ClaimMapping(suite=True), claims).groups == {
+        "/Werk/Lager",
+        "Lager",
+        "Einkauf",
+    }
+    # Stand-alone the groups stay as the company's identity provider names them.
+    assert map_claims(ClaimMapping(), claims).groups == {"/Werk/Lager", "Einkauf"}

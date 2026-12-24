@@ -145,6 +145,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Groups in the papaia stack: Studio's client sends full paths, so an app shared with a subgroup reaches its
+  members and two groups of the same name are told apart. The builder offers a team once and by name; it
+  offered internal ids and chose one as the team of a new app. Existing installations change one mapper
+  (add-on CHANGELOG).
 - In the papaia stack a group `papaia-studio-q<level>` gives the level, as the add-on's README says; only the
   attribute `ty_qual` did, which first needs an entry in the realm's user profile. The claim still comes first.
 - The workplace can use the builder server (ADR-0094): asked under its service name, the server names the

@@ -140,3 +140,9 @@ def test_every_shipped_description_fits_keycloak(path: Path) -> None:
 
     for text in descriptions(json.loads(path.read_text(encoding="utf-8"))):
         assert len(text) <= KEYCLOAK_DESCRIPTION_MAX, text
+
+
+def test_gateway_reads_groups_by_full_path() -> None:
+    """Two groups may bear one name; ``platform/groups.json`` lists them by path."""
+    (mapper,) = [m for m in _client(GATEWAY)["protocolMappers"] if m["name"] == "groups"]
+    assert mapper["config"]["full.path"] == "true"
