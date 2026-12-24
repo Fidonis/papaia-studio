@@ -447,6 +447,29 @@ async def test_signed_out_document_goes_through_sign_in_and_back(
     assert document.status_code == 200 and 'id="pk-main"' in document.text
 
 
+@pytest.mark.parametrize("path", ["/kiosk", "/kiosk/", "/kiosk/enrol"])
+async def test_a_terminal_starts_without_a_session(console: Harness, path: str) -> None:
+    """S9: nobody is signed in on a shared terminal; enrolling it takes a code, no person."""
+    response = await console.client.get(path, headers=HTML, follow_redirects=False)
+    assert response.status_code == 200
+    assert "/assets/index-Bx1.js" in response.text
+    assert 'class="pk-shell' not in response.text
+    assert "pk_csrf" not in response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert "microphone=()" in response.headers["permissions-policy"]
+    assert "camera=()" in response.headers["permissions-policy"]
+    policy = response.headers["content-security-policy"]
+    nonce = re.search(r"'nonce-([^']+)'", policy)
+    assert nonce is not None
+    assert f'<meta name="papaia-csp-nonce" content="{nonce[1]}">' in response.text
+
+
+@pytest.mark.parametrize("path", ["/kiosk/other", "/kiosk/enrol/x", "/kiosks"])
+async def test_no_other_kiosk_path_is_open(console: Harness, path: str) -> None:
+    response = await console.client.get(path, headers=HTML, follow_redirects=False)
+    assert response.status_code == 303
+
+
 async def test_a_signed_out_request_that_is_no_document_is_not_redirected(
     console: Harness,
 ) -> None:

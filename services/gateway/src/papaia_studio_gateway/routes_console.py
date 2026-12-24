@@ -2,7 +2,9 @@
 
 - ``GET``/``HEAD`` of a console path with ``Accept: text/html``: the kit frame
   with the console bundle for a signed-in person; a signed-out browser goes
-  through ``/gw/v1/auth/login`` and comes back to the same path. ``h1``,
+  through ``/gw/v1/auth/login`` and comes back to the same path, except on a
+  terminal's start and enrolment page (``/kiosk``, ``/kiosk/enrol``), which are
+  served without frame and without data. ``h1``,
   ``<title>`` and breadcrumb come from the console's route table (UXB-P11);
   the name of an app in a title is read with the person's rights, else the
   generic title stays. A path only the catch-all page matches answers 404.
@@ -71,6 +73,7 @@ from papaia_studio_gateway.console_frame import (
     ConsoleFrame,
     display,
     is_document_path,
+    is_kiosk_public,
     return_path,
     wants_html,
 )
@@ -145,6 +148,10 @@ _DOCUMENT_HEADERS: Final = {
     ),
     "Vary": "Cookie, Accept, Accept-Language",
 }
+
+
+#: The same for pages nobody is signed in on: neither camera nor microphone.
+_NO_DEVICES: Final = _DOCUMENT_HEADERS["Permissions-Policy"].replace("=(self)", "=()")
 
 
 def _not_found() -> Response:
@@ -452,6 +459,22 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
     public = urlsplit(gateway.config.public_url)
     origin = f"{public.scheme}://{public.netloc}"
 
+    def public_document(request: Request) -> Response:
+        """A terminal's start or enrolment page while nobody is signed in (S9)."""
+        nonce = secrets.token_urlsafe(16)
+        shown = display(request.headers.get("cookie"), request.headers.get("accept-language"), None)
+        body = frame.render_public(lang=shown.lang, theme=shown.theme, nonce=nonce).encode("utf-8")
+        return Response(
+            b"" if request.method == "HEAD" else body,
+            media_type="text/html; charset=utf-8",
+            headers={
+                **_DOCUMENT_HEADERS,
+                "Permissions-Policy": _NO_DEVICES,
+                "Content-Security-Policy": frame.policy(nonce),
+                "Content-Length": str(len(body)),
+            },
+        )
+
     async def document(
         request: Request, *, title: str | None = None, content: Markup | None = None
     ) -> Response:
@@ -462,7 +485,8 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             return _moved(_with_query(new, request.url.query))
         session = await gateway.load_session(request)
         if session is None:
-            return _sign_in(request, frame)
+            # A shared terminal has nobody yet; every other page needs a person.
+            return public_document(request) if is_kiosk_public(path) else _sign_in(request, frame)
         identity = session.identity
         if is_removed_page(path):
             # "Personen" is the manager's (PLT-77): its user page, or nothing.
@@ -644,10 +668,7 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             media_type="text/html; charset=utf-8",
             headers={
                 **_DOCUMENT_HEADERS,
-                # Nobody is signed in here: neither camera nor microphone.
-                "Permissions-Policy": _DOCUMENT_HEADERS["Permissions-Policy"].replace(
-                    "=(self)", "=()"
-                ),
+                "Permissions-Policy": _NO_DEVICES,
                 "Content-Security-Policy": (
                     f"default-src 'none'; style-src {csp_style_source(page)}; img-src data:; "
                     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
