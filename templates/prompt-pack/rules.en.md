@@ -11,8 +11,9 @@ run time.
 A block app describes its screens in `app.screens.json`, and the platform renders them: key figures
 with target and comparison, charts, filters, status lists, tables, forms, requests with approval that
 start a papaia Flow process (`workflow`) and show their state (`requests`), displays for a screen on
-the wall (`display`) and commands by voice or typed text (`voice`). Suggest it first, and build it in
-the console. Write code only for what blocks cannot do.
+the wall (`display`) and commands by voice or typed text (`voice`). `formats` says how the numbers of
+a field are written (currency, percent, unit, decimals). Suggest it first, and build it in the
+console. Write code only for what blocks cannot do.
 
 ## Files
 
@@ -39,12 +40,16 @@ the console. Write code only for what blocks cannot do.
 | Read a curated data view | `studio.data.view("<view>", params)` | `{kind: view, view: <view>}` |
 | Call a connector tool | `studio.data.call("<connector>", "<tool>", args)` | `{kind: tool, connector: <c>, tools: [<t>], access: read}` |
 | Keep app data | `studio.store.query/insert/update/delete("<table>", …)` | `{kind: store, tables: [<table>]}` plus `spec.store.tables` |
+| Counts and sums over a whole table | `studio.store.aggregate("<table>", [{where, column, groupBy}])` | as above |
 | Export | `studio.export.create({format: "csv" \| "xlsx" \| "pdf", …})` | `{kind: export, formats: [...]}` |
 | LLM | `studio.llm.chat({model: "default", messages})` | `{kind: llm, models: [default]}` |
 | Photo (0.2) | `studio.media.capturePhoto()` | `{kind: media, capture: [photo], class: <class>}` |
 | Speech to text | `studio.media.listen({maxSeconds: 15})` | `{kind: media, capture: [speech], class: <class>}` |
 | Send a request to a papaia Flow process, see its state | `studio.flow.start("<target>", input)`, `studio.flow.runs("<target>")` | `{kind: egress, channel: flow, targets: [<target>]}` |
 | Who is using the app | `studio.user.me()` (display name, locale) | none |
+
+`store.query` gives pages of entries; with `newestFirst: true` the entry added last comes first. Never
+add up single pages: ask `store.aggregate`, which counts every entry the person may read.
 
 Ask the person which views, connectors and tables exist; never invent names. Prefer a data view
 over a tool, and an aggregating view over single records. Every permission raises the review

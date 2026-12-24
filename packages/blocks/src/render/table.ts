@@ -8,13 +8,14 @@
 import type { DataMetricColumn } from "@papaia-studio/sdk";
 import type { ComponentChild } from "preact";
 
-import type { Column, TableAction, TableBlock } from "../types.js";
+import type { Column, Table as AppTable, TableAction, TableBlock } from "../types.js";
 import { measureColumn } from "./combine.js";
-import { cellText, html, tableOfSource, uid } from "./env.js";
+import { cellText, fieldFormat, html, tableOfSource, uid } from "./env.js";
 import { compareValues, errorKey, formatNumber, isKilled, isNumeric, type DataRow } from "./format.js";
 import type { MessageKey } from "./i18n.js";
 import { columnInput, draftsOf, rowFromDrafts, type Draft } from "./inputs.js";
-import { Empty, SourceBlock, type SourceState } from "./source-block.js";
+import { Empty, Loading, SourceBlock, type SourceState } from "./source-block.js";
+import { question, type Choice, type Questions } from "./whole.js";
 
 interface ShownColumn {
   readonly field: string;
@@ -67,7 +68,23 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     message: "",
     failure: undefined,
   };
-  private readonly ids = { title: uid("table"), search: uid("search"), status: uid("status") };
+  private readonly ids = { title: uid("table"), search: uid("search"), part: uid("search-part"), status: uid("status") };
+
+  protected override questions(_table: AppTable, choice: Choice): Questions {
+    return { total: question(choice.where, undefined) };
+  }
+
+  /** How many entries there are when only the newest of them are listed. */
+  private total(listed: number): number | undefined {
+    const whole = this.whole();
+    const total = whole?.results["total"]?.total.rows;
+    return total !== undefined && (whole?.rows ?? this.state).cut === true ? Math.max(total, listed) : undefined;
+  }
+
+  /** With the number of all entries next to the list, nothing is silently missing. */
+  protected override incomplete(): boolean {
+    return this.whole()?.results["total"] === undefined && super.incomplete();
+  }
 
   private columns(): ShownColumn[] {
     const { block, env } = this.props;
@@ -117,6 +134,8 @@ export class Table extends SourceBlock<TableBlock, TableState> {
 
   /** Figures stand on the right, also in the columns of views and tools, whose type only the rows show. */
   private numeric(c: ShownColumn): boolean {
+    const format = fieldFormat(this.props.env.screens, c.field);
+    if (format !== undefined) return format.kind !== "text";
     if (c.column !== undefined) return c.column.type === "integer" || c.column.type === "decimal";
     const filled = this.state.rows.filter((row) => row[c.field] !== null && row[c.field] !== undefined && row[c.field] !== "");
     return filled.length > 0 && filled.every((row) => isNumeric(row[c.field]));
@@ -345,11 +364,16 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     const searching = this.state.query.trim() !== "";
 
     // The platform writes the file of an app table itself, with every row of the table.
-    const exportsAll = block.export === true && tableOfSource(env.screens, block.source) !== undefined && filtered.length < this.state.rows.length;
+    const exportsAll = block.export === true && tableOfSource(env.screens, block.source) !== undefined && (filtered.length < this.state.rows.length || Object.keys(this.whole()?.where ?? {}).length > 0);
+    const total = this.total(filtered.length);
+    const number = (n: number): string | number => (n > 999 ? formatNumber(n, env.locale) : n);
+    const searchable = block.search ?? true;
 
     let body: ComponentChild;
     if (pending !== undefined) {
       body = pending;
+    } else if (rows.length === 0 && this.waiting()) {
+      body = html`<${Loading} env=${env} />`;
     } else if (rows.length === 0) {
       body = html`<${Empty} text=${env.t(searching && filtered.length > 0 ? "empty.search" : filtered.length < this.state.rows.length ? "empty.filter" : searching ? "empty.search" : "empty.rows")} />`;
     } else {
@@ -383,17 +407,18 @@ export class Table extends SourceBlock<TableBlock, TableState> {
       <div class="pb-card-head">
         <${env.heading(1)} class="pb-card-title" id=${this.ids.title}>${title}<//>
         ${this.state.status === "ready"
-          ? html`<span class="pb-count">${rows.length === 1 ? env.t("table.count_one") : env.t("table.count", { count: rows.length > 999 ? formatNumber(rows.length, env.locale) : rows.length })}</span>`
+          ? html`<span class="pb-count">${total !== undefined && !searching ? env.t("table.count_latest", { count: number(rows.length), total: number(total) }) : rows.length === 1 ? env.t("table.count_one") : env.t("table.count", { count: number(rows.length) })}</span>`
           : null}
       </div>
-      ${(block.search ?? true) || block.export === true
+      ${searchable || block.export === true
         ? html`<div class="pb-toolbar">
-            ${(block.search ?? true)
+            ${searchable
               ? html`<div class="pb-search">
                   <label for=${this.ids.search}>${env.t("table.search")}</label>
-                  <input id=${this.ids.search} class="pb-input" type="search" autocomplete="off" value=${this.state.query} onInput=${(e: Event) => {
+                  <input id=${this.ids.search} class="pb-input" type="search" autocomplete="off" aria-describedby=${total === undefined ? undefined : this.ids.part} value=${this.state.query} onInput=${(e: Event) => {
                     this.setState({ query: (e.currentTarget as HTMLInputElement).value, page: 0 });
                   }} />
+                  ${total === undefined ? null : html`<span class="pb-help" id=${this.ids.part}>${env.t("table.search_part", { count: number(filtered.length) })}</span>`}
                 </div>`
               : null}
             ${block.export === true

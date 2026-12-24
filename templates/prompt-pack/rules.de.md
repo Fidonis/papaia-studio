@@ -12,8 +12,9 @@ Eine Baustein-App beschreibt ihre Seiten in `app.screens.json`, und die Plattfor
 Kennzahlen mit Ziel und Vergleich, Diagramme, Filter, Statuslisten, Tabellen, Formulare, Anträge mit
 Freigabe, die einen Ablauf in papaia Flow starten (`workflow`) und ihren Stand zeigen (`requests`),
 Anzeigen für einen Bildschirm an der Wand (`display`) und Befehle per Sprache oder Text (`voice`).
-Schlagen Sie das zuerst vor und bauen Sie es in der Konsole. Schreiben Sie Code nur für das, was
-Bausteine nicht können.
+`formats` legt fest, wie die Zahlen eines Feldes geschrieben werden (Währung, Prozent, Einheit,
+Nachkommastellen). Schlagen Sie das zuerst vor und bauen Sie es in der Konsole. Schreiben Sie Code
+nur für das, was Bausteine nicht können.
 
 ## Dateien
 
@@ -41,12 +42,17 @@ Bausteine nicht können.
 | Kuratierte Datensicht lesen | `studio.data.view("<sicht>", params)` | `{kind: view, view: <sicht>}` |
 | Konnektor-Werkzeug aufrufen | `studio.data.call("<konnektor>", "<werkzeug>", args)` | `{kind: tool, connector: <k>, tools: [<w>], access: read}` |
 | App-Daten speichern | `studio.store.query/insert/update/delete("<tabelle>", …)` | `{kind: store, tables: [<tabelle>]}` und `spec.store.tables` |
+| Anzahlen und Summen über eine ganze Tabelle | `studio.store.aggregate("<tabelle>", [{where, column, groupBy}])` | wie oben |
 | Export | `studio.export.create({format: "csv" \| "xlsx" \| "pdf", …})` | `{kind: export, formats: [...]}` |
 | Sprachmodell | `studio.llm.chat({model: "default", messages})` | `{kind: llm, models: [default]}` |
 | Foto (ab 0.2) | `studio.media.capturePhoto()` | `{kind: media, capture: [photo], class: <klasse>}` |
 | Gesprochenes als Text | `studio.media.listen({maxSeconds: 15})` | `{kind: media, capture: [speech], class: <klasse>}` |
 | Antrag an einen Ablauf in papaia Flow senden, Stand sehen | `studio.flow.start("<ziel>", eingaben)`, `studio.flow.runs("<ziel>")` | `{kind: egress, channel: flow, targets: [<ziel>]}` |
 | Wer nutzt die App | `studio.user.me()` (Anzeigename, Sprache) | keine |
+
+`store.query` liefert Einträge seitenweise; mit `newestFirst: true` kommt der zuletzt angelegte
+zuerst. Addieren Sie nie einzelne Seiten: `store.aggregate` zählt jeden Eintrag, den die Person lesen
+darf.
 
 Fragen Sie die Person, welche Sichten, Konnektoren und Tabellen es gibt; erfinden Sie keine
 Namen. Eine Datensicht ist einem Werkzeug vorzuziehen, eine aggregierende Sicht Einzeldatensätzen.

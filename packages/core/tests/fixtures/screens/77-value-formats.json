@@ -1,0 +1,105 @@
+{
+  "description": "Formats of numbers change nothing in the derived manifest; a field need not be a column.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          {
+            "name": "region",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "formats": {
+      "amount": {
+        "kind": "currency",
+        "unit": "CHF",
+        "decimals": 2
+      },
+      "region": {
+        "kind": "text"
+      },
+      "note": {
+        "kind": "number",
+        "unit": "kg",
+        "decimals": 0
+      },
+      "share": {
+        "kind": "percent",
+        "decimals": 6
+      },
+      "pieces": {
+        "kind": "integer",
+        "unit": "pieces"
+      },
+      "price": {
+        "kind": "currency"
+      },
+      "constructor": {
+        "kind": "number"
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "t",
+            "type": "table",
+            "source": "orders"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "orders"
+        ]
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "orders",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "region",
+              "type": "text"
+            },
+            {
+              "name": "amount",
+              "type": "decimal"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

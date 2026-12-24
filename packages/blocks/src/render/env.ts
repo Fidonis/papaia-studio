@@ -3,8 +3,8 @@ import type { Row, StoreCountResult, StoreInsertResult, StoreQueryOptions, Store
 import { h } from "preact";
 import htm from "htm";
 
-import type { ColumnType, DataScalar, DateRangeName, ScreensV1, Table, VoiceAction } from "../types.js";
-import { formatCell, type DataRow, type Value } from "./format.js";
+import type { ColumnType, DataScalar, DateRangeName, FieldFormat, KpiAggregate, ScreensV1, Table, VoiceAction } from "../types.js";
+import { formatCell, formatField, type DataRow, type Value } from "./format.js";
 import type { DataHub } from "./hub.js";
 import type { Locale, MessageKey, Translate } from "./i18n.js";
 
@@ -184,9 +184,28 @@ export function valueLabel(screens: Pick<ScreensV1, "labels">, field: string, va
   return labels !== undefined && Object.hasOwn(labels, String(value)) ? labels[String(value)] : undefined;
 }
 
-/** Text of a cell of `field`: the label the app gave the value, else the value in the notation of the language. */
+/** How the app writes the numbers of a field (`formats` of the screens file), when it says so. */
+export function fieldFormat(screens: Pick<ScreensV1, "formats">, field: string | undefined): FieldFormat | undefined {
+  return field !== undefined && screens.formats !== undefined && Object.hasOwn(screens.formats, field) ? screens.formats[field] : undefined;
+}
+
+/** The format of a figure made from the numbers of `field`. The mean of whole numbers is no whole number. */
+export function figureFormat(screens: Pick<ScreensV1, "formats">, field: string | undefined, aggregate: KpiAggregate | undefined): FieldFormat | undefined {
+  const format = aggregate === "count" ? undefined : fieldFormat(screens, field);
+  if (format === undefined || format.kind === "text") return undefined;
+  return format.kind === "integer" && aggregate === "avg" ? { ...format, kind: "number" } : format;
+}
+
+/** What the app says about a value: its label, else its number in the format of the field. */
+export function namedValue(env: Pick<Env, "screens" | "locale">, field: string, value: Value): string | undefined {
+  const format = fieldFormat(env.screens, field);
+  const formatted = format === undefined || value === "" ? undefined : formatField(value, format, env.locale);
+  return valueLabel(env.screens, field, value) ?? formatted;
+}
+
+/** Text of a cell of `field`: what the app says about the value, else the value in the notation of the language. */
 export function cellText(env: Pick<Env, "screens" | "locale" | "t">, field: string, value: Value, type: ColumnType | undefined): string {
-  return valueLabel(env.screens, field, value) ?? formatCell(value, type, env.locale, env.t);
+  return (type === "photo" ? undefined : namedValue(env, field, value)) ?? formatCell(value, type, env.locale, env.t);
 }
 
 let counter = 0;

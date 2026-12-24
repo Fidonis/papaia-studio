@@ -112,6 +112,10 @@ _DISPLAY_OPTIONS: Final[dict[str, tuple[str, ...]]] = {
 }
 #: Form columns a spoken text cannot fill.
 _NOT_SPOKEN: Final = frozenset({"photo", "boolean"})
+#: Kinds of a value format that take no unit, and those that take no decimals (ADR-0097).
+_FORMATS_WITHOUT_UNIT: Final = frozenset({"percent", "text"})
+_FORMATS_WITHOUT_DECIMALS: Final = frozenset({"integer", "text"})
+_CURRENCY: Final = re.compile(r"[A-Z]{3}")
 _UMLAUTS: Final = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 _MAX_ISSUES: Final = 50
 
@@ -287,6 +291,7 @@ class _Checker:
         self.check_tables()
         self.check_sources()
         self.check_screens()
+        self.check_formats()
         self.check_voice()
         self.check_display()
         for index, table in enumerate(self.doc.get("tables") or []):
@@ -632,6 +637,30 @@ class _Checker:
                 self.add("choice_without_options", where, "A choice field needs options.")
             if field["type"] != "choice" and "options" in field:
                 self.add("options_on_non_choice", where, "Only choice fields have options.")
+
+    def check_formats(self) -> None:
+        """The parts of a value format fit its kind (ADR-0097)."""
+        for field, entry in (self.doc.get("formats") or {}).items():
+            kind = str(entry["kind"])
+            unit = entry.get("unit")
+            if unit is not None and kind in _FORMATS_WITHOUT_UNIT:
+                self.add(
+                    "format_unit_not_allowed",
+                    ["formats", field, "unit"],
+                    f"The format {kind!r} takes no unit.",
+                )
+            if unit is not None and kind == "currency" and not _CURRENCY.fullmatch(unit):
+                self.add(
+                    "format_currency_code",
+                    ["formats", field, "unit"],
+                    "A currency is a code of three capital letters, for example EUR.",
+                )
+            if "decimals" in entry and kind in _FORMATS_WITHOUT_DECIMALS:
+                self.add(
+                    "format_decimals_not_allowed",
+                    ["formats", field, "decimals"],
+                    f"The format {kind!r} takes no decimals.",
+                )
 
     def check_display(self) -> None:
         """A display app only shows data (ADR-0089)."""

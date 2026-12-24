@@ -11,7 +11,11 @@ import type {
   FlowRunItem,
   JsonValue,
   Row,
+  Scalar,
+  StoreAggregateQuery,
+  StoreAggregateResult,
   StoreCountResult,
+  StoreFigures,
   StoreInsertResult,
   StoreQueryOptions,
   StoreQueryResult,
@@ -19,6 +23,8 @@ import type {
   Where,
 } from "@papaia-studio/sdk";
 
+import { tidy, toNumber } from "./render/format.js";
+import { cellDate, isoDay as dayOf, periodStart } from "./render/periods.js";
 import type { Block, Column, ScreensV1, Source, StatusRule, ToolSource } from "./types.js";
 
 export interface SampleClientOptions {
@@ -295,17 +301,63 @@ function matches(row: Row, where: Where | undefined): boolean {
   return Object.entries(where).every(([column, condition]) => {
     const value = row[column] ?? null;
     if (condition === null || typeof condition !== "object") return value === condition;
-    if ("eq" in condition) return value === condition.eq;
-    if ("ne" in condition) return value !== condition.ne;
-    if ("lt" in condition) return value !== null && value < condition.lt;
-    if ("lte" in condition) return value !== null && value <= condition.lte;
-    if ("gt" in condition) return value !== null && value > condition.gt;
-    if ("gte" in condition) return value !== null && value >= condition.gte;
-    if ("in" in condition) return condition.in.includes(value as never);
-    if ("is_null" in condition) return (value === null) === condition.is_null;
-    if ("contains" in condition) return typeof value === "string" && value.toLowerCase().includes(condition.contains.toLowerCase());
-    return false;
+    // One operator, or a lower and an upper bound.
+    return Object.entries(condition).every(([op, operand]: [string, unknown]) => meets(value, op, operand));
   });
+}
+
+function meets(value: JsonValue, op: string, operand: unknown): boolean {
+  switch (op) {
+    case "eq":
+      return value === operand;
+    case "ne":
+      return value !== operand;
+    case "in":
+      return Array.isArray(operand) && operand.includes(value);
+    case "is_null":
+      return (value === null) === operand;
+    case "contains":
+      return typeof value === "string" && value.toLowerCase().includes(String(operand).toLowerCase());
+    default: {
+      const order = typeof value === typeof operand && value !== null ? compared(value, operand as string | number) : undefined;
+      if (order === undefined) return false;
+      return op === "lt" ? order < 0 : op === "lte" ? order <= 0 : op === "gt" ? order > 0 : order >= 0;
+    }
+  }
+}
+
+function compared(a: JsonValue, b: JsonValue): number {
+  if (a === b) return 0;
+  if (a === null || b === null) return a === null ? 1 : -1;
+  return a < b ? -1 : 1;
+}
+
+function sampleFigures(rows: readonly Row[], column: string | undefined): StoreFigures {
+  const numbers = column === undefined ? [] : rows.map((row) => toNumber(row[column])).filter((n): n is number => n !== undefined);
+  const of = (combine: (a: number, b: number) => number): number | null => (numbers.length === 0 ? null : tidy(numbers.reduce(combine)));
+  return { rows: rows.length, n: numbers.length, sum: of((a, b) => a + b), min: of(Math.min), max: of(Math.max) };
+}
+
+/** The platform's answer to one question about a table, made from the sample rows (ADR-0096). */
+function sampleAggregate(all: readonly Row[], { where, column, groupBy = [], limit = 200 }: StoreAggregateQuery): StoreAggregateResult {
+  const rows = all.filter((row) => matches(row, where));
+  const found = new Map<string, { readonly keys: Scalar[]; readonly rows: Row[] }>();
+  for (const row of groupBy.length === 0 ? [] : rows) {
+    const keys = groupBy.map(({ column: name, period }): Scalar => {
+      const value = row[name] ?? null;
+      const date = period === undefined ? undefined : cellDate(value);
+      if (period !== undefined) return date === undefined ? null : dayOf(periodStart(date.start, period));
+      return typeof value === "object" ? null : value;
+    });
+    const key = JSON.stringify(keys);
+    const group = found.get(key) ?? { keys, rows: [] };
+    group.rows.push(row);
+    found.set(key, group);
+  }
+  const latestFirst = groupBy[0]?.period !== undefined;
+  const byKeys = (a: readonly Scalar[], b: readonly Scalar[]): number => a.map((key, i) => compared(key, b[i] ?? null) * (latestFirst && i === 0 && key !== null && b[i] !== null ? -1 : 1)).find((order) => order !== 0) ?? 0;
+  const groups = [...found.values()].sort((a, b) => (latestFirst ? 0 : b.rows.length - a.rows.length) || byKeys(a.keys, b.keys));
+  return { groups: groups.slice(0, limit).map((group) => ({ keys: group.keys, ...sampleFigures(group.rows, column) })), truncated: groups.length > limit, total: sampleFigures(rows, column) };
 }
 
 function unsupported(what: string): Error {
@@ -331,6 +383,8 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
   const checklistTables = new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "checklist" ? [b.table] : [])));
   const uses = sourceUses(screens);
   const tables = new Map<string, Row[]>();
+  /** Order in which the rows of a table were added; the first sample row is the newest. */
+  const added = new Map<string, number>();
   for (const table of screens.tables ?? []) {
     const rnd = random(seedOf(table.name));
     const use = uses.get(`table:${table.name}`);
@@ -341,6 +395,7 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
           id: `sample-${table.name}-${String(i + 1)}`,
           ...Object.fromEntries(table.columns.map((c) => [c.name, columnValue(c, i, rnd, words, periods, use?.fields.get(c.name) ?? {})])),
         }));
+    rows.forEach((row, i) => added.set(JSON.stringify(row["id"]), -i));
     tables.set(table.name, rows);
   }
   let nextId = 1;
@@ -412,10 +467,22 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
               return order.direction === "desc" ? -cmp : cmp;
             });
           }
+          if (q.newestFirst === true) {
+            const place = (row: Row): number => added.get(JSON.stringify(row["id"])) ?? 0;
+            rows = rows.sort((a, b) => place(b) - place(a));
+          }
           const offset = q.pageToken === undefined ? 0 : Number.parseInt(q.pageToken, 10) || 0;
           const limit = q.limit ?? 100;
           const page = rows.slice(offset, offset + limit).map((r) => ({ ...r }) as R);
           return Promise.resolve({ rows: page, nextPageToken: offset + limit < rows.length ? String(offset + limit) : null });
+        } catch (error) {
+          return Promise.reject(error instanceof Error ? error : new Error(String(error)));
+        }
+      },
+      aggregate: (table: string, queries: readonly StoreAggregateQuery[]): Promise<readonly StoreAggregateResult[]> => {
+        try {
+          const rows = tableRows(table);
+          return Promise.resolve(queries.map((query) => sampleAggregate(rows, query)));
         } catch (error) {
           return Promise.reject(error instanceof Error ? error : new Error(String(error)));
         }
@@ -425,7 +492,9 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
           const rows = tableRows(table);
           const list: readonly Row[] = Array.isArray(input) ? input : [input as Row];
           const ids = list.map((row) => {
-            const id = `preview-${String(nextId++)}`;
+            const id = `preview-${String(nextId)}`;
+            added.set(JSON.stringify(id), nextId);
+            nextId += 1;
             rows.push({ ...row, id });
             return id;
           });

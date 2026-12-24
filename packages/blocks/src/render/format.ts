@@ -1,5 +1,5 @@
 /** Formatting and aggregation helpers shared by the blocks. */
-import type { ColumnType, KpiAggregate, KpiFormat } from "../types.js";
+import type { ColumnType, FieldFormat, KpiAggregate, KpiFormat } from "../types.js";
 import { localeTag, type Locale, type MessageKey, type Translate } from "./i18n.js";
 
 export type Value = string | number | boolean | null | undefined | object;
@@ -22,7 +22,7 @@ export function toNumber(value: Value): number | undefined {
 }
 
 /** A number that arrives as text with its fraction, as connectors send decimals ("19.00"). */
-const DECIMAL_TEXT = /^-?(?:0|[1-9]\d*)\.\d{1,6}$/u;
+const DECIMAL_TEXT = /^-?(?:0|[1-9]\d*)\.\d{1,12}$/u;
 
 /** Whether a cell of a field without a known type is shown as a number. */
 export function isNumeric(value: Value): boolean {
@@ -86,7 +86,8 @@ export function aggregate(rows: readonly DataRow[], kind: KpiAggregate, field: s
     case "sum":
       return tidy(numbers.reduce((a, b) => a + b, 0));
     case "avg":
-      return tidy(numbers.reduce((a, b) => a + b, 0) / numbers.length);
+      // The sum is tidied first, so that the mean does not depend on the order of the numbers.
+      return tidy(tidy(numbers.reduce((a, b) => a + b, 0)) / numbers.length);
     case "min":
       return numbers.reduce((a, b) => Math.min(a, b));
     case "max":
@@ -120,10 +121,54 @@ export function formatNumber(value: number, locale: Locale): string {
   return new Intl.NumberFormat(localeTag(locale), small ? { maximumSignificantDigits: 2 } : { maximumFractionDigits: 2 }).format(value);
 }
 
-/** A decimal that arrived as text, in the notation of the language and with the digits it came with. */
+/** A decimal that arrived as text: at least two places, zeros at the end beyond them say nothing. */
 function formatDecimalText(value: string, locale: Locale): string {
-  const digits = value.length - value.indexOf(".") - 1;
+  const digits = Math.max(2, value.slice(value.indexOf(".") + 1).replace(/0+$/u, "").length);
   return new Intl.NumberFormat(localeTag(locale), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(Number(value));
+}
+
+/** A cell that is a number, also as text; other than `toNumber` it takes no notation of programs such as `0x1F`. */
+const NUMBER_TEXT = /^[+-]?\d+(?:\.\d+)?(?:e[+-]?\d{1,3})?$/iu;
+
+/** Currency a format without a unit means. */
+const DEFAULT_CURRENCY = "EUR";
+
+/**
+ * A number in the format of its field (ADR-0097). On an `axis` a format says how
+ * many places there may be, not how many there have to be: "€10,000".
+ */
+export function formatNumberAs(value: number, format: FieldFormat, locale: Locale, axis = false): string {
+  const { kind, unit, decimals } = format;
+  const places = decimals === undefined ? {} : { minimumFractionDigits: axis ? 0 : decimals, maximumFractionDigits: decimals };
+  const write = (options: Intl.NumberFormatOptions): string => new Intl.NumberFormat(localeTag(locale), options).format(value);
+  switch (kind) {
+    case "currency":
+      return write({ style: "currency", currency: unit ?? DEFAULT_CURRENCY, ...(axis ? { minimumFractionDigits: 0 } : {}), ...places });
+    case "percent":
+      return write({ style: "percent", maximumFractionDigits: 1, ...places });
+    case "text":
+      return String(value);
+    case "integer":
+    case "number": {
+      const text = kind === "integer" ? write({ maximumFractionDigits: 0 }) : decimals === undefined ? formatNumber(value, locale) : write(places);
+      return unit === undefined || unit === "" ? text : `${text}${NBSP}${unit}`;
+    }
+  }
+}
+
+/** A cell in the format of its field; `undefined` when the format says nothing about it (empty, no number). */
+export function formatField(value: Value, format: FieldFormat, locale: Locale): string | undefined {
+  if (typeof value !== "number" && typeof value !== "string") return undefined;
+  if (format.kind === "text") return String(value);
+  if (typeof value === "string") {
+    if (!NUMBER_TEXT.test(value.trim())) return undefined;
+    if (format.kind === "number" && format.decimals === undefined && DECIMAL_TEXT.test(value)) {
+      const text = formatDecimalText(value, locale);
+      return format.unit === undefined || format.unit === "" ? text : `${text}${NBSP}${format.unit}`;
+    }
+  }
+  const number = toNumber(value);
+  return number === undefined ? undefined : formatNumberAs(number, format, locale);
 }
 
 function formatDate(text: string, locale: Locale): string {
@@ -198,6 +243,8 @@ export function errorKey(error: unknown, fallback: MessageKey): MessageKey {
   const messageKey = typeof error === "object" && error !== null && "messageKey" in error ? error.messageKey : undefined;
   // The gateway refuses an export of figures above Data's export limit (STUDIO-DATA-004).
   if (messageKey === "gateway.data_export_refused") return "error.data_export";
+  // Writes wait while the platform is being updated.
+  if (messageKey === "gateway.platform_update") return "error.update";
   const reason = typeof messageKey === "string" ? FLOW_REASONS[messageKey] : undefined;
   if (reason !== undefined) return reason;
   switch (code) {

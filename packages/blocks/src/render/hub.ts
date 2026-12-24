@@ -3,7 +3,7 @@
  * source definition and tells blocks when one of the app's tables changed (a
  * form insert refreshes the list and the key figures next to it).
  */
-import type { DataMetricResult, StudioClient } from "@papaia-studio/sdk";
+import type { DataMetricResult, StoreAggregateQuery, StoreAggregateResult, StudioClient, Where } from "@papaia-studio/sdk";
 
 import type { DataSource, ScreensV1, Source } from "../types.js";
 import { ColorSlots } from "./colors.js";
@@ -12,6 +12,8 @@ import type { DataRow } from "./format.js";
 /** Rows read per `store.query` page, and the most rows a block works with. */
 const PAGE = 500;
 export const MAX_ROWS = 2000;
+/** Answers about whole tables kept at a time; choices made long ago are asked again. */
+const MAX_ANSWERS = 64;
 
 /** Rows of a `data.view` result: `{rows}` (gateway table shape) or a plain array. */
 export function viewRows(result: unknown): DataRow[] {
@@ -158,6 +160,8 @@ export class DataHub {
   private readonly cache = new Map<string, Promise<LoadedRows>>();
   /** Data answers of this frame only, per binding; "Aktualisieren" drops them all. */
   private readonly metrics = new Map<string, Promise<DataMetricResult>>();
+  /** Answers about whole tables: figures, and the newest entries that meet a condition. */
+  private readonly answers = new Map<string, { readonly table: string; readonly pending: Promise<unknown> }>();
   /** They hear the name of a table, the key of a source or `REFRESH_ALL`. */
   private readonly listeners = new Set<(changed: string) => void>();
   private running: Promise<boolean> | undefined;
@@ -202,6 +206,8 @@ export class DataHub {
     const key = JSON.stringify(source);
     const cached = this.cache.get(key);
     if (cached !== undefined) return cached;
+    // Rows and the figures over the whole table are read together: neither is older than the other.
+    if (source.kind === "table") this.dropAnswers(source.table);
     const pending = this.read(id, source);
     this.cache.set(key, pending);
     pending.then(
@@ -268,6 +274,11 @@ export class DataHub {
     return this.failures.size === 0;
   }
 
+  /** When the rows of a source were read; `undefined` while they are not there. */
+  readAt(id: string): Date | undefined {
+    return this.times.get(this.sourceKey(id));
+  }
+
   /** When the oldest of the rows that are shown was read; `undefined` before anything was. */
   get oldest(): Date | undefined {
     return [...this.times.values()].reduce<Date | undefined>((min, time) => (min === undefined || time < min ? time : min), undefined);
@@ -276,15 +287,19 @@ export class DataHub {
   /**
    * Waits until every load that has begun has ended, also those begun in the
    * meantime. Resolves to whether all of them brought rows; never rejects.
+   * Without the figures over a whole table a block shows what it loaded and
+   * says so, which is no failure of the refresh.
    */
   async settled(): Promise<boolean> {
-    const seen = new Set<Promise<LoadedRows>>();
+    const seen = new Set<Promise<unknown>>();
     let complete = true;
     for (;;) {
-      const open = [...this.cache.values()].filter((pending) => !seen.has(pending));
-      if (open.length === 0) return complete;
-      for (const pending of open) seen.add(pending);
-      const results = await Promise.allSettled(open);
+      const fresh = <T>(all: Iterable<Promise<T>>): Promise<T>[] => [...all].filter((pending) => !seen.has(pending));
+      const open = fresh(this.cache.values());
+      const answers = fresh([...this.answers.values()].map((answer) => answer.pending));
+      if (open.length === 0 && answers.length === 0) return complete;
+      for (const pending of [...open, ...answers]) seen.add(pending);
+      const [results] = await Promise.all([Promise.allSettled(open), Promise.allSettled(answers)]);
       complete = complete && results.every((result) => result.status === "fulfilled");
     }
   }
@@ -299,6 +314,7 @@ export class DataHub {
     if (this.running === undefined) {
       this.cache.clear();
       this.metrics.clear();
+      this.answers.clear();
       this.failures.clear();
       this.times.clear();
       for (const listener of [...this.listeners]) {
@@ -328,12 +344,57 @@ export class DataHub {
     return toolRows(result, source?.kind === "tool" ? source.rows : undefined);
   }
 
-  /** At most `MAX_ROWS` rows of a table; `cut` when it has more. */
-  private async tableRows(table: string): Promise<LoadedRows> {
+  /**
+   * Counts and sums over every entry of a table the person may read, calculated
+   * by the platform. The same questions share one request; a failed one is not kept.
+   */
+  figures(table: string, queries: readonly StoreAggregateQuery[]): Promise<readonly StoreAggregateResult[]> {
+    return this.answer(table, "figures", queries, () => {
+      const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+      return this.client.store.aggregate(table, queries, { timeZone });
+    });
+  }
+
+  /** The newest entries of a table that meet a condition; at most as many as a block loads. */
+  matching(table: string, where: Where): Promise<LoadedRows> {
+    return this.answer(table, "rows", where, () => this.tableRows(table, where));
+  }
+
+  private answer<T>(table: string, what: string, asked: unknown, ask: () => Promise<T>): Promise<T> {
+    const key = JSON.stringify([table, what, asked]);
+    const known = this.answers.get(key);
+    if (known !== undefined) return known.pending as Promise<T>;
+    // A client of an older platform may lack the method altogether.
+    const pending = Promise.resolve().then(ask);
+    this.answers.set(key, { table, pending });
+    pending.catch(() => {
+      if (this.answers.get(key)?.pending === pending) this.answers.delete(key);
+    });
+    const [oldest] = this.answers.keys();
+    if (this.answers.size > MAX_ANSWERS && oldest !== undefined) this.answers.delete(oldest);
+    return pending;
+  }
+
+  private dropAnswers(table: string): void {
+    for (const [key, answer] of [...this.answers]) {
+      if (answer.table === table) this.answers.delete(key);
+    }
+  }
+
+  /** At most `MAX_ROWS` rows of a table, the newest first; `cut` when it has more. */
+  private async tableRows(table: string, where?: Where): Promise<LoadedRows> {
     const rows: DataRow[] = [];
+    const options = { limit: PAGE, ...(where === undefined ? {} : { where }) };
+    let newestFirst = true;
     let pageToken: string | undefined;
+    const read = (): ReturnType<StudioClient["store"]["query"]> => this.client.store.query(table, { ...options, ...(newestFirst ? { newestFirst } : {}), ...(pageToken === undefined ? {} : { pageToken }) });
     do {
-      const page = await this.client.store.query(table, { limit: PAGE, ...(pageToken === undefined ? {} : { pageToken }) });
+      const page = await read().catch((error: unknown) => {
+        // An older platform does not know this order; it has no figures over the table either, so the note stays.
+        if (!newestFirst || pageToken !== undefined || record(error)["code"] !== "invalid_params") throw error;
+        newestFirst = false;
+        return read();
+      });
       rows.push(...page.rows);
       pageToken = page.nextPageToken ?? undefined;
     } while (pageToken !== undefined && rows.length < MAX_ROWS);
@@ -367,6 +428,7 @@ export class DataHub {
 
   /** Forget cached rows of a table and tell every block that reads it. */
   changed(table: string): void {
+    this.dropAnswers(table);
     for (const key of [...this.cache.keys()]) {
       const source = JSON.parse(key) as Source;
       if (source.kind === "table" && source.table === table) {

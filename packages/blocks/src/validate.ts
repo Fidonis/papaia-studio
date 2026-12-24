@@ -323,6 +323,19 @@ function displayIssues(app: ScreensV1, add: (path: string, message: string) => v
   });
 }
 
+const CURRENCY_CODE = /^[A-Z]{3}$/u;
+
+/** The parts of a value format fit its kind (ADR-0097). */
+function formatIssues(app: ScreensV1, add: (path: string, message: string) => void): void {
+  for (const [field, format] of Object.entries(app.formats ?? {})) {
+    const path = pointer("/formats", field);
+    const { kind, unit, decimals } = format;
+    if (unit !== undefined && (kind === "percent" || kind === "text")) add(`${path}/unit`, `the format "${kind}" takes no unit`);
+    if (unit !== undefined && kind === "currency" && !CURRENCY_CODE.test(unit)) add(`${path}/unit`, "a currency is a code of three capital letters, for example EUR");
+    if (decimals !== undefined && (kind === "integer" || kind === "text")) add(`${path}/decimals`, `the format "${kind}" takes no decimals`);
+  }
+}
+
 /** Voice commands point at existing screens, blocks and fields. */
 function voiceIssues(app: ScreensV1, add: (path: string, message: string) => void): void {
   const blocks = new Map<string, Block>();
@@ -646,6 +659,7 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       }
     });
   });
+  formatIssues(app, add);
   voiceIssues(app, add);
   displayIssues(app, add);
   return issues;

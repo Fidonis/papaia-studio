@@ -5,11 +5,14 @@
  */
 import type { ComponentChild } from "preact";
 
-import type { StatusBlock, StatusRule, StatusTone } from "../types.js";
+import type { StoreFigureGroup } from "@papaia-studio/sdk";
+
+import type { StatusBlock, StatusRule, StatusTone, Table } from "../types.js";
 import { cellText, html, tableOfSource, uid, type Env } from "./env.js";
-import { toNumber, type DataRow, type Value } from "./format.js";
+import { formatNumber, toNumber, type DataRow, type Value } from "./format.js";
 import { ToneMark } from "./marks.js";
 import { Empty, SourceBlock, type SourceState } from "./source-block.js";
+import { columnOf, isGroupable, MAX_GROUPS, question, type Choice, type Questions } from "./whole.js";
 
 const DEFAULT_LIMIT = 20;
 const ORDER: readonly StatusTone[] = ["bad", "warn", "neutral", "good"];
@@ -43,34 +46,51 @@ export interface Entry {
   readonly text: string;
 }
 
+/** The state of a value: the first rule that matches, else that there is none. */
+function stateOf(block: StatusBlock, value: Value, t: Env["t"]): { rule: StatusRule | undefined; tone: StatusTone; text: string } {
+  const rule = block.rules.find((r) => matches(value, r));
+  const empty = value === null || value === undefined || value === "";
+  return { rule, tone: rule?.tone ?? "neutral", text: rule?.text ?? t(empty ? "status.no_value" : "status.none") };
+}
+
+const byUrgency = (a: { readonly tone: StatusTone }, b: { readonly tone: StatusTone }): number => ORDER.indexOf(a.tone) - ORDER.indexOf(b.tone);
+
 /** Every entry with its state, the most urgent first, else in the order of the source. */
 export function statusEntries(block: StatusBlock, rows: readonly DataRow[], env: Pick<Env, "screens" | "locale" | "t">): Entry[] {
   const columns = tableOfSource(env.screens, block.source)?.columns;
   const text = (row: DataRow, field: string): string => cellText(env, field, row[field], columns?.find((c) => c.name === field)?.type);
   return rows
     .map((row) => {
-      const rule = block.rules.find((r) => matches(row[block.valueField], r));
-      const value = text(row, block.valueField);
+      const { rule, tone, text: state } = stateOf(block, row[block.valueField], env.t);
       return {
         label: text(row, block.labelField) || env.t("chart.empty_label"),
-        value: rule?.op === "eq" ? "" : value,
-        tone: rule?.tone ?? ("neutral" as const),
-        text: rule?.text ?? env.t(value === "" ? "status.no_value" : "status.none"),
+        value: rule?.op === "eq" ? "" : text(row, block.valueField),
+        tone,
+        text: state,
       };
     })
-    .sort((a, b) => ORDER.indexOf(a.tone) - ORDER.indexOf(b.tone));
+    .sort(byUrgency);
+}
+
+interface Count {
+  readonly tone: StatusTone;
+  readonly text: string;
+  readonly count: number;
 }
 
 /** How many entries have which state, in the order of the entries. */
-function counts(entries: readonly Entry[]): { tone: StatusTone; text: string; count: number }[] {
-  const found = new Map<string, { tone: StatusTone; text: string; count: number }>();
-  for (const { tone, text } of entries) {
+function counts(entries: readonly { readonly tone: StatusTone; readonly text: string; readonly count?: number }[]): Count[] {
+  const found = new Map<string, Count>();
+  for (const { tone, text, count = 1 } of entries) {
     const key = JSON.stringify([tone, text]);
-    const group = found.get(key) ?? { tone, text, count: 0 };
-    group.count += 1;
-    found.set(key, group);
+    found.set(key, { tone, text, count: (found.get(key)?.count ?? 0) + count });
   }
   return [...found.values()];
+}
+
+/** How many entries of a whole table have which state, from its groups of the value. */
+export function groupCounts(block: StatusBlock, groups: readonly StoreFigureGroup[], t: Env["t"]): Count[] {
+  return counts(groups.map(({ keys, rows }) => ({ ...stateOf(block, keys[0], t), count: rows })).sort(byUrgency));
 }
 
 export class Status extends SourceBlock<StatusBlock> {
@@ -88,18 +108,33 @@ export class Status extends SourceBlock<StatusBlock> {
     this.unregister?.();
   }
 
+  protected override questions(table: Table, choice: Choice): Questions | undefined {
+    const { valueField } = this.props.block;
+    return isGroupable(columnOf(table, valueField)) ? { states: question(choice.where, undefined, [{ column: valueField }], MAX_GROUPS) } : undefined;
+  }
+
+  /** The states of the whole table; `undefined` when there are too many values to know them all. */
+  private states(): { readonly counts: readonly Count[]; readonly total: number } | undefined {
+    const states = this.whole()?.results["states"];
+    if (states === undefined || states.truncated) return undefined;
+    return { counts: groupCounts(this.props.block, states.groups, this.props.env.t), total: states.total.rows };
+  }
+
+  protected override incomplete(): boolean {
+    return this.states() === undefined && super.incomplete();
+  }
+
   private title(): string {
     const { block, env } = this.props;
     return block.title ?? tableOfSource(env.screens, block.source)?.label ?? env.t("editor.kind.status");
   }
 
   private read(): string | undefined {
-    if (this.state.status !== "ready") return undefined;
+    if (this.state.status !== "ready" || this.waiting()) return undefined;
     const { block, env } = this.props;
-    const entries = statusEntries(block, this.filtered().rows, env);
-    const summary = counts(entries).map(({ text, count }) => env.t("status.read_part", { text, count }));
+    const summary = (this.states()?.counts ?? counts(statusEntries(block, this.filtered().rows, env))).map(({ text, count }) => env.t("status.read_part", { text, count }));
     const said = env.t("status.read", { title: this.title(), summary: summary.length === 0 ? env.t("empty.rows").replace(/\.$/u, "") : summary.join(", ") });
-    return this.state.cut === true ? `${said} ${this.cutText()}` : said;
+    return this.incomplete() ? `${said} ${this.cutText()}` : said;
   }
 
   override render(): ComponentChild {
@@ -107,13 +142,21 @@ export class Status extends SourceBlock<StatusBlock> {
     const { rows, ignored } = this.filtered();
     const entries = statusEntries(block, rows, env);
     const shown = entries.slice(0, block.limit ?? DEFAULT_LIMIT);
-    const more = shown.length < entries.length ? [env.t("status.shown", { shown: shown.length, total: entries.length })] : [];
+    const states = this.states();
+    const whole = states !== undefined && states.total > entries.length ? states : undefined;
+    const number = (n: number): string => (n > 999 ? formatNumber(n, env.locale) : String(n));
+    const more =
+      whole !== undefined
+        ? [env.t("status.part", { shown: shown.length, count: number(entries.length), total: number(whole.total) })]
+        : shown.length < entries.length
+          ? [env.t("status.shown", { shown: shown.length, total: entries.length })]
+          : [];
     const body =
       this.stateView() ??
       (entries.length === 0
         ? html`<${Empty} text=${env.t(this.state.rows.length === 0 ? "empty.rows" : "empty.filter")} />`
         : html`<ul class="pb-state-counts">
-              ${counts(entries).map(({ tone, text, count }) => html`<li key=${`${tone}-${text}`}><${ToneMark} tone=${tone} />${env.t("status.read_part", { text, count })}</li>`)}
+              ${(states?.counts ?? counts(entries)).map(({ tone, text, count }) => html`<li key=${`${tone}-${text}`}><${ToneMark} tone=${tone} />${env.t("status.read_part", { text, count })}</li>`)}
             </ul>
             <ul class="pb-states">
               ${shown.map(

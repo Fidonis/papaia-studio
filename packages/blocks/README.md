@@ -102,9 +102,24 @@ metric.
 - `filter {fields: [{field, control, label?, default?}]}` filters the rows of the blocks on the
   same screen; `status {source, labelField, valueField, rules}` shows entries with a state each.
 - `labels {field: {value: text}}` at the top level names stored values for people.
+- `formats {field: {kind, unit?, decimals?}}` at the top level says how the numbers of a field are
+  written: `number`, `integer`, `currency`, `percent` (0.25 is 25 %) or `text` (ADR-0097).
 - `display` at the top level marks an app that only shows data (ADR-0089).
 - `voice` at the top level adds commands by voice or typed text (ADR-0090). Commands are compared
   with `foldPhrase`; none of their actions writes.
+
+### Tables with more than 2000 entries
+
+The hub loads the newest 2000 entries of a table (`newestFirst`). When there are more, `src/render/whole.ts`
+turns the choices of the screen into a `Where`, and the blocks ask `studio.store.aggregate` (ADR-0096):
+one request per block with at most 8 questions, shared between blocks that ask the same and dropped with
+the rows. Key figure, comparison, trend, chart, options of a filter and counts of a status list then cover
+the whole table. With a filter chosen, lists read the newest 2000 entries that meet it. Text for
+searching waits 300 ms.
+
+When a choice cannot be expressed, or the platform gives no answer, a block works with the loaded entries
+and says that others are missing. A new block type that reads a source extends `SourceBlock` and
+overrides `questions`; whatever it does not ask stays marked as incomplete.
 
 Blocks use two interfaces of `Env` for this: `env.filters` (choices of the screen, `apply` for
 rows) and `env.voice` (blocks register what can be read or filled, the voice bar dispatches).
