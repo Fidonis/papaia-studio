@@ -83,3 +83,24 @@ def test_no_mapped_role_travels_to_a_connector(setting: str) -> None:
     )
     claims = tokens.verify(token, audience="crm")
     assert claims["ty_roles"] == ["sales", "studio-member"]
+
+
+@pytest.mark.parametrize(
+    ("claims", "suite", "level"),
+    [
+        # Assigned in the manager, as the add-on's README says.
+        ({"groups": ["purchasing", "papaia-studio-q2"]}, True, 2),
+        ({"groups": ["/papaia-studio-q1", "/papaia-studio-q3"]}, True, 3),
+        # The claim comes first; one that cannot be read opens nothing.
+        ({"groups": ["papaia-studio-q4"], "ty_qual": "1"}, True, 1),
+        ({"groups": ["papaia-studio-q4"], "ty_qual": "high"}, True, None),
+        ({"groups": ["papaia-studio-q5", "my-papaia-studio-q4"]}, True, None),
+        # In a company's own identity provider only what the operator named counts.
+        ({"groups": ["papaia-studio-q4"]}, False, None),
+    ],
+)
+def test_a_group_carries_the_level_in_the_stack(
+    claims: dict[str, object], suite: bool, level: int | None
+) -> None:
+    found = map_claims(ClaimMapping(suite=suite), {"sub": "u-anna", **claims}).qualification
+    assert (None if found is None else int(found)) == level

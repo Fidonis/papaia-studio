@@ -90,6 +90,10 @@ class ClaimMappingError(ValueError):
     """The IdP claims cannot be mapped to a valid identity (login is refused)."""
 
 
+#: The groups that carry a level in the papaia stack (add-on README, Keycloak checklist).
+_SUITE_LEVEL_GROUP: Final = re.compile(r"/?papaia-studio-q([0-4])")
+
+
 @dataclass(frozen=True, slots=True)
 class ClaimMapping:
     """Configured claim names (see ``PAPAIA_STUDIO_CLAIM_*``)."""
@@ -115,9 +119,14 @@ class ClaimMapping:
 
     @property
     def qualification_group_pattern(self) -> re.Pattern[str] | None:
-        """Compiled ``group:<regex>`` pattern, if configured."""
+        """Compiled ``group:<regex>`` pattern, if configured.
+
+        In the papaia stack a group ``papaia-studio-q<level>`` counts beside the
+        claim: a group is assigned in the manager, while the attribute behind the
+        claim first needs an entry in the realm's user profile.
+        """
         if not self.qualification.startswith("group:"):
-            return None
+            return _SUITE_LEVEL_GROUP if self.suite else None
         pattern = re.compile(self.qualification.removeprefix("group:"))
         if pattern.groups < 1:
             raise ValueError("qualification group pattern needs one capture group")
@@ -327,6 +336,14 @@ def has_group_overage(claims: Mapping[str, Any], groups_claim: str) -> bool:
 def _qualification(
     mapping: ClaimMapping, claims: Mapping[str, Any], groups: list[str]
 ) -> tuple[QualificationLevel | None, EvidenceSource | None]:
+    if not mapping.qualification.startswith("group:"):
+        raw = _nested(claims, mapping.qualification)
+        if isinstance(raw, str | int) and not isinstance(raw, bool):
+            try:
+                return QualificationLevel.parse(raw), EvidenceSource.IDP_CLAIM
+            except ValueError:
+                # A level nobody can read is no level, whatever the groups say.
+                return None, None
     pattern = mapping.qualification_group_pattern
     if pattern is not None:
         best: QualificationLevel | None = None
@@ -340,12 +357,6 @@ def _qualification(
                 continue
             best = level if best is None else max(best, level)
         return best, (EvidenceSource.IDP_GROUP if best is not None else None)
-    raw = _nested(claims, mapping.qualification)
-    if isinstance(raw, str | int) and not isinstance(raw, bool):
-        try:
-            return QualificationLevel.parse(raw), EvidenceSource.IDP_CLAIM
-        except ValueError:
-            return None, None
     return None, None
 
 

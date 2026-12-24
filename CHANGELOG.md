@@ -145,6 +145,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- In the papaia stack a group `papaia-studio-q<level>` gives the level, as the add-on's README says; only the
+  attribute `ty_qual` did, which first needs an entry in the realm's user profile. The claim still comes first.
 - The workplace can use the builder server (ADR-0094): asked under its service name, the server names the
   platform's identity provider as the issuer of its tokens (`PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER`, set by
   the add-on). It named Studio's gateway, and the workplace then sent no token at all.
