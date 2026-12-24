@@ -81,6 +81,7 @@ from papaia_studio_control_plane.services.principals import (
 )
 from papaia_studio_core.catalog import CatalogView
 from papaia_studio_core.checks import Bundle, CheckConfig, run_checks
+from papaia_studio_core.checks.block_app import shows_only
 from papaia_studio_core.checks.bundle import SizeLimits, check_size
 from papaia_studio_core.checks.pipeline import snapshot_from_bundle
 from papaia_studio_core.classes import DataClass, parse_data_class
@@ -109,7 +110,6 @@ from papaia_studio_core.qualification import (
 )
 from papaia_studio_core.risk import RiskTier, WorksCouncilRoute, classify
 from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
-from papaia_studio_core.screens import SCREENS_FILE, shows_only
 
 __all__ = [
     "AppState",
@@ -953,7 +953,7 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
         check_report={
             **{k: v for k, v in report.to_dict().items() if k != "sbom"},
             # Known only from the bundle; the catalog must not open one per card.
-            "shows_only": shows_only(bundle.files.get(SCREENS_FILE)),
+            "shows_only": shows_only(bundle, manifest),
         },
         risk={
             "tier": risk.tier.value,

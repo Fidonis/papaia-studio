@@ -107,6 +107,23 @@ class ToolInputOut(BaseModel):
     required: list[str]
 
 
+class ToolFieldOut(BaseModel):
+    """One field of the entries a tool answers with."""
+
+    name: str
+    #: ``None`` when the schema does not say, or says something else.
+    type: Literal["text", "number", "boolean", "date", "datetime"] | None = None
+    options: list[str] | None = None
+
+
+class ToolListOut(BaseModel):
+    """A list of entries in the answer of a tool."""
+
+    #: Dotted path from the answer to the list; empty when the answer is the list.
+    path: str
+    fields: list[ToolFieldOut]
+
+
 class ToolOptionOut(BaseModel):
     """A pinned tool the author may use."""
 
@@ -117,6 +134,8 @@ class ToolOptionOut(BaseModel):
     #: Top-level argument names of the pinned input schema (constraint keys).
     arguments: list[str]
     input_schema: ToolInputOut
+    #: Lists of entries in the pinned output schema; empty when it names none.
+    output_lists: list[ToolListOut]
     access: list[ToolAccessOut]
 
 

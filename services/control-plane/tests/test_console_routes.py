@@ -15,6 +15,7 @@ from sqlalchemy import select
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.models import PersonalApp
 from papaia_studio_control_plane.services import lifecycle, personal_apps
+from papaia_studio_core.checks import block_app
 from papaia_studio_core.screens import derive_manifest_spec
 
 TEAM = "controlling"
@@ -242,14 +243,72 @@ async def test_catalog_facets_similar_and_views(flow: Flow) -> None:
     assert outsider.json()["teams"] == []
 
 
-async def test_catalog_and_records_tell_what_kind_of_app_it_is(flow: Flow) -> None:
+STARTUP = """import { studio } from "./vendor/papaia-studio-sdk/index.js";
+import { bootBlockApp } from "./vendor/papaia-studio-blocks/blocks.js";
+import screens from "./app.screens.js";
+const root = document.getElementById("app") ?? document.body;
+void bootBlockApp({ root, client: studio, screens, modules: {} });
+"""
+
+
+async def test_a_display_app_that_writes_and_records_is_not_released(flow: Flow) -> None:
+    """The word ``display`` in the screens file alone promises nothing (ADR-0089)."""
+    screens = {
+        "version": 1,
+        "display": {},
+        "tables": [{"name": "notes", "columns": [{"name": "text", "type": "text"}]}],
+        "screens": [
+            {
+                "id": "main",
+                "title": "Main",
+                "blocks": [
+                    {
+                        "id": "f",
+                        "type": "form",
+                        "table": "notes",
+                        "fields": [{"column": "text"}],
+                    }
+                ],
+            }
+        ],
+    }
+    permissions = [
+        {"kind": "export", "formats": ["csv"]},
+        {"kind": "media", "capture": ["speech"], "class": "internal"},
+    ]
+    app = await flow.create_app("wall")
+    await flow.commit(
+        app["id"],
+        {
+            "papaia-studio.yaml": manifest_yaml("wall", reach="private", permissions=permissions),
+            "app.screens.json": json.dumps(screens),
+            "app.js": "studio.store.insert('notes', { text: 'x' });",
+        },
+    )
+    refused = await flow.request_release(app["id"])
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["code"] == "checks_blocked"
+    assert "screens.invalid" in {f["code"] for f in refused.json()["findings"]}
+
+
+async def test_catalog_and_records_tell_what_kind_of_app_it_is(
+    flow: Flow, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Show-only and voice apps are marked, and speech is in the records of processing."""
+    runtime = {
+        "vendor/papaia-studio-blocks/blocks.js": "export const bootBlockApp = () => undefined;",
+        "vendor/papaia-studio-sdk/index.js": "export const studio = {};",
+    }
+    known = {p: frozenset({hashlib.sha384(c.encode()).hexdigest()}) for p, c in runtime.items()}
+    monkeypatch.setattr(block_app, "runtime_files", lambda: known)
     await flow.register_view()
     text = {"id": "t", "type": "text", "text": "Hello"}
     parts: dict[str, dict[str, Any]] = {
         "wall": {"display": {}},
         "round": {"voice": {}},
         "plain": {},
+        # A display by name, with code of its own next to the runtime: no promise.
+        "mixed": {"display": {}},
     }
     for slug, part in parts.items():
         screens = {
@@ -264,6 +323,10 @@ async def test_catalog_and_records_tell_what_kind_of_app_it_is(flow: Flow) -> No
             {
                 "papaia-studio.yaml": manifest_yaml(slug, reach="private", permissions=permissions),
                 "app.screens.json": json.dumps(screens),
+                "app.screens.js": f"export default {json.dumps(screens)};\n",
+                "index.html": '<script type="module" src="app.js"></script>',
+                "app.js": STARTUP + ("studio.ui.notify('x');" if slug == "mixed" else ""),
+                **runtime,
             },
         )
         released = await flow.request_release(app["id"])
@@ -275,6 +338,7 @@ async def test_catalog_and_records_tell_what_kind_of_app_it_is(flow: Flow) -> No
         "wall": ["display"],
         "round": ["voice"],
         "plain": [],
+        "mixed": [],
     }
     records = await flow.api.request(
         "GET", "/api/v1/exports/vvt", "u-aud", claims={"roles": ("auditor",)}

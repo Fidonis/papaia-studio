@@ -279,6 +279,7 @@ async def test_a_release_names_the_data_metrics_its_screens_bind(flow: Any) -> N
     app = await flow.create_app("auftragswert")
     screens = draft_screens(validate_handover(handover_object()))
     screens["sources"]["orders"] = {"kind": "table", "table": "orders"}
+    screens["tables"] = [{"name": "orders", "columns": [{"name": "region", "type": "text"}]}]
     await flow.commit(app["id"], {"app.screens.json": json.dumps(screens)})
     release = (await flow.request_release(app["id"])).json()
     response = await flow.api.client.get(
