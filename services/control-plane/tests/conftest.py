@@ -43,6 +43,9 @@ INTERNAL_SECRET = "i" * 40
 SCIM_TOKEN = "s" * 40
 TEMPLATE_DB = "papaia_studio_template"
 _IMAGE = "postgres:17-alpine"
+#: The data lives as long as the test run, so nothing has to survive a crash. Every
+#: test clones a database; not waiting for the disk saves about a tenth of the run.
+_THROWAWAY = ("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off")
 
 
 @dataclass(frozen=True)
@@ -165,6 +168,7 @@ def pg_server() -> Iterator[Server]:
                 "-p",
                 "127.0.0.1::5432",
                 _IMAGE,
+                *_THROWAWAY,
             ],
             check=True,
             capture_output=True,
