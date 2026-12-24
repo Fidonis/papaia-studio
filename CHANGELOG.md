@@ -7,12 +7,6 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-### Added
-
-- `company_memory: true` on an `llm` permission (off by default): the platform adds what the
-  company keeps to the model requests of the app, up to the class of the request
-  (`x-papaia-memory: company`, ADR-0088). Not possible together with an `egress` permission.
-
 ## [0.2.0] - 2026-11-30
 
 First published release. It contains the 0.1 foundation (the pilot scope of the roadmap, which
@@ -23,6 +17,9 @@ papaia-connect.
 
 ### Added
 
+- `company_memory: true` on an `llm` permission (off by default): the platform adds what the
+  company keeps to the model requests of the app, up to the class of the request
+  (`x-papaia-memory: company`, ADR-0088). Not possible together with an `egress` permission.
 - Model routes bounded by the platform catalog (STU-04-A3, PLT-06): the gateway reads the class
   of every model gateway alias from the block `models` of `platform/services.json`
   (`PAPAIA_STUDIO_PLATFORM_CATALOG`, the kit's reader, at most every 30 s) and bounds each
