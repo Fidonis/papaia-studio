@@ -10,7 +10,7 @@ from typing import Any
 
 import pytest
 import yaml
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.models import PersonalApp
@@ -792,6 +792,39 @@ async def test_favourites_belong_to_one_person(flow: Flow) -> None:
     assert (await _star(flow, "DELETE", board_id, VIEWER, VIEWER_CLAIMS)).status_code == 204
     assert (await _star(flow, "DELETE", board_id, VIEWER, VIEWER_CLAIMS)).status_code == 204
     assert (await _lists(flow, VIEWER, VIEWER_CLAIMS))["favourites"] == ["kpi-archive"]
+
+
+async def test_the_catalog_asks_the_database_as_often_for_many_apps_as_for_one(
+    flow: Flow, ctx: AppContext
+) -> None:
+    """A page opens the catalog, its filters and the own lists at once; each reads every app."""
+    statements = 0
+
+    def count(*_: Any) -> None:
+        nonlocal statements
+        statements += 1
+
+    async def asked(path: str) -> tuple[int, Any]:
+        nonlocal statements
+        statements = 0
+        answer = await flow.api.request("GET", path, VIEWER, claims=VIEWER_CLAIMS)
+        assert answer.status_code == 200, answer.text
+        return statements, answer.json()
+
+    paths = ("/api/v1/apps/catalog", "/api/v1/apps/facets", "/api/v1/me/apps")
+    await released_app(flow)
+    await flow.touch(VIEWER, **VIEWER_CLAIMS)
+    event.listen(ctx.db.engine.sync_engine, "before_cursor_execute", count)
+    try:
+        before = {path: (await asked(path))[0] for path in paths}
+        for number in range(3):
+            await released_app(flow, f"kpi-{number}")
+        for path in paths:
+            found, body = await asked(path)
+            assert found == before[path], path
+        assert len((await asked(paths[0]))[1]["items"]) == 4  # noqa: PLR2004
+    finally:
+        event.remove(ctx.db.engine.sync_engine, "before_cursor_execute", count)
 
 
 async def test_recent_apps_follow_launches_without_times(flow: Flow, ctx: AppContext) -> None:

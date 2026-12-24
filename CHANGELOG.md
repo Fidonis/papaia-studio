@@ -154,6 +154,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The first page after a sign-in no longer fails when one of its requests is slow. All of them write the record of
   the person; the lock lasted as long as the slowest request, and the others ended with an error after 5
   seconds.
+- The catalog, its filters, "My apps" and "My data" read all apps in a fixed number of queries. Before, every app
+  cost three of its own.
 - Names in tables stay readable on a phone, the text about an empty table stays in view, and the frame bar says
   "1 area".
 - The builder MCP server reaches the gateway in the add-on, the Compose stack and the chart: the gateway was

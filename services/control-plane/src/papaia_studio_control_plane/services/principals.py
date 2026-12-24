@@ -20,7 +20,7 @@ from papaia_studio_control_plane.services.qualifications import load_valid_evide
 from papaia_studio_core.manifest import Reach, Visibility
 from papaia_studio_core.principal import AccountType, Principal
 
-__all__ = ["audience_size", "identity_links", "is_team_member", "principal_from_cache"]
+__all__ = ["audience_size", "identity_links", "is_team_member", "principal_from_cache", "teams_of"]
 
 
 async def principal_from_cache(
@@ -65,6 +65,16 @@ async def identity_links(session: AsyncSession, tenant: str, subs: Iterable[str]
         )
     )
     return {sub: person for sub, person in rows.all() if person}
+
+
+async def teams_of(session: AsyncSession, tenant: str, sub: str) -> frozenset[str]:
+    """Names of the teams a person belongs to by SCIM membership."""
+    rows = await session.execute(
+        select(Team.name)
+        .join(TeamMember, Team.id == TeamMember.team_id)
+        .where(TeamMember.tenant_id == tenant, TeamMember.sub == sub)
+    )
+    return frozenset(rows.scalars())
 
 
 async def is_team_member(

@@ -66,6 +66,7 @@ from papaia_studio_control_plane.services.access import (
     ReleaseFacts,
     ScopeVerdict,
     decide_scopes,
+    load_current_facts,
     load_release_facts,
     principal_sees,
     session_label_ceiling,
@@ -74,6 +75,7 @@ from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.killswitches import active_set
 from papaia_studio_control_plane.services.notifications import notify
 from papaia_studio_control_plane.services.policies import active_preset
+from papaia_studio_control_plane.services.principals import teams_of
 from papaia_studio_control_plane.services.reporting import display_names
 from papaia_studio_control_plane.services.security_events import EventIn, record_events
 from papaia_studio_control_plane.services.shares import in_force_shares
@@ -603,15 +605,17 @@ async def visible_apps(session: AsyncSession, actor: Actor) -> list[VisibleApp]:
         .scalars()
         .all()
     )
-    # One query for the shares of all candidates instead of one per app.
+    # One query each for shares, releases, owners and teams instead of some per app.
     shares = await in_force_shares(session, actor.tenant, [app.id for app in rows])
+    current = await load_current_facts(session, actor.tenant, rows)
+    teams = await teams_of(session, actor.tenant, actor.sub)
     result: list[VisibleApp] = []
     for app in rows:
-        facts = await load_release_facts(session, app)
+        facts = current.get(app.id)
         if facts is None:
             continue
         visible, _ = await principal_sees(
-            session, actor.principal, app, facts.manifest, facts.owners, shares[app.id]
+            session, actor.principal, app, facts.manifest, facts.owners, shares[app.id], teams
         )
         if visible:
             result.append(VisibleApp(app, facts))
