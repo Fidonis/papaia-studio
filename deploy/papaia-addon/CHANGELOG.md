@@ -48,6 +48,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
   "Roles").
 - The control plane migrates its schema to `0036` (one table for started workflows, one for requests to
   enable a workflow, the level of a person's last sign-in, and answer and lists of a privacy request); the gateway has no new migration. Take the usual restore point first.
+- Behaviour that changes with this version stands in one list in
+  [Upgrades](https://github.com/Fidonis/papaia-studio/blob/main/docs/operations/upgrades.md#before-the-upgrade-to-03).
+  Read it first; the items here are those of the add-on.
+- With the preset `large` existing connections of chat clients end: its switch for them is off and is now
+  enforced.
+- The person reads the reason a privacy coordinator gives for a rejection. Requests rejected before show none.
 - Registered chat clients now take effect. Look through *Administration › Settings › External programs*
   after the upgrade.
 - An existing client `papaia-studio-gateway` keeps sending group names. Switch "Full group path" on in its mapper

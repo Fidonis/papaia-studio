@@ -41,7 +41,7 @@ make compose-up
 | Option | Variable | Effect |
 |---|---|---|
 | `--project` | `COMPOSE_PROJECT_NAME` | Containers, networks and volumes of its own; `make compose-down` stops only this stack |
-| `--image-registry` | `PAPAIA_STUDIO_IMAGE_REGISTRY` | Built images get names of their own and do not replace those of another checkout |
+| `--image-registry` | `PAPAIA_STUDIO_IMAGE_REGISTRY` | Built images get names of their own and do not replace those of another checkout; only the proxy keeps `papaia-studio-proxy:<version>` for all |
 | `--https-port` | `PAPAIA_STUDIO_HTTPS_PORT`, `PAPAIA_STUDIO_PUBLIC_URL`, `PAPAIA_STUDIO_USERCONTENT_URL` | Console `https://papaia-studio.localhost:8443`, apps `https://papaia-studio-apps.localhost:8443` |
 | `--http-port` | `PAPAIA_STUDIO_HTTP_PORT` | Redirect to https |
 | `--keycloak-port` | `KEYCLOAK_HTTP_PORT`, `PAPAIA_STUDIO_OIDC_ISSUER` | Development Keycloak |
@@ -230,8 +230,9 @@ checks and, with the `dev` profile, a complete sign-in round trip.
 4. Generate secrets with a CSPRNG and keep `.env` out of version control (`chmod 600`).
 5. Pull signed release images (`PAPAIA_STUDIO_VERSION`) instead of building; verify signatures
    ([upgrades.md](../../docs/operations/upgrades.md)).
-6. Schedule backups ([backup-restore.md](../../docs/operations/backup-restore.md)): the
-   database volume is `papaia_studio_pgdata`, bundles are on `papaia_studio_bundles`.
+6. Schedule backups ([backup-restore.md](../../docs/operations/backup-restore.md)) of the database and
+   of the volumes `bundles` and `app-git` (Compose puts the project name in front:
+   `<project>_app-git`).
 
 ## Validation
 
