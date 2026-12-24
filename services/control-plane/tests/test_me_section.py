@@ -20,6 +20,7 @@ from sqlalchemy import select
 
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.models import (
+    FlowRunStart,
     LegacyTool,
     MeErasure,
     PersonalApp,
@@ -29,6 +30,7 @@ from papaia_studio_control_plane.models import (
     SubjectRequest,
     TrailEvent,
 )
+from papaia_studio_control_plane.services import flow_requests, subjects
 from papaia_studio_control_plane.services.me_declaration import DECLARATION
 
 BASE = "/api/v1/me/section"
@@ -130,7 +132,15 @@ async def test_read_answers_the_declared_groups_a_person_may_use(api: Any) -> No
     assert apps["etag"].startswith('"') and apps["etag"].endswith('"')
 
 
-async def test_works_council_members_also_get_their_mail_reminder(api: Any) -> None:
+def digest_on(ctx: AppContext, on: bool = True) -> None:
+    """The operator's switch of the works-council mail digest."""
+    ctx.settings = ctx.settings.model_copy(update={"wc_digest_enabled": on})
+
+
+async def test_works_council_members_also_get_their_mail_reminder(
+    api: Any, ctx: AppContext
+) -> None:
+    digest_on(ctx)
     body = await read(api, claims=WORKS_COUNCIL)
     assert set(body["groups"]) == {"apps", "works_council_digest"}
     assert body["groups"]["works_council_digest"]["values"] == {
@@ -157,6 +167,7 @@ async def test_every_declared_group_and_category_is_served() -> None:
     assert modes == {
         "favourites": "self",
         "recent_apps": "self",
+        "started_processes": "self",
         "owned_apps": "none",
         "app_rows": "request",
         "profile": "none",
@@ -302,7 +313,49 @@ async def test_groups_the_person_may_not_use_are_refused(api: Any) -> None:
     )
 
 
-async def test_the_mail_reminder_is_changed_through_the_digest_settings(api: Any) -> None:
+async def test_a_digest_the_operator_switched_off_is_not_offered(api: Any, ctx: AppContext) -> None:
+    """The group is hidden and refused; the export still names a stored choice."""
+    values = {"enabled": False, "cadence": "daily", "immediate": False, "language": "en"}
+    untouched = await call(api, "GET", "/data/export", claims=WORKS_COUNCIL)
+    assert set(untouched.json()["settings"]) == {"apps"}
+
+    digest_on(ctx)
+    etag = (await read(api, claims=WORKS_COUNCIL))["groups"]["works_council_digest"]["etag"]
+    stored = await call(
+        api,
+        "PUT",
+        "/works_council_digest",
+        claims=WORKS_COUNCIL,
+        if_match=etag,
+        idempotency=key(),
+        body=values,
+    )
+    assert stored.status_code == 200, stored.text
+
+    digest_on(ctx, False)
+    assert set((await read(api, claims=WORKS_COUNCIL))["groups"]) == {"apps"}
+    problem(
+        await call(
+            api,
+            "PUT",
+            "/works_council_digest",
+            claims=WORKS_COUNCIL,
+            if_match=stored.json()["etag"],
+            idempotency=key(),
+            body={**values, "enabled": True},
+        ),
+        403,
+        "forbidden",
+    )
+    export = await call(api, "GET", "/data/export", claims=WORKS_COUNCIL)
+    assert export.status_code == 200, export.text
+    assert export.json()["settings"]["works_council_digest"] == values
+
+
+async def test_the_mail_reminder_is_changed_through_the_digest_settings(
+    api: Any, ctx: AppContext
+) -> None:
+    digest_on(ctx)
     etag = (await read(api, claims=WORKS_COUNCIL))["groups"]["works_council_digest"]["etag"]
     values = {"enabled": False, "cadence": "daily", "immediate": False, "language": "en"}
     written = await call(
@@ -391,6 +444,7 @@ async def test_summary_counts_without_content(flow: Any) -> None:
     assert counts == {
         "favourites": 0,
         "recent_apps": 0,
+        "started_processes": 0,
         "owned_apps": 1,
         "app_rows": 0,
         "profile": 1,
@@ -570,6 +624,138 @@ async def test_a_request_for_app_rows_goes_to_the_privacy_coordinators(
     )
 
 
+async def test_a_correction_goes_to_the_coordinators_and_starts_no_search(
+    api: Any, ctx: AppContext, monkeypatch: Any
+) -> None:
+    """Art. 16: up to 2000 characters, never a store scan and never an erasure."""
+
+    async def scan(*_args: Any) -> list[dict[str, Any]]:
+        raise AssertionError("a correction must not search the app stores")
+
+    monkeypatch.setattr(subjects, "scan_stores", scan)
+    path = "/data/app_rows/erasure-request"
+    note = "x" * 2000
+    first = await call(
+        api, "POST", path, idempotency=key(), body={"kind": "rectification", "note": note}
+    )
+    assert first.status_code == 202, first.text
+    receipt = first.json()
+    assert set(receipt) == {"receipt_id", "operation_id", "mode", "state"}
+    assert (receipt["mode"], receipt["state"]) == ("request", "registered")
+    long = problem(
+        await call(
+            api, "POST", path, idempotency=key(), body={"kind": "rectification", "note": note + "x"}
+        ),
+        422,
+        "invalid",
+    )
+    assert long["errors"] == [{"pointer": "/note", "code": "too_long"}]
+    unknown = problem(
+        await call(api, "POST", path, idempotency=key(), body={"kind": "access"}), 422, "invalid"
+    )
+    assert unknown["errors"] == [{"pointer": "/kind", "code": "not_an_option"}]
+    async with ctx.db.session() as session:
+        (row,) = (await session.execute(select(SubjectRequest))).scalars().all()
+    assert (row.kind, row.status, row.results, row.note) == (
+        "rectification",
+        "rectification_open",
+        [],
+        note,
+    )
+    assert row.erasure_requested_by is None
+
+
+async def test_started_processes_are_exported_and_erased_with_a_receipt(
+    api: Any, ctx: AppContext, monkeypatch: Any
+) -> None:
+    runs: dict[tuple[str, str], list[dict[str, Any]]] = {
+        ("acme", PERSON): [{"run_id": "r-1", "target": "vacation"}, {"run_id": "r-2"}],
+        ("acme", "u-other"): [{"run_id": "r-3"}],
+    }
+
+    async def runs_of(_session: Any, tenant: str, sub: str) -> list[dict[str, Any]]:
+        return runs.get((tenant, sub), [])
+
+    async def erase_runs(_session: Any, tenant: str, sub: str) -> int:
+        return len(runs.pop((tenant, sub), []))
+
+    monkeypatch.setattr(flow_requests, "runs_of", runs_of)
+    monkeypatch.setattr(flow_requests, "erase_runs", erase_runs)
+    export = await call(api, "GET", "/data/export")
+    assert [r["run_id"] for r in export.json()["started_processes"]] == ["r-1", "r-2"]
+    summary = await call(api, "GET", "/data/summary")
+    counts = {c["id"]: c["count"] for c in summary.json()["categories"]}
+    assert counts["started_processes"] == 2  # noqa: PLR2004
+
+    path, once = "/data/started_processes/erase", key()
+    problem(
+        await call(api, "POST", path, auth_age=600, idempotency=key(), body={}),
+        403,
+        "step_up_required",
+    )
+    erased = await call(api, "POST", path, idempotency=once, body={})
+    assert erased.status_code == 200, erased.text
+    receipt = erased.json()
+    # exactly the members of the kit's erasure_receipt for mode self
+    assert set(receipt) == {"receipt_id", "operation_id", "mode", "state", "deleted"}
+    assert (receipt["mode"], receipt["state"], receipt["deleted"]) == ("self", "done", 2)
+    again = await call(api, "POST", path, idempotency=once, body={})
+    assert again.json() == receipt
+    assert list(runs) == [("acme", "u-other")]
+    after = await call(api, "GET", "/data/export")
+    assert after.json()["started_processes"] == []
+    async with ctx.db.session() as session:
+        (event,) = (
+            (
+                await session.execute(
+                    select(TrailEvent).where(TrailEvent.event_type == "me.data_erased")
+                )
+            )
+            .scalars()
+            .all()
+        )
+    assert event.body["data"]["category"] == "started_processes"
+    assert event.body["data"]["receipt_id"] == receipt["receipt_id"]
+
+
+async def test_erased_processes_stay_erased_after_a_restore(flow: Any, ctx: AppContext) -> None:
+    """The journal removes what was started before the deletion, not what came after it."""
+    app = await flow.create_app("vacation")
+
+    def started(run_id: str, at: datetime) -> FlowRunStart:
+        return FlowRunStart(
+            tenant_id="acme",
+            sub=PERSON,
+            app_id=uuid.UUID(app["id"]),
+            target="vacation",
+            run_id=run_id,
+            started_at=at,
+        )
+
+    now = ctx.clock()
+    async with ctx.db.session() as session:
+        session.add(started("1", now - timedelta(days=2)))
+    erased = await call(
+        flow.api, "POST", "/data/started_processes/erase", idempotency=key(), body={}
+    )
+    assert erased.status_code == 200, erased.text
+    assert erased.json()["deleted"] == 1
+    # The restored backup brings the old run back; the other one was started later.
+    async with ctx.db.session() as session:
+        session.add(started("1", now - timedelta(days=2)))
+        session.add(started("2", now + timedelta(days=1)))
+    reapplied = await flow.api.request(
+        "POST",
+        "/api/v1/subjects/journal:reapply",
+        "u-priv",
+        claims={"roles": ("privacy_coordinator",), "auth_time": int(time.time())},
+    )
+    assert reapplied.status_code == 200, reapplied.text
+    assert reapplied.json() == {"rows_deleted": 1}
+    export = await call(flow.api, "GET", "/data/export")
+    assert [r["run_id"] for r in export.json()["started_processes"]] == ["2"]
+
+
 async def test_categories_without_a_deletion_route_are_unknown(api: Any) -> None:
     problem(
         await call(api, "POST", "/data/owned_apps/erase", idempotency=key(), body={}),
@@ -678,6 +864,7 @@ async def test_summary_and_export_cover_everything_studio_keeps(flow: Any, ctx: 
     assert counts == {
         "favourites": 0,
         "recent_apps": 0,
+        "started_processes": 0,
         "owned_apps": 0,
         "app_rows": 0,
         "profile": 1,

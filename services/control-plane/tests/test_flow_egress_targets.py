@@ -40,6 +40,7 @@ async def _put(api: Any, name: str, spec: dict[str, Any]) -> Any:
     [
         ({**FLOW, "workflow": None}, "egress_flow_incomplete"),
         ({**FLOW, "connector": None}, "egress_flow_incomplete"),
+        ({**FLOW, "url": None}, "egress_flow_incomplete"),
         ({**FLOW, "mode": "signal"}, "egress_flow_signal"),
         ({**FLOW, "signal": "approved"}, "egress_flow_signal"),
         (
@@ -59,10 +60,13 @@ async def test_incomplete_or_mixed_targets_are_refused(
 
 async def test_flow_targets_reach_the_bundle(api: Any) -> None:
     signal = {**FLOW, "target": "approve", "mode": "signal", "signal": "approved"}
-    for name, spec in (("leave", FLOW), ("approve", signal)):
+    # Without address and connector: the platform's Flow (ADR-0092), same four eyes.
+    platform = {k: v for k, v in FLOW.items() if k not in {"url", "connector"}}
+    platform["target"] = "platform"
+    for name, spec in (("leave", FLOW), ("approve", signal), ("platform", platform)):
         proposed = await _put(api, name, spec)
-        assert proposed.status_code in {200, 202}, proposed.text
-        change = proposed.json().get("change_id")
+        assert proposed.status_code == 202, proposed.text
+        change = proposed.json()["change_id"]
         if change:
             decided = await api.request(
                 "POST", f"/api/v1/config-changes/{change}:approve", "u-padm2", claims=PADMIN2
@@ -73,5 +77,6 @@ async def test_flow_targets_reach_the_bundle(api: Any) -> None:
     )
     targets = {t["target"]: t for t in bundle.json()["egress_targets"]}
     assert targets["leave"] == FLOW
+    assert targets["platform"] == platform
     assert targets["approve"]["mode"] == "signal"
     assert targets["approve"]["signal"] == "approved"

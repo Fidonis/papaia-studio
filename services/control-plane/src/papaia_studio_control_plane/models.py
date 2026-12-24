@@ -58,6 +58,8 @@ __all__ = [
     "DataView",
     "DeletionJournalEntry",
     "Draft",
+    "FlowEnableRequest",
+    "FlowRunStart",
     "FlowObservation",
     "HandoverTask",
     "IdempotencyRecord",
@@ -1555,7 +1557,9 @@ class MeErasure(Base):
     __tablename__ = "me_erasures"
     __table_args__ = (
         UniqueConstraint("receipt_id"),
-        CheckConstraint("category IN ('favourites', 'recent_apps')", name="category"),
+        CheckConstraint(
+            "category IN ('favourites', 'recent_apps', 'started_processes')", name="category"
+        ),
     )
 
     id: Mapped[uuid.UUID] = _id()
@@ -1612,3 +1616,59 @@ class IntegrationRequest(Base):
     sub: Mapped[str] = mapped_column(String(SUB_LEN))
     day: Mapped[date] = mapped_column(Date)
     created_at: Mapped[datetime] = _created()
+
+
+class FlowRunStart(Base):
+    """A Flow run a person started from an app (ADR-0092): the list "my requests".
+
+    Only the run id is kept, never the input, the state or the decision:
+    those are read from Flow as the person. Rows live 90 days.
+    """
+
+    __tablename__ = "flow_run_starts"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "sub", "app_id", "target", "run_id"),
+        Index("ix_flow_run_starts_own", "tenant_id", "sub", "app_id", "target", "started_at"),
+        Index("ix_flow_run_starts_started_at", "started_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[str] = mapped_column(String(TENANT_LEN), nullable=False)
+    sub: Mapped[str] = mapped_column(String(SUB_LEN))
+    app_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("apps.id", ondelete="CASCADE"))
+    target: Mapped[str] = mapped_column(String(128))
+    run_id: Mapped[str] = mapped_column(String(18))
+    started_at: Mapped[datetime]
+
+
+class FlowEnableRequest(Base):
+    """A person's request to enable a Flow process for apps (ADR-0092).
+
+    One open request per workflow. It closes when an approved start target
+    for the workflow is in force (``fulfilled``) or an administrator declines
+    it. ``title`` is Flow's title of the process when the request was made;
+    the person is stored by subject only.
+    """
+
+    __tablename__ = "flow_enable_requests"
+    __table_args__ = (
+        CheckConstraint("state IN ('open', 'fulfilled', 'declined')", name="state"),
+        CheckConstraint("(state = 'open') = (closed_at IS NULL)", name="closed"),
+        Index(
+            "uq_flow_enable_requests_open",
+            "tenant_id",
+            "workflow",
+            unique=True,
+            postgresql_where=text("state = 'open'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[str] = _tenant()
+    workflow: Mapped[str] = mapped_column(String(128))
+    title: Mapped[str] = mapped_column(String(300))
+    sub: Mapped[str] = mapped_column(String(SUB_LEN))
+    state: Mapped[str] = mapped_column(String(16), default="open")
+    created_at: Mapped[datetime] = _created()
+    closed_at: Mapped[datetime | None]
+    closed_by: Mapped[str | None] = mapped_column(String(SUB_LEN))

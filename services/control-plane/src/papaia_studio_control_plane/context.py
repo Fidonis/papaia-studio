@@ -39,7 +39,7 @@ from papaia_studio_control_plane.models import PrincipalRecord
 from papaia_studio_control_plane.ratelimit import SlidingWindowLimiter
 from papaia_studio_control_plane.services.group_directory import GroupDirectory
 from papaia_studio_control_plane.settings import Settings
-from papaia_studio_core.channels import channel_allows, needs_step_up
+from papaia_studio_core.channels import caller_query_allowed, channel_allows, needs_step_up
 from papaia_studio_core.qualification import Evidence
 
 if TYPE_CHECKING:
@@ -160,10 +160,11 @@ async def get_actor(request: Request, ctx: ContextDep, session: SessionDep, now:
     leaver) are rejected even with a valid assertion, so an IdP that is slow
     to revoke sessions cannot keep a leaver acting.
 
-    Calls of the personal area (channel ``me``) never write the principal
-    record: the token the personal area exchanges for Studio's audience may
-    carry fewer roles, groups or attributes than the console's sign-in, and
-    must not overwrite what ``notify_role``, the deputy pickers and the
+    Calls of other modules (channels ``me`` and ``tasks``, or a builder call
+    with ``ty_caller``) never write the principal record: the token another
+    module exchanges for Studio's audience may carry fewer roles, groups or
+    attributes than the console's sign-in, and must not overwrite what
+    ``notify_role``, the deputy pickers and the
     access rules read. The deactivation check applies to them as well.
     """
     from papaia_studio_control_plane.services.qualifications import (  # noqa: PLC0415 - cycle
@@ -171,7 +172,14 @@ async def get_actor(request: Request, ctx: ContextDep, session: SessionDep, now:
     )
 
     claims = await ctx.verifier.verify(request.headers.get(PRINCIPAL_HEADER))
-    enforce_channel(claims, request.method, request.scope.get("path", ""), now, ctx.settings)
+    enforce_channel(
+        claims,
+        request.method,
+        request.scope.get("path", ""),
+        now,
+        ctx.settings,
+        query=request.url.query,
+    )
     record = (
         await session.execute(
             select(PrincipalRecord).where(
@@ -181,7 +189,7 @@ async def get_actor(request: Request, ctx: ContextDep, session: SessionDep, now:
     ).scalar_one_or_none()
     if record is not None and not record.active:
         raise ProblemError(403, "principal_deactivated", "This account is deactivated.")
-    if claims.channel != "me":
+    if claims.channel not in {"me", "tasks"} and claims.caller is None:
         await _record_principal(session, record, claims, now)
     evidence: tuple[Evidence, ...] = await load_valid_evidence(
         session, ctx.signer, claims.tenant, claims.sub
@@ -235,8 +243,14 @@ async def _record_principal(
 _API_PREFIX = "/api/v1/"
 
 
-def enforce_channel(
-    claims: PrincipalClaims, method: str, path: str, now: datetime, settings: Settings
+def enforce_channel(  # noqa: PLR0913 - the parts of a request the table judges
+    claims: PrincipalClaims,
+    method: str,
+    path: str,
+    now: datetime,
+    settings: Settings,
+    *,
+    query: str = "",
 ) -> None:
     """Second check of the gateway's channel and step-up rules (SR-06).
 
@@ -248,7 +262,9 @@ def enforce_channel(
     if not path.startswith(_API_PREFIX):
         return
     relative = path[len(_API_PREFIX) :]
-    if not channel_allows(claims.channel, method, relative):
+    if not channel_allows(
+        claims.channel, method, relative, caller=claims.caller
+    ) or not caller_query_allowed(claims.channel, relative, query):
         raise ProblemError(403, "channel_forbidden", "This sign-in channel may not do this.")
     if claims.channel == "shell" and needs_step_up(method, relative):
         signed_in = claims.auth_time

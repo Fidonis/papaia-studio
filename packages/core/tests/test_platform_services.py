@@ -17,11 +17,14 @@ from papaia_studio_core.decision import ReasonCode
 from papaia_studio_core.manifest import Manifest
 from papaia_studio_core.platform_services import (
     FORMAT,
+    REASONS,
     connector_proposal,
+    is_source_target,
     load_catalogue,
     origin_matches,
     parse_origin,
     platform_auth_problem,
+    service_from_entry,
 )
 from papaia_studio_core.policy import CallRequest, KillLevel, KillSwitch, KillSwitchSet, evaluate
 from papaia_studio_core.presets import load_preset
@@ -315,3 +318,36 @@ def test_entry_fields_default_to_no_origin() -> None:
     entry = ConnectorEntry.of("x", [])
     assert entry.origin is None and entry.source_missing is False
     assert dataclasses.replace(entry, source_missing=True).source_missing
+
+
+def test_a_source_of_the_core_is_named_and_stopped_like_one_of_an_add_on() -> None:
+    qdrant = next(s for s in _load(_example()).services if s.id == "qdrant.collections")
+    assert qdrant.connectable
+    assert qdrant.origin == "platform:core:rag/qdrant.collections@0.5.0"
+    assert parse_origin(qdrant.origin) == ("core:rag", "qdrant.collections", "0.5.0")
+    for target in ("platform:core:rag", "platform:core:rag/qdrant.collections"):
+        assert is_source_target(target)
+        assert origin_matches(target, qdrant.origin)
+    for target in ("platform:core", "platform:rag", "platform:core:knowledge-map"):
+        assert not origin_matches(target, qdrant.origin)
+    assert not is_source_target("platform:core:")
+
+
+def test_every_reason_has_a_code_and_a_sentence() -> None:
+    entry = _example()["services"][0]
+
+    def code(**changes: Any) -> str | None:
+        service = service_from_entry({**entry, **changes})
+        reason = service.reason_code
+        assert service.reason == (None if reason is None else REASONS[reason])
+        assert service.connectable is (reason is None)
+        return reason
+
+    assert code() is None
+    assert {
+        code(provider="papaia-studio"),
+        code(kind="rest"),
+        code(state="stopped"),
+        code(identity=["service"]),
+        code(address=None),
+    } == set(REASONS)

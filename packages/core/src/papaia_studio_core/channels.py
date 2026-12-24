@@ -16,7 +16,10 @@ that forgets a check cannot open a hole (defence in depth, SR-06).
   production data is refused, whatever the token's roles.
 * **tasks** (the person's token, exchanged by another module of the suite for
   "Meine Aufgaben"): reads the person's own open tasks and their counts, and
-  nothing else (security 1.4, "Aufgabenquellen").
+  nothing else (security 1.4, "Aufgabenquellen"). One caller reads one route
+  more: the workflow module's console lists the person's apps so that an author
+  can choose the app that serves a step (ADR-0091). Who calls is the token's
+  ``azp``; the gateway passes it on in the signed claim ``ty_caller``.
 * **me** (a person token of the personal area for the audience
   ``papaia-studio-me``, S-23): the module API ``me/section`` and nothing
   else. No other channel reaches that API, the shell included: the personal
@@ -34,9 +37,20 @@ implement the routes, this table decides who may reach them.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from types import MappingProxyType
 
-__all__ = ["STEP_UP_RULES", "TASK_RULES", "channel_allows", "needs_step_up"]
+__all__ = [
+    "APP_LIST_CALLER",
+    "APP_LIST_PATH",
+    "APP_LIST_QUERY",
+    "CALLER_RULES",
+    "STEP_UP_RULES",
+    "TASK_RULES",
+    "caller_query_allowed",
+    "channel_allows",
+    "needs_step_up",
+]
 
 _ID = r"[^/:]+"
 _CONFIG_COLLECTIONS = (
@@ -107,9 +121,29 @@ _CLI_ONLY = _rules(
     )
 )
 
-#: The two routes of a task source (``papaia.task-item/1``); a caller of the
-#: channel ``tasks`` reaches no other route.
+#: What the builder server reads beyond the shared table, for the tools
+#: ``list_my_apps`` and ``list_my_tasks``: the person's own lists, no content.
+_BUILDER_ONLY = _rules((("GET", r"me/apps"), ("GET", r"me/tasks")))
+
+#: The two routes of a task source (``papaia.task-item/1``), open to every
+#: caller of the channel ``tasks``.
 TASK_RULES = _rules((("GET", r"me/tasks"), ("GET", r"me/tasks/summary")))
+
+#: The one caller that also lists the person's apps, the route and its query.
+APP_LIST_CALLER = "flow-console"
+APP_LIST_PATH = "apps/catalog"
+APP_LIST_QUERY = "limit=200"
+
+#: Caller table of the channel ``tasks`` (ADR-0091): client id to routes. A
+#: caller that is not listed reaches nothing.
+CALLER_RULES: Mapping[str, tuple[Rule, ...]] = MappingProxyType(
+    {
+        "papaia-me": TASK_RULES,
+        "papaia-studio-gateway": TASK_RULES,
+        "papaia-work": TASK_RULES,
+        APP_LIST_CALLER: TASK_RULES + _rules((("GET", re.escape(APP_LIST_PATH)),)),
+    }
+)
 
 #: The module API for the personal area (contract version 2): channel ``me`` only.
 _ME_SECTION = re.compile(r"me/section(?:/[^/]+){0,4}")
@@ -163,22 +197,38 @@ def _matches(rules: Sequence[Rule], method: str, path: str) -> bool:
     return any(verb == m and p.fullmatch(path) for m, p in rules)
 
 
-def channel_allows(channel: str, method: str, path: str) -> bool:
+def _caller_rules(caller: str | None) -> tuple[Rule, ...]:
+    # Without a caller: a gateway of an older version during an update, or a
+    # client the operator added to the callers. Both read tasks, nothing else.
+    return TASK_RULES if caller is None else CALLER_RULES.get(caller, ())
+
+
+def channel_allows(channel: str, method: str, path: str, *, caller: str | None = None) -> bool:
     """Whether ``channel`` (``shell``, ``cli``, ``builder``, ``tasks``, ``me``) may send ``method``.
 
     ``me/section`` belongs to the channel ``me`` alone, and ``me`` reaches nothing else.
+    ``caller`` is the calling module of the channel ``tasks`` and counts nowhere else.
     """
     if _ME_SECTION.fullmatch(path):
         return channel == "me"
     if channel == "shell":
         return True
     if channel == "tasks":
-        return _matches(TASK_RULES, method, path)
+        return _matches(_caller_rules(caller), method, path)
     if channel not in {"cli", "builder"}:
         return False
     if _matches(_SHARED, method, path):
         return True
-    return channel == "cli" and _matches(_CLI_ONLY, method, path)
+    return _matches(_CLI_ONLY if channel == "cli" else _BUILDER_ONLY, method, path)
+
+
+def caller_query_allowed(channel: str, path: str, query: str) -> bool:
+    """Whether the channel ``tasks`` may send this raw ``query`` with an allowed ``path``.
+
+    The app list takes exactly one query; a search or a next page is nobody's
+    need. The task routes refuse every query themselves.
+    """
+    return channel != "tasks" or path != APP_LIST_PATH or query == APP_LIST_QUERY
 
 
 def needs_step_up(method: str, path: str) -> bool:

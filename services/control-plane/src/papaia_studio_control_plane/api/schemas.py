@@ -14,8 +14,16 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import urlsplit
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    computed_field,
+    model_validator,
+)
 
+from papaia_studio_control_plane.answer_by import answer_by
 from papaia_studio_control_plane.gitstore import BRANCH_PATTERN
 from papaia_studio_core.classes import DataClass
 from papaia_studio_core.manifest import SLUG_PATTERN
@@ -576,12 +584,15 @@ class TokenExchangeIn(Input):
 
 
 KnowledgeSource = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9._-]{0,127}$")]
-#: ``platform:<addon>/<id>[@<version>]`` (ADR-0070); absent = registered by hand.
+#: ``platform:[core:]<owner>/<id>[@<version>]`` (ADR-0070); absent = registered by hand.
 ConnectorOrigin = Annotated[
     str,
     Field(
         max_length=255,
-        pattern=r"^platform:[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9._-]{0,127}(@[A-Za-z0-9._+-]{1,40})?$",
+        pattern=(
+            r"^platform:(?:core:)?[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9._-]{0,127}"
+            r"(@[A-Za-z0-9._+-]{1,40})?$"
+        ),
     ),
 ]
 #: ``person:<sub>`` or ``group:<name>``: who decides about a source's data.
@@ -1150,6 +1161,19 @@ class SubjectEraseIn(Input):
     request_id: uuid.UUID
 
 
+class SubjectRequestCloseIn(Input):
+    """Close a correction request (Art. 16): done, or rejected with a reason."""
+
+    outcome: Literal["done", "rejected"]
+    reason: Annotated[str, Field(min_length=3, max_length=2000)] | None = None
+
+    @model_validator(mode="after")
+    def _a_rejection_has_a_reason(self) -> SubjectRequestCloseIn:
+        if self.outcome == "rejected" and (self.reason is None or not self.reason.strip()):
+            raise ValueError("a rejection needs a reason")
+        return self
+
+
 class SubjectRequestOut(Output):
     """A data subject request (no identifiers)."""
 
@@ -1160,3 +1184,13 @@ class SubjectRequestOut(Output):
     results: list[dict[str, Any]]
     created_at: datetime
     completed_at: datetime | None
+    #: The person's own words (self-service requests).
+    note: str | None = None
+    #: Whose entry a correction is about; ``None`` for every other kind.
+    person_name: str | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def due_at(self) -> datetime:
+        """Until when the person must have an answer: one calendar month."""
+        return answer_by(self.created_at)

@@ -186,6 +186,50 @@ def test_a_display_on_its_own_table_gets_a_warning() -> None:
     assert not run_checks(bundle).blocked
 
 
+def _shared(reach: str, grants: list[dict[str, Any]] | None = None) -> Bundle:
+    """A block app with a form on its own table, shared with ``reach``."""
+    form = {"id": "f", "type": "form", "table": "notes", "fields": [{"column": "text"}]}
+    screens = _screens(form)
+    del screens["display"]
+    manifest = _manifest({"kind": "store", "tables": ["notes"]})
+    manifest["spec"]["visibility"] = {"reach": reach}
+    if grants is not None:
+        manifest["spec"]["store"]["tables"][0]["grants"] = grants
+    return _bundle(screens, manifest)
+
+
+OWNER = {"who": {"kind": "owner"}, "read": True, "insert": True, "update": True, "delete": True}
+
+
+@pytest.mark.parametrize("grants", [None, [OWNER]])
+def test_a_shared_app_whose_table_only_owners_reach_gets_a_warning(
+    grants: list[dict[str, Any]] | None,
+) -> None:
+    """ADR-0093: a warning, never a block, and nothing is widened."""
+    bundle = _shared("team", grants)
+    assert _found(bundle, CheckCode.STORE_UNREACHABLE) == [(Severity.WARN, "notes")]
+    assert not any(
+        f.severity is Severity.BLOCK and f.code is CheckCode.STORE_UNREACHABLE
+        for f in run_checks(bundle).findings
+    )
+
+
+def test_a_chosen_right_or_a_private_app_needs_no_warning() -> None:
+    audience = {"who": {"kind": "audience"}, "read": True, "insert": True, "rows": "own"}
+    assert _found(_shared("org", [OWNER, audience]), CheckCode.STORE_UNREACHABLE) == []
+    group = {"who": {"kind": "group", "id": "ops"}, "read": True}
+    assert _found(_shared("team", [OWNER, group]), CheckCode.STORE_UNREACHABLE) == []
+    assert _found(_shared("private"), CheckCode.STORE_UNREACHABLE) == []
+
+
+def test_an_unused_table_needs_no_rights() -> None:
+    screens = _screens()
+    del screens["display"]
+    manifest = _manifest(READ)
+    manifest["spec"]["visibility"] = {"reach": "team"}
+    assert _found(_bundle(screens, manifest), CheckCode.STORE_UNREACHABLE) == []
+
+
 def test_the_released_runtime_is_listed() -> None:
     known = runtime_files()
     assert "vendor/papaia-studio-blocks/blocks.js" in known

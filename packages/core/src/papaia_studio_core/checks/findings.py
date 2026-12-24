@@ -67,6 +67,8 @@ class CheckCode(StrEnum):
     DIFF_CHANGE = "diff.change"
     #: A column of an app table would no longer be visible (STU-09-A3).
     STORE_DATA_HIDDEN = "store.data_hidden"
+    #: A shared block app uses a table that only its owners reach (ADR-0093).
+    STORE_UNREACHABLE = "store.unreachable"
     # block apps (app.screens.json)
     SCREENS_INVALID = "screens.invalid"
     SCREENS_DISPLAY_PERMISSION = "screens.display_permission"

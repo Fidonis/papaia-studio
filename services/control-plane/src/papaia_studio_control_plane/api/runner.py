@@ -141,6 +141,7 @@ async def similar(
                 tier=item.facts.release.tier,
                 score=score,
                 matched_terms=terms,
+                features=runner.features(item.facts.release),
             )
             for item, score, terms in found
         ],

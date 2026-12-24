@@ -37,7 +37,7 @@ import secrets
 import uuid
 from collections import Counter
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
@@ -77,7 +77,14 @@ from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.reporting import display_names
 from papaia_studio_control_plane.services.security_events import EventIn, record_events
 from papaia_studio_control_plane.services.shares import in_force_shares
-from papaia_studio_core.manifest import Manifest, MediaCapture, MediaPermission
+from papaia_studio_core.manifest import (
+    Manifest,
+    MediaCapture,
+    MediaPermission,
+    TableOperation,
+    table_access,
+)
+from papaia_studio_core.principal import Principal
 from papaia_studio_core.scopes import Scope, ScopeKind, format_scope, scopes_from_manifest
 
 __all__ = [
@@ -184,6 +191,8 @@ class Identities:
 
     views: dict[str, str]
     connectors: dict[str, str]
+    #: What the person may do in each own table of the app (its grants).
+    store: dict[str, Literal["read", "write"] | None] = field(default_factory=dict)
 
     def of(self, kind: str, resource: str) -> Literal["person", "platform"] | None:
         """Identity for a scope kind and resource; ``None`` where no source is reached."""
@@ -213,6 +222,30 @@ async def identities(session: AsyncSession, tenant: str) -> Identities:
         views={name: identity or "service" for name, identity in view_rows.all()},
         connectors={name: mode for name, mode in connector_rows.all()},
     )
+
+
+def store_rights(
+    manifest: Manifest, principal: Principal, *, is_owner: bool
+) -> dict[str, Literal["read", "write"] | None]:
+    """What the person may do in each own table; ``None`` where they have no right.
+
+    The gateway decides on every call; this only keeps the frame bar from
+    promising more. Service accounts are not part of an app's audience
+    (ADR-0093); a shared device is known only to the gateway.
+    """
+    rights: dict[str, Literal["read", "write"] | None] = {}
+    for table in manifest.spec.store.tables:
+        allowed = table_access(
+            table,
+            is_owner=is_owner,
+            groups=principal.groups,
+            audience=principal.is_personal_account,
+        )
+        if set(allowed) - {TableOperation.READ}:
+            rights[table.name] = "write"
+        else:
+            rights[table.name] = "read" if allowed else None
+    return rights
 
 
 @dataclass(frozen=True, slots=True)
@@ -330,7 +363,10 @@ async def build_launch(
             facts.manifest.spec.visibility.reach.value,
             post_review_open=facts.release.id in pending,
         ),
-        identities=await identities(session, actor.tenant),
+        identities=replace(
+            await identities(session, actor.tenant),
+            store=store_rights(facts.manifest, actor.principal, is_owner=actor.sub in facts.owners),
+        ),
         owner_name=owner_name,
         kill=kill,
         issued_at=now,
@@ -357,7 +393,7 @@ def data_access_items(
         if scope.kind is ScopeKind.TOOL and scope.access is not None:
             access = scope.access.value
         elif scope.kind is ScopeKind.STORE:
-            access = "write"
+            access = ids.store.get(scope.resource, "write") if ids is not None else "write"
         elif scope.kind is ScopeKind.VIEW:
             access = "read"
         reason = v.decision.reason_code

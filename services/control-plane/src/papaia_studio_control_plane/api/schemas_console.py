@@ -13,10 +13,11 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Final, Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, computed_field, model_validator
 
+from papaia_studio_control_plane.answer_by import answer_by
 from papaia_studio_control_plane.api.schemas import Input, Output
 
 __all__ = [
@@ -286,6 +287,8 @@ class SimilarAppOut(Output):
     tier: str | None
     score: float
     matched_terms: list[str]
+    #: ``display``: only shows data; ``voice``: can be operated by voice.
+    features: list[Literal["display", "voice"]] = Field(default_factory=list)
 
 
 class SimilarAppsOut(Output):
@@ -657,18 +660,44 @@ class SubjectMatchOut(Output):
     data_class: DataClassName | None
 
 
+#: Status of a correction request -> its state in the list. No other kind uses them.
+_CORRECTION_STATES: Final = {
+    "rectification_open": "open",
+    "rectified": "completed",
+    "rectification_rejected": "rejected",
+}
+
+
 class SubjectRequestSummaryOut(Output):
     """A data subject request in the coordinators' list (no identifiers)."""
 
     id: uuid.UUID
     reference: str
-    kind: Literal["access", "erasure"]
+    kind: Literal["access", "erasure", "rectification"]
     status: str
-    state: Literal["awaiting_second_person", "approved", "completed", "rejected", "searching"]
+    #: ``open``: a correction that a privacy coordinator still has to close.
+    state: Literal[
+        "awaiting_second_person", "approved", "completed", "rejected", "searching", "open"
+    ]
     created_at: datetime
     completed_at: datetime | None
     is_own: bool
     matches: list[SubjectMatchOut]
+
+    @model_validator(mode="before")
+    @classmethod
+    def _a_correction_is_never_shown_as_another_kind(cls, data: Any) -> Any:
+        """The status alone says that a request is a correction, and its state."""
+        if not isinstance(data, dict):
+            return data
+        state = _CORRECTION_STATES.get(str(data.get("status")))
+        return data if state is None else {**data, "kind": "rectification", "state": state}
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def due_at(self) -> datetime:
+        """Until when the person must have an answer: one calendar month."""
+        return answer_by(self.created_at)
 
 
 class SubjectRequestRejectIn(Input):

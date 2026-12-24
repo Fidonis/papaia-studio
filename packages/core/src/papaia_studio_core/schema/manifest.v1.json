@@ -541,7 +541,7 @@
     },
     "GrantSubject": {
       "additionalProperties": false,
-      "description": "The subject of a table grant: the owner or one group (with its display name).",
+      "description": "The subject of a table grant.\n\nThe owner, one group (with its display name) or everybody who may open\nthe app as a person (``audience``).",
       "properties": {
         "id": {
           "anyOf": [
@@ -584,7 +584,8 @@
       "description": "Who a table grant is for (spec S-10).",
       "enum": [
         "owner",
-        "group"
+        "group",
+        "audience"
       ],
       "title": "GrantSubjectKind",
       "type": "string"

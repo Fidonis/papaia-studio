@@ -17,10 +17,11 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator, FormatChecker
 from referencing import Registry, Resource
+from sqlalchemy import select
 
 from papaia_studio_control_plane.api import tasks as tasks_api
 from papaia_studio_control_plane.context import AppContext
-from papaia_studio_control_plane.models import ReviewerDeputy
+from papaia_studio_control_plane.models import PrincipalRecord, ReviewerDeputy
 
 SCHEMA = json.loads(
     (Path(__file__).parent / "fixtures" / "task-item.v1.schema.json").read_text(encoding="utf-8")
@@ -188,6 +189,99 @@ async def test_the_task_channel_reaches_only_the_task_routes(flow: Any) -> None:
         refused = await flow.api.request(method, path, "u-ops2", claims=claims, json={})
         assert refused.status_code == 403, (method, path, refused.text)
         assert refused.json()["code"] == "channel_forbidden"
+
+
+@pytest.mark.parametrize(
+    "caller", [None, "papaia-me", "papaia-studio-gateway", "papaia-work", "flow-console", "evil"]
+)
+async def test_the_control_plane_checks_the_caller_again(flow: Any, caller: str | None) -> None:
+    """A gateway that forgot its own check still opens nothing beyond the table (ADR-0091)."""
+    claims = {**KILL, "ty_channel": "tasks", **({"ty_caller": caller} if caller else {})}
+    apps = "/api/v1/apps/catalog"
+    expected = {
+        TASKS: caller != "evil",
+        SUMMARY: caller != "evil",
+        f"{apps}?limit=200": caller == "flow-console",
+        apps: False,
+        f"{apps}?limit=50": False,
+        f"{apps}?limit=200&q=x": False,
+        "/api/v1/apps/facets": False,
+        "/api/v1/apps": False,
+        "/api/v1/me": False,
+        "/api/v1/me/apps": False,
+        "/api/v1/me/section": False,
+        "/api/v1/killswitches": False,
+    }
+    for path, allowed in expected.items():
+        answer = await flow.api.request("GET", path, "u-ops2", claims=claims)
+        assert answer.status_code == (200 if allowed else 403), (path, answer.text)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"ty_channel": "tasks", "ty_caller": "papaia-me"},
+        {"ty_channel": "builder", "ty_caller": "papaia-work"},
+    ],
+)
+async def test_a_call_of_another_module_never_rewrites_the_person(
+    flow: Any, ctx: AppContext, extra: dict[str, str]
+) -> None:
+    """Exchanged tokens may lack groups and roles; the console's sign-in stays what counts."""
+    await flow.touch(flow.REVIEWER, groups=("sales",), **REVIEWER)
+    thin = {"roles": (), "groups": (), "person": "p-carol", **extra}
+    assert (await flow.api.request("GET", TASKS, flow.REVIEWER, claims=thin)).status_code == 200
+    async with ctx.db.session() as session:
+        record = (
+            await session.execute(
+                select(PrincipalRecord).where(
+                    PrincipalRecord.tenant_id == "acme", PrincipalRecord.sub == flow.REVIEWER
+                )
+            )
+        ).scalar_one()
+        assert (record.roles, record.groups) == (["team_reviewer"], ["sales"])
+
+
+async def test_studio_administration_holds_no_duty(flow: Any) -> None:
+    """What ``studio-admin`` gives (gateway ``claims.BASE_ROLES``) opens no duty (ADR-0091)."""
+    app_id, release = await flow.shared_app_in_review()
+    review = await flow.review_of(release["id"], **REVIEWER)
+    admin = {
+        "roles": ("studio-admin", "platform_admin", "connector_admin", "inventory_admin"),
+        "qual": "Q4",
+        "person": "p-admin",
+        "groups": ("sales",),
+    }
+    stop = {"level": "app", "target": app_id, "reason": "no duty role held"}
+    refused = await flow.api.request(
+        "POST", "/api/v1/killswitches", "u-admin", claims=admin, json=stop
+    )
+    assert refused.status_code == 403, refused.text
+    resolved = await flow.api.request(
+        "POST",
+        "/api/v1/trail:reidentify",
+        "u-admin",
+        claims=admin,
+        json={
+            "pseudonyms": ["0" * 64],
+            "justification": "no duty role is held by administering",
+            "incident_reference": "INC-1",
+        },
+    )
+    assert resolved.status_code == 403, resolved.text
+    for role in ("dpo", "iso", "works_council", "data_owner", "team_reviewer"):
+        approved = await flow.api.request(
+            "POST",
+            f"/api/v1/reviews/{review['id']}:approve",
+            "u-admin",
+            claims=admin,
+            json={"role": role},
+        )
+        # 422 where the review asks for no such role, 403 where it does.
+        assert approved.status_code in {403, 422}, (role, approved.text)
+        assert role != "team_reviewer" or approved.status_code == 403
+    after = await flow.review_of(release["id"], **REVIEWER)
+    assert after["status"] == review["status"]
 
 
 def test_texts_become_one_line_of_at_most_200_characters() -> None:

@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Final
 
 from papaia_kit.catalog import (
@@ -41,10 +42,23 @@ _OPERATING_FIELDS: Final = ("state", "azp")
 #: server ``studio.builder``, the personal-area API) and are never offered as sources.
 OWN_PROVIDER: Final = "papaia-studio"
 
+#: Why an entry cannot become a connection: stable code and English sentence. The console
+#: shows the code in the interface language (``adminArea.sources.reasons``).
+REASONS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "own_entry": "Studio's own entry; it is no source for Studio's apps.",
+        "not_mcp": "Only MCP servers become connections; this entry offers a different kind.",
+        "stopped": "The add-on is stopped.",
+        "no_person": "The server accepts no person token.",
+        "no_address": "The entry names no address or audience.",
+    }
+)
+
 __all__ = [
     "FORMAT",
     "MAX_BYTES",
     "OWN_PROVIDER",
+    "REASONS",
     "OfferedEvent",
     "OfferedFunction",
     "OfferedService",
@@ -129,24 +143,30 @@ class OfferedService:
         return max(classes, key=lambda c: c.rank) if classes else None
 
     @property
-    def reason(self) -> str | None:
-        """Why the entry cannot become a connection (English, shown marked as such)."""
+    def reason_code(self) -> str | None:
+        """Why the entry cannot become a connection: a key of :data:`REASONS`, or ``None``."""
         if self.provider == OWN_PROVIDER:
-            return "Studio's own entry; it is no source for Studio's apps."
+            return "own_entry"
         if self.kind != "mcp":
-            return "Only MCP servers become connections; this entry offers a different kind."
+            return "not_mcp"
         if self.state == "stopped":
-            return "The add-on is stopped."
+            return "stopped"
         if "person" not in self.identity:
-            return "The server accepts no person token."
+            return "no_person"
         if self.address is None or self.audience is None:
-            return "The entry names no address or audience."
+            return "no_address"
         return None
+
+    @property
+    def reason(self) -> str | None:
+        """The reason as an English sentence; the console translates :attr:`reason_code`."""
+        code = self.reason_code
+        return None if code is None else REASONS[code]
 
     @property
     def connectable(self) -> bool:
         """Only running MCP servers that accept a person's exchanged token become connectors."""
-        return self.reason is None
+        return self.reason_code is None
 
 
 @dataclass(frozen=True, slots=True)
@@ -274,6 +294,7 @@ def origin_matches(target: str, origin: str | None) -> bool:
 
     ``platform:paperless`` covers every entry of the add-on,
     ``platform:paperless/paperless.documents`` that entry in every version.
+    A profile of the core is a provider like an add-on: ``platform:core:rag``.
     """
     parsed = parse_origin(origin)
     if parsed is None or not is_source_target(target):

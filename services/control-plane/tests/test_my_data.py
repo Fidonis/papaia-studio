@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 from typing import Any
+
+import pytest
+
+from papaia_studio_control_plane.answer_by import answer_by
 
 PRIVACY = {"roles": ("privacy_coordinator",)}
 
@@ -50,6 +55,98 @@ async def test_my_data_shows_only_own_data_and_requests(flow: Any) -> None:
         json={"kind": "access"},
     )
     assert access.json()["status"] == "searched"
+
+
+async def test_a_correction_is_closed_by_a_coordinator_and_never_deletes(flow: Any) -> None:
+    """Art. 16: no path leads from a correction to an export or a deletion."""
+    note = "My name is spelled wrong in the loan list. " + "x" * 1957
+    assert len(note) == 2000
+    path = "/api/v1/me/data/requests"
+    author = {"claims": _fresh(flow.author_claims())}
+    body = {"kind": "rectification", "note": note}
+    created = await flow.api.request("POST", path, flow.AUTHOR, **author, json=body)
+    assert created.status_code == 201, created.text
+    request = created.json()
+    assert (request["kind"], request["status"]) == ("rectification", "rectification_open")
+    same = await flow.api.request("POST", path, flow.AUTHOR, **author, json=body)
+    assert (same.status_code, same.json()["id"]) == (200, request["id"])
+    for refused in ({**body, "note": note + "x"}, {**body, "note": "  "}):
+        answer = await flow.api.request("POST", path, flow.AUTHOR, **author, json=refused)
+        assert answer.status_code == 422, answer.text
+
+    listed = await flow.api.request("GET", "/api/v1/subjects/requests", "u-priv", claims=PRIVACY)
+    (row,) = [r for r in listed.json() if r["id"] == request["id"]]
+    assert (row["kind"], row["state"], row["matches"]) == ("rectification", "open", [])
+    one = f"/api/v1/subjects/requests/{request['id']}"
+    detail = await flow.api.request("GET", one, "u-priv", claims=PRIVACY)
+    assert detail.json()["note"] == note
+    assert detail.json()["due_at"] == request["due_at"]
+
+    async def post(action: str, **kwargs: Any) -> Any:
+        return await flow.api.request(
+            "POST", f"{one}{action}", "u-priv", claims=_fresh(PRIVACY), **kwargs
+        )
+
+    for action in (":approve", ":approve-export", ":approve-erasure", ":reject"):
+        assert (await post(action)).status_code == 409, action
+    export = await flow.api.request("GET", f"{one}/export", "u-priv", claims=_fresh(PRIVACY))
+    assert export.status_code == 409
+    erase = await flow.api.request(
+        "POST",
+        "/api/v1/subjects/erase",
+        "u-priv",
+        claims=_fresh(PRIVACY),
+        json={"request_id": request["id"]},
+    )
+    assert erase.status_code == 409
+
+    assert (await post(":close", json={"outcome": "rejected"})).status_code == 422
+    closed = await post(":close", json={"outcome": "done"})
+    assert closed.status_code == 200, closed.text
+    assert closed.json()["status"] == "rectified"
+    assert (await post(":close", json={"outcome": "done"})).status_code == 409
+    mine = await flow.api.request("GET", path, flow.AUTHOR, claims=flow.author_claims())
+    assert [r["status"] for r in mine.json()] == ["rectified"]
+
+
+async def test_a_correction_is_not_closed_by_the_person_who_asked(flow: Any) -> None:
+    created = await flow.api.request(
+        "POST",
+        "/api/v1/me/data/requests",
+        "u-priv",
+        claims=_fresh(PRIVACY),
+        json={"kind": "rectification", "note": "Wrong date"},
+    )
+    path = f"/api/v1/subjects/requests/{created.json()['id']}:close"
+    own = await flow.api.request(
+        "POST", path, "u-priv", claims=_fresh(PRIVACY), json={"outcome": "done"}
+    )
+    assert own.status_code == 403 and own.json()["code"] == "four_eyes_required"
+    other = await flow.api.request(
+        "POST",
+        path,
+        "u-priv2",
+        claims=_fresh(PRIVACY),
+        json={"outcome": "rejected", "reason": "The date is right."},
+    )
+    assert other.status_code == 200, other.text
+    assert other.json()["status"] == "rectification_rejected"
+    listed = await flow.api.request("GET", "/api/v1/subjects/requests", "u-priv2", claims=PRIVACY)
+    assert [(r["kind"], r["state"]) for r in listed.json()] == [("rectification", "rejected")]
+
+
+@pytest.mark.parametrize(
+    ("received", "due"),
+    [
+        ("2026-01-31T10:00:00+00:00", "2026-02-28T10:00:00+00:00"),
+        ("2028-01-31T10:00:00+00:00", "2028-02-29T10:00:00+00:00"),
+        ("2026-12-15T10:00:00+00:00", "2027-01-15T10:00:00+00:00"),
+        ("2026-11-30T10:00:00+00:00", "2026-12-30T10:00:00+00:00"),
+        ("2026-03-31T10:00:00+00:00", "2026-04-30T10:00:00+00:00"),
+    ],
+)
+def test_an_answer_is_due_one_calendar_month_later(received: str, due: str) -> None:
+    assert answer_by(datetime.fromisoformat(received)) == datetime.fromisoformat(due)
 
 
 async def test_forced_audit_relevant_needs_a_second_person_to_clear(flow: Any) -> None:

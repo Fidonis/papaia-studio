@@ -217,6 +217,7 @@ async def test_catalog_facets_similar_and_views(flow: Flow) -> None:
     assert similar.status_code == 200, similar.text
     assert similar.json()["items"][0]["slug"] == "kpi-board"
     assert "kpi" in similar.json()["items"][0]["matched_terms"]
+    assert similar.json()["items"][0]["features"] == []
     none = await flow.api.request(
         "GET", "/api/v1/apps/similar", VIEWER, claims=VIEWER_CLAIMS, params={"purpose": "a b"}
     )

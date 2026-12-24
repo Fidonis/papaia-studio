@@ -261,6 +261,12 @@ _CHECK: dict[CheckCode, tuple[str, str]] = {
         "Daten in dieser Spalte wären in dieser Version nicht mehr sichtbar. Die Daten bleiben "
         "gespeichert; behalten Sie die Spalte mit ihrem Typ, wenn die App sie weiter zeigen soll.",
     ),
+    CheckCode.STORE_UNREACHABLE: (
+        "The app is shared, but only the people responsible for it reach one of its tables. The "
+        "others can see or add nothing there. Choose the rights when you submit the app.",
+        "Die App ist geteilt, aber eine ihrer Tabellen erreichen nur die Verantwortlichen. Die "
+        "anderen können dort nichts sehen oder eintragen. Wählen Sie die Rechte beim Einreichen.",
+    ),
     CheckCode.SCREENS_INVALID: (
         "The description of the screens (app.screens.json) contains an error, so the app could "
         "not be shown.",

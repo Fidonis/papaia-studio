@@ -28,8 +28,10 @@ from papaia_studio_control_plane.models import (
     TrailEvent,
 )
 from papaia_studio_control_plane.services.group_directory import with_group_ids
+from papaia_studio_control_plane.services.runner import store_rights
 from papaia_studio_control_plane.settings import Settings
-from papaia_studio_core.principal import Principal
+from papaia_studio_core.manifest import manifest_from_mapping
+from papaia_studio_core.principal import AccountType, Principal
 
 INTERNAL = {"Authorization": "Bearer " + "i" * 40}
 READER = {"roles": ("team_reviewer",), "qual": "Q4", "person": "p-carol"}
@@ -542,3 +544,44 @@ async def test_the_catalog_reads_shares_once_for_all_apps(flow: Any, ctx: AppCon
     assert catalog.status_code == 200, catalog.text
     assert len(catalog.json()["items"]) == 3  # noqa: PLR2004
     assert len(statements) == 1, statements
+
+
+# -- rights on the app's own tables (ADR-0093) ----------------------------------------------
+
+
+def test_the_launch_names_a_table_right_only_where_the_person_has_one() -> None:
+    """Everyone who may open the app is a person: a service account gets nothing from it."""
+    manifest = manifest_from_mapping(
+        {
+            "apiVersion": "papaia-studio/v1",
+            "kind": "App",
+            "metadata": {"slug": "loans", "name": "Loans", "team": "ops", "purpose": "Loans"},
+            "spec": {
+                "visibility": {"reach": "org"},
+                "permissions": [{"kind": "store", "tables": ["entries", "news", "hidden"]}],
+                "store": {
+                    "tables": [
+                        {
+                            "name": name,
+                            "columns": [{"name": "text", "type": "text"}],
+                            "grants": [{"who": {"kind": "audience"}, **right}] if right else [],
+                        }
+                        for name, right in (
+                            ("entries", {"read": True, "insert": True, "rows": "own"}),
+                            ("news", {"read": True}),
+                            ("hidden", None),
+                        )
+                    ]
+                },
+            },
+        }
+    )
+    person = Principal(sub="u-anna", tenant="acme")
+    service = Principal(sub="svc", tenant="acme", account_type=AccountType.SERVICE)
+    assert store_rights(manifest, person, is_owner=False) == {
+        "entries": "write",
+        "news": "read",
+        "hidden": None,
+    }
+    assert set(store_rights(manifest, service, is_owner=False).values()) == {None}
+    assert store_rights(manifest, person, is_owner=True)["hidden"] == "write"

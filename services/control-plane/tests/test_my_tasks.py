@@ -7,11 +7,13 @@ the work never gets it as a task, and roles that cannot decide never see it.
 from __future__ import annotations
 
 import os
-from datetime import timedelta
+import uuid
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.models import PolicyVersion, ReviewerDeputy, SubjectRequest
+from papaia_studio_control_plane.services import flow_requests
 
 REVIEWER = {"roles": ("team_reviewer",), "qual": "Q4", "person": "p-carol"}
 KILL = {"roles": ("killswitch",)}
@@ -112,6 +114,73 @@ async def test_policy_proposals_and_privacy_requests_need_another_person(
     assert "Jane" not in str(request)
     assert await _tasks(flow, "u-priv1", privacy) == []
     assert await _tasks(flow, "u-dpo", {"roles": ("dpo_reader",)}) == []
+
+
+async def test_privacy_requests_are_overdue_after_one_calendar_month(
+    flow: Any, ctx: AppContext
+) -> None:
+    """Every kind and origin is due one month after it came in, and Me counts it."""
+    now = ctx.clock()
+    async with ctx.db.session() as session:
+        for reference, kind, status, age in (
+            ("REQ-1", "access", "searched", 40),
+            ("REQ-2", "erasure", "erasure_pending", 40),
+            ("REQ-3", "rectification", "rectification_open", 1),
+        ):
+            session.add(
+                SubjectRequest(
+                    tenant_id="acme",
+                    reference=reference,
+                    kind=kind,
+                    status=status,
+                    nonce=os.urandom(12),
+                    identifiers_ciphertext=b"x",
+                    results=[],
+                    created_by="u-anna",
+                    erasure_requested_by="u-anna" if kind == "erasure" else None,
+                    created_at=now - timedelta(days=age),
+                )
+            )
+    privacy = {"roles": ("privacy_coordinator",)}
+    items = await _tasks(flow, "u-priv2", privacy)
+    assert len(items) == 3  # noqa: PLR2004
+    assert all(item["due_at"] for item in items)
+    assert items[-1]["title"] == {
+        "de": "Berichtigung bearbeiten (Datenschutzanfrage)",
+        "en": "Handle correction (subject request)",
+    }
+    summary = await flow.api.request("GET", "/api/v1/me/tasks/summary", "u-priv2", claims=privacy)
+    assert (summary.json()["open"], summary.json()["overdue"]) == (3, 2)
+
+
+async def test_requests_to_enable_a_workflow_reach_the_people_who_decide(
+    flow: Any, monkeypatch: Any
+) -> None:
+    request_id = uuid.uuid4()
+
+    async def requests(_session: Any, actor: Any) -> list[flow_requests.OpenEnableRequest]:
+        if actor.sub != "u-admin1":
+            return []
+        return [
+            flow_requests.OpenEnableRequest(
+                id=request_id,
+                workflow="vacation",
+                title="Urlaubsantrag",
+                requested_by="Anna Autor",
+                created_at=datetime.now(UTC),
+            )
+        ]
+
+    monkeypatch.setattr(flow_requests, "open_enable_requests", requests)
+    (item,) = await _tasks(flow, "u-admin1", ADMIN)
+    assert item["id"] == f"studio:flow_enable:{request_id}"
+    assert item["kind"] == "integration_request"
+    assert item["title"] == {
+        "de": "Ablauf für Apps freischalten: Urlaubsantrag",
+        "en": "Enable process for apps: Urlaubsantrag",
+    }
+    assert item["href"] == f"/admin/integrations/catalog?tab=targets&request={request_id}"
+    assert await _tasks(flow, "u-anna", {}) == []
 
 
 async def test_deputy_sees_overdue_reviews_of_the_person_they_stand_in_for(
