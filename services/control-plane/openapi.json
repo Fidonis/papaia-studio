@@ -1310,6 +1310,10 @@
             "title": "Client Id",
             "type": "string"
           },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1318,13 +1322,14 @@
         "required": [
           "client_id",
           "name",
-          "class_ceiling"
+          "class_ceiling",
+          "enabled"
         ],
         "title": "BuilderClientDocument",
         "type": "object"
       },
       "BuilderClientsDocument": {
-        "description": "Approved builder client registrations of a tenant.",
+        "description": "Builder client registrations of a tenant, also those switched off.",
         "properties": {
           "clients": {
             "items": {
@@ -8139,6 +8144,17 @@
       "MyRequestOut": {
         "description": "A self-service request and its status.",
         "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -13591,6 +13607,30 @@
         "title": "SubjectExportTableOut",
         "type": "object"
       },
+      "SubjectListOut": {
+        "description": "How many entries of one of the platform's own lists a request covers.",
+        "properties": {
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "table": {
+            "enum": [
+              "flow_run_starts",
+              "flow_enable_requests",
+              "personal_apps"
+            ],
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "entries"
+        ],
+        "title": "SubjectListOut",
+        "type": "object"
+      },
       "SubjectMatchOut": {
         "description": "Rows found for a data subject in one app table.",
         "properties": {
@@ -13721,6 +13761,14 @@
               }
             ],
             "title": "Note"
+          },
+          "own_lists": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SubjectListOut"
+            },
+            "title": "Own Lists",
+            "type": "array"
           },
           "person_name": {
             "anyOf": [
@@ -28400,7 +28448,7 @@
     },
     "/internal/v1/tenants/{tenant}/builder-clients": {
       "get": {
-        "description": "Approved (four-eyes) builder clients the gateway may issue builder tokens to.\n\nA separate document rather than a policy-bundle member: the bundle model is\nclosed (``extra=forbid``) on the gateway side, and this registry changes\non a different rhythm than data policy.",
+        "description": "Registered builder clients in force, those switched off included (ADR-0099).\n\nEvery row says whether it is ``enabled``: the gateway must tell \"switched off\"\nfrom \"not registered\", because the built-in client works without a registration.\n\nA separate document rather than a policy-bundle member: the bundle model is\nclosed (``extra=forbid``) on the gateway side, and this registry changes\non a different rhythm than data policy.",
         "operationId": "builder_clients_internal_v1_tenants__tenant__builder_clients_get",
         "parameters": [
           {

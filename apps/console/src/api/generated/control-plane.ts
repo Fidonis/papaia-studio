@@ -4346,7 +4346,10 @@ export interface paths {
         };
         /**
          * Builder Clients
-         * @description Approved (four-eyes) builder clients the gateway may issue builder tokens to.
+         * @description Registered builder clients in force, those switched off included (ADR-0099).
+         *
+         *     Every row says whether it is ``enabled``: the gateway must tell "switched off"
+         *     from "not registered", because the built-in client works without a registration.
          *
          *     A separate document rather than a policy-bundle member: the bundle model is
          *     closed (``extra=forbid``) on the gateway side, and this registry changes
@@ -5181,12 +5184,14 @@ export interface components {
             readonly class_ceiling: "public" | "internal";
             /** Client Id */
             readonly client_id: string;
+            /** Enabled */
+            readonly enabled: boolean;
             /** Name */
             readonly name: string;
         };
         /**
          * BuilderClientsDocument
-         * @description Approved builder client registrations of a tenant.
+         * @description Builder client registrations of a tenant, also those switched off.
          */
         readonly BuilderClientsDocument: {
             /** Clients */
@@ -7882,6 +7887,8 @@ export interface components {
          * @description A self-service request and its status.
          */
         readonly MyRequestOut: {
+            /** Answer */
+            readonly answer?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -10074,6 +10081,19 @@ export interface components {
             readonly table: string;
         };
         /**
+         * SubjectListOut
+         * @description How many entries of one of the platform's own lists a request covers.
+         */
+        readonly SubjectListOut: {
+            /** Entries */
+            readonly entries: number;
+            /**
+             * Table
+             * @enum {string}
+             */
+            readonly table: "flow_run_starts" | "flow_enable_requests" | "personal_apps";
+        };
+        /**
          * SubjectMatchOut
          * @description Rows found for a data subject in one app table.
          */
@@ -10132,6 +10152,11 @@ export interface components {
             readonly kind: string;
             /** Note */
             readonly note?: string | null;
+            /**
+             * Own Lists
+             * @default []
+             */
+            readonly own_lists?: readonly components["schemas"]["SubjectListOut"][];
             /** Person Name */
             readonly person_name?: string | null;
             /** Reference */

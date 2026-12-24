@@ -1,5 +1,190 @@
 [
   {
+    "key": "features/admin/i18n/clients:clients.add",
+    "text": "Add",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.addIntro",
+    "text": "The program must support the device sign-in (RFC 8628). It can sign in once a second person has agreed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.addTitle",
+    "text": "Add a program",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.allOff",
+    "text": "Building from external programs is switched off for everyone in the active preset. The switches here only count again once it is switched on there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.builtin",
+    "text": "Built-in",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.builtinName",
+    "text": "papaia Studio builder assistant",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.ceiling",
+    "text": "Highest data class",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.ceilingHint",
+    "text": "No external program gets more than “Internal”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.editFor",
+    "text": "Edit “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.editIntro",
+    "text": "A lower data class and a new name apply at once, also to running connections. A higher data class waits for a second person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.editTitle",
+    "text": "Edit “{name}”",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.fourEyes",
+    "text": "Switching off, lowering and renaming apply at once. Adding, switching on and raising need a second person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.id",
+    "text": "Identifier",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idHint",
+    "text": "The client id the program signs in with: lowercase letters, digits, dot, hyphen and underscore.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idProblems.invalid",
+    "text": "This identifier is not allowed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idProblems.known",
+    "text": "This identifier is already in the list.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idProblems.reserved",
+    "text": "This identifier belongs to a program of the platform.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.intro",
+    "text": "Programs outside papaia Studio from which people may build apps after a device sign-in. They work with drafts and demo data and never activate anything.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.nameHint",
+    "text": "What the program is called on the page where people confirm the sign-in.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.nameMissing",
+    "text": "Please enter a name.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.off",
+    "text": "Switched off",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.on",
+    "text": "Switched on",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.program",
+    "text": "Program",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.replacesWaiting",
+    "text": "A change is already waiting for this program. Your new change replaces it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.save",
+    "text": "Save",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.state",
+    "text": "State",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOff",
+    "text": "Switch off",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffFor",
+    "text": "Switch off “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffText",
+    "text": "Running connections of this program stop within seconds. Other programs go on working. Switching it on again needs a second person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffTextWaiting",
+    "text": "Running connections of this program stop within seconds. Other programs go on working. The waiting change is withdrawn, and switching it on again needs a second person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffTitle",
+    "text": "Switch off “{name}”?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOn",
+    "text": "Switch on",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOnFor",
+    "text": "Switch on “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.title",
+    "text": "External programs",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.toChanges",
+    "text": "Waiting changes",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.waiting",
+    "text": "Waiting for a second person",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/presetEditor:presetEditor.aboveCeiling",
     "text": "{label} (above the floor)",
     "kind": "text"
@@ -7545,6 +7730,131 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.formats.add",
+    "text": "Add field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.asField",
+    "text": "As set for the field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.chooseField",
+    "text": "Choose a field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.currency",
+    "text": "Currency",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.decimals",
+    "text": "Decimal places",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.decimalsAuto",
+    "text": "Automatic",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.everywhere",
+    "text": "A format applies wherever the app shows the field.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.example",
+    "text": "Example: {example}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.intro",
+    "text": "Say how numbers look in key figures, charts, tables and states. The data itself stays as it is.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kind",
+    "text": "Format",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.currency",
+    "text": "Amount with currency",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.integer",
+    "text": "Whole number",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.number",
+    "text": "Number",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.percent",
+    "text": "Percent",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.text",
+    "text": "Unchanged",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.none",
+    "text": "Not set",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.of",
+    "text": "Number format of “{field}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.other",
+    "text": "Another field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.percentHint",
+    "text": "(0.25 becomes 25%)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.proposal",
+    "text": "Suggestion: {format}, for example {example}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.takeOver",
+    "text": "Use suggestion",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.takeOverFor",
+    "text": "Use suggestion for “{field}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.title",
+    "text": "Number formats",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.unit",
+    "text": "Unit",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.unitHint",
+    "text": "Stands after the number, for example kg or hrs.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.added",
     "text": "{name} added",
     "kind": "text"
@@ -7627,6 +7937,11 @@
   {
     "key": "features/builder/simple/i18n:simple.history.floorMode",
     "text": "Shop-floor mode changed",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.formatChanged",
+    "text": "Number format of “{field}” changed",
     "kind": "text"
   },
   {
@@ -7737,6 +8052,11 @@
   {
     "key": "features/builder/simple/i18n:simple.history.toolAdded",
     "text": "Function “{function}” added",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.toolArgument",
+    "text": "Input “{argument}” of “{function}” changed",
     "kind": "text"
   },
   {
@@ -8830,6 +9150,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.notice.entryPage",
+    "text": "A display over a table of its own would stay empty, because nobody can enter anything there. That is why your app has a page for entries. After the approval, open the app on the screen and choose “Show on screen”.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.notice.fallback",
     "text": "The build helper is not available right now. Your app starts with “{kind}” and your description; adjust it with the building blocks.",
     "kind": "text"
@@ -8857,6 +9182,11 @@
   {
     "key": "features/builder/simple/i18n:simple.notice.template",
     "text": "Your app starts as a copy of the template “{name}” with sample content. Replace the examples with your own.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.notice.unknownFields",
+    "text": "The source does not say which fields it returns. That is why the app shows the number of entries and a list. The “Data” tab shows the source; further building blocks ask for the name of the field.",
     "kind": "text"
   },
   {
@@ -9395,6 +9725,161 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.source.argument",
+    "text": "Input “{argument}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.back",
+    "text": "Back to the start points",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.displayTable",
+    "text": "Nobody can enter anything in a display. That is why you get an app with a page for entries. After the approval, put it on the screen with “Show on screen”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.fieldsEmpty",
+    "text": "When left empty, the app starts with name, category, value and date.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.fieldsKnown",
+    "text": "Fields: {fields}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.fieldsUnknown",
+    "text": "The source does not say which fields it returns. That is why the app starts with the number of entries and a list.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.intro.dashboard",
+    "text": "The first page of your dashboard is built from this. The app is only created when you choose “Create app”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.intro.display",
+    "text": "The first page of your display is built from this. The app is only created when you choose “Create app”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.listRequired",
+    "text": "Please choose a list.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.number",
+    "text": "Please enter a number.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.paramRequired",
+    "text": "This data source needs a value here. Please choose.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.refused",
+    "text": "{name} (not released for you)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.refusedArgument",
+    "text": "{name} (not usable: “{argument}” cannot be given as a fixed value)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.refusedLevel",
+    "text": "{name} (needs qualification {level})",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.table",
+    "text": "Own table with a form",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.tableText",
+    "text": "You and others enter the figures in the app itself.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.title",
+    "text": "Where do the figures come from?",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.tool",
+    "text": "Function of a connected system",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolLabel",
+    "text": "Function",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolNone",
+    "text": "There is no function you can use yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolRequired",
+    "text": "Please choose a function.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolText",
+    "text": "For example open invoices or orders, read with your rights.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.valueRequired",
+    "text": "Please enter a value.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.view",
+    "text": "Company data source",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewLabel",
+    "text": "Data source",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewNone",
+    "text": "There is no data source you can use yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewRequired",
+    "text": "Please choose a data source.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewText",
+    "text": "Data of the company that your administration provides for apps.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.wayRequired",
+    "text": "Please choose where the figures come from.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.ways",
+    "text": "Source",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.wholeNumber",
+    "text": "Please enter a whole number.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.speechScope.added",
     "text": "The app may have spoken words turned into text. Recording only starts at the press of a button.",
     "kind": "text"
@@ -9617,6 +10102,31 @@
   {
     "key": "features/builder/simple/i18n:simple.start.nameLabel",
     "text": "App name",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.by",
+    "text": "Entries by {field}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.count",
+    "text": "Number of entries",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.list",
+    "text": "Entries",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.sum",
+    "text": "Total: {field}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.trend",
+    "text": "Entries per month",
     "kind": "text"
   },
   {
@@ -11038,6 +11548,11 @@
     "key": "features/mydata/i18n:myData.accessTitle",
     "text": "Request a copy of your data",
     "kind": "title"
+  },
+  {
+    "key": "features/mydata/i18n:myData.answer",
+    "text": "Reason given by the privacy coordination:",
+    "kind": "text"
   },
   {
     "key": "features/mydata/i18n:myData.app",
@@ -14111,7 +14626,7 @@
   },
   {
     "key": "i18n/user:user.corrections.reasonHint",
-    "text": "The reason is kept in the audit log. Tell the person as well.",
+    "text": "If the person made the request themselves, they read this text under “My data”. Otherwise tell them the reason.",
     "kind": "text"
   },
   {
@@ -15790,6 +16305,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.platformUpdate.text",
+    "text": "The platform is being updated. You can go on reading; saving will be possible again shortly.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.audience.department.text",
     "text": "Everyone in your department. The app is reviewed first.",
     "kind": "text"
@@ -16702,6 +17222,31 @@
   {
     "key": "i18n/user:user.studio.unsavedMark",
     "text": "unsaved",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.flowKeeps",
+    "text": "Confirming deletes these entries as well. The workflow runs themselves stay in Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.flow_enable_requests",
+    "text": "Requests to enable a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.flow_run_starts",
+    "text": "Started workflows",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.intro",
+    "text": "The platform itself also stores about this person:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.personal_apps",
+    "text": "Favourites and recently used apps",
     "kind": "text"
   },
   {

@@ -1,5 +1,190 @@
 [
   {
+    "key": "features/admin/i18n/clients:clients.add",
+    "text": "Hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.addIntro",
+    "text": "Das Programm muss die Geräte-Anmeldung beherrschen (RFC 8628). Es kann sich anmelden, sobald eine zweite Person zugestimmt hat.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.addTitle",
+    "text": "Programm hinzufügen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.allOff",
+    "text": "Das Bauen aus externen Programmen ist in der aktiven Voreinstellung für alle ausgeschaltet. Die Schalter hier wirken erst wieder, wenn es dort eingeschaltet ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.builtin",
+    "text": "Eingebaut",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.builtinName",
+    "text": "papaia Studio Bauhilfe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.ceiling",
+    "text": "Höchste Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.ceilingHint",
+    "text": "Mehr als „Intern“ bekommt kein externes Programm.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.editFor",
+    "text": "„{name}“ bearbeiten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.editIntro",
+    "text": "Eine niedrigere Datenklasse und ein neuer Name gelten sofort, auch für bestehende Verbindungen. Eine höhere Datenklasse wartet auf eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.editTitle",
+    "text": "„{name}“ bearbeiten",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.fourEyes",
+    "text": "Ausschalten, Herabsetzen und Umbenennen gelten sofort. Hinzufügen, Einschalten und Heraufsetzen brauchen eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.id",
+    "text": "Kennung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idHint",
+    "text": "Die Client-ID, mit der sich das Programm anmeldet: Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idProblems.invalid",
+    "text": "Diese Kennung ist nicht zulässig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idProblems.known",
+    "text": "Diese Kennung steht schon in der Liste.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idProblems.reserved",
+    "text": "Diese Kennung gehört einem Programm der Plattform.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.intro",
+    "text": "Programme außerhalb von papaia Studio, aus denen Personen nach einer Geräte-Anmeldung Apps bauen dürfen. Sie arbeiten mit Entwürfen und Demodaten und aktivieren nie etwas.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.nameHint",
+    "text": "So heißt das Programm auf der Seite, auf der Personen die Anmeldung bestätigen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.nameMissing",
+    "text": "Bitte einen Namen eingeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.off",
+    "text": "Ausgeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.on",
+    "text": "Eingeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.program",
+    "text": "Programm",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.replacesWaiting",
+    "text": "Für dieses Programm wartet schon eine Änderung. Ihre neue Änderung ersetzt sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.save",
+    "text": "Speichern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.state",
+    "text": "Zustand",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOff",
+    "text": "Ausschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffFor",
+    "text": "„{name}“ ausschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffText",
+    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Das Einschalten braucht danach eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffTextWaiting",
+    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Die wartende Änderung wird zurückgezogen, und das Einschalten braucht danach eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffTitle",
+    "text": "„{name}“ ausschalten?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOn",
+    "text": "Einschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOnFor",
+    "text": "„{name}“ einschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.title",
+    "text": "Chat-Programme",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.toChanges",
+    "text": "Wartende Änderungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.waiting",
+    "text": "Wartet auf zweite Person",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/presetEditor:presetEditor.aboveCeiling",
     "text": "{label} (über der Untergrenze)",
     "kind": "text"
@@ -7545,6 +7730,131 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.formats.add",
+    "text": "Feld hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.asField",
+    "text": "Wie beim Feld festgelegt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.chooseField",
+    "text": "Feld wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.currency",
+    "text": "Währung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.decimals",
+    "text": "Nachkommastellen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.decimalsAuto",
+    "text": "Automatisch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.everywhere",
+    "text": "Ein Format gilt überall, wo die App das Feld zeigt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.example",
+    "text": "Beispiel: {example}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.intro",
+    "text": "Legen Sie fest, wie Zahlen in Kennzahlen, Diagrammen, Tabellen und Zuständen aussehen. Die Daten selbst bleiben unverändert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kind",
+    "text": "Format",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.currency",
+    "text": "Betrag mit Währung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.integer",
+    "text": "Ganze Zahl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.number",
+    "text": "Zahl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.percent",
+    "text": "Prozent",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.text",
+    "text": "Unverändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.none",
+    "text": "Nicht festgelegt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.of",
+    "text": "Zahlenformat von „{field}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.other",
+    "text": "Weiteres Feld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.percentHint",
+    "text": "(aus 0,25 wird 25 %)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.proposal",
+    "text": "Vorschlag: {format}, zum Beispiel {example}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.takeOver",
+    "text": "Vorschlag übernehmen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.takeOverFor",
+    "text": "Vorschlag übernehmen für „{field}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.title",
+    "text": "Zahlenformate",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.unit",
+    "text": "Einheit",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.unitHint",
+    "text": "Steht hinter der Zahl, zum Beispiel kg oder Std.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.added",
     "text": "{name} hinzugefügt",
     "kind": "text"
@@ -7627,6 +7937,11 @@
   {
     "key": "features/builder/simple/i18n:simple.history.floorMode",
     "text": "Hallenmodus geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.formatChanged",
+    "text": "Zahlenformat von „{field}“ geändert",
     "kind": "text"
   },
   {
@@ -7737,6 +8052,11 @@
   {
     "key": "features/builder/simple/i18n:simple.history.toolAdded",
     "text": "Funktion „{function}“ hinzugefügt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.toolArgument",
+    "text": "Angabe „{argument}“ von „{function}“ geändert",
     "kind": "text"
   },
   {
@@ -8830,6 +9150,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.notice.entryPage",
+    "text": "Eine Anzeige über eine eigene Tabelle bliebe leer, weil dort niemand etwas eintragen kann. Ihre App hat deshalb eine Seite zum Eintragen. Nach der Freigabe öffnen Sie die App am Bildschirm und wählen „Auf Bildschirm zeigen“.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.notice.fallback",
     "text": "Die Bauhilfe ist gerade nicht erreichbar. Wir haben mit „{kind}“ und Ihrer Beschreibung begonnen; passen Sie die App mit den Bausteinen an.",
     "kind": "text"
@@ -8857,6 +9182,11 @@
   {
     "key": "features/builder/simple/i18n:simple.notice.template",
     "text": "Ihre App startet als Kopie der Vorlage „{name}“ mit Beispielinhalten. Ersetzen Sie die Beispiele durch Ihre eigenen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.notice.unknownFields",
+    "text": "Welche Felder die Quelle liefert, ist nicht beschrieben. Die App zeigt deshalb die Anzahl der Einträge und eine Liste. Im Reiter „Daten“ sehen Sie die Quelle; weitere Bausteine fragen nach dem Namen des Feldes.",
     "kind": "text"
   },
   {
@@ -9395,6 +9725,161 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.source.argument",
+    "text": "Angabe „{argument}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.back",
+    "text": "Zurück zur Auswahl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.displayTable",
+    "text": "In einer Anzeige kann niemand etwas eintragen. Sie bekommen deshalb eine App mit einer Seite zum Eintragen. Auf den Bildschirm bringen Sie sie nach der Freigabe mit „Auf Bildschirm zeigen“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.fieldsEmpty",
+    "text": "Ohne Angabe beginnt die App mit Bezeichnung, Kategorie, Wert und Datum.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.fieldsKnown",
+    "text": "Felder: {fields}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.fieldsUnknown",
+    "text": "Welche Felder die Quelle liefert, ist nicht beschrieben. Die App beginnt deshalb mit der Anzahl der Einträge und einer Liste.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.intro.dashboard",
+    "text": "Daraus entsteht die erste Seite Ihres Dashboards. Angelegt wird die App erst, wenn Sie auf „App erstellen“ klicken.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.intro.display",
+    "text": "Daraus entsteht die erste Seite Ihrer Anzeige. Angelegt wird die App erst, wenn Sie auf „App erstellen“ klicken.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.listRequired",
+    "text": "Bitte wählen Sie eine Liste.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.number",
+    "text": "Bitte geben Sie eine Zahl ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.paramRequired",
+    "text": "Diese Datenquelle braucht hier einen Wert. Bitte wählen Sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.refused",
+    "text": "{name} (für Sie nicht freigegeben)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.refusedArgument",
+    "text": "{name} (nicht nutzbar: „{argument}“ lässt sich nicht als fester Wert angeben)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.refusedLevel",
+    "text": "{name} (benötigt Qualifikation {level})",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.table",
+    "text": "Eigene Tabelle mit Formular",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.tableText",
+    "text": "Sie und andere tragen die Zahlen in der App selbst ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.title",
+    "text": "Woher kommen die Zahlen?",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.tool",
+    "text": "Funktion eines verbundenen Systems",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolLabel",
+    "text": "Funktion",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolNone",
+    "text": "Es gibt noch keine Funktion, die Sie nutzen können.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolRequired",
+    "text": "Bitte wählen Sie eine Funktion.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolText",
+    "text": "Zum Beispiel offene Rechnungen oder Aufträge, gelesen mit Ihren Rechten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.valueRequired",
+    "text": "Bitte geben Sie einen Wert an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.view",
+    "text": "Freigegebene Datenquelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewLabel",
+    "text": "Datenquelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewNone",
+    "text": "Es gibt noch keine Datenquelle, die Sie nutzen können.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewRequired",
+    "text": "Bitte wählen Sie eine Datenquelle.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewText",
+    "text": "Daten der Firma, die Ihre Verwaltung für Apps bereitgestellt hat.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.wayRequired",
+    "text": "Bitte wählen Sie, woher die Zahlen kommen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.ways",
+    "text": "Quelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.wholeNumber",
+    "text": "Bitte geben Sie eine ganze Zahl ein.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.speechScope.added",
     "text": "Die App darf Gesprochenes in Text umwandeln lassen. Die Aufnahme startet nur auf Knopfdruck.",
     "kind": "text"
@@ -9617,6 +10102,31 @@
   {
     "key": "features/builder/simple/i18n:simple.start.nameLabel",
     "text": "Name der App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.by",
+    "text": "Einträge nach {field}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.count",
+    "text": "Anzahl der Einträge",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.list",
+    "text": "Einträge",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.sum",
+    "text": "Summe: {field}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.trend",
+    "text": "Einträge je Monat",
     "kind": "text"
   },
   {
@@ -11038,6 +11548,11 @@
     "key": "features/mydata/i18n:myData.accessTitle",
     "text": "Kopie Ihrer Daten beantragen",
     "kind": "title"
+  },
+  {
+    "key": "features/mydata/i18n:myData.answer",
+    "text": "Grund der Datenschutzkoordination:",
+    "kind": "text"
   },
   {
     "key": "features/mydata/i18n:myData.app",
@@ -14111,7 +14626,7 @@
   },
   {
     "key": "i18n/user:user.corrections.reasonHint",
-    "text": "Der Grund steht im Audit-Log. Teilen Sie ihn auch der Person mit.",
+    "text": "Hat die Person den Antrag selbst gestellt, liest sie diesen Text unter „Meine Daten“. Sonst teilen Sie ihr den Grund mit.",
     "kind": "text"
   },
   {
@@ -15790,6 +16305,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.platformUpdate.text",
+    "text": "Die Plattform wird gerade aktualisiert. Lesen geht weiter; Speichern ist in Kürze wieder möglich.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.audience.department.text",
     "text": "Alle in Ihrer Abteilung. Die App wird vorher geprüft.",
     "kind": "text"
@@ -16702,6 +17222,31 @@
   {
     "key": "i18n/user:user.studio.unsavedMark",
     "text": "ungespeichert",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.flowKeeps",
+    "text": "Die Bestätigung löscht auch diese Einträge. Die Abläufe selbst bleiben in Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.flow_enable_requests",
+    "text": "Angefragte Freischaltungen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.flow_run_starts",
+    "text": "Gestartete Abläufe",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.intro",
+    "text": "Dazu speichert die Plattform selbst über diese Person:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.personal_apps",
+    "text": "Favoriten und zuletzt genutzte Apps",
     "kind": "text"
   },
   {
