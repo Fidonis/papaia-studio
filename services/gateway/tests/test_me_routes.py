@@ -129,7 +129,7 @@ async def test_a_read_without_a_token_is_unauthorized(
         {"aud": ["papaia-studio-me", "papaia-studio"]},
         {"aud": "papaia-studio"},
         {"iss": "https://idp.example.com/realms/other"},
-        {"exp": int(time.time()) + 3600},
+        {"exp_in": 3600},
         {"exp": int(time.time()) - 60, "iat": int(time.time()) - 200},
         {"sub": None},
     ],

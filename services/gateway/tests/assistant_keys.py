@@ -38,7 +38,8 @@ class AssistKeys:
         jwk = json.loads(ECAlgorithm.to_jwk(self.ctx.public_key()))
         return {"keys": [{**jwk, "kid": "ctx-1", "use": "sig", "alg": "ES256"}]}
 
-    def token(self, sub: str = "u-alice", **overrides: Any) -> str:
+    def token(self, sub: str = "u-alice", *, exp_in: int = 240, **overrides: Any) -> str:
+        """A person token; ``exp_in`` is its lifetime in seconds from now, not from collection."""
         now = int(time.time())
         claims: dict[str, Any] = {
             "iss": ISSUER,
@@ -46,7 +47,7 @@ class AssistKeys:
             "aud": AUDIENCE,
             "azp": "assist-gate",
             "iat": now,
-            "exp": now + 240,
+            "exp": now + exp_in,
             "groups": ["purchasing", "hr"],
             "department": "north",
         }
@@ -55,8 +56,15 @@ class AssistKeys:
         return jwt.encode(claims, self.idp, algorithm="RS256", headers={"kid": "idp-1"})
 
     def context(
-        self, bearer: str, sub: str = "u-alice", *, key: Any = None, **overrides: Any
+        self,
+        bearer: str,
+        sub: str = "u-alice",
+        *,
+        key: Any = None,
+        exp_in: int = 50,
+        **overrides: Any,
     ) -> str:
+        """A signed call context; ``exp_in`` as in :meth:`token`."""
         now = int(time.time())
         claims: dict[str, Any] = {
             "iss": CONTEXT_ISSUER,
@@ -66,7 +74,7 @@ class AssistKeys:
             "ty_tok": token_hash(bearer),
             "ty_room": "direct",
             "iat": now,
-            "exp": now + 50,
+            "exp": now + exp_in,
             "jti": uuid.uuid4().hex,
         }
         claims.update(overrides)
