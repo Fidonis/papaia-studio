@@ -190,6 +190,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The documented way back works for the stand-alone stack. The restore kept tables of the newer release, which left
+  the app list of the newer release beside restored rest; it now creates the database anew. The backup covers
+  the Git repositories of the apps, without which drafts could not be saved after a restore, and the upgrade
+  names the version variable, without which the old images went on running.
+- A chat client registration proposed in 0.2 under a name of the platform can no longer be approved; it had no
+  effect but was listed as switched on.
 - The release build no longer builds the console under emulation. Node crashed there now and then with "Illegal
   instruction", and the whole image build failed.
 - The release build of the Python images is reproducible again. The parallel compiler of uv now and then wrote

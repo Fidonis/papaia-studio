@@ -56,6 +56,8 @@ class Server:
     port: int
     user: str
     password: str
+    #: Name of the throwaway container; ``None`` for an external server.
+    container: str | None = None
 
     def dsn(self, database: str, driver: str = "postgresql") -> str:
         return f"{driver}://{self.user}:{self.password}@{self.host}:{self.port}/{database}"
@@ -188,7 +190,7 @@ def pg_server() -> Iterator[Server]:
             .stdout.strip()
             .splitlines()[0]
         )
-        server = Server("127.0.0.1", int(port_line.rsplit(":", 1)[1]), "test", "test")
+        server = Server("127.0.0.1", int(port_line.rsplit(":", 1)[1]), "test", "test", name)
     try:
         asyncio.run(_wait_ready(server))
         asyncio.run(_create_template(server))
