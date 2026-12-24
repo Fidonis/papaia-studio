@@ -28,13 +28,14 @@ COPY . .
 # not read at run time); dropping it and its RECORD line keeps the venv reproducible.
 # The bytecode is compiled by one process in a fixed order: uv's parallel workers
 # now and then write another, equally valid file for the same source.
+# -B keeps the interpreter from writing one with a time stamp when it starts.
 # .dockerignore drops *.md, but the build backend validates the readme of every
 # workspace member; placeholders keep metadata valid without shipping docs.
 RUN find packages services -maxdepth 2 -name pyproject.toml -execdir touch README.md \; \
  && uv sync --locked --no-dev --no-editable --package papaia-studio-control-plane \
  && find /opt/venv -path '*.dist-info/uv_cache.json' -delete \
  && find /opt/venv -path '*.dist-info/RECORD' -exec sed -i '/\.dist-info\/uv_cache\.json,/d' {} + \
- && PYTHONHASHSEED=0 /opt/venv/bin/python -m compileall -q -j 1 /opt/venv/lib
+ && PYTHONHASHSEED=0 /opt/venv/bin/python -B -m compileall -q -j 1 /opt/venv/lib
 
 FROM ${PYTHON_IMAGE}
 # The release build sets the commit time (scripts/release_images.py); installers read it.

@@ -104,7 +104,7 @@ def test_python_images_compile_their_bytecode_in_a_fixed_order() -> None:
             continue
         found += 1
         assert "UV_COMPILE_BYTECODE" not in text, path
-        assert "PYTHONHASHSEED=0 /opt/venv/bin/python -m compileall -q -j 1" in text, path
+        assert "PYTHONHASHSEED=0 /opt/venv/bin/python -B -m compileall -q -j 1" in text, path
     assert found == 5  # noqa: PLR2004 - gateway, control plane, app host, builder, demo connector
 
 
