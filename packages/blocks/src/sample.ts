@@ -8,6 +8,7 @@ import type {
   CapturedPhoto,
   ExportRequest,
   ExportResult,
+  FlowRunItem,
   JsonValue,
   Row,
   StoreCountResult,
@@ -311,6 +312,16 @@ function unsupported(what: string): Error {
   return Object.assign(new Error(`${what} is not available in the preview`), { code: "unsupported", messageKey: "error.unsupported" });
 }
 
+/** Requests for the preview: one of each state people ask about; the block marks them as samples. */
+function sampleRuns(): FlowRunItem[] {
+  return (["waiting", "approved", "rejected"] as const).map((status, i) => {
+    const sent = new Date();
+    sent.setDate(sent.getDate() - 1 - 4 * i);
+    sent.setHours(9 + i, 15, 0, 0);
+    return { runId: `sample-${String(i + 1)}`, startedAt: sent.toISOString(), status };
+  });
+}
+
 /**
  * Creates the preview client. Tables used by checklists start empty (a
  * checklist is filled by ticking); every other table gets sample rows.
@@ -463,6 +474,7 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
       start: () => Promise.reject(unsupported("Starting a process")),
       signal: () => Promise.reject(unsupported("Starting a process")),
       run: () => Promise.reject(unsupported("Starting a process")),
+      runs: () => Promise.resolve(sampleRuns()),
     },
     task: {
       context: () => Promise.reject(unsupported("Working on a task")),

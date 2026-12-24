@@ -5,8 +5,9 @@
  */
 import { createRef, type ComponentChild } from "preact";
 
-import type { ChartBlock, ChartKind } from "../types.js";
+import type { ChartAggregate, ChartBlock, ChartKind } from "../types.js";
 import { ColorSlots, COLORS } from "./colors.js";
+import { combiningFor, measureColumn, type Combining } from "./combine.js";
 import { fieldLabel, html, uid, valueLabel, type FilterValue } from "./env.js";
 import { filterLabel } from "./filter.js";
 import { compareValues, formatCategory, formatNumber, isDateLike, isUnreadable, tidy, toNumber, type DataRow, type Value } from "./format.js";
@@ -55,15 +56,24 @@ export interface ChartData {
   readonly unreadable: number;
   /** Values there are; more than shown when only the latest ones are. */
   readonly total: number;
+  /** Some points would combine groups of a Data metric that cannot be combined; they have no value. */
+  readonly blocked: boolean;
 }
+
+/** How the points are made: as the block says, or as the figures of a Data metric may be combined. */
+export type ChartCalculation = ChartAggregate | Combining;
 
 /** Running total of one point; averages are made from it at the end, so merging points stays exact. */
 interface Total {
   sum: number;
+  min: number;
+  max: number;
   /** Numbers added. */
   n: number;
   rows: number;
 }
+
+const nothing = (): Total => ({ sum: 0, min: Number.POSITIVE_INFINITY, max: Number.NEGATIVE_INFINITY, n: 0, rows: 0 });
 
 /** Largest first; entries of the same size keep their order. */
 function descending(a: number, b: number): number {
@@ -77,19 +87,40 @@ function keyOf(raw: Value): string {
 }
 
 function add(into: Map<string, Total>, key: string, from: Total): void {
-  const total = into.get(key) ?? { sum: 0, n: 0, rows: 0 };
+  const total = into.get(key) ?? nothing();
   total.sum += from.sum;
+  total.min = Math.min(total.min, from.min);
+  total.max = Math.max(total.max, from.max);
   total.n += from.n;
   total.rows += from.rows;
   into.set(key, total);
 }
 
-function valueOf(total: Total | undefined, kind: "count" | "sum" | "avg"): number | null {
+/** Whether a point holds several groups of which no figure can be made. */
+const isBlocked = (total: Total | undefined, kind: ChartCalculation): boolean => kind === "single" && (total?.rows ?? 0) > 1;
+
+function valueOf(total: Total | undefined, kind: ChartCalculation): number | null {
   if (kind === "count") return total?.rows ?? 0;
   // Nothing happened: the sum is 0. Something happened without a figure: there is no sum.
   if (total === undefined || total.rows === 0) return kind === "sum" ? 0 : null;
-  if (total.n === 0) return null;
-  return tidy(kind === "sum" ? total.sum : total.sum / total.n);
+  if (total.n === 0 || isBlocked(total, kind)) return null;
+  switch (kind) {
+    case "min":
+      return total.min;
+    case "max":
+      return total.max;
+    case "avg":
+      return tidy(total.sum / total.n);
+    default:
+      // A point of `single` holds one group here: its sum is its figure.
+      return tidy(total.sum);
+  }
+}
+
+/** Order of the points only, never shown: groups that cannot be combined stand by their largest one. */
+function sizeOf(total: Total | undefined, kind: ChartCalculation): number {
+  if (isBlocked(total, kind)) return total?.max ?? Number.NEGATIVE_INFINITY;
+  return valueOf(total, kind) ?? Number.NEGATIVE_INFINITY;
 }
 
 /** What choosing an ungrouped category filters by. Days and months become ranges, as a date filter shows them. */
@@ -114,7 +145,8 @@ interface Group {
  * filters: they keep the colour of a data set when others are filtered out.
  * `colors` are the colours of the whole app, `named` its names for values.
  * With `until`, counts and sums over time go on with 0 up to that moment, like
- * the trend line of a key figure: nothing happened is a value too.
+ * the trend line of a key figure: nothing happened is a value too. `kind` is
+ * how points are made; for a Data metric the metric decides it, not the block.
  */
 export function chartData(
   block: ChartBlock,
@@ -125,10 +157,10 @@ export function chartData(
   colors: ColorSlots = new ColorSlots(),
   named: (field: string, value: Value) => string | undefined = () => undefined,
   until?: Date,
+  kind: ChartCalculation = block.aggregate ?? "count",
 ): ChartData {
   const textOf = (field: string, value: Value): string => named(field, value) ?? formatCategory(value, locale, t);
   const round = isRound(block.chart ?? "bar");
-  const kind = block.aggregate ?? "count";
   const period = block.dateGroup;
   const groups = new Map<string, Group>();
   /** Totals by data set, then by category. */
@@ -168,7 +200,7 @@ export function chartData(
     const cell = block.y === undefined ? undefined : row[block.y];
     const y = kind === "count" ? undefined : toNumber(cell);
     if (kind !== "count" && isUnreadable(cell)) unreadable += 1;
-    const one: Total = { sum: y ?? 0, n: y === undefined ? 0 : 1, rows: 1 };
+    const one: Total = y === undefined ? { ...nothing(), rows: 1 } : { sum: y, min: y, max: y, n: 1, rows: 1 };
     const name = block.series === undefined ? undefined : row[block.series];
     const set = keyOf(name);
     names.set(set, name);
@@ -191,7 +223,7 @@ export function chartData(
   /** Categories behind "other". */
   let rest: Group[] = [];
   if (period !== undefined) {
-    if (until !== undefined && last !== undefined && kind !== "avg" && !round) {
+    if (until !== undefined && last !== undefined && (kind === "count" || kind === "sum") && !round) {
       const now = periodStart(until, period);
       // Data that end long ago stay in the picture instead of a row of zeros.
       if (now > last && periodCount(last, now, period) <= most) last = now;
@@ -208,10 +240,10 @@ export function chartData(
       shown.sort((a, b) => compareValues(a.raw, b.raw, locale));
       if (block.limit !== undefined) shown = shown.slice(-block.limit);
     } else {
-      const size = (g: Group): number => valueOf(perCategory.get(g.key), kind) ?? Number.NEGATIVE_INFINITY;
+      const size = (g: Group): number => sizeOf(perCategory.get(g.key), kind);
       const sizes = new Map(shown.map((g) => [g.key, size(g)]));
       shown.sort((a, b) => descending(sizes.get(a.key) ?? 0, sizes.get(b.key) ?? 0));
-      if (shown.length > most && (round || kind !== "avg" || block.limit !== undefined)) {
+      if (shown.length > most && (round || (kind !== "avg" && kind !== "single") || block.limit !== undefined)) {
         const kept = round ? Math.min(limit - 1, COLORS) : limit - 1;
         rest = shown.slice(kept);
         shown = shown.slice(0, kept);
@@ -226,7 +258,7 @@ export function chartData(
   let merged: string[] = [];
   const known = block.series === undefined ? sets : inNameOrder(new Map(all.map((row) => [keyOf(row[block.series ?? ""]), row[block.series ?? ""]] as const)));
   if (sets.length > MAX_SETS) {
-    const size = (key: string): number => valueOf(perSet.get(key), kind) ?? Number.NEGATIVE_INFINITY;
+    const size = (key: string): number => sizeOf(perSet.get(key), kind);
     const largest = new Set([...sets].sort((a, b) => descending(size(a), size(b))).slice(0, MAX_SETS - 1));
     merged = sets.filter((key) => !largest.has(key));
     sets = sets.filter((key) => largest.has(key));
@@ -241,27 +273,34 @@ export function chartData(
     return new Map(keys.map((key, i) => [key, found[i] ?? 0]));
   })();
 
+  let blocked = false;
   const valuesOf = (keys: readonly string[]): (number | null)[] => {
     const totals = new Map<string, Total>();
     const others = new Set(rest.map((g) => g.key));
     for (const key of keys) {
       for (const [category, cell] of cells.get(key) ?? []) add(totals, others.has(category) ? OTHER : category, cell);
     }
-    return [...shown.map((g) => g.key), ...(rest.length > 0 ? [OTHER] : [])].map((key) => valueOf(totals.get(key), kind));
+    return [...shown.map((g) => g.key), ...(rest.length > 0 ? [OTHER] : [])].map((key) => {
+      const total = totals.get(key);
+      blocked ||= isBlocked(total, kind);
+      return valueOf(total, kind);
+    });
   };
+  const values = [
+    ...sets.map((key, i): DataSet => ({ label: block.series === undefined ? "" : textOf(block.series, names.get(key)), slot: slots[i] ?? 0, values: valuesOf([key]) })),
+    ...(merged.length > 0 ? [{ label: t("chart.other"), slot: undefined, values: valuesOf(merged) }] : []),
+  ];
 
   return {
     categories: [
       ...shown.map(({ key, label, choice }) => ({ label, choice, ...(round ? { slot: sliceSlots.get(key) } : {}) })),
       ...(rest.length > 0 ? [{ label: t("chart.other"), choice: undefined }] : []),
     ],
-    sets: [
-      ...sets.map((key, i) => ({ label: block.series === undefined ? "" : textOf(block.series, names.get(key)), slot: slots[i] ?? 0, values: valuesOf([key]) })),
-      ...(merged.length > 0 ? [{ label: t("chart.other"), slot: undefined, values: valuesOf(merged) }] : []),
-    ],
+    sets: values,
     undated,
     unreadable,
     total,
+    blocked,
   };
 }
 
@@ -330,16 +369,28 @@ export class Chart extends SourceBlock<ChartBlock> {
     this.drawnOn = null;
   }
 
-  /** The block as drawn: a Data metric plots its measure, summed per group. */
+  /** The block as drawn: a Data metric plots its measure. */
   private effective(): ChartBlock {
     const { block } = this.props;
     const measure = measureOf(this.state.meta);
-    return measure === undefined ? block : { ...block, y: block.y ?? measure, aggregate: block.aggregate ?? "sum" };
+    return measure === undefined ? block : { ...block, y: measure };
+  }
+
+  /** How points are made; the metric decides for figures of Data. */
+  private kind(): ChartCalculation {
+    const { block } = this.props;
+    return combiningFor(this.state.meta, block.aggregate) ?? block.aggregate ?? "count";
+  }
+
+  /** Slices and stacked bars show a whole: figures of Data that do not add up have none. */
+  private noWhole(): boolean {
+    const { chart, series } = this.props.block;
+    return this.state.meta !== undefined && this.kind() !== "sum" && (isRound(chart ?? "bar") || (chart === "stacked_bar" && series !== undefined));
   }
 
   private data(): ChartData {
     const { env } = this.props;
-    return chartData(this.effective(), this.filtered().rows, env.locale, env.t, this.state.rows, env.hub.colors, (field, value) => valueLabel(env.screens, field, value), env.filters.values[this.props.block.x] === undefined ? new Date() : undefined);
+    return chartData(this.effective(), this.filtered().rows, env.locale, env.t, this.state.rows, env.hub.colors, (field, value) => valueLabel(env.screens, field, value), env.filters.values[this.props.block.x] === undefined ? new Date() : undefined, this.kind());
   }
 
   /** Shares need a whole: no value below zero, and at least one above. */
@@ -436,7 +487,10 @@ export class Chart extends SourceBlock<ChartBlock> {
     const { env } = this.props;
     const block = this.effective();
     const meta = this.state.meta;
-    if (this.props.block.y === undefined && meta !== undefined) return meta.metric.title;
+    if (meta !== undefined) {
+      const unit = measureColumn(meta)?.unit;
+      return unit === undefined ? meta.metric.title : `${meta.metric.title} (${unit})`;
+    }
     return block.y === undefined || (block.aggregate ?? "count") === "count" ? env.t("chart.count") : fieldLabel(env.screens, block.source, block.y);
   }
 
@@ -512,15 +566,19 @@ export class Chart extends SourceBlock<ChartBlock> {
     let body = this.stateView();
     if (body === undefined) {
       if (data.unreadable > 0) more.push(env.t("note.unreadable", { count: formatNumber(data.unreadable, env.locale) }));
-      if (empty) {
+      if (empty && data.blocked) {
+        body = html`<${Empty} text=${env.t("figure.not_combinable")} />`;
+      } else if (empty) {
         const filteredOut = rows.length === 0 && this.state.rows.length > 0;
         body = html`<${Empty} text=${data.undated > 0 && data.undated === rows.length ? env.t("chart.no_dates", { field }) : env.t(filteredOut ? "empty.filter" : "empty.chart")} />`;
       } else {
         if (data.undated > 0) more.push(env.t("chart.undated", { field, count: formatNumber(data.undated, env.locale) }));
         const shown = data.categories.length;
         if (data.total > shown) more.push(env.t("chart.latest", { count: shown, total: formatNumber(data.total, env.locale) }));
-        const drawable = !isRound(block.chart ?? "bar") || this.hasShares(data);
-        if (!drawable) more.push(env.t("chart.no_shares"));
+        const noWhole = this.noWhole();
+        const drawable = !noWhole && (!isRound(block.chart ?? "bar") || this.hasShares(data));
+        if (data.blocked || noWhole) more.push(env.t("figure.not_combinable"));
+        else if (!drawable) more.push(env.t("chart.no_shares"));
         const table = this.table(data, title);
         body =
           chartLibrary() !== undefined && drawable

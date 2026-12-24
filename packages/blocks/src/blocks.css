@@ -640,6 +640,15 @@
   font-weight: 600;
 }
 
+/* A run of papaia Flow: its state after a start and in "My requests". */
+.pb-run-state {
+  font-weight: 600;
+}
+
+.pb-run p {
+  margin: 0.25rem 0 0;
+}
+
 /* Tables ---------------------------------------------------------------------- */
 
 .pb-toolbar {

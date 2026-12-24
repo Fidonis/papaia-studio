@@ -73,10 +73,26 @@ Results are rendered as text only; nothing from a source is parsed as HTML.
 ## Workflow block
 
 `{type: "workflow", target, title?, label?, fields?, successMessage?}` starts a papaia Flow run
-through the flow egress target `target` (ADR-0071) with the entered fields (`text`, `longtext`,
-`number`, `date`; at most ten). The derivation adds `{kind: egress, channel: flow, targets}`. The
-run starts as the signed-in person; the block shows only the run number. In the editor preview
+through the flow egress target `target` (ADR-0071, ADR-0095) with the entered fields (`text`,
+`longtext`, `number`, `date`, `boolean`, `choice` with `options`; at most 50). The run starts as the
+signed-in person. Errors per field (`error.fields` of the SDK) mark the field, and the first one gets
+the focus. After the start the block follows the state with `flow.run`: every 5 seconds in the first
+minute, then every 15, at most 10 minutes, only while the page is visible. In the editor preview
 nothing is sent.
+
+`{type: "requests", target, title?}` lists the person's own runs of the target with date and state
+(`flow.runs`), with a refresh button. It reads again when a workflow block sent something through the
+same target. The preview shows samples and says so.
+
+The derivation adds one `{kind: egress, channel: flow, targets}` for both. A display app takes neither.
+
+## Figures of Data metrics
+
+`src/render/combine.ts` says how groups of a Data metric become one figure: `sum` and `count` add up,
+`min` and `max` choose, everything else (`avg`, `count_distinct`, unknown) stands alone. Key figure,
+comparison, trend, chart and the group "Other" use it; where several groups cannot be combined, the
+block shows a sentence instead of a figure. `aggregate` of the block counts only when it agrees with the
+metric.
 
 ## Dashboards, display apps and voice
 

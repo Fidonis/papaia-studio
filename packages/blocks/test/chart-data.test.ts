@@ -143,7 +143,7 @@ describe("chartData", () => {
   });
 
   it("no rows, no values", () => {
-    expect(run({}, [])).toEqual({ categories: [], sets: [], undated: 0, unreadable: 0, total: 0 });
+    expect(run({}, [])).toEqual({ categories: [], sets: [], undated: 0, unreadable: 0, total: 0, blocked: false });
     expect(run({ dateGroup: "day" }, []).categories).toEqual([]);
   });
 });

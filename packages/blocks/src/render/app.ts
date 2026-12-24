@@ -15,6 +15,7 @@ import { html, type CustomBlockFunction, type Env, type FilterValue, type Filter
 import { applyFilters, Filter, startValues } from "./filter.js";
 import { Form } from "./form.js";
 import { Ask, Documents, Page } from "./knowledge.js";
+import { Requests } from "./requests.js";
 import { Workflow } from "./workflow.js";
 import { DataHub } from "./hub.js";
 import { errorKey, isKilled } from "./format.js";
@@ -148,6 +149,8 @@ function blockBody(block: Block, env: Env): ComponentChild {
       return html`<${Ask} block=${block} env=${env} />`;
     case "workflow":
       return html`<${Workflow} block=${block} env=${env} />`;
+    case "requests":
+      return html`<${Requests} block=${block} env=${env} />`;
     case "filter":
       return html`<${Filter} block=${block} env=${env} />`;
     case "status":

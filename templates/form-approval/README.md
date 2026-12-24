@@ -15,9 +15,9 @@ approval spreadsheet passed around by mail.
 ## How it works
 
 - New requests are inserted with status `open`. The app never writes
-  `requester` or `decided_by`: a value written by app code could be forged,
-  so these `principal` columns have to be filled by the gateway from the
-  caller's session.
+  `requester` or `decided_by`, because a value written by app code could be
+  forged. Nothing else fills these two `principal` columns either: they stay
+  empty, and the list shows "–". The platform's record names who wrote what.
 - A decision is a compare-and-set: `store.update(requests, {id, status: "open"}, …)`.
   If someone decided first, nothing matches, `count` is 0 and the user is told
   to reload.
@@ -27,7 +27,10 @@ approval spreadsheet passed around by mail.
 - Separation of duties for the *decision* (approver differs from requester)
   is a business rule that app code alone cannot enforce; enforce it on the
   server side when it matters, for example with a separate approver app that
-  only the approver group can see.
+  only the approver group can see. With papaia Flow no code is needed for that:
+  the building blocks "Start process" and "My requests" send the request to a
+  process, the approver decides there, and the person who asked sees the
+  result ([guide](../../docs/guides/builder.md#request-with-approval)).
 
 ## Adapting
 

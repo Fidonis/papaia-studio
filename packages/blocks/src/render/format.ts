@@ -183,12 +183,23 @@ export function compareValues(a: Value, b: Value, locale: Locale): number {
   return text(a).localeCompare(text(b), localeTag(locale), { numeric: true, sensitivity: "base" });
 }
 
+/** What papaia Flow says about a start, by the gateway's reason (ADR-0095). */
+const FLOW_REASONS: Readonly<Record<string, MessageKey>> = {
+  "gateway.flow_delegation_required": "error.flow_delegation",
+  "gateway.flow_not_startable": "error.flow_not_startable",
+  "gateway.flow_quota": "error.flow_quota",
+  "gateway.flow_input_invalid": "error.flow_input",
+  "gateway.flow_sign_in_again": "error.flow_sign_in",
+};
+
 /** Plain-language message for an error thrown by the SDK (or anything else). */
 export function errorKey(error: unknown, fallback: MessageKey): MessageKey {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
   const messageKey = typeof error === "object" && error !== null && "messageKey" in error ? error.messageKey : undefined;
   // The gateway refuses an export of figures above Data's export limit (STUDIO-DATA-004).
   if (messageKey === "gateway.data_export_refused") return "error.data_export";
+  const reason = typeof messageKey === "string" ? FLOW_REASONS[messageKey] : undefined;
+  if (reason !== undefined) return reason;
   switch (code) {
     case "killed":
       return "error.killed";
@@ -198,6 +209,8 @@ export function errorKey(error: unknown, fallback: MessageKey): MessageKey {
       return "error.data_unavailable";
     case "data_withdrawn":
       return "error.data_withdrawn";
+    case "data_selection":
+      return "error.data_selection";
     case "data_refused":
       return "error.data_refused";
     case "undeclared":

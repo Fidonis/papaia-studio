@@ -9,7 +9,8 @@ run time.
 ## Often no code is needed
 
 A block app describes its screens in `app.screens.json`, and the platform renders them: key figures
-with target and comparison, charts, filters, status lists, tables, forms, displays for a screen on
+with target and comparison, charts, filters, status lists, tables, forms, requests with approval that
+start a papaia Flow process (`workflow`) and show their state (`requests`), displays for a screen on
 the wall (`display`) and commands by voice or typed text (`voice`). Suggest it first, and build it in
 the console. Write code only for what blocks cannot do.
 
@@ -42,6 +43,7 @@ the console. Write code only for what blocks cannot do.
 | LLM | `studio.llm.chat({model: "default", messages})` | `{kind: llm, models: [default]}` |
 | Photo (0.2) | `studio.media.capturePhoto()` | `{kind: media, capture: [photo], class: <class>}` |
 | Speech to text | `studio.media.listen({maxSeconds: 15})` | `{kind: media, capture: [speech], class: <class>}` |
+| Send a request to a papaia Flow process, see its state | `studio.flow.start("<target>", input)`, `studio.flow.runs("<target>")` | `{kind: egress, channel: flow, targets: [<target>]}` |
 | Who is using the app | `studio.user.me()` (display name, locale) | none |
 
 Ask the person which views, connectors and tables exist; never invent names. Prefer a data view

@@ -1,0 +1,42 @@
+{
+  "description": "Choices belong to choice fields, and a choice field needs some.",
+  "screens": {
+    "version": 1,
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "start",
+            "type": "workflow",
+            "target": "leave-request",
+            "fields": [
+              {
+                "name": "kind",
+                "type": "choice"
+              },
+              {
+                "name": "note",
+                "type": "text",
+                "options": [
+                  "a"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "choice_without_options",
+      "path": "/screens/0/blocks/0/fields/0/options"
+    },
+    {
+      "code": "options_on_non_choice",
+      "path": "/screens/0/blocks/0/fields/1/options"
+    }
+  ]
+}

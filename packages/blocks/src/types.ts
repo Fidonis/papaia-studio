@@ -294,13 +294,15 @@ export interface AskBlock {
   citationsField?: string;
 }
 
-export type WorkflowFieldType = "text" | "longtext" | "number" | "date";
+export type WorkflowFieldType = "text" | "longtext" | "number" | "date" | "boolean" | "choice";
 
 export interface WorkflowField {
   name: string;
   label?: string;
   type: WorkflowFieldType;
   required?: boolean;
+  /** Allowed values of a `choice` field. */
+  options?: string[];
 }
 
 /** Starts a papaia Flow run through a flow egress target (ADR-0071). */
@@ -314,6 +316,16 @@ export interface WorkflowBlock {
   label?: string;
   fields?: WorkflowField[];
   successMessage?: string;
+}
+
+/** The person's own requests to a papaia Flow workflow, with date and state (ADR-0095). */
+export interface RequestsBlock {
+  id: string;
+  type: "requests";
+  width?: Width;
+  /** Name of the flow egress target the requests were sent through. */
+  target: string;
+  title?: string;
 }
 
 export type FilterControl = "select" | "multi" | "daterange" | "search";
@@ -372,7 +384,7 @@ export interface StatusBlock {
   limit?: number;
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock;
+export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock;
 
 export type BlockType = Block["type"];
 
@@ -453,7 +465,7 @@ export const DATA_CLASSES: readonly DataClass[] = [
 
 export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
 
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests"];
 
 export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "year"];
 

@@ -2,6 +2,7 @@
 import type { DataMetricResult } from "@papaia-studio/sdk";
 import { Component, type ComponentChild } from "preact";
 
+import { measureColumn } from "./combine.js";
 import { DataFacts, formatAsOf } from "./data-facts.js";
 import type { Env, FilteredRows } from "./env.js";
 import { html } from "./env.js";
@@ -32,11 +33,11 @@ export interface SourceState {
 }
 
 /** Failures after which trying again cannot bring figures: a decision, not an outage. */
-const FINAL: ReadonlySet<MessageKey> = new Set<MessageKey>(["error.data_metric", "error.data_withdrawn", "error.data_refused"]);
+const FINAL: ReadonlySet<MessageKey> = new Set<MessageKey>(["error.data_metric", "error.data_withdrawn", "error.data_refused", "error.data_selection"]);
 
 /** Name of the measure column of a Data answer (`value`). */
 export function measureOf(meta: DataMetricResult | undefined): string | undefined {
-  return meta?.columns.find((c) => c.role === "measure")?.name;
+  return measureColumn(meta)?.name;
 }
 
 export function Loading({ env }: { env: Env }): ComponentChild {
