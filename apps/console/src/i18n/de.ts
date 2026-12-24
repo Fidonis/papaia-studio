@@ -323,6 +323,12 @@ const base = {
       originOnlyLabel: "Die App hat bereits Unternehmensdaten gelesen. Geöffnet wird deshalb nur die Startseite dieser freigegebenen Website; Pfad und Parameter der Adresse werden nicht weitergegeben, weil sie Daten enthalten könnten.",
       blockedLabel: "Die App hat bereits Unternehmensdaten gelesen. Links zu {host} sind danach nicht erlaubt: Nur exakt freigegebene Websites können noch geöffnet werden, damit keine Daten über die Adresse abfließen.",
     },
+    delegation: {
+      title: "papaia Flow braucht Ihre Vollmacht",
+      text: "Erteilen Sie sie einmal. Die Seite öffnet sich in einem neuen Tab, Ihre Eingaben in {app} bleiben hier stehen. Senden Sie danach erneut.",
+      grant: "Vollmacht erteilen",
+      close: "Ausblenden",
+    },
     write: {
       title: "Änderung in {system} bestätigen",
       intro: "Die App {app} möchte in eine Anbindung schreiben. Ohne Ihre Bestätigung wird nichts gesendet.",

@@ -280,6 +280,8 @@ export interface FlowProcess {
   readonly target: string | null;
   /** An enabling request is open. */
   readonly requested: boolean;
+  /** The answer to the person's own last request, when it was no; absent from an older gateway. */
+  readonly declined?: { readonly at: string; readonly reason: string | null; readonly expired: boolean } | null;
   readonly fields: readonly FlowProcessField[];
   /** Inputs no form field fits; the process cannot be started from a building block. */
   readonly unsupported: readonly string[];

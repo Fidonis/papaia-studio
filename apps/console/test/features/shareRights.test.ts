@@ -106,6 +106,11 @@ describe("table rights when sharing", () => {
     // The team's right says nothing about the whole company.
     expect(initialRights(savedChecks, ORG, TEAM)).toBeUndefined();
     expect(initialRights(savedRequests, ORG, TEAM)).toBe("own");
+    // Private in between: the team's grants are still in the file, but nobody chose them for the company.
+    expect(initialRights(savedChecks, ORG, [])).toBeUndefined();
+    expect(initialRights(savedRequests, ORG, [])).toBeUndefined();
+    // Back to the same team, the choice still holds.
+    expect(initialRights(savedChecks, TEAM, [])).toBe("all");
   });
 });
 

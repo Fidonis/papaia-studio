@@ -1,5 +1,5 @@
 /**
- * "Start process" and "My requests" in the block builder (ADR-0095): add a
+ * "Start workflow" and "My requests" in the block builder (ADR-0095): add a
  * process without code, take over its fields, request enabling, follow a
  * changed process, and stay quiet when papaia Flow is not there.
  */
@@ -81,8 +81,8 @@ async function saved(calls: readonly Recorded[], check: (screens: Screens, manif
 
 const palette = async (name: string): Promise<HTMLElement> => screen.findByRole("button", { name: `Add ${name}` }, { timeout: 5000 });
 
-describe("process helpers", () => {
-  it("suggest a valid target name and find the process behind a target", () => {
+describe("workflow helpers", () => {
+  it("suggest a valid target name and find the workflow behind a target", () => {
     expect(targetName("leave.Request")).toBe("leave.request");
     expect(targetName("Urlaub für alle")).toMatch(/^[a-z0-9][a-z0-9:_.-]*$/u);
     expect(processOf([LEAVE, EXPENSES], "leave-request")).toBe(LEAVE);
@@ -101,7 +101,7 @@ describe("process helpers", () => {
     expect(hasChanged({ ...LEAVE, fields: LEAVE.fields.map((f) => (f.type === "choice" ? { ...f, options: ["Holiday"] } : f)) }, own)).toBe(true);
   });
 
-  it("add valid blocks, prefer an enabled process and leave a display alone", () => {
+  it("add valid blocks, prefer an enabled workflow and leave a display alone", () => {
     const texts = {} as DefaultTexts;
     expect(firstStart([CONTRACT, EXPENSES, LEAVE], "de")).toMatchObject({ target: "leave-request", title: "Urlaub beantragen" });
     expect(firstStart([CONTRACT, EXPENSES], "en")?.target).toBe("expenses");
@@ -116,14 +116,14 @@ describe("process helpers", () => {
   });
 });
 
-describe("a process without code", () => {
+describe("a workflow without code", () => {
   it("is added from the palette with its fields; labels, button and My requests follow", async () => {
     const { calls, container } = open(EMPTY, { state: "ready", items: [EXPENSES, LEAVE] });
-    const entry = await palette("Start process");
+    const entry = await palette("Start workflow");
     await waitFor(() => { expect(entry).not.toHaveAttribute("aria-disabled"); });
     await userEvent.click(entry);
-    const settings = await screen.findByRole("group", { name: "Settings of Start process: Request leave" });
-    expect(within(settings).getByRole("combobox", { name: "Process" })).toHaveDisplayValue("Request leave");
+    const settings = await screen.findByRole("group", { name: "Settings of Start workflow: Request leave" });
+    expect(within(settings).getByRole("combobox", { name: "Workflow" })).toHaveDisplayValue("Request leave");
     expect(within(settings).getByText("Choice, required")).toBeInTheDocument();
     const days = within(settings).getByRole("textbox", { name: "Label of “days”" });
     await userEvent.clear(days);
@@ -158,10 +158,10 @@ describe("a process without code", () => {
         return json({ state: "requested" }, 202);
       },
     });
-    const entry = await palette("Start process");
+    const entry = await palette("Start workflow");
     await waitFor(() => { expect(entry).not.toHaveAttribute("aria-disabled"); });
     await userEvent.click(entry);
-    expect(await screen.findByText(/Apps may not start this process yet/u)).toBeInTheDocument();
+    expect(await screen.findByText(/Apps may not start this workflow yet/u)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Request enabling" }));
     expect(await screen.findByText("Enabling requested. The administration decides on it.")).toBeInTheDocument();
     expect(calls.find((c) => c.method === "POST" && c.url.endsWith("/enable-requests"))?.body).toEqual({ workflow: "Expenses" });
@@ -170,46 +170,65 @@ describe("a process without code", () => {
     await saved(calls, (screens) => { expect(screens.screens[0]?.blocks[1]).toMatchObject({ target: "expenses" }); });
   });
 
-  it("names the details a block cannot ask for and does not offer the process", async () => {
+  it("shows the answer to a declined request, and a new request replaces it", async () => {
+    const declined = { at: "2026-12-23T09:00:00Z", reason: "Use the leave app.", expired: false };
+    const { unmount } = open(EMPTY, { state: "ready", items: [{ ...EXPENSES, declined }] }, { "POST /gw/v1/flow/enable-requests": json({ state: "requested" }, 202) });
+    const add = async (): Promise<void> => {
+      const entry = await palette("Start workflow");
+      await waitFor(() => { expect(entry).not.toHaveAttribute("aria-disabled"); });
+      await userEvent.click(entry);
+    };
+    await add();
+    expect(await screen.findByText(/^The administration declined your request on .*2026\. Reason: Use the leave app\.$/u)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Request enabling" }));
+    expect(await screen.findByText("Enabling requested. The administration decides on it.")).toBeInTheDocument();
+    expect(screen.queryByText(/declined your request/u)).toBeNull();
+    unmount();
+    open(EMPTY, { state: "ready", items: [{ ...EXPENSES, declined: { ...declined, reason: null, expired: true } }] });
+    await add();
+    expect(await screen.findByText(/because nobody answered it/u)).toBeInTheDocument();
+  });
+
+  it("names the details a block cannot ask for and does not offer the workflow", async () => {
     open(WITH, { state: "ready", items: [LEAVE, CONTRACT] });
-    await userEvent.click(await screen.findByRole("button", { name: "Start process: Request leave" }, { timeout: 5000 }));
-    expect(await screen.findByText(/“Contract check” cannot be used while the process asks for these details: file, parties\./u)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Start workflow: Request leave" }, { timeout: 5000 }));
+    expect(await screen.findByText(/“Contract check” cannot be used while the workflow asks for these details: file, parties\./u)).toBeInTheDocument();
     expect(screen.getByRole("option", { name: "Contract check (does not fit yet)" })).toBeDisabled();
   });
 
-  it("says that the process has changed and takes it over again, with its requests", async () => {
+  it("says that the workflow has changed and takes it over again, with its requests", async () => {
     const changed: FlowProcess = { ...LEAVE, workflow: "leave-request", target: "absence", fields: [...LEAVE.fields, { name: "stand_in", type: "text", label: "Stand-in", required: true, options: [] }] };
     const { calls } = open(WITH, { state: "ready", items: [changed] });
-    await userEvent.click(await screen.findByRole("button", { name: "Start process: Request leave" }, { timeout: 5000 }));
-    expect(await screen.findByText(/The process has changed\. Its fields/u)).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Start workflow: Request leave" }, { timeout: 5000 }));
+    expect(await screen.findByText(/The workflow has changed\. Its fields/u)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Take over again" }));
     await saved(calls, (screens) => {
       const [start, mine] = screens.screens[0]?.blocks ?? [];
       expect(start).toMatchObject({ target: "absence", fields: [{ name: "kind" }, { name: "days" }, { name: "half" }, { name: "stand_in", required: true }] });
       expect(mine).toMatchObject({ target: "absence" });
     });
-    expect(screen.queryByText(/The process has changed\. Its fields/u)).toBeNull();
+    expect(screen.queryByText(/The workflow has changed\. Its fields/u)).toBeNull();
   });
 });
 
 describe("without papaia Flow", () => {
   it.each([
-    ["absent", { state: "absent", items: [] }, "Processes cannot be started here because papaia Flow is not set up."],
-    ["stopped", { state: "stopped", items: [] }, "Processes cannot be started right now because papaia Flow is stopped."],
-    ["unavailable", { state: "unavailable", items: [] }, "Processes cannot be started right now because papaia Flow does not answer."],
-    ["an older gateway", undefined, "Processes cannot be started right now because papaia Flow does not answer."],
-    ["no process", { state: "ready", items: [] }, "There is no process in papaia Flow yet that you may start."],
+    ["absent", { state: "absent", items: [] }, "Workflows cannot be started here because papaia Flow is not set up."],
+    ["stopped", { state: "stopped", items: [] }, "Workflows cannot be started right now because papaia Flow is stopped."],
+    ["unavailable", { state: "unavailable", items: [] }, "Workflows cannot be started right now because papaia Flow does not answer."],
+    ["an older gateway", undefined, "Workflows cannot be started right now because papaia Flow does not answer."],
+    ["no workflow", { state: "ready", items: [] }, "There is no workflow in papaia Flow yet that you may start."],
   ])("%s: one sentence, saved blocks stay as they are", async (_, flow, reason) => {
     const { calls, container } = open(WITH, flow);
-    const entry = await palette("Start process");
+    const entry = await palette("Start workflow");
     await waitFor(() => { expect(entry).toHaveAccessibleDescription(reason); });
     expect(entry).toHaveAttribute("aria-disabled", "true");
     expect(screen.getAllByText(reason)).toHaveLength(1);
     await userEvent.click(entry);
     // My requests of the process the app starts already can still be added.
     expect(await palette("My requests")).not.toHaveAttribute("aria-disabled");
-    await userEvent.click(screen.getByRole("button", { name: "Start process: Request leave" }));
-    const settings = await screen.findByRole("group", { name: "Settings of Start process: Request leave" });
+    await userEvent.click(screen.getByRole("button", { name: "Start workflow: Request leave" }));
+    const settings = await screen.findByRole("group", { name: "Settings of Start workflow: Request leave" });
     expect(within(settings).getByRole("textbox", { name: "Label of “days”" })).toHaveValue("Days");
     expect(await axe(container)).toHaveNoViolations();
     expect(document.querySelector("[role=alert]")).toBeNull();
@@ -228,7 +247,7 @@ describe("start tile", () => {
       },
     });
 
-  it("is offered with a process apps may start and adds both blocks", async () => {
+  it("is offered with a workflow apps may start and adds both blocks", async () => {
     const { calls, container } = start({ state: "ready", items: [LEAVE] });
     const tile = await screen.findByRole("button", { name: /^Request with approval/u });
     expect(await axe(container)).toHaveNoViolations();

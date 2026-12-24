@@ -320,6 +320,12 @@ const base = {
       originOnlyLabel: "The app has already read company data. Only the start page of this approved website is opened; the path and parameters of the address are not passed on because they could contain data.",
       blockedLabel: "The app has already read company data. Links to {host} are not allowed after that: only exactly approved websites can still be opened, so that no data leaves through the address.",
     },
+    delegation: {
+      title: "papaia Flow needs your delegation",
+      text: "Grant it once. The page opens in a new tab, and your entries in {app} stay here. Then send again.",
+      grant: "Grant the delegation",
+      close: "Hide",
+    },
     write: {
       title: "Confirm change in {system}",
       intro: "The app {app} wants to write into a connection. Nothing is sent without your confirmation.",

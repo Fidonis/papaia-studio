@@ -40,9 +40,11 @@ export function useProcessWarnings(): (blocks: readonly { readonly type: string 
 }
 
 function Enabling({ process }: { readonly process: FlowProcess }): ReactNode {
-  const { t } = useI18n();
+  const { t, date } = useI18n();
   const request = useWrite("requestFlowEnabling");
   const requested = process.requested || request.isSuccess;
+  // The answer to the last request, so nobody asks again without knowing it.
+  const answer = process.declined ?? null;
   return (
     <Alert
       tone="info"
@@ -62,6 +64,12 @@ function Enabling({ process }: { readonly process: FlowProcess }): ReactNode {
       }
     >
       <p>{t("simple.process.enableText")}</p>
+      {answer === null || requested ? null : (
+        <p>
+          {t(answer.expired ? "simple.process.expired" : "simple.process.declined", { date: date(answer.at) })}
+          {answer.reason === null ? null : ` ${t("simple.process.declinedReason", { reason: answer.reason })}`}
+        </p>
+      )}
       {requested ? <p>{t("simple.process.requested")}</p> : null}
       {request.isError ? <p>{t("simple.process.enableFailed")}</p> : null}
     </Alert>

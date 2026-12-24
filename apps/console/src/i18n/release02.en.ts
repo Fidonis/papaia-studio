@@ -186,6 +186,7 @@ export const release02En = {
       "STUDIO-DATA-001": "Data cannot be reached right now. No values are shown.",
       "STUDIO-DATA-003": "Data returns no values for this metric that you may see.",
       "STUDIO-BUILD-001": "You may not build apps in Studio yet. Nothing was saved.",
+      corrections_open_limit: "Please wait for an answer to your open corrections. More than ten at the same time are not possible.",
       handover_not_checked: "Data has not confirmed this analysis for you yet.",
       handover_bindings_changed: "The draft must bind exactly the metrics of the handover. Nothing was saved.",
       pending_creation: "This entry is still waiting for confirmation by a second person and cannot be used until then.",

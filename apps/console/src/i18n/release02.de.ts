@@ -186,6 +186,7 @@ export const release02De = {
       "STUDIO-DATA-001": "Data ist gerade nicht erreichbar. Es werden keine Werte angezeigt.",
       "STUDIO-DATA-003": "Für diese Kennzahl liefert Data keine Werte, die Sie sehen dürfen.",
       "STUDIO-BUILD-001": "Sie dürfen in Studio noch keine Apps bauen. Es wurde nichts gespeichert.",
+      corrections_open_limit: "Bitte warten Sie auf die Antwort zu Ihren offenen Berichtigungen. Mehr als zehn gleichzeitig sind nicht möglich.",
       handover_not_checked: "Data hat diese Auswertung für Sie noch nicht bestätigt.",
       handover_bindings_changed: "Der Entwurf muss genau die Kennzahlen der Übergabe binden. Es wurde nichts gespeichert.",
       pending_creation: "Dieser Eintrag wartet noch auf die Bestätigung durch eine zweite Person und kann so lange nicht verwendet werden.",

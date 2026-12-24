@@ -214,7 +214,7 @@ export const manifestFormEn: Widen<typeof manifestFormDe> = {
     exportRules: "Your rules: {rules}",
     exportRule: { allow: "allowed", aggregate_only: "aggregated only", deny: "not allowed" },
     channel: "Channel",
-    channelOption: { workflow: "Workflow", mail: "Mail to fixed recipients", web_search: "Web search", flow: "Process (papaia Flow)" },
+    channelOption: { workflow: "Call of an external workflow system", mail: "Mail to fixed recipients", web_search: "Web search", flow: "Workflow (papaia Flow)" },
     targets: "Targets",
     targetsNone: "No targets are approved for this channel.",
     targetFacts: "at most {class}",

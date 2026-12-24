@@ -3,7 +3,7 @@
  * wrong, until when to answer, and the two ways to close it. It offers no
  * search, no export and no erasure.
  */
-import { type ReactNode, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 import { useRead, useWrite } from "../../api/queries";
 import type { SubjectRequest } from "../../api/types";
@@ -25,6 +25,16 @@ export function CorrectionCard({ request }: { readonly request: SubjectRequest }
   const [reason, setReason] = useState("");
   const [missing, setMissing] = useState(false);
   const close = useWrite("closeCorrection");
+  // The two button groups are different elements, so the focus is moved by hand:
+  // to the reason when it is asked for, back to the button that asked on cancel.
+  const reasonId = useId();
+  const rejectButton = useRef<HTMLButtonElement>(null);
+  const wasRejecting = useRef(false);
+  useEffect(() => {
+    if (rejecting) document.getElementById(reasonId)?.focus();
+    else if (wasRejecting.current) rejectButton.current?.focus();
+    wasRejecting.current = rejecting;
+  }, [rejecting, reasonId]);
   const note = detail.data?.note ?? "";
   const name = detail.data?.person_name ?? "";
   return (
@@ -48,6 +58,7 @@ export function CorrectionCard({ request }: { readonly request: SubjectRequest }
           <p className="meta">{t("corrections.hint")}</p>
           {rejecting ? (
             <TextArea
+              id={reasonId}
               label={t("corrections.reason")}
               hint={t("corrections.reasonHint")}
               value={reason}
@@ -60,7 +71,7 @@ export function CorrectionCard({ request }: { readonly request: SubjectRequest }
           ) : null}
           <div className="btn-row">
             {rejecting ? (
-              <>
+              <Fragment key="rejecting">
                 <Button
                   variant="primary"
                   busy={close.isPending}
@@ -79,9 +90,9 @@ export function CorrectionCard({ request }: { readonly request: SubjectRequest }
                 >
                   {t("corrections.cancel")}
                 </Button>
-              </>
+              </Fragment>
             ) : (
-              <>
+              <Fragment key="choosing">
                 <Button
                   variant="primary"
                   disabled={request.is_own}
@@ -93,6 +104,7 @@ export function CorrectionCard({ request }: { readonly request: SubjectRequest }
                   {t("corrections.done")}
                 </Button>
                 <Button
+                  ref={rejectButton}
                   disabled={request.is_own}
                   onClick={() => {
                     setRejecting(true);
@@ -100,7 +112,7 @@ export function CorrectionCard({ request }: { readonly request: SubjectRequest }
                 >
                   {t("corrections.reject")}
                 </Button>
-              </>
+              </Fragment>
             )}
           </div>
         </>

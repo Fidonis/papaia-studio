@@ -18,7 +18,7 @@ import { Button } from "../../../../components/Button";
 import { type Column, DataTable } from "../../../../components/DataTable";
 import { ConfirmDialog } from "../../../../components/Dialog";
 import { Alert, Badge } from "../../../../components/Feedback";
-import { SelectField, TextField } from "../../../../components/Form";
+import { SelectField, TextArea, TextField } from "../../../../components/Form";
 import { useToast } from "../../../../components/Toasts";
 import { describeError } from "../../../../api/errors";
 import { useI18n } from "../../../../i18n";
@@ -26,8 +26,8 @@ import { targetName } from "../../../builder/processes/api";
 import { useCan } from "../../permissions";
 import { ConfigApplyDialog } from "../../shared/ConfigApply";
 import { ClassPill } from "../../shared/ui";
+import { COLLECTION, proposes } from "./proposes";
 
-const COLLECTION = "egress-targets";
 const NAME = /^[a-z0-9][a-z0-9._-]{0,127}$/u;
 const WORKFLOW = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/u;
 
@@ -45,11 +45,6 @@ export function groupList(value: string): string[] {
 export function startTargetSpec(name: string, workflow: string, maxClass: DataClass, groups: string): Readonly<Record<string, unknown>> | null {
   if (!NAME.test(name) || !WORKFLOW.test(workflow)) return null;
   return { channel: "flow", target: name, workflow, mode: "start", max_class: maxClass, audience_groups: groupList(groups) };
-}
-
-/** Whether a waiting change is about this workflow (its diff shows the proposed document). */
-function proposes(change: ConfigChange, workflow: string): boolean {
-  return change.collection === COLLECTION && (change.name === targetName(workflow) || change.diff.split("\n").some((line) => /^\+\s*"?workflow"?:/u.test(line) && line.includes(workflow)));
 }
 
 function ProposeDialog({ request, onClose }: { readonly request: FlowEnableRequest | undefined; readonly onClose: () => void }): ReactNode {
@@ -109,12 +104,33 @@ function Requests({ changes, onPropose }: { readonly changes: readonly ConfigCha
   const toast = useToast();
   const requests = useRead("flowEnableRequests", [], { retry: false });
   const [declining, setDeclining] = useState<FlowEnableRequest | null>(null);
+  const [reason, setReason] = useState("");
+  const [missing, setMissing] = useState(false);
+  // Only who can enable a process decides about the request; others see it.
+  const decides = can("platformWrite");
   const decline = useWrite("declineFlowEnabling", {
     onSuccess: () => {
       toast.show(t("adminArea.targets.declined"), "success");
       setDeclining(null);
     },
   });
+  const actions: Column<FlowEnableRequest> = {
+    id: "actions",
+    header: t("adminArea.common.actions"),
+    hideable: false,
+    cell: (r) => (
+      <span className="btn-row">
+        {changes.some((c) => proposes(c, r.workflow)) ? null : (
+          <Button small variant="primary" aria-label={t("adminArea.targets.proposeFor", { title: r.title })} onClick={() => { onPropose(r); }}>
+            {t("adminArea.targets.propose")}
+          </Button>
+        )}
+        <Button small variant="ghost" aria-label={t("adminArea.targets.declineFor", { title: r.title })} onClick={() => { decline.reset(); setReason(""); setMissing(false); setDeclining(r); }}>
+          {t("adminArea.targets.decline")}
+        </Button>
+      </span>
+    ),
+  };
   const columns: Column<FlowEnableRequest>[] = [
     { id: "title", header: t("adminArea.targets.process"), rowHeader: true, sortValue: (r) => r.title, cell: (r) => <>{r.title} <code className="meta">{r.workflow}</code></> },
     { id: "by", header: t("adminArea.targets.requestedBy"), cell: (r) => r.requested_by ?? t("adminArea.targets.someone") },
@@ -124,23 +140,7 @@ function Requests({ changes, onPropose }: { readonly changes: readonly ConfigCha
       header: t("adminArea.targets.state"),
       cell: (r) => (changes.some((c) => proposes(c, r.workflow)) ? <Badge tone="warning">{t("adminArea.targets.waiting")}</Badge> : <Badge tone="info">{t("adminArea.targets.open")}</Badge>),
     },
-    {
-      id: "actions",
-      header: t("adminArea.common.actions"),
-      hideable: false,
-      cell: (r) => (
-        <span className="btn-row">
-          {can("platformWrite") && !changes.some((c) => proposes(c, r.workflow)) ? (
-            <Button small variant="primary" aria-label={t("adminArea.targets.proposeFor", { title: r.title })} onClick={() => { onPropose(r); }}>
-              {t("adminArea.targets.propose")}
-            </Button>
-          ) : null}
-          <Button small variant="ghost" aria-label={t("adminArea.targets.declineFor", { title: r.title })} onClick={() => { decline.reset(); setDeclining(r); }}>
-            {t("adminArea.targets.decline")}
-          </Button>
-        </span>
-      ),
-    },
+    ...(decides ? [actions] : []),
   ];
   return (
     <div className="stack">
@@ -161,8 +161,22 @@ function Requests({ changes, onPropose }: { readonly changes: readonly ConfigCha
           busy={decline.isPending}
           {...(decline.isError ? { error: describeError(tr, decline.error).text } : {})}
           onCancel={() => { setDeclining(null); }}
-          onConfirm={() => { decline.mutate([declining.id]); }}
-        />
+          onConfirm={() => {
+            setMissing(true);
+            if (reason.trim() !== "") decline.mutate([declining.id, reason.trim()]);
+          }}
+        >
+          <TextArea
+            label={t("adminArea.targets.declineReason")}
+            hint={t("adminArea.targets.declineReasonHint")}
+            value={reason}
+            onChange={setReason}
+            required
+            rows={2}
+            maxLength={500}
+            {...(missing && reason.trim() === "" ? { error: t("adminArea.targets.declineReasonMissing") } : {})}
+          />
+        </ConfirmDialog>
       )}
     </div>
   );

@@ -674,6 +674,9 @@ export const adminAreaDe = {
     declineFor: "Anfrage zu „{title}“ ablehnen",
     declineTitle: "Anfrage zu „{title}“ ablehnen?",
     declineText: "Die Anfrage wird geschlossen, der Ablauf bleibt gesperrt. Wer ihn braucht, kann neu anfragen.",
+    declineReason: "Grund",
+    declineReasonHint: "Die Person, die angefragt hat, liest ihn im Baukasten.",
+    declineReasonMissing: "Nennen Sie einen Grund.",
     declined: "Die Anfrage ist abgelehnt.",
     flowTitle: "Abläufe in papaia Flow",
     flowStates: {

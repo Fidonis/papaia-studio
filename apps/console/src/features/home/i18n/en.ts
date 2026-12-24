@@ -7,7 +7,7 @@ export const homeEn: Widen<typeof homeDe> = {
   intro: "Your tasks, your apps and what is new for you.",
   unavailable: "This cannot be loaded right now.",
   retry: "Try again",
-  tasks: { title: "My tasks", all: "All tasks", none: "Nothing is waiting for you right now." },
+  tasks: { title: "My tasks", all: "All tasks", none: "Nothing is waiting for you right now.", noneReached: "No tasks from the modules that answered.", onlyNew: { one: "{count} open: a new app, see “New for me”.", other: "{count} open, all of them new apps: see “New for me”." } },
   apps: { title: "My apps", all: "Go to the catalog", none: "Apps you open or mark with a star appear here." },
   new: { title: "New for me", none: "No app was added for you in the last 14 days." },
   build: {

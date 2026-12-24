@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { DataCatalogPage } from "../../src/features/admin/catalog/DataCatalogPage";
+import { proposes } from "../../src/features/admin/catalog/targets/proposes";
 import { groupList, startTargetSpec } from "../../src/features/admin/catalog/targets/TargetsPanel";
 import { axe, json, type Recorded, renderWithProviders, type Rendered, sessionWith } from "../utils";
 
@@ -38,12 +39,23 @@ describe("proposal of a start target", () => {
     expect(startTargetSpec("leave", "", "internal", "")).toBeNull();
     expect(groupList(" , ")).toEqual([]);
   });
+
+  it("belongs to exactly the workflow its diff names", () => {
+    const yaml = { collection: "egress-targets", name: "t-1", diff: "--- a\n+++ b\n+channel: flow\n+workflow: leave-long\n" };
+    expect(proposes(yaml, "leave-long")).toBe(true);
+    // Contained in the other name, in the key word, or nowhere: not proposed.
+    for (const other of ["leave", "flow", "long"]) expect(proposes(yaml, other)).toBe(false);
+    for (const line of ['+  "workflow": "leave",', "+workflow: 'leave'", "+  workflow: leave"]) expect(proposes({ ...yaml, diff: line }, "leave")).toBe(true);
+    expect(proposes({ ...yaml, name: "leave", diff: "+max_class: internal" }, "leave")).toBe(true);
+    expect(proposes({ ...yaml, name: "leave" }, "leave")).toBe(false);
+    expect(proposes({ ...yaml, collection: "connectors" }, "leave-long")).toBe(false);
+  });
 });
 
 describe("outgoing targets", () => {
   it("lists targets with their state and the open requests", async () => {
     const { container } = open("?tab=targets");
-    const processes = await screen.findByRole("table", { name: "Processes in papaia Flow" });
+    const processes = await screen.findByRole("table", { name: "Workflows in papaia Flow" });
     const row = await within(processes).findByRole("row", { name: /leave-request/u });
     expect(within(row).getByText("Enabled")).toBeInTheDocument();
     expect(within(row).getByText("Start")).toBeInTheDocument();
@@ -71,7 +83,7 @@ describe("outgoing targets", () => {
     });
     const dialog = await screen.findByRole("dialog", { name: "Enable “Expenses” for apps" });
     expect(within(dialog).getByRole("textbox", { name: /^Name/u })).toHaveValue("expenses");
-    expect(within(dialog).getByRole("textbox", { name: /^Identifier of the process/u })).toHaveValue("Expenses");
+    expect(within(dialog).getByRole("textbox", { name: /^Identifier of the workflow/u })).toHaveValue("Expenses");
     await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: /Highest data class/u }), "personal");
     await userEvent.type(within(dialog).getByRole("textbox", { name: /Who reads it there/u }), "finance");
     await userEvent.click(within(dialog).getByRole("button", { name: "Check change" }));
@@ -87,7 +99,7 @@ describe("outgoing targets", () => {
     await waitFor(() => { expect(screen.queryByRole("button", { name: "Propose enabling “Expenses”" })).toBeNull(); });
   });
 
-  it("declines a request after asking", async () => {
+  it("declines a request with a reason for the person who asked", async () => {
     let items = [REQUEST];
     const { calls } = open("?tab=targets", {
       "GET /gw/v1/flow/enable-requests": () => json({ items }),
@@ -99,8 +111,12 @@ describe("outgoing targets", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Decline the request for “Expenses”" }));
     const dialog = await screen.findByRole("dialog", { name: "Decline the request for “Expenses”?" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
-    expect(await screen.findByText("Nobody is waiting for a process to be enabled.")).toBeInTheDocument();
-    expect(calls.filter((c) => c.method === "POST")).toHaveLength(1);
+    expect(await within(dialog).findByText("Give a reason.")).toBeInTheDocument();
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /Reason/u }), "Use the leave app.");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Decline" }));
+    expect(await screen.findByText("Nobody is waiting for a workflow to be enabled.")).toBeInTheDocument();
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.body)).toEqual([{ reason: "Use the leave app." }]);
   });
 
   it("says when a request is dealt with, and stays quiet without Flow", async () => {
@@ -113,7 +129,7 @@ describe("outgoing targets", () => {
   it("an older gateway without requests shows one sentence, no error", async () => {
     open("?tab=targets", { "GET /gw/v1/flow/enable-requests": json({ title: "not found" }, 404), "GET /gw/v1/flow/processes": json({ title: "not found" }, 404) });
     expect(await screen.findByText("The requests are not available right now.")).toBeInTheDocument();
-    expect(await screen.findByRole("table", { name: "Processes in papaia Flow" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "Workflows in papaia Flow" })).toBeInTheDocument();
   });
 
   it("people who only read the catalog do not get the tab, integration administrators see requests only", async () => {
@@ -122,8 +138,9 @@ describe("outgoing targets", () => {
     expect(screen.queryByRole("tab", { name: "Outgoing targets" })).toBeNull();
     reader.unmount();
     const { calls } = open("?tab=targets", {}, ["connector_admin"]);
-    expect(await screen.findByRole("button", { name: "Decline the request for “Expenses”" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^Propose/u })).toBeNull();
+    expect(await screen.findByText("Erika Example")).toBeInTheDocument();
+    // They could only decline what they cannot enable: deciding is not offered.
+    expect(screen.queryByRole("button", { name: /^(?:Propose|Decline)/u })).toBeNull();
     expect(screen.getByText("Only platform administrators see and change the targets.")).toBeInTheDocument();
     expect(calls.some((c) => c.url.includes("/config"))).toBe(false);
   });

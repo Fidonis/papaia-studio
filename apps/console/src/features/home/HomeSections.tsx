@@ -99,16 +99,25 @@ function TaskLine({ item }: { readonly item: TaskListItem }): ReactNode {
 
 /** The same count as in the other modules, and the three most urgent items. */
 export function MyTasksSection(): ReactNode {
-  const { t, locale } = useI18n();
+  const { t, tp, locale } = useI18n();
   const tasks = useRead("myTasks", []);
-  const urgent = (tasks.data?.tasks ?? []).filter((item) => item.kind !== NEW_APP).slice(0, TASKS_SHOWN);
+  const listed = tasks.data?.tasks ?? [];
+  const urgent = listed.filter((item) => item.kind !== NEW_APP).slice(0, TASKS_SHOWN);
+  const count = tasks.data?.count ?? 0;
+  let summary = t("inbox.count", { count });
+  if (count === 0) {
+    // A module that did not answer may hold tasks: nobody may read "nothing" then.
+    summary = t((tasks.data?.unavailable.length ?? 0) > 0 ? "home.tasks.noneReached" : "home.tasks.none");
+  } else if (urgent.length === 0 && listed.length === count) {
+    summary = tp("home.tasks.onlyNew", count);
+  }
   return (
     <Section title={t("home.tasks.title")} more={<Link to="/tasks">{t("home.tasks.all")}</Link>}>
       {tasks.isPending ? <Loading /> : null}
       {tasks.isError ? <Unavailable onRetry={() => void tasks.refetch()} /> : null}
       {tasks.isSuccess ? (
         <>
-          {tasks.data.count === 0 ? <p>{t("home.tasks.none")}</p> : <p>{t("inbox.count", { count: tasks.data.count })}</p>}
+          <p>{summary}</p>
           {urgent.length === 0 ? null : (
             <ul className="inbox-list">
               {urgent.map((item) => (

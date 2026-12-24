@@ -143,15 +143,25 @@ export function rightsOf(table: OwnTable, people: readonly GrantFacts[]): Rights
   return RIGHTS.find((rights) => fingerprint(grantsOf(rights, people)) === written) ?? "keep";
 }
 
+/** Whether the grants say what the dialog writes, for whichever people they name. */
+function isChoice(table: OwnTable): boolean {
+  const others = table.grants.filter((g) => g.who !== "owner");
+  return others.length > 0 && rightsOf(table, others.map((g) => ({ ...g, operations: [], rows: "all" as const }))) !== "keep";
+}
+
 /**
  * What the dialog selects at first. A choice made before stays; hand-written
  * rights are kept. Otherwise a form suggests "own entries"; checklists and
  * lists select nothing, because only the author knows whether the others
  * shall see the entries. A choice made for another reach does not carry over
- * silently: it is asked again for the new people.
+ * silently: it is asked again for the new people. That holds as well when the
+ * app was private in between (`before` is empty): the rights still in the file
+ * are for people of an earlier reach. Nothing is suggested then, because they
+ * may also have been written by hand.
  */
 export function initialRights(table: OwnTable, people: readonly GrantFacts[], before: readonly GrantFacts[]): RightsChoice | undefined {
   const now = rightsOf(table, people);
+  if (now === "keep" && before.length === 0 && isChoice(table)) return undefined;
   const chosenForOthers = now === "keep" && rightsOf(table, before) !== "keep";
   if (now !== undefined && !chosenForOthers) return now;
   return table.use === "entry" ? "own" : undefined;

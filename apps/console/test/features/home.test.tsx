@@ -66,6 +66,18 @@ describe("overview sections", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("does not contradict itself when only new apps are open or a module is missing", async () => {
+    const only = renderApp("/", { routes: { ...ROUTES, "GET /gw/v1/me/tasks": { ...TASKS, tasks: [shared(1)], count: 1 } } });
+    expect(await within(await region("My tasks")).findByText("1 open: a new app, see “New for me”.")).toBeInTheDocument();
+    only.unmount();
+    const hint = "Flow is not reachable right now. Tasks from Flow cannot be retrieved right now.";
+    renderApp("/", { routes: { ...ROUTES, "GET /gw/v1/me/tasks": { ...TASKS, tasks: [], count: 0, unavailable: ["flow"], hints: { de: [hint], en: [hint] } } } });
+    const tasks = await region("My tasks");
+    expect(await within(tasks).findByText("No tasks from the modules that answered.")).toBeInTheDocument();
+    expect(within(tasks).getByText(hint)).toBeInTheDocument();
+    expect(within(tasks).queryByText(/Nothing is waiting/u)).toBeNull();
+  });
+
   it("offers the first app only to people with build right who own none", async () => {
     const none = renderApp("/", { routes: ROUTES });
     expect(await region("Your first app")).toBeInTheDocument();

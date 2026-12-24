@@ -4355,6 +4355,21 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.targets.declineReason",
+    "text": "Grund",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineReasonHint",
+    "text": "Die Person, die angefragt hat, liest ihn im Baukasten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineReasonMissing",
+    "text": "Nennen Sie einen Grund.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.targets.declineText",
     "text": "Die Anfrage wird geschlossen, der Ablauf bleibt gesperrt. Wer ihn braucht, kann neu anfragen.",
     "kind": "text"
@@ -9070,6 +9085,16 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.process.declined",
+    "text": "Die Verwaltung hat Ihre Anfrage am {date} abgelehnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.declinedReason",
+    "text": "Grund: {reason}",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.process.enable",
     "text": "Freischaltung anfragen",
     "kind": "text"
@@ -9082,6 +9107,11 @@
   {
     "key": "features/builder/simple/i18n:simple.process.enableText",
     "text": "Apps dürfen diesen Ablauf noch nicht starten. Sie können weiterbauen; senden lässt sich ein Antrag erst nach der Freischaltung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.expired",
+    "text": "Ihre Anfrage ist am {date} ohne Antwort abgelaufen. Sie können neu anfragen.",
     "kind": "text"
   },
   {
@@ -10327,6 +10357,21 @@
   {
     "key": "features/home/i18n:home.tasks.none",
     "text": "Gerade wartet nichts auf Sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.noneReached",
+    "text": "Keine Aufgaben aus den Modulen, die geantwortet haben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.onlyNew.one",
+    "text": "{count} offen: eine neue App, siehe „Neu für mich“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.onlyNew.other",
+    "text": "{count} offen, alles neue Apps: siehe „Neu für mich“.",
     "kind": "text"
   },
   {
@@ -13362,6 +13407,11 @@
   {
     "key": "i18n/release02:release02.errors.codes.branding_version_conflict",
     "text": "Jemand anderes hat das Erscheinungsbild inzwischen geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.errors.codes.corrections_open_limit",
+    "text": "Bitte warten Sie auf die Antwort zu Ihren offenen Berichtigungen. Mehr als zehn gleichzeitig sind nicht möglich.",
     "kind": "text"
   },
   {
@@ -21808,6 +21858,26 @@
     "key": "i18n:base.runner.copy.refusedLabel",
     "text": "{app} darf nichts in die Zwischenablage kopieren: Die App hat Daten oberhalb der Schutzstufe „Intern“ gelesen.",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.close",
+    "text": "Ausblenden",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.grant",
+    "text": "Vollmacht erteilen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.text",
+    "text": "Erteilen Sie sie einmal. Die Seite öffnet sich in einem neuen Tab, Ihre Eingaben in {app} bleiben hier stehen. Senden Sie danach erneut.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.title",
+    "text": "papaia Flow braucht Ihre Vollmacht",
+    "kind": "title"
   },
   {
     "key": "i18n:base.runner.frameTitle",

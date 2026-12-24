@@ -4,7 +4,7 @@ export const homeDe = {
   intro: "Ihre Aufgaben, Ihre Apps und was neu für Sie ist.",
   unavailable: "Das lässt sich gerade nicht laden.",
   retry: "Erneut versuchen",
-  tasks: { title: "Meine Aufgaben", all: "Alle Aufgaben", none: "Gerade wartet nichts auf Sie." },
+  tasks: { title: "Meine Aufgaben", all: "Alle Aufgaben", none: "Gerade wartet nichts auf Sie.", noneReached: "Keine Aufgaben aus den Modulen, die geantwortet haben.", onlyNew: { one: "{count} offen: eine neue App, siehe „Neu für mich“.", other: "{count} offen, alles neue Apps: siehe „Neu für mich“." } },
   apps: { title: "Meine Apps", all: "Zum Katalog", none: "Apps, die Sie öffnen oder mit einem Stern markieren, erscheinen hier." },
   new: { title: "Neu für mich", none: "In den letzten 14 Tagen kam keine App für Sie dazu." },
   build: {

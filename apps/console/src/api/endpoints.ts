@@ -238,7 +238,9 @@ export interface Api {
   /** Open enabling requests (administrators). */
   flowEnableRequests(): Promise<Items<FlowEnableRequest>>;
   /** Closes an enabling request without enabling the process (administrators). */
-  declineFlowEnabling(requestId: string): Promise<unknown>;
+  declineFlowEnabling(requestId: string, reason: string): Promise<unknown>;
+  /** Where the person grants papaia Flow the delegation; `null` when the platform lists no address. */
+  flowDelegation(): Promise<{ readonly url: string | null }>;
   /** The private draft of a checked handover, with the reserved id (once; again answers the same app). */
   createHandoverDraft(handoverId: string, input: BodyOf<"/api/v1/handovers/{handover_id}:draft", "post">): R<"/api/v1/handovers/{handover_id}:draft", "post">;
   /** Where an owner's draft came from in papaia Data (404 for other apps). */
@@ -600,7 +602,8 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     flowProcesses: () => gateway.get("v1/flow/processes"),
     requestFlowEnabling: (workflow) => gateway.post("v1/flow/enable-requests", { body: { workflow } }),
     flowEnableRequests: () => gateway.get("v1/flow/enable-requests"),
-    declineFlowEnabling: (requestId) => gateway.post(path`v1/flow/enable-requests/${requestId}/decline`),
+    declineFlowEnabling: (requestId, reason) => gateway.post(path`v1/flow/enable-requests/${requestId}/decline`, { body: { reason } }),
+    flowDelegation: () => gateway.get("v1/flow/delegation"),
     createHandoverDraft: (handoverId, input) =>
       cp.call("post", "/api/v1/handovers/{handover_id}:draft", { path: { handover_id: handoverId }, body: input }),
     handoverOrigin: (appId) => cp.call("get", "/api/v1/apps/{app_id}/handover", { path: { app_id: appId } }),

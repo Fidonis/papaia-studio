@@ -4355,8 +4355,23 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.targets.declineReason",
+    "text": "Reason",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineReasonHint",
+    "text": "The person who asked reads it in the builder.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineReasonMissing",
+    "text": "Give a reason.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.targets.declineText",
-    "text": "The request is closed and the process stays blocked for apps. Whoever needs it can ask again.",
+    "text": "The request is closed and the workflow stays blocked for apps. Whoever needs it can ask again.",
     "kind": "text"
   },
   {
@@ -4371,22 +4386,22 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.flowStates.absent",
-    "text": "papaia Flow is not set up on this platform. Enabled processes cannot be started.",
+    "text": "papaia Flow is not set up on this platform. Enabled workflows cannot be started.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.targets.flowStates.stopped",
-    "text": "papaia Flow is stopped right now. Enabled processes can be started again after that.",
+    "text": "papaia Flow is stopped right now. Enabled workflows can be started again after that.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.targets.flowStates.unavailable",
-    "text": "papaia Flow does not answer right now. Enabled processes cannot be started meanwhile.",
+    "text": "papaia Flow does not answer right now. Enabled workflows cannot be started meanwhile.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.targets.flowTitle",
-    "text": "Processes in papaia Flow",
+    "text": "Workflows in papaia Flow",
     "kind": "title"
   },
   {
@@ -4396,7 +4411,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.formTitle",
-    "text": "Enable a process for apps",
+    "text": "Enable a workflow for apps",
     "kind": "title"
   },
   {
@@ -4441,7 +4456,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.modeFixed",
-    "text": "Apps may start the process, in the name of the person who sends the request.",
+    "text": "Apps may start the workflow, in the name of the person who sends the request.",
     "kind": "text"
   },
   {
@@ -4461,17 +4476,17 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.nameHint",
-    "text": "Apps use the process under this name. Keep the suggestion, then it fits what has been built already.",
+    "text": "Apps use the workflow under this name. Keep the suggestion, then it fits what has been built already.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.targets.noRequests",
-    "text": "Nobody is waiting for a process to be enabled.",
+    "text": "Nobody is waiting for a workflow to be enabled.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.targets.noTargets",
-    "text": "No process is enabled for apps yet.",
+    "text": "No workflow is enabled for apps yet.",
     "kind": "text"
   },
   {
@@ -4506,7 +4521,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.process",
-    "text": "Process",
+    "text": "Workflow",
     "kind": "text"
   },
   {
@@ -4521,7 +4536,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.proposeNew",
-    "text": "Enable a process",
+    "text": "Enable a workflow",
     "kind": "text"
   },
   {
@@ -4571,12 +4586,12 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.workflow",
-    "text": "Identifier of the process",
+    "text": "Identifier of the workflow",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.targets.workflowHint",
-    "text": "The name of the process in papaia Flow.",
+    "text": "The name of the workflow in papaia Flow.",
     "kind": "text"
   },
   {
@@ -5461,7 +5476,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.data.channelOption.flow",
-    "text": "Process (papaia Flow)",
+    "text": "Workflow (papaia Flow)",
     "kind": "text"
   },
   {
@@ -5476,7 +5491,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.data.channelOption.workflow",
-    "text": "Workflow",
+    "text": "Call of an external workflow system",
     "kind": "text"
   },
   {
@@ -6846,7 +6861,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.blocks.workflow",
-    "text": "Start process",
+    "text": "Start workflow",
     "kind": "text"
   },
   {
@@ -9041,22 +9056,22 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.changed",
-    "text": "The process has changed. Its fields or its name no longer fit this building block.",
+    "text": "The workflow has changed. Its fields or its name no longer fit this building block.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.choose",
-    "text": "Process",
+    "text": "Workflow",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.chooseEmpty",
-    "text": "Choose a process",
+    "text": "Choose a workflow",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.chooseHint",
-    "text": "Processes of papaia Flow that you may start. The fields come from the process.",
+    "text": "Workflows of papaia Flow that you may start. The fields come from the workflow.",
     "kind": "text"
   },
   {
@@ -9067,6 +9082,16 @@
   {
     "key": "features/builder/simple/i18n:simple.process.confirmationHint",
     "text": "Leave empty for the usual text. The state of the request always follows below.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.declined",
+    "text": "The administration declined your request on {date}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.declinedReason",
+    "text": "Reason: {reason}",
     "kind": "text"
   },
   {
@@ -9081,7 +9106,12 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.enableText",
-    "text": "Apps may not start this process yet. You can go on building; a request can only be sent once the process is enabled.",
+    "text": "Apps may not start this workflow yet. You can go on building; a request can only be sent once the workflow is enabled.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.expired",
+    "text": "Your request ended on {date} because nobody answered it. You can ask again.",
     "kind": "text"
   },
   {
@@ -9131,17 +9161,17 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.fieldsHint",
-    "text": "The process decides which fields there are. You only change the labels.",
+    "text": "The workflow decides which fields there are. You only change the labels.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.historyChosen",
-    "text": "process chosen",
+    "text": "workflow chosen",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.historyTaken",
-    "text": "process taken over again",
+    "text": "workflow taken over again",
     "kind": "text"
   },
   {
@@ -9161,32 +9191,32 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.absent",
-    "text": "Processes cannot be started here because papaia Flow is not set up.",
+    "text": "Workflows cannot be started here because papaia Flow is not set up.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.loading",
-    "text": "The processes are loading.",
+    "text": "The workflows are loading.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.none",
-    "text": "There is no process in papaia Flow yet that you may start.",
+    "text": "There is no workflow in papaia Flow yet that you may start.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.stopped",
-    "text": "Processes cannot be started right now because papaia Flow is stopped.",
+    "text": "Workflows cannot be started right now because papaia Flow is stopped.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.unavailable",
-    "text": "Processes cannot be started right now because papaia Flow does not answer.",
+    "text": "Workflows cannot be started right now because papaia Flow does not answer.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.reasons.unfit",
-    "text": "The processes you may start need details that a building block cannot ask for.",
+    "text": "The workflows you may start need details that a building block cannot ask for.",
     "kind": "text"
   },
   {
@@ -9216,22 +9246,22 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.process.unknownTarget",
-    "text": "You cannot see the process behind “{target}” here. The building block stays as it is.",
+    "text": "You cannot see the workflow behind “{target}” here. The building block stays as it is.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.unsupported",
-    "text": "“{title}” cannot be used while the process asks for these details: {names}. A building block cannot ask for them.",
+    "text": "“{title}” cannot be used while the workflow asks for these details: {names}. A building block cannot ask for them.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.warnChanged",
-    "text": "{name}: the process has changed. Take it over again in the building block.",
+    "text": "{name}: the workflow has changed. Take it over again in the building block.",
     "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.process.warnEnable",
-    "text": "{name}: the process is not enabled for apps yet. Requests can only be sent after that.",
+    "text": "{name}: the workflow is not enabled for apps yet. Requests can only be sent after that.",
     "kind": "text"
   },
   {
@@ -9546,7 +9576,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.start.kinds.request.text",
-    "text": "Send a request to a process and see what became of it.",
+    "text": "Send a request to a workflow and see what became of it.",
     "kind": "text"
   },
   {
@@ -10327,6 +10357,21 @@
   {
     "key": "features/home/i18n:home.tasks.none",
     "text": "Nothing is waiting for you right now.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.noneReached",
+    "text": "No tasks from the modules that answered.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.onlyNew.one",
+    "text": "{count} open: a new app, see “New for me”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.onlyNew.other",
+    "text": "{count} open, all of them new apps: see “New for me”.",
     "kind": "text"
   },
   {
@@ -13362,6 +13407,11 @@
   {
     "key": "i18n/release02:release02.errors.codes.branding_version_conflict",
     "text": "Someone else has changed the appearance in the meantime. Reload the page and try again.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.errors.codes.corrections_open_limit",
+    "text": "Please wait for an answer to your open corrections. More than ten at the same time are not possible.",
     "kind": "text"
   },
   {
@@ -21808,6 +21858,26 @@
     "key": "i18n:base.runner.copy.refusedLabel",
     "text": "{app} may not copy to the clipboard: the app has read data above the class “Internal”.",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.close",
+    "text": "Hide",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.grant",
+    "text": "Grant the delegation",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.text",
+    "text": "Grant it once. The page opens in a new tab, and your entries in {app} stay here. Then send again.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.title",
+    "text": "papaia Flow needs your delegation",
+    "kind": "title"
   },
   {
     "key": "i18n:base.runner.frameTitle",

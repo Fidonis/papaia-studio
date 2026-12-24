@@ -44,7 +44,14 @@ describe("corrections on the privacy page", () => {
 
   it("rejects only with a reason", async () => {
     const { calls } = renderApp("/compliance/privacy", { routes: { [LIST]: [REQUEST], [ONE]: DETAIL, [CLOSE]: DETAIL }, session: COORDINATOR });
-    await userEvent.click(await screen.findByRole("button", { name: "Reject with a reason" }));
+    const ask = await screen.findByRole("button", { name: "Reject with a reason" });
+    ask.focus();
+    await userEvent.keyboard("{Enter}");
+    // The focus goes to the reason, not to "Cancel", and back when it is cancelled.
+    expect(screen.getByRole("textbox", { name: /Reason for the rejection/u })).toHaveFocus();
+    await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByRole("button", { name: "Reject with a reason" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
     await userEvent.click(screen.getByRole("button", { name: "Reject" }));
     expect(await screen.findByText("Give the reason.")).toBeInTheDocument();
     expect(calls.some((c) => c.method === "POST")).toBe(false);

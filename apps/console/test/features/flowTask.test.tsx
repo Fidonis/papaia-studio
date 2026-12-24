@@ -77,6 +77,35 @@ describe("TaskPage", () => {
     expect(alert.querySelector("[data-pk-part=what]")?.textContent).toBe("Flow is currently not reachable.");
   });
 
+  it.each([
+    ["", "a person"],
+    ["?deputy=1", "a deputy"],
+  ])("does not call a task foreign when Flow is missing or refused the sign-in (%s, %s)", async (query) => {
+    const refused = (code: string, reason: string, status: number): Response => json({ ok: false, error: { code, message_key: `gateway.${reason}`, reason_codes: [reason] } }, status);
+    const signIn = renderWithProviders(<TaskPage />, { pattern: PATTERN, path: `/tasks/7${query}`, routes: { "GET /gw/v1/tasks/7": refused("downstream_denied", "flow_sign_in_again", 403) } });
+    expect(await screen.findByText(/Please sign out and in again/u)).toBeInTheDocument();
+    expect(screen.queryByText(/not assigned to you|deputising/u)).toBeNull();
+    signIn.unmount();
+    renderWithProviders(<TaskPage />, { pattern: PATTERN, path: `/tasks/7${query}`, routes: { "GET /gw/v1/tasks/7": refused("unavailable", "flow_not_connected", 503) } });
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Flow/u);
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    expect(screen.queryByText(/not assigned to you|deputising/u)).toBeNull();
+  });
+
+  it("leads back to the module that opened a task which cannot be opened", async () => {
+    const meta = document.createElement("meta");
+    meta.name = "papaia-way-back";
+    meta.content = JSON.stringify({ title: "Mein Bereich", url: "https://me.example.com/tasks" });
+    document.head.append(meta);
+    try {
+      const refusal = json({ ok: false, error: { code: "user_forbidden", reason_codes: ["flow_task_not_assigned"] } }, 403);
+      renderWithProviders(<TaskPage />, { pattern: PATTERN, path: "/tasks/7", routes: { "GET /gw/v1/tasks/7": refusal } });
+      expect(await screen.findByRole("link", { name: "Back to Mein Bereich" })).toHaveAttribute("href", "https://me.example.com/tasks");
+    } finally {
+      meta.remove();
+    }
+  });
+
   it("asks nothing for a malformed task id", async () => {
     const { calls } = renderWithProviders(<TaskPage />, { pattern: PATTERN, path: "/tasks/x1" });
     expect(await screen.findByRole("heading", { name: "This task cannot be opened" })).toBeInTheDocument();

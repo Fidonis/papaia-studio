@@ -187,7 +187,8 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   flowProcesses: (a) => a.flowProcesses(),
   requestFlowEnabling: (a) => a.requestFlowEnabling("w"),
   flowEnableRequests: (a) => a.flowEnableRequests(),
-  declineFlowEnabling: (a) => a.declineFlowEnabling(ARG),
+  declineFlowEnabling: (a) => a.declineFlowEnabling(ARG, "r"),
+  flowDelegation: (a) => a.flowDelegation(),
   managerRoles: (a) => a.managerRoles(),
   requestIntegration: (a) => a.requestIntegration(),
   createHandoverDraft: (a) =>
