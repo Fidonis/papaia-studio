@@ -276,6 +276,10 @@ services:
       # other add-ons (papaia-studio-modules).
       PAPAIA_STUDIO_FORWARDED_ALLOW_IPS: ${PAPAIA_STUDIO_NET_SUBNET:-10.252.17.0/24}
       PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET}
+      # Secret of the builder MCP server, the same value as in its own service:
+      # without it the gateway answers neither its introspection nor its token
+      # exchange, for chat clients as for the workplace (ADR-0021, ADR-0094).
+      PAPAIA_STUDIO_BUILDER_MCP_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET}
       PAPAIA_STUDIO_OIDC_ISSUER: ${OIDC_ISSUER}
       # Module API for the personal area (exposes entry studio.me, S-23):
       # person tokens of papaia-me for the audience papaia-studio-me.
