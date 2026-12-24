@@ -632,13 +632,17 @@ async def approve_change(
     Every other configuration keeps its second person.
     """
     reason = body.reason if body is not None else None
-    collection = (
+    waiting = (
         await session.execute(
-            select(ConfigChange.collection).where(
+            select(ConfigChange.collection, ConfigChange.name).where(
                 ConfigChange.tenant_id == actor.tenant, ConfigChange.id == change_id
             )
         )
-    ).scalar_one_or_none()
+    ).one_or_none()
+    collection = waiting.collection if waiting is not None else None
+    if waiting is not None and collection == BUILDER_CLIENTS:
+        # Release 0.2 took proposals under names that are reserved now (ADR-0099).
+        _check_document_name(collection, waiting.name)
     self_allowed = (
         collection == CONNECTION_COLLECTION and not four_eyes.current(ctx.settings).required
     )

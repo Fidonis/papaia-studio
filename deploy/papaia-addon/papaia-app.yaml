@@ -88,13 +88,14 @@ components:
     image_var: PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE
     version: "0.3.0"
     source: https://github.com/Fidonis/papaia-studio
-  - id: postgres
-    name: PostgreSQL
+  # PostgreSQL 16.16 of the official Alpine image without its helper gosu (ADR-0101).
+  - id: papaia-studio-postgres
+    name: papaia Studio PostgreSQL
     role: sidecar
-    kind: upstream
+    kind: fidonis
     image_var: PAPAIA_STUDIO_POSTGRES_IMAGE
-    version: "16.16-alpine"
-    source: https://www.postgresql.org
+    version: "0.3.0"
+    source: https://github.com/Fidonis/papaia-studio
 
 networks:
   # Resolved by papaia-ctl against the core .env, matching the add-on's own

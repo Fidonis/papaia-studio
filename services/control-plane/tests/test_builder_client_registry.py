@@ -11,6 +11,7 @@ from sqlalchemy import text
 
 from papaia_studio_control_plane.api.config import BuilderClientSpec
 from papaia_studio_control_plane.context import AppContext
+from papaia_studio_control_plane.models import ConfigChange
 from papaia_studio_core.channels import BUILTIN_BUILDER_CLIENT, RESERVED_BUILDER_CLIENTS
 
 INTERNAL = {"Authorization": "Bearer " + "i" * 40}
@@ -135,6 +136,30 @@ async def test_names_of_the_platform_are_refused(flow: Any, name: str) -> None:
         answer = await put(flow, name, spec(on=False), **params)
         assert answer.status_code == 422
         assert answer.json()["code"] == "builder_client_reserved"
+
+
+async def test_a_proposal_of_an_older_release_under_such_a_name_is_refused(
+    flow: Any, ctx: AppContext
+) -> None:
+    """0.2.0 took the proposal; approved after the upgrade it would show without any effect."""
+    change = ConfigChange(
+        tenant_id="acme",
+        collection="builder-clients",
+        name="papaia-work",
+        spec=spec(),
+        content_hash="h",
+        diff="",
+        status="pending",
+        proposed_by="u-admin",
+    )
+    async with ctx.db.session() as session:
+        session.add(change)
+    path = f"/api/v1/config-changes/{change.id}"
+    refused = await flow.api.request("POST", f"{path}:approve", "u-admin2", claims=ADMIN2)
+    assert (refused.status_code, refused.json()["code"]) == (422, "builder_client_reserved")
+    assert await registry(flow) == {}
+    rejected = await flow.api.request("POST", f"{path}:reject", "u-admin2", claims=ADMIN2)
+    assert rejected.status_code == 200, rejected.text
 
 
 async def test_only_platform_administrators_change_them(flow: Any) -> None:

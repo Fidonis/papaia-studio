@@ -22,6 +22,7 @@ body:
         - cli
         - builder-mcp
         - demo-connector
+        - postgres
         - core
         - deployment (compose / helm / papAIa add-on)
         - other / unsure

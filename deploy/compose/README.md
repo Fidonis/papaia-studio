@@ -41,7 +41,7 @@ make compose-up
 | Option | Variable | Effect |
 |---|---|---|
 | `--project` | `COMPOSE_PROJECT_NAME` | Containers, networks and volumes of its own; `make compose-down` stops only this stack |
-| `--image-registry` | `PAPAIA_STUDIO_IMAGE_REGISTRY` | Built images get names of their own and do not replace those of another checkout |
+| `--image-registry` | `PAPAIA_STUDIO_IMAGE_REGISTRY` | Built images get names of their own and do not replace those of another checkout; only the proxy keeps `papaia-studio-proxy:<version>` for all |
 | `--https-port` | `PAPAIA_STUDIO_HTTPS_PORT`, `PAPAIA_STUDIO_PUBLIC_URL`, `PAPAIA_STUDIO_USERCONTENT_URL` | Console `https://papaia-studio.localhost:8443`, apps `https://papaia-studio-apps.localhost:8443` |
 | `--http-port` | `PAPAIA_STUDIO_HTTP_PORT` | Redirect to https |
 | `--keycloak-port` | `KEYCLOAK_HTTP_PORT`, `PAPAIA_STUDIO_OIDC_ISSUER` | Development Keycloak |
@@ -123,7 +123,8 @@ The realm is imported when the `keycloak` container starts. After changing
 | `identity-probe` | `papaia-studio-demo-connector` | connectors, egress | Profile `dev` only. Test server for the end-to-end suite: records which identity a downstream system sees (`sub`, `aud`, `azp`, `act`) for `gateway_sts`, `token_exchange` and `service_view`, and answers with per-person rows ([identity-probe/](identity-probe/)). Needs egress only to read the dev IdP's signing keys |
 | `builder-mcp` | `papaia-studio-builder-mcp` | shell | Profile `builder`, served at `/builder/mcp` (listens on `/mcp`, port 8090); needs `PAPAIA_STUDIO_BUILDER_CLIENT_SECRET` |
 | `suite-double` | `papaia-studio-demo-connector` | connectors, egress | Only with `docker-compose.suite-test.yml` (`make suite-test-up`): a stand-in for papaia Flow that the gateway finds in a platform catalog ([suite-double/](suite-double/)). Test use only |
-| `postgres` | `postgres:16.16-alpine` (pinned by digest) | backend | Roles and schemas from [postgres/initdb](postgres/initdb/) |
+| `postgres-image` | `papaia-studio-postgres` | none | One-shot: builds the image from [services/postgres](../../services/postgres/) and exits |
+| `postgres` | `papaia-studio-postgres`, or `POSTGRES_IMAGE` | backend | PostgreSQL 16 as user `70:70`. Roles and schemas from [postgres/initdb](postgres/initdb/) |
 | `redis` | `valkey/valkey:8.1.4-alpine` | backend | Profile `redis`; shared rate limits, no persistence |
 | `keycloak` | `keycloak:26.7.0` | egress (alias `auth.localhost`) | Profile `dev` only |
 | `mailpit` | `axllent/mailpit` (pinned) | connectors, testhost | Profile `dev`: SMTP test relay for mail targets (S12) on `mailpit:1025`; web view on `MAILPIT_HTTP_PORT` (default 8025) |
@@ -230,8 +231,9 @@ checks and, with the `dev` profile, a complete sign-in round trip.
 4. Generate secrets with a CSPRNG and keep `.env` out of version control (`chmod 600`).
 5. Pull signed release images (`PAPAIA_STUDIO_VERSION`) instead of building; verify signatures
    ([upgrades.md](../../docs/operations/upgrades.md)).
-6. Schedule backups ([backup-restore.md](../../docs/operations/backup-restore.md)): the
-   database volume is `papaia_studio_pgdata`, bundles are on `papaia_studio_bundles`.
+6. Schedule backups ([backup-restore.md](../../docs/operations/backup-restore.md)) of the database and
+   of the volumes `bundles` and `app-git` (Compose puts the project name in front:
+   `<project>_app-git`).
 
 ## Validation
 

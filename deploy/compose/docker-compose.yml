@@ -566,13 +566,32 @@ services:
   # ---------------------------------------------------------------------------
   # PostgreSQL: single state store
   # ---------------------------------------------------------------------------
+  # Builds the PostgreSQL image (services/postgres, ADR-0101) and exits. A service
+  # of its own, because POSTGRES_IMAGE may name another image: Compose would tag
+  # the local build with that name, and refuses a build when it carries a digest.
+  postgres-image:
+    <<: [*hardening]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-postgres:${PAPAIA_STUDIO_VERSION:-0.3.0}
+    build:
+      context: ../..
+      dockerfile: services/postgres/Dockerfile
+      args: *build-args
+    user: "70:70"
+    entrypoint: ["true"]
+    restart: "no"
+    network_mode: none
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 32M}
+
   postgres:
     <<: [*hardening]
-    # Pinned by tag and digest (scripts/ci/release_check.py).
-    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:16.16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6}  # yamllint disable-line rule:line-length
-    # uid 70 is `postgres` in the Alpine image; running as it directly means
-    # the entrypoint needs no capabilities to drop privileges.
+    image: ${POSTGRES_IMAGE:-${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-postgres:${PAPAIA_STUDIO_VERSION:-0.3.0}}
+    # uid 70 is `postgres` in the Alpine image. The image holds no program that
+    # changes the user and refuses to start as root.
     user: "70:70"
+    depends_on:
+      postgres-image: {condition: service_completed_successfully}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-papaia_studio}
       POSTGRES_DB: ${POSTGRES_DB:-papaia_studio}

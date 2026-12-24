@@ -1128,18 +1128,12 @@
         "image": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "repository",
-            "tag"
-          ],
           "properties": {
             "repository": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
             "tag": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             }
           }
         },
@@ -1168,6 +1162,22 @@
             },
             "limits": {
               "type": "object"
+            }
+          }
+        },
+        "podSecurityContext": {
+          "type": "object",
+          "properties": {
+            "runAsNonRoot": {
+              "const": true
+            },
+            "runAsUser": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "runAsGroup": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }

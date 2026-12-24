@@ -7,6 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- PostgreSQL comes from an own image, `papaia-studio-postgres` (ADR-0101): the official PostgreSQL 16.16
+  image on Alpine without the Go helper `gosu`, with the fixed busybox and `krb5-libs`. The scan
+  finds nothing on both platforms, and the 26 exceptions in `.trivyignore.yaml` are gone. Server, sort
+  order, entrypoint and data directory stay as they were. The image runs as `70:70` and refuses to start as root.
+  `POSTGRES_IMAGE` and `PAPAIA_STUDIO_POSTGRES_IMAGE` still name another image; Compose builds the
+  image with the one-shot service `postgres-image`.
+- **Chart:** the backup job runs `papaia-studio-postgres` as `70:70` and uses `global.imagePullSecrets`.
+  `backup.image.repository` and `tag` are empty by default; a repository of your own needs a tag.
+
 ### Added
 
 - Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
@@ -179,6 +190,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The documented way back works for the stand-alone stack. The restore kept tables of the newer release, which left
+  the app list of the newer release beside restored rest; it now creates the database anew. The backup covers
+  the Git repositories of the apps, without which drafts could not be saved after a restore, and the upgrade
+  names the version variable, without which the old images went on running.
+- A chat client registration proposed in 0.2 under a name of the platform can no longer be approved; it had no
+  effect but was listed as switched on.
 - The release build no longer builds the console under emulation. Node crashed there now and then with "Illegal
   instruction", and the whole image build failed.
 - The release build of the Python images is reproducible again. The parallel compiler of uv now and then wrote

@@ -24,7 +24,7 @@ SCRIPT = REPO / "scripts" / "release_images.py"
 VERSION = ri.project_version(REPO)
 DIGEST_A = "sha256:" + "a1" * 32
 DIGEST_B = "sha256:" + "b2" * 32
-PG = "docker.io/library/postgres:16.16-alpine@sha256:" + "c3" * 32
+THIRD_PARTY = "docker.io/alpine/socat:1.8.1.3@sha256:" + "c3" * 32
 
 
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
@@ -62,12 +62,15 @@ def _addon(
                 f"  papaia-studio-{image.component}:",
                 f"    image: ${{{image.variable}:-{refs[image.component]}}}",
             ]
-    services += ["  papaia-studio-postgres:", f"    image: ${{PAPAIA_STUDIO_POSTGRES_IMAGE:-{PG}}}"]
+    services += [
+        "  papaia-studio-socat:",
+        f"    image: ${{PAPAIA_STUDIO_SOCAT_IMAGE:-{THIRD_PARTY}}}",
+    ]
     (addon / "docker-compose.yml").write_text(
         "\n".join(services) + "\n" + extra_services, encoding="utf-8"
     )
     documented = {i.variable: refs[i.component] for i in ri.IMAGES if i.component in refs}
-    documented["PAPAIA_STUDIO_POSTGRES_IMAGE"] = PG
+    documented["PAPAIA_STUDIO_SOCAT_IMAGE"] = THIRD_PARTY
     documented.update(example or {})
     (addon / ".env.example").write_text(
         "# Images\n" + "".join(f"# {var}={ref}\n" for var, ref in documented.items()),
@@ -85,14 +88,14 @@ def test_the_addon_pins_every_image_by_version_and_digest() -> None:
     assert ri.check(REPO) == []
 
 
-def test_the_six_images_are_the_published_dockerfiles() -> None:
+def test_the_seven_images_are_the_published_dockerfiles() -> None:
     dockerfiles = {
         str(p.relative_to(REPO))
         for pattern in ("services/*/Dockerfile", "apps/console/Dockerfile", "packages/*/Dockerfile")
         for p in REPO.glob(pattern)
     }
     assert {image.dockerfile for image in ri.IMAGES} == dockerfiles
-    assert len(ri.IMAGES) == 6
+    assert len(ri.IMAGES) == 7
 
 
 def test_python_images_compile_their_bytecode_in_a_fixed_order() -> None:
@@ -224,7 +227,7 @@ def test_a_missing_entry_of_the_env_example_fails(tmp_path: Path) -> None:
 
 
 def test_an_env_example_entry_without_service_fails(tmp_path: Path) -> None:
-    root = _addon(tmp_path, example={"PAPAIA_STUDIO_UNUSED_IMAGE": PG})
+    root = _addon(tmp_path, example={"PAPAIA_STUDIO_UNUSED_IMAGE": THIRD_PARTY})
     assert any("PAPAIA_STUDIO_UNUSED_IMAGE" in p for p in ri.check(root))
 
 
@@ -277,7 +280,7 @@ def test_pin_moves_every_entry_of_one_image_together(tmp_path: Path) -> None:
     compose = (root / "deploy" / "papaia-addon" / "docker-compose.yml").read_text(encoding="utf-8")
     assert compose.count(_ref("control-plane", DIGEST_B)) == 4
     assert compose.count(_ref("gateway", DIGEST_A)) == 1
-    assert PG in compose
+    assert THIRD_PARTY in compose
     assert ri.check(root) == []
     assert ri.pinned(root)["control-plane"] == DIGEST_B
 
@@ -616,7 +619,7 @@ def _archive(
 
 
 def _last_build(out: Path) -> dict[str, dict[str, str]]:
-    """Build records and archives of all six images, as `image-build` leaves them."""
+    """Build records and archives of all seven images, as `image-build` leaves them."""
     out.mkdir(parents=True, exist_ok=True)
     found = {}
     for image in ri.IMAGES:

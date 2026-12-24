@@ -35,7 +35,7 @@ lives under the directory name `papaia-studio`, which must equal `name` in the m
 | `papaia-studio-app-host` | internal (apps host via the proxy) | Immutable app bundles with strict headers |
 | `papaia-studio-builder-mcp` | internal | Builder MCP server for LibreChat |
 | `papaia-studio-demo-connector` | internal | Synthetic data for previews and training |
-| `papaia-studio-postgres` | internal | Dedicated PostgreSQL with least-privilege roles |
+| `papaia-studio-postgres` | internal | Dedicated PostgreSQL 16 with least-privilege roles, runs as `70:70` only |
 | `papaia-studio-audit-init` | one-shot, no network | Copies the core's audit client certificate of `papaia-studio` for the gateway before every start (see "Audit rows") |
 
 ## Components
@@ -49,7 +49,7 @@ lives under the directory name `papaia-studio`, which must equal `name` in the m
 | [papaia Studio app host](https://github.com/Fidonis/papaia-studio) | `0.3.0` | primary | `PAPAIA_STUDIO_APP_HOST_IMAGE` |
 | [papaia Studio builder MCP server](https://github.com/Fidonis/papaia-studio) | `0.3.0` | sidecar | `PAPAIA_STUDIO_BUILDER_MCP_IMAGE` |
 | [papaia Studio demo connector](https://github.com/Fidonis/papaia-studio) | `0.3.0` | sidecar | `PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE` |
-| [PostgreSQL](https://www.postgresql.org) | `16.16-alpine` | sidecar | `PAPAIA_STUDIO_POSTGRES_IMAGE` |
+| [papaia Studio PostgreSQL](https://github.com/Fidonis/papaia-studio) | `0.3.0` | sidecar | `PAPAIA_STUDIO_POSTGRES_IMAGE` |
 <!-- components:end -->
 
 ## Networks

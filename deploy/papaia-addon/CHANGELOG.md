@@ -29,12 +29,17 @@ operator has to do by hand are listed under `### Upgrade notes`.
   applies the local copy of the erasure journal instead of refusing (#28).
 
 ### Changed
+- `papaia-studio-postgres` runs the image `ghcr.io/fidonis/papaia-studio-postgres` instead of the official
+  `postgres:16.16-alpine`: the same PostgreSQL without the helper `gosu` (ADR-0101).
 - Requires papaia 1.14.0 or later (`addon_api` 24).
 - Contract kit 0.4.1, the visual line of suite 1.14. No new environment variable.
 - `integration/papaia-studio/builder-clients.yaml` fits the schema and is switched off: LibreChat needs a
   browser authorization, which the gateway does not offer (ADR-0099).
 
 ### Upgrade notes
+- PostgreSQL: nothing to do. The new image opens the existing volume; version and sort order are the same, no
+  reindex is needed. A value of your own in `PAPAIA_STUDIO_POSTGRES_IMAGE` stays in force: remove it, or mirror the
+  new image. The image starts only as `70:70`, as the add-on sets it.
 - Confirm the pairings in the README ("Pairings"). Until then Me names Studio as not reachable in its task
   list. Flow 0.2 does so in any case, until a Flow release joins `…-papaia-studio-modules`.
 - Whoever holds the older role `reviewer` in the papaia realm can approve releases of every team; check its
@@ -48,6 +53,12 @@ operator has to do by hand are listed under `### Upgrade notes`.
   "Roles").
 - The control plane migrates its schema to `0036` (one table for started workflows, one for requests to
   enable a workflow, the level of a person's last sign-in, and answer and lists of a privacy request); the gateway has no new migration. Take the usual restore point first.
+- Behaviour that changes with this version stands in one list in
+  [Upgrades](https://github.com/Fidonis/papaia-studio/blob/main/docs/operations/upgrades.md#before-the-upgrade-to-03).
+  Read it first; the items here are those of the add-on.
+- With the preset `large` existing connections of chat clients end: its switch for them is off and is now
+  enforced.
+- The person reads the reason a privacy coordinator gives for a rejection. Requests rejected before show none.
 - Registered chat clients now take effect. Look through *Administration › Settings › External programs*
   after the upgrade.
 - An existing client `papaia-studio-gateway` keeps sending group names. Switch "Full group path" on in its mapper

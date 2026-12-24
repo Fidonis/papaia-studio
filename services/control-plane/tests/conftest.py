@@ -43,6 +43,9 @@ INTERNAL_SECRET = "i" * 40
 SCIM_TOKEN = "s" * 40
 TEMPLATE_DB = "papaia_studio_template"
 _IMAGE = "postgres:17-alpine"
+#: The data lives as long as the test run, so nothing has to survive a crash. Every
+#: test clones a database; not waiting for the disk saves about a tenth of the run.
+_THROWAWAY = ("-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off")
 
 
 @dataclass(frozen=True)
@@ -53,6 +56,8 @@ class Server:
     port: int
     user: str
     password: str
+    #: Name of the throwaway container; ``None`` for an external server.
+    container: str | None = None
 
     def dsn(self, database: str, driver: str = "postgresql") -> str:
         return f"{driver}://{self.user}:{self.password}@{self.host}:{self.port}/{database}"
@@ -165,6 +170,7 @@ def pg_server() -> Iterator[Server]:
                 "-p",
                 "127.0.0.1::5432",
                 _IMAGE,
+                *_THROWAWAY,
             ],
             check=True,
             capture_output=True,
@@ -184,7 +190,7 @@ def pg_server() -> Iterator[Server]:
             .stdout.strip()
             .splitlines()[0]
         )
-        server = Server("127.0.0.1", int(port_line.rsplit(":", 1)[1]), "test", "test")
+        server = Server("127.0.0.1", int(port_line.rsplit(":", 1)[1]), "test", "test", name)
     try:
         asyncio.run(_wait_ready(server))
         asyncio.run(_create_template(server))
