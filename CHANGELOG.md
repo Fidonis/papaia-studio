@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- `company_memory: true` on an `llm` permission (off by default): the platform adds what the
+  company keeps to the model requests of the app, up to the class of the request
+  (`x-papaia-memory: company`, ADR-0088). Not possible together with an `egress` permission.
+
 ## [0.2.0] - 2026-11-30
 
 First published release. It contains the 0.1 foundation (the pilot scope of the roadmap, which

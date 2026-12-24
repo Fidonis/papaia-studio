@@ -175,6 +175,10 @@ its own (PLT-41, STU-13):
   `class_exceeded` is answered to the app like Studio's own class refusal, `invalid_data_class`
   as invalid input, `route_class_unknown` as an unavailable model. Each writes one
   `papaia.audit/1` row with the code as `error_code`.
+- An app whose reviewed manifest sets `company_memory: true` on its `llm` permission sends
+  `x-papaia-memory: company`: the model gateway of a core with the memory adds the company's
+  entries up to the class of the request. Studio neither sees nor stores them. The operator
+  switches it off for all apps with `papaia-ctl settings set memory.modules_off papaia-studio`.
 - Without a model behind `papaia-structured` the builder says "Kein Sprachmodell eingerichtet" and
   points to the administration; building with blocks and templates works as before. An answer
   that is no valid app is not saved ("Das hat nicht geklappt").

@@ -546,6 +546,7 @@ const base = {
       constraint: "Einschränkung der Abfrage",
       view_params: "Parameter einer Datensicht",
       llm_tool_use: "Funktionsnutzung durch ein Modell",
+      llm_company_memory: "Wissen des Unternehmens für ein Modell",
       system_prompt: "Anweisung an das Modell",
       dependency: "Bibliothek",
       store_table: "Tabelle",

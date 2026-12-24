@@ -55,6 +55,7 @@ from papaia_studio_gateway.secrets import SecretResolver
 __all__ = [
     "CLASS_EXCEEDED",
     "DATA_CLASS_HEADER",
+    "MEMORY_HEADER",
     "ERROR_CODE_HEADER",
     "GATEWAY_REFUSAL_CODES",
     "INVALID_DATA_CLASS",
@@ -72,6 +73,8 @@ __all__ = [
 
 #: Request header naming the class of a model request (one name of the scale).
 DATA_CLASS_HEADER: Final = "x-papaia-data-class"
+#: Asks the model gateway to add what the company keeps, up to the class above (ADR-0088).
+MEMORY_HEADER: Final = "x-papaia-memory"
 #: Response header in which the model gateway names the code of a refusal.
 ERROR_CODE_HEADER: Final = "x-papaia-error-code"
 #: Refusal codes of the model gateway's class guard.
@@ -268,10 +271,13 @@ class LlmProxy:
         system_prompts: Sequence[str],
         messages: Sequence[dict[str, str]],
         opts: dict[str, Any],
+        company_memory: bool = False,
     ) -> tuple[dict[str, Any], int]:
         """One completion; returns the protocol ``ChatResult`` and tokens used.
 
         ``data_class`` is the class of the call, sent as ``x-papaia-data-class``.
+        ``company_memory`` asks the model gateway to add the company's entries up to
+        that class; Studio never sees them.
         A refusal of the model gateway raises :class:`GatewayRefusalError`.
         """
         full = [{"role": "system", "content": p} for p in system_prompts] + list(messages)
@@ -288,6 +294,8 @@ class LlmProxy:
         if opts.get("response_format") == "json":
             body["response_format"] = {"type": "json_object"}
         headers = {"Accept": "application/json", DATA_CLASS_HEADER: data_class.value}
+        if company_memory:
+            headers[MEMORY_HEADER] = "company"
         if backend.api_key_ref is not None:
             headers["Authorization"] = f"Bearer {self._secrets.resolve(backend.api_key_ref)}"
         url = backend.base_url.rstrip("/") + "/chat/completions"

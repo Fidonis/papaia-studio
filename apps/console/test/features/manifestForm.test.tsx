@@ -280,6 +280,11 @@ describe("manifest settings form", () => {
     await userEvent.click(screen.getByRole("checkbox", { name: /With data from the app/u }));
     expect(latest()).toContain("with_data: true");
     expect(await screen.findByText("Needs qualification Q3")).toBeInTheDocument();
+    const memory = screen.getByRole("checkbox", { name: /Include what the company keeps/u });
+    expect(memory).not.toBeChecked();
+    expect(screen.getByText(/Not for apps whose answers go to people outside/u)).toBeInTheDocument();
+    await userEvent.click(memory);
+    expect(latest()).toContain("company_memory: true");
   });
 
   it("lists only warnings and blockers from the checks, each message once", async () => {

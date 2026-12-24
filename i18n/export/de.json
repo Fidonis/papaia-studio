@@ -5720,6 +5720,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.llm.companyMemory",
+    "text": "Wissen des Unternehmens mitgeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.llm.companyMemoryEgress",
+    "text": "Nicht möglich, weil diese App Daten weitergeben darf: Das Wissen des Unternehmens darf keine Personen außerhalb erreichen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.llm.companyMemoryHint",
+    "text": "Das Modell kennt dann, was das Unternehmen im Gedächtnis hinterlegt hat, bis zur Datenklasse der Anfrage. Nicht für Apps, deren Antworten an Personen außerhalb des Unternehmens gehen.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.llm.enabled",
     "text": "Modell nutzen",
     "kind": "text"
@@ -16917,6 +16932,11 @@
   {
     "key": "i18n:base.diff.kind.governance",
     "text": "Angaben zu Zweck und Aufbewahrung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.llm_company_memory",
+    "text": "Wissen des Unternehmens für ein Modell",
     "kind": "text"
   },
   {

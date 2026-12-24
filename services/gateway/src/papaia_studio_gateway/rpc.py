@@ -2752,6 +2752,11 @@ class RpcService:
                 system_prompts=call.release.system_prompts,
                 messages=[m.model_dump() for m in params.messages],
                 opts=params.opts.model_dump(exclude_none=True) if params.opts else {},
+                # Decided in the reviewed manifest, never by the call of the app.
+                company_memory=any(
+                    params.model in p.models and p.company_memory
+                    for p in call.manifest.permissions_of(LlmPermission)
+                ),
             )
         except BudgetExceededError as exc:
             raise RpcError.gateway(ErrorCode.QUOTA_EXCEEDED, str(exc)) from exc

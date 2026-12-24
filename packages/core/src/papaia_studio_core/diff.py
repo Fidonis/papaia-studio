@@ -69,6 +69,8 @@ class ChangeKind(StrEnum):
     CONSTRAINT = "constraint"
     VIEW_PARAMS = "view_params"
     LLM_TOOL_USE = "llm_tool_use"
+    #: The platform adds what the company keeps to the model request (ADR-0088).
+    LLM_COMPANY_MEMORY = "llm_company_memory"
     SYSTEM_PROMPT = "system_prompt"
     DEPENDENCY = "dependency"
     STORE_TABLE = "store_table"
@@ -584,6 +586,22 @@ def capability_diff(  # noqa: PLR0912 - one block per compared aspect
                 tier,
                 str(old_tool_use).lower(),
                 str(new_tool_use).lower(),
+            )
+        )
+
+    old_memory = old is not None and any(
+        p.company_memory for p in old.permissions_of(LlmPermission)
+    )
+    new_memory = any(p.company_memory for p in new.permissions_of(LlmPermission))
+    if old_memory != new_memory:
+        changes.append(
+            Change(
+                ChangeKind.LLM_COMPANY_MEMORY,
+                ChangeOp.CHANGED,
+                "company_memory",
+                RiskTier.T if new_memory else RiskTier.G,
+                str(old_memory).lower(),
+                str(new_memory).lower(),
             )
         )
 
