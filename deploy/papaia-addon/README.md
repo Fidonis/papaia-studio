@@ -6,11 +6,12 @@ reach company data only through the papaia Studio gateway. The add-on reuses the
 sign-in, its model gateway (LiteLLM) for language models, and the MCP servers of
 the platform (Paperless, Qdrant; optionally the wiki and the knowledge map) as connectors.
 
-**Requires papaia >= 1.14.0** (`addon_api` 24: the core offers Studio's widgets to the workplace, puts
+**Requires papaia >= 1.14.0** (`addon_api` 24: the core accepts Studio's widgets, puts
 the roles into every exchanged token and joins the gateway to Flow's network while Flow is there; it
 includes the audit client certificate of 20, see "Audit rows", and the backup items and the restore
 action `erasure-replay` of 13 and 14). A core with an older contract generation refuses the install
-with a message naming the missing generations. Data (`papaia-data`) and Flow (`papaia-flow`) are
+with a message naming the missing generations. Core 1.14.0 keeps the widgets out of the platform catalog, and
+its workplace (0.4) shows none: they appear with a later core and a workplace that reads them. Data (`papaia-data`) and Flow (`papaia-flow`) are
 optional neighbours: without them Studio runs and says so quietly where it matters; installed,
 `upgrade` updates them first. See "Working with Flow, Data, Me and the workplace".
 
@@ -100,9 +101,12 @@ Studio needs no address and no setting for its neighbours (ADR-0091). It reads t
 a Flow or Data that is installed and running is used within 30 seconds, one that is stopped or
 removed is no longer used, both without a restart of Studio. Only two things are left to do.
 
-1. **Confirm the pairings** below, once per neighbour.
+1. **Confirm the pairings** below, once per neighbour, then run `papaia-ctl realm sync`.
 2. **Start Studio again after installing Flow** (`papaia-ctl addon start papaia-studio`), so that the
    gateway joins Flow's network.
+
+Flow has to be 0.2 or later. Flow 0.1 answers other modules over TLS while the catalog lists it with
+`http`; Studio and Me then both say that Flow is not reachable, and no setting changes that.
 
 #### Pairings
 
@@ -112,12 +116,23 @@ removed is no longer used, both without a restart of Studio. Only two things are
 | `flow-console` | `papaia-studio` | read | Studio's tasks in Flow, and the choice of an app for an approval step |
 | `papaia-work` | `papaia-studio` | read | Nothing yet: for a later release of the workplace that reads task lists; leave it open until then |
 | `papaia-me` | `papaia-studio-me` | read, write, delete | Studio's settings and data in the personal area |
-| `papaia-work` | `papaia-studio-builder-mcp` | read | the widgets "Meine Apps", "Zuletzt genutzte Apps" and "Offene Aufgaben in Studio" |
+| `papaia-work` | `papaia-studio-builder-mcp` | read | Studio's tools in the workplace, once an administrator approves the server "Studio-Builder" there; later the widgets "Meine Apps", "Zuletzt genutzte Apps" and "Offene Aufgaben in Studio" |
 | `papaia-studio-gateway` | `flow` | read and write | Flow's tasks in Studio; apps start workflows and serve steps |
 
-`papaia-ctl pairing list` shows what is open, for example
-`papaia-ctl pairing approve --client=papaia-studio-gateway --audience=flow --effects=rw`. A pairing that
-writes needs a second person. Without the pairing for `flow` Studio behaves as if Flow were not
+`papaia-ctl pairing list` shows the confirmed pairings; core 1.14.0 does not name the open ones of an add-on.
+Confirm each one, then let the realm sync assign them:
+
+```bash
+papaia-ctl pairing approve --client=papaia-me --audience=papaia-studio --effects=r
+papaia-ctl pairing approve --client=flow-console --audience=papaia-studio --effects=r
+papaia-ctl pairing approve --client=papaia-me --audience=papaia-studio-me --effects=rwd
+papaia-ctl pairing approve --client=papaia-work --audience=papaia-studio-builder-mcp --effects=r
+papaia-ctl pairing approve --client=papaia-studio-gateway --audience=flow --effects=rw
+papaia-ctl realm sync
+```
+
+A pairing that writes needs a second person only while the platform setting `approvals.four_eyes` is on.
+Without the pairing for `flow` Studio behaves as if Flow were not
 installed; `doctor` names it. The other direction is the neighbour's: until its pairing is confirmed, Me
 tells people with a Studio role that Studio is not reachable.
 
@@ -139,9 +154,8 @@ includes Data; `doctor` says "Adresse ohne TLS".
 `papaia-ctl addon run papaia-studio doctor` prints one line each for Flow, Data and the task source:
 reachable, off, not connected (with the reason) or refused.
 
-An installation that sets `PAPAIA_STUDIO_FLOW_*` or `PAPAIA_STUDIO_DATA_*` keeps its settings; they win
-over the catalog. `PAPAIA_STUDIO_FLOW_TASKS_ENABLED=false` or `PAPAIA_STUDIO_EGRESS_ENABLED=false` keeps
-a listed Flow unused.
+`PAPAIA_STUDIO_FLOW_TASKS_ENABLED=false` in the add-on `.env` keeps a listed Flow unused. The add-on passes
+no other setting about Flow or Data to the gateway; addresses come from the catalog.
 
 #### Roles
 
@@ -153,7 +167,7 @@ roles; assign people the names in the first column.
 | `studio-member` | no administrative role | people who use apps |
 | `studio-author` | no administrative role | people who build apps |
 | `studio-reviewer` | `team_reviewer` | people who review their team's apps |
-| `reviewer` | `team_reviewer` | older name of the same role, accepted in the papaia stack only; check who holds it |
+| `reviewer` | `team_reviewer` | older name of the same role, accepted in the papaia stack only, and only while it is mapped into the token scope (the realm sync takes it out); assign `studio-reviewer` instead |
 | `studio-admin` | `platform_admin`, `connector_admin`, `inventory_admin` | people who set up Studio, connections and the app directory |
 | `papaia-auditor` | `auditor` | people who read the audit; maps only when the role is in the gateway's token scope |
 
@@ -167,7 +181,8 @@ data owner.
 > and the others in `integration/infra/keycloak/papaia-studio-realm-roles.json` are not in the suite's
 > register yet. Create them, assign them (at least two holders of `killswitch`) and map them into the
 > token scope of `papaia-studio-gateway` (Keycloak checklist, item 3). `papaia-ctl realm sync` takes
-> this mapping out again. Repeat it after every sync and check that a holder can open
+> this mapping out again, and so does every `papaia-ctl addon start`, which ends with a realm sync. Repeat it
+> after each of them and check that a holder can open
 > "Verwaltung › Notstopp". While the mapping is missing, nobody can trigger the emergency stop in
 > Studio; the platform halt (`papaia-ctl halt set`) still works.
 
@@ -286,11 +301,17 @@ its own (PLT-41, STU-13):
 # 1. Make the add-on available under the directory name `papaia-studio`
 cp -r deploy/papaia-addon addons/papaia-studio
 
-# 2. Install: seeds .env in the config bundle, registers in deployment.yaml, renders config
+# 2. Install: seeds .env in the config bundle, registers in deployment.yaml, renders config.
+#    See "Images and certificates on core 1.14.0" below for --insecure-images.
 papaia-ctl addon install papaia-studio --path=addons/papaia-studio
 
-# 3. Fill the CHANGE_ME values in <papaia-config>/addons/papaia-studio/.env:
-#    the keys (openssl rand -base64 32). The Studio URL takes the core's
+# 3. Fill the six keys that are still CHANGE_ME, each with a value of its own. Keep
+#    them: without them the stored data, pseudonyms and trail cannot be read again.
+f="$PAPAIA_CONFIG_DIR/addons/papaia-studio/.env"
+for k in SESSION_ENCRYPTION PSEUDONYM TRAIL_PSEUDONYM TRAIL_MAPPING ATTRIBUTE_SIGNING DATA_ENCRYPTION; do
+  sed -i "s|^PAPAIA_STUDIO_${k}_KEY=CHANGE_ME$|PAPAIA_STUDIO_${k}_KEY=$(openssl rand -base64 32)|" "$f"
+done
+#    The Studio URL takes the core's
 #    host `studio` (STUDIO_HOST) unless you enter another, also in an install
 #    without questions. The model key is made by the core. Leave
 #    PAPAIA_STUDIO_USERCONTENT_URL empty: the console takes the core's `apps`
@@ -300,6 +321,24 @@ papaia-ctl addon install papaia-studio --path=addons/papaia-studio
 # 4. Start
 papaia-ctl addon start papaia-studio
 ```
+
+### Images and certificates on core 1.14.0
+
+- **Images.** The bill of materials of suite 1.14.0 lists none of Studio's images and another version of
+  PostgreSQL. `--accept-unlisted-images` does not help, because it never accepts another version of a listed image:
+  `addon install` and every `addon start` need `--insecure-images`, which checks neither digest nor signature.
+  This ends with a suite that lists Studio.
+- **Certificates.** Core 1.14.0 always issues certificates of the suite PKI. When `papaia-ctl` does not run as root,
+  the first start warns that files belong to the wrong account, and gateway, app host and database cannot read
+  their keys. `papaia-ctl pki renew` as root changes nothing while the certificates are valid. Hand the three
+  folders over once, then start again:
+
+  ```bash
+  cd "$PAPAIA_CONFIG_DIR/pki/papaia-studio"
+  sudo chown -R 10001 papaia-studio-gateway papaia-studio-app-host
+  sudo chown -R 70 papaia-studio-postgres
+  sudo chmod 0711 papaia-studio-gateway papaia-studio-app-host papaia-studio-postgres
+  ```
 
 ### Keycloak checklist
 
@@ -328,15 +367,20 @@ papaia-ctl addon start papaia-studio
    `fullScopeAllowed: false`, so its `roles` mapper only emits roles in its token scope: without
    the mappings the `roles` claim is empty, and approvals, platform administration and the kill
    switch are refused for everyone.
-4. Give users the `ty_qual` attribute (0 to 4) or a `papaia-studio-q<level>` group. Make `ty_qual`,
+4. Give users a `papaia-studio-q<level>` group (0 to 4) or the `ty_qual` attribute, which wins over the group
+   and first needs an entry in the realm's user profile. Without either a person has level 1 and builds apps
+   for themselves only; sharing with a team needs level 2. The groups need no setting. Make `ty_qual`,
    `ty_special_categories` and `ty_professional_secret` admin-editable only in the realm's user
    profile, otherwise users could raise their own qualification.
-5. The gateway reads the suite-wide `person_id` claim (CORE-P01): the Keycloak user id, put into
+5. The mapper `groups` of the client sends full paths. A client created by an earlier release sends names:
+   switch "Full group path" on in its mapper `groups`, otherwise an app shared with a subgroup stays invisible
+   to its members.
+6. The gateway reads the suite-wide `person_id` claim (CORE-P01): the Keycloak user id, put into
    tokens by the client template's property mapper `person_id` (property `id`) or by the core's
    `person-id` client scope. Never fill `person_id` from a user attribute; and never give the
    mapper to a client with a service account: the gateway refuses tokens that carry `person_id`
    and `client_id` together. On older cores, add the mapper to the client by hand.
-6. Keycloak 26.2 or later is needed for standard token exchange (`token_exchange` connectors).
+7. Keycloak 26.2 or later is needed for standard token exchange (`token_exchange` connectors).
    The gateway exchanges through the platform kit: one audience per token (`audience=<a>`,
    `scope=aud-<a>`), only its own session tokens, never `offline_access`. The client template
    carries no audience mapper and `fullScopeAllowed: false` (hence the role scope of item 3); the
@@ -348,13 +392,13 @@ papaia-ctl addon start papaia-studio
    longer accepted). Where the core's `papaia-ctl realm sync` manages the client, it sets the
    token scope to the four roles Studio declares under `exposes` and takes every other one out:
    map the duty roles of item 3 again after each sync.
-7. Back-channel logout: the client template sets the back-channel logout URL
+8. Back-channel logout: the client template sets the back-channel logout URL
    `/gw/v1/auth/backchannel-logout` (resolved against the client's root URL) with
    "session required", so ending a Keycloak session ends the papaia Studio session and its
    grants (ADR-0036). A refused exchange (`identity_revoked`) ends the call with a sign-in
    request; cached exchanged tokens are reused for at most 60 seconds. On older cores that do not apply the template's attributes, set it in the
    client's settings to `<PAPAIA_STUDIO_PUBLIC_URL>/gw/v1/auth/backchannel-logout`.
-8. Deprovisioning: the control plane serves SCIM 2.0 under `/scim/v2` with the bearer tokens
+9. Deprovisioning: the control plane serves SCIM 2.0 under `/scim/v2` with the bearer tokens
    in `PAPAIA_STUDIO_SCIM_TOKENS` (`tenant=token`); deactivating or deleting a person, or
    changing group memberships, revokes sessions and CLI or builder grants within one poll cycle
    (ADR-0036). The identity provider reaches it at `<PAPAIA_STUDIO_PUBLIC_URL>/scim/v2`: the

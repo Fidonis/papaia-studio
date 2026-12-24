@@ -413,7 +413,7 @@ async def test_head_answers_like_get_without_a_body(console: Harness) -> None:
 
 
 async def test_other_routes_win_over_the_document_route(console: Harness) -> None:
-    assert (await console.client.get("/healthz", headers=HTML)).text == "ok"
+    assert (await console.client.get("/healthz", headers=HTML)).json() == {"status": "ok"}
     session = await console.client.get("/gw/v1/session", headers=HTML)
     assert session.status_code == 401
 

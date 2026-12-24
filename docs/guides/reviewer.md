@@ -88,8 +88,8 @@ in the task lists of the other modules.
   provider (sub) where you can. When the request says **Person not recognised**, started workflows, favourites and
   recently used apps are not covered: open a new request with that id before anybody approves.
 - **Correction**: the page names the person and shows their description. Have the entry corrected in
-  the app, then choose **Close as done**, or **Reject with a reason**. The audit log keeps the reason;
-  tell the person as well. A correction starts no search and never leads to an export or a
+  the app, then choose **Close as done**, or **Reject with a reason**. The person reads the
+  reason under **My data**; the audit log records only that one was given. A correction starts no search and never leads to an export or a
   deletion. You cannot close your own request.
 
 ## Pressure

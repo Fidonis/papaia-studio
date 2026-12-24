@@ -316,6 +316,18 @@ async def _api_get(
         return None
 
 
+async def person_level(gateway: Gateway, session: Session) -> int:
+    """The person's level for navigation and page rules, base level and training included.
+
+    A kiosk session opens the device's apps and nothing else, so its level is not looked up.
+    """
+    if session.is_kiosk:
+        return 0 if session.identity.qualification is None else int(session.identity.qualification)
+    return await gateway.levels.of(
+        session.identity, lambda path: _api_get(gateway, session, path, wait=NAME_TIMEOUT)
+    )
+
+
 async def _api_status(gateway: Gateway, session: Session, path: str) -> int | None:
     """Status of a ``GET`` of the control plane's API as the person; ``None`` if unreachable."""
     response = await _api_get(gateway, session, path)
@@ -502,7 +514,7 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             request.headers.get("accept-language"),
             request.cookies.get(SIDEBAR_COOKIE),
         )
-        level = int(identity.qualification) if identity.qualification is not None else 0
+        level = await person_level(gateway, session)
         status = 200
         breadcrumb: tuple[tuple[str, str], ...] = ()
         # The same rule that hides the entry refuses its address (S-24 Nr. 3).

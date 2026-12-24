@@ -179,6 +179,26 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Signing out of Studio in the papaia stack ends the platform session. Keycloak refused the way back and the
+  person stayed signed in in every module (add-on manifest, `client_addresses`).
+- Groups in the papaia stack: Studio's client sends full paths, so an app shared with a subgroup reaches its
+  members and two groups of the same name are told apart. The builder offers a team once and by name; it
+  offered internal ids and chose one as the team of a new app. Existing installations change one mapper
+  (add-on CHANGELOG).
+- In the papaia stack a group `papaia-studio-q<level>` gives the level, as the add-on's README says; only the
+  attribute `ty_qual` did, which first needs an entry in the realm's user profile. The claim still comes first.
+- The workplace can use the builder server (ADR-0094): asked under its service name, the server names the
+  platform's identity provider as the issuer of its tokens (`PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER`, set by
+  the add-on). It named Studio's gateway, and the workplace then sent no token at all.
+- The console's rules for headings, lists and links no longer reach the platform frame: group titles and
+  entries of the navigation and the page header look as in the other modules.
+- `doctor` no longer says that a module refuses Studio when only its health check is missing, and names Flow 0.1
+  as a version Studio cannot reach.
+- `/healthz` of the gateway answers in the form of the platform (`{"status": "ok"}`).
+- The add-on passes `PAPAIA_STUDIO_FLOW_TASKS_ENABLED`, which its README names, to the gateway.
+- People without a qualification level in their token can build again: the console and the builder's address
+  follow the level the control plane counts (base level of the preset, training), not the token alone. In the
+  papaia stack no token names a level at first, so nobody saw "New app" there.
 - Chat clients can sign in at a builder server installed with the Helm chart. The chart publishes it at
   `https://<host>/mcp`, while the gateway issued tokens for `<public URL>/builder/mcp`; it now reads
   `PAPAIA_STUDIO_BUILDER_RESOURCE_URL` as the server does.

@@ -114,6 +114,7 @@ _LINK_TEXTS: Final[Mapping[str, tuple[bool, str, str | None]]] = {
         True,
         "nicht verbunden (installiert, keine Antwort)",
         "Das Modul starten, danach Studio neu starten: papaia-ctl addon start papaia-studio. "
+        "Mit Flow 0.1 kommt keine Verbindung zustande; nötig ist Flow 0.2. "
         "Für Data gibt es noch keinen Netzweg von Studio; das ist kein Fehler der Einrichtung.",
     ),
     "insecure": (

@@ -209,10 +209,16 @@ async def _teams(
 
     Mirrors :func:`papaia_studio_control_plane.services.principals.is_team_member`,
     which decides whether the author may share with a team. Qualification and
-    role groups are left out (:func:`technical_groups`); SCIM teams carry their
-    display name.
+    role groups are left out (:func:`technical_groups`), as are the ids and the
+    technical groups of the platform's group list: a team is named by its name.
+    SCIM teams carry their display name.
     """
     pattern, mapped = await technical_groups(ctx, session, principal.tenant)
+    listed = ctx.groups.current()
+    if listed is not None:
+        ids = {group.id for group in listed.groups}
+        bundles = {g.path.rpartition("/")[2] for g in listed.groups if g.technical}
+        mapped |= ids | bundles
 
     def technical(name: str) -> bool:
         return name in mapped or (pattern is not None and pattern.fullmatch(name) is not None)

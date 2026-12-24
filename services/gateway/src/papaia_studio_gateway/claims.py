@@ -90,6 +90,10 @@ class ClaimMappingError(ValueError):
     """The IdP claims cannot be mapped to a valid identity (login is refused)."""
 
 
+#: The groups that carry a level in the papaia stack (add-on README, Keycloak checklist).
+_SUITE_LEVEL_GROUP: Final = re.compile(r"/?papaia-studio-q([0-4])")
+
+
 @dataclass(frozen=True, slots=True)
 class ClaimMapping:
     """Configured claim names (see ``PAPAIA_STUDIO_CLAIM_*``)."""
@@ -115,9 +119,14 @@ class ClaimMapping:
 
     @property
     def qualification_group_pattern(self) -> re.Pattern[str] | None:
-        """Compiled ``group:<regex>`` pattern, if configured."""
+        """Compiled ``group:<regex>`` pattern, if configured.
+
+        In the papaia stack a group ``papaia-studio-q<level>`` counts beside the
+        claim: a group is assigned in the manager, while the attribute behind the
+        claim first needs an entry in the realm's user profile.
+        """
         if not self.qualification.startswith("group:"):
-            return None
+            return _SUITE_LEVEL_GROUP if self.suite else None
         pattern = re.compile(self.qualification.removeprefix("group:"))
         if pattern.groups < 1:
             raise ValueError("qualification group pattern needs one capture group")
@@ -327,10 +336,22 @@ def has_group_overage(claims: Mapping[str, Any], groups_claim: str) -> bool:
 def _qualification(
     mapping: ClaimMapping, claims: Mapping[str, Any], groups: list[str]
 ) -> tuple[QualificationLevel | None, EvidenceSource | None]:
+    if not mapping.qualification.startswith("group:"):
+        raw = _nested(claims, mapping.qualification)
+        if isinstance(raw, str | int) and not isinstance(raw, bool):
+            try:
+                return QualificationLevel.parse(raw), EvidenceSource.IDP_CLAIM
+            except ValueError:
+                # A level nobody can read is no level, whatever the groups say.
+                return None, None
     pattern = mapping.qualification_group_pattern
     if pattern is not None:
         best: QualificationLevel | None = None
         for group in groups:
+            # The stack's sign-in adds the name of every path. A group further down
+            # the tree that merely bears the name of a level gives none.
+            if mapping.suite and any(path.endswith("/" + group) for path in groups):
+                continue
             match = pattern.fullmatch(group)
             if match is None:
                 continue
@@ -340,12 +361,6 @@ def _qualification(
                 continue
             best = level if best is None else max(best, level)
         return best, (EvidenceSource.IDP_GROUP if best is not None else None)
-    raw = _nested(claims, mapping.qualification)
-    if isinstance(raw, str | int) and not isinstance(raw, bool):
-        try:
-            return QualificationLevel.parse(raw), EvidenceSource.IDP_CLAIM
-        except ValueError:
-            return None, None
     return None, None
 
 
@@ -371,20 +386,24 @@ def _person_id(mapping: ClaimMapping, claims: Mapping[str, Any]) -> str | None:
     return person_id
 
 
+def _with_names(groups: Iterable[str]) -> frozenset[str]:
+    """``groups`` plus the name of every one given as a full path (``/Sales/Purchasing``)."""
+    held = frozenset(groups)
+    names = {g.rstrip("/").rpartition("/")[2] for g in held if g.startswith("/")} - {""}
+    return held | names
+
+
 def complete_groups(
     mapping: ClaimMapping, identity: Identity, known: Iterable[str] = ()
 ) -> Identity:
     """The identity of a token another module exchanged, with the groups Studio knows by name.
 
     Such a token is mapped by the exchanging module's client: it may carry no
-    groups at all, or full paths (``/Sales/Purchasing``) where the console's
-    sign-in has the name. ``known`` are the groups of the person's last sign-in in
+    groups at all, or full paths. ``known`` are the groups of the person's last sign-in in
     the console; they count only when the token names none. A path adds the
     group's name. A level written as a group is read again from the result.
     """
-    held = identity.groups or frozenset(_string_list(list(known)))
-    names = {g.rstrip("/").rpartition("/")[2] for g in held if g.startswith("/")} - {""}
-    groups = held | names
+    groups = _with_names(identity.groups or _string_list(list(known)))
     if groups == identity.groups:
         return identity
     completed = replace(identity, groups=groups)
@@ -416,6 +435,10 @@ def map_claims(  # noqa: PLR0912 - one branch per mapped claim
         if extra_groups is not None
         else _string_list(_nested(claims, mapping.groups))
     )
+    if mapping.suite:
+        # The stack's client sends full paths, which name one group exactly; apps
+        # and reviews name a team by its name.
+        groups = sorted(_with_names(groups))
     roles = studio_roles(_string_list(_nested(claims, mapping.roles)), suite=mapping.suite)
     level, source = _qualification(mapping, claims, groups)
 

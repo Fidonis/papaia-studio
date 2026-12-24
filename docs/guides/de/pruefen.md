@@ -104,8 +104,8 @@ die Person eine Antwort haben muss: einen Kalendermonat nach dem Eingang. Danach
   Favoriten und zuletzt genutzte Apps nicht erfasst: Legen Sie eine neue Anfrage mit dieser Kennung an, bevor
   jemand bestätigt.
 - **Berichtigung**: Die Seite nennt die Person und zeigt ihre Beschreibung. Lassen Sie den Eintrag in
-  der App berichtigen und wählen Sie dann **Als erledigt schließen** oder **Mit Grund ablehnen**. Der
-  Grund steht im Audit-Log; teilen Sie ihn auch der Person mit. Eine Berichtigung startet keine Suche
+  der App berichtigen und wählen Sie dann **Als erledigt schließen** oder **Mit Grund ablehnen**. Die Person
+  liest den Grund unter **Meine Daten**; im Audit-Log steht nur, dass es einen gab. Eine Berichtigung startet keine Suche
   und führt nie zu einer Herausgabe oder Löschung. Den eigenen Antrag können Sie nicht schließen.
 
 ## Dashboards, Anzeige-Apps und Sprache prüfen
