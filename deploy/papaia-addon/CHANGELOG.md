@@ -52,6 +52,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed
+- Signing out in Studio ends the platform session. The realm sync admitted only the sign-in callback as the way
+  back, so Keycloak showed "Invalid redirect uri" and the person stayed signed in; the manifest now declares the
+  addresses (`client_addresses`).
 - The workplace can use Studio's builder server: the add-on names the platform's issuer to it
   (`PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER`).
 - Groups `papaia-studio-q<level>` give the qualification level, as documented.

@@ -145,6 +145,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Signing out of Studio in the papaia stack ends the platform session. Keycloak refused the way back and the
+  person stayed signed in in every module (add-on manifest, `client_addresses`).
 - Groups in the papaia stack: Studio's client sends full paths, so an app shared with a subgroup reaches its
   members and two groups of the same name are told apart. The builder offers a team once and by name; it
   offered internal ids and chose one as the team of a new app. Existing installations change one mapper

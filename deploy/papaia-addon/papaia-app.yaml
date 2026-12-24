@@ -15,6 +15,8 @@ requires:
   # 12  add-on ingress `integration.nginx`
   # 13  `volumes[]` with `backup: include|exclude` and a reason, read by `backup`
   # 14  reserved action `erasure-replay`, run by `restore` before the add-on starts
+  # 18  `client_addresses`: the realm sync sets the gateway client's sign-in,
+  #     signed-out and back-channel addresses on the studio host
   # 20  azp allow lists, module audit certificates and suite mode: the core
   #     writes the allow list of every audience an add-on declares in `exposes`
   #     (`security/addon-azp/<audience>/`), issues the audit client certificate
@@ -966,6 +968,17 @@ integration:
     - host_key: apps
       service: papaia-studio-app-host
       port: 8080
+
+# The sign-in addresses of the gateway's client on the studio host (generation 18):
+# the realm sync sets exactly these paths. Without this the core admits the
+# sign-in callback only as the way back from signing out, and Keycloak answers
+# the account menu's "Abmelden" with an error instead of ending the session.
+client_addresses:
+  - client: papaia-studio-gateway
+    host_key: studio
+    redirects: [/gw/v1/auth/callback]
+    post_logout: [/_kit/signed-out]
+    backchannel_logout: /gw/v1/auth/backchannel-logout
 
 # What `papaia-ctl backup` archives (contract generation 13). Every volume of
 # docker-compose.yml is named here (deploy/tests/test_addon_erasure_journal.py
