@@ -105,8 +105,42 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   mode `suite` beside a stand-in for papaia Flow that it finds in a platform catalog, and the calls of
   Mein Bereich, the workplace and Flow's console with exchanged tokens.
 
+- Figures over a whole app table (ADR-0096): `studio.store.aggregate` counts, adds up and groups over
+  every entry the person may read, by up to two columns and by day, week, month, quarter or year in a
+  time zone; rights, row filter, data label and volume budget are those of `store.query`.
+  `studio.store.query` lists the latest entries first with `newestFirst`, without telling the time of
+  entry. A filter condition may hold a lower and an upper bound (`{ gte: 10, lt: 20 }`). The SDK mock
+  calculates the same and takes column types under `columns`; `papaia-studio dev` fills them from the
+  manifest.
+- Key figures, comparisons, trends, charts, filter options and status counts of block apps cover the whole
+  app table, also beyond 2000 entries; lists start with the latest entry.
+- Value formats: say once per field whether a number is a currency, a percentage, a number with a unit or a
+  code (`formats` in `app.screens.json`, ADR-0097). The simple builder proposes them on the Data tab
+  and applies them only after a click.
+- "Dashboard" and "Display" ask where the figures come from (company function, data view, or an own table
+  with a form) and build the first page from the real fields (ADR-0098).
+- Registered chat clients take effect: each has its own id, name, switch and highest data class
+  (*Administration › Settings › External programs*, ADR-0099). Switching off and lowering apply within
+  seconds, also to running connections, and need one person; adding, switching on and raising need a
+  second one.
+- During a platform update the gateway refuses what changes, sends or starts something (`503`,
+  `STUDIO-HALT-003`) and the console says so; reading, signing in, model calls and setting an emergency
+  stop go on (ADR-0100).
+- Copy and erasure by the privacy coordinators cover started and requested workflows, favourites and
+  recently used apps (migration `0036`). When the identifiers match no account, the request says that these
+  lists are not covered (`matched_accounts`); without SCIM only the principal id and the person id match.
+- The person reads the reason of a rejected copy, erasure or correction in "My data" and in the export.
+
 ### Changed
 
+- **Registrations of chat clients stored earlier had no effect and take effect now.** Look through the list
+  after the update. The names `papaia-studio-cli`, `papaia-studio-builder-mcp` and `papaia-work` can no
+  longer be registered. Update gateway and control plane together (`docs/operations/upgrades.md`).
+- A display over an own table becomes an app with an entry page, from every start point; "Show on screen"
+  opens it on a screen.
+- The governance trail records that a reason was given for a decision on a data subject request, no longer
+  its text. Rejecting a copy or an erasure in the console asks for a reason.
+- Decimals that arrive as text show at least two places and no zeros beyond them.
 - The papaia add-on needs a core of 1.14.0 or later. With it every platform administrator becomes a
   Studio administrator; the duty roles stay a step by hand (add-on changelog).
 - Contract kit 0.4.1. Studio reads platform catalogs with widgets, model names of any form and classes
@@ -145,6 +179,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The release build no longer builds the console under emulation. Node crashed there now and then with "Illegal
+  instruction", and the whole image build failed.
+- The release build of the Python images is reproducible again. The parallel compiler of uv now and then wrote
+  another bytecode file for the same source, so the pin check could fail without a change.
 - Signing out of Studio in the papaia stack ends the platform session. Keycloak refused the way back and the
   person stayed signed in in every module (add-on manifest, `client_addresses`).
 - Groups in the papaia stack: Studio's client sends full paths, so an app shared with a subgroup reaches its
@@ -219,6 +257,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - A stop or start of an add-on and a change of its approved callers no longer count as a changed
   platform source: no trail event and no notice to connector administrators (#17).
 - Lifetimes in the refusal tests of the gateway count from the test, not from the collection (#18).
+- The shipped `builder-clients.yaml` did not match the schema, and the guide promised a browser connect for
+  LibreChat that the gateway does not offer.
 
 ### Security
 

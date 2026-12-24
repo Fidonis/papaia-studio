@@ -8,6 +8,10 @@
  * data never writes it to the device. Everything else fails as it would
  * without the queue. The app learns the outcome as `{ids: [], queued: true}`.
  *
+ * An insert the gateway refuses because the platform is being updated is kept
+ * the same way (ADR-0100): nothing was stored, the lock ends by itself, and
+ * the queue tries again every 30 seconds.
+ *
  * Idempotent end to end: the queue entry id is chosen before the first
  * attempt and sent as `idempotency_key` with the online call. When the
  * connection drops after the gateway stored the rows but before the answer
@@ -35,6 +39,15 @@ export interface OfflineQueueOptions {
 }
 
 const TRANSPORT_ERROR: RpcResponse = { ok: false, error: { code: "transport_error", message_key: "error.transport_error" } };
+
+/** Message key of a refusal while the platform is updated. */
+const UPDATE_KEY = "gateway.platform_update";
+
+function keepsForLater(response: RpcResponse): boolean {
+  if (response.ok) return false;
+  const { code, message_key: key } = response.error;
+  return code === "transport_error" || (code === "unavailable" && key === UPDATE_KEY);
+}
 
 function online(): boolean {
   return typeof navigator === "undefined" || navigator.onLine;
@@ -76,7 +89,7 @@ export function withOfflineQueue(inner: BridgeTransport, options: OfflineQueueOp
       const id = newId();
       if (!isOnline()) return queue(id, table, call.params["rows"], TRANSPORT_ERROR);
       const response = await inner.call({ ...call, params: { ...call.params, idempotency_key: id } }, signal);
-      if (!response.ok && response.error.code === "transport_error") {
+      if (keepsForLater(response)) {
         return queue(id, table, call.params["rows"], response);
       }
       return response;

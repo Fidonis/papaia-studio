@@ -20,7 +20,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Final
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import ColumnElement, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,6 +48,7 @@ __all__ = [
     "close_fulfilled",
     "decline",
     "declined_for",
+    "enable_requests_by_id",
     "enable_requests_of",
     "erase_runs",
     "open_enable_requests",
@@ -55,6 +56,7 @@ __all__ = [
     "record_run",
     "request_enabling",
     "requested_workflows",
+    "runs_by_id",
     "runs_for_app",
     "runs_of",
 ]
@@ -222,9 +224,22 @@ async def declined_for(
 
 async def enable_requests_of(session: AsyncSession, tenant: str, sub: str) -> list[dict[str, Any]]:
     """Every enabling request a person made, newest first (data export)."""
+    return await _enable_requests(session, tenant, FlowEnableRequest.sub == sub)
+
+
+async def enable_requests_by_id(
+    session: AsyncSession, tenant: str, ids: Sequence[uuid.UUID]
+) -> list[dict[str, Any]]:
+    """The enabling requests a subject search found (Art. 15 copy), newest first."""
+    return await _enable_requests(session, tenant, FlowEnableRequest.id.in_(ids))
+
+
+async def _enable_requests(
+    session: AsyncSession, tenant: str, which: ColumnElement[bool]
+) -> list[dict[str, Any]]:
     rows = await session.execute(
         select(FlowEnableRequest)
-        .where(FlowEnableRequest.tenant_id == tenant, FlowEnableRequest.sub == sub)
+        .where(FlowEnableRequest.tenant_id == tenant, which)
         .order_by(FlowEnableRequest.created_at.desc(), FlowEnableRequest.id)
     )
     return [
@@ -377,10 +392,23 @@ async def runs_of(session: AsyncSession, tenant: str, sub: str) -> list[dict[str
 
     ``{run_id, app, app_id, target, started_at}``; ``app`` is the current name.
     """
+    return await _runs(session, tenant, FlowRunStart.sub == sub)
+
+
+async def runs_by_id(
+    session: AsyncSession, tenant: str, ids: Sequence[uuid.UUID]
+) -> list[dict[str, Any]]:
+    """The started runs a subject search found (Art. 15 copy), newest first."""
+    return await _runs(session, tenant, FlowRunStart.id.in_(ids))
+
+
+async def _runs(
+    session: AsyncSession, tenant: str, which: ColumnElement[bool]
+) -> list[dict[str, Any]]:
     rows = await session.execute(
         select(FlowRunStart, App.name)
         .join(App, App.id == FlowRunStart.app_id)
-        .where(FlowRunStart.tenant_id == tenant, FlowRunStart.sub == sub)
+        .where(FlowRunStart.tenant_id == tenant, which)
         .order_by(FlowRunStart.started_at.desc(), FlowRunStart.id)
     )
     return [

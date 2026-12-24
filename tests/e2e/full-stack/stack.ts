@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { expect, test, type APIResponse, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { expect, request as playwrightRequest, test, type APIResponse, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = join(here, "..", "..", "..");
@@ -720,6 +720,34 @@ export async function withTenantLock<T>(body: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Deactivates the account Studio keeps of a person whose identity is gone, the
+ * way a company's directory does (SCIM). Studio cannot see a deletion at the
+ * identity provider; left active, the throwaway people of many runs count as
+ * readers of a team and push its apps over the review threshold. Without a SCIM
+ * token in the env file nothing happens.
+ */
+async function deactivateAccount(sub: string): Promise<void> {
+  const token = (stackEnv("PAPAIA_STUDIO_SCIM_TOKENS") ?? "").split(",")[0]?.split("=")[1] ?? "";
+  if (token === "") return;
+  const client = await playwrightRequest.newContext({
+    ignoreHTTPSErrors: true,
+    extraHTTPHeaders: { Authorization: `Bearer ${token}`, "Content-Type": "application/scim+json", Accept: "application/scim+json" },
+  });
+  try {
+    const found = await client.get(`${BASE_URL}/scim/v2/Users?filter=${encodeURIComponent(`externalId eq "${sub}"`)}`);
+    expect(found.status(), "SCIM search of the throwaway account").toBe(200);
+    const id = ((await found.json()) as { Resources?: { id: string }[] }).Resources?.[0]?.id;
+    if (id === undefined) return;
+    const done = await client.patch(`${BASE_URL}/scim/v2/Users/${id}`, {
+      data: { schemas: ["urn:ietf:params:scim:api:messages:2.0:PatchOp"], Operations: [{ op: "replace", path: "active", value: false }] },
+    });
+    expect(done.status(), "SCIM deactivation of the throwaway account").toBeLessThan(300);
+  } finally {
+    await client.dispose();
+  }
+}
+
 /** Administration API of the development IdP (Keycloak), for group changes. */
 export class IdpAdmin {
   private token = "";
@@ -820,6 +848,7 @@ export class IdpAdmin {
 
   async deleteUser(id: string): Promise<void> {
     await this.call("DELETE", `/users/${id}`);
+    await deactivateAccount(id);
   }
 
   /** Sets the display name of a (throwaway) user, so a picker can find exactly this person. */
@@ -973,11 +1002,23 @@ export class Cli {
   }
 }
 
+/** Every open review in the person's queue; a stack that has seen many runs has more than one page of them. */
+export async function openReviews<T>(api: Api): Promise<T[]> {
+  const items: T[] = [];
+  let token: string | null = null;
+  do {
+    const page: { items: T[]; next_page_token: string | null } = await api.json("GET", `/api/v1/reviews?limit=200${token === null ? "" : `&page_token=${encodeURIComponent(token)}`}`);
+    items.push(...page.items);
+    token = page.next_page_token;
+  } while (token !== null);
+  return items;
+}
+
 /** Approves the open review of `slug` in the review screen, as `reviewer`, and waits for promotion. */
 export async function approveInConsole(browser: Browser, reviewer: DevUser, slug: string, appId: string): Promise<void> {
   const page = await signIn(browser, reviewer);
   const api = new Api(page);
-  const review = (await api.json<{ items: { id: string; app_slug: string }[] }>("GET", "/api/v1/reviews")).items.find((r) => r.app_slug === slug);
+  const review = (await openReviews<{ id: string; app_slug: string }>(api)).find((r) => r.app_slug === slug);
   expect(review, `review of ${slug} in the queue of ${reviewer}`).toBeDefined();
   await page.goto(`/reviews/${review?.id ?? ""}`);
   await page.getByRole("button", { name: "Approve", exact: true }).first().click();

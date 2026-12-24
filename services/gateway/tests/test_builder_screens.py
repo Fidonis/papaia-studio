@@ -454,6 +454,25 @@ def test_a_filter_without_any_data_is_removed() -> None:
     assert "pick" not in [b["id"] for b in checked["screens"][0]["blocks"]]
 
 
+def test_the_format_of_a_removed_field_goes_with_it() -> None:
+    document = _dashboard_parts()
+    document["formats"] = {
+        "total": {"kind": "currency"},
+        "colour": {"kind": "text"},
+        "size": {"kind": "number"},
+    }
+    document["tables"] = [{"name": "own", "columns": [{"name": "size", "type": "decimal"}]}]
+    checked, _ = check_sources(document, _orders_view(), "en")
+    assert set(checked["formats"]) == {"total", "size"}
+    # Without the columns of a view nobody knows whether a field is gone.
+    unknown = Grounding(allowed_views={"open-orders": {"view": "open-orders", "columns": []}})
+    assert check_sources(document, unknown, "en")[0]["formats"] == document["formats"]
+    # Without its source no format is left, and the section goes too.
+    del document["tables"]
+    bare, _ = check_sources(document, Grounding(), "en")
+    assert "formats" not in bare
+
+
 def test_summary_names_display_and_voice() -> None:
     shown = {**DASHBOARD, "display": {"rotateSeconds": 30}}
     assert "It only shows data" in summarize(None, shown, "en")
@@ -483,7 +502,9 @@ def test_the_prompt_names_every_part_of_the_format() -> None:
         assert chart in BLOCK_FORMAT, chart
     for action in schema["VoiceAction"]["oneOf"]:
         assert f'{{kind: "{action["properties"]["kind"]["const"]}"' in BLOCK_FORMAT
-    for section in ("Display", "Voice"):
+    for kind in schema["FieldFormat"]["properties"]["kind"]["enum"]:
+        assert kind in BLOCK_FORMAT.split("`formats:")[1], kind
+    for section in ("Display", "Voice", "FieldFormat"):
         for prop in schema[section]["properties"]:
             assert prop in BLOCK_FORMAT, (section, prop)
 

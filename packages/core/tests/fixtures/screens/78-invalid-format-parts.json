@@ -1,0 +1,96 @@
+{
+  "description": "Unit and decimals only where the kind of the format takes them, and a currency by its code.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "columns": [
+          {
+            "name": "region",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "note",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "formats": {
+      "a": {
+        "kind": "percent",
+        "unit": "%"
+      },
+      "b": {
+        "kind": "text",
+        "unit": "kg"
+      },
+      "c": {
+        "kind": "currency",
+        "unit": "euro"
+      },
+      "d": {
+        "kind": "integer",
+        "decimals": 0
+      },
+      "e": {
+        "kind": "text",
+        "decimals": 2
+      },
+      "f": {
+        "kind": "currency",
+        "unit": "EUR\n"
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "t",
+            "type": "table",
+            "source": "orders"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "format_unit_not_allowed",
+      "path": "/formats/a/unit"
+    },
+    {
+      "code": "format_unit_not_allowed",
+      "path": "/formats/b/unit"
+    },
+    {
+      "code": "format_currency_code",
+      "path": "/formats/c/unit"
+    },
+    {
+      "code": "format_decimals_not_allowed",
+      "path": "/formats/d/decimals"
+    },
+    {
+      "code": "format_decimals_not_allowed",
+      "path": "/formats/e/decimals"
+    },
+    {
+      "code": "format_currency_code",
+      "path": "/formats/f/unit"
+    }
+  ]
+}

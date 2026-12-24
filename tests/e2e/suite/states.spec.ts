@@ -1,6 +1,6 @@
 /**
  * A module that stops or disappears is a quiet state, without a restart of
- * Studio (ADR-0091). Last file of the run: it changes the platform catalog.
+ * Studio (ADR-0091). It changes the platform catalog and puts it back.
  */
 import { expect, test } from "@playwright/test";
 

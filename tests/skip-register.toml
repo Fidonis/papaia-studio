@@ -266,3 +266,9 @@ count = 1
 kind = "pending"
 why = "accessibility scan of the preset editor crashes Firefox; checked in the other engines"
 ticket = "Fidonis/papaia-studio#59"
+
+[[skip]]
+path = "tests/e2e/full-stack/ui-start-source.spec.ts"
+count = 1
+kind = "engine"
+why = "measuring the page with the question for the source crashes Firefox, like the preset editor; checked in the other engines"

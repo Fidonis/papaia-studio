@@ -261,7 +261,10 @@ def _doc(kind: str, spec: str, *, name: str = "x") -> str:
         ("View", "{class: internal, min_group_size: true}", "k_min"),
         ("LlmBackend", "{location: moon, max_class: internal, models: {a: b}}", "location"),
         ("LlmBackend", "{location: eu, max_class: internal, models: {}}", "models"),
-        ("BuilderClient", "{class_ceiling: personal}", "at most internal"),
+        ("BuilderClient", "{name: Desk, class_ceiling: personal}", "at most internal"),
+        ("BuilderClient", "{class_ceiling: internal}", "spec.name must name the program"),
+        ("BuilderClient", "{name: Desk, max_class: internal}", "unknown fields in spec: max_class"),
+        ("BuilderClient", "{name: Desk, enabled: 'no'}", "spec.enabled must be true or false"),
         ("LlmModel", "{backends: []}", "at least one backend"),
         ("LlmModel", "{backends: [1]}", "must be a mapping"),
         ("LlmModel", "{backends: [{location: moon, max_class: internal}]}", "location"),
@@ -296,8 +299,20 @@ def test_valid_preset_and_builder_client() -> None:
             "spec": preset,
         }
     )
-    docs = load_documents(text + "---\n" + _doc("BuilderClient", "{}"), "f.yaml")
+    docs = load_documents(text + "---\n" + _doc("BuilderClient", "{name: Desk}"), "f.yaml")
     assert [d.kind for d in docs] == [ConfigKind.PRESET, ConfigKind.BUILDER_CLIENT]
+
+
+@pytest.mark.parametrize(
+    ("name", "problem"), [("papaia-work", "belongs to a program"), ("Desk", "in lower case")]
+)
+def test_a_builder_client_is_named_by_its_client_id(name: str, problem: str) -> None:
+    text = (
+        "apiVersion: papaia-studio/v1\nkind: BuilderClient\n"
+        f"metadata: {{name: {name}}}\nspec: {{name: Desk}}\n"
+    )
+    with pytest.raises(ConfigError, match=problem):
+        load_documents(text, "f.yaml")
 
 
 def test_load_path_orders_and_rejects_duplicates(tmp_path: Path) -> None:

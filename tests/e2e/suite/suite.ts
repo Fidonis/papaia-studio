@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 import { type Browser, expect, request as playwrightRequest } from "@playwright/test";
 
-import { Api, BASE_URL, DEV_PASSWORD, type DevUser, IDP_ISSUER, IdpAdmin, type PublishedApp, REPO_ROOT, signIn, templateFiles, USERS } from "../full-stack/stack.ts";
+import { Api, BASE_URL, DEV_PASSWORD, type DevUser, IDP_ISSUER, IdpAdmin, openReviews, type PublishedApp, REPO_ROOT, signIn, templateFiles, USERS } from "../full-stack/stack.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -229,8 +229,8 @@ async function approveRelease(browser: Browser, slug: string): Promise<void> {
   for (const role of Object.keys(REVIEWERS)) {
     const page = await signIn(browser, REVIEWERS[role] ?? USERS.reviewer);
     const api = new Api(page);
-    const queue = await api.json<{ items: { id: string; app_slug: string; required_roles: string[] }[] }>("GET", "/api/v1/reviews");
-    const review = queue.items.find((item) => item.app_slug === slug);
+    const queue = await openReviews<{ id: string; app_slug: string; required_roles: string[] }>(api);
+    const review = queue.find((item) => item.app_slug === slug);
     if (review?.required_roles.includes(role) === true) {
       await api.json("POST", `/api/v1/reviews/${review.id}:approve`, { role, comment: "Target, class and purpose checked for the suite tests." });
       asked += 1;

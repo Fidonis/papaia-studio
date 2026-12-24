@@ -629,7 +629,7 @@ _REVIEW: dict[str, tuple[str, str]] = {
 }
 REVIEW_MESSAGE_KEYS: Final = frozenset(_REVIEW)
 
-#: Refusals of external builder clients (preset ``builder_clients_enabled``).
+#: Refusals of external builder clients (preset ``builder_clients_enabled``, registrations).
 _BUILDER_CLIENTS: dict[str, tuple[str, str]] = {
     "builder_clients.off": (
         "Building apps from chat clients and other external programs is switched off in your "
@@ -637,6 +637,12 @@ _BUILDER_CLIENTS: dict[str, tuple[str, str]] = {
         "Das Bauen von Apps aus Chat-Clients und anderen externen Programmen ist in Ihrer "
         "Organisation ausgeschaltet. Bauen Sie in der Konsole von papaia Studio, oder fragen "
         "Sie die Verwaltung.",
+    ),
+    "builder_clients.client_off": (
+        "The administrators have switched off building apps from this program. Build in the "
+        "papaia Studio console, or ask the administrators.",
+        "Die Verwaltung hat das Bauen von Apps aus diesem Programm ausgeschaltet. Bauen Sie in "
+        "der Konsole von papaia Studio, oder fragen Sie die Verwaltung.",
     ),
     "builder_clients.unknown": (
         "papaia Studio cannot check right now whether building apps from external programs is "

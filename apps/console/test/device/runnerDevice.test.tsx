@@ -282,7 +282,11 @@ describe("offline replay rules", () => {
     const sender = vi.fn<OfflineSender>(() => Promise.resolve(answer));
     const store = renderProbe(sender);
     await userEvent.click(await screen.findByRole("button", { name: "queue" }));
-    expect(await screen.findByRole("button", { name: /1 entry waiting/u })).toBeInTheDocument();
+    const waiting = await screen.findByRole("button", { name: /1 entry waiting/u });
+    // The entry may wait for the end of a platform update while the device is online (ADR-0100).
+    await userEvent.click(waiting);
+    expect(screen.getByText(/^While there is no connection or the platform is being updated.*once the platform accepts them again/u)).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "flush" }));
     await waitFor(() => {
       expect(sender).toHaveBeenCalled();

@@ -147,9 +147,20 @@ See [display.md](display.md).
 
 ## Builder clients
 
-Register external MCP clients for the builder MCP server with a class ceiling (default and maximum
-`internal`), see [ADR-0008](../adr/0008-builder-clients-data-ceiling.md). LibreChat set-up:
-[builder-chat-clients.md](builder-chat-clients.md).
+**Administration → Settings → External programs** lists the programs outside papaia Studio that may build
+apps through the builder MCP server, each with a switch and a highest data class (`public` or
+`internal`, never more, see [ADR-0008](../adr/0008-builder-clients-data-ceiling.md)).
+
+| Change | Applies |
+|---|---|
+| Switch off, lower the data class, rename | At once, also to running connections |
+| Add a program, switch on, raise the data class | After a second administrator approved it (Policies → Pending changes) |
+
+A change that applies at once withdraws one that still waits for the same program. The built-in client
+`papaia-studio-builder` works without a registration and can be switched off here as well. The switch for all
+programs is `builder_clients_enabled` in the preset
+([presets.md](../governance/presets.md#what-builder_clients_enabled-covers)). Which programs work and how
+people sign in: [builder-chat-clients.md](builder-chat-clients.md).
 
 ## Organisation profile, presets and policies
 

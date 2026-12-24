@@ -794,6 +794,9 @@ def test_the_journal_is_configured_completely_or_not_at_all(
         ("erase", "row:acme:00000000000000000000000000000000:people"),
         ("erase", "row:acme:00000000000000000000000000000000:People:r1"),
         ("erase", "flow:run:1"),
+        ("erase", f"list:acme:principals:{uuid.uuid4()}"),
+        ("erase", "list:acme:personal_apps:r1"),
+        ("erase", f"list:ACME:personal_apps:{uuid.uuid4()}"),
         ("erase_subject", f"app:acme:{uuid.uuid4()}"),
         ("delivery", f"app:acme:{uuid.uuid4()}"),
     ],
@@ -801,3 +804,18 @@ def test_the_journal_is_configured_completely_or_not_at_all(
 def test_foreign_references_are_refused(kind: str, ref: str) -> None:
     with pytest.raises(erasure.ForeignReferenceError):
         erasure.parse_ref(kind, ref)
+
+
+def test_every_reference_studio_writes_is_read_again() -> None:
+    """Lines written before the lists were covered stay valid beside the new ones."""
+    app_id, row_id = uuid.uuid4(), uuid.uuid4()
+    app = erasure.parse_ref("erase", erasure.app_ref("acme", app_id))
+    assert (app.what, app.app_id) == ("app", app_id)
+    row = erasure.parse_ref("erase", erasure.row_ref("acme", app_id, "people", "r1"))
+    assert (row.what, row.app_id, row.table, row.key) == ("row", app_id, "people", "r1")
+    for table in ("flow_run_starts", "flow_enable_requests", "personal_apps"):
+        entry = erasure.parse_ref("erase", erasure.list_ref("acme", table, row_id))
+        assert (entry.what, entry.tenant, entry.table) == ("list", "acme", table)
+        assert (entry.app_id, entry.key) == (None, str(row_id))
+    with pytest.raises(erasure.ForeignReferenceError):
+        erasure.list_ref("acme", "trail_events", row_id)

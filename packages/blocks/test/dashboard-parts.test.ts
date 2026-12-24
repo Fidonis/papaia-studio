@@ -390,8 +390,10 @@ describe("rows that are missing", () => {
     expect(root.querySelector(".pb-note-cut")).toBeNull();
   });
 
-  it("from 2001 on every block says that its figures are incomplete", async () => {
-    await mount(TABLE, {}, await filled(2001));
+  it("from 2001 on every block says that its figures are incomplete, unless the platform counts them all", async () => {
+    const client = await filled(2001);
+    vi.spyOn(client.store, "aggregate").mockRejectedValue(Object.assign(new Error("old platform"), { code: "method_not_allowed" }));
+    await mount(TABLE, {}, client);
     for (const id of ["k", "c", "s", "t"]) expect(texts(block(id), ".pb-note-cut")).toEqual(["Incomplete: only 2,000 rows were loaded, and there are more. What is shown here leaves out the rest."]);
   });
 

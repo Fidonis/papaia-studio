@@ -99,6 +99,42 @@ await studio.export.create({ format: "xlsx", table: "requests" });
 await studio.ui.copy("text");                               // clipboard via platform
 ```
 
+### Figures and latest entries
+
+`studio.store.query` returns at most 1000 rows per page. Do not load a table to add it up; ask for the
+figures:
+
+```ts
+const [perMonth, open] = await studio.store.aggregate(
+  "requests",
+  [
+    { column: "amount", groupBy: [{ column: "created", period: "month" }], limit: 12 },
+    { where: { status: "open", amount: { gte: 100, lt: 1000 } } },
+  ],
+  { timeZone: "Europe/Berlin" },
+);
+perMonth.groups[0]; // { keys: ["2026-12-01"], rows: 41, n: 40, sum: "18250.00", min: "12.50", max: "990.00" }
+open.total.rows;    // number of open requests in that range
+
+const { rows, nextPageToken } = await studio.store.query("requests", { newestFirst: true, limit: 20 });
+```
+
+- `rows` counts entries, `n` those with a number. An average is `sum / n`; mind `n === 0`. Decimals are
+  text, as in `query`.
+- At most 8 queries per call, 2 groupings per query and 1000 groups. `total` covers every matching entry;
+  `truncated` says that groups are missing.
+- `column` needs type `integer` or `decimal`, `period` needs `date` or `datetime`. Weeks start on
+  Monday; `timeZone` (default `UTC`) decides to which day a `datetime` belongs.
+- The person gets figures over exactly the entries they may read: with `rows: own` over their own. Two
+  people can therefore see different totals; say what a figure covers.
+- `newestFirst` sorts by the order of entry and excludes `orderBy`. The time of entry is not
+  available; add a `datetime` column when the app needs it. When entries are deleted while you page, an
+  entry may come twice; tell them apart by `id`.
+- A calculation that takes too long answers `unavailable`; use a narrower filter.
+
+Name the column types under `columns` in the mock fixtures, so that a sum over text already fails in your
+tests. Details: `packages/sdk/PROTOCOL.md`, section 4.11, and ADR-0096.
+
 Errors are typed (`ScopeMissingError`, `QuotaError`, `RateLimitedError`, `KilledError`,
 `ValidationError`, …). Show the platform's message key to users; do not invent your own wording
 for denials.

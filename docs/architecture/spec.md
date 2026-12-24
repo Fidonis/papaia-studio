@@ -308,13 +308,15 @@ Errors: RFC 9457 problem+json. Pagination: opaque page token (`page_token` reque
 
 `POST /gw/v1/rpc` (shell bridge only; session cookie + CSRF; body includes `app_slug`, shell resolves release).
 Methods: `data.call(connector, tool, args)`, `data.view(view, params)`, `llm.chat(model, messages, opts)`,
-`store.query/insert/update/delete(table, …)`, `export.create(format, rows|table, meta)`,
+`store.query/insert/update/delete(table, …)`, `store.aggregate(table, queries, time_zone)`, `export.create(format, rows|table, meta)`,
 `user.me()` (display name, locale only), `app.info()`. Responses: `{ok, result}` or `{ok:false, error:{code, message_key, retry_after?}}`.
 MCP client: Streamable HTTP transport, tools pinned per release (schema hash); drift ⇒ deny `schema_drift` until re-pinned.
 LLM: chat completions compatible backends registered in an LLM catalog with `location` (local/eu/third_country) and
 `max_class`; gateway routes by the highest class present in the request context; per-app/team budgets.
 Store: PostgreSQL schema per app (`app_<id>`), tables declared in manifest (`spec.store.tables[].columns[]`
 with `class` and `personal` flag), forward-only migrations, retention enforcement job.
+Figures (ADR-0096): `store.aggregate` counts, adds up and groups over every row the caller may read, with the rights, row filter
+and label of `store.query`; a closed form (manifest columns, fixed periods, bounded groups and time), no query language.
 Exporter: server-generated XLSX/CSV/PDF with formula/CSV injection escaping and a metadata sheet/cover.
 
 ## 10. App manifest (`papaia-studio.yaml`, JSON Schema in `packages/core/src/papaia_studio_core/schema/manifest.v1.json`)

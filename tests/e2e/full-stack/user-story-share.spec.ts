@@ -25,7 +25,7 @@ import { join } from "node:path";
 
 import { expect, test, type FrameLocator, type Page } from "@playwright/test";
 
-import { Api, approveInConsole, Cli, IdpAdmin, REPO_ROOT, requireStack, seedIdentityProbe, signIn, USERS } from "./stack.ts";
+import { Api, approveInConsole, Cli, IdpAdmin, openReviews, REPO_ROOT, requireStack, seedIdentityProbe, signIn, USERS } from "./stack.ts";
 
 interface AppOut {
   readonly id: string;
@@ -187,9 +187,9 @@ test("the author requests the release and cannot approve it", async ({ browser }
   // The review id comes from the reviewer's queue, so the refusal below is
   // about who asks, not about an id the author could not know.
   const reviewerPage = await signIn(browser, USERS.reviewer);
-  const queue = await new Api(reviewerPage).json<{ items: { id: string; app_slug: string }[] }>("GET", "/api/v1/reviews");
+  const queue = await openReviews<{ id: string; app_slug: string }>(new Api(reviewerPage));
   await reviewerPage.context().close();
-  const own = queue.items.find((r) => r.app_slug === slug);
+  const own = queue.find((r) => r.app_slug === slug);
   expect(own, "review in the reviewer's queue").toBeDefined();
   const refused = await author.request("POST", `/api/v1/reviews/${own?.id ?? ""}:approve`, { role: "team_reviewer", comment: "own release" });
   expect(refused.status(), await refused.text()).toBe(403);

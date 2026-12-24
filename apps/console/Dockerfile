@@ -12,7 +12,10 @@
 ARG NODE_IMAGE=node:22.23.5-alpine3.23@sha256:6868d4695b947ee120bffaa463fecd68cde370d7bfec92955e7c8ac576b4f475
 ARG NGINX_IMAGE=nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
 
-FROM ${NODE_IMAGE} AS build
+# The console is JavaScript and CSS, the same on every platform. The stage runs on
+# the machine that builds, never under emulation: node crashes there now and then
+# ("Illegal instruction"), and the build takes many times as long.
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS build
 # The release build sets the commit time (scripts/release_images.py); installers read it.
 ARG SOURCE_DATE_EPOCH
 WORKDIR /src

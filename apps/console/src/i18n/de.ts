@@ -951,7 +951,7 @@ const base = {
     kind: "Art der Anfrage",
     kinds: { access: "Auskunft (Art. 15)", erasure: "Löschung (Art. 17)" },
     identifier: "Kennung der betroffenen Person",
-    identifierHint: "Zum Beispiel E-Mail-Adresse oder Personalnummer.",
+    identifierHint: "Am sichersten ist die Kennung der Person aus dem Identitätsanbieter (sub). E-Mail-Adresse oder Personalnummer finden Einträge in Apps, das Konto der Person aber nur, wenn Ihr Verzeichnis sie an die Plattform übermittelt.",
     identifierRequired: "Bitte geben Sie eine Kennung an.",
     justification: "Anlass",
     justificationHint: "Zum Beispiel Aktenzeichen der Anfrage.",
@@ -962,6 +962,7 @@ const base = {
     requestedBy: "Gestartet von {who} am {date}",
     referenceLine: "Aktenzeichen {reference}, angelegt am {date}",
     noMatches: "Keine Daten zu dieser Person gefunden.",
+    noAppMatches: "Keine Einträge in Apps gefunden.",
     matches: "{rows} Einträge in {apps} Apps gefunden:",
     states: {
       searching: "Suche läuft",

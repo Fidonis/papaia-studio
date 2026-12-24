@@ -25,6 +25,7 @@ from typing import Final
 from papaia_studio_core.decision import ReasonCode
 from papaia_studio_gateway.halt import MODULE_CODE as HALT_MODULE_CODE
 from papaia_studio_gateway.halt import REASON as HALT_REASON
+from papaia_studio_gateway.halt import UPDATE_MODULE_CODE, UPDATE_REASON
 
 __all__ = [
     "MODEL_OUTPUT_EFFECT",
@@ -38,6 +39,7 @@ __all__ = [
     "ifc_error",
     "model_effect_error",
     "store_grant_error",
+    "update_error",
 ]
 
 
@@ -277,4 +279,25 @@ def halt_error() -> RpcError:
         None,
         (HALT_REASON,),
         module_code=HALT_MODULE_CODE,
+    )
+
+
+#: Seconds after which a caller may try again while the platform is updated.
+UPDATE_RETRY_AFTER: Final = 60
+
+
+def update_error() -> RpcError:
+    """A platform update holds the write lock: the effect is refused for now (ADR-0100).
+
+    ``unavailable`` is the code apps and the offline queue already treat as
+    "try again later"; an entry kept on a device therefore stays there.
+    """
+    return RpcError(
+        ErrorCode.UNAVAILABLE,
+        f"gateway.{UPDATE_REASON}",
+        UPDATE_RETRY_AFTER,
+        "platform update is running",
+        None,
+        (UPDATE_REASON,),
+        module_code=UPDATE_MODULE_CODE,
     )

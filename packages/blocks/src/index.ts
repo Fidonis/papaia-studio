@@ -26,6 +26,8 @@ export type {
   Display,
   DisplayTheme,
   DocumentsBlock,
+  FieldFormat,
+  FieldFormatKind,
   FilterBlock,
   FilterControl,
   FilterDefault,
@@ -66,7 +68,7 @@ export type {
   WorkflowField,
   WorkflowFieldType,
 } from "./types.js";
-export { BLOCK_TYPES, COLUMN_TYPES, DATA_CLASSES, DATE_RANGE_NAMES, PERIODS, WIDTHS } from "./types.js";
+export { BLOCK_TYPES, COLUMN_TYPES, DATA_CLASSES, DATE_RANGE_NAMES, FIELD_FORMAT_KINDS, PERIODS, WIDTHS } from "./types.js";
 export { DISPLAY_REFUSED_BLOCKS, DISPLAY_REFUSED_OPTIONS, validateScreens } from "./validate.js";
 export { unfilledTables } from "./derive.js";
 export { foldPhrase } from "./phrases.js";

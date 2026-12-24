@@ -99,6 +99,40 @@ async def test_each_person_gets_exactly_their_own_rows(own: Harness) -> None:
     assert await _titles(own) == ["anna-1", "anna-2"]
 
 
+async def test_figures_cover_exactly_the_own_rows(own: Harness) -> None:
+    """``rows: own`` holds for counts, sums, keys and the mark of missing groups (ADR-0096)."""
+    for person, numbers in ((ANNA, [1, 2]), (BEN, [40, 50, 60])):
+        await own.login(person)
+        rows = [{"title": f"{person.sub}-{n}", "count": n} for n in numbers]
+        await _ok(own, "store.insert", {"table": "requests", "rows": rows})
+    queries = [
+        {"column": "count", "group_by": [{"column": "title"}], "limit": 2},
+        {"where": {"title": {"contains": "ben"}}},
+    ]
+
+    async def figures() -> list[Any]:
+        params = {"table": "requests", "queries": queries}
+        results: list[Any] = (await _ok(own, "store.aggregate", params))["results"]
+        return results
+
+    await own.login(ANNA)
+    mine, bens = await figures()
+    assert [g["keys"] for g in mine["groups"]] == [["u-anna-1"], ["u-anna-2"]]
+    assert mine["truncated"] is False
+    assert mine["total"] == {"rows": 2, "n": 2, "sum": 3, "min": 1, "max": 2}
+    assert bens["total"]["rows"] == 0
+
+    await own.login(BEN)
+    mine, _ = await figures()
+    assert mine["truncated"] is True
+    assert mine["total"] == {"rows": 3, "n": 3, "sum": 150, "min": 40, "max": 60}
+
+    await own.login(LEAD)
+    every, bens = await figures()
+    assert every["total"]["sum"] == 153
+    assert bens["total"]["rows"] == 3
+
+
 async def test_rows_carry_the_owner_and_the_database_enforces_it(
     own: Harness,
     pool: AsyncConnectionPool[Any],  # noqa: F811

@@ -439,6 +439,17 @@ export interface Voice {
   dictation?: boolean;
 }
 
+/** How the numbers of a field are written (ADR-0097). */
+export type FieldFormatKind = "number" | "integer" | "currency" | "percent" | "text";
+
+export interface FieldFormat {
+  kind: FieldFormatKind;
+  /** Behind a number or a whole number; for `currency` an ISO code, default `EUR`. */
+  unit?: string;
+  /** Places after the decimal sign, 0 to 6; not for `integer` and `text`. */
+  decimals?: number;
+}
+
 /** The whole of `app.screens.json`. */
 export interface ScreensV1 {
   version: 1;
@@ -447,6 +458,8 @@ export interface ScreensV1 {
   screens: Screen[];
   /** What people read instead of a stored value, by field: `{status: {paid: "Paid"}}`. */
   labels?: Record<string, Record<string, string>>;
+  /** How numbers are written, by field name like `labels`: `{amount: {kind: "currency"}}`. */
+  formats?: Record<string, FieldFormat>;
   display?: Display;
   voice?: Voice;
 }
@@ -470,5 +483,7 @@ export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "cha
 export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "year"];
 
 export const DATE_RANGE_NAMES: readonly DateRangeName[] = ["today", "last_7_days", "last_30_days", "this_month", "this_quarter", "this_year"];
+
+export const FIELD_FORMAT_KINDS: readonly FieldFormatKind[] = ["number", "integer", "currency", "percent", "text"];
 
 export const WIDTHS: readonly Width[] = ["full", "half", "third", "quarter"];

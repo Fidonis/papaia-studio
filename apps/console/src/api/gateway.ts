@@ -44,12 +44,16 @@ export interface Session {
 
 /**
  * Answer of `GET /gw/v1/halt` (`app.platform_halt`): whether the platform-wide
- * emergency halt is active. Only the flag and the key of the fixed notice;
- * reason and author of the halt never leave the platform's state file.
+ * emergency halt is active, and whether the platform is being updated
+ * (ADR-0100). Only the flags and the keys of the fixed notices; reason and
+ * author of the halt never leave the platform's state file.
  */
 export interface PlatformHalt {
   readonly active: boolean;
   readonly message_key: string;
+  /** Writes wait, reading goes on; absent from an older gateway. */
+  readonly update?: boolean;
+  readonly update_message_key?: string;
 }
 
 /** Answer of `POST /gw/v1/auth/logout`: the IdP end-session URL, if any. */

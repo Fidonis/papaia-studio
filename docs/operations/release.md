@@ -90,6 +90,9 @@ What makes the build reproducible:
   `uv_cache.json` (installer state of the local packages) and its `RECORD`
   line and the logs of `apt`, `dpkg` and `update-alternatives`, the console
   drops `/var/log/apk.log`;
+- Python bytecode compiled by one process in a fixed order (`compileall -j 1`,
+  fixed hash seed): the parallel workers of uv now and then write another,
+  equally valid file for the same source, and with it another digest;
 - the revision label names that same commit, so writing the pins (which
   changes no input) does not change the images it pins;
 - the build context is a clean export of the inputs at that commit
@@ -118,6 +121,9 @@ emulation and does not give the digest of the CI runner (the arm64 half
 does); the release digest is the one of the CI build. Pins for a release are
 therefore taken from the CI build of the commit and checked there with
 `image-verify-pin`; a pin from a workstation is only a provisional one.
+The console (JavaScript and CSS) is the exception: its stage runs on the
+building machine (`--platform=$BUILDPLATFORM`) for both platforms, because its
+output is the same everywhere and node is not reliable under emulation.
 
 ### Pin check on release branches
 

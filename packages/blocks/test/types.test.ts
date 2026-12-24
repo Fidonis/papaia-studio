@@ -15,7 +15,9 @@ import {
   DATA_CLASSES,
   PERIODS,
   WIDTHS,
+  FIELD_FORMAT_KINDS,
   type Display,
+  type FieldFormat,
   type FilterBlock,
   type FilterField,
   type KpiCompare,
@@ -94,7 +96,8 @@ const sources = (def("Source")["oneOf"] as Schema[]);
 const actions = def("VoiceAction")["oneOf"] as Schema[];
 
 const CASES: [string, Schema, Record<string, string>][] = [
-  ["ScreensV1", schema, { version: "required", sources: "optional", tables: "optional", screens: "required", labels: "optional", display: "optional", voice: "optional" } satisfies Keys<ScreensV1>],
+  ["ScreensV1", schema, { version: "required", sources: "optional", tables: "optional", screens: "required", labels: "optional", formats: "optional", display: "optional", voice: "optional" } satisfies Keys<ScreensV1>],
+  ["FieldFormat", def("FieldFormat"), { kind: "required", unit: "optional", decimals: "optional" } satisfies Keys<FieldFormat>],
   ["Display", def("Display"), { refreshSeconds: "optional", rotateSeconds: "optional", clock: "optional", theme: "optional" } satisfies Keys<Display>],
   ["Voice", def("Voice"), { class: "optional", language: "optional", commands: "optional", dictation: "optional" } satisfies Keys<Voice>],
   ["VoiceCommand", def("VoiceCommand"), { id: "required", phrases: "required", action: "required" } satisfies Keys<VoiceCommand>],
@@ -222,6 +225,7 @@ describe("types match screens.v1.json", () => {
     expect(enumOf(def("Width"))).toEqual([...WIDTHS]);
     expect(enumOf(def("DataClass"))).toEqual([...DATA_CLASSES]);
     expect(enumOf(prop(def("Column"), "type"))).toEqual([...COLUMN_TYPES]);
+    expect(enumOf(prop(def("FieldFormat"), "kind"))).toEqual([...FIELD_FORMAT_KINDS]);
     const kpi = def("KpiBlock");
     expect(enumOf(prop(kpi, "aggregate"))).toEqual(["count", "sum", "avg", "min", "max"] satisfies KpiBlock["aggregate"][]);
     expect(enumOf(prop(kpi, "format"))).toEqual(["number", "currency", "percent"] satisfies KpiBlock["format"][]);

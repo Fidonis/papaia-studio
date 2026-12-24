@@ -5,6 +5,7 @@ import { DATE_RANGE_NAMES, type Column, type DataScalar, type DateRangeName, typ
 import { cellText, html, tableOfSource, uid, valueLabel, type Env, type FilteredRows, type FilterValue, type FilterValues } from "./env.js";
 import { compareValues, formatDayLabel, formatNumber, sameValue, type DataRow, type Value } from "./format.js";
 import { cellDate, isoDay, periodEnd } from "./periods.js";
+import { columnOf, isGroupable, MAX_GROUPS, MAX_QUESTIONS, question } from "./whole.js";
 
 /** The start value of a filter field as a choice; the validator made sure that it fits the control. */
 export function startValue(field: FilterField): FilterValue | undefined {
@@ -145,6 +146,52 @@ export function describeFilter(env: Env, field: string, value: FilterValue): str
   }
 }
 
+export interface FieldValues {
+  /** Values of each field, every one once. */
+  readonly found: Readonly<Record<string, readonly DataScalar[]>>;
+  /** Fields whose values come from the newest entries of a longer table only. */
+  readonly part: readonly string[];
+  /** A source could not be read. */
+  readonly failed: boolean;
+}
+
+/** The values each of `fields` has in one source: of the whole table where there are more entries than were loaded. */
+async function sourceValues(env: Env, id: string, fields: readonly string[]): Promise<{ readonly values: ReadonlyMap<string, readonly Value[]>; readonly part: readonly string[] }> {
+  const { rows, cut } = await env.hub.load(id);
+  const values = new Map<string, readonly Value[]>(fields.map((field) => [field, rows.map((row) => row[field])]));
+  const table = cut ? tableOfSource(env.screens, id) : undefined;
+  if (table === undefined) return { values, part: [] };
+  const known = fields.filter((field) => isGroupable(columnOf(table, field)));
+  const complete = new Set<string>();
+  for (let i = 0; i < known.length; i += MAX_QUESTIONS) {
+    const some = known.slice(i, i + MAX_QUESTIONS);
+    const results = await env.hub.figures(table.name, some.map((field) => question({}, undefined, [{ column: field }], MAX_GROUPS))).catch(() => []);
+    results.forEach((result, n) => {
+      const field = some[n];
+      if (field === undefined) return;
+      values.set(field, result.groups.map((group) => group.keys[0]));
+      if (!result.truncated) complete.add(field);
+    });
+  }
+  return { values, part: known.filter((field) => !complete.has(field)) };
+}
+
+/** The values to choose from in the sources the other blocks show; they share the load. */
+export async function fieldValues(env: Env, sources: readonly string[], fields: readonly string[]): Promise<FieldValues> {
+  const results = await Promise.allSettled(sources.map((id) => sourceValues(env, id, fields)));
+  const read = results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+  const found = Object.fromEntries(
+    fields.map((field) => {
+      const values = new Map<string, DataScalar>();
+      for (const value of read.flatMap((r) => r.values.get(field) ?? [])) {
+        if (value !== "" && (typeof value === "string" || typeof value === "number" || typeof value === "boolean") && !values.has(String(value))) values.set(String(value), value);
+      }
+      return [field, [...values.values()]];
+    }),
+  );
+  return { found, part: [...new Set(read.flatMap((r) => r.part))], failed: results.some((r) => r.status === "rejected") };
+}
+
 /** Most values offered in one list. */
 const MAX_OPTIONS = 200;
 /** Option of a choice that the control has no entry of its own for. */
@@ -157,8 +204,10 @@ interface RangeDraft {
 }
 
 interface FilterState {
-  /** Values of the loaded rows by field. */
+  /** Values to choose from by field, in the order people read them. */
   readonly found: Readonly<Record<string, readonly DataScalar[]>>;
+  /** Fields that offer values of the newest entries only. */
+  readonly part: readonly string[];
   readonly loading: boolean;
   readonly failed: boolean;
   /** Dates being entered; they become the filter once they fit together. */
@@ -184,7 +233,7 @@ function halfTyped(day: string): boolean {
 }
 
 export class Filter extends Component<FilterProps, FilterState> {
-  override state: FilterState = { found: {}, loading: true, failed: false, drafts: {} };
+  override state: FilterState = { found: {}, part: [], loading: true, failed: false, drafts: {} };
   private readonly prefix = uid("filter");
   private unsubscribe: (() => void) | undefined;
   private generation = 0;
@@ -216,30 +265,22 @@ export class Filter extends Component<FilterProps, FilterState> {
 
   private sourcesKey(): string {
     const { block, env } = this.props;
-    return JSON.stringify([block.fields.map((f) => f.field), screenSources(env).map((id) => env.hub.sourceKey(id))]);
+    return JSON.stringify([block.fields.map((f) => [f.field, f.control]), screenSources(env).map((id) => env.hub.sourceKey(id))]);
   }
 
-  /** Collects the values to choose from out of the rows the other blocks show; both share one load. */
+  /** Collects the values to choose from; only lists offer some. */
   private async collect(): Promise<void> {
     const { block, env } = this.props;
     this.loadedKey = this.sourcesKey();
     const generation = ++this.generation;
-    const results = await Promise.allSettled(screenSources(env).map((id) => env.hub.load(id)));
+    const listed = block.fields.filter(({ control }) => control === "select" || control === "multi").map(({ field }) => field);
+    const { found, part, failed } = await fieldValues(env, screenSources(env), listed);
     if (generation !== this.generation) return;
-    const rows = results.flatMap((r) => (r.status === "fulfilled" ? r.value.rows : []));
-    const found = Object.fromEntries(
-      block.fields.map(({ field }) => {
-        const values = new Map<string, DataScalar>();
-        for (const row of rows) {
-          const value = row[field];
-          if (value !== "" && (typeof value === "string" || typeof value === "number" || typeof value === "boolean") && !values.has(String(value))) values.set(String(value), value);
-        }
-        // In the order people read them.
-        const shown = (value: DataScalar): DataScalar => valueLabel(env.screens, field, value) ?? value;
-        return [field, [...values.values()].sort((a, b) => compareValues(shown(a), shown(b), env.locale))];
-      }),
-    );
-    this.setState({ found, loading: false, failed: results.some((r) => r.status === "rejected") });
+    const sorted = Object.entries(found).map(([field, values]) => {
+      const shown = (value: DataScalar): DataScalar => valueLabel(env.screens, field, value) ?? value;
+      return [field, [...values].sort((a, b) => compareValues(shown(a), shown(b), env.locale))] as const;
+    });
+    this.setState({ found: Object.fromEntries(sorted), part, loading: false, failed });
   }
 
   /** Values to choose from: the options of the column first, then the rest; what is chosen is always among them. */
@@ -263,10 +304,11 @@ export class Filter extends Component<FilterProps, FilterState> {
     env.announce(value === undefined ? env.t("filter.cleared", { field: label }) : env.t("filter.set", { field: label, value: describeFilter(env, field.field, value) }));
   }
 
-  private hints(many: boolean, count: number): ComponentChild {
+  private hints(field: string, many: boolean, count: number): ComponentChild {
     const { env } = this.props;
     if (this.state.loading) return null;
     if (many) return html`<span class="pb-help">${env.t("filter.many", { count: formatNumber(MAX_OPTIONS, env.locale) })}</span>`;
+    if (this.state.part.includes(field)) return html`<span class="pb-help">${env.t("filter.part")}</span>`;
     return count === 0 && !this.state.failed ? html`<span class="pb-help">${env.t("filter.no_values")}</span>` : null;
   }
 
@@ -286,7 +328,7 @@ export class Filter extends Component<FilterProps, FilterState> {
         ${values.map((v) => html`<option key=${String(v)} value=${String(v)} selected=${current === String(v)}>${describeFilter(env, field.field, { kind: "one", value: v })}</option>`)}
         ${current === FOREIGN && value !== undefined ? html`<option value=${FOREIGN} selected>${describeFilter(env, field.field, value)}</option>` : null}
       </select>
-      ${this.hints(many, values.length)}
+      ${this.hints(field.field, many, values.length)}
     </div>`;
   }
 
@@ -317,7 +359,7 @@ export class Filter extends Component<FilterProps, FilterState> {
             </label>`,
           )}
         </div>
-        ${this.hints(many, values.length)}
+        ${this.hints(field.field, many, values.length)}
       </fieldset>
     </details>`;
   }

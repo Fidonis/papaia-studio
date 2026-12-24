@@ -62,7 +62,7 @@ export const deviceEn = {
     sending: "Sending saved entries …",
     sent: "Saved entries were sent.",
     details: "Offline entries",
-    explain: "While there is no connection, new entries of apps that allow it are kept on this device, encrypted, and sent automatically once you are online and signed in again. This protects them against someone copying the browser's files; it does not protect against someone using this device while your browser profile is unlocked.",
+    explain: "While there is no connection or the platform is being updated, new entries of apps that allow it are kept on this device, encrypted, and sent automatically once the platform accepts them again and you are signed in. This protects them against someone copying the browser's files; it does not protect against someone using this device while your browser profile is unlocked.",
     limits: "Only new entries are kept, never changes or deletions, and only data up to the class “internal”. Entries older than 72 hours, entries of other people and entries of stopped apps are discarded. Signing out discards them too.",
     discarded: {
       one: "{count} saved entry could not be sent and was discarded: {reason}",

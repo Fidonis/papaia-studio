@@ -19,6 +19,7 @@ import pytest
 from deploy_helpers import ADDON_DIR, COMPOSE_DIR, CONFIG_EXAMPLES_DIR, load_yaml_documents
 
 from papaia_studio_core.catalog import AuthMode, LlmLocation, passthrough_target_refused
+from papaia_studio_core.channels import RESERVED_BUILDER_CLIENTS
 from papaia_studio_core.classes import DataClass
 from papaia_studio_core.manifest import Access
 from papaia_studio_core.presets import BUILTIN_PRESETS, SPEC_K_MIN, load_preset
@@ -179,5 +180,9 @@ def test_role_mapping(path: Path, doc: dict[str, Any]) -> None:
 
 @pytest.mark.parametrize(("path", "doc"), _of_kind("BuilderClient"), ids=lambda v: str(v)[-40:])
 def test_builder_client_ceiling(path: Path, doc: dict[str, Any]) -> None:
-    """ADR-0008: external builder clients see at most class `internal`."""
-    assert _strict_class(doc["spec"]["max_class"]) <= DataClass.INTERNAL
+    """ADR-0008, ADR-0099: at most class `internal`, and only fields the control plane takes."""
+    spec = doc["spec"]
+    assert set(spec) == {"name", "class_ceiling", "enabled"}
+    assert isinstance(spec["name"], str) and isinstance(spec["enabled"], bool)
+    assert _strict_class(spec["class_ceiling"]) <= DataClass.INTERNAL
+    assert doc["metadata"]["name"] not in RESERVED_BUILDER_CLIENTS

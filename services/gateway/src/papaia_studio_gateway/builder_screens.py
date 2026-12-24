@@ -13,8 +13,8 @@ trusted:
    same author-ceiling check as for the code chat); an unknown or forbidden
    view is replaced by an allowed view of the same normalised name or
    dropped together with the blocks that read it, and fields a view does not
-   return are removed, with the filter fields and voice commands that lose
-   their data; the summary says so; a tool source survives only for
+   return are removed, with the filter fields, value formats and voice commands
+   that lose their data; the summary says so; a tool source survives only for
    a read-only tool the author may request (ADR-0070), and a process start or
    a list of requests only for a flow target the app already uses or the
    author may request (ADR-0095);
@@ -290,14 +290,14 @@ def _check_fields(
     return notes
 
 
-def _screen_fields(
-    document: Mapping[str, Any], screen: Mapping[str, Any], grounding: Grounding
+def _fields_of(
+    document: Mapping[str, Any], blocks: Sequence[Mapping[str, Any]], grounding: Grounding
 ) -> set[str] | None:
-    """Fields of the rows a screen shows; ``None`` when one source does not tell its fields."""
+    """Fields of the rows ``blocks`` show; ``None`` when one source does not tell its fields."""
     sources = document.get("sources") or {}
     tables = {t["name"]: {"id", *(c["name"] for c in t["columns"])} for t in _tables(document)}
     fields: set[str] = set()
-    for item in screen.get("blocks", []):
+    for item in blocks:
         for key in [item["source"]] if "source" in item else item.get("sources", []):
             source = sources.get(key) or {}
             if source.get("kind") == "table":
@@ -319,7 +319,7 @@ def _check_filters(document: dict[str, Any], grounding: Grounding, locale: str) 
     """Drop filter fields that no row of their screen has, and filters left without a field."""
     notes: list[str] = []
     for screen in document.get("screens", []):
-        fields = _screen_fields(document, screen, grounding)
+        fields = _fields_of(document, screen.get("blocks", []), grounding)
         if fields is None:
             continue
         kept = []
@@ -339,6 +339,22 @@ def _check_filters(document: dict[str, Any], grounding: Grounding, locale: str) 
             kept.append(item)
         screen["blocks"] = kept
     return notes
+
+
+def _check_formats(document: dict[str, Any], grounding: Grounding) -> None:
+    """Drop the formats of fields that are gone; the note about the field says enough."""
+    formats = document.get("formats")
+    if not formats:
+        return
+    fields = _fields_of(document, list(_blocks(document).values()), grounding)
+    if fields is None:
+        return
+    fields |= {str(c["name"]) for t in _tables(document) for c in t["columns"]}
+    kept = {name: entry for name, entry in formats.items() if name in fields}
+    if kept:
+        document["formats"] = kept
+    else:
+        document.pop("formats")
 
 
 def _command_holds(action: Mapping[str, Any], blocks: Mapping[str, Mapping[str, Any]]) -> bool:
@@ -464,6 +480,7 @@ def check_sources(
         notes.extend(_check_fields(result, key, allowed[name], locale))
     notes.extend(_check_processes(result, grounding, _flow_targets(current), locale))
     notes.extend(_check_filters(result, grounding, locale))
+    _check_formats(result, grounding)
     notes.extend(_check_commands(result, locale))
     return result, list(dict.fromkeys(notes))
 

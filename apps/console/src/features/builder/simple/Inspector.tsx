@@ -17,6 +17,7 @@ import { useI18n } from "../../../i18n";
 import { useBlockName, useEditor } from "./context";
 import { FilterInspector, StatusInspector } from "./DashboardInspectors";
 import { FieldPicker, NumberText, type Patch, SourceField, usePatch } from "./fields";
+import { FieldFormatChoice, TableFormats } from "./FormatFields";
 import { RequestsInspector, WorkflowInspector } from "./ProcessInspectors";
 import { fieldId, RequiredText } from "./RequiredText";
 import {
@@ -148,6 +149,10 @@ function KpiInspector({ block }: { readonly block: KpiBlock }): ReactNode {
   const patch = usePatch(block);
   const aggregate = block.aggregate ?? "count";
   const dataBound = useDataBound(block.source);
+  // A count has no field whose format could apply.
+  const hasField = !dataBound && aggregate !== "count" && block.field !== undefined;
+  // With a unit of its own the key figure is written as a plain number, whatever the field says.
+  const ofField = hasField && block.unit === undefined;
   return (
     <>
       <RequiredText id={fieldId(block.id, "label")} label={t("simple.inspector.label")} value={block.label} onCommit={(v) => { patch(t("simple.inspector.label"), { label: v }); }} />
@@ -167,11 +172,13 @@ function KpiInspector({ block }: { readonly block: KpiBlock }): ReactNode {
       )}
       <SelectField
         label={t("simple.inspector.format")}
-        value={block.format ?? "number"}
+        value={block.format ?? (ofField ? "" : "number")}
+        {...(ofField ? { emptyLabel: t("simple.formats.asField") } : {})}
         options={(["number", "currency", "percent"] as const).map((f) => ({ value: f, label: t(`simple.inspector.formats.${f}`) }))}
-        onChange={(v) => { patch(t("simple.inspector.format"), { format: v }); }}
+        onChange={(v) => { patch(t("simple.inspector.format"), { format: v === "" ? undefined : v }); }}
       />
-      <TextField label={t("simple.inspector.unit")} value={block.unit ?? ""} maxLength={16} onChange={(v) => { patch(t("simple.inspector.unit"), { unit: v === "" ? undefined : v }); }} />
+      {ofField && block.format === undefined ? <FieldFormatChoice name={block.field} /> : null}
+      <TextField label={t("simple.inspector.unit")} value={block.unit ?? ""} maxLength={16} {...(hasField && block.unit !== undefined && block.format === undefined ? { hint: t("simple.inspector.unitWins") } : {})} onChange={(v) => { patch(t("simple.inspector.unit"), { unit: v === "" ? undefined : v }); }} />
       <fieldset className="simple-fieldset">
         <legend>{t("simple.inspector.targetTitle")}</legend>
         <NumberText id={fieldId(block.id, "target")} label={t("simple.inspector.target")} hint={t("simple.inspector.targetHint")} value={block.target} onCommit={(v) => { patch(t("simple.inspector.target"), { target: v }); }} />
@@ -284,6 +291,7 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
           {aggregate === "count" ? null : (
             <FieldPicker id={fieldId(block.id, "y")} sourceId={block.source} only="number" label={t("simple.inspector.valueField")} value={block.y} emptyLabel={t("simple.inspector.chooseField")} onChange={(v) => { patch(t("simple.inspector.valueField"), { y: v }); }} />
           )}
+          {aggregate === "count" ? null : <FieldFormatChoice name={block.y} />}
           {round ? null : (
             <FieldPicker id={fieldId(block.id, "series")} sourceId={block.source} label={t("simple.inspector.series")} hint={t("simple.inspector.seriesHint")} value={block.series} emptyLabel={t("simple.inspector.seriesNone")} onChange={(v) => { patch(t("simple.inspector.series"), { series: v }); }} />
           )}
@@ -336,6 +344,7 @@ function TableInspector({ block }: { readonly block: TableBlock }): ReactNode {
           ))}
         </fieldset>
       )}
+      <TableFormats names={shown ?? fields.map((f) => f.name)} />
       <Switch label={t("simple.inspector.search")} checked={block.search ?? true} onChange={(on) => { patch(t("simple.inspector.search"), { search: on }); }} />
       {screens.display === undefined ? (
         <>

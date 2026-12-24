@@ -20,8 +20,9 @@ Rules that keep the plan honest:
   which a second administrator must approve (four eyes, spec section 6).
   Tool pins that weaken protection are stored as pending changes by the
   server and need a data owner's approval (ADR-0019).
-* ``RoleMapping`` and ``BuilderClient`` are gateway settings, not API
-  resources; applying them is refused with an explanation (ADR-0022).
+* ``RoleMapping`` is a gateway setting, and a ``BuilderClient`` is registered
+  in the console or with its own route (ADR-0099); applying either is refused
+  with an explanation (ADR-0022).
 """
 
 from __future__ import annotations
@@ -314,10 +315,15 @@ async def build_plan(api: ApiClient, documents: Sequence[ConfigDocument]) -> lis
     unsupported = [d for d in documents if d.kind.collection is None]
     if unsupported:
         first = unsupported[0]
+        where = (
+            "is registered in the console (Administration > Settings > External programs) or "
+            f"with PUT /api/v1/config/builder-clients/{first.name}"
+            if first.kind is ConfigKind.BUILDER_CLIENT
+            else "is configured in the gateway settings, not through the API"
+        )
         raise CliError(
-            f"{first.source}: {first.kind.value} is configured in the gateway settings, not "
-            "through the API. See docs/operations/configuration.md. Remove the document from "
-            "this apply.",
+            f"{first.source}: {first.kind.value} {where}. "
+            "See docs/operations/configuration.md. Remove the document from this apply.",
             EXIT_NEGATIVE,
             code="kind_not_api_managed",
         )

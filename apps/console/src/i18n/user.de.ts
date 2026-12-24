@@ -745,7 +745,7 @@ export const userDe = {
     done: "Als erledigt schließen",
     reject: "Mit Grund ablehnen",
     reason: "Grund der Ablehnung",
-    reasonHint: "Der Grund steht im Audit-Log. Teilen Sie ihn auch der Person mit.",
+    reasonHint: "Hat die Person den Antrag selbst gestellt, liest sie diesen Text unter „Meine Daten“. Sonst teilen Sie ihr den Grund mit.",
     reasonRequired: "Nennen Sie den Grund.",
     confirmReject: "Ablehnen",
     cancel: "Abbrechen",
@@ -758,6 +758,20 @@ export const userDe = {
     requestNoteRequired: "Beschreiben Sie, was falsch ist.",
     mine: "Berichtigung",
     statuses: { rectification_open: "In Bearbeitung", rectified: "Erledigt", rectification_rejected: "Abgelehnt" },
+  },
+  /** The platform's own lists a request of a data subject covers (ADR-0100). */
+  subjectLists: {
+    intro: "Dazu speichert die Plattform selbst über diese Person:",
+    flow_run_starts: "Gestartete Abläufe",
+    flow_enable_requests: "Angefragte Freischaltungen",
+    personal_apps: "Favoriten und zuletzt genutzte Apps",
+    unknownTitle: "Person nicht erkannt",
+    unknown: "Zu dieser Kennung kennt die Plattform kein Konto. Gestartete Abläufe, angefragte Freischaltungen, Favoriten und zuletzt genutzte Apps der Person sind deshalb nicht erfasst. Legen Sie eine neue Anfrage mit der Kennung der Person aus dem Identitätsanbieter (sub) an.",
+    flowKeeps: "Die Bestätigung löscht auch diese Einträge. Die Abläufe selbst bleiben in Flow.",
+  },
+  /** Quiet notice while the platform is updated (ADR-0100); same text as the gateway's. */
+  platformUpdate: {
+    text: "Die Plattform wird gerade aktualisiert. Lesen geht weiter; Speichern ist in Kürze wieder möglich.",
   },
   share: {
     /** One term for submitting for approval: button, dialog and status say the same (ADR-0062). */

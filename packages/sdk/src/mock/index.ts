@@ -12,6 +12,9 @@ import { ERROR_CODES, isPlainObject, isRpcErrorPayload, type RpcErrorPayload, ty
 import type { BridgeHost, BridgeTransport, GatewayCall, ListenOutcome, SpeakRequest } from "../bridge/types.js";
 import type { JsonValue, Row, Where } from "../types.js";
 import { matchesWhere } from "../where.js";
+import { aggregateRows, InvalidQuery, MOCK_COLUMN_TYPES, type MockColumnType } from "./aggregate.js";
+
+export type { MockColumnType } from "./aggregate.js";
 
 /** Programmatic handler; its return value becomes the `result`. */
 export type MockHandler = (params: Readonly<Record<string, unknown>>, call: GatewayCall) => unknown;
@@ -49,6 +52,12 @@ export interface MockFixtures {
   readonly llm?: MockEntry;
   /** Initial rows per store table. Only listed tables exist. */
   readonly store?: Readonly<Record<string, readonly Row[]>>;
+  /**
+   * Column types per store table, as in the manifest. `store.aggregate` then
+   * refuses unknown columns and sums over text exactly as the gateway does;
+   * for tables not listed here it judges by the values of the rows.
+   */
+  readonly columns?: Readonly<Record<string, Readonly<Record<string, MockColumnType>>>>;
   /**
    * Declared scopes, as in the manifest (`tool:<c>/<t>:<access>`, `view:<v>`,
    * `llm:<model>`, `store:<table>`, `export:<format>`). When set, calls outside
@@ -164,6 +173,7 @@ function requiredScope(call: GatewayCall): string | undefined {
     case "llm.chat":
       return `llm:${String(p["model"])}`;
     case "store.query":
+    case "store.aggregate":
     case "store.insert":
     case "store.update":
     case "store.delete":
@@ -226,6 +236,34 @@ function lastUserMessage(params: Readonly<Record<string, unknown>>): string {
   return "";
 }
 
+/** Rows at the end of a page that a token of `newest_first` names, as in the gateway. */
+const ANCHORS = 8;
+
+/** The count of rows shown and the ids at the end of the page, the last one last; no token shows the first page. */
+function newestToken(token: unknown): { readonly count: number; readonly ids: readonly unknown[] } {
+  const [, count = "0", ids = "[]"] = typeof token === "string" ? (/^n(\d+):(\[.*\])$/su.exec(token) ?? []) : [];
+  return { count: Number(count), ids: JSON.parse(ids) as unknown[] };
+}
+
+/**
+ * A page of `newest_first`: the row added last comes first. As in the gateway
+ * the token names the rows at the end of the page, so that rows added in
+ * between neither repeat nor hide another one. The page starts behind the last
+ * of them that is left; when none is, paging starts again at the newest row.
+ */
+function newestPage(rows: readonly Row[], where: Where, limit: number, token: unknown): { rows: Row[]; next_page_token: string | null } {
+  const newest = [...rows].reverse();
+  const { count, ids } = newestToken(token);
+  const matches = (r: Row): boolean => matchesWhere(r, where);
+  const last = newest.findLastIndex((r) => ids.includes(r["id"]));
+  // Rows without an id cannot be named: only the count is left.
+  const shown = ids.length > 0 ? 0 : count;
+  const rest = last < 0 ? newest.filter(matches).slice(shown) : newest.slice(last + 1).filter(matches);
+  const page = rest.slice(0, limit);
+  const named = page.slice(-ANCHORS).flatMap((r) => (typeof r["id"] === "string" ? [r["id"]] : []));
+  return { rows: page, next_page_token: rest.length > limit ? `n${String((last < 0 ? shown : count) + limit)}:${JSON.stringify(named)}` : null };
+}
+
 /**
  * Creates an in-memory gateway transport.
  *
@@ -278,6 +316,12 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         return withTable(p["table"], (rows) => {
           const where = (p["where"] ?? {}) as Where;
           const order = (p["order_by"] ?? []) as readonly { column: string; direction?: "asc" | "desc" }[];
+          const limit = typeof p["limit"] === "number" ? p["limit"] : DEFAULT_QUERY_LIMIT;
+          if (p["newest_first"] === true) {
+            return order.length > 0 || p["order_by"] !== undefined
+              ? fail(ERROR_CODES.invalidParams)
+              : ok(newestPage(rows, where, limit, p["page_token"]));
+          }
           const matched = rows.filter((r) => matchesWhere(r, where));
           matched.sort((a, b) => {
             for (const o of order) {
@@ -291,10 +335,20 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
             return 0;
           });
           const offset = typeof p["page_token"] === "string" ? Number.parseInt(p["page_token"], 10) || 0 : 0;
-          const limit = typeof p["limit"] === "number" ? p["limit"] : DEFAULT_QUERY_LIMIT;
           const page = matched.slice(offset, offset + limit);
           const next = offset + limit < matched.length ? String(offset + limit) : null;
           return ok({ rows: page, next_page_token: next });
+        });
+      case "store.aggregate":
+        return withTable(p["table"], (rows) => {
+          try {
+            return ok({ results: aggregateRows(rows, p, fixtures.columns?.[String(p["table"])]) });
+          } catch (error) {
+            if (error instanceof InvalidQuery) {
+              return fail(ERROR_CODES.invalidParams);
+            }
+            throw error;
+          }
         });
       case "store.insert":
         return withTable(p["table"], (rows) => {
@@ -539,6 +593,17 @@ export function parseMockFixtures(json: unknown): MockFixtures {
     for (const [name, rows] of Object.entries(store)) {
       if (!Array.isArray(rows) || !rows.every(isPlainObject)) {
         throw fixtureError(`$.store["${name}"]`, "an array of row objects");
+      }
+    }
+  }
+  const columns = json["columns"];
+  if (columns !== undefined) {
+    if (!isPlainObject(columns)) {
+      throw fixtureError("$.columns", "an object of column types per table");
+    }
+    for (const [name, types] of Object.entries(columns)) {
+      if (!isPlainObject(types) || !Object.values(types).every((t) => (MOCK_COLUMN_TYPES as readonly unknown[]).includes(t))) {
+        throw fixtureError(`$.columns["${name}"]`, "an object of column types");
       }
     }
   }

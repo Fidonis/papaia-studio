@@ -95,6 +95,19 @@ def test_the_six_images_are_the_published_dockerfiles() -> None:
     assert len(ri.IMAGES) == 6
 
 
+def test_python_images_compile_their_bytecode_in_a_fixed_order() -> None:
+    """Parallel compilers write varying files, and the digest of the image varies with them."""
+    found = 0
+    for path in sorted(REPO.glob("*/*/Dockerfile")):
+        text = path.read_text(encoding="utf-8")
+        if "uv sync" not in text:
+            continue
+        found += 1
+        assert "UV_COMPILE_BYTECODE" not in text, path
+        assert "PYTHONHASHSEED=0 /opt/venv/bin/python -B -m compileall -q -j 1" in text, path
+    assert found == 5  # noqa: PLR2004 - gateway, control plane, app host, builder, demo connector
+
+
 def test_every_own_image_has_one_digest_in_the_addon() -> None:
     pinned = ri.pinned(REPO)
     assert sorted(pinned) == sorted(image.component for image in ri.IMAGES)

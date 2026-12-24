@@ -57,8 +57,7 @@ from papaia_studio_gateway.builder_screens import (
     build_screens,
 )
 from papaia_studio_gateway.crypto import CryptoError
-from papaia_studio_gateway.halt import MODULE_CODE as HALT_MODULE_CODE
-from papaia_studio_gateway.halt import REASON as HALT_REASON
+from papaia_studio_gateway.halt import Effect
 from papaia_studio_gateway.messages import message
 from papaia_studio_gateway.ratelimit import BucketSpec
 from papaia_studio_gateway.web import (
@@ -67,6 +66,7 @@ from papaia_studio_gateway.web import (
     parse_strict_json,
     read_body,
 )
+from papaia_studio_gateway.write_lock import stopped_problem
 
 if TYPE_CHECKING:
     from papaia_studio_core.principal import Principal
@@ -131,18 +131,6 @@ def _unavailable(locale: str) -> JSONResponse:
         code="builder_unavailable",
         message_key="gateway.builder_unavailable",
         detail=message("gateway.builder_unavailable", locale),
-    )
-
-
-def _halted(locale: str) -> JSONResponse:
-    """The platform halt is active: no model is asked, nothing is written (spec S-06 no. 3)."""
-    return _problem(
-        503,
-        "Platform halted",
-        code=HALT_REASON,
-        module_code=HALT_MODULE_CODE,
-        message_key=f"gateway.{HALT_REASON}",
-        detail=message(f"gateway.{HALT_REASON}", locale),
     )
 
 
@@ -347,8 +335,10 @@ def register_builder_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
         locale = identity.locale or "en"
         if builder is None or not builder.settings.enabled:
             return _unavailable(locale)
-        if gateway.halt.halted():
-            return _halted(locale)
+        # Only a model is asked: the halt stops it, an update does not.
+        stopped = gateway.halt.stops(Effect.MODEL)
+        if stopped is not None:
+            return stopped_problem(stopped, locale)
         refused = await limited(session)
         if refused is not None:
             return refused
@@ -464,8 +454,10 @@ def register_builder_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
         locale = identity.locale or "en"
         if builder is None or not builder.settings.enabled:
             return _unavailable(locale)
-        if gateway.halt.halted():
-            return _halted(locale)
+        # Only a model is asked: the halt stops it, an update does not.
+        stopped = gateway.halt.stops(Effect.MODEL)
+        if stopped is not None:
+            return stopped_problem(stopped, locale)
         refused = await limited(session)
         if refused is not None:
             return refused
@@ -554,9 +546,10 @@ def register_builder_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
         session = await guarded(request)
         if isinstance(session, JSONResponse):
             return session
-        if gateway.halt.halted():
-            # Applying commits to the app's draft: a write the halt stops.
-            return _halted(session.identity.locale or "de")
+        # Applying commits to the app's draft: a write that halt and update stop.
+        stopped = gateway.halt.stops(Effect.WRITE)
+        if stopped is not None:
+            return stopped_problem(stopped, session.identity.locale or "de")
         try:
             body = await read_body(request, 5_000_000)
             spec = _Apply.model_validate(parse_strict_json(body))

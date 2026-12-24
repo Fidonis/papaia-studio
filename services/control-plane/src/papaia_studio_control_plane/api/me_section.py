@@ -560,6 +560,8 @@ async def export(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> Respo
                 "kind": r.kind,
                 "status": r.status,
                 "created_at": _iso(r.created_at),
+                # the coordinators' reason, written for this person (ADR-0100)
+                "answer": r.answer,
             }
             for r in requests
         ],

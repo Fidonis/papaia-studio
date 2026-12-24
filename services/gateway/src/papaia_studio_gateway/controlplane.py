@@ -11,6 +11,7 @@ boundary instead of being half-understood.
 ``GET /internal/v1/killswitch``             :class:`KillSwitchDocument`
 ``GET /internal/v1/policy-bundle?tenant=``  :class:`PolicyBundle`
 ``GET /internal/v1/releases/resolve``       :class:`ReleaseDocument` (404 if unknown)
+``/internal/v1/tenants/{t}/builder-clients``  :class:`BuilderRegistration` list (ADR-0099)
 ``POST /internal/v1/drift-reports``         :class:`DriftReport` (best effort)
 ``/internal/v1/flow-runs``                  runs a person started (ADR-0092)
 ``/internal/v1/flow-enable-requests``       requests to enable a Flow process (ADR-0092)
@@ -892,6 +893,21 @@ class FlowRequested(BaseModel):
     declined: Annotated[list[FlowDeclined], Field(max_length=500)] = []
 
 
+class BuilderRegistration(_Model):
+    """One registered chat client of a tenant; ``client_id`` is its OAuth client id (ADR-0099)."""
+
+    client_id: Annotated[str, Field(min_length=1, max_length=128)]
+    name: Annotated[str, Field(min_length=1, max_length=120)]
+    class_ceiling: Literal["public", "internal"]
+    #: Required: without it a switched-off client could pass for one that is on.
+    enabled: bool
+
+
+class _BuilderRegistry(_Model):
+    tenant: str
+    clients: list[BuilderRegistration]
+
+
 class DriftReport(_Model):
     """A pinned tool whose live schema no longer matches its pin."""
 
@@ -959,6 +975,14 @@ class ControlPlaneClient:
         except ValidationError as exc:
             raise ControlPlaneError("policy bundle carries an invalid preset") from exc
         return bundle
+
+    async def builder_registry(self, tenant: str) -> dict[str, BuilderRegistration]:
+        """Registered chat clients of one tenant by client id, those switched off included."""
+        path = f"/internal/v1/tenants/{quote(tenant, safe='')}/builder-clients"
+        registry = _validate(_BuilderRegistry, await self._get(path), "builder client registry")
+        if registry.tenant != tenant:
+            raise ControlPlaneError("builder client registry for a different tenant")
+        return {client.client_id: client for client in registry.clients}
 
     async def handover_call(
         self,

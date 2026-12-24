@@ -4,7 +4,7 @@ import { Component, createRef, type ComponentChild } from "preact";
 import type { FilterField, Screen, Voice } from "../types.js";
 import { blockById, commandsOf, dateRangeOptions, draftFromWords, examplesOf, filledColumn, filterValue, matchCommand, matchOption, screenOfBlock, takesWords, withoutFullStop, type Command, type FilterOption } from "./commands.js";
 import { fieldLabel, html, tableOfSource, uid, type Env, type FilterValue, type VoiceOutcome, type VoiceRequest } from "./env.js";
-import { describeFilter } from "./filter.js";
+import { describeFilter, fieldValues } from "./filter.js";
 import type { Translate } from "./i18n.js";
 import { MicMark } from "./marks.js";
 import { foldPhrase } from "../phrases.js";
@@ -50,17 +50,15 @@ export function shortened(text: string): string {
   return `${space > 0 ? cut.slice(0, space) : cut}…`;
 }
 
-/** Values a filter field can take: options of the table column, and what the rows of the screen carry. */
+/** Values a filter field can take: options of the table column, and what the entries behind the screen carry. */
 export async function filterOptions(env: Env, screen: Screen | undefined, field: string): Promise<FilterOption[]> {
   const sources = new Set((screen?.blocks ?? []).flatMap((b) => ("source" in b && b.type !== "ask" ? [b.source] : [])));
   const declared = [...sources].flatMap((id) => tableOfSource(env.screens, id)?.columns.find((c) => c.name === field)?.options ?? []);
-  const loaded = await Promise.allSettled([...sources].map((id) => env.hub.rows(id)));
-  const cells = loaded.flatMap((result) => (result.status === "fulfilled" ? result.value.map((row) => row[field]) : []));
+  const cells = (await fieldValues(env, [...sources], [field])).found[field] ?? [];
   const there = screen === undefined ? env : { ...env, screenId: screen.id };
   const values = new Map<string, FilterOption[]>();
   for (const cell of [...declared, ...cells]) {
-    if (cell === "" || (typeof cell !== "string" && typeof cell !== "number" && typeof cell !== "boolean")) continue;
-    if (values.has(String(cell))) continue;
+    if (cell === "" || values.has(String(cell))) continue;
     const value = { kind: "one", value: cell } as const;
     const label = describeFilter(there, field, value);
     // Shown as in the filter block ("1,250"); the plain value ("1250") is understood as well.

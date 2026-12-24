@@ -181,7 +181,9 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
                 raise OAuthError("unsupported_grant_type", "Grant type not supported.")
         except OAuthError as exc:
             if exc.event is not None:
-                gateway.security.emit(exc.event, client=form.get("client_id", "")[:64])
+                # An exchange names the builder server, not the program behind the token.
+                program = exc.client_id or form.get("client_id", "")
+                gateway.security.emit(exc.event, tenant=exc.tenant, client=program[:64])
             return _oauth_error(exc)
         if grant_type == DEVICE_GRANT:
             gateway.security.emit(
@@ -236,7 +238,7 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         """The page that says why a builder client cannot be connected, if it cannot."""
         if client.channel is not Channel.BUILDER:
             return None
-        state = await server.builder_clients(identity.tenant)
+        state = await server.client_access(identity.tenant, client.client_id)
         if state is BuilderClients.ON:
             return None
         gateway.security.emit(
@@ -248,7 +250,7 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
             display_name=identity.display_name,
             message_key=state.message_key,
         )
-        return html(page, 403 if state is BuilderClients.OFF else 503)
+        return html(page, 503 if state is BuilderClients.UNKNOWN else 403)
 
     def accept_locale(request: Request) -> str:
         return request.headers.get("accept-language", "en")[:2]
@@ -274,7 +276,7 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
             return html(DevicePage("busy", locale, display_name=identity.display_name), 429)
         now = gateway.clock()
         pending = await server.pending(user_code, now)
-        client = server.client(pending.client_id) if pending else None
+        client = await server.client_for(identity.tenant, pending.client_id) if pending else None
         if pending is None or client is None:
             gateway.security.emit("oauth_device_code_unknown", tenant=identity.tenant)
             return html(DevicePage("invalid", locale, display_name=identity.display_name), 404)
@@ -324,7 +326,7 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         if pending is None:
             return html(DevicePage("invalid", locale, display_name=identity.display_name), 404)
         approve = form.get("decision") == "approve"
-        client = server.client(pending.client_id)
+        client = await server.client_for(identity.tenant, pending.client_id)
         if approve and client is not None:
             refused = await builder_refusal(client, identity, locale)
             if refused is not None:
@@ -356,14 +358,14 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         for grant in sorted(grants, key=lambda g: g.created_at, reverse=True):
             if not grant.active(now):
                 continue
-            client = server.client(grant.client_id)
+            client = await server.client_for(identity.tenant, grant.client_id)
             items.append(
                 {
                     "id": grant.id,
                     "client_id": grant.client_id,
                     "client_name": client.name if client else grant.client_id,
                     "channel": grant.channel.value,
-                    "class_ceiling": grant.ceiling.value,
+                    "class_ceiling": (await server.in_force(grant)).ceiling.value,
                     "created_at": grant.created_at.isoformat(),
                     "expires_at": grant.expires_at.isoformat(),
                 }

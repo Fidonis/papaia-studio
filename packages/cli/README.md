@@ -92,8 +92,10 @@ Applying sends `PUT /api/v1/<collection>/<name>` with an `Idempotency-Key`,
 tool pins with `PUT /api/v1/connectors/<name>/tools`, and presets as a policy
 proposal (`POST /api/v1/policies`) that a second administrator confirms
 (`pending_confirmation`). `LlmBackend` documents are converted to `LlmModel`
-entries per alias. `RoleMapping` and `BuilderClient` are deployment
-configuration, not API resources; they are refused with an explanation. The
+entries per alias. `RoleMapping` is deployment configuration, and a
+`BuilderClient` is registered in the console or with
+`PUT /api/v1/config/builder-clients/<client id>`; both are refused with an
+explanation. The
 YAML loader refuses duplicate keys, aliases, symlinks and files over 1 MiB.
 
 ## Development

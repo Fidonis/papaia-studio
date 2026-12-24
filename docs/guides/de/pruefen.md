@@ -99,10 +99,13 @@ Die Datenschutzkoordination findet Anfragen unter **Datenschutz**. Jede offene A
 die Person eine Antwort haben muss: einen Kalendermonat nach dem Eingang. Danach gilt sie als
 überfällig, auch in den Aufgabenlisten der anderen Module.
 
-- **Auskunft und Löschung** brauchen wie bisher zwei Personen.
+- **Auskunft und Löschung** brauchen wie bisher zwei Personen. Suchen Sie am besten mit der Kennung der Person
+  aus dem Identitätsanbieter (sub). Steht an der Anfrage **Person nicht erkannt**, sind gestartete Abläufe,
+  Favoriten und zuletzt genutzte Apps nicht erfasst: Legen Sie eine neue Anfrage mit dieser Kennung an, bevor
+  jemand bestätigt.
 - **Berichtigung**: Die Seite nennt die Person und zeigt ihre Beschreibung. Lassen Sie den Eintrag in
-  der App berichtigen und wählen Sie dann **Als erledigt schließen** oder **Mit Grund ablehnen**. Der
-  Grund steht im Audit-Log; teilen Sie ihn auch der Person mit. Eine Berichtigung startet keine Suche
+  der App berichtigen und wählen Sie dann **Als erledigt schließen** oder **Mit Grund ablehnen**. Die Person
+  liest den Grund unter **Meine Daten**; im Audit-Log steht nur, dass es einen gab. Eine Berichtigung startet keine Suche
   und führt nie zu einer Herausgabe oder Löschung. Den eigenen Antrag können Sie nicht schließen.
 
 ## Dashboards, Anzeige-Apps und Sprache prüfen
@@ -110,7 +113,7 @@ die Person eine Antwort haben muss: einen Kalendermonat nach dem Eingang. Danach
 | Sie sehen | Worauf Sie achten |
 |---|---|
 | Einen Baustein „Filter“ | Er schützt nichts: Der Browser hat alle Einträge. Rechte gehören in die Datensicht, die Tabelle oder die Anbindung |
-| Summen über große Quellen | Nur 2000 Einträge werden geladen; die App sagt das. Ist die Zahl dann noch brauchbar, oder sollte die Datensicht zusammenzählen? |
+| Summen über große Quellen | Zahlen aus den eigenen Tabellen der App gelten für alle Einträge, die die Person lesen darf. Die Antwort einer Datensicht oder Anbindung kann gekürzt sein; die App sagt das. Ist die Zahl dann noch brauchbar, oder sollte die Datensicht zusammenzählen? |
 | Eine Anzeige-App (Abschnitt `display`) | Sie enthält nichts, was schreibt, sendet, exportiert, aufnimmt oder ein Modell fragt. Passt die Datenklasse zu einem Bildschirm, den alle im Vorbeigehen sehen? Eine App über eigene Tabellen nennt weiter die gewöhnliche Tabellenberechtigung; das ist eine Grenze des Manifests |
 | Die Berechtigung `media:speech` | Neu oder erweitert: Die App will Sprache aufnehmen und in Text umwandeln lassen. Ist Sprechen nötig? Ist die Klasse hoch genug für das, was gesagt wird (Personen: mindestens `personal`)? |
 | Sprachbefehle | Sie können öffnen, filtern, zurücksetzen, aktualisieren, vorlesen und Felder ausfüllen; keiner schreibt. Wird etwas vorgelesen, das andere im Raum nicht hören dürfen? |

@@ -58,6 +58,14 @@
         }
       }
     },
+    "formats": {
+      "type": "object",
+      "description": "How the numbers of a field are written, by field name. Applies in tables, key figures without a format of their own, charts, filters and texts; the data stay as they are.",
+      "maxProperties": 100,
+      "additionalProperties": {
+        "$ref": "#/$defs/FieldFormat"
+      }
+    },
     "display": {
       "$ref": "#/$defs/Display"
     },
@@ -1579,6 +1587,37 @@
         "labelField",
         "valueField",
         "rules"
+      ]
+    },
+    "FieldFormat": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "percent: a stored 0.25 is 25 %. text: shown as stored, for numbers that name something.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "number",
+            "integer",
+            "currency",
+            "percent",
+            "text"
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Behind a number or a whole number; for currency a code of three capital letters, default EUR. Not for percent and text."
+        },
+        "decimals": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "Places after the decimal sign. Not for integer and text."
+        }
+      },
+      "required": [
+        "kind"
       ]
     },
     "Display": {

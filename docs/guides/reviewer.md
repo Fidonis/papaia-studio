@@ -69,7 +69,7 @@ reviewed again. Reject when the purpose or the data access is not acceptable as 
 | You see | Check |
 |---|---|
 | A filter | Nothing is protected by it: the browser has all entries. Rights belong into the view, the table or the integration |
-| Sums over large sources | Only 2000 entries are loaded; the app says so. Is the figure still useful, or should the view add up? |
+| Sums over large sources | Figures over the app's own tables cover every entry the person may read. An answer of a view or an integration can be cut; the app says so. Is the figure still useful, or should the view add up? |
 | A display app (section `display`) | It contains nothing that writes, sends, exports, records or asks a model. Does the class suit a screen that passers-by see? An app over its own tables still lists the ordinary table permission; that is a limit of the manifest |
 | The permission `media:speech` | New or widened: this app wants to record speech and turn it into text. Is speaking necessary? Is the class high enough for what people will say (persons: at least `personal`)? |
 | Voice commands | They can open, filter, reset, refresh, read aloud and fill in; none of them writes. Is anything read aloud that others in the room must not hear? |
@@ -84,10 +84,12 @@ Privacy coordinators find requests under **Data protection**. Every request show
 person must have an answer: one calendar month after it came in. After that it counts as overdue, also
 in the task lists of the other modules.
 
-- **Access and erasure** need two people, as before.
+- **Access and erasure** need two people, as before. Search with the id of the person from the identity
+  provider (sub) where you can. When the request says **Person not recognised**, started workflows, favourites and
+  recently used apps are not covered: open a new request with that id before anybody approves.
 - **Correction**: the page names the person and shows their description. Have the entry corrected in
-  the app, then choose **Close as done**, or **Reject with a reason**. The audit log keeps the reason;
-  tell the person as well. A correction starts no search and never leads to an export or a
+  the app, then choose **Close as done**, or **Reject with a reason**. The person reads the
+  reason under **My data**; the audit log records only that one was given. A correction starts no search and never leads to an export or a
   deletion. You cannot close your own request.
 
 ## Pressure

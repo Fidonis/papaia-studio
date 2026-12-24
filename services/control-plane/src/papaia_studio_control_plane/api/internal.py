@@ -1195,10 +1195,11 @@ class BuilderClientDocument(BaseModel):
     client_id: str
     name: str
     class_ceiling: Literal["public", "internal"]
+    enabled: bool
 
 
 class BuilderClientsDocument(BaseModel):
-    """Approved builder client registrations of a tenant."""
+    """Builder client registrations of a tenant, also those switched off."""
 
     tenant: str
     clients: list[BuilderClientDocument]
@@ -1206,7 +1207,10 @@ class BuilderClientsDocument(BaseModel):
 
 @router.get("/tenants/{tenant}/builder-clients", response_model=BuilderClientsDocument)
 async def builder_clients(tenant: TenantPath, session: SessionDep) -> BuilderClientsDocument:
-    """Approved (four-eyes) builder clients the gateway may issue builder tokens to.
+    """Registered builder clients in force, those switched off included (ADR-0099).
+
+    Every row says whether it is ``enabled``: the gateway must tell "switched off"
+    from "not registered", because the built-in client works without a registration.
 
     A separate document rather than a policy-bundle member: the bundle model is
     closed (``extra=forbid``) on the gateway side, and this registry changes
@@ -1220,9 +1224,9 @@ async def builder_clients(tenant: TenantPath, session: SessionDep) -> BuilderCli
                 name=str(d.spec.get("name", d.name)),
                 # ADR-0008 caps the ceiling; anything else stored degrades to internal.
                 class_ceiling="public" if d.spec.get("class_ceiling") == "public" else "internal",
+                enabled=bool(d.spec.get("enabled", True)),
             )
             for d in await configdocs.list_documents(session, tenant, "builder-clients")
-            if d.spec.get("enabled", True)
         ],
     )
 

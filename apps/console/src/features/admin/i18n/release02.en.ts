@@ -1,4 +1,5 @@
 /** English administration texts of release 0.2 (`adminArea.*` additions). */
+import { clientsEn } from "./clients.en";
 import { presetEditorEn } from "./presetEditor.en";
 
 export const adminArea02En = {
@@ -140,4 +141,5 @@ export const adminArea02En = {
     mutableClaimWarning: "This data source names the signed-in person by “{claim}”. In some identity providers people can change it and would then see another person's rows. Confirm only if your identity provider fixes this value; otherwise ask for “sub”.",
   },
   policies: { editor: presetEditorEn },
+  clients: clientsEn,
 };

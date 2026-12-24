@@ -7,6 +7,7 @@
 import type { NeutralField } from "@papaia-studio/blocks";
 
 import { slugFrom } from "../../myapps/NewAppPage";
+import { numberTypeOf } from "./formats";
 import type { ColumnType } from "./model";
 
 export const STARTER_KINDS = ["dashboard", "display", "voice", "form", "checklist", "list"] as const;
@@ -97,7 +98,7 @@ export function nameFrom(description: string): string {
   return capitalised(words.slice(0, 6).join(" ").slice(0, 80).trim());
 }
 
-/** Column types read from the words of a field name (German and English stems). */
+/** Column types read from the words of a field name (German and English stems); then the words of the number formats count. */
 const TYPE_WORDS: readonly (readonly [ColumnType, RegExp])[] = [
   ["date", /(datum|date|\bam$|\btag\b|termin|frist|deadline|\bon$|\bday\b|seit|bis\b|until|since)/iu],
   ["photo", /(foto|bild|photo|picture|image)/iu],
@@ -115,7 +116,7 @@ export function fieldsFrom(text: string): NeutralField[] {
     const label = part.trim().replace(/\s+/gu, " ").slice(0, 120);
     if (label === "" || seen.has(label.toLocaleLowerCase())) continue;
     seen.add(label.toLocaleLowerCase());
-    const type = TYPE_WORDS.find(([, pattern]) => pattern.test(label))?.[0] ?? "text";
+    const type = TYPE_WORDS.find(([, pattern]) => pattern.test(label))?.[0] ?? numberTypeOf(label) ?? "text";
     fields.push({ label, type });
     if (fields.length >= 30) break;
   }

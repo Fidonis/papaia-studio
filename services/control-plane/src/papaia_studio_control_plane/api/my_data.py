@@ -98,6 +98,9 @@ class MyRequestOut(BaseModel):
     kind: RequestKind
     status: str
     created_at: datetime
+    #: The coordinators' reason, in their words; ``None`` while the request is open,
+    #: without a reason and for requests answered before it was kept (ADR-0100).
+    answer: str | None = None
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -167,7 +170,13 @@ async def _requests(session: SessionDep, actor: Actor) -> list[MyRequestOut]:
     ).scalars()
     return [
         MyRequestOut.model_validate(
-            {"id": r.id, "kind": r.kind, "status": r.status, "created_at": r.created_at}
+            {
+                "id": r.id,
+                "kind": r.kind,
+                "status": r.status,
+                "created_at": r.created_at,
+                "answer": r.answer,
+            }
         )
         for r in rows
     ]
@@ -389,10 +398,13 @@ async def open_self_request(
             raise conflict("corrections_open_limit", "Wait for an answer to the open corrections.")
     identifiers: list[str] = []
     results: list[dict[str, Any]] = []
+    own_lists: list[dict[str, Any]] = []
     if not rectification:
         identifiers = [actor.sub]
         _scan_cache.pop((actor.tenant, actor.sub), None)
         results = await subjects.scan_stores(session, actor.tenant, identifiers)
+        # The person is signed in: their subject is known and need not be looked up.
+        own_lists = await subjects.scan_lists(session, actor.tenant, identifiers)
     nonce, ciphertext = ctx.data_sealer.seal(
         json.dumps(identifiers).encode("utf-8"), tenant=actor.tenant, purpose=subjects.PURPOSE
     )
@@ -415,6 +427,8 @@ async def open_self_request(
         nonce=nonce,
         identifiers_ciphertext=ciphertext,
         results=results,
+        own_lists=own_lists,
+        matched_accounts=None if rectification else 1,
         created_by=actor.sub,
         origin="self",
         subject_sub=actor.sub,
@@ -430,7 +444,11 @@ async def open_self_request(
         actor_sub=actor.sub,
         now=now,
         subject={"request_id": str(request.id)},
-        data={"kind": kind, "matches": sum(len(r["row_keys"]) for r in results)},
+        data={
+            "kind": kind,
+            "matches": sum(len(r["row_keys"]) for r in results),
+            "list_entries": sum(len(entry["ids"]) for entry in own_lists),
+        },
     )
     await notify_role(
         session,

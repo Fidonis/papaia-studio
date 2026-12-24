@@ -32,6 +32,7 @@ export const GATEWAY_METHODS = [
   "data.metric",
   "llm.chat",
   "store.query",
+  "store.aggregate",
   "store.insert",
   "store.update",
   "store.delete",

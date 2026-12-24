@@ -355,6 +355,8 @@ export interface MyRequest {
   readonly created_at: string;
   /** One calendar month after it came in; absent on an older control plane. */
   readonly due_at?: string;
+  /** What the coordinators wrote with their decision (ADR-0100); absent on an older control plane. */
+  readonly answer?: string | null;
 }
 
 export interface MyData {

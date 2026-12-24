@@ -79,7 +79,8 @@ export interface DataMetricResult {
 // ---------------------------------------------------------------------------
 
 /**
- * Condition on one column. A bare scalar means equality. All conditions in a
+ * Condition on one column. A bare scalar means equality; a range holds one lower
+ * and one upper bound (`{ gte: 10, lt: 20 }`). All conditions in a
  * `Where` are combined with AND; OR is intentionally not offered in v1 so that the
  * gateway can translate filters into index-friendly, parameterised SQL.
  */
@@ -91,6 +92,10 @@ export type Condition =
   | { readonly lte: string | number }
   | { readonly gt: string | number }
   | { readonly gte: string | number }
+  | { readonly gt: string | number; readonly lt: string | number }
+  | { readonly gt: string | number; readonly lte: string | number }
+  | { readonly gte: string | number; readonly lt: string | number }
+  | { readonly gte: string | number; readonly lte: string | number }
   | { readonly in: readonly Scalar[] }
   | { readonly is_null: boolean }
   | { readonly contains: string };
@@ -108,6 +113,11 @@ export interface OrderBy {
 export interface StoreQueryOptions {
   readonly where?: Where;
   readonly orderBy?: readonly OrderBy[];
+  /**
+   * `true`: the entry added last comes first. Not together with `orderBy`. Entries
+   * added while paging neither repeat nor hide another one.
+   */
+  readonly newestFirst?: boolean;
   /** Page size, 1..1000. The gateway defaults to 100. */
   readonly limit?: number;
   /** Opaque page token from a previous page. */
@@ -119,6 +129,57 @@ export interface StoreQueryResult<R extends Row = Row> {
   readonly rows: readonly R[];
   /** Token for the next page, or `null` on the last page. */
   readonly nextPageToken: string | null;
+}
+
+/** Calendar period of a group; weeks start on Monday. */
+export type StorePeriod = "day" | "week" | "month" | "quarter" | "year";
+
+/** One grouping of `store.aggregate`. */
+export interface StoreGroupBy {
+  /** Any column except those of type `json` and `attachment`. */
+  readonly column: string;
+  /** Only for `date` and `datetime`; the key is then the first day of the period, `YYYY-MM-DD`. */
+  readonly period?: StorePeriod;
+}
+
+/** One question of `studio.store.aggregate`. */
+export interface StoreAggregateQuery {
+  readonly where?: Where;
+  /** Column of type `integer` or `decimal` to calculate with; without it entries are only counted. */
+  readonly column?: string;
+  /** At most two groupings. */
+  readonly groupBy?: readonly StoreGroupBy[];
+  /** Number of groups, 1..1000. The gateway defaults to 200. */
+  readonly limit?: number;
+}
+
+/**
+ * Figures over entries. An average is `sum / n`. Decimal columns answer with
+ * text, as `store.query` does, so that no digit is lost.
+ */
+export interface StoreFigures {
+  /** Number of entries. */
+  readonly rows: number;
+  /** Number of entries with a number in `column`; 0 without a `column`. */
+  readonly n: number;
+  readonly sum: string | number | null;
+  readonly min: string | number | null;
+  readonly max: string | number | null;
+}
+
+/** The figures of one group; `keys` follow `groupBy`, an empty value is `null`. */
+export interface StoreFigureGroup extends StoreFigures {
+  readonly keys: readonly Scalar[];
+}
+
+/** Answer to one {@link StoreAggregateQuery}. */
+export interface StoreAggregateResult {
+  /** A first grouping by period: newest first; otherwise most entries first. Empty without `groupBy`. */
+  readonly groups: readonly StoreFigureGroup[];
+  /** Whether groups beyond `limit` are missing. */
+  readonly truncated: boolean;
+  /** Every matching entry, also those of missing groups. */
+  readonly total: StoreFigures;
 }
 
 /** Result of `store.insert`. */
