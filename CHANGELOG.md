@@ -9,6 +9,29 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
+  papaia Flow and papaia Data in the platform catalog and follows it without a restart, offers its tasks
+  to Mein Bereich, Flow and the workplace and the person's apps to Flow, and translates the roles
+  `studio-member`, `studio-author`, `studio-reviewer`, `studio-admin` and `papaia-auditor`. A module that
+  is missing or stopped gives a quiet state. `GET /gw/v1/me/tasks` names the source in both languages
+  (`source_labels`).
+- "Request with approval" without code (ADR-0092, ADR-0095): the building blocks "Start process" and "My
+  requests", the choice of a process with its fields in the builder, a request to enable a process, and
+  the tab "Outgoing targets" in the administration. Flow targets work without address and connector
+  where the platform offers Flow. SDK: `studio.flow.runs` lists the person's own requests with their
+  state. Studio remembers for 90 days which processes a person started (migration `0033`).
+- Submitting a block app asks per own table who may see and edit entries; the new grant subject
+  `audience` means everyone who may open the app (ADR-0093). The check `store.unreachable` warns about
+  a shared app whose table only its owners reach.
+- The overview shows my tasks, my apps and new apps. An app or task opened from another module leads
+  back there: the gateway resolves `from` against the platform catalog and names the module and its
+  address in the document (ADR-0084).
+- Requests for correction (Art. 16 GDPR) from the personal area and from "My data", with
+  `POST /api/v1/subjects/requests/{id}:close` for the coordinators and the trail event
+  `subject.rectified`; every privacy request shows the date to answer by. Started processes in the
+  personal area, with export and deletion.
+- The workplace of the platform reaches the builder server with the person's platform token
+  (ADR-0094). New functions `list_my_apps` and `list_my_tasks`.
 - Format of block apps (`screens.v1.json`, all optional): more chart kinds, data sets, periods and
   drill-down, targets, comparison and trend for key figures, the blocks `filter` and `status`
   (ADR-0088), the section `display` for apps that only show data (ADR-0089) and the section `voice`
@@ -75,6 +98,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The papaia add-on needs a core of 1.14.0 or later. With it every platform administrator becomes a
+  Studio administrator; the duty roles stay a step by hand (add-on changelog).
+- Contract kit 0.4.1. Studio reads platform catalogs with widgets, model names of any form and classes
+  lowered by an operator; an older kit refused the whole file and closed model routes and connections.
+  The frame follows the shell of kit 0.4: a symbol in every navigation row, a line with the platform and
+  Studio release, and the brand leads to the start page of Studio.
+- Refusals of papaia Flow have their own reasons in German and English, with field errors.
+  `task.context` hands out the business values of a step only, no longer its whole configuration.
+  `task.complete` may answer `completed: false` while others still have to decide.
+- `find_apps` names `id`, `target` and `features` and links to `/run/<id>`.
+- The settings for the works council's mail reminder are offered in the personal area only while the
+  reminder is on.
 - Numbers typed into forms, tables and process starts are read in the language of the app: "2.400" is
   2400 in German, "2,400" is 2400 in English. Before, "2.400" was stored as 2.4 and "2.400,00" was refused.
 - Cards of one row have the same height. A pie or donut names at most six slices and adds up the rest
@@ -101,6 +136,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Saving in the simple builder no longer removes the rights of a table.
+- Averages, minimum, maximum and numbers of different values from papaia Data are no longer added up
+  across groups; the building block says so instead of showing a wrong number. A released app gets this
+  with its next release. A selection Data cannot deliver no longer reads as "Data not reachable"
+  (`STUDIO-DATA-005`), and filtered figures use the query form Data accepts.
+- Approved and rejected Flow requests no longer show as completed; steps that name an app by its id open;
+  a request sent after a reload starts a new run.
+- Connections offered by the core can be connected, also behind the platform's certificate authority. An
+  entry that does not fit answers 422 instead of 500, and the reason is shown in German and English.
+- The text of gateway migration 8 no longer depends on the vendored kit.
 - **A person removed from a group kept its rights in a running session** when the session had used a
   connector with token exchange: Keycloak then refreshes without a new ID token, and the gateway kept
   the groups of the sign-in. It now reads them from userinfo; a provider that names no rights there

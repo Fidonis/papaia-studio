@@ -171,6 +171,20 @@ ins Audit-Log mit dem Code des Gateways (`class_exceeded`, `invalid_data_class` 
 Auch das Modell, das gesprochene Worte in Text umwandelt, steht in diesem Katalog und unterliegt
 denselben Grenzen. Einrichten: [sprache.md](sprache.md).
 
+## Mein Bereich und Datenschutzanfragen
+
+- **Mail-Erinnerung des Betriebsrats.** „Mein Bereich“ bietet diese Einstellungen nur an, solange die
+  Erinnerung für die Installation eingeschaltet ist. Schalten Sie sie aus, bleibt die Wahl der Personen
+  gespeichert und steht weiter in ihrem Datenexport.
+- **Gestartete Abläufe.** Studio merkt sich 90 Tage lang, welche Abläufe eine Person aus Apps gestartet
+  hat, damit Apps zeigen können, was aus einem Antrag wurde. Die Person sieht, exportiert und löscht
+  diese Liste in „Mein Bereich“. Das Löschen beendet keinen Ablauf in Flow. Es hat einen Beleg und
+  wird nach einer Wiederherstellung mit dem Löschjournal erneut angewendet.
+- **Berichtigungen** (Art. 16 DSGVO) erreichen die Datenschutzkoordination als Aufgabe. Vergeben Sie
+  diese Rolle an mindestens zwei Personen, denn niemand schließt den eigenen Antrag.
+- **Anfragen, einen Ablauf für Apps freizuschalten**, stehen in der Aufgabenliste der Personen, die
+  darüber entscheiden, und öffnen die Verwaltung der Ziele im Datenkatalog.
+
 ## Einrichtung
 
 Im papaia-Stapel ist nichts einzurichten: Das Add-on hängt `${PAPAIA_CONFIG_DIR}/platform`

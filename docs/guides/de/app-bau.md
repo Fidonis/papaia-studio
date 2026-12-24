@@ -24,7 +24,8 @@ Eine App **für sich selbst** können Sie sofort bauen: ohne Kurs, ohne Ticket, 
 
 1. Öffnen Sie **App bauen** im Menü.
 2. Beschreiben Sie in einem Satz, was die App tun soll, oder wählen Sie einen Startpunkt
-   (*Dashboard*, *Anzeige*, *Sprach-App*, *Formular / Erfassung*, *Checkliste*, *Liste / Tabelle*)
+   (*Dashboard*, *Anzeige*, *Sprach-App*, *Formular / Erfassung*, *Checkliste*, *Liste / Tabelle*
+   und, wenn papaia Flow einen freigeschalteten Ablauf anbietet, *Antrag mit Freigabe*)
    oder eine fertige **Vorlage** (*Auftragsübersicht*, *Mängelmeldung*, *Schichtcheckliste*,
    *Inventar*). Vorlagen enthalten Beispielinhalte; ersetzen Sie sie durch Ihre eigenen. Sobald Sie
    etwas beschrieben haben, schlägt der Baukasten einen **Namen** vor, den Sie ändern können, und
@@ -34,7 +35,8 @@ Eine App **für sich selbst** können Sie sofort bauen: ohne Kurs, ohne Ticket, 
    am*); daraus entsteht der erste Entwurf. Startpunkte beginnen neutral mit Ihrer Beschreibung;
    nur Vorlagen bringen Beispielinhalte mit.
 3. Passen Sie die App im Baukasten mit Bausteinen an. Die Vorschau zeigt das Ergebnis mit
-   **Beispieldaten**. Code-Vorlagen und die Kommandozeile finden Sie unter **Für Entwickler**.
+   **Beispieldaten**. Vorlagen mit Code, darunter *Formular mit Freigabe*, und die
+   Kommandozeile finden Sie unter **Für Entwickler**.
 4. Nutzen Sie die App. Private Apps landen automatisch im Inventar, damit nichts verloren geht.
 
 Ihre Entwürfe finden Sie unter **Meine Apps** mit dem Filter *Entwürfe und in Prüfung*.
@@ -172,6 +174,12 @@ Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Sei
   lesbare Namen.
 - **Große Vorschau** zeigt die Seite in der Breite eines echten Bildschirms; die Desktop-Vorschau ist
   dafür verkleinert.
+- **Zahlen aus papaia Data** rechnet Data, je Gruppe eine. Summen und Anzahlen von Gruppen lassen sich
+  zusammenzählen, der kleinste und der größte Wert heraussuchen. Ein Durchschnitt oder die Anzahl
+  verschiedener Werte lässt sich nicht aus Gruppen berechnen: Der Baustein zeigt dann „Dieser Wert
+  lässt sich nicht aus Gruppen zusammenrechnen. Bitte in Data ohne diese Aufteilung abfragen.“ statt
+  einer falschen Zahl. Kreis, Ring und gestapelte Säulen brauchen Zahlen, die sich zusammenzählen
+  lassen; die Tabelle darunter zeigt immer jede Gruppe.
 - **Höchstens 2000 Einträge** einer App-Tabelle werden geladen. Sind es mehr oder meldet eine Quelle,
   dass ihre Antwort unvollständig ist, sagt der Baustein das, und seine Summe umfasst nur die
   geladenen Einträge. Bitten Sie dann den Dateneigentümer um eine Datensicht, die schon
@@ -184,7 +192,7 @@ Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Sei
 
 Eine Anzeige-App hängt auf einem Bildschirm und zeigt nur Daten. Beginnen Sie auf der Seite „Neue
 App“ mit **Anzeige**, oder wandeln Sie eine App mit **Nur anzeigen** um; der Baukasten sagt vorher,
-was dabei entfernt wird. Formulare, Checklisten, Abläufe, Fragefelder, Filter, eigener Code,
+was dabei entfernt wird. Formulare, Checklisten, Abläufe, eigene Anträge, Fragefelder, Filter, eigener Code,
 bearbeitbare Tabellen, Schaltflächen in Zeilen, Export und Sprache sind darin nicht möglich;
 Baukasten und Prüfung lehnen sie ab.
 
@@ -332,13 +340,45 @@ kommen speichernde Formularfelder hinzu oder ändert sich der Nutzerkreis, prüf
 Unter **Versionen** können Sie jederzeit zu einer früheren Version zurück. Hat eine neuere Version
 die Tabellenstruktur geändert, warnt die Plattform und sichert die Daten vorher.
 
-## Abläufe starten
+## Antrag mit Freigabe
 
-Ein Baustein „Ablauf starten“ schickt die eingegebenen Werte an einen Ablauf in papaia Flow, zum
-Beispiel einen Urlaubsantrag. Welche Abläufe es gibt, legt die Verwaltung fest; Ihre App nennt nur
-den freigeschalteten Namen. Der Ablauf startet im Namen der Person, die auf den Knopf drückt, und die
-App erfährt nur die Vorgangsnummer. Enthält die App vertraulichere Daten, als das Ziel erlaubt,
-wird nichts gesendet.
+Jemand füllt ein Formular aus, jemand anderes entscheidet, und wer gefragt hat, sieht die Antwort.
+Das erledigen zwei Bausteine zusammen mit papaia Flow, ohne Code:
+
+- **Ablauf starten** zeigt die Felder eines Ablaufs und sendet sie. Danach steht dort der Stand des
+  Antrags, solange die Seite offen ist: in Bearbeitung, wartet auf eine Entscheidung, genehmigt,
+  abgelehnt, abgeschlossen oder ohne Ergebnis beendet.
+- **Meine Anträge** listet die eigenen Anträge aus dieser App mit Datum und Stand, die neuesten
+  zuerst, 90 Tage lang. Anträge anderer sieht niemand.
+
+So bauen Sie es:
+
+1. Wählen Sie den Startpunkt **Antrag mit Freigabe**, oder fügen Sie in einer App **Ablauf starten**
+   und danach **Meine Anträge** hinzu.
+2. Wählen Sie in den Einstellungen des Bausteins den **Ablauf**. Die Liste enthält die Abläufe aus
+   papaia Flow, die Sie starten dürfen. Seine Felder werden übernommen: Text, Zahl, Datum, Ja/Nein,
+   Auswahl. Ändern können Sie Beschriftungen, Titel, den Text der Schaltfläche und die Bestätigung.
+3. Steht beim Ablauf „noch nicht freigeschaltet“, wählen Sie **Freischaltung anfragen**. Die Verwaltung
+   bekommt eine Aufgabe; zwei Personen aus der Verwaltung schalten den Ablauf frei. Sie können so
+   lange weiterbauen; senden lässt sich ein Antrag erst nach der Freischaltung.
+
+Gut zu wissen:
+
+- **Zum Einreichen der App** brauchen Sie die Stufe *Mit Daten bauen*, weil sie Eingaben an ein anderes
+  System sendet, und die App wird geprüft. Bauen und Ausprobieren gehen ohne.
+- **Wer entscheidet, steht in papaia Flow**, nicht in der App. Der Ablauf läuft im Namen der Person, die
+  den Antrag sendet; wer entscheidet, bekommt die Aufgabe in papaia Flow und in den Aufgabenlisten von
+  papaia.
+- **Der Ablauf ändert sich?** Der Baustein sagt es und bietet **Erneut übernehmen** an. Ihre
+  Beschriftungen bleiben.
+- **Ein Ablauf, der nicht passt**, etwa weil er eine Datei verlangt, wird mit den Angaben genannt, die
+  ein Baustein nicht abfragen kann. Nutzen lässt er sich, sobald der Ablauf sie nicht mehr braucht.
+- **Ohne papaia Flow** bleiben beide Bausteine in der Auswahl, und ein Satz sagt, warum sie sich nicht
+  nutzen lassen. Apps, die sie schon haben, bleiben unverändert und sagen „Stand gerade nicht
+  verfügbar“.
+- **Eine Eingabe, die der Ablauf nicht annimmt**, wird im Formular mit dem Grund markiert. Die Eingaben
+  bleiben erhalten.
+- Hat die App Daten gelesen, die höher eingestuft sind, als das Ziel erlaubt, wird nichts gesendet.
 
 ## Rechner: Sollwert-Tabellen
 

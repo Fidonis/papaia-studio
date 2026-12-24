@@ -18,7 +18,8 @@ Betriebsrat und Verwaltung. Die Regeln dahinter stehen in der
 | Not-Aus | Eine Abschaltung, die jemand anderes ausgelöst hat und die Sie bestätigen |
 | Regelwerk, Konfiguration, Erscheinungsbild, Datenkatalog | Ein Vorschlag einer anderen Person, den Sie freigeben oder ablehnen |
 | Funktionsänderung | Eine Lockerung des Schutzes einer Funktion, die eine Datenverantwortliche Stelle bestätigt |
-| Datenschutzanfrage | Eine Auskunft oder Löschung, die eine zweite Person freigibt |
+| Datenschutzanfrage | Eine Auskunft oder Löschung, die eine zweite Person freigibt, oder eine Berichtigung, die Sie bearbeiten |
+| Freischaltung | Eine Anbindung oder ein Ablauf, den jemand in Apps nutzen möchte |
 
 Die Zahl neben dem Menüpunkt zeigt, wie viele Aufgaben offen sind. Was Sie selbst angestoßen haben,
 steht nie in Ihrer Liste. Entschieden wird nicht in der Liste, sondern auf der verlinkten Seite,
@@ -84,6 +85,25 @@ noch wartet. Der Knopf zum Übernehmen nennt die Rolle, zum Beispiel „Als Date
 Jede Entscheidung braucht eine Begründung und steht im Audit-Log. Ob Sie freigeben dürfen, was
 Sie selbst beantragt oder geschrieben haben, regelt das Vier-Augen-Prinzip der Plattform (nächster
 Abschnitt).
+
+## Rechte an den Einträgen prüfen
+
+**Was sich ändert** nennt je Tabelle, wer lesen, anlegen, ändern und löschen darf und ob das für alle
+Einträge gilt oder nur für die eigenen. „Alle, die die App öffnen dürfen“ richtet sich nach dem
+Nutzerkreis: Müssen wirklich alle sämtliche Einträge sehen? Der Hinweis, dass nur die Verantwortlichen
+eine Tabelle erreichen, bedeutet: Die anderen können diesen Teil der App nicht nutzen.
+
+## Datenschutzanfragen bearbeiten
+
+Die Datenschutzkoordination findet Anfragen unter **Datenschutz**. Jede offene Anfrage nennt, bis wann
+die Person eine Antwort haben muss: einen Kalendermonat nach dem Eingang. Danach gilt sie als
+überfällig, auch in den Aufgabenlisten der anderen Module.
+
+- **Auskunft und Löschung** brauchen wie bisher zwei Personen.
+- **Berichtigung**: Die Seite nennt die Person und zeigt ihre Beschreibung. Lassen Sie den Eintrag in
+  der App berichtigen und wählen Sie dann **Als erledigt schließen** oder **Mit Grund ablehnen**. Der
+  Grund steht im Audit-Log; teilen Sie ihn auch der Person mit. Eine Berichtigung startet keine Suche
+  und führt nie zu einer Herausgabe oder Löschung. Den eigenen Antrag können Sie nicht schließen.
 
 ## Dashboards, Anzeige-Apps und Sprache prüfen
 

@@ -133,3 +133,27 @@ kill switches) in charge.
   integration analysis in the upstream proposals.
 - Follow-ups: data-class ceiling from `max_class` when pinning tools; works-council feed entry "new
   platform source connected".
+
+## Amendment 2026-12-24: sources of the core, reasons and trust
+
+- **Sources of the core.** A profile of the core offers its entries under the provider
+  `core:<profile>`, for example `platform:core:rag/qdrant.collections@0.5.0`. Such an origin is
+  accepted everywhere an add-on's is: in the connector, in the console, for `source_missing` and as
+  target of the kill level `source` (`platform:core:rag`). A test keeps the pattern of the API and
+  the one of the catalog adapter equal.
+- **An entry that does not fit.** The catalog may hold what a connector does not take. Connecting it
+  answers 422 `not_connectable` with the names of the fields, never a server error.
+- **Reasons.** Why an entry cannot be connected is a code (`reason_code`) next to the English
+  sentence; the console shows it in German and English.
+- **Trust.** The core offers its search at `https://qdrant-mcp-tls:8443` with a certificate of the
+  suite PKI. Calls to a connector with a platform origin trust the platform CA in addition to the
+  usual roots. A connector registered by hand trusts the usual roots only: the platform CA never
+  vouches for a server outside the platform. Names in certificates are always checked. Without a
+  CA file nothing changes. See
+  [platform-pki.md](../contracts/platform-pki.md#connections-from-the-platform-catalog).
+- **Network.** Nothing has to be attached for the search: the core joins `qdrant-mcp-tls` to the
+  add-on's network once the pairing of Studio's client with the audience `mcp-qdrant` is confirmed,
+  and takes it out again when the pairing ends.
+- **Accounts of the connection registry.** The registry brokers no calls; it hands a sealed
+  credential to the service that uses it. Studio has no client for it. See
+  [the proposal](../upstream/connect-p01-studio-as-consumer.md).

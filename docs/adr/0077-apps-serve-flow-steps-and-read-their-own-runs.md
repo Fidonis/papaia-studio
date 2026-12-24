@@ -64,6 +64,18 @@ module relay offers the routes for both (`GET /api/v1/runs/{run}`, `GET /api/v1/
   schema would be clearer (upstream proposal).
 - Bad, because the step's input is labelled `personal` as a whole; Flow does not classify it.
 
+### Amendment (ADR-0092)
+
+What Flow really sends differs from what this record assumed, so four points changed:
+
+- `app_ref` carries the app's id as its normal form (`<uuid>[:<n>]`); the slug keeps working.
+- A decision stands in `output.decision`. `flow.run` answers it as `decision` next to `status`.
+- `task.context` hands out the business values of the step, not its whole configuration.
+- The key of a completion names the call (`studio-task-<task>-<call>`). The relay drops the header
+  `Idempotency-Replayed`, so a fixed key would have shown a copy of the first answer as a new
+  success. Flow itself refuses a second vote, and that refusal now reaches the person. A step that
+  needs several votes answers "counted", not "completed".
+
 ### Confirmation
 
 Gateway tests: run state of the person's own run and refusal of other people's runs and

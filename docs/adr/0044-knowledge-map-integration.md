@@ -82,3 +82,16 @@ that server as the entry `studio.builder` (kind `mcp`, `addon_api` stays 14):
 `deploy/tests/test_addon_knowledge.py` checks that the key tools are operations of the entry and
 that the operations are exactly the tools of the snapshot; the core's `compat.evaluate_addon`
 accepts the manifest.
+
+## Amendment 2026-12-24: what `find_apps` names, and a second kind of caller
+
+`find_apps` returns, in the builder server and in the assistant channel, three further fields per
+app: `id`, `target` (`app_run`, the named target of the surface `studio`) and `features` (`display`,
+`voice`; empty when none is known). `link` is now `<PAPAIA_STUDIO_PUBLIC_URL>/run/<id>`, which keeps
+working when an app gets another address; `/a/<slug>` keeps working too. The id is no secret: it is
+part of that link, and every request for an app checks the person's rights. The format stays
+`papaia.find/1`, because fields are only added.
+
+The amendment of 2026-11-30 said that a consumer with a token of the platform's realm is not
+served. This changed for the workplace: see
+[ADR-0094](0094-platform-person-token-for-the-builder-server.md).

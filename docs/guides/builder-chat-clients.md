@@ -10,7 +10,7 @@ What the chat client can and cannot do:
 
 | Can | Cannot |
 |---|---|
-| Find similar existing apps (`find_apps`) | See real data above class `internal`; it works with templates, schemas, fixtures and demo data |
+| Find similar existing apps (`find_apps`), your favourite and recently used apps (`list_my_apps`) and the number of your open tasks in Studio (`list_my_tasks`) | See real data above class `internal`; it works with templates, schemas, fixtures and demo data |
 | Read the build rules (`get_build_rules`) and the manifest schema | Publish: `request_publish` returns a console link, and a person clicks there |
 | Create a draft from a template, read and patch its files, run the checks | Act for anyone else: every call runs as the signed-in person with their qualification |
 | Explain findings in plain language | Approve reviews, change policies, use emergency stops |
@@ -83,7 +83,26 @@ files").
 - **Chat history.** What you type into the chat client is stored by the chat client (its own
   retention rules), not by the platform.
 
-## 5. Troubleshooting
+## 5. The workplace of the platform (papaia Work)
+
+papaia Work uses the same server without a connection step: people are signed in to the platform
+already, and Work calls the server with a short token for the person
+([ADR-0094](../adr/0094-platform-person-token-for-the-builder-server.md)).
+
+- **Where it shows.** Once an administrator of Work approved the server and its functions, the start
+  page can show "My apps", "Recently used apps" and the number of open tasks in Studio. The same
+  functions are available in Work's conversations.
+- **What applies.** The same limits as for a chat client: drafts only, nothing above `internal`,
+  no publishing. Work's token ends after five minutes at most and opens nothing else in Studio.
+- **What you see in Studio.** These calls are no sign-in of a device; the list of connected
+  devices stays as it is.
+- **Tasks.** The number counts tasks in Studio only. Tasks in Flow and Data come from those
+  modules.
+
+Without Work nothing changes. If Work is installed and a tile stays empty, check that the server is
+approved there and that Studio runs in the papaia stack (`PAPAIA_STUDIO_MODE=suite`).
+
+## 6. Troubleshooting
 
 | Symptom | Cause and fix |
 |---|---|

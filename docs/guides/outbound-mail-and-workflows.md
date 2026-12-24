@@ -1,9 +1,14 @@
 # Outbound mail and workflow webhooks
 
+*German version: [de/ausgehende-ziele.md](de/ausgehende-ziele.md).*
+
 Purchase requests, deadline reminders and escalations need to leave an app: as an e-mail to a
 fixed mailbox, or as a call into a workflow system such as n8n. Both are **sinks** under the same
 label checks as every other way data can leave (contract §5 S12,
 [ADR-0043](../adr/0043-outbound-mail-and-workflow-sinks.md), [ADR-0020](../adr/0020-information-flow-labels.md)).
+
+For requests that somebody approves, use papaia Flow instead of a mail or a webhook: the app then
+also shows what became of the request ([below](#processes-in-papaia-flow)).
 
 ## Rules that never change
 
@@ -18,22 +23,49 @@ label checks as every other way data can leave (contract §5 S12,
 
 ## Targets (administrator)
 
-Administration → Data catalog → **Outbound targets**. New targets and changes take effect after a
-second administrator approves them (four eyes).
+Mail and webhook targets are configuration documents, applied with `papaia-studio config apply` or
+`PUT /api/v1/config/egress-targets/{name}`. New targets and changes take effect after a second
+administrator approves them under Administration → Policies → **Pending changes** (four eyes). The tab
+Administration → Data directory → **Outgoing targets** lists every target; mail and webhook targets are
+shown there for viewing only.
 
 ```yaml
-- channel: mail
+apiVersion: papaia-studio/v1
+kind: EgressTarget
+metadata: {name: purchasing-approvals}
+spec:
+  channel: mail
   target: purchasing-approvals
   recipients: [einkauf@example.com]   # fixed; apps never choose addresses
   max_class: internal
   audience_groups: [purchasing]
   max_per_hour: 30
-- channel: workflow
+---
+apiVersion: papaia-studio/v1
+kind: EgressTarget
+metadata: {name: n8n-purchase-approval}
+spec:
+  channel: workflow
   target: n8n-purchase-approval
   url: https://n8n.example.com/webhook/papaia-studio-purchase-approval
   max_class: personal
   audience_groups: [purchasing]
 ```
+
+### Processes in papaia Flow
+
+Apps start a process through a target of the channel `flow`. Nothing has to be written for it:
+
+1. An author chooses a process in the builder and asks for it to be enabled. The request is a task
+   for platform and integration administrators; it opens **Outgoing targets** with the form filled in.
+2. A platform administrator checks name, highest data class and the groups that read requests in Flow, and
+   proposes the target. Keep the suggested name: apps that are being built already use it.
+3. A second administrator approves the proposal. The request closes, and the process can be started.
+
+**Decline** closes a request without enabling anything. The proposal names neither an address nor an
+integration: the platform's own papaia Flow is used, as the person who sends the request. Signals, and a
+Flow outside the platform catalog, are set up as configuration
+([contract](../contracts/studio-flow.md)).
 
 Tenant setting `internal_mail_domains` (Administration → Settings) lists the organisation's own
 domains; recipients outside them count as external.
@@ -123,6 +155,20 @@ What the workflow must not do: send the payload on to places with weaker protect
 `data_class` allows, or write it back into the platform through another channel. The gateway
 discards the workflow's response body; only the status code reaches the app.
 
+## Processes: in an app
+
+The building blocks **Start process** and **My requests** need no code ([builder guide](builder.md#request-with-approval)).
+In code:
+
+```js
+const { runId } = await studio.flow.start("leave-request", { days: 3 });
+const { status } = await studio.flow.run("leave-request", runId);   // "waiting", "approved", "rejected", ...
+const mine = await studio.flow.runs("leave-request");               // the person's own requests, newest first
+```
+
+The manifest declares `{kind: egress, channel: flow, targets: [leave-request]}`. The app learns the state and
+the word of the decision, never who decided or a comment.
+
 ## Errors an app may see
 
 | Code | Meaning |
@@ -132,3 +178,13 @@ discards the workflow's response body; only the status code reaches the app.
 | `rate_limited` | The target's hourly limit is reached |
 | `undeclared` / `unapproved` | The manifest does not declare the target, or the release is not approved for it |
 | `unavailable` | Delivery failed (the workflow answered with an error, or the mail server refused) |
+
+For papaia Flow the message key names the reason (`gateway.<reason>`):
+
+| Reason | Meaning |
+|---|---|
+| `flow_delegation_required` | The person has not allowed Flow yet to act for them; they grant it once in papaia Flow |
+| `flow_not_startable` | The process does not exist, is not active, or the person may not start it |
+| `flow_quota` | Flow takes no more requests of this kind right now |
+| `flow_input_invalid` | Entries do not fit the process; `error.fields` names field and rule, never a value |
+| `flow_sign_in_again` | The sign-in is too old for the token exchange |

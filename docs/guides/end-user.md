@@ -4,11 +4,22 @@
 
 This guide is for everyone who uses apps on papaia Studio. You do not need any training to use apps.
 
+## Your overview
+
+The start page shows what matters today:
+
+- **My tasks**: how many tasks wait for you and the three most urgent. The number is the same as in
+  the other papaia modules.
+- **My apps**: your favourites, then the apps you used last.
+- **New for me**: apps that were shared with you in the last 14 days and that you have not opened yet.
+
+If one part cannot be loaded, it says so in one sentence; the rest goes on working.
+
 ## Finding an app
 
 ![Catalog](../screenshots/en/catalog-light-desktop.png)
 
-- Open the start page (your organisation's papaia Studio address) and look in the **catalog**. Search by
+- Open the **catalog** in the menu. Search by
   name, description or what the app is for; narrow by department, team, data source, data class and
   risk tier under **Filters**.
 - Results appear while you type. Word order, case, umlauts and hyphens do not matter; every word
@@ -40,6 +51,7 @@ actions. It tells you:
 | Status **Reviewed** | Checked by the responsible people before release |
 | Data access | What the app may read or change, in plain words, e.g. "reads your supplier list" |
 | "Uses a language model" | The app produces automatic answers. They can be wrong. Check them |
+| **Back to …** | Leads to where you came from: another papaia module, your overview, your tasks or the catalog |
 | **Report problem** | Sends a message to the app's owner |
 
 **Important:** apps never ask for your password. If an app asks for a password, a sign-in, your
@@ -85,8 +97,18 @@ personal data. The app tells you before you try.
 To see what the platform holds about you, open **My data** in the user menu (top right). It shows
 your profile, your qualification, the apps you own, and in which apps how many entries refer to
 you (only the number, never the content); members of the works council also see their mail
-reminder settings and the (masked) address it uses. From there you can **request a copy** or **request
-erasure**; the privacy coordinator handles the request, and you see its status on the same page.
+reminder settings and the (masked) address it uses. From there you can **request a copy**, **request
+a correction** or **request erasure**; the privacy coordinator handles the request, and you see its
+status and the date until which you get an answer on the same page. For a correction, describe what
+is wrong and how it should read; nothing is deleted.
+
+What you see of other people's entries in an app was decided when the app was shared: in some apps
+everyone sees all entries, in others only their own. The person responsible for the app can tell you.
+
+## Tasks for someone you stand in for
+
+A task you open as a deputy may say that it cannot yet be decided in the app. Nothing about the task
+is shown to you then. The person you stand in for, or whoever is responsible for the process, can help.
 
 ## Taking photos in forms
 

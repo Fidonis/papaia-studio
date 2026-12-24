@@ -18,7 +18,8 @@ requested — the platform enforces this.
 
 "Meine Aufgaben" ("My tasks") lists everything that waits for you as the second person: reviews you
 may decide or have claimed, overdue reviews of someone you stand in for, emergency stops to confirm,
-rule-set, configuration, branding and catalog proposals, function changes and data-subject requests.
+rule-set, configuration, branding and catalog proposals, function changes, data-subject requests and
+requests to enable a process for apps.
 The number next to the menu entry counts them. The list never decides: every entry opens the page
 where you see the facts and give a reason. When the workflow module (Flow) is connected, its tasks
 for you appear in a second list and open in Flow (ADR-0066).
@@ -48,6 +49,10 @@ one by one.
    employees, emotion inference)?
 2. **Minimality**: could a view or an aggregate replace row data? Is write access necessary?
 3. **Reach**: does everyone in the audience need the app?
+   **Rights to the entries**: the capability diff says per table who may read, add, change and delete,
+   and whether that covers all entries or only the person's own. "Everyone who may open the app"
+   follows the reach: does everyone need to see all entries? A warning that only the owners reach a
+   table means that the others cannot use that part of the app.
 4. **UI honesty**: does the app ask users for data it does not need (bank details, passwords,
    personal identifiers)? Does it look like another system?
 5. **Model**: system prompt sensible? Untrusted data not treated as instructions? Notice visible?
@@ -72,6 +77,18 @@ reviewed again. Reject when the purpose or the data access is not acceptable as 
 
 Whether speech may be recorded at the workplace is decided by the organisation, not by this review
 ([works-council.md](../compliance/works-council.md#voice-input)).
+
+## Data-subject requests
+
+Privacy coordinators find requests under **Data protection**. Every request shows until when the
+person must have an answer: one calendar month after it came in. After that it counts as overdue, also
+in the task lists of the other modules.
+
+- **Access and erasure** need two people, as before.
+- **Correction**: the page names the person and shows their description. Have the entry corrected in
+  the app, then choose **Close as done**, or **Reject with a reason**. The audit log keeps the reason;
+  tell the person as well. A correction starts no search and never leads to an export or a
+  deletion. You cannot close your own request.
 
 ## Pressure
 
