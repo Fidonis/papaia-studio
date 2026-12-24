@@ -27,10 +27,14 @@ export type {
   ExportDownload,
   GatewayCall,
   LinkRequest,
+  ListenOutcome,
+  ListenRequest,
   MessageTarget,
   SecurityEvent,
   SecurityEventKind,
+  SpeakRequest,
 } from "./types.js";
+export { SPEAK_WINDOW_MS } from "./types.js";
 export { parseConfirmation, parseReceipt } from "./write.js";
 export type {
   TransportResponse,
@@ -42,5 +46,5 @@ export type {
   WriteUndo,
 } from "./write.js";
 export { LIMITS, isAttachmentId, isInnerPath, isJsonData, validateParams } from "./validate.js";
-export { ALL_METHODS, BLOCKED_APIS, GATEWAY_METHODS, SHELL_METHODS, isNonce } from "../protocol.js";
+export { ALL_METHODS, BLOCKED_APIS, GATEWAY_METHODS, SHELL_METHODS, SPEECH_NOT_SET_UP_KEY, isNonce } from "../protocol.js";
 export type { BlockedApi, GatewayMethod, Method, RpcResponse, ShellMethod } from "../protocol.js";

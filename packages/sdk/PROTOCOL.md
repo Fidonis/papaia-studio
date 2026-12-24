@@ -151,6 +151,8 @@ Parameters and results use snake_case. Unless stated otherwise, results are JSON
 | `ui.setTitle` | `title: string(≤200)` | `null` | shell |
 | `ui.navigate` | `path: InnerPath` | `null` | shell |
 | `ui.openLink` | `url: string(≤2048, https)`, `reason?: string(≤200)` | `{opened: boolean}` | shell (ADR-0010) |
+| `ui.speak` | `text: string(1..500)`, `language?: "de"\|"en"` | `{spoken: boolean}` | shell, voice of the device (4.10) |
+| `media.listen` | `language?: "de"\|"en"`, `max_seconds?: int 1..60` (default 15) | `{text, language}` | shell dialog, recognition through the gateway (4.10) |
 | `media.capture` | `max_edge?: int 640..4096` (default 2048) | `{attachment_id, width, height, bytes, mime: "image/jpeg"}` | shell dialog, upload to the gateway (4.6) |
 
 Any other method MUST be answered with `method_not_allowed`. A shell MAY restrict the set
@@ -311,6 +313,26 @@ app sees the result, or `confirmation_required` when the person cancelled. A ref
 connection is `downstream_denied` (module code `STUDIO-RIGHT-001`). Functions the
 administration did not release for apps are refused with `user_forbidden`
 (`write_not_enabled`).
+
+### 4.10 Speech (`media.listen`, `ui.speak`, ADR-0090)
+
+The app frame never gets the microphone: its iframe and the app-host keep `microphone 'none'`.
+`media.listen` is answered by the shell, which opens its own dialog on the shell origin, shows
+that it records, stops at `max_seconds` at the latest and sends the recording to
+`POST /gw/v1/speech`. The gateway checks the `media:speech` scope, has the recording turned into
+text and drops it; neither the recording nor the text is logged. It raises the frame's label to
+the class of the `media` permission before it returns the text. The app receives only
+`{text, language}`.
+
+Errors: `media_cancelled` when the person closes the dialog, the policy codes (`undeclared`,
+`killed`, ...) when the request is refused, `unsupported` when the shell offers no dialog, and
+`unsupported` with the message key `error.speech_not_set_up` when the platform has no speech
+recognition. An app SHOULD then offer typing instead.
+
+`ui.speak` has a text read aloud. The shell MUST use only voices of the device (`localService`),
+so the text goes to no speech service. The bridge MUST answer `{spoken: false}` without calling
+the shell unless the same frame received a text from `media.listen` within the last 60 seconds,
+and after a kill switch. `spoken: false` is not an error; apps show the text in any case.
 
 ## 5. Gateway binding (`POST /gw/v1/rpc`)
 

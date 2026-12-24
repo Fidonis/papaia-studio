@@ -31,6 +31,10 @@
  * 12. `media.capture` is answered by the shell's own dialog (`host.capturePhoto`);
  *    the app receives only the stored attachment's id and size. Refusal codes
  *    from the host pass only when they belong to the protocol's vocabulary.
+ * 14. `media.listen` is answered by the shell's own recording dialog
+ *    (`host.listen`); only the recognised text reaches the app. `ui.speak` is a
+ *    quiet no-op unless this frame got a text from `media.listen` within the last
+ *    60 seconds, so an app cannot talk to people on its own.
  * 13. A writing `data.call` is sent only after the shell's own confirmation
  *    (`host.confirmWrite`, S-04 no. 3): the gateway's first answer carries the
  *    dialog's content and a sealed token, which the bridge keeps; the call is
@@ -48,6 +52,7 @@ import {
   ERROR_CODES,
   GATEWAY_METHODS,
   NAMESPACE,
+  SPEECH_NOT_SET_UP_KEY,
   isHelloMessage,
   isPlainObject,
   negotiateProtocol,
@@ -63,8 +68,9 @@ import {
   type ShellPortMessage,
   SUPPORTED_PROTOCOLS,
 } from "../protocol.js";
-import type { ExportFormat, NotifyLevel } from "../types.js";
-import type { Bridge, BridgeHost, BridgeOptions, CaptureOutcome, GatewayCall, MessageTarget, SecurityEventKind } from "./types.js";
+import type { ExportFormat, NotifyLevel, SpeechLanguage } from "../types.js";
+import type { Bridge, BridgeHost, BridgeOptions, CaptureOutcome, GatewayCall, ListenOutcome, MessageTarget, SecurityEventKind } from "./types.js";
+import { SPEAK_WINDOW_MS } from "./types.js";
 import { DENY_ALL_LINKS, evaluateLink } from "./link.js";
 import { validateParams } from "./validate.js";
 import { shownPart, type TransportResponse, type WriteReceipt } from "./write.js";
@@ -82,6 +88,8 @@ const GATEWAY_METHOD_SET: ReadonlySet<string> = new Set(GATEWAY_METHODS);
 const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set(Object.values(ERROR_CODES));
 /** Default longest edge of a captured photo (contract S6). */
 const DEFAULT_MAX_EDGE = 2048;
+/** Default longest recording of `media.listen` (ADR-0090). */
+const DEFAULT_LISTEN_SECONDS = 15;
 
 /** Export ids are opaque URL-safe tokens of the gateway (contract S12). */
 const EXPORT_ID = /^[A-Za-z0-9_-]{16,128}$/u;
@@ -150,6 +158,8 @@ export function createBridge(options: BridgeOptions): Bridge {
   let handshakeDone = false;
   let disposed = false;
   let killedReported = false;
+  /** When this frame last got a spoken text; `ui.speak` depends on it. */
+  let heardAt = Number.NEGATIVE_INFINITY;
   /** Document loads of the frame seen after the handshake. */
   let loadsAfterHandshake = 0;
   let navigated = false;
@@ -243,8 +253,44 @@ export function createBridge(options: BridgeOptions): Bridge {
         if (outcome.code === ERROR_CODES.killed) {
           onKilled();
         }
-        return failure(KNOWN_ERROR_CODES.has(outcome.code) ? outcome.code : ERROR_CODES.internal, outcome.retryAfter);
+        return refusal(outcome);
     }
+  }
+
+  function refusal(outcome: { readonly code: string; readonly retryAfter?: number }): RpcResponse {
+    return failure(KNOWN_ERROR_CODES.has(outcome.code) ? outcome.code : ERROR_CODES.internal, outcome.retryAfter);
+  }
+
+  async function listen(params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<RpcResponse> {
+    if (host.listen === undefined) {
+      return failure(ERROR_CODES.unsupported);
+    }
+    const language = params["language"] as SpeechLanguage | undefined;
+    const maxSeconds = typeof params["max_seconds"] === "number" ? params["max_seconds"] : DEFAULT_LISTEN_SECONDS;
+    const outcome: ListenOutcome = await host.listen({ maxSeconds, ...(language === undefined ? {} : { language }) }, signal);
+    switch (outcome.status) {
+      case "heard":
+        heardAt = now();
+        return { ok: true, result: { text: outcome.text, language: outcome.language } };
+      case "cancelled":
+        return failure(ERROR_CODES.mediaCancelled);
+      case "not_set_up":
+        return { ok: false, error: { code: ERROR_CODES.unsupported, message_key: SPEECH_NOT_SET_UP_KEY } };
+      case "refused":
+        if (outcome.code === ERROR_CODES.killed) {
+          onKilled();
+        }
+        return refusal(outcome);
+    }
+  }
+
+  async function speak(params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<RpcResponse> {
+    const language = params["language"] as SpeechLanguage | undefined;
+    if (host.speak === undefined || killedReported || now() - heardAt > SPEAK_WINDOW_MS) {
+      return { ok: true, result: { spoken: false } };
+    }
+    const spoken = await host.speak({ text: params["text"] as string, ...(language === undefined ? {} : { language }) }, signal);
+    return { ok: true, result: { spoken } };
   }
 
   async function runShellMethod(method: ShellMethod, params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<RpcResponse> {
@@ -280,6 +326,10 @@ export function createBridge(options: BridgeOptions): Bridge {
         return openLink(params);
       case "media.capture":
         return capture(params, signal);
+      case "media.listen":
+        return listen(params, signal);
+      case "ui.speak":
+        return speak(params, signal);
     }
   }
 

@@ -63,6 +63,11 @@ try {
   if (!(error instanceof MediaCancelledError)) throw error; // the person closed the dialog
 }
 
+// Speech (needs `{kind: media, capture: [speech], class: internal}`): the shell records in its own
+// dialog, the platform turns it into text and drops the recording.
+const { text } = await studio.media.listen({ maxSeconds: 15 });
+await studio.ui.speak("12 open orders"); // only within 60 s after listen, else { spoken: false }
+
 // Tables listed under `spec.offline.tables` may be queued by the shell while offline.
 const { queued } = await studio.store.insert("handovers", { area: "line-1" });
 if (queued === true) say("Saved on this device; it is sent when the connection is back.");

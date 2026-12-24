@@ -34,10 +34,14 @@ import type {
   ExportResult,
   JsonObject,
   JsonValue,
+  ListenOptions,
   MailPayload,
   NotifyRequest,
   OpenLinkOptions,
   Row,
+  SpeakOptions,
+  SpeakResult,
+  SpokenText,
   StoreCountResult,
   StoreInsertResult,
   StoreQueryOptions,
@@ -152,9 +156,10 @@ export interface StudioClient {
     complete(completion: TaskCompletion, options?: CallOptions): Promise<TaskCompleted>;
   };
   /**
-   * Photos captured by the shell (contract S6, ADR-0042). Requires the
-   * manifest permission `{kind: media, capture: [photo], class: <class>}`.
-   * The app frame never gets camera access.
+   * Photos and speech captured by the shell (ADR-0042, ADR-0090). Requires the
+   * manifest permission `{kind: media, capture: [photo], class: <class>}`,
+   * for speech `capture: [speech]`. The app frame never gets the camera or the
+   * microphone.
    */
   readonly media: {
     /**
@@ -171,6 +176,15 @@ export interface StudioClient {
      * class of the `media` permission.
      */
     read(attachmentId: string, options?: CallOptions): Promise<Blob>;
+    /**
+     * Asks the shell to record the person and resolves with the spoken text.
+     * The recording is dropped after recognition. Receiving the text raises the
+     * frame's data label to the class of the `media` permission. Rejects with
+     * `MediaCancelledError` when the person closes the dialog, and with code
+     * `unsupported` and `messageKey` `error.speech_not_set_up` when the platform
+     * has no speech recognition: offer typing then.
+     */
+    listen(options?: ListenOptions): Promise<SpokenText>;
   };
   /** Shell user-interface services. */
   readonly ui: {
@@ -195,6 +209,13 @@ export interface StudioClient {
      * does not allow the host.
      */
     openLink(url: string, options?: OpenLinkOptions): Promise<boolean>;
+    /**
+     * Reads a short text (at most 500 characters) aloud with a voice installed
+     * on the device. Works only within 60 seconds after a successful
+     * `media.listen` of this app; otherwise, or without such a voice, nothing
+     * happens and `spoken` is `false`. Always show the text as well.
+     */
+    speak(text: string, options?: SpeakOptions): Promise<SpeakResult>;
   };
   /** The current user. */
   readonly user: {
@@ -702,6 +723,15 @@ export function createClient(options: ClientOptions = {}): StudioClient {
       async read(attachmentId: string, o?: CallOptions): Promise<Blob> {
         return toPhotoBlob(await call("media.read", { attachment_id: attachmentId }, o));
       },
+      async listen(o?: ListenOptions): Promise<SpokenText> {
+        // The person speaks in a dialog; allow as much time as for a photo.
+        const options: CallOptions = {
+          timeoutMs: o?.timeoutMs ?? OPEN_LINK_TIMEOUT_MS,
+          ...(o?.signal === undefined ? {} : { signal: o.signal }),
+        };
+        const r = asRecord(await call("media.listen", compact({ language: o?.language, max_seconds: o?.maxSeconds }), options));
+        return { text: asString(r["text"]), language: asString(r["language"]) };
+      },
     },
     ui: {
       copy: (text: string, o?: CallOptions) => callVoid("ui.copy", { text }, o),
@@ -719,6 +749,13 @@ export function createClient(options: ClientOptions = {}): StudioClient {
           throw protocolError();
         }
         return r["opened"];
+      },
+      async speak(text: string, o?: SpeakOptions): Promise<SpeakResult> {
+        const r = asRecord(await call("ui.speak", compact({ text, language: o?.language }), o));
+        if (typeof r["spoken"] !== "boolean") {
+          throw protocolError();
+        }
+        return { spoken: r["spoken"] };
       },
     },
     user: {
