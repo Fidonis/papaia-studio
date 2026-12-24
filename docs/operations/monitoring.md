@@ -38,6 +38,7 @@ Name the gateway's scrape job `papaia-studio-gateway`.
 | `papaia_studio_http_request_duration_seconds` (histogram) | route, method | all |
 | `papaia_studio_overload_in_flight`, `papaia_studio_overload_shed_total` | reason | gateway |
 | `papaia_studio_db_pool_waiting` | — | gateway |
+| `papaia_studio_speech_requests_total` | outcome (`recognised`, `refused`, `failed`) | gateway |
 | `papaia_studio_trail_export_backlog_events`, `_events_total`, `_failures_total`, `_last_success_timestamp_seconds` | — | control plane |
 
 Labels never carry a person, tenant, app or concrete path. Load the alert rules from

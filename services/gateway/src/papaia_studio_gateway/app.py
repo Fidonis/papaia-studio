@@ -51,7 +51,9 @@ from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field
 
 from papaia_studio_core import channels as channel_rules
+from papaia_studio_core.channels import BuilderClients
 from papaia_studio_core.classes import DataClass
+from papaia_studio_core.messages import message as core_message
 from papaia_studio_core.metrics import CONTENT_TYPE as METRICS_CONTENT_TYPE
 from papaia_studio_core.metrics import HttpMetrics, Registry, metrics_endpoint_allowed
 from papaia_studio_core.observability import (
@@ -71,8 +73,10 @@ from papaia_studio_gateway.claims import (
     ClaimMappingError,
     GraphGroupResolver,
     Identity,
+    current_claims,
     has_group_overage,
     map_claims,
+    subject_in_token,
 )
 from papaia_studio_gateway.console_frame import ConsoleFrame
 from papaia_studio_gateway.console_help import contact_of
@@ -91,7 +95,7 @@ from papaia_studio_gateway.errors import ErrorCode, RpcError
 from papaia_studio_gateway.flow_steps import TASK_ID_PATTERN
 from papaia_studio_gateway.halt import POLL_SECONDS as HALT_POLL_SECONDS
 from papaia_studio_gateway.halt import REASON as HALT_REASON
-from papaia_studio_gateway.halt import HaltGuard
+from papaia_studio_gateway.halt import UPDATE_REASON, HaltGuard
 from papaia_studio_gateway.keys import KeyRing
 from papaia_studio_gateway.kiosk import (
     DEVICE_COOKIE,
@@ -106,14 +110,16 @@ from papaia_studio_gateway.notices import NoticeMailRelay
 from papaia_studio_gateway.oauth import Channel, OAuthServer
 from papaia_studio_gateway.oidc import OidcClient, OidcError, OidcRefusedError, TokenResponse
 from papaia_studio_gateway.overload import OverloadGuard, OverloadLimits, OverloadStats
+from papaia_studio_gateway.person_level import PersonLevels
 from papaia_studio_gateway.platform_audit import PostgresAuditRecorder
 from papaia_studio_gateway.ratelimit import BucketSpec, MemoryRateLimiter, RateLimiter
 from papaia_studio_gateway.revocation import RevocationService
 from papaia_studio_gateway.routes_admin import register_admin_routes
 from papaia_studio_gateway.routes_assistant import AssistantSurface, register_assistant_routes
 from papaia_studio_gateway.routes_builder import register_builder_routes
-from papaia_studio_gateway.routes_console import register_console_routes
+from papaia_studio_gateway.routes_console import person_level, register_console_routes
 from papaia_studio_gateway.routes_devices import register_device_routes
+from papaia_studio_gateway.routes_flow import register_flow_routes
 from papaia_studio_gateway.routes_handover import DataHandover, register_handover_routes
 from papaia_studio_gateway.routes_me import MeSurface, register_me_routes
 from papaia_studio_gateway.routes_oauth import register_oauth_routes
@@ -124,10 +130,12 @@ from papaia_studio_gateway.share_notices import StudioNotifier, is_decision_rout
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.sts import TokenService
+from papaia_studio_gateway.suite_links import SuiteLinks
 from papaia_studio_gateway.task_source import (
     TaskCaller,
     TaskSourceError,
     TaskSourceSurface,
+    app_choices,
     looks_like_jwt,
 )
 from papaia_studio_gateway.token_exchange import TokenExchangeCache
@@ -147,6 +155,7 @@ from papaia_studio_gateway.web import (
     safe_return_path,
     set_cookie,
 )
+from papaia_studio_gateway.write_lock import WriteLock
 
 __all__ = ["Gateway", "GatewayConfig", "create_app"]
 
@@ -341,6 +350,11 @@ class Gateway:
     knowledge: KnowledgeHints | None = None
     #: "Meine Aufgaben" of every module through the kit collector (PLT-81).
     my_tasks: MyTasks | None = None
+    #: Flow and Data as the settings or the platform catalog name them right now
+    #: (ADR-0091); ``None`` in tests that need no neighbour.
+    links: SuiteLinks | None = None
+    #: Levels of the signed-in people as the control plane counts them.
+    levels: PersonLevels = field(default_factory=PersonLevels)
     #: Channel ``assistant`` (ADR-0072); ``None`` keeps its routes answering 404.
     assistant: AssistantSurface | None = None
     #: Handover from papaia Data (S-15); ``None`` keeps its routes answering 404.
@@ -437,13 +451,21 @@ class Gateway:
         fresh = await self.oidc.refresh(refresh_token)
         if fresh.refresh_token is None:
             fresh = replace(fresh, refresh_token=refresh_token)
-        sealed = seal_tokens(self.sealed, fresh)
+        identity: Identity | None
         if fresh.id_token is None:
-            # Without a new ID token the claims cannot be re-read.
+            # Allowed by OIDC Core 12.2, and what Keycloak does once a token of
+            # this session was exchanged. The session keeps its ID token: the
+            # sign-out names it to the provider.
+            fresh = replace(fresh, id_token=current.tokens(self.sealed).id_token)
+            identity = await self._identity_without_id_token(fresh)
+        else:
+            claims = await self.oidc.verify_id_token(fresh.id_token, nonce=None)
+            identity = await self.identity_from_tokens(fresh, claims)
+        sealed = seal_tokens(self.sealed, fresh)
+        if identity is None:
+            _LOG.warning("groups not re-read: neither ID token nor rights in userinfo")
             await self.sessions.update_tokens(current.id_hash, sealed)
             return replace(current, sealed_tokens=sealed)
-        claims = await self.oidc.verify_id_token(fresh.id_token, nonce=None)
-        identity = await self.identity_from_tokens(fresh, claims)
         if identity.sub != current.identity.sub:
             raise OidcRefusedError("refreshed ID token names another subject")
         await self.sessions.update_identity(current.id_hash, identity, sealed)
@@ -451,6 +473,16 @@ class Gateway:
             # Exchanged downstream tokens carry the old groups.
             self.exchange_cache.forget_session(current.id_hash)
         return replace(current, identity=identity, sealed_tokens=sealed)
+
+    async def _identity_without_id_token(self, tokens: TokenResponse) -> Identity | None:
+        """The person's identity of now, read from userinfo; ``None`` when it names no rights."""
+        if tokens.id_token is None:
+            return None
+        userinfo = await self.oidc.userinfo(tokens.access_token)
+        if userinfo and userinfo.get("sub") != subject_in_token(tokens.id_token, "sub"):
+            raise OidcRefusedError("userinfo subject mismatch")
+        claims = current_claims(self.claims, tokens.id_token, userinfo)
+        return None if claims is None else map_claims(self.claims, claims)
 
     def after_review_decision(self, session: Session) -> None:
         """Deliver the decision's notices now, with the deciding person's token.
@@ -771,6 +803,24 @@ def _problem(status: int, title: str) -> JSONResponse:
     )
 
 
+def _builder_clients_problem(state: BuilderClients, locale: str | None) -> JSONResponse:
+    off = state is not BuilderClients.UNKNOWN
+    status = 403 if off else 503
+    return JSONResponse(
+        {
+            "type": "about:blank",
+            "title": "Forbidden" if off else "Service unavailable",
+            "status": status,
+            "code": f"builder_clients_{state.value}",
+            "message_key": state.message_key,
+            "detail": core_message(state.message_key, locale),
+        },
+        status_code=status,
+        media_type="application/problem+json",
+        headers=_NO_STORE,
+    )
+
+
 def person_tag(log: AccessLog, tenant: str, sub: str) -> str:
     """Keyed hash of a person for the shell's offline queue (C2).
 
@@ -789,13 +839,27 @@ def _error_response(error: RpcError) -> JSONResponse:
     return JSONResponse(error.envelope(), status_code=error.http_status, headers=headers)
 
 
+#: The gateway's name on the add-on's own networks.
+SERVICE_NAME = "papaia-studio-gateway"
+
 #: ``ty_channel`` of a task-route call by another module.
 TASK_CHANNEL = "tasks"
 
 
-def task_route_allowed(method: str, path: str) -> bool:
-    """Whether a caller of the channel ``tasks`` may send ``method`` to ``/api/v1/<path>``."""
-    return channel_rules.channel_allows(TASK_CHANNEL, method, path)
+def signed_caller(caller: str | None) -> str | None:
+    """The caller for ``ty_caller``: a module of the caller table, else ``None``.
+
+    A client only the operator's allow list names (``TASK_SOURCE_CALLERS``) is
+    verified as well; without a name it reads the task routes and nothing else.
+    """
+    return caller if caller in channel_rules.CALLER_RULES else None
+
+
+def task_route_allowed(method: str, path: str, query: str, *, caller: str | None) -> bool:
+    """Whether ``caller`` of the channel ``tasks`` may send this request to ``/api/v1/<path>``."""
+    return channel_rules.channel_allows(
+        TASK_CHANNEL, method, path, caller=caller
+    ) and channel_rules.caller_query_allowed(TASK_CHANNEL, path, query)
 
 
 async def _task_caller(
@@ -835,6 +899,9 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         lifespan=gateway.lifespan,
     )
     app.state.gateway = gateway
+    # Innermost: a write from an app origin is refused as such, also during an
+    # update, and the answer carries request and correlation id (ADR-0100).
+    app.add_middleware(WriteLock, halt=gateway.halt)
     # Writes from an app origin never reach a route (security §4.1 (3)).
     # Added before the request id so it runs inside it: the 403 and the
     # event carry the gateway's request id.
@@ -880,6 +947,11 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             "Requests waiting for a pooled database connection.",
             lambda: float(pool.get_stats().get("requests_waiting", 0)),
         )
+    speech_requests = registry.counter(
+        "papaia_studio_speech_requests_total",
+        "Recordings sent for recognition, by outcome (recognised, refused, failed).",
+        ("outcome",),
+    )
     app.state.metrics = registry
     app.add_middleware(HttpMetrics, registry=registry)
     config = gateway.config
@@ -1053,15 +1125,21 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
 
     @app.get("/gw/v1/halt")
     async def platform_halt(request: Request) -> Response:
-        """Whether the platform halt is active, for the fixed notice on every page.
+        """Whether halt or update is on, for the fixed notice on every page.
 
-        Only the flag: reason and author of the halt stay in the platform's file.
+        Only the flags: reason and author of the halt and everything about the
+        update stay in the platform's files.
         """
         session = await gateway.load_session(request)
         if session is None:
             return _problem(401, "Unauthorized")
         return JSONResponse(
-            {"active": gateway.halt.halted(), "message_key": f"gateway.{HALT_REASON}"},
+            {
+                "active": gateway.halt.halted(),
+                "message_key": f"gateway.{HALT_REASON}",
+                "update": gateway.halt.updating(),
+                "update_message_key": f"gateway.{UPDATE_REASON}",
+            },
             headers=_NO_STORE,
         )
 
@@ -1079,16 +1157,14 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                 "expires_at": session.expires_at.isoformat(),
                 # UI hints for the console (navigation, "build" buttons). The
                 # server enforces every right on every call; these values only
-                # decide what the console offers. ``qualification`` is the
-                # IdP-asserted level (0 when the IdP asserts none); evidence
-                # stored in the control plane is applied server-side.
+                # decide what the console offers. ``qualification`` is the level
+                # the control plane counts: the token's, the base level of the
+                # preset and training in Studio.
                 "user": {
                     "display_name": identity.display_name,
                     "locale": identity.locale or None,
                     "roles": sorted(identity.roles),
-                    "qualification": (
-                        0 if identity.qualification is None else int(identity.qualification)
-                    ),
+                    "qualification": await person_level(gateway, session),
                     "department": identity.attributes.get("department"),
                 },
                 # Offline queue (C2): entries in the browser are tagged with
@@ -1101,6 +1177,9 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                 "contact": contact_of(
                     gateway.console.current_catalog() if gateway.console is not None else None
                 ),
+                # Whether speech recognition is set up (ADR-0090): the shell hides
+                # the microphone otherwise and keeps the text field.
+                "speech": gateway.rpc.speech_available,
                 # Kiosk terminal (S9): the console shows "switch person" and
                 # the idle countdown; the server enforces both regardless.
                 "kiosk": (
@@ -1253,6 +1332,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
     # The personal area's module API first: the generic proxy below would
     # otherwise take ``/api/v1/me/section`` as a console request.
     register_me_routes(app, gateway)
+    register_flow_routes(app, gateway)
 
     # ---------------------------------------------------------------- proxy
     @app.api_route(
@@ -1269,6 +1349,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         channel = Channel.SHELL
         channel_name = channel.value
         task_caller: str | None = None
+        named_caller: str | None = None
         if session is not None:
             identity = session.identity
             principal = identity.principal(session.created_at)
@@ -1278,10 +1359,11 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             found_task = await _task_caller(gateway, gateway.task_source, task_bearer)
             if isinstance(found_task, Response):
                 return found_task
-            identity = found_task.identity
+            identity = await gateway.task_source.identity(found_task)
             principal = identity.principal(gateway.clock())
             channel_name = TASK_CHANNEL
             task_caller = found_task.caller
+            named_caller = signed_caller(task_caller)
             # The person signed in elsewhere: no sign-in time to vouch for, and
             # the channel reaches no step-up route.
             auth_time = None
@@ -1296,6 +1378,8 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             principal = identity.principal(grant.created_at)
             channel = grant.channel
             channel_name = channel.value
+            # A grant opened by the platform's person token names its module.
+            named_caller = signed_caller(grant.client_id)
             auth_time = int(grant.created_at.timestamp())
             ceiling = grant.ceiling.value
         else:
@@ -1306,8 +1390,10 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             return _problem(404, "Not found")
         relative = upstream_path.removeprefix(_API_PREFIX)
         if channel_name == TASK_CHANNEL:
-            if not task_route_allowed(request.method, unquote(relative)):
-                # A caller of the task routes reads nothing else (security 1.4).
+            if not task_route_allowed(
+                request.method, unquote(relative), request.url.query, caller=named_caller
+            ):
+                # Each caller reads its own few routes and nothing else (ADR-0091).
                 gateway.security.emit(
                     "task_source_route_refused",
                     tenant=identity.tenant,
@@ -1326,6 +1412,22 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                 user=gateway.access_log.pseudonym(identity.tenant, identity.sub),
             )
             return _problem(403, "Forbidden")
+        elif (
+            channel is Channel.BUILDER
+            and gateway.oauth is not None
+            and not channel_rules.builder_reads(grant.client_id, request.method, unquote(relative))
+        ):
+            # Asked on every request: tokens issued before the switch was turned
+            # off stop with the policy, not at their end.
+            clients = await gateway.oauth.client_access(identity.tenant, grant.client_id)
+            if clients is not BuilderClients.ON:
+                gateway.security.emit(
+                    "builder_clients_refused",
+                    tenant=identity.tenant,
+                    client=grant.client_id,
+                    user=gateway.access_log.pseudonym(identity.tenant, identity.sub),
+                )
+                return _builder_clients_problem(clients, identity.locale)
         if (
             session is not None
             and session.is_kiosk
@@ -1368,6 +1470,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             class_ceiling=ceiling,
             auth_time=auth_time,
             contact=contact,
+            caller=named_caller,
         )
         headers = {k: v for k, v in request.headers.items() if k.lower() in _PROXY_REQUEST_HEADERS}
         headers["X-Papaia-Studio-Principal"] = assertion
@@ -1413,10 +1516,17 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             and is_decision_route(request.method, unquote(relative))
         ):
             gateway.after_review_decision(session)
+        if channel_name == TASK_CHANNEL and unquote(relative) == channel_rules.APP_LIST_PATH:
+            # The workflow module needs what an author chooses by, nothing more.
+            choices = app_choices(content) if upstream.status_code == 200 else None  # noqa: PLR2004
+            if choices is None:
+                refused = 400 <= upstream.status_code < 500  # noqa: PLR2004
+                return _problem(upstream.status_code if refused else 502, "Not available")
+            return JSONResponse(choices, headers=_NO_STORE)
         return Response(content, status_code=upstream.status_code, headers=out_headers)
 
     register_oauth_routes(app, gateway)
-    register_device_routes(app, gateway)
+    register_device_routes(app, gateway, speech_requests)
     register_admin_routes(app, gateway)
     register_builder_routes(app, gateway)
     register_assistant_routes(app, gateway)
@@ -1439,7 +1549,24 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
 
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> Response:
-        return PlainTextResponse("ok")
+        # The kit's form (healthz.v1): the core's doctor reads the state there.
+        return JSONResponse({"status": "ok"})
+
+    @app.get("/suitez", include_in_schema=False)
+    async def suite_state(request: Request) -> Response:
+        """How the links to the other modules stand, for the add-on's ``doctor``.
+
+        States only, no address and no person. Which modules are installed is
+        still nobody's business outside: only a call to the service name itself
+        is answered, never one a proxy passed on.
+        """
+        links = gateway.links
+        direct = request.url.hostname == SERVICE_NAME and "x-forwarded-for" not in request.headers
+        if links is None or not config.suite or not direct:
+            return PlainTextResponse("not found", status_code=404, headers=_NO_STORE)
+        states = await links.states()
+        source = "off" if gateway.task_source is None else "reachable"
+        return JSONResponse({**states, "task_source": source}, headers=_NO_STORE)
 
     @app.get("/metrics", include_in_schema=False)
     async def metrics(request: Request) -> Response:

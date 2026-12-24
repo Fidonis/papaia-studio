@@ -110,7 +110,7 @@ export const release02De = {
       },
       principal: { access_revoked: "Alle Sitzungen beendet" },
       me: { settings_changed: "Einstellung in „Mein Bereich“ geändert", data_erased: "Daten in „Mein Bereich“ gelöscht" },
-      subject: { self_requested: "Antrag über „Meine Daten“" },
+      subject: { self_requested: "Antrag über „Meine Daten“", rectified: "Berichtigung erledigt" },
       wc: {
         item_published: "Dem Betriebsrat vorgelegt",
         objection_raised: "Einspruch erhoben",
@@ -127,6 +127,11 @@ export const release02De = {
       },
       integration_request: {
         created: "Freischaltung einer Anbindung für Apps angefragt",
+      },
+      flow_enable_request: {
+        created: "Freischaltung eines Ablaufs angefragt",
+        declined: "Anfrage zur Freischaltung abgelehnt",
+        fulfilled: "Ablauf für Apps freigeschaltet",
       },
       data_handover: {
         received: "Übergabe aus Data erhalten",
@@ -181,6 +186,7 @@ export const release02De = {
       "STUDIO-DATA-001": "Data ist gerade nicht erreichbar. Es werden keine Werte angezeigt.",
       "STUDIO-DATA-003": "Für diese Kennzahl liefert Data keine Werte, die Sie sehen dürfen.",
       "STUDIO-BUILD-001": "Sie dürfen in Studio noch keine Apps bauen. Es wurde nichts gespeichert.",
+      corrections_open_limit: "Bitte warten Sie auf die Antwort zu Ihren offenen Berichtigungen. Mehr als zehn gleichzeitig sind nicht möglich.",
       handover_not_checked: "Data hat diese Auswertung für Sie noch nicht bestätigt.",
       handover_bindings_changed: "Der Entwurf muss genau die Kennzahlen der Übergabe binden. Es wurde nichts gespeichert.",
       pending_creation: "Dieser Eintrag wartet noch auf die Bestätigung durch eine zweite Person und kann so lange nicht verwendet werden.",

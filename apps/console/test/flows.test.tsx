@@ -83,11 +83,16 @@ describe("data subject requests", () => {
     const { calls } = renderApp("/compliance/privacy", {
       routes: {
         "GET /api/v1/subjects/requests": [{ ...SUBJECT_REQUESTS[0], is_own: false }],
+        "GET /api/v1/subjects/requests/s-1": { ...SUBJECT_REQUESTS[0], is_own: false, results: [], own_lists: [] },
         "POST /api/v1/subjects/requests/s-1:approve": { ...SUBJECT_REQUESTS[0], state: "completed" },
       },
       session: ALL_ROLES,
     });
     const button = await screen.findByRole("button", { name: "Confirm erasure" });
+    // Open once the numbers of the request are there.
+    await waitFor(() => {
+      expect(button).toBeEnabled();
+    });
     await userEvent.click(button);
     expect(calls.some((c) => c.method === "POST")).toBe(false);
     await userEvent.click(button);
@@ -106,8 +111,11 @@ describe("data subject requests", () => {
     });
     // The disclosure is fetched with the session (no bare link that could be shared).
     expect(await screen.findByRole("button", { name: "Download disclosure" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Reject with a reason" }));
+    await userEvent.type(screen.getByRole("textbox", { name: /Reason for the rejection/u }), "Asked twice.");
     await userEvent.click(screen.getByRole("button", { name: "Reject" }));
-    expect(calls.some((c) => c.url.endsWith("s-2:reject"))).toBe(true);
+    const sent = calls.find((c) => c.url.endsWith("s-2:reject"));
+    expect(sent?.body).toMatchObject({ reason: "Asked twice." });
   });
 });
 

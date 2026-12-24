@@ -152,6 +152,11 @@ its controls, tests and residual risk are listed in [data exfiltration](data-exf
 confirmation dialog showing host and full address, opened with `noopener,noreferrer`, logged
 (ADR-0010).
 
+Camera and microphone stay off in every app frame. Photos and speech are taken by the console's own
+dialogs, whose documents alone carry `camera=(self), microphone=(self)`; the app receives the photo's
+id or the recognised text (ADR-0042, ADR-0090). A recording is passed to the configured model and
+dropped; the [threat model](threat-model.md) lists the remaining risks.
+
 ### Bridge
 
 - The shell accepts a handshake only from `iframe.contentWindow`, only once, and only with the

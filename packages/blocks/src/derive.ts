@@ -14,7 +14,7 @@
  * - row actions of table blocks: one tool permission per connector and
  *   access (`write` or `delete`) listing the action tools and their undo
  *   tools, after the read ones (S-04: writes are confirmed in the shell);
- * - workflow blocks: one `{kind: egress, channel: flow, targets}`;
+ * - workflow and requests blocks: one `{kind: egress, channel: flow, targets}`;
  * - `spec.store.tables` holds every declared table, so that removing a block
  *   for a moment never drops a table definition; the `store` permission names
  *   only the tables a block uses;
@@ -23,7 +23,12 @@
  *   class to at least `personal`;
  * - a table block with `export` adds `{kind: export, formats: [csv]}`;
  * - a photo column in a form adds `{kind: media, capture: [photo], class}`
- *   with the most sensitive class of the tables involved.
+ *   with the most sensitive class of the tables involved;
+ * - `voice` adds `{kind: media, capture: [speech], class}` with the class the
+ *   voice section names, as an entry of its own after the photo one.
+ *
+ * A display app (`display`, ADR-0089) only shows data: the validator refuses
+ * everything that writes, asks or exports, so only reading is derived from it.
  */
 import { DATA_CLASSES, type Block, type ColumnType, type DataClass, type ParamBinding, type ScreensV1, type Table } from "./types.js";
 
@@ -47,7 +52,7 @@ export interface ToolPermissionSpec { kind: "tool"; connector: string; tools: st
 export interface FlowPermissionSpec { kind: "egress"; channel: "flow"; targets: string[] }
 export interface StorePermissionSpec { kind: "store"; tables: string[] }
 export interface ExportPermissionSpec { kind: "export"; formats: ["csv"] }
-export interface MediaPermissionSpec { kind: "media"; capture: ["photo"]; class: DataClass }
+export interface MediaPermissionSpec { kind: "media"; capture: ["photo"] | ["speech"]; class: DataClass }
 export type DerivedPermission = ViewPermissionSpec | ToolPermissionSpec | FlowPermissionSpec | StorePermissionSpec | ExportPermissionSpec | MediaPermissionSpec;
 
 /** The part of the manifest `spec` that follows from the blocks. */
@@ -55,8 +60,8 @@ export interface ManifestSpecPart {
   permissions: object[];
   store?: { tables: object[] };
   /**
-   * Always undefined: the manifest has no `spec.media`. Photo capture is the
-   * `{kind: "media", capture: ["photo"], class}` entry in `permissions`.
+   * Always undefined: the manifest has no `spec.media`. Photos and speech are
+   * `{kind: "media", capture: [...], class}` entries in `permissions`.
    */
   media?: object;
 }
@@ -109,6 +114,7 @@ export function sourcesOf(block: Block): string[] {
     case "documents":
     case "page":
     case "ask":
+    case "status":
       return [block.source];
     case "custom":
       return [...(block.sources ?? [])];
@@ -188,7 +194,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     const [connector, access] = JSON.parse(key) as [string, "write" | "delete"];
     permissions.push({ kind: "tool", connector, tools: [...(writes.get(key) ?? [])].sort(), access });
   }
-  const flows = [...new Set(blocks.flatMap((b) => (b.type === "workflow" ? [b.target] : [])))].sort();
+  const flows = [...new Set(blocks.flatMap((b) => (b.type === "workflow" || b.type === "requests" ? [b.target] : [])))].sort();
   if (flows.length > 0) {
     permissions.push({ kind: "egress", channel: "flow", targets: flows });
   }
@@ -219,6 +225,11 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     const media: MediaPermissionSpec = { kind: "media", capture: ["photo"], class: mediaClass };
     permissions.push(media);
   }
+  if (screens.voice !== undefined) {
+    // An entry of its own: photos and spoken words can differ in class.
+    const speech: MediaPermissionSpec = { kind: "media", capture: ["speech"], class: screens.voice.class ?? "internal" };
+    permissions.push(speech);
+  }
 
   const part: ManifestSpecPart = { permissions };
   if (tables.length > 0) {
@@ -237,4 +248,15 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     };
   }
   return part;
+}
+
+/**
+ * Own tables a display app shows. Nothing can fill them: the app holds no form,
+ * and no other app writes into them. Such a display stays empty.
+ */
+export function unfilledTables(screens: ScreensV1): string[] {
+  if (screens.display === undefined) return [];
+  const shown = new Set(screens.screens.flatMap((s) => s.blocks).flatMap(sourcesOf));
+  const tables = Object.entries(screens.sources ?? {}).flatMap(([id, source]) => (source.kind === "table" && shown.has(id) ? [source.table] : []));
+  return [...new Set(tables)];
 }

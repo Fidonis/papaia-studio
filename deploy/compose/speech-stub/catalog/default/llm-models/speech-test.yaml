@@ -1,0 +1,10 @@
+# Catalog alias of the speech stand-in (docker-compose.speech-test.yml). It
+# recognises nothing; never copy this entry into a real catalog.
+---
+alias: speech-test
+backends:
+  - id: speech-stub
+    base_url: http://speech-stub:8090/v1
+    model: speech-stub
+    location: local
+    max_class: personal

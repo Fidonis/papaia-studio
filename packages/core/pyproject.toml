@@ -1,6 +1,6 @@
 [project]
 name = "papaia-studio-core"
-version = "0.2.0"
+version = "0.3.0"
 description = "Pure domain library: manifest, scopes, data classes, risk tiers, qualification and effective-rights evaluation."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -19,7 +19,7 @@ dependencies = [
     "jsonschema>=4.23,<5",
     # Platform contract package: connection catalog of the platform services.
     # Vendored wheel, bound by path and hash in the workspace root (kit.lock).
-    "papaia-kit==0.1.0",
+    "papaia-kit==0.4.1",
 ]
 
 [project.urls]

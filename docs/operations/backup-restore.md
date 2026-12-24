@@ -1,8 +1,8 @@
 # Backup and restore
 
-PostgreSQL is the single state store; bundles live on a volume or in object storage (spec §13).
-A consistent backup therefore consists of a database dump plus the bundle store, taken in the
-right order.
+PostgreSQL holds the state; the bundles of the releases and the Git repositories with the source of
+the apps live on volumes, bundles alternatively in object storage (spec §13). A consistent backup
+therefore consists of a database dump plus both file stores, taken in the right order.
 
 ## As an add-on of the platform core
 
@@ -25,6 +25,23 @@ removed from the volumes; replaying the line after a restore removes them again.
 the database's applied line again and records one trail event per tenant. Exit code 1 (journal
 unreadable, target not reachable, gap) keeps Studio down. Studio never replays on its own.
 
+**Restore without the core profile `lifecycle`.** There is no journal at the backup target then.
+Core 1.14.0 and later runs the action with `PAPAIA_ERASURE_TARGET=none`, and Studio applies its
+local copy (volume `papaia-erasure`) instead. The `erasure_replayed` row on standard output carries
+`source: "local_copy"` and `local_copy`:
+
+| `local_copy` | Meaning | Core |
+|---|---|---|
+| `complete` | The copy reaches the state of the restored database or beyond; every line after it is applied | Starts Studio |
+| `behind` | The copy ends before the restored database | Starts Studio with a warning |
+| `missing` | There is no copy, for example after `restore --restart-clean` or `rollback` | Starts Studio with a warning |
+
+After a warning, repeat by hand what was deleted since the restore point. A damaged or unreadable
+copy ends with exit code 1 and keeps Studio down. Known limit: a copy that began anew at line 1
+while the database had applied more lines is reported as `complete` once it has grown past them,
+although its first lines are skipped; the numbering belongs to the contract package. Switch the
+profile `lifecycle` on before you rely on restores.
+
 **Start check.** At start the control plane compares its database with the journal (kit start
 check). Behind the journal, every request gets 503 `PK-UPSTREAM-001` with `Retry-After: 60`,
 `/readyz` reports `state_epoch_behind`, no job runs, and the log says
@@ -45,6 +62,9 @@ plane serves again. Each call writes one `papaia.audit/1` record to the log `pap
   den Volumes; spätere Sicherungen enthalten sie nicht mehr.
 - Nach einer Wiederherstellung fehlen gelöschte Apps und nach Art. 17 gelöschte Zeilen weiterhin;
   die Spur zeigt „Löschungen nach Wiederherstellung erneut angewendet".
+- Ohne das Profil `lifecycle` wendet Studio nach einer Wiederherstellung seine lokale Kopie des
+  Löschjournals an (ab Kern 1.14.0). Warnt der Kern dabei, sind Löschungen seit dem
+  Wiederherstellungspunkt von Hand zu wiederholen.
 - Meldet Studio 503 und im Protokoll „Datenstand älter als das Löschjournal", wurde ein älterer
   Stand ohne `restore` zurückgespielt: `papaia-ctl recover-snapshot` ausführen.
 - Das Löschjournal enthält keine Inhalte, nur Kennung, Art, Zeit und Grund.
@@ -57,23 +77,33 @@ The sections below apply to a deployment without the platform core.
 
 | Data | Location | Method |
 |---|---|---|
-| Registry, reviews, owners, trail, qualification, policies, app stores (`app_<id>` schemas), internal Git objects, deletion journal | PostgreSQL | `pg_dump --format=custom` or continuous archiving (WAL) |
-| App bundles | `PAPAIA_STUDIO_BUNDLE_PATH` or S3 bucket | File-level backup / bucket versioning |
+| Registry, reviews, owners, trail, qualification, policies, app stores (`app_<id>` schemas), deletion journal | PostgreSQL | `pg_dump --format=custom` or continuous archiving (WAL) |
+| App bundles | `PAPAIA_STUDIO_BUNDLE_PATH` (volume `bundles`) or S3 bucket | File-level backup / bucket versioning |
+| Source of the apps: drafts and every version, one Git repository per app | `PAPAIA_STUDIO_CP_GIT_ROOT` (volume `app-git`) | File-level backup |
 | Configuration as code | Your Git repository | Already versioned |
 | Secrets and keys | Secret store / KMS | Separate, access-restricted backup |
 
-Bundles are content-addressed and immutable, so backing them up *after* the database dump is safe:
-every bundle referenced in the dump already exists.
+Take the files *after* the database dump: every bundle and every commit the dump refers to already
+exists then. A backup without the Git repositories is not complete. With older or newer repositories
+than the database knows, a draft can be read but no longer saved (`draft_moved`); without them its
+source is lost.
 
 ## Procedure (Compose)
 
+In `deploy/compose`, while Studio runs (user and database are `POSTGRES_USER` and `POSTGRES_DB`):
+
 ```bash
 # 1. Database (consistent snapshot)
-docker compose exec -T postgres pg_dump -U papaia_studio -Fc papaia_studio > papaia-studio-$(date +%F).dump
-# 2. Bundles
-tar -C /var/lib/docker/volumes/papaia_studio_bundles/_data -czf bundles-$(date +%F).tgz .
-# 3. Encrypt and transfer both files to off-site storage
+docker compose exec -T postgres pg_dump -U papaia_studio -Fc papaia_studio > papaia-studio.dump
+# 2. Bundles and Git repositories, read through the control plane's image (no root, any project name)
+docker compose run --rm --no-deps -T --entrypoint tar control-plane \
+  -C /var/lib/papaia-studio -cz bundles git > papaia-studio-files.tgz
+# 3. Encrypt both files and transfer them to off-site storage
 ```
+
+Keep `.env` of the same day with the keys (below): the database roles and the encrypted columns need its
+passwords and keys. The signing keys on the volume `sts-keys` need no backup; the gateway makes a new
+one and tokens of a few minutes are requested again.
 
 Keys (`PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY`, `PAPAIA_STUDIO_PSEUDONYM_KEY`, `PAPAIA_STUDIO_TRAIL_MAPPING_KEY`,
 STS keys) are backed up separately. Without the pseudonym and trail-mapping keys, restored logs
@@ -87,16 +117,42 @@ they expire; the deletion journal ensures it does not come back after a restore.
 
 ## Restore
 
-1. Stop gateway and console (`docker compose stop gateway console`) so that no traffic arrives.
-2. Restore the database: `pg_restore --clean --if-exists -d papaia_studio papaia-studio-YYYY-MM-DD.dump`.
-3. Restore bundles to the bundle store.
-4. Re-apply the deletion journal: `POST /api/v1/subjects/journal:reapply` as privacy
-   coordinator (PRIV-07); the result is a trail event. Do not skip this step. On the platform the
-   core does this through `erasure-replay` (above).
-5. Verify the start log entry of the control plane (trail chain, bundle digests referenced by
-   releases, schema versions). A dedicated `papaia-studio admin verify` command is planned for 0.2.
-6. Start gateway and console.
-7. Kill switches restored from the backup are active again; review them before lifting.
+Use the images of the release that took the backup (`PAPAIA_STUDIO_VERSION`), or newer ones, which
+migrate the restored database when they start.
+
+1. If the database still answers, note the erasures approved since the backup (*Compliance ›
+   Subject requests*): the backup does not know them, neither as rows nor in its journal.
+2. Stop everything that uses the database or the files; PostgreSQL keeps running:
+
+   ```bash
+   docker compose stop caddy console gateway app-host control-plane
+   ```
+
+   With the profile `builder` also stop `builder-mcp`.
+3. Replace the database. `--create` drops it and creates it again with its rights. Without it, tables
+   of a newer release stay and hold on to older ones: the app list then keeps its newer content beside
+   the restored rest.
+
+   ```bash
+   docker compose exec -T postgres pg_restore -U papaia_studio --clean --if-exists --create --exit-on-error -d postgres < papaia-studio.dump
+   ```
+
+4. Replace bundles and repositories (bundles are read-only, hence the `chmod`):
+
+   ```bash
+   docker compose run --rm --no-deps -T --entrypoint sh control-plane -c \
+     'cd /var/lib/papaia-studio && chmod -R u+w bundles git && find bundles git -mindepth 1 -delete && tar -xz' \
+     < papaia-studio-files.tgz
+   ```
+
+   On a new machine, whose volumes are empty, the same command applies.
+5. Start: `docker compose up -d --wait`.
+6. Re-apply the deletion journal: `POST /api/v1/subjects/journal:reapply` as privacy
+   coordinator (PRIV-07); the result is a trail event. Do not skip this step. It covers the erasures
+   up to the backup; open the ones noted in step 1 again. On the platform the core does this through
+   `erasure-replay` (above).
+7. Check the trail: `GET /api/v1/trail/verify` as an administrator answers `"ok": true`.
+8. Kill switches restored from the backup are active again; review them before lifting.
 
 ## Per-app point-in-time restore
 

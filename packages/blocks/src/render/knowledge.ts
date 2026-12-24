@@ -9,15 +9,16 @@
 import { Component, type ComponentChild } from "preact";
 
 import type { AskBlock, DocumentsBlock, PageBlock } from "../types.js";
-import { html, uid, type Env } from "./env.js";
-import { errorKey, formatCell, isKilled, type DataRow } from "./format.js";
+import { cellText, fieldFormat, html, uid, type Env } from "./env.js";
+import { errorKey, isKilled, type DataRow } from "./format.js";
 import type { MessageKey } from "./i18n.js";
 import { Empty, Failure, Loading, SourceBlock, type SourceState } from "./source-block.js";
 
-/** Text of a field; objects and lists are not shown as text. */
-export function fieldText(row: DataRow | undefined, field: string | undefined): string {
+/** Text of a field, in the format the app gave it; objects and lists are not shown as text. */
+export function fieldText(row: DataRow | undefined, field: string | undefined, env?: Pick<Env, "screens" | "locale" | "t">): string {
   if (row === undefined || field === undefined) return "";
   const value = row[field];
+  if (env !== undefined && typeof value !== "object" && fieldFormat(env.screens, field) !== undefined) return cellText(env, field, value, undefined);
   if (typeof value === "string") return value;
   if (typeof value === "number" || typeof value === "boolean") return String(value);
   return "";
@@ -70,28 +71,50 @@ export class Documents extends SourceBlock<DocumentsBlock, { query: string; sear
   private readonly ids = { title: uid("docs"), search: uid("docs-search") };
   private searchGeneration = 0;
 
+  /** Text of the search whose hits are shown. */
+  private searchedFor = "";
+
   private search = (event: Event): void => {
     event.preventDefault();
-    const { block, env } = this.props;
     const query = this.state.query.trim();
-    if (query === "" || block.searchArg === undefined) {
+    if (query === "" || this.props.block.searchArg === undefined) {
       this.load(true);
       this.setState({ searched: false });
       return;
     }
-    const generation = ++this.searchGeneration;
+    this.searchedFor = query;
     this.setState({ status: "loading", error: undefined, searched: true });
+    this.find(query);
+  };
+
+  /** A refresh keeps the hits of a search and only looks for them again. */
+  protected override reload(): void {
+    if (this.state.searched) this.find(this.searchedFor);
+    else super.reload();
+  }
+
+  /** Loads and searches replace each other: only the answer to the latest of them is shown. */
+  protected override load(showLoading: boolean): void {
+    this.searchGeneration += 1;
+    super.load(showLoading);
+  }
+
+  private find(query: string): void {
+    const { block, env } = this.props;
+    if (block.searchArg === undefined) return;
+    this.outdate();
+    const generation = ++this.searchGeneration;
     env.hub.callTool(block.source, { [block.searchArg]: query }).then(
       (rows) => {
-        if (generation === this.searchGeneration) this.setState({ status: "ready", rows, error: undefined });
+        if (generation === this.searchGeneration) this.setState({ status: "ready", rows, error: undefined, cut: undefined, unclear: undefined, asOf: undefined });
       },
       (error: unknown) => {
         if (generation !== this.searchGeneration) return;
         if (isKilled(error)) env.killed();
-        this.setState({ status: "error", error: errorKey(error, "error.load") });
+        this.setState({ status: "error", rows: [], error: errorKey(error, "error.load") });
       },
     );
-  };
+  }
 
   private open(url: string): void {
     void this.props.env.hub.client.ui.openLink(url).catch(() => undefined);
@@ -99,19 +122,20 @@ export class Documents extends SourceBlock<DocumentsBlock, { query: string; sear
 
   override render(): ComponentChild {
     const { block, env } = this.props;
-    const rows = this.state.rows.slice(0, block.pageSize ?? 10);
+    const { rows: filtered, ignored } = this.filtered();
+    const rows = filtered.slice(0, block.pageSize ?? 10);
     const title = block.title ?? env.t("documents.title");
     let body = this.stateView();
     if (body === undefined) {
       body =
         rows.length === 0
-          ? html`<${Empty} text=${env.t(this.state.searched ? "empty.search" : "empty.rows")} />`
+          ? html`<${Empty} text=${env.t(this.state.rows.length > 0 ? "empty.filter" : this.state.searched ? "empty.search" : "empty.rows")} />`
           : html`<ul class="pb-docs">
               ${rows.map((row) => {
-                const name = fieldText(row, block.titleField) || env.t("documents.untitled");
+                const name = fieldText(row, block.titleField, env) || env.t("documents.untitled");
                 const link = safeLink(fieldText(row, block.linkField));
-                const date = block.dateField === undefined ? "" : formatCell(row[block.dateField], undefined, env.locale, env.t);
-                const text = fieldText(row, block.textField);
+                const date = block.dateField === undefined ? "" : cellText(env, block.dateField, row[block.dateField], undefined);
+                const text = fieldText(row, block.textField, env);
                 return html`<li class="pb-doc">
                   ${link === undefined
                     ? html`<p class="pb-doc-title">${name}</p>`
@@ -136,6 +160,7 @@ export class Documents extends SourceBlock<DocumentsBlock, { query: string; sear
             <button type="submit" class="pb-button">${env.t("documents.search")}</button>
           </form>`}
       <div aria-live="polite">${body}</div>
+      ${this.notes(ignored)}
     </section>`;
   }
 }
@@ -146,15 +171,17 @@ export class Page extends SourceBlock<PageBlock> {
 
   override render(): ComponentChild {
     const { block, env } = this.props;
-    const row = this.state.rows[0];
-    const title = block.title ?? (fieldText(row, block.titleField) || env.t("page.title"));
-    const text = paragraphs(fieldText(row, block.field));
+    const { rows, ignored } = this.filtered();
+    const row = rows[0];
+    const title = block.title ?? (fieldText(row, block.titleField, env) || env.t("page.title"));
+    const text = paragraphs(fieldText(row, block.field, env));
     const body =
       this.stateView() ??
       (text.length === 0 ? html`<${Empty} text=${env.t("page.empty")} />` : html`<div class="pb-text">${text.map((p) => html`<p>${p}</p>`)}</div>`);
     return html`<section class="pb-card pb-page" aria-labelledby=${this.titleId}>
       <${env.heading(1)} class="pb-card-title" id=${this.titleId}>${title}<//>
       ${body}
+      ${this.notes(ignored)}
     </section>`;
   }
 }
@@ -196,7 +223,7 @@ export class Ask extends Component<{ readonly block: AskBlock; readonly env: Env
 
   override render(): ComponentChild {
     const { block, env } = this.props;
-    const answer = paragraphs(fieldText(this.state.answer, block.answerField));
+    const answer = paragraphs(fieldText(this.state.answer, block.answerField, env));
     const sources = citations(this.state.answer, block.citationsField);
     let result: ComponentChild = null;
     if (this.state.status === "loading") result = html`<${Loading} env=${env} />`;

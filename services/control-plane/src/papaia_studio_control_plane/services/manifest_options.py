@@ -209,10 +209,16 @@ async def _teams(
 
     Mirrors :func:`papaia_studio_control_plane.services.principals.is_team_member`,
     which decides whether the author may share with a team. Qualification and
-    role groups are left out (:func:`technical_groups`); SCIM teams carry their
-    display name.
+    role groups are left out (:func:`technical_groups`), as are the ids and the
+    technical groups of the platform's group list: a team is named by its name.
+    SCIM teams carry their display name.
     """
     pattern, mapped = await technical_groups(ctx, session, principal.tenant)
+    listed = ctx.groups.current()
+    if listed is not None:
+        ids = {group.id for group in listed.groups}
+        bundles = {g.path.rpartition("/")[2] for g in listed.groups if g.technical}
+        mapped |= ids | bundles
 
     def technical(name: str) -> bool:
         return name in mapped or (pattern is not None and pattern.fullmatch(name) is not None)
@@ -283,6 +289,73 @@ def _write_actions(config: dict[str, Any] | None) -> dict[str, WriteAction]:
     return parse_write_actions((config or {}).get("write_actions"))
 
 
+_MAX_LISTS = 8
+_MAX_PATH_DEPTH = 2
+_FORMATS = {"date": "date", "date-time": "datetime"}
+
+
+def _resolved(schema: Any, root: dict[str, Any]) -> dict[str, Any]:
+    """``schema`` with a reference into ``$defs`` followed; anything else is an empty schema."""
+    for _ in range(4):
+        reference = schema.get("$ref") if isinstance(schema, dict) else None
+        if not isinstance(reference, str) or not reference.startswith("#/$defs/"):
+            break
+        defs = root.get("$defs")
+        schema = defs.get(reference[len("#/$defs/") :]) if isinstance(defs, dict) else None
+    return schema if isinstance(schema, dict) else {}
+
+
+def _field_type(spec: dict[str, Any], root: dict[str, Any]) -> str | None:
+    branches = [
+        branch
+        for branch in (_resolved(b, root) for b in spec.get("anyOf") or [spec])
+        if branch.get("type") != "null"
+    ]
+    kinds = {branch.get("type") for branch in branches}
+    # Decimals travel as text next to numbers to keep their precision.
+    if kinds and kinds <= {"number", "integer", "string"} and kinds & {"number", "integer"}:
+        return "number"
+    if kinds == {"boolean"}:
+        return "boolean"
+    if kinds == {"string"}:
+        formats = {branch.get("format") for branch in branches}
+        return _FORMATS.get(str(next(iter(formats))), "text") if len(formats) == 1 else "text"
+    return None
+
+
+def _output_lists(schema: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Where a pinned output schema holds lists of entries, and the fields of an entry.
+
+    The builder offers these fields to choose from and finds the list by the
+    path, so nobody has to know the names a connector uses.
+    """
+    root = schema or {}
+    found: list[dict[str, Any]] = []
+
+    def walk(node: Any, path: tuple[str, ...]) -> None:
+        spec = _resolved(node, root)
+        entry = _resolved(spec.get("items"), root)
+        properties = entry.get("properties")
+        if spec.get("type") == "array" and isinstance(properties, dict):
+            fields = []
+            for name, raw in sorted(properties.items())[:_MAX_ARGUMENTS]:
+                resolved = _resolved(raw, root)
+                field_out: dict[str, Any] = {"name": name, "type": _field_type(resolved, root)}
+                enum = resolved.get("enum")
+                if isinstance(enum, list) and 0 < len(enum) <= _MAX_ENUM:
+                    field_out["options"] = [str(value) for value in enum]
+                fields.append(field_out)
+            found.append({"path": ".".join(path), "fields": fields})
+            return
+        inner = spec.get("properties")
+        if isinstance(inner, dict) and len(path) < _MAX_PATH_DEPTH:
+            for name, child in sorted(inner.items()):
+                walk(child, (*path, str(name)))
+
+    walk(root, ())
+    return found[:_MAX_LISTS]
+
+
 async def _connectors(session: AsyncSession, who: _Author) -> list[dict[str, Any]]:
     tenant = who.principal.tenant
     rows = (
@@ -331,6 +404,7 @@ async def _connectors(session: AsyncSession, who: _Author) -> list[dict[str, Any
                     "max_access": entry.max_access.value,
                     "arguments": _argument_names(tool.input_schema),
                     "input_schema": _compact_input_schema(tool.input_schema),
+                    "output_lists": _output_lists(tool.output_schema),
                     "access": [
                         {
                             "access": mode.value,

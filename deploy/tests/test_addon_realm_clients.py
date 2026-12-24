@@ -20,6 +20,8 @@ import pytest
 from deploy_helpers import ADDON_DIR, DEPLOY_DIR, load_yaml
 from papaia_kit.names import exchange_scope
 
+from papaia_studio_gateway.console_frame import SIGNED_OUT_PATH
+
 KEYCLOAK_DIR = ADDON_DIR / "integration" / "infra" / "keycloak"
 GATEWAY = KEYCLOAK_DIR / "papaia-studio-gateway.json"
 BUILDER_CLIENT = "papaia-studio-builder-mcp"
@@ -121,3 +123,40 @@ def test_gateway_reads_roles_from_its_scoped_role_mapper() -> None:
         m for m in _client(GATEWAY)["protocolMappers"] if m["config"].get("claim.name") == "roles"
     ]
     assert [m["protocolMapper"] for m in mappers] == ["oidc-usermodel-realm-role-mapper"]
+
+
+# Keycloak stores a client description in a column of 255 characters; a longer
+# one fails the realm sync of the core when it creates the client.
+KEYCLOAK_DESCRIPTION_MAX = 255
+
+
+@pytest.mark.parametrize("path", sorted(KEYCLOAK_DIR.glob("*.json")), ids=lambda p: p.name)
+def test_every_shipped_description_fits_keycloak(path: Path) -> None:
+    def descriptions(node: Any) -> list[str]:
+        if isinstance(node, dict):
+            found = [v for k, v in node.items() if k == "description" and isinstance(v, str)]
+            return found + [d for v in node.values() for d in descriptions(v)]
+        if isinstance(node, list):
+            return [d for v in node for d in descriptions(v)]
+        return []
+
+    for text in descriptions(json.loads(path.read_text(encoding="utf-8"))):
+        assert len(text) <= KEYCLOAK_DESCRIPTION_MAX, text
+
+
+def test_gateway_reads_groups_by_full_path() -> None:
+    """Two groups may bear one name; ``platform/groups.json`` lists them by path."""
+    (mapper,) = [m for m in _client(GATEWAY)["protocolMappers"] if m["name"] == "groups"]
+    assert mapper["config"]["full.path"] == "true"
+
+
+def test_signing_out_comes_back_to_the_page_the_gateway_names() -> None:
+    """The realm sync admits exactly the declared paths; any other ends in Keycloak's error page."""
+    manifest = load_yaml(ADDON_DIR / "papaia-app.yaml")
+    (entry,) = manifest["client_addresses"]
+    attributes = _client(GATEWAY)["attributes"]
+    assert entry["client"] == "papaia-studio-gateway"
+    assert entry["host_key"] in {host["host_key"] for host in manifest["integration"]["nginx"]}
+    assert entry["post_logout"] == [SIGNED_OUT_PATH]
+    assert entry["redirects"] == _client(GATEWAY)["redirectUris"]
+    assert entry["backchannel_logout"] == attributes["backchannel.logout.url"]

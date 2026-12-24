@@ -33,6 +33,7 @@ export const sharingEn = {
   placeMany: "in the connected systems",
   tableLine: "Table ‘{table}’: read: {readers} · write: {writers}",
   owners: "owners of the app",
+  everyone: "everyone who may open the app",
   nobody: "nobody",
   reviewNote: "The extension takes effect with the next review. Submit a version of the app for it.",
   submit: "Submit",

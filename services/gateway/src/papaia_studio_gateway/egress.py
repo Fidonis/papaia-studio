@@ -28,25 +28,31 @@ come back, as typed values. Flow's module relay requires an
 ``Idempotency-Key`` on every write; the gateway derives it from the call, so
 a repeated request of the same call starts no second run. The origin label
 (``X-Papaia-Origin-Label: Studio / <app>``, plain ASCII, see
-``flow_steps.origin_label``) tells Flow where the run came from.
+``flow_steps.origin_label``) tells Flow where the run came from. A target
+without an address of its own uses the platform's Flow (ADR-0092); the channel
+is then open without the switch, which keeps governing webhooks and mail.
+Every delivery carries the correlation id of the request, the one in Studio's
+audit row.
 """
 
 from __future__ import annotations
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
 import httpx
+from papaia_kit.correlation import correlation_headers
 
 from papaia_studio_core.classes import parse_data_class
 from papaia_studio_core.scopes import Scope, ScopeKind
 from papaia_studio_gateway.controlplane import EgressTargetConfig, PolicyBundle
-from papaia_studio_gateway.flow_steps import RUN_ID_PATTERN
+from papaia_studio_gateway.correlation import current_correlation_id
+from papaia_studio_gateway.flow_steps import RUN_ID_PATTERN, FlowRefusal, read_refusal
 from papaia_studio_gateway.ifc import IfcReason, Label
 
 __all__ = [
@@ -80,20 +86,28 @@ class EgressPayloadError(ValueError):
 
 
 class FlowRefusedError(PermissionError):
-    """Flow refused the person (``forbidden``) or the input (``input``)."""
+    """Flow refused the person (``forbidden``), the input (``input``) or the start
+    for a reason of its own (``refused``, see ``flow_steps.FLOW_REASONS``)."""
 
-    def __init__(self, kind: str) -> None:
+    def __init__(self, kind: str, refusal: FlowRefusal | None = None) -> None:
         super().__init__(kind)
         self.kind = kind
+        self.refusal = refusal if refusal is not None else FlowRefusal(None, None)
 
 
 class EgressGate:
     """Allowlist and label checks plus delivery of egress payloads."""
 
     def __init__(
-        self, *, enabled: bool, http: httpx.AsyncClient | None = None, timeout: float = 10.0
+        self,
+        *,
+        enabled: bool,
+        http: httpx.AsyncClient | None = None,
+        timeout: float = 10.0,
+        flow_enabled: Callable[[], bool] | None = None,
     ) -> None:
         self._enabled = enabled
+        self._flow_enabled = flow_enabled
         self._http = http
         self._timeout = timeout
 
@@ -101,6 +115,14 @@ class EgressGate:
     def enabled(self) -> bool:
         """Whether the deployment delivers egress at all (``PAPAIA_STUDIO_EGRESS_ENABLED``)."""
         return self._enabled
+
+    @property
+    def flow_allowed(self) -> bool:
+        """Whether apps may reach Flow: egress is on, or the platform offers Flow.
+
+        Webhooks and mail stay governed by the switch alone.
+        """
+        return self._enabled or (self._flow_enabled is not None and self._flow_enabled())
 
     def target(self, bundle: PolicyBundle, scope: Scope) -> EgressTargetConfig:
         """The allowlisted target of ``scope``; raises when it is not allowlisted."""
@@ -151,6 +173,7 @@ class EgressGate:
                     "Content-Type": "application/json",
                     "Authorization": f"Bearer {token}",
                     "X-Request-Id": request_id,
+                    **correlation_headers(current_correlation_id()),
                 },
                 timeout=self._timeout,
                 follow_redirects=False,
@@ -170,11 +193,16 @@ class EgressGate:
         request_id: str,
         idempotency_key: str,
         origin: str,
+        base_url: str | None = None,
     ) -> FlowResult:
-        """Start a run or send the target's signal as the person (``token``)."""
-        if not self._enabled or self._http is None:
+        """Start a run or send the target's signal as the person (``token``).
+
+        ``base_url`` is the platform's Flow for a target without an address.
+        """
+        if not self.flow_allowed or self._http is None:
             raise EgressNotAllowedError(IfcReason.EGRESS_TARGET, "egress is disabled")
-        if target.channel != "flow" or target.url is None:
+        base = target.url if target.url is not None else base_url
+        if target.channel != "flow" or base is None:
             raise EgressNotAllowedError(IfcReason.EGRESS_TARGET, "not a flow target")
         try:
             path, body = flow_request(target, payload)
@@ -185,7 +213,7 @@ class EgressGate:
             raise EgressDeliveryError("payload too large")
         try:
             response = await self._http.post(
-                str(target.url).rstrip("/") + path,
+                str(base).rstrip("/") + path,
                 content=data,
                 headers={
                     "Content-Type": "application/json",
@@ -193,18 +221,23 @@ class EgressGate:
                     "X-Request-Id": request_id,
                     "Idempotency-Key": idempotency_key,
                     "X-Papaia-Origin-Label": origin,
+                    **correlation_headers(current_correlation_id()),
                 },
                 timeout=self._timeout,
                 follow_redirects=False,
             )
         except httpx.HTTPError as exc:
             raise EgressDeliveryError(f"target unreachable: {type(exc).__name__}") from exc
+        if response.status_code >= 400:  # noqa: PLR2004
+            refusal = read_refusal(response, names=_sent_names(target.mode, body))
+            if refusal.reason is not None:
+                raise FlowRefusedError("refused", refusal)
         if response.status_code in {403, 404}:
             # Flow (or its relay) refused the person: no right to start or signal.
             raise FlowRefusedError("forbidden")
         if response.status_code == 422:  # noqa: PLR2004
             # The input does not fit the workflow's input schema; nothing started.
-            raise FlowRefusedError("input")
+            raise FlowRefusedError("input", refusal)
         if response.status_code >= 300:  # noqa: PLR2004
             raise EgressDeliveryError(f"target answered {response.status_code}")
         try:
@@ -256,6 +289,12 @@ def flow_request(target: EgressTargetConfig, payload: Any) -> tuple[str, dict[st
         f"/api/v1/workflows/{quote(target.workflow, safe='')}/signals",
         {"signal": target.signal, "correlation": correlation, "payload": data},
     )
+
+
+def _sent_names(mode: str | None, body: Mapping[str, Any]) -> set[str]:
+    """Names of the entries the app sent: the only ones an error may name."""
+    sent = body.get("input" if mode == "start" else "payload")
+    return set(sent) if isinstance(sent, dict) else set()
 
 
 def _flow_result(mode: str, answer: Any) -> FlowResult:

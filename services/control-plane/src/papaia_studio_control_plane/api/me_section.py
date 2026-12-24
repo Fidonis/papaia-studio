@@ -6,7 +6,7 @@
 ``GET  /me/section/data/summary``                       counts per category, never content
 ``GET  /me/section/data/export``                        the person's own data (fresh sign-in)
 ``POST /me/section/data/{category}/erase``              delete a list (fresh sign-in, receipt)
-``POST /me/section/data/{category}/erasure-request``    ask the privacy coordinators (receipt)
+``POST /me/section/data/{category}/erasure-request``    ask for deletion or correction (receipt)
 ======================================================  =========================================
 
 Only the channel ``me`` reaches these routes (the gateway verified a person
@@ -29,9 +29,10 @@ from fastapi.responses import JSONResponse, Response
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from papaia_studio_control_plane.api.my_data import open_self_request, store_row_counts
+from papaia_studio_control_plane.api.my_data import MAX_NOTE, open_self_request, store_row_counts
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
+from papaia_studio_control_plane.errors import ProblemError
 from papaia_studio_control_plane.models import (
     App,
     AppOwner,
@@ -42,8 +43,8 @@ from papaia_studio_control_plane.models import (
     ReviewerDeputy,
     SubjectRequest,
 )
+from papaia_studio_control_plane.services import flow_requests, personal_apps
 from papaia_studio_control_plane.services import me_section as section
-from papaia_studio_control_plane.services import personal_apps
 from papaia_studio_control_plane.services.me_declaration import DECLARATION, MODULE
 from papaia_studio_control_plane.services.me_section import MeError, Stored
 from papaia_studio_control_plane.services.runner import problem_message, visible_apps
@@ -55,11 +56,10 @@ router = APIRouter(prefix="/me/section", tags=["people"])
 _NO_STORE: Final = {"Cache-Control": "no-store"}
 _PROBLEM: Final = "application/problem+json"
 _CORRELATION: Final = re.compile(r"[A-Za-z0-9-]{1,64}")
-_MAX_NOTE: Final = 1000
 _CONTROL: Final = re.compile(
     "[\x00-\x09\x0b-\x1f\x7f<>\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]"
 )
-_LIST_CATEGORIES: Final = ("favourites", "recent_apps")
+_SELF_ERASED: Final = ("favourites", "recent_apps", "started_processes")
 
 #: Purpose and retention of each category, as the summary shows them.
 _CATEGORY_TEXTS: Final[dict[str, dict[str, Any]]] = {
@@ -83,6 +83,28 @@ _CATEGORY_TEXTS: Final[dict[str, dict[str, Any]]] = {
         "retention": {
             "de": "Die letzten acht; bis Sie die Liste löschen oder ausschalten.",
             "en": "The last eight; until you delete the list or switch it off.",
+        },
+    },
+    "started_processes": {
+        "title": {"de": "Gestartete Abläufe", "en": "Started workflows"},
+        "purpose": {
+            "de": "Zeigt Ihnen in Apps, was aus Ihren Anträgen geworden ist.",
+            "en": "Shows you in apps what became of your requests.",
+        },
+        "retention": {
+            "de": "90 Tage oder bis Sie die Liste löschen; der Ablauf bleibt in Flow.",
+            "en": "90 days or until you delete the list; the workflow run stays in Flow.",
+        },
+    },
+    "process_requests": {
+        "title": {"de": "Angefragte Abläufe", "en": "Requested workflows"},
+        "purpose": {
+            "de": "Damit die Verwaltung einen Ablauf für Apps freischaltet und Ihnen antwortet.",
+            "en": "So the administration enables a workflow for apps and answers you.",
+        },
+        "retention": {
+            "de": "Offen höchstens 90 Tage, nach der Antwort noch 90 Tage.",
+            "en": "Open for at most 90 days, and 90 more days after the answer.",
         },
     },
     "owned_apps": {
@@ -373,6 +395,10 @@ async def summary(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> Resp
     counts = {
         "favourites": favourites,
         "recent_apps": recent,
+        "started_processes": len(await flow_requests.runs_of(session, actor.tenant, actor.sub)),
+        "process_requests": len(
+            await flow_requests.enable_requests_of(session, actor.tenant, actor.sub)
+        ),
         "owned_apps": len(await _owned(session, actor)),
         "app_rows": sum(int(str(r["rows"])) for r in rows),
         "profile": 0 if await _profile(session, actor) is None else 1,
@@ -413,6 +439,7 @@ def _profile_out(record: PrincipalRecord | None) -> dict[str, Any] | None:
         "account_type": record.account_type,
         "roles": sorted(str(r) for r in record.roles),
         "groups": sorted(str(g) for g in record.groups),
+        "qualification": record.qualification,
         "active": record.active,
         "created_at": _iso(record.created_at),
         "last_seen_at": _iso_or_none(record.last_seen_at),
@@ -491,6 +518,12 @@ async def export(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> Respo
     except MeError as error:
         return _problem(error)
     groups = await section.read_groups(ctx, session, actor)
+    settings = {gid: g.values for gid, g in groups.items()}
+    if "works_council_digest" not in settings:
+        # Hidden while the operator has the digest off, but still kept.
+        stored_choice = await section.stored_digest_choice(ctx, session, actor)
+        if stored_choice is not None:
+            settings["works_council_digest"] = stored_choice
     lists = await personal_apps.lists(session, actor)
     requests = (
         (
@@ -511,9 +544,13 @@ async def export(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> Respo
         "contract": 2,
         "module": MODULE,
         "exported_at": _iso(now),
-        "settings": {gid: g.values for gid, g in groups.items()},
+        "settings": settings,
         "favourites": [{"slug": v.app.slug, "name": v.app.name} for v in lists.favourites],
         "recent_apps": [{"slug": v.app.slug, "name": v.app.name} for v in lists.recent],
+        "started_processes": await flow_requests.runs_of(session, actor.tenant, actor.sub),
+        "process_requests": await flow_requests.enable_requests_of(
+            session, actor.tenant, actor.sub
+        ),
         "owned_apps": await _owned(session, actor),
         "app_rows": await store_row_counts(ctx, session, actor),
         **await _personal_records(ctx, session, actor),
@@ -523,6 +560,8 @@ async def export(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> Respo
                 "kind": r.kind,
                 "status": r.status,
                 "created_at": _iso(r.created_at),
+                # the coordinators' reason, written for this person (ADR-0100)
+                "answer": r.answer,
             }
             for r in requests
         ],
@@ -536,24 +575,34 @@ async def erase(
 ) -> Response:
     """Delete one of the person's lists (fresh sign-in, idempotent, receipt)."""
     try:
-        if category not in _LIST_CATEGORIES:
+        if category not in _SELF_ERASED:
             raise MeError(404, "unknown_operation")
         key = section.checked_key(request.headers.get("idempotency-key"))
         section.require_fresh_sign_in(actor, ctx.clock())
-        chosen: Literal["favourites", "recent_apps"] = (
-            "favourites" if category == "favourites" else "recent_apps"
-        )
 
         async def work() -> Stored:
             if await _json_object(request):
                 raise MeError(400, "malformed_request", detail="The body must be {}.")
+            operation_id, correlation_id = section.new_operation_id(), _correlation(request)
+            if category == "started_processes":
+                receipt = await section.erase_started_processes(
+                    ctx,
+                    session,
+                    actor,
+                    operation_id=operation_id,
+                    correlation_id=correlation_id,
+                )
+                return Stored(200, receipt)
+            chosen: Literal["favourites", "recent_apps"] = (
+                "favourites" if category == "favourites" else "recent_apps"
+            )
             receipt = await section.erase_list(
                 ctx,
                 session,
                 actor,
                 chosen,
-                operation_id=section.new_operation_id(),
-                correlation_id=_correlation(request),
+                operation_id=operation_id,
+                correlation_id=correlation_id,
             )
             return Stored(200, receipt)
 
@@ -563,38 +612,43 @@ async def erase(
     return _answer(answer.status, answer.body)
 
 
-def _note(body: dict[str, Any]) -> str:
-    """The person's note of a request, plain text; anything else is a contract error."""
+def _request(body: dict[str, Any]) -> tuple[Literal["erasure", "rectification"], str]:
+    """Kind and note (plain text) of a request; anything else is a contract error."""
     if set(body) - {"kind", "note"}:
         raise MeError(400, "malformed_request", detail="Only kind and note are allowed.")
     kind, note = body.get("kind", "erasure"), body.get("note", "")
     if not isinstance(kind, str) or not isinstance(note, str):
         raise MeError(400, "malformed_request", detail="kind and note are text.")
     errors = []
-    if kind != "erasure":
+    if kind not in ("erasure", "rectification"):
         errors.append({"pointer": "/kind", "code": "not_an_option"})
-    if len(note) > _MAX_NOTE:
+    if len(note) > MAX_NOTE:
         errors.append({"pointer": "/note", "code": "too_long"})
     elif _CONTROL.search(note):
         errors.append({"pointer": "/note", "code": "not_allowed"})
     if errors:
         raise MeError(422, "invalid", errors=errors)
-    return note.strip()
+    return ("rectification" if kind == "rectification" else "erasure"), note.strip()
 
 
 @router.post("/data/{category}/erasure-request", include_in_schema=False)
 async def erasure_request(
     category: str, request: Request, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> Response:
-    """Ask the privacy coordinators to delete rows in app stores that name the person."""
+    """Ask the privacy coordinators to delete or correct entries that name the person."""
     try:
         if category != "app_rows":
             raise MeError(404, "unknown_operation")
         key = section.checked_key(request.headers.get("idempotency-key"))
 
         async def work() -> Stored:
-            note = _note(await _json_object(request))
-            opened, _ = await open_self_request(ctx, session, actor, "erasure", note)
+            kind, note = _request(await _json_object(request))
+            try:
+                opened, _ = await open_self_request(ctx, session, actor, kind, note)
+            except ProblemError as exc:
+                if exc.code != "corrections_open_limit":
+                    raise
+                raise MeError(409, "not_allowed_now", detail=exc.detail) from exc
             return Stored(
                 202,
                 {

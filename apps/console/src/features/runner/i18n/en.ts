@@ -1,4 +1,4 @@
-/** English texts of the shell's device features: photo dialog and offline queue (`device.*`, contract S6 and C2). */
+/** English texts of the shell's device features: photo dialog, offline queue, voice recording and display view (`device.*`, contract S6 and C2, ADR-0089, ADR-0090). */
 export const deviceEn = {
   capture: {
     title: "Photo for {app}",
@@ -26,13 +26,43 @@ export const deviceEn = {
       upload: "The photo could not be saved. Check the connection and try again.",
     },
   },
+  listen: {
+    title: "Voice input for {app}",
+    intro: "{app} wants to hear what you say. The app gets only the recognised text. A model set up by your organisation turns the recording into text; the platform does not store it.",
+    start: "Start recording",
+    stop: "Stop recording",
+    cancel: "Cancel",
+    ready: "Nothing is being recorded yet. A recording takes at most {seconds} seconds.",
+    starting: "Starting the microphone …",
+    recording: "Recording",
+    recognising: "Turning speech into text …",
+    secondsLeft: "{seconds} s left",
+    errors: {
+      denied: "Microphone access was not allowed. You can type the text in the app instead.",
+      missing: "No microphone was found. You can type the text in the app instead.",
+      failed: "The recording could not be started or was interrupted. Please try again.",
+      nothing: "Nothing was understood. Please record again and speak closer to the microphone.",
+      hidden: "The recording was stopped and discarded because the page was no longer visible.",
+      recognition: "The recording could not be turned into text. Check the connection and record again.",
+    },
+  },
+  display: {
+    show: "Show on screen",
+    label: "Display",
+    exit: "Exit display",
+    fullscreen: "Full screen",
+    leaveFullscreen: "Leave full screen",
+    offline: "No connection. The figures may be out of date.",
+    unreachable: "The platform does not answer. The figures may be out of date.",
+    mayTurnOff: "The screen may turn off.",
+  },
   offline: {
     queued: { one: "{count} entry waiting to be sent", other: "{count} entries waiting to be sent" },
     offline: "No connection",
     sending: "Sending saved entries …",
     sent: "Saved entries were sent.",
     details: "Offline entries",
-    explain: "While there is no connection, new entries of apps that allow it are kept on this device, encrypted, and sent automatically once you are online and signed in again. This protects them against someone copying the browser's files; it does not protect against someone using this device while your browser profile is unlocked.",
+    explain: "While there is no connection or the platform is being updated, new entries of apps that allow it are kept on this device, encrypted, and sent automatically once the platform accepts them again and you are signed in. This protects them against someone copying the browser's files; it does not protect against someone using this device while your browser profile is unlocked.",
     limits: "Only new entries are kept, never changes or deletions, and only data up to the class “internal”. Entries older than 72 hours, entries of other people and entries of stopped apps are discarded. Signing out discards them too.",
     discarded: {
       one: "{count} saved entry could not be sent and was discarded: {reason}",

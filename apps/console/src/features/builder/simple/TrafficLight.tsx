@@ -108,20 +108,24 @@ export interface TrafficLightProps {
    * While there is any, the light is red for the state on screen, not the saved one.
    */
   readonly problems?: readonly string[] | undefined;
+  /** What the author should look at before submitting, although nothing forbids it (plain texts). */
+  readonly warnings?: readonly string[] | undefined;
 }
 
-export function TrafficLight({ preview, loading, stale, onShare, shareDisabled, pending, problems = [] }: TrafficLightProps): ReactNode {
+export function TrafficLight({ preview, loading, stale, onShare, shareDisabled, pending, problems = [], warnings = [] }: TrafficLightProps): ReactNode {
   if (pending !== undefined) return <Waiting pending={pending} />;
-  return <Light preview={preview} loading={loading} stale={stale} onShare={onShare} shareDisabled={shareDisabled} problems={problems} />;
+  return <Light preview={preview} loading={loading} stale={stale} onShare={onShare} shareDisabled={shareDisabled} problems={problems} warnings={warnings} />;
 }
 
 type LightProps = Omit<TrafficLightProps, "pending">;
 
-function Light({ preview, loading, stale, onShare, shareDisabled, problems = [] }: LightProps): ReactNode {
+function Light({ preview, loading, stale, onShare, shareDisabled, problems = [], warnings = [] }: LightProps): ReactNode {
   const tr = useI18n();
   const { t } = tr;
   const local = problems.length > 0;
-  const { light, missing } = local ? { light: "red" as const, missing: problems } : verdict(preview, tr);
+  const { light: checked, missing } = local ? { light: "red" as const, missing: problems } : verdict(preview, tr);
+  // An app that would stay empty is not "ready", also when nothing forbids it.
+  const light = checked === "green" && warnings.length > 0 ? "yellow" : checked;
   let headline: string;
   let detail: string | undefined;
   if (local) {
@@ -132,11 +136,15 @@ function Light({ preview, loading, stale, onShare, shareDisabled, problems = [] 
   } else if (light === "red") {
     headline = tr.tp("simple.light.missing", Math.max(1, missing.length));
     detail = missing[0];
+  } else if (checked === "green" && warnings.length > 0) {
+    headline = tr.tp("simple.light.warnings", warnings.length);
+    detail = warnings[0];
   } else if (light === "yellow") {
     const who = tr.list(preview.approvers.map((a) => tr.label("approver", a)));
     const why = preview.triggers.length === 0 ? undefined : tr.list(preview.triggers.slice(0, 2).map((x) => tr.label("submit.trigger", x)));
     headline = who === "" ? t("simple.light.review") : t("simple.light.reviewBy", { who });
     detail = [
+      warnings[0],
       why === undefined ? undefined : t("simple.light.because", { why }),
       preview.sla_working_days > 0 ? tr.tp("simple.light.days", preview.sla_working_days) : undefined,
     ]

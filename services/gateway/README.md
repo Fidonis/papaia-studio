@@ -17,12 +17,13 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 | `GET /gw/v1/auth/login` | Starts OIDC Authorization Code + PKCE (S256); `return_to` must be a local path |
 | `GET /gw/v1/auth/callback` | Verifies state, nonce, issuer, audience and signature; creates the session |
 | `POST /gw/v1/auth/logout` | Ends the session (CSRF required) and returns the IdP logout URL |
-| `GET /gw/v1/session` | Display name, locale and expiry of the current session; `kiosk` (device name, idle seconds, maximum minutes) on a shift terminal |
+| `GET /gw/v1/session` | Display name, locale and expiry of the current session; `kiosk` (device name, idle seconds, maximum minutes) on a shift terminal; `speech`: whether speech recognition is set up |
 | `POST /gw/v1/auth/backchannel-logout` | OIDC Back-Channel Logout 1.0 (form `logout_token`); ends the IdP session's sessions, or all of the person's sessions and grants; any failure is a bare `400` |
 | `/scim/v2/*` | SCIM 2.0 pass-through to the control plane for the IdP (M6): bearer token required and checked by the control plane, no principal assertion, refused with a session cookie or from a cross-site browser context, 1 MiB body, rate-limited per address |
 | `POST /gw/v1/kiosk/enrol` | Redeems a one-time enrolment code (5 per minute and address) and sets `__Host-ty_device` (S9) |
 | `GET /gw/v1/kiosk/device` | Name and location of the enrolled device of this browser, for the signed-out kiosk start page (device cookie only, no session; 404 otherwise) |
 | `POST /gw/v1/attachments`, `GET /gw/v1/attachments/{id}` | Photos captured by the shell (JPEG only, metadata stripped, `media:photo` required); app, release and frame travel in `X-Papaia-Studio-App`, `-Version`, `-Frame` (S6) |
+| `POST /gw/v1/speech` | Text of a recording made by the shell's dialog (ADR-0090): raw body `audio/webm`, `audio/ogg`, `audio/mp4` or `audio/wav`, app, release and frame in the same headers as photos, optional `X-Papaia-Studio-Language` (`de`, `en`); answers `{"text", "language"}`, an empty `text` when nothing was understood. Needs `media:speech`; recorded as `media.listen`; recording and text are neither stored nor logged. `403` with `speech_not_set_up` without `PAPAIA_STUDIO_SPEECH_MODEL`. Counter `papaia_studio_speech_requests_total` by outcome |
 | `POST /gw/v1/builder/knowledge-hints` | Where data for a stated purpose lives, from the knowledge map with the person's own token; `{"available": false}` on any failure (KM-5) |
 | `POST /gw/v1/rpc` | Every SDK method of [PROTOCOL.md](../../packages/sdk/PROTOCOL.md) |
 | `GET /gw/v1/exports/{id}` | One-time, session-bound export download |
@@ -34,7 +35,7 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 | `GET /gw/v1/builder/status` | `{"available": bool}`: whether the describe builder is set up, so the console can offer its guided start before anyone types. Signed-in people only, no CSRF header (read-only) |
 | `/api/v1/*` | Control-plane API for the console, with a signed principal assertion (`typ` `ty-principal+jwt`). Paths with dot segments, encoded separators or control characters are refused (`404`), and the final upstream path must stay below `/api/v1/`; this traffic never carries the gateway's internal client certificate |
 | `GET /.well-known/jwks.json` | Public keys for downstream token verification |
-| `GET /gw/v1/halt` | `{"active": bool, "message_key": "gateway.platform_halt"}`: whether the platform halt is active, for the fixed notice on every signed-in console surface (shell, app runner, Flow task, kiosk). Signed-in people only; reason and author of the halt are never returned |
+| `GET /gw/v1/halt` | `{"active": bool, "message_key": "gateway.platform_halt", "update": bool, "update_message_key": "gateway.platform_update"}`: whether the platform halt or a platform update is active, for the fixed notice on every signed-in console surface (shell, app runner, Flow task, kiosk). Signed-in people only; reason and author of the halt are never returned |
 | `GET /healthz`, `GET /readyz` | Liveness; readiness (kill-switch state fresh, database reachable) |
 
 ## How a call is decided
@@ -47,7 +48,9 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 3. The platform halt (`PAPAIA_STUDIO_HALT_DIR`, see `docs/governance/lifecycle.md`) is checked
    with one `stat` before every write, send, delete, model call and flow start
    (`STUDIO-HALT-002`), including builder proposals being applied and assistant drafts being
-   prepared.
+   prepared. During a platform update (`write-lock.json` in the same folder) everything except model
+   calls is refused (`STUDIO-HALT-003`); other writing requests end with `503` before their route,
+   apart from the closed list in `write_lock.py` (ADR-0100).
    Visibility (`reach`) and kill switches are checked; then `papaia_studio_core.policy.evaluate` decides
    with the user, the release (author ceiling for unreviewed releases), the catalog and the preset.
 4. Allowed calls take one token from the user and the app bucket (Redis when configured).
@@ -178,8 +181,10 @@ control plane and to connectors. Exceptions are logged with type and location on
 Audit rows (`papaia.audit/1`, [ADR-0081](../../docs/adr/0081-audit-rows-through-the-kit-writer-with-correlation.md)):
 one `operation` row with `role: caller` per writing or deleting `data.call`, `egress.send`, app
 store write and refused `data.call`, written with the kit's `AsyncAuditWriter` into
-`gateway.audit_outbox` and delivered to `papaia-audit` over mutual TLS
-(`PAPAIA_STUDIO_AUDIT_INGEST_URL`, `PAPAIA_STUDIO_AUDIT_TLS_*`). Each request carries one
+`gateway.audit_outbox` and delivered to `papaia-audit` over mutual TLS with the audit client
+certificate the core issues for `papaia-studio` (`PAPAIA_STUDIO_AUDIT_CLIENT_DIR`, read at each
+delivery; `PAPAIA_STUDIO_AUDIT_INGEST_URL`). While the certificate is missing or unusable the
+rows wait in the outbox and the gateway runs on. Each request carries one
 correlation id: a valid `X-Papaia-Correlation-Id` from the caller is kept, anything else is
 replaced by a new UUIDv7 (kit rule). The id is echoed in the response and sent to connectors as
 the header and as `_meta.correlation_id`, so the target server's row carries the same id.
@@ -219,8 +224,8 @@ control plane, LLM backends and REST views are mocked; the MCP server runs in pr
 ## Not in this release
 
 - Egress by web search: refused explicitly (`ifc_egress_target`); workflow webhooks and mail work.
-- Flow observations for the control plane's flow register; per-tenant builder clients from the
-  policy bundle; dynamic client registration for MCP hosts.
+- Flow observations for the control plane's flow register; dynamic client registration and a browser
+  authorization for MCP hosts (chat clients use the device sign-in, ADR-0099).
 - Destructive tool calls and exports of aggregate-only classes are refused (no protocol channel
   yet, see ADR-0016).
 - LLM streaming.

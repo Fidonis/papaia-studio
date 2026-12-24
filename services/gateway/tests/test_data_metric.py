@@ -25,8 +25,8 @@ from gateway_testkit import (
 from issuer_double import IssuerDouble, claims_of
 
 from papaia_studio_core.classes import DataClass
-from papaia_studio_gateway.controlplane import TokenExchangeConfig
-from papaia_studio_gateway.data_client import DataMetrics
+from papaia_studio_gateway.controlplane import DataMetricBinding, TokenExchangeConfig
+from papaia_studio_gateway.data_client import DataMetricRequest, DataMetrics
 
 DATA = "https://data.internal.example"
 TOKEN_ENDPOINT = "https://idp.example.com/token"
@@ -69,6 +69,27 @@ def answer(sub: str, **changes: Any) -> dict[str, Any]:
     return document
 
 
+#: Data's rules for a selection (``sources/sql.py``): exactly these keys and words.
+DATA_FIELDS = {"region", "kanal", "jahr", "datum", "betrag"}
+DATA_COMPARISONS = {"eq", "ne", "lt", "le", "gt", "ge"}
+
+
+def data_accepts(body: dict[str, Any]) -> bool:
+    """Whether Data takes this body; everything else is ``422 PK-INPUT-001`` there."""
+
+    def fits(item: Any) -> bool:
+        if not isinstance(item, dict) or set(item) != {"field", "op", "value"}:
+            return False
+        value = item["value"]
+        if item["field"] not in DATA_FIELDS or item["op"] not in {*DATA_COMPARISONS, "in"}:
+            return False
+        if item["op"] == "in":
+            return isinstance(value, list) and 1 <= len(value) <= 100
+        return isinstance(value, str | int | float) and not isinstance(value, bool)
+
+    return set(body) <= {"dimensions", "filters", "limit"} and all(map(fits, body["filters"]))
+
+
 class DataDouble:
     """Data's query endpoint: answers by the subject of the token it receives."""
 
@@ -80,6 +101,8 @@ class DataDouble:
         token = request.headers["authorization"].removeprefix("Bearer ")
         claims = claims_of(token)
         self.calls.append((claims, json.loads(request.content)))
+        if not data_accepts(self.calls[-1][1]):
+            return httpx.Response(422, json={"code": "PK-INPUT-001"})
         return httpx.Response(200, json=answer(claims["sub"], **self.changes))
 
 
@@ -164,7 +187,7 @@ async def test_ben_opens_annas_dashboard_and_sees_his_own_numbers(harness: Harne
     for _, body in data.calls:
         assert body == {
             "dimensions": ["region"],
-            "filters": BINDING["filters"],
+            "filters": [{"field": "jahr", "op": "eq", "value": 2026}],
             "limit": 2000,
         }
 
@@ -265,6 +288,85 @@ async def test_a_withdrawn_version_shows_a_notice_instead_of_values(harness: Har
         "gateway.data_withdrawn",
         "STUDIO-DATA-002",
     )
+
+
+# -- selections in Data's words -------------------------------------------------------------
+
+
+def _bind(control_plane: FakeControlPlane, *filters: dict[str, Any]) -> dict[str, Any]:
+    binding = {**BINDING, "filters": [{**f, "viewer_changeable": True} for f in filters]}
+    ((key, doc),) = control_plane.releases.items()
+    control_plane.releases[key] = {**doc, "data_metrics": [binding]}
+    return binding
+
+
+@pytest.mark.parametrize(
+    ("bound", "sent"),
+    [
+        ({"op": "eq", "value": "Nord"}, [("eq", "Nord")]),
+        ({"op": "in", "value": ["Nord", "Süd"]}, [("in", ["Nord", "Süd"])]),
+        ({"op": "gte", "value": 5}, [("ge", 5)]),
+        ({"op": "lte", "value": 9.5}, [("le", 9.5)]),
+        (
+            {"op": "between", "value": ["2026-01-01", "2026-12-31"]},
+            [("ge", "2026-01-01"), ("le", "2026-12-31")],
+        ),
+    ],
+)
+async def test_filters_reach_data_in_its_own_words(
+    harness: Harness,
+    control_plane: FakeControlPlane,
+    bound: dict[str, Any],
+    sent: list[tuple[str, Any]],
+) -> None:
+    binding = _bind(control_plane, {"field": "region", **bound})
+    data = DataDouble()
+    with respx.mock() as router:
+        router.post(TOKEN_ENDPOINT).mock(side_effect=IssuerDouble())
+        route = router.post(QUERY).mock(side_effect=data)
+        await as_person(harness, "u-ben")
+        body = await metric(harness, binding)
+    assert body["ok"] is True, body
+    ((_, query),) = data.calls
+    assert query["filters"] == [{"field": "region", "op": op, "value": v} for op, v in sent]
+    # The binding a release carries is compared in Studio's own words, as before.
+    request = DataMetricRequest.model_validate(binding)
+    assert request.key() == DataMetricBinding.model_validate(binding).key()
+    assert '"viewer_changeable":true' in request.key() and f'"op":"{bound["op"]}"' in request.key()
+    headers = route.calls.last.request.headers
+    assert headers["x-papaia-correlation-id"]
+
+
+@pytest.mark.parametrize("value", [["2026-01-01"], ["a", "b", "c"], "2026-01-01", None])
+async def test_a_range_needs_two_values_before_anything_is_asked(
+    harness: Harness, control_plane: FakeControlPlane, value: Any
+) -> None:
+    binding = _bind(control_plane, {"field": "datum", "op": "between", "value": value})
+    with respx.mock(assert_all_called=False) as router:
+        calls = router.route()
+        await as_person(harness, "u-ben")
+        body = await metric(harness, binding)
+    assert body["error"]["code"] == "invalid_params"
+    assert not calls.called
+
+
+async def test_a_selection_data_does_not_take_is_its_own_state(
+    harness: Harness, control_plane: FakeControlPlane
+) -> None:
+    """``STUDIO-DATA-005``: no values, and no retry, since asking again changes nothing."""
+    binding = _bind(control_plane, {"field": "unbekannt", "op": "eq", "value": 1})
+    with respx.mock() as router:
+        router.post(TOKEN_ENDPOINT).mock(side_effect=IssuerDouble())
+        router.post(QUERY).mock(side_effect=DataDouble())
+        await as_person(harness, "u-ben")
+        body = await metric(harness, binding)
+    error = body["error"]
+    assert (error["code"], error["message_key"], error["module_code"]) == (
+        "invalid_params",
+        "gateway.data_selection",
+        "STUDIO-DATA-005",
+    )
+    assert "retry_after" not in error
 
 
 # -- refusals and failures ------------------------------------------------------------------

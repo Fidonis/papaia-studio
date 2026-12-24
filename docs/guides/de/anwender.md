@@ -7,10 +7,21 @@ keine Schulung.
 
 ![Katalog](../../screenshots/de/catalog-light-desktop.png)
 
+## Ihre Übersicht
+
+Die Startseite zeigt, was heute wichtig ist:
+
+- **Meine Aufgaben**: wie viele Aufgaben auf Sie warten, und die drei dringendsten. Die Zahl ist
+  dieselbe wie in den anderen papaia-Modulen.
+- **Meine Apps**: Ihre Favoriten, danach die zuletzt genutzten Apps.
+- **Neu für mich**: Apps, die in den letzten 14 Tagen mit Ihnen geteilt wurden und die Sie noch nicht
+  geöffnet haben.
+
+Lässt sich ein Teil nicht laden, steht dort ein kurzer Satz; der Rest funktioniert weiter.
+
 ## Eine App finden
 
-- Öffnen Sie die Startseite (die papaia Studio-Adresse Ihrer Organisation) und schauen Sie in den
-  **Katalog**. Sie können nach Name, Beschreibung oder Zweck suchen; Abteilung, Team, Datenquelle,
+- Öffnen Sie den **Katalog** im Menü. Sie können nach Name, Beschreibung oder Zweck suchen; Abteilung, Team, Datenquelle,
   Datenklasse und Prüfung wählen Sie unter **Filter**. Jede Karte sagt, wer die App geprüft hat:
   *Ohne Prüfung*, *Vom Team geprüft*, *Von Datenverantwortlichen geprüft* oder *Mit Datenschutz
   geprüft*. Auf dem Handy sind die Karten kompakter, und die Sortierung steht ebenfalls unter
@@ -44,6 +55,7 @@ App kann sie weder ändern noch verdecken. Sie zeigt:
 | Status **Geprüft** | Vor der Freigabe von den zuständigen Stellen geprüft |
 | Datenzugriff | Was die App lesen oder ändern darf, in einfachen Worten, z. B. „liest Ihre Lieferantenliste“ |
 | „Nutzt ein Modell“ | Die App erzeugt automatische Antworten. Diese können falsch sein. Bitte prüfen |
+| **Zurück zu …** | Führt dorthin, wo Sie herkamen: in das papaia-Modul, das die App geöffnet hat (sofern es den Rückweg mitgibt), zu Ihrer Übersicht, zu Ihren Aufgaben oder zum Katalog |
 | **Problem melden** | Schickt eine Nachricht an die Verantwortlichen der App |
 
 **Wichtig:** Apps fragen nie nach Ihrem Passwort. Wenn eine App ein Passwort, eine Anmeldung, Ihre
@@ -95,9 +107,19 @@ Welche Apps Daten über Sie speichern, sehen Sie unter **Meine Daten** (siehe un
 Was die Plattform über Sie speichert, sehen Sie im Benutzermenü (oben rechts) unter **Meine Daten**:
 Ihr Profil, Ihre Qualifikationsstufe, die Apps, die Ihnen gehören, und in welchen Apps wie viele
 Einträge sich auf Sie beziehen (nur die Anzahl, nie der Inhalt); Mitglieder des Betriebsrats sehen
-zusätzlich ihre Einstellungen zur Mail-Erinnerung und die (gekürzte) Adresse, an die sie geht. Dort können Sie eine **Kopie
-anfordern** oder die **Löschung beantragen**. Die oder der Datenschutzbeauftragte bzw. die
-zuständige Stelle bearbeitet den Antrag; den Stand sehen Sie auf derselben Seite.
+zusätzlich ihre Einstellungen zur Mail-Erinnerung und die (gekürzte) Adresse, an die sie geht. Dort können Sie eine **Kopie**, eine
+**Berichtigung** oder die **Löschung beantragen**. Die Datenschutzkoordination bearbeitet den Antrag;
+den Stand und das Datum, bis zu dem Sie eine Antwort erhalten, sehen Sie auf derselben Seite. Für eine
+Berichtigung beschreiben Sie, was falsch ist und wie es richtig lautet; gelöscht wird dabei nichts.
+
+Was Sie in einer App von den Einträgen anderer sehen, wurde beim Teilen der App festgelegt: In manchen
+Apps sehen alle alles, in anderen nur die eigenen Einträge. Auskunft geben die Verantwortlichen der App.
+
+## Aufgaben in Vertretung
+
+Öffnen Sie eine Aufgabe als Vertretung, kann dort stehen, dass sie noch nicht in der App entschieden
+werden kann. Von der Aufgabe wird Ihnen dann nichts gezeigt. Wenden Sie sich an die Person, die Sie
+vertreten, oder an die Verantwortlichen des Ablaufs.
 
 ## Fotos in Formularen
 
@@ -105,6 +127,40 @@ Manche Formulare erlauben ein Foto, zum Beispiel von einem Mangel. Tippen Sie au
 aufnehmen**: Die Plattform, nicht die App, fragt nach der Kamera, zeigt eine Vorschau und lässt Sie
 das Foto wiederholen. Das Foto wird mit dem Eintrag gespeichert und nur den Personen gezeigt, die
 den Eintrag sehen dürfen. Brechen Sie ab, wird nichts gespeichert.
+
+## Dashboards: filtern und vergleichen
+
+- Ein **Filter** wirkt auf alles auf der Seite, das dieses Feld kennt; andere Teile sagen „Nicht
+  gefiltert nach“ und nennen es. **Filter zurücksetzen** führt zum Anfang zurück. Ihre Auswahl wird
+  nicht gespeichert: Nach dem Neuladen gelten wieder die Startwerte.
+- In manchen Diagrammen können Sie eine Kategorie wählen und danach filtern. Die Tabelle unter dem
+  Diagramm bietet dasselbe mit der Tastatur.
+- Der „Stand“ sagt, wann die Daten gelesen wurden. Sie können sie per Schaltfläche neu laden oder
+  alle 1, 5 oder 15 Minuten laden lassen.
+- Sagt eine App „Unvollständig“, gelten Summen und Anzahlen nur für die geladenen Einträge.
+- **Ein Export enthält alle Einträge**, auch die, die Ihr Filter ausblendet. Die App sagt das neben
+  der Schaltfläche.
+
+## Sprechen statt tippen
+
+![App mit Sprachbefehlen](../../screenshots/de/app-voice-light-desktop.png)
+
+Manche Apps lassen sich per Sprache bedienen. **Sprechen** öffnet ein Fenster der Plattform, nicht
+der App. Es nimmt erst auf, wenn Sie **Aufnahme starten** drücken, zeigt die Aufnahme an und endet
+mit **Aufnahme beenden** oder nach kurzer Zeit (15 Sekunden, wenn die App nichts anderes verlangt,
+höchstens 60). Brechen Sie ab oder wechseln Sie die Seite, wird die Aufnahme verworfen.
+
+- **Wohin Ihre Stimme geht:** Die Aufnahme geht an die Spracherkennung, die Ihre Organisation
+  eingerichtet hat, und wird dort in Text umgewandelt; Studio bewahrt sie nicht auf. Die App erhält
+  nur den Text. Wer die Spracherkennung betreibt, sagt Ihnen Ihre Verwaltung.
+- **Was sie kann:** Seiten öffnen, Filter setzen, Daten neu laden, Zahlen vorlesen und Felder
+  ausfüllen. Sie speichert, sendet und löscht nie. Prüfen Sie diktierten Text vor dem Speichern:
+  Die Erkennung verhört sich.
+- **Was Sie sagen können:** **Was kann ich sagen?** zeigt die Befehle. Jeden Befehl können Sie auch
+  **tippen**; ohne Mikrofon oder ohne eingerichtete Spracherkennung ist das der Weg.
+- Denken Sie an andere: Nehmen Sie niemanden mit auf, und sprechen Sie Vertrauliches nicht aus, wo
+  andere mithören. Gesprochene Fragen beantwortet die App laut, wenn auf dem Gerät eine Stimme
+  installiert ist; auch das hören andere mit. Getippte Fragen beantwortet sie nur schriftlich.
 
 ## Gemeinsame Terminals (Kiosk)
 

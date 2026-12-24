@@ -1,5 +1,190 @@
 [
   {
+    "key": "features/admin/i18n/clients:clients.add",
+    "text": "Hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.addIntro",
+    "text": "Das Programm muss die Geräte-Anmeldung beherrschen (RFC 8628). Es kann sich anmelden, sobald eine zweite Person zugestimmt hat.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.addTitle",
+    "text": "Programm hinzufügen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.allOff",
+    "text": "Das Bauen aus externen Programmen ist in der aktiven Voreinstellung für alle ausgeschaltet. Die Schalter hier wirken erst wieder, wenn es dort eingeschaltet ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.builtin",
+    "text": "Eingebaut",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.builtinName",
+    "text": "papaia Studio Bauhilfe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.ceiling",
+    "text": "Höchste Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.ceilingHint",
+    "text": "Mehr als „Intern“ bekommt kein externes Programm.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.editFor",
+    "text": "„{name}“ bearbeiten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.editIntro",
+    "text": "Eine niedrigere Datenklasse und ein neuer Name gelten sofort, auch für bestehende Verbindungen. Eine höhere Datenklasse wartet auf eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.editTitle",
+    "text": "„{name}“ bearbeiten",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.fourEyes",
+    "text": "Ausschalten, Herabsetzen und Umbenennen gelten sofort. Hinzufügen, Einschalten und Heraufsetzen brauchen eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.id",
+    "text": "Kennung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idHint",
+    "text": "Die Client-ID, mit der sich das Programm anmeldet: Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idProblems.invalid",
+    "text": "Diese Kennung ist nicht zulässig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idProblems.known",
+    "text": "Diese Kennung steht schon in der Liste.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.idProblems.reserved",
+    "text": "Diese Kennung gehört einem Programm der Plattform.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.intro",
+    "text": "Programme außerhalb von papaia Studio, aus denen Personen nach einer Geräte-Anmeldung Apps bauen dürfen. Sie arbeiten mit Entwürfen und Demodaten und aktivieren nie etwas.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.nameHint",
+    "text": "So heißt das Programm auf der Seite, auf der Personen die Anmeldung bestätigen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.nameMissing",
+    "text": "Bitte einen Namen eingeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.off",
+    "text": "Ausgeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.on",
+    "text": "Eingeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.program",
+    "text": "Programm",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.replacesWaiting",
+    "text": "Für dieses Programm wartet schon eine Änderung. Ihre neue Änderung ersetzt sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.save",
+    "text": "Speichern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.state",
+    "text": "Zustand",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOff",
+    "text": "Ausschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffFor",
+    "text": "„{name}“ ausschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffText",
+    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Das Einschalten braucht danach eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffTextWaiting",
+    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Die wartende Änderung wird zurückgezogen, und das Einschalten braucht danach eine zweite Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOffTitle",
+    "text": "„{name}“ ausschalten?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOn",
+    "text": "Einschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.switchOnFor",
+    "text": "„{name}“ einschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.title",
+    "text": "Chat-Programme",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.toChanges",
+    "text": "Wartende Änderungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/clients:clients.waiting",
+    "text": "Wartet auf zweite Person",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/presetEditor:presetEditor.aboveCeiling",
     "text": "{label} (über der Untergrenze)",
     "kind": "text"
@@ -926,7 +1111,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.kill.targetHint.source",
-    "text": "„platform:“ mit dem Namen des Add-ons, für eine einzelne Anbindung danach ein Schrägstrich und ihr Name, z. B. platform:paperless",
+    "text": "„platform:“ mit dem Namen des Add-ons, für eine einzelne Anbindung danach ein Schrägstrich und ihr Name, z. B. platform:paperless oder platform:core:rag für ein Profil des Kerns",
     "kind": "text"
   },
   {
@@ -1097,6 +1282,31 @@
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.provider",
     "text": "Anbieter",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.no_address",
+    "text": "Im Plattformkatalog fehlt die Adresse oder der Empfänger der Anmeldung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.no_person",
+    "text": "Der Server arbeitet nicht mit den Rechten der angemeldeten Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.not_mcp",
+    "text": "Verbinden lassen sich nur Anbindungen über MCP. Dieser Eintrag bietet etwas anderes an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.own_entry",
+    "text": "Der Eintrag beschreibt Studio selbst. Er ist keine Datenquelle für Apps.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.stopped",
+    "text": "Das Add-on ist angehalten.",
     "kind": "text"
   },
   {
@@ -1557,6 +1767,11 @@
   {
     "key": "features/admin/i18n:adminArea.catalog.tabs.sources",
     "text": "Datenbanken",
+    "kind": "tab"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.catalog.tabs.targets",
+    "text": "Ausgehende Ziele",
     "kind": "tab"
   },
   {
@@ -4290,6 +4505,281 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.targets.address",
+    "text": "Weg",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.channels.flow",
+    "text": "papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.channels.mail",
+    "text": "Mail",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.channels.web_search",
+    "text": "Websuche",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.channels.workflow",
+    "text": "Webhook",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.decline",
+    "text": "Ablehnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineFor",
+    "text": "Anfrage zu „{title}“ ablehnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineReason",
+    "text": "Grund",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineReasonHint",
+    "text": "Die Person, die angefragt hat, liest ihn im Baukasten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineReasonMissing",
+    "text": "Nennen Sie einen Grund.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineText",
+    "text": "Die Anfrage wird geschlossen, der Ablauf bleibt gesperrt. Wer ihn braucht, kann neu anfragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineTitle",
+    "text": "Anfrage zu „{title}“ ablehnen?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declined",
+    "text": "Die Anfrage ist abgelehnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.flowStates.absent",
+    "text": "papaia Flow ist auf dieser Plattform nicht eingerichtet. Freigeschaltete Abläufe lassen sich nicht starten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.flowStates.stopped",
+    "text": "papaia Flow ist gerade angehalten. Freigeschaltete Abläufe lassen sich erst danach wieder starten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.flowStates.unavailable",
+    "text": "papaia Flow antwortet gerade nicht. Freigeschaltete Abläufe lassen sich so lange nicht starten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.flowTitle",
+    "text": "Abläufe in papaia Flow",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.formIntro",
+    "text": "Ihr Vorschlag wird wirksam, wenn eine zweite Person aus der Verwaltung ihn freigibt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.formTitle",
+    "text": "Ablauf für Apps freischalten",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.formTitleFor",
+    "text": "„{title}“ für Apps freischalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.groups",
+    "text": "Wer es dort liest",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.groupsHint",
+    "text": "Gruppen, die Anträge in papaia Flow lesen können, durch Komma getrennt. Nur nötig, wenn Apps Daten senden, die nur bestimmte Gruppen sehen dürfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.inForce",
+    "text": "Freigeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.intro",
+    "text": "Wohin Apps etwas senden dürfen. Apps nennen nur den Namen eines Ziels, nie eine Adresse.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.maxClass",
+    "text": "Höchste Datenklasse",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.maxClassHint",
+    "text": "Hat eine App höher eingestufte Daten gelesen, sendet die Plattform den Antrag nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.mode",
+    "text": "Erlaubt",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.modeFixed",
+    "text": "Apps dürfen den Ablauf starten, im Namen der Person, die den Antrag sendet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.modes.signal",
+    "text": "Signal senden",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.modes.start",
+    "text": "Starten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.nameHint",
+    "text": "Unter diesem Namen steht der Ablauf in den Apps. Behalten Sie den Vorschlag, dann passt er zu dem, was schon gebaut ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.noRequests",
+    "text": "Niemand wartet auf eine Freischaltung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.noTargets",
+    "text": "Noch kein Ablauf ist für Apps freigeschaltet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.onlyPlatform",
+    "text": "Die Ziele sieht und ändert nur die Plattformverwaltung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.open",
+    "text": "Offen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.othersIntro",
+    "text": "Nur zur Ansicht. Diese Ziele werden als Konfiguration gepflegt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.othersTitle",
+    "text": "Mail und andere Ziele",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.ownAddress",
+    "text": "Eigene Adresse",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.platformFlow",
+    "text": "papaia Flow dieser Plattform",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.process",
+    "text": "Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.propose",
+    "text": "Freischaltung vorschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.proposeFor",
+    "text": "Freischaltung von „{title}“ vorschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.proposeNew",
+    "text": "Ablauf freischalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestGone",
+    "text": "Diese Anfrage ist schon erledigt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestedAt",
+    "text": "Angefragt am",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestedBy",
+    "text": "Angefragt von",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestsTitle",
+    "text": "Offene Anfragen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestsUnavailable",
+    "text": "Die Anfragen sind gerade nicht verfügbar.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.someone",
+    "text": "Unbekannt",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.state",
+    "text": "Zustand",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.toChanges",
+    "text": "Offene Änderungen ansehen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.waiting",
+    "text": "Wartet auf zweite Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.workflow",
+    "text": "Kennung des Ablaufs",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.workflowHint",
+    "text": "So heißt der Ablauf in papaia Flow.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.toolChanges.access",
     "text": "Zugriff",
     "kind": "text"
@@ -5266,7 +5756,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.data.kind.media",
-    "text": "Fotos",
+    "text": "Fotos und Sprache",
     "kind": "text"
   },
   {
@@ -5820,6 +6310,26 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speech",
+    "text": "Gesprochenes in Text umwandeln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speechClass",
+    "text": "Wie sensibel ist, was gesprochen wird?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speechClassHint",
+    "text": "Die Klasse gilt für Aufnahme und Text. Ohne Angabe gilt die höchste Klasse.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speechHint",
+    "text": "Die App darf die Plattform bitten, auf Knopfdruck bis zu 60 Sekunden aufzunehmen. Sie erhält nur den Text; die Aufnahme wird nicht gespeichert.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.missing",
     "text": "Diese App hat noch keine Einstellungsdatei. Legen Sie die Datei in der Code-Ansicht an oder starten Sie mit einer Vorlage.",
     "kind": "text"
@@ -6036,12 +6546,12 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.section.media",
-    "text": "Fotos",
+    "text": "Fotos und Sprache",
     "kind": "text"
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.section.mediaIntro",
-    "text": "Ob die App Fotos aufnehmen darf. Die Kamera öffnet immer die Plattform, nie die App selbst; Ort und Gerätedaten werden entfernt.",
+    "text": "Ob die App Fotos aufnehmen oder Gesprochenes in Text umwandeln lassen darf. Kamera und Mikrofon öffnet immer die Plattform, nie die App selbst; Ort und Gerätedaten werden entfernt.",
     "kind": "text"
   },
   {
@@ -6200,13 +6710,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.audience",
+    "text": "Alle, die die App öffnen dürfen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.ownRows",
     "text": "Jede Person sieht und ändert nur ihre eigenen Einträge",
     "kind": "text"
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.ownRowsHint",
-    "text": "Gilt für die gewählten Gruppen; die Verantwortlichen der App sehen weiter alle Einträge.",
+    "text": "Gilt für alle außer den Verantwortlichen; die Verantwortlichen der App sehen weiter alle Einträge.",
     "kind": "text"
   },
   {
@@ -6500,6 +7015,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.blocks.filter",
+    "text": "Filter",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.blocks.form",
     "text": "Formular",
     "kind": "text"
@@ -6517,6 +7037,16 @@
   {
     "key": "features/builder/simple/i18n:simple.blocks.page",
     "text": "Seite",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.blocks.requests",
+    "text": "Meine Anträge",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.blocks.status",
+    "text": "Zustände",
     "kind": "text"
   },
   {
@@ -6592,6 +7122,11 @@
   {
     "key": "features/builder/simple/i18n:simple.canvas.tryOutNote",
     "text": "Ausprobieren: Felder und Schaltflächen funktionieren mit Beispieldaten. Klicken Sie einen Baustein an, um ihn auszuwählen, oder schalten Sie „Ausprobieren“ aus, um mit den Pfeiltasten zwischen Bausteinen zu wechseln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.canvas.wide",
+    "text": "Große Vorschau",
     "kind": "text"
   },
   {
@@ -6708,6 +7243,46 @@
     "key": "features/builder/simple/i18n:simple.data.defaultOption",
     "text": "Option 1",
     "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelAdd",
+    "text": "Bezeichnung hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelField",
+    "text": "Feld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelOf",
+    "text": "{field}: „{value}“ heißt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelRemove",
+    "text": "Bezeichnung für „{value}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelText",
+    "text": "Bezeichnung in der App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelValue",
+    "text": "Gelieferter Wert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelsIntro",
+    "text": "Andere Systeme liefern oft Kürzel wie „paid“. Legen Sie fest, was stattdessen in Tabellen, Diagrammen, Filtern und Zuständen steht. Die Daten selbst bleiben unverändert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.labelsTitle",
+    "text": "Bezeichnungen für Werte",
+    "kind": "title"
   },
   {
     "key": "features/builder/simple/i18n:simple.data.newTableName",
@@ -6850,6 +7425,31 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.toolList",
+    "text": "Liste mit den Einträgen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListChoose",
+    "text": "Die Funktion liefert mehr als eine Liste. Wählen Sie die, deren Einträge die App zeigen soll.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListHint",
+    "text": "Nur nötig, wenn die Antwort der Funktion mehrere Listen enthält: der Name des Feldes mit der Liste, zum Beispiel „items“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListNone",
+    "text": "Bitte wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolListWhole",
+    "text": "Die ganze Antwort",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.toolsIntro",
     "text": "Lesende Funktionen verbundener Systeme, zum Beispiel eine Dokumentsuche. Sie laufen in Ihrem Namen und mit Ihren Rechten.",
     "kind": "text"
@@ -6960,6 +7560,26 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.defaults.status",
+    "text": "Stand",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.defaults.statusGood",
+    "text": "In Ordnung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.defaults.statusHigh",
+    "text": "Hoch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.defaults.statusOther",
+    "text": "Offen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.defaults.submit",
     "text": "Speichern",
     "kind": "button"
@@ -6972,6 +7592,281 @@
   {
     "key": "features/builder/simple/i18n:simple.defaults.text",
     "text": "Ihr Text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askBlock",
+    "text": "„{name}“ wird entfernt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askCancel",
+    "text": "Abbrechen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askConfirm",
+    "text": "In Anzeige umwandeln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askOption",
+    "text": "„{name}“ bleibt, aber ohne Bearbeiten, Herunterladen, Anklicken und Suchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askTitle",
+    "text": "Eine Anzeige kann nicht alles enthalten",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askUndo",
+    "text": "Mit „Rückgängig“ holen Sie alles zurück.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askVoice",
+    "text": "Sprache und Sprachbefehle werden entfernt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.audienceText",
+    "text": "Gezeigt wird, was die angemeldete Person sehen darf. Zeigen Sie nur Daten, die alle am Aufstellort sehen dürfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.audienceTitle",
+    "text": "Wer vor dem Bildschirm steht, sieht mit",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.clock",
+    "text": "Uhrzeit anzeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.howTo",
+    "text": "Nach der Freigabe öffnen Sie die App am Bildschirm und wählen „Auf Bildschirm zeigen“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.intro",
+    "text": "So verhält sich die App auf dem Bildschirm.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.kindTitle",
+    "text": "Art der App",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.minutes.one",
+    "text": "{count} Minute",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.minutes.other",
+    "text": "{count} Minuten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.only",
+    "text": "Nur anzeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.onlyHint",
+    "text": "Für Bildschirme in Halle, Büro oder Besprechungsraum: Die App zeigt nur. Niemand kann daran etwas eingeben, ändern, senden oder herunterladen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.ownText",
+    "text": "Diese Anzeige liest aus: {tables}. Das sind eigene Tabellen dieser App. In einer Anzeige kann niemand etwas eintragen, und andere Apps schreiben nicht hinein. Fügen Sie im Reiter Daten eine Datenquelle oder Funktion der Firma hinzu und wählen Sie sie bei den Bausteinen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.ownTitle",
+    "text": "So bleibt die Anzeige leer",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.refresh",
+    "text": "Daten neu laden alle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotate",
+    "text": "Seiten wechseln alle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotateHint",
+    "text": "Der Wechsel lässt sich am Bildschirm anhalten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotateOff",
+    "text": "Nicht wechseln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotateOnePage",
+    "text": "Wirkt erst ab zwei Seiten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.seconds.one",
+    "text": "{count} Sekunde",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.seconds.other",
+    "text": "{count} Sekunden",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.theme",
+    "text": "Farben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.themes.auto",
+    "text": "Wie das Gerät",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.themes.dark",
+    "text": "Dunkel",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.themes.light",
+    "text": "Hell",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.add",
+    "text": "Feld hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.asField",
+    "text": "Wie beim Feld festgelegt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.chooseField",
+    "text": "Feld wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.currency",
+    "text": "Währung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.decimals",
+    "text": "Nachkommastellen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.decimalsAuto",
+    "text": "Automatisch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.everywhere",
+    "text": "Ein Format gilt überall, wo die App das Feld zeigt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.example",
+    "text": "Beispiel: {example}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.intro",
+    "text": "Legen Sie fest, wie Zahlen in Kennzahlen, Diagrammen, Tabellen und Zuständen aussehen. Die Daten selbst bleiben unverändert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kind",
+    "text": "Format",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.currency",
+    "text": "Betrag mit Währung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.integer",
+    "text": "Ganze Zahl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.number",
+    "text": "Zahl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.percent",
+    "text": "Prozent",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.kinds.text",
+    "text": "Unverändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.none",
+    "text": "Nicht festgelegt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.of",
+    "text": "Zahlenformat von „{field}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.other",
+    "text": "Weiteres Feld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.percentHint",
+    "text": "(aus 0,25 wird 25 %)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.proposal",
+    "text": "Vorschlag: {format}, zum Beispiel {example}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.takeOver",
+    "text": "Vorschlag übernehmen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.takeOverFor",
+    "text": "Vorschlag übernehmen für „{field}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.title",
+    "text": "Zahlenformate",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.unit",
+    "text": "Einheit",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.formats.unitHint",
+    "text": "Steht hinter der Zahl, zum Beispiel kg oder Std.",
     "kind": "text"
   },
   {
@@ -7005,8 +7900,43 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.history.commandAdded",
+    "text": "Sprachbefehl hinzugefügt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.commandChanged",
+    "text": "Sprachbefehl „{phrase}“ geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.commandRemoved",
+    "text": "Sprachbefehl „{phrase}“ entfernt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.commandsSuggested",
+    "text": "Vorgeschlagene Sprachbefehle übernommen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.created",
     "text": "App angelegt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.displayChanged",
+    "text": "Anzeige: {field} geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.displayOff",
+    "text": "Wieder eine normale App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.displayOn",
+    "text": "In eine Anzeige umgewandelt",
     "kind": "text"
   },
   {
@@ -7022,6 +7952,26 @@
   {
     "key": "features/builder/simple/i18n:simple.history.floorMode",
     "text": "Hallenmodus geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.formatChanged",
+    "text": "Zahlenformat von „{field}“ geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.labelAdded",
+    "text": "Bezeichnung für „{value}“ hinzugefügt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.labelChanged",
+    "text": "Bezeichnung für „{value}“ geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.labelRemoved",
+    "text": "Bezeichnung für „{value}“ entfernt",
     "kind": "text"
   },
   {
@@ -7120,6 +8070,16 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.history.toolArgument",
+    "text": "Angabe „{argument}“ von „{function}“ geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.toolList",
+    "text": "Liste der Funktion „{function}“ gewählt",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.toolRemoved",
     "text": "Funktion „{function}“ entfernt",
     "kind": "text"
@@ -7142,6 +8102,21 @@
   {
     "key": "features/builder/simple/i18n:simple.history.viewRemoved",
     "text": "Datenquelle „{view}“ entfernt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.voiceChanged",
+    "text": "Sprache: {field} geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.voiceOff",
+    "text": "Sprache ausgeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.voiceOn",
+    "text": "Sprache eingeschaltet",
     "kind": "text"
   },
   {
@@ -7180,6 +8155,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.better",
+    "text": "Besser ist",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.down",
+    "text": "ein niedrigerer Wert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.up",
+    "text": "ein höherer Wert",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.chartTableNote",
     "text": "Zu jedem Diagramm erzeugt die App eine Tabelle für Screenreader.",
     "kind": "text"
@@ -7190,8 +8180,23 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.area",
+    "text": "Fläche",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.charts.bar",
-    "text": "Balken",
+    "text": "Säulen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.donut",
+    "text": "Ring",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.horizontal_bar",
+    "text": "Balken (quer)",
     "kind": "text"
   },
   {
@@ -7202,6 +8207,11 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.charts.pie",
     "text": "Kreis",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.stacked_bar",
+    "text": "Säulen, gestapelt",
     "kind": "text"
   },
   {
@@ -7225,8 +8235,73 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.compare",
+    "text": "Vergleich",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.compareHint",
+    "text": "Verglichen wird bis zum gleichen Zeitpunkt, zum Beispiel der 1. bis 12. mit dem 1. bis 12. des Vormonats. Für einen Vergleich nach Tagen braucht das Feld auch eine Uhrzeit. Die große Zahl zählt weiter alle Zeiträume. Ein Filter auf dieses Datum ändert den Vergleich nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.compareNone",
+    "text": "Kein Vergleich",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.day",
+    "text": "Heute mit gestern",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.month",
+    "text": "Dieser Monat mit dem letzten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.quarter",
+    "text": "Dieses Quartal mit dem letzten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.week",
+    "text": "Diese Woche mit der letzten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.year",
+    "text": "Dieses Jahr mit dem letzten",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.customNote",
     "text": "Dieser Baustein enthält eigenen Code ({module}). Er läuft nur in der echten App und wird in der Code-Ansicht bearbeitet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.dateField",
+    "text": "{setting}: Datum aus Spalte",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.dateGroup",
+    "text": "Datum zusammenfassen nach",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.dateGroupNone",
+    "text": "Nicht zusammenfassen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.drill",
+    "text": "Anklicken filtert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.drillHint",
+    "text": "Ein Klick auf eine Gruppe schränkt alles auf der Seite auf sie ein.",
     "kind": "text"
   },
   {
@@ -7267,6 +8342,76 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.fieldNameHint",
     "text": "Name des Feldes, wie die Datenquelle es liefert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterAdd",
+    "text": "Filterfeld hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterAll",
+    "text": "Alles zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterBy",
+    "text": "Filtern nach",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControl",
+    "text": "Bedienung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.daterange",
+    "text": "Zeitraum wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.multi",
+    "text": "Mehrere Möglichkeiten wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.search",
+    "text": "Text suchen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.select",
+    "text": "Eine Möglichkeit wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterFieldN",
+    "text": "Filterfeld {n}: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterFields",
+    "text": "Filterfelder",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterHint",
+    "text": "Ein Filter gilt für alles auf dieser Seite, das dieses Feld kennt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterRemove",
+    "text": "Filterfeld „{name}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterStart",
+    "text": "Zu Beginn",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterUntouched",
+    "text": "Wirkt nicht auf: {names}. Diese Daten haben keines der Filterfelder.",
     "kind": "text"
   },
   {
@@ -7335,6 +8480,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.labelField",
+    "text": "Name des Eintrags aus Spalte",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.level",
     "text": "Größe",
     "kind": "text"
@@ -7350,13 +8500,33 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.limit",
+    "text": "Höchstens so viele Gruppen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.limitHint",
+    "text": "Weniger Gruppen sind leichter zu lesen. Bei Zeiträumen bleiben die neuesten, sonst wird der Rest als „Sonstige“ zusammengefasst.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.moreTables",
     "text": "Weitere eigene Tabellen",
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.moreTools",
+    "text": "Funktionen verbundener Systeme",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.moreViews",
     "text": "Datenquellen der Firma",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.needsDate",
+    "text": "Dafür braucht die Tabelle eine Spalte der Art Datum. Sie legen sie im Reiter „Daten“ an.",
     "kind": "text"
   },
   {
@@ -7390,6 +8560,31 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.eq",
+    "text": "gleich ist",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.gt",
+    "text": "größer ist als",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.gte",
+    "text": "mindestens so groß ist",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.lt",
+    "text": "kleiner ist als",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.lte",
+    "text": "höchstens so groß ist",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.pageSize",
     "text": "Zeilen pro Seite",
     "kind": "text"
@@ -7397,6 +8592,31 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.period",
     "text": "Beginnt neu",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.day",
+    "text": "Tag",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.month",
+    "text": "Monat",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.quarter",
+    "text": "Quartal",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.week",
+    "text": "Woche",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.year",
+    "text": "Jahr",
     "kind": "text"
   },
   {
@@ -7415,6 +8635,41 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.rangeOwn",
+    "text": "Fester Zeitraum (aus der Code-Ansicht)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.last_30_days",
+    "text": "Letzte 30 Tage",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.last_7_days",
+    "text": "Letzte 7 Tage",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.this_month",
+    "text": "Dieser Monat",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.this_quarter",
+    "text": "Dieses Quartal",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.this_year",
+    "text": "Dieses Jahr",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.today",
+    "text": "Heute",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.remove",
     "text": "Entfernen",
     "kind": "text"
@@ -7427,6 +8682,61 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.requiredColumn",
     "text": "Pflichtfeld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleAdd",
+    "text": "Regel hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleDown",
+    "text": "Regel „{text}“ nach unten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleN",
+    "text": "Regel {n}: {text}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleRemove",
+    "text": "Regel „{text}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleText",
+    "text": "Angezeigter Text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleTone",
+    "text": "Bedeutung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleUp",
+    "text": "Regel „{text}“ nach oben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleValue",
+    "text": "Wert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleWhen",
+    "text": "Wenn der Wert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.rules",
+    "text": "Regeln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.rulesHint",
+    "text": "Die erste passende Regel gilt. Der Text steht immer neben dem Zeichen, damit der Zustand nicht nur an der Farbe hängt.",
     "kind": "text"
   },
   {
@@ -7455,8 +8765,78 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.series",
+    "text": "Aufteilen nach",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.seriesHint",
+    "text": "Zeigt bis zu sechs Datenreihen nebeneinander; der Rest wird „Sonstige“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.seriesNone",
+    "text": "Nicht aufteilen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.source",
     "text": "Daten aus",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.spark",
+    "text": "Verlaufslinie",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkHint",
+    "text": "Kleine Linie unter der Zahl. Ein Filter auf dieses Datum ändert sie nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkNone",
+    "text": "Keine Linie",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.day",
+    "text": "Ein Punkt pro Tag",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.month",
+    "text": "Ein Punkt pro Monat",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.quarter",
+    "text": "Ein Punkt pro Quartal",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.week",
+    "text": "Ein Punkt pro Woche",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.year",
+    "text": "Ein Punkt pro Jahr",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.statusField",
+    "text": "Zustand aus Spalte",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.statusFieldHint",
+    "text": "Nach dieser Spalte entscheiden die Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.statusLimit",
+    "text": "Höchstens so viele Einträge",
     "kind": "text"
   },
   {
@@ -7475,6 +8855,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.target",
+    "text": "Zielwert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.targetHint",
+    "text": "Leer lassen, wenn es kein Ziel gibt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.targetTitle",
+    "text": "Ziel",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.text",
     "text": "Text",
     "kind": "text"
@@ -7488,6 +8883,26 @@
     "key": "features/builder/simple/i18n:simple.inspector.title",
     "text": "Titel",
     "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.bad",
+    "text": "Schlecht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.good",
+    "text": "Gut",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.neutral",
+    "text": "Neutral",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.warn",
+    "text": "Achtung",
+    "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.inspector.toolBlockNote",
@@ -7560,6 +8975,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.unitWins",
+    "text": "Die eigene Einheit geht dem Zahlenformat des Feldes vor.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.unknownField",
     "text": "{name} (nicht mehr vorhanden)",
     "kind": "text"
@@ -7602,11 +9022,6 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.widths.third",
     "text": "Ein Drittel",
-    "kind": "text"
-  },
-  {
-    "key": "features/builder/simple/i18n:simple.inspector.workflowNote",
-    "text": "Startet einen Ablauf über das freigegebene Ziel „{target}“. Welcher Ablauf das ist, legt die Verwaltung fest; der Ablauf läuft in Ihrem Namen.",
     "kind": "text"
   },
   {
@@ -7665,6 +9080,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.light.displayEmpty",
+    "text": "Die Anzeige bleibt leer: „{table}“ ist eine eigene Tabelle, in die niemand etwas eintragen kann. Wählen Sie Firmendaten als Quelle.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.light.label",
     "text": "Stand der App",
     "kind": "text"
@@ -7710,6 +9130,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.light.unknownField",
+    "text": "{name}: Die Datenquelle liefert kein Feld „{field}“.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.light.waiting",
     "text": "Eingereicht am {date}, wartet auf Freigabe",
     "kind": "text"
@@ -7717,6 +9142,16 @@
   {
     "key": "features/builder/simple/i18n:simple.light.waitingFor",
     "text": "Danach nutzbar für: {audience}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.light.warnings.one",
+    "text": "Ein Punkt sollte vorher geprüft werden",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.light.warnings.other",
+    "text": "{count} Punkte sollten vorher geprüft werden",
     "kind": "text"
   },
   {
@@ -7732,6 +9167,11 @@
   {
     "key": "features/builder/simple/i18n:simple.notice.assistant",
     "text": "Die Bauhilfe hat einen ersten Entwurf gebaut.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.notice.entryPage",
+    "text": "Eine Anzeige über eine eigene Tabelle bliebe leer, weil dort niemand etwas eintragen kann. Ihre App hat deshalb eine Seite zum Eintragen. Nach der Freigabe öffnen Sie die App am Bildschirm und wählen „Auf Bildschirm zeigen“.",
     "kind": "text"
   },
   {
@@ -7762,6 +9202,11 @@
   {
     "key": "features/builder/simple/i18n:simple.notice.template",
     "text": "Ihre App startet als Kopie der Vorlage „{name}“ mit Beispielinhalten. Ersetzen Sie die Beispiele durch Ihre eigenen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.notice.unknownFields",
+    "text": "Welche Felder die Quelle liefert, ist nicht beschrieben. Die App zeigt deshalb die Anzahl der Einträge und eine Liste. Im Reiter „Daten“ sehen Sie die Quelle; weitere Bausteine fragen nach dem Namen des Feldes.",
     "kind": "text"
   },
   {
@@ -7855,8 +9300,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.palette.displayHint",
+    "text": "Eine Anzeige zeigt nur. Deshalb fehlen hier Bausteine zum Eingeben und Filtern.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.palette.hint",
     "text": "Klicken fügt hinzu, oder ziehen Sie einen Baustein in den Aufbau.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.palette.nothingToFilter",
+    "text": "Jedes Feld dieser Seite lässt sich schon filtern. Der vorhandene Filter ist jetzt geöffnet.",
     "kind": "text"
   },
   {
@@ -7882,6 +9337,16 @@
   {
     "key": "features/builder/simple/i18n:simple.problems.columnAny",
     "text": "Tabelle „{table}“, Spalte „{column}“: eine Einstellung fehlt oder passt nicht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.problems.command",
+    "text": "Sprachbefehl „{phrase}“: Die Sätze sind doppelt vergeben, oder das Ziel passt nicht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.problems.display",
+    "text": "Anzeige: eine Einstellung fehlt oder passt nicht",
     "kind": "text"
   },
   {
@@ -7925,6 +9390,231 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.problems.voice",
+    "text": "Sprache: eine Einstellung fehlt oder passt nicht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.addRequests",
+    "text": "„Meine Anträge“ hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.button",
+    "text": "Text der Schaltfläche",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.changed",
+    "text": "Der Ablauf hat sich geändert. Seine Felder oder sein Name passen nicht mehr zu diesem Baustein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.choose",
+    "text": "Ablauf",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.chooseEmpty",
+    "text": "Ablauf wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.chooseHint",
+    "text": "Abläufe aus papaia Flow, die Sie starten dürfen. Die Felder kommen aus dem Ablauf.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.confirmation",
+    "text": "Bestätigung nach dem Senden",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.confirmationHint",
+    "text": "Leer lassen für den üblichen Text. Der Stand des Antrags steht immer darunter.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.declined",
+    "text": "Die Verwaltung hat Ihre Anfrage am {date} abgelehnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.declinedReason",
+    "text": "Grund: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.enable",
+    "text": "Freischaltung anfragen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.enableFailed",
+    "text": "Die Anfrage hat nicht geklappt. Bitte versuchen Sie es noch einmal.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.enableText",
+    "text": "Apps dürfen diesen Ablauf noch nicht starten. Sie können weiterbauen; senden lässt sich ein Antrag erst nach der Freischaltung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.expired",
+    "text": "Ihre Anfrage ist am {date} ohne Antwort abgelaufen. Sie können neu anfragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldLabel",
+    "text": "Beschriftung von „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldRequired",
+    "text": "{type}, Pflichtfeld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.boolean",
+    "text": "Ja/Nein",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.choice",
+    "text": "Auswahl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.date",
+    "text": "Datum",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.longtext",
+    "text": "Langer Text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.number",
+    "text": "Zahl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.text",
+    "text": "Kurzer Text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fields",
+    "text": "Felder",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldsHint",
+    "text": "Welche Felder es gibt, legt der Ablauf fest. Sie ändern nur die Beschriftung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.historyChosen",
+    "text": "Ablauf gewählt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.historyTaken",
+    "text": "Ablauf neu übernommen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.kept",
+    "text": "Was gespeichert ist, bleibt unverändert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.noRequests",
+    "text": "Mit dem Baustein „Meine Anträge“ sehen die Leute später, was aus ihrem Antrag wurde.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.notEnabled",
+    "text": "{title} (noch nicht freigeschaltet)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.absent",
+    "text": "Abläufe starten geht hier nicht, weil papaia Flow nicht eingerichtet ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.loading",
+    "text": "Die Abläufe werden geladen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.none",
+    "text": "In papaia Flow gibt es noch keinen Ablauf, den Sie starten dürfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.stopped",
+    "text": "Abläufe starten geht gerade nicht, weil papaia Flow angehalten ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.unavailable",
+    "text": "Abläufe starten geht gerade nicht, weil papaia Flow nicht antwortet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.unfit",
+    "text": "Die Abläufe, die Sie starten dürfen, verlangen Angaben, die ein Baustein nicht abfragen kann.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.requested",
+    "text": "Freischaltung angefragt. Die Verwaltung entscheidet darüber.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.requestsNote",
+    "text": "Jede Person sieht nur ihre eigenen Anträge aus dieser App, mit Datum und Stand. Die Vorschau zeigt Beispiele.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.requestsOf",
+    "text": "Anträge an",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.takeOver",
+    "text": "Erneut übernehmen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.unfit",
+    "text": "{title} (passt noch nicht)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.unknownTarget",
+    "text": "Den Ablauf hinter „{target}“ sehen Sie hier nicht. Der Baustein bleibt, wie er ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.unsupported",
+    "text": "„{title}“ lässt sich nicht verwenden, solange der Ablauf diese Angaben verlangt: {names}. Ein Baustein kann sie nicht abfragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.warnChanged",
+    "text": "{name}: Der Ablauf hat sich geändert. Übernehmen Sie ihn im Baustein neu.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.warnEnable",
+    "text": "{name}: Der Ablauf ist noch nicht für Apps freigeschaltet. Senden geht erst danach.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.redo",
     "text": "Wiederholen",
     "kind": "text"
@@ -7942,6 +9632,11 @@
   {
     "key": "features/builder/simple/i18n:simple.redoneAnnounce",
     "text": "Wiederholt: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.removedAnnounce",
+    "text": "Entfernt: {name}",
     "kind": "text"
   },
   {
@@ -8050,6 +9745,186 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.source.argument",
+    "text": "Angabe „{argument}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.back",
+    "text": "Zurück zur Auswahl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.displayTable",
+    "text": "In einer Anzeige kann niemand etwas eintragen. Sie bekommen deshalb eine App mit einer Seite zum Eintragen. Auf den Bildschirm bringen Sie sie nach der Freigabe mit „Auf Bildschirm zeigen“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.fieldsEmpty",
+    "text": "Ohne Angabe beginnt die App mit Bezeichnung, Kategorie, Wert und Datum.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.fieldsKnown",
+    "text": "Felder: {fields}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.fieldsUnknown",
+    "text": "Welche Felder die Quelle liefert, ist nicht beschrieben. Die App beginnt deshalb mit der Anzahl der Einträge und einer Liste.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.intro.dashboard",
+    "text": "Daraus entsteht die erste Seite Ihres Dashboards. Angelegt wird die App erst, wenn Sie auf „App erstellen“ klicken.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.intro.display",
+    "text": "Daraus entsteht die erste Seite Ihrer Anzeige. Angelegt wird die App erst, wenn Sie auf „App erstellen“ klicken.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.listRequired",
+    "text": "Bitte wählen Sie eine Liste.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.notLoaded",
+    "text": "Konnte nicht geladen werden.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.number",
+    "text": "Bitte geben Sie eine Zahl ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.numbersKnown",
+    "text": "Als Zahl erkannt: {fields}. Die Art eines Feldes können Sie später im Reiter „Daten“ ändern.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.numbersNone",
+    "text": "Keines dieser Felder wurde als Zahl erkannt. Die App zählt dann nur Einträge. Die Art eines Feldes können Sie später im Reiter „Daten“ ändern, zum Beispiel in „{type}“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.paramRequired",
+    "text": "Diese Datenquelle braucht hier einen Wert. Bitte wählen Sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.refused",
+    "text": "{name} (für Sie nicht freigegeben)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.refusedArgument",
+    "text": "{name} (nicht nutzbar: „{argument}“ lässt sich nicht als fester Wert angeben)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.refusedLevel",
+    "text": "{name} (benötigt Qualifikation {level})",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.table",
+    "text": "Eigene Tabelle mit Formular",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.tableText",
+    "text": "Sie und andere tragen die Zahlen in der App selbst ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.title",
+    "text": "Woher kommen die Zahlen?",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.tool",
+    "text": "Funktion eines verbundenen Systems",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolLabel",
+    "text": "Funktion",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolNone",
+    "text": "Es gibt noch keine Funktion, die Sie nutzen können.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolRequired",
+    "text": "Bitte wählen Sie eine Funktion.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.toolText",
+    "text": "Zum Beispiel offene Rechnungen oder Aufträge, gelesen mit Ihren Rechten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.valueRequired",
+    "text": "Bitte geben Sie einen Wert an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.view",
+    "text": "Freigegebene Datenquelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewLabel",
+    "text": "Datenquelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewNone",
+    "text": "Es gibt noch keine Datenquelle, die Sie nutzen können.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewRequired",
+    "text": "Bitte wählen Sie eine Datenquelle.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.viewText",
+    "text": "Daten der Firma, die Ihre Verwaltung für Apps bereitgestellt hat.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.wayRequired",
+    "text": "Bitte wählen Sie, woher die Zahlen kommen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.ways",
+    "text": "Quelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.source.wholeNumber",
+    "text": "Bitte geben Sie eine ganze Zahl ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.speechScope.added",
+    "text": "Die App darf Gesprochenes in Text umwandeln lassen. Die Aufnahme startet nur auf Knopfdruck.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.speechScope.removed",
+    "text": "Die App darf nichts Gesprochenes mehr in Text umwandeln lassen.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.describeHint",
     "text": "Zum Beispiel, was erfasst, angezeigt oder abgehakt werden soll und wer es nutzt.",
     "kind": "text"
@@ -8145,6 +10020,26 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.defaultName",
+    "text": "Meine Anzeige",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.kicker",
+    "text": "Nur zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.text",
+    "text": "Zahlen und Zustände groß auf einem Bildschirm, ohne Eingaben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.title",
+    "text": "Anzeige",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.kinds.form.defaultName",
     "text": "Meine Erfassung",
     "kind": "text"
@@ -8185,6 +10080,46 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.kinds.request.defaultName",
+    "text": "Mein Antrag",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.request.kicker",
+    "text": "Beantragen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.request.name",
+    "text": "Antrag mit Freigabe",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.request.text",
+    "text": "Einen Antrag an einen Ablauf senden und sehen, was daraus wurde.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.defaultName",
+    "text": "Meine Sprach-App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.kicker",
+    "text": "Per Sprache",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.text",
+    "text": "Filtern, vorlesen lassen und diktieren, per Sprache oder getippt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.title",
+    "text": "Sprach-App",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.kindsGo",
     "text": "Starten",
     "kind": "text"
@@ -8202,6 +10137,31 @@
   {
     "key": "features/builder/simple/i18n:simple.start.nameLabel",
     "text": "Name der App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.by",
+    "text": "Einträge nach {field}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.count",
+    "text": "Anzahl der Einträge",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.list",
+    "text": "Einträge",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.sum",
+    "text": "Summe: {field}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.page.trend",
+    "text": "Einträge je Monat",
     "kind": "text"
   },
   {
@@ -8241,7 +10201,12 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.start.templates.dashboard",
-    "text": "Kennzahlen, Diagramme und eine Liste aller Aufträge.",
+    "text": "Aufträge mit Filter, Vergleich zum Vormonat, Verlauf und Stand.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.display",
+    "text": "Lieferungen, Paletten und Stand der Tore für den Bildschirm in der Halle.",
     "kind": "text"
   },
   {
@@ -8252,6 +10217,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.list",
     "text": "Bestand mit Standort und Anzahl führen und durchsuchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.voice",
+    "text": "Beim Rundgang Maschinen prüfen, Bemerkungen diktieren und Zustände abfragen.",
     "kind": "text"
   },
   {
@@ -8290,6 +10260,11 @@
     "kind": "tab"
   },
   {
+    "key": "features/builder/simple/i18n:simple.tabs.display",
+    "text": "Anzeige",
+    "kind": "tab"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.tabs.label",
     "text": "Eigenschaften",
     "kind": "tab"
@@ -8297,6 +10272,11 @@
   {
     "key": "features/builder/simple/i18n:simple.tabs.settings",
     "text": "Einstellungen",
+    "kind": "tab"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.tabs.voice",
+    "text": "Sprache",
     "kind": "tab"
   },
   {
@@ -8325,8 +10305,228 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.validation.number",
+    "text": "Bitte eine Zahl eingeben. Bis dahin gilt der letzte gültige Wert.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.validation.required",
     "text": "Bitte ausfüllen. Bis dahin gilt weiter „{kept}“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.action",
+    "text": "Was dann geschieht",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.fill",
+    "text": "In ein Formularfeld eintragen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.filter",
+    "text": "Filter setzen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.read",
+    "text": "Kennzahl oder Zustand vorlesen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.refresh",
+    "text": "Daten neu laden",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.reset",
+    "text": "Filter zurücksetzen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.screen",
+    "text": "Seite öffnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.add",
+    "text": "Befehl hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.builtIn",
+    "text": "Ohne Einrichtung verstanden werden die Namen der Seiten sowie „Aktualisieren“, „Zurücksetzen“ und „Hilfe“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.class",
+    "text": "Wie vertraulich ist, was gesprochen wird?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.classHint",
+    "text": "Danach richtet sich, welches Modell die Aufnahme in Text umwandeln darf. Aufnahmen werden nicht gespeichert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.command",
+    "text": "Befehl „{phrase}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.commands.one",
+    "text": "1 eigener Befehl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.commands.other",
+    "text": "{count} eigene Befehle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.commandsHint",
+    "text": "Ein Befehl besteht aus Sätzen, die jemand sagt oder tippt, und dem, was dann geschieht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.dictation",
+    "text": "Diktieren in Textfeldern",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.dictationHint",
+    "text": "Der Text steht danach im Feld. Gespeichert wird erst auf Knopfdruck.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.fillHint",
+    "text": "Eingetragen wird, was nach dem Satz gesprochen wird. Gespeichert wird erst auf Knopfdruck.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.fillTarget",
+    "text": "Formularfeld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.filterTarget",
+    "text": "Filterfeld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.language",
+    "text": "Gesprochene Sprache",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.languageApp",
+    "text": "Wie die App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.languages.de",
+    "text": "Deutsch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.languages.en",
+    "text": "Englisch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.newPhrase",
+    "text": "Neuer Befehl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.on",
+    "text": "Mit Sprache bedienen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.onHint",
+    "text": "Jeder Befehl geht auch getippt. Kein Befehl speichert, sendet oder löscht etwas.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.phrases",
+    "text": "Was jemand sagt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.phrasesHint",
+    "text": "Ein Satz pro Zeile, höchstens acht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.readTarget",
+    "text": "Vorlesen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.remove",
+    "text": "Befehl „{phrase}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.screenTarget",
+    "text": "Seite",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggest.one",
+    "text": "1 passenden Befehl vorschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggest.other",
+    "text": "{count} passende Befehle vorschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggestedAnnounce.one",
+    "text": "1 Befehl hinzugefügt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggestedAnnounce.other",
+    "text": "{count} Befehle hinzugefügt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.value",
+    "text": "Auswählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.valueHint",
+    "text": "Zum Beispiel wählt „Region Nord“ die Möglichkeit „Nord“ aus.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.valueSpoken",
+    "text": "Was danach gesagt wird",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.display",
+    "text": "Nur Anzeige",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.displayMeaning",
+    "text": "Diese App zeigt nur Daten. Sie kann nichts speichern, senden oder herunterladen und eignet sich für einen Bildschirm.",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.voice",
+    "text": "Mit Sprache",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.voiceMeaning",
+    "text": "Diese App lässt sich mit Sprache oder getippten Befehlen bedienen. Aufgenommen wird nur auf Knopfdruck; Aufnahmen werden nicht gespeichert.",
     "kind": "text"
   },
   {
@@ -8610,6 +10810,31 @@
     "kind": "title"
   },
   {
+    "key": "features/home/i18n:home.apps.all",
+    "text": "Zum Katalog",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.apps.none",
+    "text": "Apps, die Sie öffnen oder mit einem Stern markieren, erscheinen hier.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.apps.title",
+    "text": "Meine Apps",
+    "kind": "title"
+  },
+  {
+    "key": "features/home/i18n:home.build.noRight",
+    "text": "Sie dürfen in Studio noch keine Apps bauen; fragen Sie die Verwaltung mit „Baurecht anfragen“ nach dem Baurecht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.build.title",
+    "text": "Eigene Apps bauen",
+    "kind": "title"
+  },
+  {
     "key": "features/home/i18n:home.first.column.body",
     "text": "Ergänzen Sie, was Ihr Team festhalten möchte.",
     "kind": "text"
@@ -8622,11 +10847,6 @@
   {
     "key": "features/home/i18n:home.first.intro",
     "text": "In drei Schritten zu einer App, die Ihr Team nutzen kann:",
-    "kind": "text"
-  },
-  {
-    "key": "features/home/i18n:home.first.noRight",
-    "text": "Sie dürfen in Studio noch keine Apps bauen; fragen Sie die Verwaltung mit „Baurecht anfragen“ nach dem Baurecht.",
     "kind": "text"
   },
   {
@@ -8656,13 +10876,63 @@
   },
   {
     "key": "features/home/i18n:home.intro",
-    "text": "Hier finden Sie Apps, die mit Ihnen geteilt sind, und bauen eigene kleine Apps für Ihr Team.",
+    "text": "Ihre Aufgaben, Ihre Apps und was neu für Sie ist.",
     "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.new.none",
+    "text": "In den letzten 14 Tagen kam keine App für Sie dazu.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.new.title",
+    "text": "Neu für mich",
+    "kind": "title"
+  },
+  {
+    "key": "features/home/i18n:home.retry",
+    "text": "Erneut versuchen",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.all",
+    "text": "Alle Aufgaben",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.none",
+    "text": "Gerade wartet nichts auf Sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.noneReached",
+    "text": "Keine Aufgaben aus den Modulen, die geantwortet haben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.onlyNew.one",
+    "text": "{count} offen: eine neue App, siehe „Neu für mich“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.onlyNew.other",
+    "text": "{count} offen, alles neue Apps: siehe „Neu für mich“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.title",
+    "text": "Meine Aufgaben",
+    "kind": "title"
   },
   {
     "key": "features/home/i18n:home.title",
     "text": "Übersicht",
     "kind": "title"
+  },
+  {
+    "key": "features/home/i18n:home.unavailable",
+    "text": "Das lässt sich gerade nicht laden.",
+    "kind": "text"
   },
   {
     "key": "features/home/i18n:home.welcome.body",
@@ -8747,6 +11017,11 @@
   {
     "key": "features/inbox/i18n:inbox.kinds.deputy_review",
     "text": "Vertretung",
+    "kind": "text"
+  },
+  {
+    "key": "features/inbox/i18n:inbox.kinds.integration_request",
+    "text": "Freischaltung",
     "kind": "text"
   },
   {
@@ -9125,6 +11400,11 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n:sharing.everyone",
+    "text": "alle, die die App öffnen dürfen",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.groupSearch",
     "text": "Gruppe suchen",
     "kind": "text"
@@ -9305,6 +11585,11 @@
     "kind": "title"
   },
   {
+    "key": "features/mydata/i18n:myData.answer",
+    "text": "Grund der Datenschutzkoordination:",
+    "kind": "text"
+  },
+  {
     "key": "features/mydata/i18n:myData.app",
     "text": "App",
     "kind": "text"
@@ -9451,7 +11736,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.intro",
-    "text": "Was die Plattform über Sie speichert, und was nicht. Kopien und Löschung beantragen Sie hier bei der Datenschutzkoordination.",
+    "text": "Was die Plattform über Sie speichert, und was nicht. Kopien, Berichtigungen und Löschung beantragen Sie hier bei der Datenschutzkoordination.",
     "kind": "text"
   },
   {
@@ -9596,7 +11881,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.requestsIntro",
-    "text": "Eine Kopie aller Daten (Art. 15 DSGVO) oder die Löschung (Art. 17 DSGVO). Die Datenschutzkoordination bearbeitet den Antrag und berücksichtigt gesetzliche Aufbewahrungspflichten.",
+    "text": "Eine Kopie aller Daten (Art. 15 DSGVO), eine Berichtigung (Art. 16 DSGVO) oder die Löschung (Art. 17 DSGVO). Die Datenschutzkoordination bearbeitet den Antrag und berücksichtigt gesetzliche Aufbewahrungspflichten.",
     "kind": "text"
   },
   {
@@ -9668,6 +11953,26 @@
     "key": "features/mydata/i18n:myData.validUntil",
     "text": "gültig bis {date}",
     "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsIntro",
+    "text": "Welche Abläufe Sie aus Apps gestartet haben, mit App und Zeitpunkt, für 90 Tage. Ihre Eingaben und der Stand liegen nur in Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsRequested",
+    "text": "Angefragte Freischaltungen: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsStarted",
+    "text": "Gestartet: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsTitle",
+    "text": "Gestartete Abläufe",
+    "kind": "title"
   },
   {
     "key": "features/runner/i18n:device.capture.cameraPreview",
@@ -9780,6 +12085,126 @@
     "kind": "text"
   },
   {
+    "key": "features/runner/i18n:device.display.exit",
+    "text": "Anzeige beenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.fullscreen",
+    "text": "Vollbild",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.label",
+    "text": "Anzeige",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.leaveFullscreen",
+    "text": "Vollbild beenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.mayTurnOff",
+    "text": "Der Bildschirm kann sich abschalten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.offline",
+    "text": "Keine Verbindung. Die Werte können veraltet sein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.show",
+    "text": "Auf Bildschirm zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.unreachable",
+    "text": "Die Plattform antwortet nicht. Die Werte können veraltet sein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.cancel",
+    "text": "Abbrechen",
+    "kind": "button"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.denied",
+    "text": "Der Mikrofonzugriff wurde nicht erlaubt. Sie können den Text stattdessen in der App eintippen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.failed",
+    "text": "Die Aufnahme ließ sich nicht starten oder wurde unterbrochen. Bitte erneut versuchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.hidden",
+    "text": "Die Aufnahme wurde beendet und verworfen, weil die Seite nicht mehr sichtbar war.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.missing",
+    "text": "Es wurde kein Mikrofon gefunden. Sie können den Text stattdessen in der App eintippen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.nothing",
+    "text": "Es wurde nichts verstanden. Bitte erneut aufnehmen und näher am Mikrofon sprechen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.recognition",
+    "text": "Die Aufnahme konnte nicht in Text umgewandelt werden. Bitte Verbindung prüfen und erneut aufnehmen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.intro",
+    "text": "{app} möchte hören, was Sie sagen. Die App erhält nur den erkannten Text. Ein von Ihrer Organisation eingerichtetes Modell wandelt die Aufnahme in Text um; die Plattform speichert sie nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.ready",
+    "text": "Es wird noch nichts aufgenommen. Eine Aufnahme dauert höchstens {seconds} Sekunden.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.recognising",
+    "text": "Sprache wird in Text umgewandelt …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.recording",
+    "text": "Aufnahme läuft",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.secondsLeft",
+    "text": "noch {seconds} s",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.start",
+    "text": "Aufnahme starten",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.starting",
+    "text": "Mikrofon wird gestartet …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.stop",
+    "text": "Aufnahme beenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.title",
+    "text": "Spracheingabe für {app}",
+    "kind": "title"
+  },
+  {
     "key": "features/runner/i18n:device.offline.details",
     "text": "Offline-Einträge",
     "kind": "text"
@@ -9811,7 +12236,7 @@
   },
   {
     "key": "features/runner/i18n:device.offline.explain",
-    "text": "Solange keine Verbindung besteht, werden neue Einträge von Apps, die das erlauben, verschlüsselt auf diesem Gerät gespeichert und automatisch gesendet, sobald Sie wieder online und angemeldet sind. Das schützt sie davor, dass jemand die Dateien des Browsers kopiert; es schützt nicht davor, dass jemand dieses Gerät bei entsperrtem Browserprofil benutzt.",
+    "text": "Solange keine Verbindung besteht oder die Plattform aktualisiert wird, werden neue Einträge von Apps, die das erlauben, verschlüsselt auf diesem Gerät gespeichert und automatisch gesendet, sobald die Plattform sie wieder annimmt und Sie angemeldet sind. Das schützt sie davor, dass jemand die Dateien des Browsers kopiert; es schützt nicht davor, dass jemand dieses Gerät bei entsperrtem Browserprofil benutzt.",
     "kind": "text"
   },
   {
@@ -11280,6 +13705,21 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.audit.events.flow_enable_request.created",
+    "text": "Freischaltung eines Ablaufs angefragt",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.audit.events.flow_enable_request.declined",
+    "text": "Anfrage zur Freischaltung abgelehnt",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.audit.events.flow_enable_request.fulfilled",
+    "text": "Ablauf für Apps freigeschaltet",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.audit.events.integration_request.created",
     "text": "Freischaltung einer Anbindung für Apps angefragt",
     "kind": "text"
@@ -11342,6 +13782,11 @@
   {
     "key": "i18n/release02:release02.audit.events.review.escalated",
     "text": "Prüfung eskaliert",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.audit.events.subject.rectified",
+    "text": "Berichtigung erledigt",
     "kind": "text"
   },
   {
@@ -11532,6 +13977,11 @@
   {
     "key": "i18n/release02:release02.errors.codes.branding_version_conflict",
     "text": "Jemand anderes hat das Erscheinungsbild inzwischen geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.errors.codes.corrections_open_limit",
+    "text": "Bitte warten Sie auf die Antwort zu Ihren offenen Berichtigungen. Mehr als zehn gleichzeitig sind nicht möglich.",
     "kind": "text"
   },
   {
@@ -12145,6 +14595,126 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.corrections.cancel",
+    "text": "Abbrechen",
+    "kind": "button"
+  },
+  {
+    "key": "i18n/user:user.corrections.confirmReject",
+    "text": "Ablehnen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.done",
+    "text": "Als erledigt schließen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.dueBy",
+    "text": "Antwort bis {date}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.hint",
+    "text": "Lassen Sie den Eintrag in der App berichtigen und schließen Sie dann den Antrag. Dabei wird nichts gesucht, herausgegeben oder gelöscht.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.kind",
+    "text": "Berichtigung (Art. 16)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.loadError",
+    "text": "Die Beschreibung lässt sich gerade nicht laden.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.mine",
+    "text": "Berichtigung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.noNote",
+    "text": "Ohne Beschreibung. Fragen Sie bei der Person nach.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.open",
+    "text": "Offen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.person",
+    "text": "Betrifft: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.personUnknown",
+    "text": "Betrifft eine Person ohne gespeicherten Namen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.reason",
+    "text": "Grund der Ablehnung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.reasonHint",
+    "text": "Hat die Person den Antrag selbst gestellt, liest sie diesen Text unter „Meine Daten“. Sonst teilen Sie ihr den Grund mit.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.reasonRequired",
+    "text": "Nennen Sie den Grund.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.reject",
+    "text": "Mit Grund ablehnen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.request",
+    "text": "Berichtigung beantragen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.requestIntro",
+    "text": "Beschreiben Sie, welche Angabe falsch ist und wie sie richtig lautet. Die Datenschutzkoordination lässt sie berichtigen; gelöscht wird dabei nichts.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.requestNote",
+    "text": "Was ist falsch, und wie ist es richtig?",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.requestNoteRequired",
+    "text": "Beschreiben Sie, was falsch ist.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.requestTitle",
+    "text": "Berichtigung Ihrer Daten beantragen",
+    "kind": "title"
+  },
+  {
+    "key": "i18n/user:user.corrections.statuses.rectification_open",
+    "text": "In Bearbeitung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.statuses.rectification_rejected",
+    "text": "Abgelehnt",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.statuses.rectified",
+    "text": "Erledigt",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.desk.any",
     "text": "Alle",
     "kind": "text"
@@ -12545,6 +15115,16 @@
     "kind": "title"
   },
   {
+    "key": "i18n/user:user.frameUi.backTo",
+    "text": "Zurück zu {title}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.frameUi.backToOverview",
+    "text": "Zurück zur Übersicht",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.frameUi.ceiling",
     "text": "Höchste Datenklasse dieser Sitzung",
     "kind": "text"
@@ -12760,6 +15340,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.frameUi.taskDeputy",
+    "text": "Sie vertreten hier eine andere Person. Diese Aufgabe kann noch nicht in der App entschieden werden.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.frameUi.version",
     "text": "Version {version}",
     "kind": "text"
@@ -12805,6 +15390,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.gallery.demoNote",
+    "text": "Liest aus der Demo-Anbindung. Ohne sie bleibt die Vorlage leer, bis Sie eigene Funktionen wählen.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.gallery.description.calculator",
     "text": "Ein Rechner ohne Unternehmensdaten, zum Beispiel für Angebote oder Zuschläge.",
     "kind": "text"
@@ -12826,7 +15416,7 @@
   },
   {
     "key": "i18n/user:user.gallery.description.form-approval",
-    "text": "Formular mit Freigabe durch eine zweite Person, zum Beispiel für Bestellanforderungen.",
+    "text": "Formular mit Freigabeschritt in der App, zum Beispiel für Bestellanforderungen.",
     "kind": "text"
   },
   {
@@ -12835,8 +15425,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.gallery.description.management-dashboard",
+    "text": "Umsatz, Rechnungen und Kunden mit Filter, Vergleich und Verlauf, auf zwei Seiten.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.gallery.description.summary-assistant",
     "text": "Fasst eingefügte Texte mit einem Modell zusammen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.gallery.description.voice-app",
+    "text": "Kunden nachschlagen und Notizen diktieren, per Sprache oder getippt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.gallery.description.wall-display",
+    "text": "Stand der Rechnungen groß auf einem Bildschirm, im Wechsel zwischen zwei Seiten, ohne Eingaben.",
     "kind": "text"
   },
   {
@@ -12902,6 +15507,11 @@
   {
     "key": "i18n/user:user.gallery.permission.llm",
     "text": "Modell",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.gallery.permission.media",
+    "text": "Aufnahme",
     "kind": "text"
   },
   {
@@ -13730,6 +16340,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.platformUpdate.text",
+    "text": "Die Plattform wird gerade aktualisiert. Lesen geht weiter; Speichern ist in Kürze wieder möglich.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.audience.department.text",
     "text": "Alle in Ihrer Abteilung. Die App wird vorher geprüft.",
     "kind": "text"
@@ -13995,8 +16610,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.grantAdded",
+    "text": "{who} – Rechte an „{table}“: {rights}.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.grantChanged",
     "text": "Wer „{table}“ lesen oder schreiben darf, ändert sich.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.grantRemoved",
+    "text": "{who} – keine Rechte mehr an „{table}“.",
     "kind": "text"
   },
   {
@@ -14212,6 +16837,136 @@
   {
     "key": "i18n/user:user.share.refusal.toSettings",
     "text": "Zu den Einstellungen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.allRows",
+    "text": "{operations} (alle Einträge)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.all",
+    "text": "Alle sehen und bearbeiten alle Einträge",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.keep",
+    "text": "Festgelegte Rechte beibehalten",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.own",
+    "text": "Jede Person trägt ein und sieht nur die eigenen Einträge",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.owner",
+    "text": "Nur ich",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.read",
+    "text": "Alle sehen, nur ich bearbeite",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.incomplete",
+    "text": "Eine Angabe zu den Einträgen fehlt noch.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.intro",
+    "text": "Sie selbst und Ihre Vertretung behalten immer alle Rechte. Ihre Wahl ist Teil der Version und wird mitgeprüft.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.open",
+    "text": "Rechte wählen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.delete",
+    "text": "löschen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.insert",
+    "text": "anlegen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.read",
+    "text": "lesen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.update",
+    "text": "ändern",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.ownRows",
+    "text": "{operations} (nur eigene Einträge)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.personal",
+    "text": "Ja, alle dürfen die personenbezogenen Angaben in diesen Einträgen sehen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.personalHint",
+    "text": "Diese Tabelle enthält personenbezogene Angaben.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.personalRequired",
+    "text": "Bestätigen Sie das oder wählen Sie andere Rechte.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.required",
+    "text": "Wählen Sie, wer diese Einträge sehen und bearbeiten darf.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.suggested",
+    "text": "(Vorschlag)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.table",
+    "text": "Einträge in „{table}“",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.title",
+    "text": "Wer darf was mit den Einträgen?",
+    "kind": "title"
+  },
+  {
+    "key": "i18n/user:user.share.rights.unreadable",
+    "text": "Die Rechte an den Einträgen lassen sich gerade nicht laden. Sie bleiben, wie sie sind.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.who.audience",
+    "text": "Alle, die die App öffnen dürfen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.who.group",
+    "text": "Eine Gruppe",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.who.owner",
+    "text": "Verantwortliche der App",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.who.team",
+    "text": "Gruppe {team}",
     "kind": "text"
   },
   {
@@ -14503,6 +17258,41 @@
     "key": "i18n/user:user.studio.unsavedMark",
     "text": "ungespeichert",
     "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.flowKeeps",
+    "text": "Die Bestätigung löscht auch diese Einträge. Die Abläufe selbst bleiben in Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.flow_enable_requests",
+    "text": "Angefragte Freischaltungen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.flow_run_starts",
+    "text": "Gestartete Abläufe",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.intro",
+    "text": "Dazu speichert die Plattform selbst über diese Person:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.personal_apps",
+    "text": "Favoriten und zuletzt genutzte Apps",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.unknown",
+    "text": "Zu dieser Kennung kennt die Plattform kein Konto. Gestartete Abläufe, angefragte Freischaltungen, Favoriten und zuletzt genutzte Apps der Person sind deshalb nicht erfasst. Legen Sie eine neue Anfrage mit der Kennung der Person aus dem Identitätsanbieter (sub) an.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.unknownTitle",
+    "text": "Person nicht erkannt",
+    "kind": "title"
   },
   {
     "key": "i18n/user:user.submit.back",
@@ -16353,6 +19143,21 @@
     "key": "i18n:base.audit.verifying",
     "text": "Kette wird geprüft …",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.auth.displayApp",
+    "text": "Anzeige: {app}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.auth.displayExpired",
+    "text": "Die Anmeldung ist abgelaufen. Bitte melden Sie dieses Gerät neu an.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.auth.displayTitle",
+    "text": "Anzeige angehalten",
+    "kind": "title"
   },
   {
     "key": "i18n:base.auth.expired",
@@ -18546,7 +21351,7 @@
   },
   {
     "key": "i18n:base.privacy.identifierHint",
-    "text": "Zum Beispiel E-Mail-Adresse oder Personalnummer.",
+    "text": "Am sichersten ist die Kennung der Person aus dem Identitätsanbieter (sub). E-Mail-Adresse oder Personalnummer finden Einträge in Apps, das Konto der Person aber nur, wenn Ihr Verzeichnis sie an die Plattform übermittelt.",
     "kind": "text"
   },
   {
@@ -18597,6 +21402,11 @@
   {
     "key": "i18n:base.privacy.newRequest",
     "text": "Neue Anfrage",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.noAppMatches",
+    "text": "Keine Einträge in Apps gefunden.",
     "kind": "text"
   },
   {
@@ -19600,7 +22410,12 @@
     "kind": "text"
   },
   {
-    "key": "i18n:base.runner.access.summary",
+    "key": "i18n:base.runner.access.summary.one",
+    "text": "Datenzugriff: {count} Bereich, höchste Schutzstufe: {highest}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.access.summary.other",
     "text": "Datenzugriff: {count} Bereiche, höchste Schutzstufe: {highest}",
     "kind": "text"
   },
@@ -19668,6 +22483,26 @@
     "key": "i18n:base.runner.copy.refusedLabel",
     "text": "{app} darf nichts in die Zwischenablage kopieren: Die App hat Daten oberhalb der Schutzstufe „Intern“ gelesen.",
     "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.close",
+    "text": "Ausblenden",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.grant",
+    "text": "Vollmacht erteilen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.text",
+    "text": "Erteilen Sie sie einmal. Die Seite öffnet sich in einem neuen Tab, Ihre Eingaben in {app} bleiben hier stehen. Senden Sie danach erneut.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.delegation.title",
+    "text": "papaia Flow braucht Ihre Vollmacht",
+    "kind": "title"
   },
   {
     "key": "i18n:base.runner.frameTitle",
@@ -20020,8 +22855,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.templates.management-dashboard",
+    "text": "Rechnungen und Umsatz (Dashboard)",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.templates.summary-assistant",
     "text": "Textzusammenfassung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.templates.voice-app",
+    "text": "Kundennotizen per Sprache",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.templates.wall-display",
+    "text": "Rechnungen auf dem Bildschirm (Anzeige)",
     "kind": "text"
   },
   {

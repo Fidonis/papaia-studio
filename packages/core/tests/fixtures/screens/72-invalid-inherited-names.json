@@ -1,0 +1,24 @@
+{
+  "description": "Names every JavaScript object inherits are unknown keys like any other.",
+  "screens": {
+    "version": 1,
+    "display": {
+      "constructor": 1
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "t",
+            "type": "text",
+            "text": "Hello"
+          }
+        ]
+      }
+    ],
+    "toString": "x"
+  },
+  "issues": []
+}

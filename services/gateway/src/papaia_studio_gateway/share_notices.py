@@ -56,7 +56,7 @@ import httpx
 
 from papaia_studio_gateway.allowlist import TokenEndpointAllowlist, normalize_endpoint
 from papaia_studio_gateway.controlplane import ControlPlaneClient, ControlPlaneError
-from papaia_studio_gateway.halt import HaltGuard
+from papaia_studio_gateway.halt import Effect, HaltGuard
 from papaia_studio_gateway.mail import MailDeliveryError
 from papaia_studio_gateway.token_exchange import TokenExchangeError, TokenExchanger
 
@@ -630,9 +630,9 @@ class StudioNotifier:
         self, *, person_token: str | None = None, requested_by: str | None = None
     ) -> NotifyResult:
         """Deliver one batch: after a decision (with the person's token) or in the background."""
-        if self._halt.halted():
-            # Nothing is claimed during a platform halt (spec S-06): the notices
-            # stay queued in the control plane and go out after the halt is lifted.
+        if self._halt.stops(Effect.DELIVERY) is not None:
+            # Nothing is claimed during a halt (spec S-06) or an update (ADR-0100):
+            # the notices stay queued in the control plane and go out afterwards.
             return NotifyResult()
         claim: dict[str, Any] = {"limit": self._batch}
         if requested_by is not None:
@@ -646,6 +646,10 @@ class StudioNotifier:
             return NotifyResult()
         notified = 0
         for notice in notices:
+            if self._halt.stops(Effect.DELIVERY) is not None:
+                # Set while this batch went out: the rest is not reported, so its
+                # lease runs out and the control plane hands it out again.
+                break
             tally = await self._deliver(notice, person_token)
             notified += tally.mail + tally.chat_window
             try:

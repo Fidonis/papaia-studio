@@ -61,6 +61,6 @@ describe("kit assets", () => {
   });
 
   it("refuses a kit.lock without a wheel", () => {
-    expect(() => copyKitAssets({ repo: REPO, out: scratch(), lockText: 'version = "0.1.0"\n' })).toThrow(/kit\.lock/u);
+    expect(() => copyKitAssets({ repo: REPO, out: scratch(), lockText: 'version = "0.4.1"\n' })).toThrow(/kit\.lock/u);
   });
 });

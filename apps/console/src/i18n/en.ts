@@ -6,6 +6,7 @@ import { adminAreaEn } from "../features/admin/i18n/en";
 import { suiteAdminEn } from "../features/admin/i18n/suite.en";
 import { inventoryAreaEn } from "../features/inventory/i18n/en";
 import { simpleEn } from "../features/builder/simple/i18n/en";
+import { catalogKindEn } from "../features/catalog/i18n/en";
 import { homeEn } from "../features/home/i18n/en";
 import { tourEn } from "../features/tour/i18n/en";
 import type { Messages } from "./index";
@@ -129,6 +130,9 @@ const base = {
     title: "Sign in",
     intro: "Sign in with your company account to use and build apps.",
     expired: "Your session has expired. Entries in apps were not sent.",
+    displayTitle: "Display stopped",
+    displayExpired: "The sign-in has expired. Please sign this device in again.",
+    displayApp: "Display: {app}",
     signIn: "Sign in",
     unreachableTitle: "Platform unreachable",
     unreachable: "Your sign-in cannot be checked right now. Please try again in a few minutes.",
@@ -254,6 +258,9 @@ const base = {
     checklist: "Checklist",
     "summary-assistant": "Summary assistant",
     "christmas-bingo": "Christmas bingo",
+    "management-dashboard": "Invoices and revenue (dashboard)",
+    "wall-display": "Invoices on a screen (display)",
+    "voice-app": "Customer notes by voice",
   },
   runner: {
     backToCatalog: "Back to the app catalog",
@@ -275,7 +282,7 @@ const base = {
     },
     bundleInvalid: "The app files could not be loaded safely. Please report the problem.",
     access: {
-      summary: "Data access: {count} areas, highest sensitivity: {highest}",
+      summary: { one: "Data access: {count} area, highest sensitivity: {highest}", other: "Data access: {count} areas, highest sensitivity: {highest}" },
       none: "This app does not access company data.",
       unnamed: "a connected system",
       toolRead: "Reads data from {label}",
@@ -312,6 +319,12 @@ const base = {
       requested: "Requested by the app",
       originOnlyLabel: "The app has already read company data. Only the start page of this approved website is opened; the path and parameters of the address are not passed on because they could contain data.",
       blockedLabel: "The app has already read company data. Links to {host} are not allowed after that: only exactly approved websites can still be opened, so that no data leaves through the address.",
+    },
+    delegation: {
+      title: "papaia Flow needs your delegation",
+      text: "Grant it once. The page opens in a new tab, and your entries in {app} stay here. Then send again.",
+      grant: "Grant the delegation",
+      close: "Hide",
     },
     write: {
       title: "Confirm change in {system}",
@@ -936,7 +949,7 @@ const base = {
     kind: "Kind of request",
     kinds: { access: "Access (Art. 15)", erasure: "Erasure (Art. 17)" },
     identifier: "Identifier of the data subject",
-    identifierHint: "For example e-mail address or personnel number.",
+    identifierHint: "The id of the person from the identity provider (sub) is the safest choice. An e-mail address or personnel number finds entries in apps, but the account of the person only if your directory sends it to the platform.",
     identifierRequired: "Please enter an identifier.",
     justification: "Occasion",
     justificationHint: "For example the reference number of the request.",
@@ -947,6 +960,7 @@ const base = {
     requestedBy: "Started by {who} on {date}",
     referenceLine: "Case reference {reference}, created on {date}",
     noMatches: "No data about this person was found.",
+    noAppMatches: "No entries were found in apps.",
     matches: "{rows} entries found in {apps} apps:",
     states: {
       searching: "Searching",
@@ -1251,4 +1265,4 @@ const base = {
 };
 
 /** Shared catalog plus the release 0.2 feature catalogs; must have exactly the German keys. */
-export const en: Messages = extend(extend(extend(extend(base, release02En), consumerEn), suiteAdminEn), { tour: tourEn, simple: simpleEn, home: homeEn, ...routesEn });
+export const en: Messages = extend(extend(extend(extend(base, release02En), consumerEn), suiteAdminEn), { tour: tourEn, simple: simpleEn, catalogKind: catalogKindEn, home: homeEn, ...routesEn });

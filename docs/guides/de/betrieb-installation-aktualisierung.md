@@ -1,7 +1,7 @@
 # Studio installieren und aktualisieren
 
 Für Personen, die eine papAIa-Installation betreiben. Studio läuft als Erweiterung
-`papaia-studio` eines papAIa-Kerns ab Version 1.10.0. Die englische Fassung mit denselben
+`papaia-studio` eines papAIa-Kerns ab Version 1.14.0. Die englische Fassung mit denselben
 Schritten steht in [docs/operations/upgrades.md](../../operations/upgrades.md).
 
 ## Neu installieren
@@ -38,6 +38,24 @@ Transaktion, gesperrt gegen einen gleichzeitigen zweiten Start. Migrationen lauf
 vorwärts; die einer ausgelieferten Version werden nie nachträglich geändert. Bestehende Apps,
 Versionen, App-Daten und die Spur bleiben unverändert, die Hash-Kette der Spur bleibt gültig.
 Ein zweiter Start ändert nichts.
+
+### Vor der Aktualisierung auf 0.3
+
+- **Rolle `reviewer`:** Wer sie im papaia-Realm trägt, darf danach Freigaben aller Teams erteilen.
+  Träger vorher prüfen; vergeben wird künftig `studio-reviewer`.
+- **Chat-Programme:** Eingetragene Programme wirken jetzt. Liste unter *Verwaltung › Einstellungen ›
+  Chat-Programme* durchsehen und abschalten, was sich nicht verbinden soll. Mit der Voreinstellung `large`
+  enden bestehende Verbindungen, weil ihr Schalter dafür aus ist und jetzt durchgesetzt wird.
+- **Ablehnungen:** Die Person liest den Grund, den die Datenschutzstelle bei einer Ablehnung angibt. Früher
+  abgelehnte Anträge zeigen keinen Grund.
+- **Löschanträge von vorher** erfassen gestartete Abläufe, Favoriten und zuletzt genutzte Apps nicht. Dafür
+  einen neuen Antrag anlegen.
+- **Profil `kritis`:** `PAPAIA_STUDIO_FLOW_URL` und `PAPAIA_STUDIO_DATA_URL` brauchen `https`, sonst startet
+  das Gateway nicht.
+
+Anmeldungen, eingerichtete Terminals, laufende Apps, Entwürfe und offene Prüfungen gelten weiter. Die
+vollständige Liste steht in
+[docs/operations/upgrades.md](../../operations/upgrades.md#before-the-upgrade-to-03).
 
 ## Wenn eine Migration scheitert
 

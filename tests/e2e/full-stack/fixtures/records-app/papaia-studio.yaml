@@ -30,3 +30,9 @@ spec:
         class: internal
         columns:
           - {name: text, type: text}
+        # Everyone who may use the app writes notes; which rows a person reads
+        # is then decided by the labels alone (ADR-0076).
+        grants:
+          - {who: {kind: owner}, read: true, insert: true, update: true, delete: true, rows: all}
+          - {who: {kind: group, id: hr, label: HR}, read: true, insert: true, rows: all}
+          - {who: {kind: group, id: purchasing, label: Purchasing}, read: true, insert: true, rows: all}

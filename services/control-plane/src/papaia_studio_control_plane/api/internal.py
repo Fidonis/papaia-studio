@@ -64,6 +64,7 @@ from papaia_studio_control_plane.models import (
 )
 from papaia_studio_control_plane.services import (
     configdocs,
+    flow_requests,
     flows,
     inventory_records,
     killswitches,
@@ -77,7 +78,7 @@ from papaia_studio_control_plane.services.apps import release_visible_to, visibl
 from papaia_studio_control_plane.services.catalog import report_drift
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import load_valid_evidence
-from papaia_studio_control_plane.services.runner import launch_signature
+from papaia_studio_control_plane.services.runner import features, launch_signature
 from papaia_studio_control_plane.services.subjects import ROW_KEY_COLUMN, store_schema_name
 from papaia_studio_control_plane.services.tenant_settings import load_tenant_settings
 from papaia_studio_core.classes import parse_data_class
@@ -601,6 +602,7 @@ async def assistant_apps(
                 "tier": release.tier,
                 "release_id": str(release.id),
                 "queries": offered,
+                "features": features(release),
             }
         )
     return {"apps": apps}
@@ -968,6 +970,182 @@ async def report_flow_observations(
     )
 
 
+# -- papaia Flow: started runs and enabling requests (ADR-0092) ------------------------------
+
+FlowTarget = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
+
+
+class FlowRunIn(BaseModel):
+    """A run the asserted person started from an app."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    app_id: uuid.UUID
+    target: FlowTarget
+    run_id: Annotated[str, Field(pattern=r"^[0-9]{1,18}$")]
+
+
+class FlowRunOut(BaseModel):
+    """One of the asserted person's runs; its state is only in Flow."""
+
+    run_id: str
+    started_at: datetime
+
+
+class FlowRunsOut(BaseModel):
+    """The person's runs of one app and target, newest first."""
+
+    items: list[FlowRunOut]
+
+
+@router.post("/flow-runs", status_code=204)
+async def record_flow_run(
+    body: FlowRunIn, request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> None:
+    """Keep a started run for the person's list; who started it is the asserted person."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    await flow_requests.record_run(
+        ctx, session, actor, app_id=body.app_id, target=body.target, run_id=body.run_id
+    )
+
+
+@router.get("/flow-runs", response_model=FlowRunsOut)
+async def own_flow_runs(  # noqa: PLR0913 - query and dependencies
+    request: Request,
+    tenant: TenantQuery,
+    app_id: Annotated[uuid.UUID, Query()],
+    target: Annotated[str, Query(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")],
+    ctx: ContextDep,
+    session: SessionDep,
+) -> FlowRunsOut:
+    """The asserted person's own runs of one app and target (at most 20, 90 days)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    runs = await flow_requests.runs_for_app(ctx, session, actor, app_id=app_id, target=target)
+    return FlowRunsOut(items=[FlowRunOut(run_id=r.run_id, started_at=r.started_at) for r in runs])
+
+
+class FlowEnableIn(BaseModel):
+    """A process to enable; the gateway takes the title from Flow, never from the client."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    workflow: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")]
+    title: Annotated[str, Field(min_length=1, max_length=300)]
+
+
+class FlowEnableOut(BaseModel):
+    """The request waits for the administration."""
+
+    state: Literal["requested"] = "requested"
+
+
+class FlowEnableRequestOut(BaseModel):
+    """An open request as the administration sees it."""
+
+    id: uuid.UUID
+    workflow: str
+    title: str
+    requested_by: str | None
+    created_at: datetime
+
+
+class FlowEnableRequestsOut(BaseModel):
+    """Open requests, newest first."""
+
+    items: list[FlowEnableRequestOut]
+
+
+class FlowDeclinedOut(BaseModel):
+    """The last answer to the asserted person's own request was no."""
+
+    workflow: str
+    closed_at: datetime
+    reason: str | None
+    #: Nobody answered in time.
+    expired: bool
+
+
+class FlowRequestedOut(BaseModel):
+    """Workflows with an open request, without who asked, and the person's own declined ones."""
+
+    workflows: list[str]
+    declined: list[FlowDeclinedOut]
+
+
+class FlowDeclineIn(BaseModel):
+    """What the person who asked reads; optional for a gateway of an older version."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    reason: Annotated[str, Field(max_length=500)] | None = None
+
+
+@router.post("/flow-enable-requests", status_code=202, response_model=FlowEnableOut)
+async def request_flow_enabling(
+    body: FlowEnableIn, request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> FlowEnableOut:
+    """File the asserted person's request (idempotent while one is open for the workflow)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    await flow_requests.request_enabling(
+        ctx, session, actor, workflow=body.workflow, title=body.title
+    )
+    return FlowEnableOut()
+
+
+@router.get("/flow-enable-requests/open", response_model=FlowRequestedOut)
+async def flow_requested(
+    request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> FlowRequestedOut:
+    """Which workflows have an open request (for the builder's list)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    return FlowRequestedOut(
+        workflows=await flow_requests.requested_workflows(session, actor.tenant),
+        declined=[
+            FlowDeclinedOut(
+                workflow=d.workflow, closed_at=d.closed_at, reason=d.reason, expired=d.expired
+            )
+            for d in await flow_requests.declined_for(ctx, session, actor)
+        ],
+    )
+
+
+@router.get("/flow-enable-requests", response_model=FlowEnableRequestsOut)
+async def flow_enable_requests(
+    request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> FlowEnableRequestsOut:
+    """Open requests for platform and connector administrators (403 for everyone else)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    actor.require_role(*flow_requests.VIEWERS)
+    return FlowEnableRequestsOut(
+        items=[
+            FlowEnableRequestOut(
+                id=r.id,
+                workflow=r.workflow,
+                title=r.title,
+                requested_by=r.requested_by,
+                created_at=r.created_at,
+            )
+            for r in await flow_requests.open_enable_requests(session, actor)
+        ]
+    )
+
+
+@router.post("/flow-enable-requests/{request_id}/decline", status_code=204)
+async def decline_flow_enabling(  # noqa: PLR0913 - path, body and dependencies
+    request_id: uuid.UUID,
+    request: Request,
+    tenant: TenantQuery,
+    ctx: ContextDep,
+    session: SessionDep,
+    body: FlowDeclineIn | None = None,
+) -> None:
+    """Close an open request without a target (administrators; 404 when it is not open)."""
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    await flow_requests.decline(
+        ctx, session, actor, request_id, None if body is None else body.reason
+    )
+
+
 class RoleMappingDocument(BaseModel):
     """One approved mapping of IdP groups to platform roles."""
 
@@ -1017,10 +1195,11 @@ class BuilderClientDocument(BaseModel):
     client_id: str
     name: str
     class_ceiling: Literal["public", "internal"]
+    enabled: bool
 
 
 class BuilderClientsDocument(BaseModel):
-    """Approved builder client registrations of a tenant."""
+    """Builder client registrations of a tenant, also those switched off."""
 
     tenant: str
     clients: list[BuilderClientDocument]
@@ -1028,7 +1207,10 @@ class BuilderClientsDocument(BaseModel):
 
 @router.get("/tenants/{tenant}/builder-clients", response_model=BuilderClientsDocument)
 async def builder_clients(tenant: TenantPath, session: SessionDep) -> BuilderClientsDocument:
-    """Approved (four-eyes) builder clients the gateway may issue builder tokens to.
+    """Registered builder clients in force, those switched off included (ADR-0099).
+
+    Every row says whether it is ``enabled``: the gateway must tell "switched off"
+    from "not registered", because the built-in client works without a registration.
 
     A separate document rather than a policy-bundle member: the bundle model is
     closed (``extra=forbid``) on the gateway side, and this registry changes
@@ -1042,9 +1224,9 @@ async def builder_clients(tenant: TenantPath, session: SessionDep) -> BuilderCli
                 name=str(d.spec.get("name", d.name)),
                 # ADR-0008 caps the ceiling; anything else stored degrades to internal.
                 class_ceiling="public" if d.spec.get("class_ceiling") == "public" else "internal",
+                enabled=bool(d.spec.get("enabled", True)),
             )
             for d in await configdocs.list_documents(session, tenant, "builder-clients")
-            if d.spec.get("enabled", True)
         ],
     )
 

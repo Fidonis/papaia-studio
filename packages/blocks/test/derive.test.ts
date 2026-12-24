@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { deriveManifestSpec, effectiveTableClass } from "../src/derive.js";
-import { starterScreens, type StarterKind } from "../src/starters.js";
+import { STARTER_KINDS, starterScreens } from "../src/starters.js";
 import type { Block, ScreensV1 } from "../src/types.js";
 import { everyBlock, referenceValidators } from "./helpers.js";
 
@@ -155,7 +155,7 @@ describe("deriveManifestSpec", () => {
 
   const cases: [string, ScreensV1][] = [
     ["every block", everyBlock()],
-    ...(["dashboard", "form", "checklist", "list"] as StarterKind[]).map((k): [string, ScreensV1] => [`starter ${k}`, starterScreens(k)]),
+    ...STARTER_KINDS.map((k): [string, ScreensV1] => [`starter ${k}`, starterScreens(k)]),
   ];
   it.each(cases)("%s: the derived part is a valid manifest spec", (_, screens) => {
     const part = deriveManifestSpec(screens);

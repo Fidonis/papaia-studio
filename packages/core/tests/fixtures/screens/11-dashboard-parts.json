@@ -1,0 +1,283 @@
+{
+  "description": "Dashboard parts: every chart form, data sets, periods, targets, comparison, trend, filters and status rules.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "pick",
+            "type": "filter",
+            "width": "full",
+            "title": "Selection",
+            "fields": [
+              {
+                "field": "region",
+                "control": "select",
+                "default": "North"
+              },
+              {
+                "field": "kind",
+                "label": "Kind",
+                "control": "multi",
+                "default": [
+                  "new",
+                  "repeat"
+                ]
+              },
+              {
+                "field": "due",
+                "control": "daterange",
+                "default": "this_month"
+              },
+              {
+                "field": "created",
+                "control": "daterange",
+                "default": {
+                  "from": "2026-01-01",
+                  "to": "2026-06-30"
+                }
+              },
+              {
+                "field": "customer",
+                "control": "search",
+                "default": "Ltd"
+              },
+              {
+                "field": "urgent",
+                "control": "select"
+              }
+            ]
+          },
+          {
+            "id": "value",
+            "type": "kpi",
+            "source": "orders",
+            "label": "Value",
+            "aggregate": "sum",
+            "field": "amount",
+            "target": 50000,
+            "better": "up",
+            "compare": {
+              "field": "due",
+              "period": "month"
+            },
+            "spark": {
+              "field": "created",
+              "period": "week"
+            }
+          },
+          {
+            "id": "open",
+            "type": "kpi",
+            "source": "sales",
+            "label": "Open",
+            "better": "down",
+            "compare": {
+              "field": "month",
+              "period": "quarter"
+            }
+          },
+          {
+            "id": "area",
+            "type": "chart",
+            "source": "orders",
+            "chart": "area",
+            "x": "due",
+            "dateGroup": "month",
+            "series": "kind"
+          },
+          {
+            "id": "donut",
+            "type": "chart",
+            "source": "orders",
+            "chart": "donut",
+            "x": "region",
+            "limit": 3
+          },
+          {
+            "id": "stacked",
+            "type": "chart",
+            "source": "orders",
+            "chart": "stacked_bar",
+            "x": "region",
+            "series": "kind",
+            "drill": true
+          },
+          {
+            "id": "rows",
+            "type": "chart",
+            "source": "orders",
+            "chart": "horizontal_bar",
+            "x": "region",
+            "y": "amount",
+            "aggregate": "sum",
+            "limit": 50
+          },
+          {
+            "id": "by-month",
+            "type": "chart",
+            "source": "sales",
+            "x": "month",
+            "dateGroup": "year",
+            "series": "team"
+          },
+          {
+            "id": "state",
+            "type": "status",
+            "source": "orders",
+            "title": "Large orders",
+            "labelField": "customer",
+            "valueField": "amount",
+            "rules": [
+              {
+                "op": "gte",
+                "value": 1000,
+                "tone": "bad",
+                "text": "Check"
+              },
+              {
+                "op": "gt",
+                "value": 500,
+                "tone": "warn",
+                "text": "Watch"
+              },
+              {
+                "op": "lte",
+                "value": 500,
+                "tone": "good",
+                "text": "Fine"
+              },
+              {
+                "op": "lt",
+                "value": 0,
+                "tone": "neutral",
+                "text": "Credit"
+              }
+            ],
+            "limit": 10
+          },
+          {
+            "id": "entries",
+            "type": "table",
+            "source": "orders"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "view",
+        "view": "sales-by-month"
+      },
+      {
+        "kind": "store",
+        "tables": [
+          "orders"
+        ]
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "orders",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "customer",
+              "type": "text"
+            },
+            {
+              "name": "region",
+              "type": "text"
+            },
+            {
+              "name": "kind",
+              "type": "text"
+            },
+            {
+              "name": "amount",
+              "type": "decimal"
+            },
+            {
+              "name": "urgent",
+              "type": "boolean"
+            },
+            {
+              "name": "due",
+              "type": "date"
+            },
+            {
+              "name": "created",
+              "type": "datetime"
+            },
+            {
+              "name": "photo",
+              "type": "attachment"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

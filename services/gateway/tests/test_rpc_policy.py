@@ -93,6 +93,7 @@ async def test_valid_call_returns_app_info(harness: Harness) -> None:
             "name": "Purchase requests",
             "version": RELEASE_ID,
             "status": "reviewed",
+            "speech": False,
         },
     }
     assert response.headers["cache-control"] == "no-store"

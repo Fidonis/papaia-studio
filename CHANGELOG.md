@@ -7,6 +7,289 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Security
+
+- PostgreSQL comes from an own image, `papaia-studio-postgres` (ADR-0101): the official PostgreSQL 16.16
+  image on Alpine without the Go helper `gosu`, with the fixed busybox and `krb5-libs`. The scan
+  finds nothing on both platforms, and the 26 exceptions in `.trivyignore.yaml` are gone. Server, sort
+  order, entrypoint and data directory stay as they were. The image runs as `70:70` and refuses to start as root.
+  `POSTGRES_IMAGE` and `PAPAIA_STUDIO_POSTGRES_IMAGE` still name another image; Compose builds the
+  image with the one-shot service `postgres-image`.
+- **Chart:** the backup job runs `papaia-studio-postgres` as `70:70` and uses `global.imagePullSecrets`.
+  `backup.image.repository` and `tag` are empty by default; a repository of your own needs a tag.
+
+### Added
+
+- `company_memory: true` on an `llm` permission (off by default): the platform adds what the
+  company keeps to the model requests of the app, up to the class of the request
+  (`x-papaia-memory: company`, ADR-0102). Not possible together with an `egress` permission.
+- Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
+  papaia Flow and papaia Data in the platform catalog and follows it without a restart, offers its tasks
+  to Mein Bereich and Flow and the person's apps to Flow, and translates the roles
+  `studio-member`, `studio-author`, `studio-reviewer`, `studio-admin` and `papaia-auditor`, in the papaia
+  stack also the older name `reviewer`. **People with the role `reviewer` in the papaia realm can then
+  approve releases of every team** (`docs/operations/upgrades.md`). A module that is missing, stopped or
+  without a confirmed pairing gives a quiet state. `GET /gw/v1/me/tasks` names the source in both languages
+  (`source_labels`).
+- "Request with approval" without code (ADR-0092, ADR-0095): the building blocks "Start workflow" and "My
+  requests", the choice of a workflow with its fields in the builder, a request to enable a workflow, and
+  the tab "Outgoing targets" in the administration. Flow targets work without address and connector
+  where the platform offers Flow. SDK: `studio.flow.runs` lists the person's own requests with their
+  state. Studio remembers for 90 days which workflows a person started (migration `0033`), and tells an
+  author why a request was declined (migration `0034`).
+- Submitting a block app asks per own table who may see and edit entries; the new grant subject
+  `audience` means everyone who may open the app (ADR-0093). The check `store.unreachable` warns about
+  a shared app whose table only its owners reach.
+- The overview shows my tasks, my apps and new apps. An app or task opened from another module leads
+  back there once that module passes on where the person came from: the gateway resolves `from` against the platform catalog and names the module and its
+  address in the document (ADR-0084).
+- Requests for correction (Art. 16 GDPR) from the personal area and from "My data", with
+  `POST /api/v1/subjects/requests/{id}:close` for the coordinators and the trail event
+  `subject.rectified`; every privacy request shows the date to answer by. One person has at most ten
+  corrections open. Started and requested workflows in the
+  personal area, with export and deletion.
+- The workplace of the platform reaches the builder server with the person's platform token
+  (ADR-0094). New functions `list_my_apps` and `list_my_tasks`.
+- Format of block apps (`screens.v1.json`, all optional): more chart kinds, data sets, periods and
+  drill-down, targets, comparison and trend for key figures, the blocks `filter` and `status`
+  (ADR-0088), the section `display` for apps that only show data (ADR-0089) and the section `voice`
+  for commands by voice or typed text (ADR-0090). The Python and the TypeScript validator now run
+  the same cases.
+- Dashboards in the block runtime: a filter per page, key figures against the period before, status
+  lists and drill-down from chart or table. A part whose source was cut at 2000 rows says so, and so
+  does a part that a filter does not apply to. The refresh button, the automatic refresh and the
+  time of the data now appear in every app with a readable source, not only with papaia Data.
+- Display view: "Show on screen" above an app or `/a/<short name>?view=display` hides the console, offers
+  full screen, keeps the screen on where the browser can, and always shows the exit. Not on kiosk
+  devices and not for tasks of papaia Flow. An ended session leads to the sign-in, not to old figures.
+- Voice input through the shell: a recording dialog with visible state, level and time limit, and
+  `POST /gw/v1/speech`, which has the recording recognised by a model of the existing catalog and
+  drops it. Off until `PAPAIA_STUDIO_SPEECH_MODEL` names an alias; further settings
+  `PAPAIA_STUDIO_SPEECH_MAX_BYTES` and `PAPAIA_STUDIO_SPEECH_TIMEOUT` (Compose, add-on, and Helm
+  `speech.*`). **With it, recordings of people's voices go to the configured backend**; read
+  `docs/guides/voice.md` before switching it on.
+- Compose test overlay `docker-compose.speech-test.yml` (`make speech-test-up`, `make speech-test`): a
+  stand-in with fixed answers takes the place of a speech model, so that voice input can be tried and
+  tested end to end. It recognises nothing and is not part of a deployment.
+- Guides for screens and voice input in German and English; the record of processing, GDPR,
+  works-council, threat-model and exfiltration documents cover both.
+- Manifest: `speech` as a second kind of the `media` permission, scope `media:speech`.
+- Restore without a journal at the backup target: `erasure-replay` with
+  `PAPAIA_ERASURE_TARGET=none` applies the local copy and reports it as `complete`, `behind` or
+  `missing` (#28).
+- `deploy/compose/scripts/init-env.sh` takes a project name, an image name prefix and host ports, so
+  that a second stack runs on the same host.
+- SDK: `studio.media.listen()` returns what the person said as text, `studio.ui.speak()` has a short
+  text read aloud by a voice of the device. New bridge host hooks `listen` and `speak`;
+  `createMockSpeech` answers them from fixtures.
+- Starter apps `display` and `voice`, a dashboard starter with filter, comparison, trend and states,
+  and the same kinds as neutral starting points. The preview's sample rows cover several months
+  where a block works with periods, and suit filters and status rules.
+- Templates `management-dashboard`, `wall-display` and `voice-app` over the demo connector, in German
+  and English.
+- Catalog cards mark apps that only show data and apps that can be operated by voice (`features` of
+  `GET /api/v1/apps/catalog`).
+- The records of processing (`GET /api/v1/exports/vvt`) list every app that takes speech; the backend
+  and a possible third-country transfer are marked for the DPO.
+- Metric `papaia_studio_speech_requests_total`. The session answer says with `speech` whether speech
+  recognition is set up.
+- Custom blocks: `ctx.filter(rows)` applies the filters of the page and `ctx.onChange(listener)` tells
+  about a refresh, a changed table or another choice. A custom block with sources that ignores the
+  filters is labelled "Not filtered by".
+- A display that cannot be opened tries again every 30 seconds, and its app has the keyboard at once.
+- The describe assistant builds dashboards, displays and voice apps. Comparisons, data sets, filter
+  fields and voice commands that lack data are removed, and the summary says so.
+
+- `labels` in `app.screens.json` names stored values for people (`paid` as "Paid") in tables, charts,
+  filters and status lists; the builder edits it on the Data tab.
+- The check before a release validates `app.screens.json`: a file the runtime would refuse, or a
+  display app that asks for more than it shows, is blocked (`screens.invalid`,
+  `screens.display_permission`). A display over its own, never filled table is a warning.
+- The simple builder takes the fields of a function from its pinned output schema
+  (`output_lists` of `GET /api/v1/builder/manifest-options`), finds the list in the answer, fills the
+  preview of functions with sample rows and warns about unknown fields and displays that stay empty.
+- Desktop preview at the width of a real screen, scaled to the pane, with a large preview without the
+  side panes; displays appear in their own layout.
+- The templates `management-dashboard`, `wall-display` and `voice-app` are in the console's gallery.
+- `studio.app.info()` says with `speech` whether speech recognition is set up; apps then offer no
+  microphone from the start.
+
+- "My data" names how many workflows the person started from apps and asked to enable.
+- Compose test overlay `docker-compose.suite-test.yml` (`make suite-test-up`, `make suite-test`): Studio in the
+  mode `suite` beside a stand-in for papaia Flow that it finds in a platform catalog, and the calls of
+  Mein Bereich, the workplace and Flow's console with exchanged tokens.
+
+- Figures over a whole app table (ADR-0096): `studio.store.aggregate` counts, adds up and groups over
+  every entry the person may read, by up to two columns and by day, week, month, quarter or year in a
+  time zone; rights, row filter, data label and volume budget are those of `store.query`.
+  `studio.store.query` lists the latest entries first with `newestFirst`, without telling the time of
+  entry. A filter condition may hold a lower and an upper bound (`{ gte: 10, lt: 20 }`). The SDK mock
+  calculates the same and takes column types under `columns`; `papaia-studio dev` fills them from the
+  manifest.
+- Key figures, comparisons, trends, charts, filter options and status counts of block apps cover the whole
+  app table, also beyond 2000 entries; lists start with the latest entry.
+- Value formats: say once per field whether a number is a currency, a percentage, a number with a unit or a
+  code (`formats` in `app.screens.json`, ADR-0097). The simple builder proposes them on the Data tab
+  and applies them only after a click.
+- "Dashboard" and "Display" ask where the figures come from (company function, data view, or an own table
+  with a form) and build the first page from the real fields (ADR-0098).
+- Registered chat clients take effect: each has its own id, name, switch and highest data class
+  (*Administration › Settings › External programs*, ADR-0099). Switching off and lowering apply within
+  seconds, also to running connections, and need one person; adding, switching on and raising need a
+  second one.
+- During a platform update the gateway refuses what changes, sends or starts something (`503`,
+  `STUDIO-HALT-003`) and the console says so; reading, signing in, model calls and setting an emergency
+  stop go on (ADR-0100).
+- Copy and erasure by the privacy coordinators cover started and requested workflows, favourites and
+  recently used apps (migration `0036`). When the identifiers match no account, the request says that these
+  lists are not covered (`matched_accounts`); without SCIM only the principal id and the person id match.
+- The person reads the reason of a rejected copy, erasure or correction in "My data" and in the export.
+
+### Changed
+
+- **Registrations of chat clients stored earlier had no effect and take effect now.** Look through the list
+  after the update. The names `papaia-studio-cli`, `papaia-studio-builder-mcp` and `papaia-work` can no
+  longer be registered. Update gateway and control plane together (`docs/operations/upgrades.md`).
+- A display over an own table becomes an app with an entry page, from every start point; "Show on screen"
+  opens it on a screen.
+- The governance trail records that a reason was given for a decision on a data subject request, no longer
+  its text. Rejecting a copy or an erasure in the console asks for a reason.
+- Decimals that arrive as text show at least two places and no zeros beyond them.
+- The papaia add-on needs a core of 1.14.0 or later. With it every platform administrator becomes a
+  Studio administrator; the duty roles stay a step by hand (add-on changelog).
+- Contract kit 0.4.1. Studio reads platform catalogs with widgets, model names of any form and classes
+  lowered by an operator; an older kit refused the whole file and closed model routes and connections.
+  The frame follows the shell of kit 0.4: a symbol in every navigation row, a line with the platform and
+  Studio release, and the brand leads to the start page of Studio.
+- Refusals of papaia Flow have their own reasons in German and English, with field errors.
+  `task.context` hands out the business values of a step only, no longer its whole configuration.
+  `task.complete` may answer `completed: false` while others still have to decide.
+- `find_apps` names `id`, `target` and `features` and links to `/run/<id>`.
+- The settings for the works council's mail reminder are offered in the personal area only while the
+  reminder is on.
+- Numbers typed into forms, tables and process starts are read in the language of the app: "2.400" is
+  2400 in German, "2,400" is 2400 in English. Before, "2.400" was stored as 2.4 and "2.400,00" was refused.
+- Cards of one row have the same height. A pie or donut names at most six slices and adds up the rest
+  as "Other"; a value keeps its colour across the charts of an app; charts no longer round to two
+  decimals; counts have whole numbers on the axis.
+- Decimals that connectors send as text are shown in the notation of the language, aligned right.
+- A page of `store.query` without `order_by` starts behind the last row of the page before, so entries
+  added between two pages neither repeat nor hide others. Page tokens of an older version stay valid.
+- Answers of aggregating views carry `meta.small_groups_hidden`.
+- Figures of existing block apps: an average or sum over entries without any number shows "–" instead
+  of 0. A pie chart with values below zero, or without one above, shows only its table and says why.
+  A chart that only counts is labelled "Count", even when
+  `y` is set. Charts say how many entries hold no readable number.
+- An answer of a tool that a row limit shortened carries `truncated: true`; blocks mark figures made
+  from it as incomplete.
+- The app address `?view=display` belongs to the console and no longer reaches the app.
+- Photos take the class of the `media` permission that names `photo`, not of the first one.
+- The console documents send `Permissions-Policy: microphone=(self)`, so that the shell's own dialog
+  can record. App frames and the app host keep the microphone at `'none'`. An operator's proxy that
+  sets this header itself has to follow for voice input.
+- The block runtime refuses a sum, average, minimum or maximum over a table column that holds no
+  numbers, as the server check already did. The server check accepts `id` as a field of a table
+  block, as the runtime already did.
+
+### Fixed
+
+- The documented way back works for the stand-alone stack. The restore kept tables of the newer release, which left
+  the app list of the newer release beside restored rest; it now creates the database anew. The backup covers
+  the Git repositories of the apps, without which drafts could not be saved after a restore, and the upgrade
+  names the version variable, without which the old images went on running.
+- A chat client registration proposed in 0.2 under a name of the platform can no longer be approved; it had no
+  effect but was listed as switched on.
+- The release build no longer builds the console under emulation. Node crashed there now and then with "Illegal
+  instruction", and the whole image build failed.
+- The release build of the Python images is reproducible again. The parallel compiler of uv now and then wrote
+  another bytecode file for the same source, so the pin check could fail without a change.
+- Signing out of Studio in the papaia stack ends the platform session. Keycloak refused the way back and the
+  person stayed signed in in every module (add-on manifest, `client_addresses`).
+- Groups in the papaia stack: Studio's client sends full paths, so an app shared with a subgroup reaches its
+  members and two groups of the same name are told apart. The builder offers a team once and by name; it
+  offered internal ids and chose one as the team of a new app. Existing installations change one mapper
+  (add-on CHANGELOG).
+- In the papaia stack a group `papaia-studio-q<level>` gives the level, as the add-on's README says; only the
+  attribute `ty_qual` did, which first needs an entry in the realm's user profile. The claim still comes first.
+- The workplace can use the builder server (ADR-0094): asked under its service name, the server names the
+  platform's identity provider as the issuer of its tokens (`PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER`, set by
+  the add-on). It named Studio's gateway, and the workplace then sent no token at all.
+- The console's rules for headings, lists and links no longer reach the platform frame: group titles and
+  entries of the navigation and the page header look as in the other modules.
+- `doctor` no longer says that a module refuses Studio when only its health check is missing, and names Flow 0.1
+  as a version Studio cannot reach.
+- `/healthz` of the gateway answers in the form of the platform (`{"status": "ok"}`).
+- The add-on passes `PAPAIA_STUDIO_FLOW_TASKS_ENABLED`, which its README names, to the gateway.
+- People without a qualification level in their token can build again: the console and the builder's address
+  follow the level the control plane counts (base level of the preset, training), not the token alone. In the
+  papaia stack no token names a level at first, so nobody saw "New app" there.
+- Chat clients can sign in at a builder server installed with the Helm chart. The chart publishes it at
+  `https://<host>/mcp`, while the gateway issued tokens for `<public URL>/builder/mcp`; it now reads
+  `PAPAIA_STUDIO_BUILDER_RESOURCE_URL` as the server does.
+- An app can reject a papaia Flow step that shows business values. Flow names every step with a form `form`;
+  the gateway refused a decision on those, so the app could only send the form, which Flow counts as the
+  first outcome.
+- Reviewers see their reviews in Mein Bereich, the workplace and Flow. The tokens those modules exchange name
+  no qualification level, so Studio answered with an empty list; it now uses the level of the person's last
+  console sign-in (migration `0035`), shown under "My data".
+- The first page after a sign-in no longer fails when one of its requests is slow. All of them write the record of
+  the person; the lock lasted as long as the slowest request, and the others ended with an error after 5
+  seconds.
+- The catalog, its filters, "My apps" and "My data" read all apps in a fixed number of queries. Before, every app
+  cost three of its own.
+- Names in tables stay readable on a phone, the text about an empty table stays in view, and the frame bar says
+  "1 area".
+- The builder MCP server reaches the gateway in the add-on, the Compose stack and the chart: the gateway was
+  never given the server's secret, so every sign-in of a chat client or the workplace ended at the builder
+  server.
+- `tests/smoke/smoke.sh` runs with the Bash 3.2 of macOS, and a run that breaks off no longer counts as passed.
+- Saving in the simple builder no longer removes the rights of a table.
+- Averages, minimum, maximum and numbers of different values from papaia Data are no longer added up
+  across groups; the building block says so instead of showing a wrong number. A released app gets this
+  with its next release. A selection Data cannot deliver no longer reads as "Data not reachable"
+  (`STUDIO-DATA-005`), and filtered figures use the query form Data accepts.
+- Approved and rejected Flow requests no longer show as completed; steps that name an app by its id open;
+  a request sent after a reload starts a new run.
+- Connections offered by the core can be connected, also behind the platform's certificate authority. An
+  entry that does not fit answers 422 instead of 500, and the reason is shown in German and English.
+- The text of gateway migration 8 no longer depends on the vendored kit.
+- **A person removed from a group kept its rights in a running session** when the session had used a
+  connector with token exchange: Keycloak then refreshes without a new ID token, and the gateway kept
+  the groups of the sign-in. It now reads them from userinfo; a provider that names no rights there
+  is reported in the log.
+- Shared terminals: `/kiosk` and `/kiosk/enrol` open again without a sign-in. The gateway sent the
+  browser to the identity provider first, so a terminal could not be enrolled or show its start page
+  (ADR-0084).
+- Signing out through the console frame's menu discards the entries that wait on the device, as the
+  offline guide says. The form left the page without emptying the queue.
+- The Python-based images upgrade `login` and `passwd` from bookworm-security (CVE-2026-150246).
+- Development realm: the identity probe's audience is `mcp-identity-probe`, a name the exchange
+  accepts. Token exchange with it was refused.
+- "Dark mode", "Collapse side bar" and the language choice of the console frame no longer end on a
+  bare "405 Not Allowed" page.
+- The builder and the server check agree on duplicate form columns, the reserved column `id`, the
+  period column of checklists, view parameters of different types and names ending in a line break.
+- `make speech-test` and `make mail-test` take the address of the stack from the Compose env file
+  instead of ending with "No tests found". `make check-release` also checks the Compose overlays.
+- `make compose-up` and `docker compose up --build` build the images again: the standalone Compose
+  file passes `VERSION` and `KIT_VERSION`, which every component Dockerfile requires, and the
+  console image pins busybox `1.37.0-r35`, because `r32` left the Alpine branch.
+- A stop or start of an add-on and a change of its approved callers no longer count as a changed
+  platform source: no trail event and no notice to connector administrators (#17).
+- Lifetimes in the refusal tests of the gateway count from the test, not from the collection (#18).
+- The shipped `builder-clients.yaml` did not match the schema, and the guide promised a browser connect for
+  LibreChat that the gateway does not offer.
+
+### Security
+
+- The policy switch `builder_clients_enabled` is now enforced; before, it was shown and stored without any
+  effect. **Organisations that have it off (preset `large`) lose existing connections of chat clients
+  with this update.** Off means: no connection, no new, renewed or exchanged token, and no request with a
+  token that already exists, per tenant and within seconds. The workplace of the platform keeps the
+  reading functions `find_apps`, `list_my_apps` and `list_my_tasks`. If the policy cannot be read,
+  building is refused. Not covered are the command line and the console
+  (`docs/governance/presets.md`).
+
 ## [0.2.0] - 2026-11-30
 
 First published release. It contains the 0.1 foundation (the pilot scope of the roadmap, which
@@ -17,9 +300,6 @@ papaia-connect.
 
 ### Added
 
-- `company_memory: true` on an `llm` permission (off by default): the platform adds what the
-  company keeps to the model requests of the app, up to the class of the request
-  (`x-papaia-memory: company`, ADR-0088). Not possible together with an `egress` permission.
 - Model routes bounded by the platform catalog (STU-04-A3, PLT-06): the gateway reads the class
   of every model gateway alias from the block `models` of `platform/services.json`
   (`PAPAIA_STUDIO_PLATFORM_CATALOG`, the kit's reader, at most every 30 s) and bounds each
@@ -1036,6 +1316,59 @@ papaia-connect.
 
 ### Fixed
 
+- The app host presents its client certificate to the control plane under the suite PKI (#22).
+  It handed the certificate to httpx as `cert=` next to the CA file as `verify=`; httpx builds its
+  context from the CA file and leaves `cert=` out, so the control plane, which tells the app host
+  by the subject CN of its client certificate, answered every kill-list poll with 401 and the app
+  host stayed unready. The app host now loads the CA and its client certificate into one TLS
+  context, as the gateway does.
+- The console image is the same whatever day it is built. The busybox upgrade adds the account
+  `klogd` with the day of the build as its last password change in `/etc/shadow`, so a build on
+  another day than the pinned one gave another digest and the release build refused it. The
+  install step now sets every such day later than `SOURCE_DATE_EPOCH` to the day of
+  `SOURCE_DATE_EPOCH`.
+- The healthcheck of the control plane passes with the suite PKI. It asked
+  `https://localhost:8080/readyz` and verified the certificate, which names only
+  `papaia-studio-control-plane`, so on an installation with the suite PKI the control plane never
+  became healthy and the gateway, the app host and the builder MCP server never started. The check
+  now connects to the container's own listener on 127.0.0.1 and verifies the certificate against
+  `papaia-studio-control-plane`, the name the manifest asks the suite PKI for; hostname
+  verification stays on.
+- Console image: busybox, busybox-binsh and ssl_client `1.37.0-r32` instead of the base
+  image's `1.37.0-r31`, which carries CVE-2026-140044 (high).
+- The add-on requires contract generation 20 of core 1.10.1 (`requires.addon_api: [20]`,
+  `papaia_compat: ">=1.10.1"`). Core 1.10.0 issues no audit client certificate for the add-on
+  source `papaia-studio` before `up`, so Studio ran there without delivering an audit row; that
+  core now refuses the add-on instead.
+- The gateway delivers its audit rows to `papaia-audit` in the stack (#15). The add-on set none
+  of the ingest settings, so every row stayed in the gateway's outbox, and `papaia-audit` takes
+  only certificates of its own ingest CA. The gateway now presents the audit client certificate
+  the core issues for the source `papaia-studio`, read from the folder
+  `PAPAIA_STUDIO_AUDIT_CLIENT_DIR` at each delivery and again when it changes, and checks the
+  server against `ca.crt` of that folder; with the folder, `PAPAIA_STUDIO_AUDIT_INGEST_URL`
+  defaults to `https://papaia-audit:8443/v1/ingest`. `PAPAIA_STUDIO_AUDIT_TLS_CERT`, `_KEY` and
+  `_CA` are gone. Missing or unusable files no longer stop the gateway (the kit's transport
+  loaded them at the start and failed it): the rows wait in the outbox and the log names the
+  cause. The add-on's one-shot `papaia-studio-audit-init` copies the core's folder
+  `infra/audit/clients/papaia-studio` for the gateway's account before every start (all three
+  files or none, root with `CHOWN` and `DAC_OVERRIDE`, no network; the volume
+  `papaia-studio-audit-client` is never backed up), and the manifest attaches `papaia-audit`
+  (ADR-0081, amendment).
+- Console image: nginx `1.30.8-r1` instead of `1.30.8-r0`, which the Alpine 3.24 branch no
+  longer carries (the build failed at the version pin), and OpenSSL `3.5.10-r0` (`libssl3`,
+  `libcrypto3`) instead of the base image's 3.5.9 with a high finding fixed in 3.5.10.
+- `PAPAIA_STUDIO_TRAIL_PSEUDONYM_KEY`, `PAPAIA_STUDIO_ATTRIBUTE_SIGNING_KEY` and
+  `PAPAIA_STUDIO_DATA_ENCRYPTION_KEY` are asked at install with the pattern of their sibling
+  keys (32 random bytes, base64), so a wrong value is refused there.
+- `papaia-studio-migrate` runs as the account of the core's configuration directory, like
+  the control plane, so it can read the control plane's folder of the suite PKI (mode
+  0700); it failed with a `PermissionError` on every core whose account is not 10001.
+- The realm client `papaia-studio-gateway` the add-on ships has a description of at most
+  255 characters, the limit of Keycloak's column; the core's realm sync no longer fails
+  when it creates the client.
+- The add-on's `PAPAIA_STUDIO_PUBLIC_URL` takes its default from the core
+  (`default_from_core: STUDIO_HOST`), the address the core gives the host `studio`, so an install
+  without questions no longer leaves it at `CHANGE_ME`.
 - The add-on passes the knowledge check of core 1.10.0 (contract generation 7,
   `lib/exposes.check_key_tools`; ADR-0044, amendment 2026-11-30). The knowledge source
   `papaia-studio.apps` names `find_apps` as its key tool, which the core accepts only as an

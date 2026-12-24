@@ -2,7 +2,9 @@
 
 - ``GET``/``HEAD`` of a console path with ``Accept: text/html``: the kit frame
   with the console bundle for a signed-in person; a signed-out browser goes
-  through ``/gw/v1/auth/login`` and comes back to the same path. ``h1``,
+  through ``/gw/v1/auth/login`` and comes back to the same path, except on a
+  terminal's start and enrolment page (``/kiosk``, ``/kiosk/enrol``), which are
+  served without frame and without data. ``h1``,
   ``<title>`` and breadcrumb come from the console's route table (UXB-P11);
   the name of an app in a title is read with the person's rights, else the
   generic title stays. A path only the catch-all page matches answers 404.
@@ -11,7 +13,8 @@
 - ``/_kit/specimen``: the kit's reference content in the console's frame.
 - ``/_kit/brand/logo``: the logo next to the catalog, only while its SHA-256
   equals ``branding.logo_sha256`` and it is PNG, JPEG or WebP of at most 1 MiB.
-- ``POST /_kit/sidebar``: the browser's ``pk_sidebar`` cookie, with one
+- ``POST /_kit/sidebar``: the browser's ``pk_sidebar`` cookie as the kit writes it
+  (``sidebar_set_cookie``), for Studio's own host, with one
   ``papaia.audit/1`` row that names the setting, not the value.
 - ``POST /_kit/appearance``, ``/_kit/language``: no write. Language and
   appearance live in the platform's ``prefs``, and Studio has no token for
@@ -57,7 +60,7 @@ from papaia_kit.exchange import ExchangeError
 from papaia_kit.ui.admin_map import load_admin_map
 from papaia_kit.ui.edge import MAX_LOGO_BYTES as MAX_EDGE_LOGO_BYTES
 from papaia_kit.ui.edge import EdgePageError, csp_style_source, fill_edge_page
-from papaia_kit.ui.prefs import return_target
+from papaia_kit.ui.prefs import return_target, sidebar_set_cookie
 from papaia_kit.ui.specimen import TEXTS as SPECIMEN_TEXTS
 from papaia_kit.ui.specimen import specimen_body
 
@@ -71,6 +74,7 @@ from papaia_studio_gateway.console_frame import (
     ConsoleFrame,
     display,
     is_document_path,
+    is_kiosk_public,
     return_path,
     wants_html,
 )
@@ -116,8 +120,6 @@ MAX_FIELD: Final = 256
 #: The values each frame form accepts (kit shell contract 7, ``papaia_kit.ui.prefs``).
 APPEARANCES: Final = ("light", "dark")
 LANGUAGES: Final = ("browser", "de", "en")
-#: ``pk_sidebar`` is a convenience of this browser: kept for a year, never shared.
-SIDEBAR_MAX_AGE: Final = 365 * 24 * 3600
 _NO_STORE: Final = {"Cache-Control": "no-store"}
 #: An object's name must not hold up the first byte of a page for long.
 NAME_TIMEOUT: Final = 2.0
@@ -136,14 +138,19 @@ _DOCUMENT_HEADERS: Final = {
     "Referrer-Policy": "same-origin",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
-    # camera=(self): the shell's photo dialog (contract S6); no frame may.
+    # camera and microphone=(self): the shell's own photo and recording dialogs
+    # (contract S6, ADR-0090); no frame may.
     "Permissions-Policy": (
         "accelerometer=(), camera=(self), display-capture=(), geolocation=(), gyroscope=(), "
-        "magnetometer=(), microphone=(), midi=(), payment=(), usb=(), serial=(), hid=(), "
+        "magnetometer=(), microphone=(self), midi=(), payment=(), usb=(), serial=(), hid=(), "
         "bluetooth=(), clipboard-read=()"
     ),
     "Vary": "Cookie, Accept, Accept-Language",
 }
+
+
+#: The same for pages nobody is signed in on: neither camera nor microphone.
+_NO_DEVICES: Final = _DOCUMENT_HEADERS["Permissions-Policy"].replace("=(self)", "=()")
 
 
 def _not_found() -> Response:
@@ -309,6 +316,18 @@ async def _api_get(
         return None
 
 
+async def person_level(gateway: Gateway, session: Session) -> int:
+    """The person's level for navigation and page rules, base level and training included.
+
+    A kiosk session opens the device's apps and nothing else, so its level is not looked up.
+    """
+    if session.is_kiosk:
+        return 0 if session.identity.qualification is None else int(session.identity.qualification)
+    return await gateway.levels.of(
+        session.identity, lambda path: _api_get(gateway, session, path, wait=NAME_TIMEOUT)
+    )
+
+
 async def _api_status(gateway: Gateway, session: Session, path: str) -> int | None:
     """Status of a ``GET`` of the control plane's API as the person; ``None`` if unreachable."""
     response = await _api_get(gateway, session, path)
@@ -451,6 +470,22 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
     public = urlsplit(gateway.config.public_url)
     origin = f"{public.scheme}://{public.netloc}"
 
+    def public_document(request: Request) -> Response:
+        """A terminal's start or enrolment page while nobody is signed in (S9)."""
+        nonce = secrets.token_urlsafe(16)
+        shown = display(request.headers.get("cookie"), request.headers.get("accept-language"), None)
+        body = frame.render_public(lang=shown.lang, theme=shown.theme, nonce=nonce).encode("utf-8")
+        return Response(
+            b"" if request.method == "HEAD" else body,
+            media_type="text/html; charset=utf-8",
+            headers={
+                **_DOCUMENT_HEADERS,
+                "Permissions-Policy": _NO_DEVICES,
+                "Content-Security-Policy": frame.policy(nonce),
+                "Content-Length": str(len(body)),
+            },
+        )
+
     async def document(
         request: Request, *, title: str | None = None, content: Markup | None = None
     ) -> Response:
@@ -461,7 +496,8 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             return _moved(_with_query(new, request.url.query))
         session = await gateway.load_session(request)
         if session is None:
-            return _sign_in(request, frame)
+            # A shared terminal has nobody yet; every other page needs a person.
+            return public_document(request) if is_kiosk_public(path) else _sign_in(request, frame)
         identity = session.identity
         if is_removed_page(path):
             # "Personen" is the manager's (PLT-77): its user page, or nothing.
@@ -478,7 +514,7 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             request.headers.get("accept-language"),
             request.cookies.get(SIDEBAR_COOKIE),
         )
-        level = int(identity.qualification) if identity.qualification is not None else 0
+        level = await person_level(gateway, session)
         status = 200
         breadcrumb: tuple[tuple[str, str], ...] = ()
         # The same rule that hides the entry refuses its address (S-24 Nr. 3).
@@ -507,6 +543,7 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             breadcrumb=breadcrumb,
             content=content,
             level=level,
+            query=request.url.query,
         )
         headers = {**_DOCUMENT_HEADERS, "Content-Security-Policy": frame.policy(nonce)}
         body = b"" if request.method == "HEAD" else html.encode("utf-8")
@@ -606,15 +643,8 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             ),
         )
         response = RedirectResponse(back(request), status_code=303, headers=_NO_STORE)
-        response.set_cookie(
-            SIDEBAR_COOKIE,
-            value,
-            max_age=SIDEBAR_MAX_AGE,
-            path="/",
-            secure=True,
-            httponly=True,
-            samesite="lax",
-        )
+        # Studio knows no platform domain of ``pk_ui``, so the cookie stays host-only.
+        response.headers.append("set-cookie", sidebar_set_cookie(value, domain=None))
         return response
 
     async def to_my_area(request: Request, name: str, allowed: tuple[str, ...]) -> Response:
@@ -643,6 +673,7 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             media_type="text/html; charset=utf-8",
             headers={
                 **_DOCUMENT_HEADERS,
+                "Permissions-Policy": _NO_DEVICES,
                 "Content-Security-Policy": (
                     f"default-src 'none'; style-src {csp_style_source(page)}; img-src data:; "
                     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"

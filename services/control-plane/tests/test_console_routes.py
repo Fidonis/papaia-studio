@@ -4,16 +4,19 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import uuid
 from typing import Any
 
 import pytest
 import yaml
-from sqlalchemy import select
+from sqlalchemy import event, select
 
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.models import PersonalApp
 from papaia_studio_control_plane.services import lifecycle, personal_apps
+from papaia_studio_core.checks import block_app
+from papaia_studio_core.screens import derive_manifest_spec
 
 TEAM = "controlling"
 Flow = Any
@@ -214,6 +217,7 @@ async def test_catalog_facets_similar_and_views(flow: Flow) -> None:
     assert similar.status_code == 200, similar.text
     assert similar.json()["items"][0]["slug"] == "kpi-board"
     assert "kpi" in similar.json()["items"][0]["matched_terms"]
+    assert similar.json()["items"][0]["features"] == []
     none = await flow.api.request(
         "GET", "/api/v1/apps/similar", VIEWER, claims=VIEWER_CLAIMS, params={"purpose": "a b"}
     )
@@ -222,6 +226,8 @@ async def test_catalog_facets_similar_and_views(flow: Flow) -> None:
         "GET", "/api/v1/apps", VIEWER, claims=VIEWER_CLAIMS, params={"view": "catalog"}
     )
     assert [a["slug"] for a in catalog.json()["items"]] == ["kpi-board"]
+    cards = await flow.api.request("GET", "/api/v1/apps/catalog", VIEWER, claims=VIEWER_CLAIMS)
+    assert cards.json()["items"][0]["features"] == []
     mine = await flow.api.request(
         "GET", "/api/v1/apps", VIEWER, claims=VIEWER_CLAIMS, params={"view": "mine"}
     )
@@ -236,6 +242,116 @@ async def test_catalog_facets_similar_and_views(flow: Flow) -> None:
     assert len(by_slug.json()["items"]) == 1
     outsider = await flow.api.request("GET", "/api/v1/apps/facets", "u-out", claims={})
     assert outsider.json()["teams"] == []
+
+
+STARTUP = """import { studio } from "./vendor/papaia-studio-sdk/index.js";
+import { bootBlockApp } from "./vendor/papaia-studio-blocks/blocks.js";
+import screens from "./app.screens.js";
+const root = document.getElementById("app") ?? document.body;
+void bootBlockApp({ root, client: studio, screens, modules: {} });
+"""
+
+
+async def test_a_display_app_that_writes_and_records_is_not_released(flow: Flow) -> None:
+    """The word ``display`` in the screens file alone promises nothing (ADR-0089)."""
+    screens = {
+        "version": 1,
+        "display": {},
+        "tables": [{"name": "notes", "columns": [{"name": "text", "type": "text"}]}],
+        "screens": [
+            {
+                "id": "main",
+                "title": "Main",
+                "blocks": [
+                    {
+                        "id": "f",
+                        "type": "form",
+                        "table": "notes",
+                        "fields": [{"column": "text"}],
+                    }
+                ],
+            }
+        ],
+    }
+    permissions = [
+        {"kind": "export", "formats": ["csv"]},
+        {"kind": "media", "capture": ["speech"], "class": "internal"},
+    ]
+    app = await flow.create_app("wall")
+    await flow.commit(
+        app["id"],
+        {
+            "papaia-studio.yaml": manifest_yaml("wall", reach="private", permissions=permissions),
+            "app.screens.json": json.dumps(screens),
+            "app.js": "studio.store.insert('notes', { text: 'x' });",
+        },
+    )
+    refused = await flow.request_release(app["id"])
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["code"] == "checks_blocked"
+    assert "screens.invalid" in {f["code"] for f in refused.json()["findings"]}
+
+
+async def test_catalog_and_records_tell_what_kind_of_app_it_is(
+    flow: Flow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Show-only and voice apps are marked, and speech is in the records of processing."""
+    runtime = {
+        "vendor/papaia-studio-blocks/blocks.js": "export const bootBlockApp = () => undefined;",
+        "vendor/papaia-studio-sdk/index.js": "export const studio = {};",
+    }
+    known = {p: frozenset({hashlib.sha384(c.encode()).hexdigest()}) for p, c in runtime.items()}
+    monkeypatch.setattr(block_app, "runtime_files", lambda: known)
+    await flow.register_view()
+    text = {"id": "t", "type": "text", "text": "Hello"}
+    parts: dict[str, dict[str, Any]] = {
+        "wall": {"display": {}},
+        "round": {"voice": {}},
+        "plain": {},
+        # A display by name, with code of its own next to the runtime: no promise.
+        "mixed": {"display": {}},
+    }
+    for slug, part in parts.items():
+        screens = {
+            "version": 1,
+            "screens": [{"id": "main", "title": "Main", "blocks": [text]}],
+            **part,
+        }
+        permissions = derive_manifest_spec(screens)["permissions"]
+        app = await flow.create_app(slug)
+        await flow.commit(
+            app["id"],
+            {
+                "papaia-studio.yaml": manifest_yaml(slug, reach="private", permissions=permissions),
+                "app.screens.json": json.dumps(screens),
+                "app.screens.js": f"export default {json.dumps(screens)};\n",
+                "index.html": '<script type="module" src="app.js"></script>',
+                "app.js": STARTUP + ("studio.ui.notify('x');" if slug == "mixed" else ""),
+                **runtime,
+            },
+        )
+        released = await flow.request_release(app["id"])
+        assert released.status_code == 201, released.text
+    cards = await flow.api.request(
+        "GET", "/api/v1/apps/catalog", flow.AUTHOR, claims=flow.author_claims()
+    )
+    assert {c["slug"]: c["features"] for c in cards.json()["items"]} == {
+        "wall": ["display"],
+        "round": ["voice"],
+        "plain": [],
+        "mixed": [],
+    }
+    records = await flow.api.request(
+        "GET", "/api/v1/exports/vvt", "u-aud", claims={"roles": ("auditor",)}
+    )
+    assert records.status_code == 200, records.text
+    (record,) = records.json()
+    assert record["record_id"] == "app:round"
+    assert record["personal_data_categories"] == ["voice recording (not stored)"]
+    assert record["third_country_transfer"] == "to be completed by the DPO"
+    assert record["processors_and_locations"] == [
+        "speech recognition (backend to be completed by the DPO)"
+    ]
 
 
 async def test_problem_reports(flow: Flow) -> None:
@@ -676,6 +792,39 @@ async def test_favourites_belong_to_one_person(flow: Flow) -> None:
     assert (await _star(flow, "DELETE", board_id, VIEWER, VIEWER_CLAIMS)).status_code == 204
     assert (await _star(flow, "DELETE", board_id, VIEWER, VIEWER_CLAIMS)).status_code == 204
     assert (await _lists(flow, VIEWER, VIEWER_CLAIMS))["favourites"] == ["kpi-archive"]
+
+
+async def test_the_catalog_asks_the_database_as_often_for_many_apps_as_for_one(
+    flow: Flow, ctx: AppContext
+) -> None:
+    """A page opens the catalog, its filters and the own lists at once; each reads every app."""
+    statements = 0
+
+    def count(*_: Any) -> None:
+        nonlocal statements
+        statements += 1
+
+    async def asked(path: str) -> tuple[int, Any]:
+        nonlocal statements
+        statements = 0
+        answer = await flow.api.request("GET", path, VIEWER, claims=VIEWER_CLAIMS)
+        assert answer.status_code == 200, answer.text
+        return statements, answer.json()
+
+    paths = ("/api/v1/apps/catalog", "/api/v1/apps/facets", "/api/v1/me/apps")
+    await released_app(flow)
+    await flow.touch(VIEWER, **VIEWER_CLAIMS)
+    event.listen(ctx.db.engine.sync_engine, "before_cursor_execute", count)
+    try:
+        before = {path: (await asked(path))[0] for path in paths}
+        for number in range(3):
+            await released_app(flow, f"kpi-{number}")
+        for path in paths:
+            found, body = await asked(path)
+            assert found == before[path], path
+        assert len((await asked(paths[0]))[1]["items"]) == 4  # noqa: PLR2004
+    finally:
+        event.remove(ctx.db.engine.sync_engine, "before_cursor_execute", count)
 
 
 async def test_recent_apps_follow_launches_without_times(flow: Flow, ctx: AppContext) -> None:

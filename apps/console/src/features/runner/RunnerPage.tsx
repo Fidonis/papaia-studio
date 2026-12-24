@@ -14,20 +14,22 @@ import {
   type BridgeTransport,
   createFetchTransport,
   isHostPattern,
+  type ListenOutcome,
   type LinkPolicy,
   type LinkRequest,
   type MessageTarget,
   type SecurityEvent,
   type WriteConfirmRequest,
 } from "@papaia-studio/sdk/bridge";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
-import { useApi, useConfig, useCsrfToken, useFetchImpl, useMarkExpired } from "../../api/context";
-import { ApiError } from "../../api/http";
+import { useApi, useConfig, useCsrfToken, useFetchImpl, useMarkExpired, useSession } from "../../api/context";
+import { ApiClient, ApiError } from "../../api/http";
 import type { Api } from "../../api/endpoints";
 import { useRead } from "../../api/queries";
 import type { AppLaunch } from "../../api/types";
+import { Button } from "../../components/Button";
 import { Alert, Loading } from "../../components/Feedback";
 import type { Tone } from "../../components/Feedback";
 import { useToast } from "../../components/Toasts";
@@ -38,9 +40,12 @@ import { noteAppOpened } from "../tour/steps";
 import { AppFrame } from "./AppFrame";
 import { AppInfoDrawer } from "./AppInfoDrawer";
 import { CaptureDialog } from "./CaptureDialog";
+import { DisplayViewBar } from "./DisplayViewBar";
+import { leaveFullscreen, useFrameFocus, useSelfRetry } from "./displayView";
 import { LaunchFailure } from "./LaunchFailure";
+import { ListenDialog } from "./ListenDialog";
 import { appCeiling, copyDecision, FlowBound, guardLink, type GuardReason, initialBound } from "./flowGuard";
-import { BundleUrlError, bundleUrl, innerPathFrom, safeDownloadUrl } from "./frame";
+import { BundleUrlError, bundleUrl, innerPathFrom, readView, safeDownloadUrl, withView } from "./frame";
 import { distinctPageTitle, FrameBar } from "./FrameBar";
 import { useFrameSource } from "./frameToken";
 import { createActivitySource } from "../kiosk/idle";
@@ -49,9 +54,11 @@ import { KillNotice } from "./KillNotice";
 import { useOffline } from "../offline/OfflineProvider";
 import { withOfflineQueue } from "../offline/transport";
 import type { PreparedPhoto } from "./photo";
+import { SPEECH_SCOPE, speakLocally, speechRefusal, speechSetUp, stopSpeaking, transcribe } from "./speech";
 import { LinkDialog } from "./LinkDialog";
 import { WriteConfirmDialog } from "./WriteConfirmDialog";
 import { type ProblemCategory, ReportProblemDialog } from "./ReportProblemDialog";
+import { isFirstAddress, useWayBack, WayBackProvider, withoutOrigin } from "./wayBack";
 
 const LEVEL_TONE: Readonly<Record<string, Tone>> = { info: "info", success: "success", warning: "warning", error: "danger" };
 
@@ -62,6 +69,13 @@ const MEDIA_SCOPE = "media:photo";
 interface PendingCapture {
   readonly maxEdge: number;
   readonly resolve: (outcome: CaptureOutcome) => void;
+}
+
+/** A voice request waiting for the person in the recording dialog. */
+interface PendingListen {
+  readonly maxSeconds: number;
+  readonly language: string;
+  readonly resolve: (outcome: ListenOutcome) => void;
 }
 
 /**
@@ -109,7 +123,28 @@ export function withFlowBound(inner: BridgeTransport, onCall: () => void): Bridg
   };
 }
 
+const NO_DELEGATION = "gateway.flow_delegation_required";
+
+/**
+ * Wraps the gateway transport so that the shell learns when papaia Flow
+ * refuses a start for want of the person's delegation (`true`), and when a
+ * later one went through (`false`). The app cannot open Flow's page itself.
+ */
+export function withDelegationWatch(inner: BridgeTransport, onChange: (needed: boolean) => void): BridgeTransport {
+  return {
+    async call(call, signal) {
+      const response = await inner.call(call, signal);
+      if (!response.ok && response.error.message_key === NO_DELEGATION) onChange(true);
+      else if (response.ok && call.method === "egress.send") onChange(false);
+      return response;
+    },
+  };
+}
+
 /** Transient user activation of the shell document, if the browser exposes it. */
+/** How long an app has to wait before it can ask again for a recording that was declined. */
+const LISTEN_PAUSE_MS = 1500;
+
 function userActivation(): { readonly isActive: boolean } | undefined {
   return (navigator as Navigator & { readonly userActivation?: { readonly isActive: boolean } }).userActivation;
 }
@@ -199,9 +234,16 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   const [reportCategory, setReportCategory] = useState<ProblemCategory>("not_working");
   const [infoOpen, setInfoOpen] = useState(false);
   const kiosk = useKiosk();
+  const speechAvailable = speechSetUp(useSession());
   const switchPerson = useSwitchPerson();
+  /** Flow's page for the delegation, while a start waits for it; `null`: the platform lists none. */
+  const [delegation, setDelegation] = useState<{ readonly url: string | null } | undefined>();
   const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
   const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
+  const [pendingListen, setPendingListen] = useState<PendingListen | null>(null);
+  /** When the person last closed the recording dialog without a recording. */
+  const listenClosedAt = useRef(Number.NEGATIVE_INFINITY);
+  const main = useRef<HTMLDivElement>(null);
   const [pendingWrite, setPendingWrite] = useState<PendingWrite | null>(null);
   const offline = useOffline();
   const linkPolicy = useMemo(() => linkPolicyOf(launch), [launch]);
@@ -213,7 +255,14 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   // new release mounts a new iframe and a new frame).
   const frame = useFrameSource(api, launch.slug, launch.release_id, taskId);
 
-  const inner = innerPathFrom(params["*"], location.search, location.hash);
+  const wayBack = useWayBack();
+  // The reference of the module that opened the app is for the shell, not for the app.
+  const search = wayBack.kind === "module" && isFirstAddress(location) ? withoutOrigin(location.search) : location.search;
+  const view = readView(search);
+  // A shared terminal keeps "Switch person", a Flow task its way back: no display view there.
+  const displayable = kiosk === null && taskId === undefined;
+  const display = displayable && view.display;
+  const inner = innerPathFrom(params["*"], view.search, location.hash);
   const lastInner = useRef(inner);
   // The deep link is applied once when the app loads; later moves go through `navigate` events.
   const [initialInner] = useState(inner);
@@ -233,18 +282,33 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     }
   }, [config.usercontentOrigin, launch.bundle_path, initialInner]);
 
+  const watchDelegation = useCallback(
+    (needed: boolean): void => {
+      if (!needed) {
+        setDelegation(undefined);
+        return;
+      }
+      // Without an address the app's own sentence says where to go.
+      api.flowDelegation().then(setDelegation, () => undefined);
+    },
+    [api],
+  );
+
   const transport = useMemo(
     () =>
       withFlowBound(
         withSessionWatch(
-          withOfflineQueue(
-            transportOverride ?? createFetchTransport({ endpoint: `${config.gatewayBase}/v1/rpc`, csrfToken, frame, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) }),
-            {
-              tables: launch.offline_tables ?? [],
-              offline,
-              app: { appId: launch.app_id, appSlug: launch.slug, releaseId: launch.release_id },
-              bound: () => bound.current,
-            },
+          withDelegationWatch(
+            withOfflineQueue(
+              transportOverride ?? createFetchTransport({ endpoint: `${config.gatewayBase}/v1/rpc`, csrfToken, frame, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) }),
+              {
+                tables: launch.offline_tables ?? [],
+                offline,
+                app: { appId: launch.app_id, appSlug: launch.slug, releaseId: launch.release_id },
+                bound: () => bound.current,
+              },
+            ),
+            watchDelegation,
           ),
           markExpired,
         ),
@@ -252,8 +316,25 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
           bound.raise();
         },
       ),
-    [transportOverride, config.gatewayBase, csrfToken, fetchImpl, markExpired, bound, frame, launch.offline_tables, launch.app_id, launch.slug, launch.release_id, offline],
+    [transportOverride, config.gatewayBase, csrfToken, fetchImpl, markExpired, bound, frame, launch.offline_tables, launch.app_id, launch.slug, launch.release_id, offline, watchDelegation],
   );
+
+  const speechGateway = useMemo(
+    () => new ApiClient({ baseUrl: config.gatewayBase, csrfToken, onUnauthorized: markExpired, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) }),
+    [config.gatewayBase, csrfToken, markExpired, fetchImpl],
+  );
+
+  /** Shell address of an inner path: inner pages stay on the address the person came by. */
+  const addressOf = (innerPath: string, onScreen: boolean): string => {
+    const base = params["appId"] === undefined ? `/a/${encodeURIComponent(launch.slug)}` : `/run/${encodeURIComponent(launch.app_id)}`;
+    return `${base}${withView(innerPath, onScreen)}`;
+  };
+  const showOnScreen = (onScreen: boolean): void => {
+    if (!onScreen) void leaveFullscreen();
+    void navigate(addressOf(inner, onScreen), { state: location.state as unknown });
+    // The pressed button goes away with its bar.
+    main.current?.focus();
+  };
 
   const reportSecurity = useMemo(() => securityReporter(api, launch), [api, launch]);
 
@@ -276,10 +357,8 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
       setPageTitle(title);
     },
     navigate: (innerPath) => {
-      lastInner.current = innerPath;
-      // Inner pages stay on the address the person came by.
-      const base = params["appId"] === undefined ? `/a/${encodeURIComponent(launch.slug)}` : `/run/${encodeURIComponent(launch.app_id)}`;
-      void navigate(`${base}${innerPath}`);
+      lastInner.current = withView(innerPath, false);
+      void navigate(addressOf(innerPath, display), { state: location.state as unknown });
     },
     download: ({ url, filename }) => {
       const safe = safeDownloadUrl(url, window.location.origin, config.gatewayBase);
@@ -290,6 +369,12 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     },
     onKilled: () => {
       setKilled(true);
+      stopSpeaking();
+      // Closes the dialog, which releases the microphone.
+      setPendingListen((previous) => {
+        previous?.resolve({ status: "cancelled" });
+        return null;
+      });
     },
     capturePhoto: (request, signal) => {
       if (!launch.granted_scopes.includes(MEDIA_SCOPE) || launch.media_class == null) {
@@ -313,6 +398,35 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         );
       });
     },
+    listen: (request, signal) => {
+      if (!launch.granted_scopes.includes(SPEECH_SCOPE)) {
+        return Promise.resolve({ status: "refused", code: "undeclared" });
+      }
+      // Nobody should record something the platform cannot turn into text.
+      if (!speechAvailable) return Promise.resolve({ status: "not_set_up" });
+      // Only as the answer to something the person did, and not again right after they closed the dialog.
+      if (userActivation()?.isActive === false || performance.now() - listenClosedAt.current < LISTEN_PAUSE_MS) return Promise.resolve({ status: "cancelled" });
+      // The microphone must not hear the device itself.
+      stopSpeaking();
+      return new Promise<ListenOutcome>((resolve) => {
+        const pending: PendingListen = { maxSeconds: request.maxSeconds, language: request.language ?? tr.locale, resolve };
+        // One dialog at a time: a newer request cancels an older one.
+        setPendingListen((previous) => {
+          previous?.resolve({ status: "cancelled" });
+          return pending;
+        });
+        signal.addEventListener(
+          "abort",
+          () => {
+            resolve({ status: "cancelled" });
+            setPendingListen((current) => (current === pending ? null : current));
+          },
+          { once: true },
+        );
+      });
+    },
+    // While the dialog is open the microphone may be on.
+    speak: (request, signal) => (pendingListen === null ? speakLocally(request, tr.locale, signal) : false),
     confirmWrite: (request, signal) =>
       new Promise<boolean>((resolve) => {
         const pending: PendingWrite = { request, resolve };
@@ -392,6 +506,38 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     setPendingCapture(null);
   };
 
+  const sendRecording = async (audio: Blob, signal: AbortSignal): Promise<boolean> => {
+    const pending = pendingListen;
+    if (pending === null) return true;
+    let outcome: ListenOutcome;
+    try {
+      // Raised first, like every gateway call: recognition raises the frame's label.
+      bound.raise();
+      const heard = await transcribe(speechGateway, audio, pending.language, { appSlug: launch.slug, releaseId: launch.release_id, frame: await frame() }, signal);
+      if (heard.text === "") return false;
+      outcome = { status: "heard", ...heard };
+    } catch (error) {
+      const refused = signal.aborted ? null : speechRefusal(error);
+      if (refused === null) throw error;
+      outcome = refused;
+    }
+    // Cancelled meanwhile: the app was already told so.
+    if (signal.aborted) return true;
+    pending.resolve(outcome);
+    setPendingListen(null);
+    return true;
+  };
+
+  // Nothing is read aloud for an app that is no longer shown.
+  useEffect(
+    () => () => {
+      stopSpeaking();
+    },
+    [],
+  );
+
+  useFrameFocus(display && !killed, main, src);
+
   // Entries this app queued offline are dropped once it is stopped (C2).
   useEffect(() => {
     if (killed) void discardApp(launch.app_id);
@@ -454,19 +600,60 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
 
   return (
     <div className="runner">
-      <FrameBar
-        app={launch}
-        pageTitle={pageTitle}
-        onReportProblem={openReport}
-        onOpenInfo={() => {
-          setInfoOpen(true);
-        }}
-        {...(kiosk === null
-          ? { renderFavourite: (withLabel: boolean) => <FavouriteButton appId={launch.app_id} appName={launch.name} favourites={favourites} withLabel={withLabel} /> }
-          : { onSwitchPerson: switchPerson })}
-      />
+      {display ? (
+        <DisplayViewBar
+          app={launch}
+          pageTitle={pageTitle}
+          onExit={() => {
+            showOnScreen(false);
+          }}
+        />
+      ) : (
+        <FrameBar
+          app={launch}
+          pageTitle={pageTitle}
+          {...(displayable
+            ? {
+                onShowOnScreen: () => {
+                  showOnScreen(true);
+                },
+              }
+            : {})}
+          onReportProblem={openReport}
+          onOpenInfo={() => {
+            setInfoOpen(true);
+          }}
+          {...(kiosk === null
+            ? { renderFavourite: (withLabel: boolean) => <FavouriteButton appId={launch.app_id} appName={launch.name} favourites={favourites} withLabel={withLabel} /> }
+            : { onSwitchPerson: switchPerson })}
+        />
+      )}
       {kiosk === null ? null : <KioskIdleGuard activity={activity} />}
-      <div id="main" className="runner__main" tabIndex={-1}>
+      {/* A new tab: the entries live in the app's page and would be lost in this one. */}
+      {kiosk !== null || killed || delegation?.url == null ? null : (
+        <Alert
+          tone="info"
+          title={tr.t("runner.delegation.title")}
+          live="polite"
+          actions={
+            <>
+              <a className="btn btn--primary" href={delegation.url} target="_blank" rel="noopener noreferrer">
+                {tr.t("runner.delegation.grant")}
+              </a>
+              <Button
+                onClick={() => {
+                  setDelegation(undefined);
+                }}
+              >
+                {tr.t("runner.delegation.close")}
+              </Button>
+            </>
+          }
+        >
+          <p>{tr.t("runner.delegation.text", { app: launch.name })}</p>
+        </Alert>
+      )}
+      <div ref={main} id="main" className="runner__main" tabIndex={-1}>
         {body}
       </div>
       <LinkDialog
@@ -494,6 +681,16 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         onCancel={() => {
           pendingCapture?.resolve({ status: "cancelled" });
           setPendingCapture(null);
+        }}
+      />
+      <ListenDialog
+        request={pendingListen}
+        appName={launch.name}
+        onRecorded={sendRecording}
+        onCancel={() => {
+          listenClosedAt.current = performance.now();
+          pendingListen?.resolve({ status: "cancelled" });
+          setPendingListen(null);
         }}
       />
       <AppInfoDrawer
@@ -524,13 +721,28 @@ export function RunnerPage(): ReactNode {
   // The launch answers for a slug and for an app id alike.
   const { slug, appId } = useParams();
   const ref = slug ?? appId ?? "";
+  return (
+    <WayBackProvider key={ref}>
+      <OpenedApp appRef={ref} />
+    </WayBackProvider>
+  );
+}
+
+function OpenedApp({ appRef: ref }: { readonly appRef: string }): ReactNode {
   const tr = useI18n();
   const query = useRead("launch", [ref]);
+  const { search } = useLocation();
 
   const framed = useFrameTitle(tr.t("runner.loadingTitle"));
   useEffect(() => {
     if (!framed) document.title = `${tr.t("runner.loadingTitle")} – ${tr.t("app.name")}`;
   }, [framed, tr]);
+  // Nobody stands in front of a display to press "retry": a connection that
+  // fails for a moment leaves the app on the screen, and the bar says so. An
+  // app that could not be opened at all is asked for again. A refusal (rights,
+  // withdrawn app) still removes it and is not repeated.
+  const outage = query.isError && readView(search).display && (query.error.status === 0 || query.error.status >= 500);
+  useSelfRetry(outage && query.data === undefined, () => void query.refetch());
   // An app link must not be followed by the guided tour (ADR-0063).
   useEffect(noteAppOpened, []);
 
@@ -541,7 +753,8 @@ export function RunnerPage(): ReactNode {
       </div>
     );
   }
-  if (query.isError) {
+  const passing = outage && query.data !== undefined;
+  if (query.isError && !passing) {
     return <LaunchFailure error={query.error} onRetry={() => void query.refetch()} />;
   }
   // Key by release: a new release needs a fresh iframe and a fresh bridge.

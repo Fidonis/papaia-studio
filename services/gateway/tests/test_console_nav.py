@@ -371,3 +371,26 @@ def test_every_entry_and_group_has_a_label_in_both_languages() -> None:
     assert keys == set(NAV_TEXTS)
     assert NAV_TEXTS["studio.nav.emergency_stop"]["de"] == "Not-Aus"
     assert NAV_TEXTS["studio.nav.data_paths"]["de"] == "Datenwege"
+
+
+# --- symbols ------------------------------------------------------------------------------------
+
+
+def test_every_entry_has_an_own_symbol_of_the_sprite() -> None:
+    sprite = (papaia_kit.ui_dist_dir() / "icons" / "sprite.svg").read_text(encoding="utf-8")
+    known = set(re.findall(r'<symbol id="pk-icon-([a-z0-9-]+)"', sprite))
+    assert {p.symbol for p in PAGES} <= known
+    # In the narrow rail the symbol is all a row shows: no two rows look alike.
+    assert len({p.symbol for p in PAGES}) == len(PAGES)
+
+
+async def test_every_row_starts_with_its_symbol(platform: Harness) -> None:
+    await platform.login(_identity(Persona(ADMIN.roles | REVIEWER.roles, ADMIN.level)))
+    html = (await platform.client.get("/catalog", headers=HTML)).text
+    nav = re.search(r'<nav class="pk-nav" data-pk-zone="nav".*?</nav>', html, re.S)
+    assert nav is not None
+    # One row without a symbol would hide the symbols of all others (kit shell contract 15).
+    assert "pk-nav-mark" not in nav.group(0)
+    rows = re.findall(r"<a href=[^>]*>.*?</a>", nav.group(0), re.S)
+    assert len(rows) == len(PAGES) + 1
+    assert all("data-pk-nav-symbol" in row for row in rows)

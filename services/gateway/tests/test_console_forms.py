@@ -33,6 +33,7 @@ from gateway_testkit import (
 )
 from papaia_kit.catalog import ServicesReader
 from papaia_kit.correlation import CORRELATION_HEADER
+from papaia_kit.ui.prefs import sidebar_set_cookie
 from test_auth import FakeIdp
 from test_console_frame import HTML, _catalog_file, _frame, _reference_catalog
 
@@ -188,7 +189,9 @@ async def test_sidebar_sets_the_cookie_and_writes_one_audit_row_without_the_valu
     parts = [p.strip().lower() for p in cookie.split(";")]
     assert parts[0] == "pk_sidebar=collapsed"
     assert {"httponly", "secure", "samesite=lax", "path=/"} <= set(parts)
+    # The kit writes it; without a platform domain it stays a cookie of Studio's own host.
     assert not any(p.startswith("domain=") for p in parts)
+    assert cookie == sidebar_set_cookie("collapsed", domain=None)
     rows = _rows(console)
     assert len(rows) == 1
     row = rows[0]

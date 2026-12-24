@@ -25,6 +25,10 @@ control.
 
 ## Decision outcome
 
+> Amended by [ADR-0093](0093-grants-for-everyone-who-may-open-an-app.md): a third subject,
+> `audience`, stands for every person who may open the app; the simple builder keeps grants when it
+> writes the tables, and sharing an app asks for the rights per table.
+
 - `StoreTable.grants[]` in the manifest: `who` (`owner` or `group` with the group `id` and a
   display `label`), the operations `read`, `insert`, `update`, `delete` (each `false` unless
   named) and `rows` (`all` or `own`). Unknown fields, a grant that allows nothing and two grants

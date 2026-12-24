@@ -5,12 +5,13 @@
 ``POST /gw/v1/kiosk/enrol``                    redeem an enrolment code (no session), S9
 ``POST /gw/v1/attachments``                    upload a JPEG photo (session, CSRF, frame), S6
 ``GET /gw/v1/attachments/{id}``                read a photo (session, frame), S6
+``POST /gw/v1/speech``                         text of a recording (session, CSRF, frame), ADR-0090
 ``POST /gw/v1/builder/knowledge-hints``        where data for a purpose lives (session), KM-5
 ``GET /gw/v1/me/tasks``                        "Meine Aufgaben" of every module, PLT-81
 ``GET /gw/v1/tasks/{task_id}``                 which app serves a Flow task (session), S-18
 =============================================  ==============================================
 
-Photo routes name the app and the frame in headers rather than in the URL so
+Photo and speech routes name the app and the frame in headers rather than in the URL so
 frame tokens never appear in proxy access logs: ``X-Papaia-Studio-App``
 (slug), ``X-Papaia-Studio-Version`` (release id) and ``X-Papaia-Studio-Frame``.
 """
@@ -24,14 +25,15 @@ from urllib.parse import parse_qs
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
-from papaia_kit.errors import normalize_correlation_id
 from papaia_kit.exchange import ExchangeError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
+from papaia_studio_core.metrics import Counter
 from papaia_studio_core.observability import current_request_id
 from papaia_studio_gateway.attachments import MAX_ATTACHMENT_BYTES
 from papaia_studio_gateway.controlplane import ControlPlaneError
-from papaia_studio_gateway.errors import ErrorCode, RpcError
+from papaia_studio_gateway.correlation import current_correlation_id
+from papaia_studio_gateway.errors import ErrorCode, RpcError, reason_error
 from papaia_studio_gateway.flow_steps import TASK_ID_PATTERN
 from papaia_studio_gateway.kiosk import (
     DEVICE_COOKIE,
@@ -41,6 +43,8 @@ from papaia_studio_gateway.kiosk import (
 )
 from papaia_studio_gateway.ratelimit import BucketSpec
 from papaia_studio_gateway.revocation import LogoutRejectedError
+from papaia_studio_gateway.rpc import browser_language
+from papaia_studio_gateway.speech import AUDIO_TYPES, SPEECH_LANGUAGES
 from papaia_studio_gateway.web import (
     BodyTooLargeError,
     StrictJsonError,
@@ -53,14 +57,14 @@ from papaia_studio_gateway.web import (
 if TYPE_CHECKING:
     from papaia_studio_gateway.app import Gateway
 
-__all__ = ["register_device_routes"]
+__all__ = ["register_device_routes", "rest_error"]
 
 _LOG = logging.getLogger("papaia_studio.gateway.devices")
 _NO_STORE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"}
 _ENROL_BUCKET = BucketSpec(rate=5 / 60, burst=5)
 _DEVICE_BUCKET = BucketSpec(rate=30 / 60, burst=10)
 #: "Meine Aufgaben" per person: the console asks every 30 s and on each visit.
-_TASKS_BUCKET = BucketSpec(rate=20 / 60, burst=10)
+_TASKS_BUCKET = BucketSpec(rate=30 / 60, burst=20)
 _SLUG = re.compile(r"^[a-z0-9-]{3,40}$")
 _VERSION = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 _FRAME = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
@@ -87,7 +91,7 @@ _REST_STATUS = {
 }
 
 
-def _error(error: RpcError) -> JSONResponse:
+def rest_error(error: RpcError) -> JSONResponse:
     """The protocol envelope with a REST status.
 
     These routes are plain HTTP for the console and the shell, not SDK calls,
@@ -107,7 +111,9 @@ def _bad_request() -> Response:
     return PlainTextResponse("", status_code=400, headers=_NO_STORE)
 
 
-def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0915 - route table
+def register_device_routes(  # noqa: PLR0915 - route table
+    app: FastAPI, gateway: Gateway, speech_requests: Counter
+) -> None:
     """Register the release 0.2 device, logout and hint routes."""
     config = gateway.config
 
@@ -142,16 +148,18 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
         address = request.client.host if request.client else "unknown"
         taken = await gateway.limiter.take(f"kiosk-enrol:{address}", _ENROL_BUCKET)
         if not taken.allowed:
-            return _error(RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after))
+            return rest_error(
+                RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
+            )
         if is_cross_site(request, config.public_url):
-            return _error(RpcError.gateway(ErrorCode.CSRF_FAILED))
+            return rest_error(RpcError.gateway(ErrorCode.CSRF_FAILED))
         try:
             spec = _Enrol.model_validate(parse_strict_json(await read_body(request, 1024)))
         except (BodyTooLargeError, StrictJsonError, ValueError, ValidationError):
-            return _error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "enrolment code"))
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "enrolment code"))
         code = spec.code.upper()
         if not ENROL_CODE_PATTERN.fullmatch(code):
-            return _error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "enrolment code"))
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "enrolment code"))
         # The control plane issues and hashes ``XXXX-XXXX``; people may type it without the dash.
         plain = code.replace("-", "")
         code = f"{plain[:4]}-{plain[4:]}"
@@ -160,10 +168,10 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
                 gateway.claims.default_tenant, enrolment_code=code
             )
         except ControlPlaneError:
-            return _error(RpcError.gateway(ErrorCode.UNAVAILABLE, retry_after=10))
+            return rest_error(RpcError.gateway(ErrorCode.UNAVAILABLE, retry_after=10))
         if device is None or device.secret is None:
             gateway.security.emit("kiosk_enrolment_refused", tenant=gateway.claims.default_tenant)
-            return _error(RpcError.gateway(ErrorCode.NOT_FOUND, "enrolment code"))
+            return rest_error(RpcError.gateway(ErrorCode.NOT_FOUND, "enrolment code"))
         gateway.security.emit(
             "kiosk_enrolled", tenant=gateway.claims.default_tenant, device=device.device_id
         )
@@ -193,13 +201,15 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
         address = request.client.host if request.client else "unknown"
         taken = await gateway.limiter.take(f"kiosk-device:{address}", _DEVICE_BUCKET)
         if not taken.allowed:
-            return _error(RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after))
+            return rest_error(
+                RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
+            )
         try:
             device = await gateway.kiosk_device(request)
         except ControlPlaneError:
-            return _error(RpcError.gateway(ErrorCode.UNAVAILABLE, retry_after=10))
+            return rest_error(RpcError.gateway(ErrorCode.UNAVAILABLE, retry_after=10))
         if device is None:
-            return _error(RpcError.gateway(ErrorCode.NOT_FOUND, "kiosk device"))
+            return rest_error(RpcError.gateway(ErrorCode.NOT_FOUND, "kiosk device"))
         return JSONResponse(
             {"device_name": device.name, "location": device.location}, headers=_NO_STORE
         )
@@ -220,28 +230,28 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
         """Store a photo the shell captured (S6); metadata is stripped again here."""
         session = await gateway.load_session(request)
         if session is None:
-            return _error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
+            return rest_error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
         if is_cross_site(request, config.public_url) or not gateway.csrf_ok(request, session):
             gateway.security.emit(
                 "csrf_failure", tenant=session.identity.tenant, path="attachments"
             )
-            return _error(RpcError.gateway(ErrorCode.CSRF_FAILED))
+            return rest_error(RpcError.gateway(ErrorCode.CSRF_FAILED))
         if request.headers.get("content-type", "").split(";")[0].strip() != "image/jpeg":
-            return _error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "content type"))
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "content type"))
         target = _app_headers(request)
         if target is None:
-            return _error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "app headers"))
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "app headers"))
         try:
             data = await read_body(request, MAX_ATTACHMENT_BYTES)
         except BodyTooLargeError:
-            return _error(RpcError.gateway(ErrorCode.PAYLOAD_TOO_LARGE))
+            return rest_error(RpcError.gateway(ErrorCode.PAYLOAD_TOO_LARGE))
         slug, version, frame = target
         try:
             record = await gateway.rpc.upload_attachment(
                 session, slug=slug, version=version, frame=frame, data=data
             )
         except RpcError as exc:
-            return _error(exc)
+            return rest_error(exc)
         return JSONResponse(
             {
                 "id": record.id,
@@ -258,17 +268,17 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
         """Stream one of the app's photos; the frame takes its label."""
         session = await gateway.load_session(request)
         if session is None:
-            return _error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
+            return rest_error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
         target = _app_headers(request)
         if target is None or not _UUID.fullmatch(attachment_id):
-            return _error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "attachment"))
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "attachment"))
         slug, version, frame = target
         try:
             record = await gateway.rpc.read_attachment(
                 session, slug=slug, version=version, frame=frame, attachment_id=attachment_id
             )
         except RpcError as exc:
-            return _error(exc)
+            return rest_error(exc)
         return Response(
             record.data,
             media_type=record.mime,
@@ -278,6 +288,58 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
                 "Cross-Origin-Resource-Policy": "same-origin",
             },
         )
+
+    # ---------------------------------------------------------------- speech
+    @app.post("/gw/v1/speech")
+    async def speech(request: Request) -> Response:
+        """Turn a recording of the shell's dialog into text (ADR-0090)."""
+        try:
+            response = await _speech(request)
+        except RpcError as exc:
+            failed = exc.code in {ErrorCode.UNAVAILABLE, ErrorCode.INTERNAL}
+            speech_requests.inc(outcome="failed" if failed else "refused")
+            return rest_error(exc)
+        except Exception as exc:  # noqa: BLE001 - no traceback of a request with a recording
+            _LOG.error("speech failed", extra={"error_type": type(exc).__name__})  # noqa: TRY400
+            speech_requests.inc(outcome="failed")
+            return rest_error(RpcError.gateway(ErrorCode.INTERNAL))
+        speech_requests.inc(outcome="recognised")
+        return response
+
+    async def _speech(request: Request) -> Response:
+        session = await gateway.load_session(request)
+        if session is None:
+            raise RpcError.gateway(ErrorCode.SESSION_EXPIRED)
+        if is_cross_site(request, config.public_url) or not gateway.csrf_ok(request, session):
+            gateway.security.emit("csrf_failure", tenant=session.identity.tenant, path="speech")
+            raise RpcError.gateway(ErrorCode.CSRF_FAILED)
+        content_type = request.headers.get("content-type", "").split(";")[0].strip().lower()
+        if content_type not in AUDIO_TYPES:
+            raise reason_error("speech_invalid", ErrorCode.INVALID_PARAMS, "content type")
+        target = _app_headers(request)
+        named = request.headers.get("x-papaia-studio-language")
+        language = next((known for known in SPEECH_LANGUAGES if known == named), None)
+        if target is None or (named is not None and language is None):
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "app headers")
+
+        async def read() -> bytes:
+            try:
+                return await read_body(request, gateway.rpc.settings.speech.max_bytes)
+            except BodyTooLargeError:
+                raise reason_error("speech_too_long", ErrorCode.PAYLOAD_TOO_LARGE) from None
+
+        slug, version, frame = target
+        heard = await gateway.rpc.transcribe(
+            session,
+            slug=slug,
+            version=version,
+            frame=frame,
+            read=read,
+            content_type=content_type,
+            language=language,
+            browser=browser_language(request.headers.get("accept-language")),
+        )
+        return JSONResponse({"text": heard.text, "language": heard.language}, headers=_NO_STORE)
 
     # ------------------------------------------------------- "Meine Aufgaben"
     @app.get("/gw/v1/me/tasks")
@@ -289,25 +351,27 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
         """
         session = await gateway.load_session(request)
         if session is None:
-            return _error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
+            return rest_error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
         if is_cross_site(request, config.public_url):
-            return _error(RpcError.gateway(ErrorCode.CSRF_FAILED))
+            return rest_error(RpcError.gateway(ErrorCode.CSRF_FAILED))
         if request.url.query:
             # The person comes from the session only; nothing selects another one.
-            return _error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "no parameters"))
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "no parameters"))
         if session.is_kiosk:
             # A shared terminal has no personal task list.
             gateway.security.emit("kiosk_route_refused", tenant=session.identity.tenant)
-            return _error(RpcError.gateway(ErrorCode.FORBIDDEN_OR_NOT_FOUND))
+            return rest_error(RpcError.gateway(ErrorCode.FORBIDDEN_OR_NOT_FOUND))
         tasks = gateway.my_tasks
         if tasks is None:
-            return _error(RpcError.gateway(ErrorCode.NOT_FOUND, "my tasks"))
+            return rest_error(RpcError.gateway(ErrorCode.NOT_FOUND, "my tasks"))
         identity = session.identity
         principal = identity.principal(session.created_at)
         pseudonym = gateway.access_log.pseudonym(identity.tenant, identity.sub)
         taken = await gateway.limiter.take(f"my-tasks:{identity.tenant}:{pseudonym}", _TASKS_BUCKET)
         if not taken.allowed:
-            return _error(RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after))
+            return rest_error(
+                RpcError.gateway(ErrorCode.RATE_LIMITED, retry_after=taken.retry_after)
+            )
         assertion = gateway.tokens.mint_principal_assertion(
             principal,
             display_name=identity.display_name,
@@ -315,7 +379,7 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
             auth_time=int((session.auth_time or session.created_at).timestamp()),
         )
         client = gateway.api_http or gateway.control_plane_http
-        correlation_id = normalize_correlation_id(None)
+        correlation_id = current_correlation_id()
         try:
             answer = await tasks.collect(
                 lambda: tasks.read_own(client, assertion, current_request_id()),
@@ -327,10 +391,10 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
                 correlation_id=correlation_id,
             )
         except RpcError as exc:
-            return _error(exc)
+            return rest_error(exc)
         except ExchangeError:
             # The issuer no longer accepts the person's sign-in: sign in again.
-            return _error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
+            return rest_error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
         return JSONResponse(answer, headers=_NO_STORE)
 
     @app.get("/gw/v1/tasks/{task_id}")
@@ -338,27 +402,29 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
         """Which Studio app serves a Flow task the person is assigned to (S-18).
 
         Flow checks the assignment with the person's token; a task of others
-        is refused without any of its data. The answer names the app and the
+        is refused without any of its data. The answer names the app
+        (``app_ref``, its id or slug; ``app_slug`` is null for an id) and the
         lowest release, never the step's input (the app reads that itself
         through ``task.context`` once its frame is bound to the task).
         """
         session = await gateway.load_session(request)
         if session is None:
-            return _error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
+            return rest_error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
         if is_cross_site(request, config.public_url):
-            return _error(RpcError.gateway(ErrorCode.CSRF_FAILED))
+            return rest_error(RpcError.gateway(ErrorCode.CSRF_FAILED))
         if not _TASK_ID.fullmatch(task_id):
-            return _error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "task"))
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "task"))
         try:
             task = await gateway.rpc.open_task(session, task_id)
         except RpcError as exc:
-            return _error(exc)
+            return rest_error(exc)
         if task.app is None:
-            return _error(RpcError.gateway(ErrorCode.NOT_FOUND, "not a Studio step"))
+            return rest_error(RpcError.gateway(ErrorCode.NOT_FOUND, "not a Studio step"))
         answer = {
             "task_id": task.task_id,
             "kind": task.kind,
             "state": task.state,
+            "app_ref": task.app.ref,
             "app_slug": task.app.slug,
             "min_release": task.app.min_release,
         }
@@ -370,14 +436,14 @@ def register_device_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR
         """Where data for a stated purpose lives (KM-5); never fails loudly."""
         session = await gateway.load_session(request)
         if session is None:
-            return _error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
+            return rest_error(RpcError.gateway(ErrorCode.SESSION_EXPIRED))
         if is_cross_site(request, config.public_url) or not gateway.csrf_ok(request, session):
             gateway.security.emit("csrf_failure", tenant=session.identity.tenant, path="hints")
-            return _error(RpcError.gateway(ErrorCode.CSRF_FAILED))
+            return rest_error(RpcError.gateway(ErrorCode.CSRF_FAILED))
         try:
             spec = _Purpose.model_validate(parse_strict_json(await read_body(request, 4096)))
         except (BodyTooLargeError, StrictJsonError, ValueError, ValidationError):
-            return _error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "purpose"))
+            return rest_error(RpcError.gateway(ErrorCode.INVALID_PARAMS, "purpose"))
         unavailable = {"available": False, "hints": []}
         if gateway.knowledge is None or not gateway.knowledge.configured:
             return JSONResponse(unavailable, headers=_NO_STORE)

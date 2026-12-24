@@ -76,9 +76,11 @@ class ShareGroupOut(BaseModel):
 
 
 class ShareSubjectOut(BaseModel):
-    """Who a table grant is for: the owners or a group (display name)."""
+    """Who a table grant is for: the owners, everyone who may open the app, or a group."""
 
     owner: bool
+    #: Everyone who may open the app (ADR-0093).
+    audience: bool = False
     label: str | None
 
 

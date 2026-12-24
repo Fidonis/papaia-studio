@@ -38,6 +38,9 @@ Chosen option: **2**.
   `run_check` results are sanitised to codes and locations.
 - Real-data previews and assisted building on real data happen only in the console builder, whose
   LLM calls go through the gateway and are routed by class (local/EU per preset).
+- An organisation can switch external clients off (`builder_clients_enabled`). The gateway then refuses
+  sign-in, tokens and requests; the command line and the console builder are not external clients
+  ([what the switch covers](../governance/presets.md#what-builder_clients_enabled-covers)).
 - Publishing remains a human click in the console (`request_publish` returns a link).
 
 ### Consequences

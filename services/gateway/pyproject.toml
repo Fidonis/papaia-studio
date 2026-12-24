@@ -1,6 +1,6 @@
 [project]
 name = "papaia-studio-gateway"
-version = "0.2.0"
+version = "0.3.0"
 description = "Policy-enforcing gateway: BFF session, token service, SDK RPC and connector proxy."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -16,7 +16,7 @@ dependencies = [
     "papaia-studio-core",
     # Platform contract package: token exchange (one audience per token).
     # Vendored wheel, bound by path and hash in the workspace root (kit.lock).
-    "papaia-kit==0.1.0",
+    "papaia-kit==0.4.1",
     "fastapi>=0.115,<1",
     "uvicorn>=0.34,<1",
     "httpx>=0.28,<1",

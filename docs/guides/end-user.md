@@ -4,11 +4,22 @@
 
 This guide is for everyone who uses apps on papaia Studio. You do not need any training to use apps.
 
+## Your overview
+
+The start page shows what matters today:
+
+- **My tasks**: how many tasks wait for you and the three most urgent. The number is the same as in
+  the other papaia modules.
+- **My apps**: your favourites, then the apps you used last.
+- **New for me**: apps that were shared with you in the last 14 days and that you have not opened yet.
+
+If one part cannot be loaded, it says so in one sentence; the rest goes on working.
+
 ## Finding an app
 
 ![Catalog](../screenshots/en/catalog-light-desktop.png)
 
-- Open the start page (your organisation's papaia Studio address) and look in the **catalog**. Search by
+- Open the **catalog** in the menu. Search by
   name, description or what the app is for; narrow by department, team, data source, data class and
   risk tier under **Filters**.
 - Results appear while you type. Word order, case, umlauts and hyphens do not matter; every word
@@ -40,6 +51,7 @@ actions. It tells you:
 | Status **Reviewed** | Checked by the responsible people before release |
 | Data access | What the app may read or change, in plain words, e.g. "reads your supplier list" |
 | "Uses a language model" | The app produces automatic answers. They can be wrong. Check them |
+| **Back to …** | Leads to where you came from: the papaia module that opened the app (if it passes on the way back), your overview, your tasks or the catalog |
 | **Report problem** | Sends a message to the app's owner |
 
 **Important:** apps never ask for your password. If an app asks for a password, a sign-in, your
@@ -65,6 +77,10 @@ You may see a short message instead of the app. It always says what happened and
 Each message shows a **support code**. Give it to the helpdesk if you call them. It contains no
 personal data.
 
+Now and then a line says "The platform is being updated." You can go on reading, and your app stays open.
+Saving, sending and uploading are refused for a few minutes; try again when the line is gone. An app
+with offline entry keeps a new entry on your device in the meantime and saves it once afterwards.
+
 ## Downloads and copying
 
 Downloads (Excel, CSV, PDF) are created by the platform, not by the app. They have a cover sheet
@@ -85,8 +101,18 @@ personal data. The app tells you before you try.
 To see what the platform holds about you, open **My data** in the user menu (top right). It shows
 your profile, your qualification, the apps you own, and in which apps how many entries refer to
 you (only the number, never the content); members of the works council also see their mail
-reminder settings and the (masked) address it uses. From there you can **request a copy** or **request
-erasure**; the privacy coordinator handles the request, and you see its status on the same page.
+reminder settings and the (masked) address it uses. From there you can **request a copy**, **request
+a correction** or **request erasure**; the privacy coordinator handles the request, and you see its
+status and the date until which you get an answer on the same page. If a request is rejected, you read
+the reason there. For a correction, describe what is wrong and how it should read; nothing is deleted.
+
+What you see of other people's entries in an app was decided when the app was shared: in some apps
+everyone sees all entries, in others only their own. The person responsible for the app can tell you.
+
+## Tasks for someone you stand in for
+
+A task you open as a deputy may say that it cannot yet be decided in the app. Nothing about the task
+is shown to you then. The person you stand in for, or whoever is responsible for the process, can help.
 
 ## Taking photos in forms
 
@@ -94,6 +120,38 @@ Some forms let you add a photo (for example of a defect). Tap **Take photo**: th
 app, asks for the camera, shows a preview and lets you retake the picture. The photo is stored with
 the entry, like the other fields, and shown only to the people who may see the entry. If you
 cancel, nothing is stored.
+
+## Dashboards: filtering and comparing
+
+- A **filter** changes everything on the page that knows the field; other parts say "Not filtered
+  by" and name it. **Reset filters** goes back to the start. Your choice is not stored: after
+  reloading, the start values are back.
+- In some charts you can choose a category to filter by it. The table below a chart offers the same
+  with the keyboard.
+- "As of" tells you when the data was read. You can load it again by button or have it loaded every
+  1, 5 or 15 minutes.
+- When an app says "Incomplete", its sums and counts cover only the entries that were loaded.
+- **An export contains all entries**, also those your filter hides. The app says so next to the button.
+
+## Speaking instead of typing
+
+![App with voice commands](../screenshots/en/app-voice-light-desktop.png)
+
+Some apps can be operated by voice. **Speak** opens a window of the platform, not of the app. It
+records only after you press **Start recording**, shows that it records, and ends with **Stop
+recording** or after a short time (15 seconds unless the app asks for another time, at most 60). If
+you cancel or switch to another page, the recording is discarded.
+
+- **Where your voice goes:** the recording goes to the speech recognition your organisation has set
+  up, is turned into text there, and Studio does not keep it. The app receives only the text.
+  Your administration can tell you who runs the speech recognition.
+- **What it can do:** open pages, set filters, load data again, read out figures and fill in fields.
+  It never saves, sends or deletes. Check dictated text before you save it: recognition mishears.
+- **What to say:** **What can I say?** shows the commands. You can also **type** every command;
+  without a microphone, or when speech recognition is not set up, that is the way.
+- Think of people nearby: do not record others, and do not speak confidential things aloud where
+  others can hear them. Spoken questions are answered aloud when the device has a voice installed,
+  so others can hear the answer too. Typed ones are answered in writing only.
 
 ## Shared terminals (kiosk)
 

@@ -98,6 +98,9 @@ class TrailEventType(StrEnum):
     BUILD_REQUEST_CREATED = "build_request.created"
     BUILD_REQUEST_CLOSED = "build_request.closed"
     INTEGRATION_REQUEST_CREATED = "integration_request.created"
+    FLOW_ENABLE_REQUESTED = "flow_enable_request.created"
+    FLOW_ENABLE_DECLINED = "flow_enable_request.declined"
+    FLOW_ENABLE_FULFILLED = "flow_enable_request.fulfilled"
     RECERT_CONFIRMED = "recertification.confirmed"
     KILL_TRIGGERED = "kill.triggered"
     KILL_CONFIRMED = "kill.confirmed"
@@ -164,6 +167,8 @@ class TrailEventType(StrEnum):
     KIOSK_ENROLMENT_ISSUED = "kiosk.enrolment_code_issued"
     KIOSK_DEVICE_ENROLLED = "kiosk.device_enrolled"
     SUBJECT_SELF_REQUESTED = "subject.self_requested"
+    #: A correction request (Art. 16) closed as done.
+    SUBJECT_RECTIFIED = "subject.rectified"
     # Studio in the personal area (S-23): the changed keys or the category, never values.
     ME_SETTINGS_CHANGED = "me.settings_changed"
     ME_DATA_ERASED = "me.data_erased"

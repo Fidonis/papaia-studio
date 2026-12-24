@@ -10,17 +10,23 @@ import { type ReactNode, type SubmitEvent, useId, useState } from "react";
 import { Link } from "react-router";
 
 import { useApi, useSession } from "../../../api/context";
+import type { ManifestOptions } from "../../../api/types";
 
 import { Button, IconButton } from "../../../components/Button";
 import { Badge, ErrorState } from "../../../components/Feedback";
 import { Checkbox, SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
 import { levelNumber, PERSONAL_DATA_LEVEL, useBlockName, useEditor } from "./context";
+import { FormatSection } from "./FormatFields";
 import { fieldId, RequiredText } from "./RequiredText";
+import { FixedValue, ParamInput } from "./SourceInputs";
+import { requiredArgs, viewInput } from "./startFromSource";
 import {
   addColumn,
+  answerLists,
   type Column,
   COLUMN_TYPES,
+  compact,
   type ColumnType,
   DATA_CLASSES,
   type DataClass,
@@ -33,10 +39,13 @@ import {
   removeSource,
   removeTable,
   RESERVED_COLUMNS,
+  setLabel,
   setSource,
   sources,
   type Table,
   tables,
+  tidyFormats,
+  type ToolSource,
   upsertTable,
   usages,
 } from "./model";
@@ -74,7 +83,7 @@ function PersonalFlag({ checked, onChange }: { readonly checked: boolean; readon
 
 function ColumnRow({ table, column }: { readonly table: Table; readonly column: Column }): ReactNode {
   const { t } = useI18n();
-  const { change } = useEditor();
+  const { change, viewFields } = useEditor();
   const label = column.label ?? column.name;
   const tableLabel = table.label ?? table.name;
   const update = (what: string, patch: Partial<Column>): void => {
@@ -125,10 +134,13 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
               if (current === undefined || current.columns.length <= 1) return s;
               const next = upsertTable(s, { ...current, columns: current.columns.filter((c) => c.name !== column.name) });
               // Form fields of the removed column go with it.
-              return {
-                ...next,
-                screens: next.screens.map((sc) => ({ ...sc, blocks: sc.blocks.map((b) => (b.type === "form" && b.table === table.name && b.fields.length > 1 ? { ...b, fields: b.fields.filter((f) => f.column !== column.name) } : b)) })),
-              };
+              return tidyFormats(
+                {
+                  ...next,
+                  screens: next.screens.map((sc) => ({ ...sc, blocks: sc.blocks.map((b) => (b.type === "form" && b.table === table.name && b.fields.length > 1 ? { ...b, fields: b.fields.filter((f) => f.column !== column.name) } : b)) })),
+                },
+                viewFields,
+              );
             });
           }}
         />
@@ -180,7 +192,7 @@ function AddColumn({ table }: { readonly table: Table }): ReactNode {
 
 function TableEditor({ table }: { readonly table: Table }): ReactNode {
   const { t, tp } = useI18n();
-  const { screens, change } = useEditor();
+  const { screens, change, viewFields } = useEditor();
   const blockName = useBlockName();
   const label = table.label ?? table.name;
   const used = usages(screens, { table: table.name });
@@ -229,7 +241,7 @@ function TableEditor({ table }: { readonly table: Table }): ReactNode {
             variant="danger"
             icon="trash-2"
             onClick={() => {
-              change(t("simple.history.tableRemoved", { table: label }), (s) => removeTable(s, table.name));
+              change(t("simple.history.tableRemoved", { table: label }), (s) => removeTable(s, table.name, viewFields));
             }}
           >
             {t("simple.data.removeTable", { table: label })}
@@ -240,46 +252,56 @@ function TableEditor({ table }: { readonly table: Table }): ReactNode {
   );
 }
 
-function ParamField({ sourceId, name, binding, required }: { readonly sourceId: string; readonly name: string; readonly binding: ParamBinding | undefined; readonly required: boolean }): ReactNode {
+/** A parameter of a data view that the app reads. */
+function ParamField({ sourceId, param, binding }: { readonly sourceId: string; readonly param: ManifestOptions["views"][number]["params"][number]; readonly binding: ParamBinding | undefined }): ReactNode {
   const { t } = useI18n();
   const { change, options } = useEditor();
-  const claims = options?.author.attribute_names ?? [];
-  const mode = binding === undefined ? "" : "from_claim" in binding ? `claim:${binding.from_claim}` : "value";
-  const set = (next: ParamBinding | undefined): void => {
-    change(t("simple.history.viewParam", { param: name }), (s) => {
-      const source = sources(s)[sourceId];
-      if (source?.kind !== "view") return s;
-      const params = Object.fromEntries([...Object.entries(source.params ?? {}).filter(([key]) => key !== name), ...(next === undefined ? [] : [[name, next] as const])]);
-      return setSource(s, sourceId, Object.keys(params).length === 0 ? { kind: "view", view: source.view } : { ...source, params });
-    });
-  };
+  const { name } = param;
   return (
-    <div className="simple-param">
-      <SelectField
-        label={t("simple.data.param", { param: name })}
-        required={required}
-        value={mode}
-        emptyLabel={t("simple.data.paramNone")}
-        options={[
-          { value: "value", label: t("simple.data.paramValue") },
-          ...claims.map((c) => ({ value: `claim:${c}`, label: t("simple.data.paramClaim", { claim: c }) })),
-        ]}
-        onChange={(v) => {
-          if (v === "") set(undefined);
-          else if (v === "value") set({ value: binding !== undefined && "value" in binding ? binding.value : "" });
-          else set({ from_claim: v.slice(6) });
-        }}
-      />
-      {binding !== undefined && "value" in binding ? (
-        <TextField label={t("simple.data.paramValueOf", { param: name })} value={String(binding.value)} maxLength={256} onChange={(v) => { set({ value: v }); }} />
-      ) : null}
-    </div>
+    <ParamInput
+      spec={viewInput(param)}
+      claims={options?.author.attribute_names ?? []}
+      binding={binding}
+      required={param.required}
+      missing={binding === undefined && param.required}
+      onChange={(next) => {
+        change(t("simple.history.viewParam", { param: name }), (s) => {
+          const source = sources(s)[sourceId];
+          if (source?.kind !== "view") return s;
+          const params = Object.fromEntries([...Object.entries(source.params ?? {}).filter(([key]) => key !== name), ...(next === undefined ? [] : [[name, next] as const])]);
+          return setSource(s, sourceId, Object.keys(params).length === 0 ? { kind: "view", view: source.view } : { ...source, params });
+        });
+      }}
+    />
   );
+}
+
+/** The required arguments of a function the app reads, as fixed values. */
+function ArgFields({ id, name, source, tool }: { readonly id: string; readonly name: string; readonly source: ToolSource; readonly tool: ManifestOptions["connectors"][number]["tools"][number] }): ReactNode {
+  const { t } = useI18n();
+  const { change } = useEditor();
+  return requiredArgs(tool).inputs.map((spec) => (
+    <FixedValue
+      key={spec.name}
+      label={t("simple.source.argument", { argument: spec.name })}
+      spec={spec}
+      value={source.args?.[spec.name]}
+      missing
+      onChange={(value) => {
+        change(t("simple.history.toolArgument", { argument: spec.name, function: name }), (s) => {
+          const current = sources(s)[id];
+          if (current?.kind !== "tool") return s;
+          const args = Object.fromEntries([...Object.entries(current.args ?? {}).filter(([key]) => key !== spec.name), ...(value === undefined ? [] : [[spec.name, value] as const])]);
+          return setSource(s, id, compact({ ...current, args: Object.keys(args).length === 0 ? undefined : args }));
+        });
+      }}
+    />
+  ));
 }
 
 function ViewSources(): ReactNode {
   const { t, label } = useI18n();
-  const { screens, change, options } = useEditor();
+  const { screens, change, options, viewFields } = useEditor();
   const blockName = useBlockName();
   const [choice, setChoice] = useState("");
   const views = Object.entries(sources(screens)).filter((e): e is [string, Extract<(typeof e)[1], { kind: "view" }>] => e[1].kind === "view");
@@ -304,7 +326,7 @@ function ViewSources(): ReactNode {
               {option?.purpose === undefined || option.purpose === "" ? null : <p className="meta">{option.purpose}</p>}
               {option?.decision.allowed === false ? <p className="meta">{t("simple.data.viewNotAllowed")}</p> : null}
               {(option?.params ?? []).map((p) => (
-                <ParamField key={p.name} sourceId={id} name={p.name} binding={source.params?.[p.name]} required={p.required} />
+                <ParamField key={p.name} sourceId={id} param={p} binding={source.params?.[p.name]} />
               ))}
               {used.length > 0 ? (
                 <p className="meta">{t("simple.data.usedBy", { names: used.map(blockName).join(", ") })}</p>
@@ -314,7 +336,7 @@ function ViewSources(): ReactNode {
                   variant="ghost"
                   icon="trash-2"
                   onClick={() => {
-                    change(t("simple.history.viewRemoved", { view: source.view }), (s) => removeSource(s, id));
+                    change(t("simple.history.viewRemoved", { view: source.view }), (s) => removeSource(s, id, viewFields));
                   }}
                 >
                   {t("simple.data.removeView", { view: source.view })}
@@ -357,7 +379,7 @@ function ViewSources(): ReactNode {
  * administration. Own tables stay usable. Whether a request is allowed is
  * decided by the server (build right); a refusal keeps the action.
  */
-function NoConnection(): ReactNode {
+export function NoConnection(): ReactNode {
   const { t } = useI18n();
   const api = useApi();
   const { contact } = useSession();
@@ -390,10 +412,100 @@ function NoConnection(): ReactNode {
   );
 }
 
+/**
+ * Which list in the answer of a function holds the entries. Nothing to ask when
+ * there is one list; a path to type when the catalog does not describe the answer.
+ */
+function AnswerList({ id, name, source }: { readonly id: string; readonly name: string; readonly source: ToolSource }): ReactNode {
+  const { t } = useI18n();
+  const { change, options } = useEditor();
+  const lists = answerLists(options, source.connector, source.tool);
+  if (lists.length === 1 && (lists[0]?.path ?? "") === (source.rows ?? "")) return null;
+  const set = (rows: string): void => {
+    change(t("simple.history.toolList", { function: name }), (s) => {
+      return setSource(s, id, compact({ ...source, rows: rows === "" ? undefined : rows }));
+    });
+  };
+  if (lists.length === 0) {
+    return <TextField label={t("simple.data.toolList")} hint={t("simple.data.toolListHint")} value={source.rows ?? ""} maxLength={200} onChange={(v) => { if (v === "" || /^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*){0,4}$/u.test(v)) set(v); }} />;
+  }
+  const known = lists.some((l) => l.path === (source.rows ?? ""));
+  return (
+    <SelectField
+      label={t("simple.data.toolList")}
+      hint={t("simple.data.toolListChoose")}
+      value={known ? `=${source.rows ?? ""}` : ""}
+      {...(known ? {} : { emptyLabel: t("simple.data.toolListNone") })}
+      options={lists.map((l) => ({ value: `=${l.path}`, label: `${l.path === "" ? t("simple.data.toolListWhole") : l.path} (${l.fields.slice(0, 4).map((f) => f.name).join(", ")})` }))}
+      onChange={(v) => { if (v !== "") set(v.slice(1)); }}
+    />
+  );
+}
+
+/** Names people read instead of the values another system stores ("paid" is "Bezahlt"). */
+function ValueLabels(): ReactNode {
+  const { t } = useI18n();
+  const { screens, change } = useEditor();
+  const [field, setField] = useState("");
+  const [value, setValue] = useState("");
+  const [text, setText] = useState("");
+  const entries = Object.entries(screens.labels ?? {}).flatMap(([name, values]) => Object.entries(values).map(([stored, shown]) => ({ name, stored, shown })));
+  const complete = field.trim() !== "" && value !== "" && text.trim() !== "";
+  return (
+    <section className="stack-sm" aria-labelledby="simple-labels-title">
+      <h3 id="simple-labels-title" className="simple-pane__title">
+        {t("simple.data.labelsTitle")}
+      </h3>
+      <p className="meta">{t("simple.data.labelsIntro")}</p>
+      <ul className="simple-views">
+        {entries.map(({ name, stored, shown }) => (
+          <li key={JSON.stringify([name, stored])} className="simple-view">
+            <TextField
+              label={t("simple.data.labelOf", { field: name, value: stored })}
+              value={shown}
+              maxLength={120}
+              onChange={(v) => {
+                if (v.trim() !== "") change(t("simple.history.labelChanged", { value: stored }), (s) => setLabel(s, name, stored, v));
+              }}
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              icon="trash-2"
+              onClick={() => {
+                change(t("simple.history.labelRemoved", { value: stored }), (s) => setLabel(s, name, stored, undefined));
+              }}
+            >
+              {t("simple.data.labelRemove", { value: stored })}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <form
+        className="simple-inline-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!complete) return;
+          change(t("simple.history.labelAdded", { value }), (s) => setLabel(s, field.trim(), value, text.trim()));
+          setValue("");
+          setText("");
+        }}
+      >
+        <TextField label={t("simple.data.labelField")} value={field} maxLength={128} onChange={setField} />
+        <TextField label={t("simple.data.labelValue")} value={value} maxLength={120} onChange={setValue} />
+        <TextField label={t("simple.data.labelText")} value={text} maxLength={120} onChange={setText} />
+        <Button type="submit" size="sm" icon="plus" disabled={!complete}>
+          {t("simple.data.labelAdd")}
+        </Button>
+      </form>
+    </section>
+  );
+}
+
 /** Connector tools the app reads (ADR-0070): read-only tools the author may use. */
 function ToolSources(): ReactNode {
   const { t, label } = useI18n();
-  const { screens, change, options } = useEditor();
+  const { screens, change, options, viewFields } = useEditor();
   const blockName = useBlockName();
   const [choice, setChoice] = useState("");
   const tools = Object.entries(sources(screens)).filter((e): e is [string, Extract<(typeof e)[1], { kind: "tool" }>] => e[1].kind === "tool");
@@ -421,6 +533,8 @@ function ToolSources(): ReactNode {
                 {name} {option === undefined ? null : <Badge tone="neutral">{label("dataClass", option.data_class)}</Badge>}
               </p>
               {option === undefined || option.description === "" ? null : <p className="meta">{option.description}</p>}
+              <AnswerList id={id} name={name} source={source} />
+              {option === undefined ? null : <ArgFields id={id} name={name} source={source} tool={option} />}
               {used.length > 0 ? (
                 <p className="meta">{t("simple.data.usedBy", { names: used.map(blockName).join(", ") })}</p>
               ) : (
@@ -429,7 +543,7 @@ function ToolSources(): ReactNode {
                   variant="ghost"
                   icon="trash-2"
                   onClick={() => {
-                    change(t("simple.history.toolRemoved", { function: name }), (s) => removeSource(s, id));
+                    change(t("simple.history.toolRemoved", { function: name }), (s) => removeSource(s, id, viewFields));
                   }}
                 >
                   {t("simple.data.removeTool", { function: name })}
@@ -446,7 +560,9 @@ function ToolSources(): ReactNode {
             e.preventDefault();
             const picked = available.find((o) => o.key === choice);
             if (picked === undefined) return;
-            change(t("simple.history.toolAdded", { function: picked.key }), (s) => ensureToolSource(s, picked.connector, picked.tool.name).screens);
+            // The list of entries is known from the function's schema; with several the author chooses below.
+            const lists = answerLists(options, picked.connector, picked.tool.name);
+            change(t("simple.history.toolAdded", { function: picked.key }), (s) => ensureToolSource(s, picked.connector, picked.tool.name, lists.length === 1 ? lists[0]?.path : undefined).screens);
             setChoice("");
           }}
         >
@@ -491,6 +607,8 @@ export function DataPanel(): ReactNode {
       </section>
       <ViewSources />
       <ToolSources />
+      {Object.values(sources(screens)).some((s) => s.kind === "tool" || s.kind === "view") ? <ValueLabels /> : null}
+      <FormatSection />
     </div>
   );
 }

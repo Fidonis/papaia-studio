@@ -20,6 +20,7 @@ from test_release02_units import BASE_ENV
 
 from papaia_studio_gateway.config import load_settings
 from papaia_studio_gateway.controlplane import ControlPlaneClient
+from papaia_studio_gateway.halt import UPDATE_REASON, Effect, HaltGuard
 from papaia_studio_gateway.mail import Mailer, MailSettings
 from papaia_studio_gateway.notices import NOTICE_KIND, NoticeMailRelay
 from papaia_studio_gateway.web import CSRF_HEADER
@@ -123,6 +124,35 @@ async def test_a_claimed_mail_with_a_second_recipient_is_refused() -> None:
     result = await NoticeMailRelay(_client(outbox), mailer).run_once()
     # The batch does not match the contract: nothing is sent, nothing reported.
     assert result.claimed == 0 and outbox.results == []
+
+
+class _StopsLater(HaltGuard):
+    """An update that starts after the first ``allowed`` questions of the relay."""
+
+    def __init__(self, allowed: int) -> None:
+        super().__init__()
+        self.allowed = allowed
+
+    def stops(self, effect: Effect) -> str | None:
+        assert effect is Effect.DELIVERY
+        self.allowed -= 1
+        return None if self.allowed >= 0 else UPDATE_REASON
+
+
+async def test_mails_wait_during_an_update_and_go_out_once_afterwards(
+    relay: tuple[_Collect, MailSettings],  # noqa: F811 - fixture
+) -> None:
+    outbox = _Outbox([dict(MAIL)])
+    mailer = Mailer(_notice_settings(relay[1]))
+    waiting = NoticeMailRelay(_client(outbox), mailer, halt=_StopsLater(0))
+    assert (await waiting.run_once()).claimed == 0
+    assert outbox.headers == [] and relay[0].messages == []
+    # The lock appears between claim and delivery: nothing is sent or reported.
+    late = _Outbox([dict(MAIL)])
+    await NoticeMailRelay(_client(late), mailer, halt=_StopsLater(1)).run_once()
+    assert late.results == [] and relay[0].messages == []
+    await NoticeMailRelay(_client(outbox), mailer).run_once()
+    assert outbox.results == [(MAIL["id"], True)] and len(relay[0].messages) == 1
 
 
 async def _proxied_claims(path: str) -> dict[str, Any]:

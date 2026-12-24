@@ -1,0 +1,54 @@
+{
+  "description": "The period of a checklist is written by the runtime, so a list of choices cannot hold it.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "checks",
+        "columns": [
+          {
+            "name": "item",
+            "type": "text"
+          },
+          {
+            "name": "done",
+            "type": "boolean"
+          },
+          {
+            "name": "period",
+            "type": "choice",
+            "options": [
+              "a"
+            ]
+          },
+          {
+            "name": "note",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "c",
+            "type": "checklist",
+            "table": "checks",
+            "items": [
+              "Lights"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "checklist_table_shape",
+      "path": "/screens/0/blocks/0/table"
+    }
+  ]
+}

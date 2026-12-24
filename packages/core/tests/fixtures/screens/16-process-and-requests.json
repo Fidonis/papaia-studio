@@ -1,0 +1,81 @@
+{
+  "description": "A process start with every field type and the person's requests; both name flow targets, each target once.",
+  "screens": {
+    "version": 1,
+    "screens": [
+      {
+        "id": "main",
+        "title": "Leave",
+        "blocks": [
+          {
+            "id": "start",
+            "type": "workflow",
+            "target": "leave-request",
+            "title": "Request leave",
+            "fields": [
+              {
+                "name": "kind",
+                "label": "Kind",
+                "type": "choice",
+                "required": true,
+                "options": [
+                  "Holiday",
+                  "Unpaid"
+                ]
+              },
+              {
+                "name": "half_day",
+                "label": "Half a day",
+                "type": "boolean"
+              },
+              {
+                "name": "from",
+                "type": "date",
+                "required": true
+              },
+              {
+                "name": "days",
+                "type": "number"
+              },
+              {
+                "name": "note",
+                "type": "longtext"
+              },
+              {
+                "name": "stand_in",
+                "type": "text"
+              }
+            ]
+          },
+          {
+            "id": "mine",
+            "type": "requests",
+            "target": "leave-request",
+            "title": "My leave"
+          },
+          {
+            "id": "other",
+            "type": "requests",
+            "width": "half",
+            "target": "expenses"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "egress",
+        "channel": "flow",
+        "targets": [
+          "expenses",
+          "leave-request"
+        ]
+      }
+    ],
+    "store": {
+      "tables": []
+    }
+  }
+}

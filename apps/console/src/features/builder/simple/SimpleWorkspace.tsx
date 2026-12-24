@@ -8,7 +8,7 @@
  * "Share" (the existing publish flow) and the switch to the code view of the
  * same draft. No commit ids, no YAML, no check codes.
  */
-import { validateScreens } from "@papaia-studio/blocks";
+import { type Column as RuntimeColumn, unfilledTables, validateScreens } from "@papaia-studio/blocks";
 import { classes } from "@papaia/kit";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -26,6 +26,7 @@ import { useI18n } from "../../../i18n";
 import { builderPath } from "../../myapps/MyAppsPage";
 import { ManifestSettings } from "../manifest/ManifestSettings";
 import { MANIFEST_PATH } from "../manifest/model";
+import { useProcesses } from "../processes/api";
 import { readMetadata, readReach } from "../manifestEdit";
 import { PublishDialog } from "../PublishDialog";
 import { type PlainLabels, saveRefusalOf } from "../shareText";
@@ -36,8 +37,10 @@ import { HandoverBanner, useHandoverOrigin } from "../../handover/DataOrigin";
 import { DataPanel } from "./DataPanel";
 import { LeaveGuard } from "./LeaveGuard";
 import { BlockInspector, ScreenInspector } from "./Inspector";
-import { findBlock, fromRuntime, removeBlock, SCREENS_PATH, type Screens, sources, toRuntime } from "./model";
+import { catalogFields, findBlock, findTable, fromRuntime, removeBlock, SCREENS_PATH, type Screens, sources, toolFields, toRuntime, unknownFields } from "./model";
+import { AppKind, DisplayPanel, VoicePanel } from "./ModePanels";
 import { Outline, Palette } from "./Outline";
+import { useProcessWarnings } from "./ProcessInspectors";
 import { type Problem, screenProblems } from "./problems";
 import { ProblemList, useProblemText } from "./ProblemList";
 import { fieldId } from "./RequiredText";
@@ -114,11 +117,11 @@ function SaveFailure({ draft }: { readonly draft: BlockDraft }): ReactNode {
 
 function StartNoticeAlert({ notice, onDismiss }: { readonly notice: StartNotice; readonly onDismiss: () => void }): ReactNode {
   const { t, locale } = useI18n();
-  const kind = notice.kind === undefined ? "" : t(`simple.start.kinds.${notice.kind}.title`);
+  const kind = notice.kind === undefined ? "" : t(notice.kind === "request" ? "simple.start.kinds.request.name" : `simple.start.kinds.${notice.kind}.title`);
   let text: string;
   if (notice.source === "assistant") text = notice.summary ?? t("simple.notice.assistant");
   else if (notice.source === "starter") text = t("simple.notice.starter", { kind });
-  else if (notice.source === "template") text = t("simple.notice.template", { name: templateName(notice.kind ?? "form", locale) });
+  else if (notice.source === "template") text = t("simple.notice.template", { name: templateName(notice.kind === undefined || notice.kind === "request" ? "form" : notice.kind, locale) });
   else if (notice.source === "guided") text = t("simple.notice.guided", { kind });
   else if (notice.reason === "invalid") text = t("simple.notice.invalid", { kind });
   else text = notice.matched === true ? t("simple.notice.fallback", { kind }) : t("simple.notice.fallbackNoMatch", { kind });
@@ -132,7 +135,10 @@ function StartNoticeAlert({ notice, onDismiss }: { readonly notice: StartNotice;
         </Button>
       }
     >
-      <p>{text}</p>
+      {/* "Starts as a display" would not be true for an app that got an entry page instead. */}
+      {notice.source === "starter" && notice.entryPage === true ? null : <p>{text}</p>}
+      {notice.entryPage === true ? <p>{t("simple.notice.entryPage")}</p> : null}
+      {notice.unknownFields === true ? <p>{t("simple.notice.unknownFields")}</p> : null}
       {notice.governance === undefined ? null : <p>{notice.governance}</p>}
     </Alert>
   );
@@ -268,7 +274,7 @@ function HistoryList({ draft, appId, openedAt }: { readonly draft: BlockDraft; r
   );
 }
 
-type SideTab = "block" | "data" | "settings";
+type SideTab = "block" | "data" | "mode" | "settings";
 
 /** Table and field names as the author gave them, for the share dialog's plain sentences. */
 function plainLabels(screens: Screens, teams: readonly { readonly name: string; readonly display_name: string }[] = []): PlainLabels {
@@ -300,6 +306,8 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
   const [device, setDevice] = useState<Device>("desktop");
   // Off by default: the sample controls stay out of the tab order (one tab stop for the canvas).
   const [tryOut, setTryOut] = useState(false);
+  /** The preview has the whole width; palette and settings step aside. */
+  const [wide, setWide] = useState(false);
   const [side, setSide] = useState<SideTab>("block");
   const [publishOpen, setPublishOpen] = useState(false);
   const [announcement, setAnnouncement] = useState("");
@@ -323,6 +331,21 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
     if (id !== undefined) setSide("block");
   }, []);
 
+  /** Chosen in the outline: the block also comes into view, whole or from its top. */
+  const selectAndShow = useCallback(
+    (id: string | undefined) => {
+      select(id);
+      if (id === undefined) return;
+      window.setTimeout(() => {
+        const element = document.querySelector(`.simple-canvas__app [data-block-id="${CSS.escape(id)}"]`);
+        if (element === null || typeof element.scrollIntoView !== "function") return;
+        const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        element.scrollIntoView({ block: element.getBoundingClientRect().height > window.innerHeight / 2 ? "start" : "nearest", behavior: still ? "auto" : "smooth" });
+      }, 50);
+    },
+    [select],
+  );
+
   // What keeps the state on screen from being saved, each leading to its field (M3).
   const problems = useMemo(() => screenProblems(screens), [screens]);
   const problemText = useProblemText(screens);
@@ -343,6 +366,9 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
         setSide("data");
         if (target.column !== undefined) ids.push(fieldId("table", target.table, "col", target.column, target.field ?? "label"), fieldId("table", target.table, "col", target.column, "label"));
         else ids.push(fieldId("table", target.table, "label"));
+      } else if (target.kind === "voice" || target.kind === "display") {
+        setSide("mode");
+        if (target.kind === "voice" && target.command !== undefined) ids.push(fieldId("voice", target.command, target.field ?? "phrases"), fieldId("voice", target.command, "phrases"));
       } else {
         setSide("data");
       }
@@ -353,6 +379,8 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
           ids.map((id) => document.getElementById(id)).find((el) => el !== null) ??
           pane?.querySelector<HTMLElement>("[aria-invalid='true']") ??
           pane?.querySelector<HTMLElement>("input, select, textarea, button");
+        // A voice command is folded away until someone works on it.
+        field?.closest("details")?.setAttribute("open", "");
         field?.focus();
       }, 0);
     },
@@ -412,9 +440,30 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
   );
   // A draft from papaia Data names its origin and the way back (S-15, STU-16-A2).
   const origin = useHandoverOrigin(draft.app_id, Object.values(sources(screens)).some((s) => s.kind === "data"));
+  const processes = useProcesses();
+  const processWarnings = useProcessWarnings();
+  const viewFields = useMemo(() => catalogFields(options.data), [options.data]);
   const editor: Editor = useMemo(
-    () => ({ screens, change: block.change, options: options.data, viewFields: () => [], select, reach, added, fresh, appId: draft.app_id }),
-    [screens, block.change, options.data, select, reach, added, fresh, draft.app_id],
+    () => ({ screens, change: block.change, options: options.data, viewFields, select: selectAndShow, announce: setAnnouncement, reach, added, fresh, processes, appId: draft.app_id }),
+    [screens, block.change, options.data, viewFields, selectAndShow, reach, added, fresh, processes, draft.app_id],
+  );
+  // The preview fills functions with sample rows under the names the catalog gives.
+  const sampleFields = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.values(sources(screens)).flatMap((source) =>
+          source.kind === "tool" ? [[`${source.connector}/${source.tool}`, toolFields(options.data, source).map((f): RuntimeColumn => ({ name: f.name, type: f.type ?? "text", ...(f.options === undefined ? {} : { options: [...f.options] }) }))] as const] : [],
+        ),
+      ),
+    [screens, options.data],
+  );
+  // What nothing forbids but leaves the app empty.
+  const warnings = useMemo(
+    () => [
+      ...unfilledTables(toRuntime(screens)).map((name) => t("simple.light.displayEmpty", { table: findTable(screens, name)?.label ?? name })),
+      ...unknownFields(screens, viewFields).map((u) => t("simple.light.unknownField", { name: blockName(u.block), field: u.field })),
+    ],
+    [screens, viewFields, blockName, t],
   );
 
   // Undo and redo say what they did (screen readers do not see the canvas change).
@@ -500,28 +549,39 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
         ),
     },
     { id: "data", label: t("simple.tabs.data"), content: <DataPanel /> },
+    // A display takes no voice commands: one place for how the app is used, by voice or on a screen.
+    screens.display === undefined
+      ? { id: "mode", label: t("simple.tabs.voice"), content: <VoicePanel announce={setAnnouncement} /> }
+      : { id: "mode", label: t("simple.tabs.display"), content: <DisplayPanel display={screens.display} /> },
     {
       id: "settings",
       label: t("simple.tabs.settings"),
       content: (
-        <ManifestSettings
-          text={block.state.manifest}
-          saved={block.state.manifest}
-          onChange={(text) => {
-            block.setManifest(t("simple.history.settings"), text);
-          }}
-          onSave={() => undefined}
-          onDiscard={() => undefined}
-          saving={false}
-          saveError={undefined}
-          files={draft.files.map((f) => f.path)}
-          preview={checks.data}
-          onEditAsFile={() => {
-            toCode(MANIFEST_PATH);
-          }}
-          sections={["general", "visibility", "assistant", "retention"]}
-          embedded
-        />
+        <>
+          <AppKind
+            onDone={() => {
+              setSide("mode");
+            }}
+          />
+          <ManifestSettings
+            text={block.state.manifest}
+            saved={block.state.manifest}
+            onChange={(text) => {
+              block.setManifest(t("simple.history.settings"), text);
+            }}
+            onSave={() => undefined}
+            onDiscard={() => undefined}
+            saving={false}
+            saveError={undefined}
+            files={draft.files.map((f) => f.path)}
+            preview={checks.data}
+            onEditAsFile={() => {
+              toCode(MANIFEST_PATH);
+            }}
+            sections={["general", "visibility", "assistant", "retention"]}
+            embedded
+          />
+        </>
       ),
     },
   ];
@@ -580,6 +640,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
           stale={unsaved}
           shareDisabled={unsaved}
           problems={problems.map(problemText)}
+          warnings={[...warnings, ...processWarnings(screens.screens.flatMap((s) => s.blocks), processes.items)]}
           onShare={() => {
             setPublishOpen(true);
           }}
@@ -624,7 +685,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
       <p className={classes.srOnly} role="status" aria-live="polite">
         {announcement}
       </p>
-      <div className="simple-ws" data-tour="builder-workspace">
+      <div className={wide ? "simple-ws simple-ws--wide" : "simple-ws"} data-tour="builder-workspace">
         {/* Phones show the columns in DOM order (WCAG 1.3.2); this link leads straight to the preview. */}
         <a className="simple-ws__jump" href="#simple-canvas">
           {t("simple.canvas.jump")}
@@ -665,10 +726,20 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
             >
               {t("simple.canvas.tryOut")}
             </button>
+            <button
+              type="button"
+              className="simple-device__item simple-canvas__try"
+              aria-pressed={wide}
+              onClick={() => {
+                setWide(!wide);
+              }}
+            >
+              {t("simple.canvas.wide")}
+            </button>
           </div>
           <ProblemList problems={problems} screens={screens} onGo={goToProblem} />
           <p className="meta">{tryOut ? t("simple.canvas.tryOutNote") : t("simple.canvas.note")}</p>
-          <Canvas screens={screens} screenId={currentScreen?.id ?? screenId} selected={selectedExists ? selected : undefined} device={device} onSelect={select} onScreenChange={setScreenId} interactive={tryOut} />
+          <Canvas screens={screens} screenId={currentScreen?.id ?? screenId} selected={selectedExists ? selected : undefined} device={device} onSelect={select} onScreenChange={setScreenId} interactive={tryOut} toolFields={sampleFields} />
         </section>
         <section className="simple-ws__right" aria-label={t("simple.tabs.label")} data-tour="simple-inspector">
           <Tabs

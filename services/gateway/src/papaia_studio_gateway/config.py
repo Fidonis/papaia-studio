@@ -21,7 +21,9 @@ import re
 from collections.abc import Mapping
 from pathlib import Path
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
+from papaia_kit.audit.transport import INGEST_URL
 from papaia_kit.names import has_exchange_prefix
 from pydantic import (
     BaseModel,
@@ -44,6 +46,7 @@ from papaia_studio_core.security_profile import (
     resolve_profile,
 )
 from papaia_studio_core.tlsclient import ClientTls
+from papaia_studio_gateway.claims import BASE_ROLES
 
 __all__ = ["MAX_RELEASE_CACHE_SECONDS", "ConfigError", "Settings", "load_settings"]
 
@@ -186,6 +189,12 @@ class Settings(BaseModel):
     proxy_max_body_bytes: Annotated[int, Field(ge=1024, le=64 * 1024 * 1024)] = 10_485_760
     llm_max_tokens: Annotated[int, Field(ge=1)] = 4_096
     llm_timeout: Annotated[float, Field(gt=0)] = 120.0
+    #: Speech recognition (ADR-0090): alias of the tenant's model catalog whose
+    #: backends serve ``/audio/transcriptions``. Unset: speech is not set up.
+    speech_model: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")] | None = None
+    #: Largest recording and longest recognition, in bytes and seconds.
+    speech_max_bytes: Annotated[int, Field(ge=65_536, le=10_485_760)] = 1_048_576
+    speech_timeout: Annotated[float, Field(gt=0, le=300)] = 60.0
     #: TLS towards the language-model backends and the builder model
     #: (ADR-0068): a private CA bundle, a client certificate with key, and the
     #: lowest TLS version (``kritis`` always uses 1.3).
@@ -210,6 +219,8 @@ class Settings(BaseModel):
         "papaia_studio_control_plane"
     )
     usage_report_interval: Annotated[float, Field(ge=10, le=86_400)] = 900.0
+    #: Web hooks of approved targets. An explicit ``false`` also keeps apps from
+    #: starting workflows of a Flow the platform catalog lists (ADR-0091).
     egress_enabled: bool = False
     egress_timeout: Annotated[float, Field(gt=0, le=60)] = 10.0
     secrets_dir: str | None = None
@@ -224,13 +235,18 @@ class Settings(BaseModel):
     ifc_require_frames: bool = True
     ifc_implicit_frame_ttl: Annotated[int, Field(ge=3600, le=90 * 86_400)] = 30 * 86_400
     decision_log_retention_days: Annotated[int, Field(ge=1, le=3650)] = 180
-    #: Delivery of ``papaia.audit/1`` rows to papaia-audit (GV-01): ``https`` only,
-    #: with the module's client certificate of the platform PKI. Unset: the rows
-    #: wait in the outbox of the gateway database until the ingest is configured.
+    #: Delivery of ``papaia.audit/1`` rows to papaia-audit (GV-01, ADR-0081): the
+    #: folder with the audit client certificate the core issues for the source
+    #: ``papaia-studio`` from the ingest CA of papaia-audit (``client.crt``,
+    #: ``client.key``, ``ca.crt``). The files are read at each delivery: while they
+    #: are missing or unusable the rows wait in the outbox of the gateway database
+    #: and the gateway runs on. Unset: nothing is delivered.
+    audit_client_dir: (
+        Annotated[str, Field(pattern=r"^(/[A-Za-z0-9._-]+)+$", max_length=1024)] | None
+    ) = None
+    #: ``https`` ingest of papaia-audit; with the folder and no address,
+    #: ``https://papaia-audit:8443/v1/ingest``.
     audit_ingest_url: Annotated[str, Field(pattern=r"^https://[^\s?#]+$")] | None = None
-    audit_tls_cert: str | None = None
-    audit_tls_key: str | None = None
-    audit_tls_ca: str | None = None
     volume_user_daily_rows: Annotated[int, Field(ge=1)] = 100_000
     volume_app_daily_rows: Annotated[int, Field(ge=1)] = 1_000_000
     volume_anomaly_factor: Annotated[float, Field(ge=2)] = 10.0
@@ -248,6 +264,9 @@ class Settings(BaseModel):
     builder_mcp_client_secret: SecretStr | None = None
     #: Audience of control-plane API tokens issued to CLI and builder.
     oauth_api_audience: str = "papaia-studio-api"
+    #: Public address of the builder MCP server and the audience of its tokens;
+    #: the server reads the same setting. Unset: ``<public URL>/builder/mcp``.
+    builder_resource_url: Annotated[str, Field(pattern=r"^https?://[^\s?#]+$")] | None = None
     #: Seconds since the last interactive sign-in for publish/approve routes.
     step_up_max_age: Annotated[int, Field(ge=60, le=86_400)] = 900
 
@@ -297,6 +316,8 @@ class Settings(BaseModel):
     #: read-only). "Meine Aufgaben" reads Flow and Data where it lists them
     #: (PLT-81). Unset or absent: Studio's own tasks only.
     platform_services_file: Annotated[str, Field(min_length=1, max_length=4096)] | None = None
+    #: Unset in the papaia stack, the platform catalog names Flow (ADR-0091); an
+    #: explicit ``false`` keeps a listed Flow unused.
     #: Merge the person's open items of the workflow module and of Data into
     #: "Meine Aufgaben" (ADR-0066, PLT-81) and let Studio apps serve Flow steps.
     #: Needs the URLs and the token exchange below; the exchange client is the
@@ -491,9 +512,11 @@ class Settings(BaseModel):
     task_source_jwks_url: Annotated[str, Field(pattern=r"^https?://\S+$")] | None = None
     #: The one audience such a token must carry (the suite's audience of Studio).
     task_source_audience: Annotated[str, Field(min_length=1, max_length=200)] = "papaia-studio"
-    #: Clients (``azp``) that may read the task routes, comma separated.
+    #: Clients (``azp``) that may read the task routes, comma separated. What each
+    #: caller reaches is fixed (ADR-0091); a client the table does not know reads
+    #: the two task routes only.
     task_source_callers: Annotated[str, Field(min_length=1)] = (
-        "papaia-me,flow-console,papaia-studio-gateway"
+        "papaia-me,flow-console,papaia-studio-gateway,papaia-work"
     )
     #: Longest accepted token lifetime in seconds (exchanged tokens are short-lived).
     task_source_max_token_lifetime: Annotated[int, Field(ge=60, le=3600)] = 300
@@ -532,15 +555,30 @@ class Settings(BaseModel):
             )
         return self
 
+    @model_validator(mode="before")
+    @classmethod
+    def _default_audit_ingest(cls, data: Any) -> Any:
+        """With the audit client folder and no address, papaia-audit on the add-on network."""
+        if (
+            isinstance(data, dict)
+            and data.get("audit_client_dir")
+            and not data.get("audit_ingest_url")
+        ):
+            return {**data, "audit_ingest_url": INGEST_URL}
+        return data
+
     @model_validator(mode="after")
     def _audit_ingest(self) -> Settings:
-        files = (self.audit_tls_cert, self.audit_tls_key, self.audit_tls_ca)
-        if self.audit_ingest_url is not None and not all(files):
-            raise ValueError(
-                "audit_ingest_url needs audit_tls_cert, audit_tls_key and audit_tls_ca"
-            )
-        if self.audit_ingest_url is not None and self.database_url is None:
-            raise ValueError("audit_ingest_url needs database_url (the outbox)")
+        if self.audit_ingest_url is not None and self.audit_client_dir is None:
+            raise ValueError("audit_ingest_url needs audit_client_dir")
+        if self.audit_client_dir is not None and self.database_url is None:
+            raise ValueError("audit_client_dir needs database_url (the outbox)")
+        if self.audit_ingest_url is not None:
+            # The kit transport's rules, checked here while the certificate may
+            # still be missing: a host and no user information.
+            parts = urlsplit(self.audit_ingest_url)
+            if not parts.hostname or "@" in parts.netloc:
+                raise ValueError("audit_ingest_url needs a host and no user information")
         return self
 
     @property
@@ -719,11 +757,12 @@ class Settings(BaseModel):
     def role_denylist_set(self) -> frozenset[str]:
         """Roles that are never copied into downstream tokens (IAM-04).
 
-        Every platform role is always denied; the setting only adds roles
+        Every platform role, and every name mapped to one
+        (``claims.BASE_ROLES``), is always denied; the setting only adds roles
         (for example IdP-specific admin roles). An unset variable therefore
         cannot leak governance roles to connectors.
         """
-        return PLATFORM_ROLE_NAMES | _split(self.role_denylist)
+        return PLATFORM_ROLE_NAMES | BASE_ROLES.keys() | _split(self.role_denylist)
 
     @property
     def claim_attribute_names(self) -> tuple[str, ...]:

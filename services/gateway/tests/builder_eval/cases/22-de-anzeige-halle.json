@@ -1,0 +1,101 @@
+{
+  "id": "22-de-anzeige-halle",
+  "locale": "de",
+  "description": "Eine Anzeige für den Bildschirm in der Halle: Stillstand je Maschine, wie sich die Woche entwickelt und welche Maschine lange gestanden hat.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "stillstand": {
+          "kind": "view",
+          "view": "machine-downtime"
+        }
+      },
+      "screens": [
+        {
+          "id": "woche",
+          "title": "Stillstand der Woche",
+          "blocks": [
+            {
+              "id": "minuten",
+              "type": "kpi",
+              "width": "half",
+              "source": "stillstand",
+              "label": "Minuten Stillstand",
+              "aggregate": "sum",
+              "field": "minutes",
+              "better": "down",
+              "compare": {
+                "field": "day",
+                "period": "week"
+              },
+              "spark": {
+                "field": "day",
+                "period": "week"
+              }
+            },
+            {
+              "id": "je-maschine",
+              "type": "chart",
+              "width": "half",
+              "source": "stillstand",
+              "title": "Je Maschine",
+              "chart": "horizontal_bar",
+              "x": "machine",
+              "y": "minutes",
+              "aggregate": "sum"
+            }
+          ]
+        },
+        {
+          "id": "stand",
+          "title": "Letzte Meldungen",
+          "blocks": [
+            {
+              "id": "meldungen",
+              "type": "status",
+              "source": "stillstand",
+              "labelField": "machine",
+              "valueField": "minutes",
+              "rules": [
+                {
+                  "op": "gte",
+                  "value": 60,
+                  "tone": "bad",
+                  "text": "Lange gestanden"
+                },
+                {
+                  "op": "lt",
+                  "value": 60,
+                  "tone": "good",
+                  "text": "Kurz unterbrochen"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "display": {
+        "refreshSeconds": 120,
+        "rotateSeconds": 30
+      }
+    }
+  ],
+  "expect": {
+    "views": [
+      "machine-downtime"
+    ],
+    "tables": [],
+    "block_types": [
+      "kpi",
+      "chart",
+      "status"
+    ],
+    "tier": "G",
+    "permissions": [
+      "view"
+    ],
+    "notes": 0,
+    "summary_contains": "zeigt nur an"
+  }
+}

@@ -25,9 +25,11 @@
  * in Chromium only and, like `ui-workscouncil.spec.ts` and the M8 block of
  * `release-02.spec.ts`, must not run in parallel with those files.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, request as playwrightRequest, test, type APIRequestContext, type Browser } from "@playwright/test";
 
-import { acquireTenantLock, Api, BASE_URL, IdpAdmin, putCatalog, requireStack, seedDemoConnector, seedIdentityProbe, signIn, stackEnv, TENANT_LOCK_WAIT_MS, USERS, type DevUser } from "./stack.ts";
+import { acquireTenantLock, Api, BASE_URL, IdpAdmin, openReviews, putCatalog, requireStack, seedDemoConnector, seedIdentityProbe, signIn, stackEnv, TENANT_LOCK_WAIT_MS, USERS, type DevUser } from "./stack.ts";
 
 test.describe.configure({ timeout: 300_000 });
 
@@ -39,7 +41,7 @@ const DOMAIN = "papaia-studio.example";
 const SENDER = "noreply@papaia-studio.example";
 const COUNCIL_ADDRESS = `works-council@${DOMAIN}`;
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 test.beforeAll(() => {
   test.skip(!ENABLED, "mail overlay not running (PAPAIA_STUDIO_E2E_MAIL=1, make mail-test-up)");
@@ -183,12 +185,12 @@ async function releasedApp(browser: Browser, author: Api, slug: string, name: st
   const release = await author.json<{ status: string }>("POST", `/api/v1/apps/${created.id}/releases`, { draft: "main" });
   if (release.status === "pending_review") {
     const firstPage = await signIn(browser, USERS.reviewer);
-    const queue = await new Api(firstPage).json<{ items: { id: string; app_slug: string; required_roles: string[] }[] }>("GET", "/api/v1/reviews");
+    const queue = await openReviews<{ id: string; app_slug: string; required_roles: string[] }>(new Api(firstPage));
     await firstPage.context().close();
-    let review = queue.items.find((r) => r.app_slug === slug);
+    let review = queue.find((r) => r.app_slug === slug);
     if (review === undefined) {
       const isoPage = await signIn(browser, USERS.iso);
-      review = (await new Api(isoPage).json<{ items: { id: string; app_slug: string; required_roles: string[] }[] }>("GET", "/api/v1/reviews")).items.find((r) => r.app_slug === slug);
+      review = (await openReviews<{ id: string; app_slug: string; required_roles: string[] }>(new Api(isoPage))).find((r) => r.app_slug === slug);
       await isoPage.context().close();
     }
     expect(review, `review of ${slug}`).toBeDefined();

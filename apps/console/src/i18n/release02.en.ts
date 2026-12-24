@@ -110,7 +110,7 @@ export const release02En = {
       },
       principal: { access_revoked: "All sessions ended" },
       me: { settings_changed: "Setting changed in “My area”", data_erased: "Data deleted in “My area”" },
-      subject: { self_requested: "Request through “My data”" },
+      subject: { self_requested: "Request through “My data”", rectified: "Correction done" },
       wc: {
         item_published: "Presented to the works council",
         objection_raised: "Objection raised",
@@ -127,6 +127,11 @@ export const release02En = {
       },
       integration_request: {
         created: "Enabling of an integration for apps requested",
+      },
+      flow_enable_request: {
+        created: "Enabling of a workflow requested",
+        declined: "Enabling request declined",
+        fulfilled: "Workflow enabled for apps",
       },
       data_handover: {
         received: "Handover from Data received",
@@ -181,6 +186,7 @@ export const release02En = {
       "STUDIO-DATA-001": "Data cannot be reached right now. No values are shown.",
       "STUDIO-DATA-003": "Data returns no values for this metric that you may see.",
       "STUDIO-BUILD-001": "You may not build apps in Studio yet. Nothing was saved.",
+      corrections_open_limit: "Please wait for an answer to your open corrections. More than ten at the same time are not possible.",
       handover_not_checked: "Data has not confirmed this analysis for you yet.",
       handover_bindings_changed: "The draft must bind exactly the metrics of the handover. Nothing was saved.",
       pending_creation: "This entry is still waiting for confirmation by a second person and cannot be used until then.",

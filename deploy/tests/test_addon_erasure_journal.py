@@ -65,9 +65,10 @@ def _uses(service: dict[str, Any], source: str) -> bool:
     return any(m.get("source") == source for m in _mounts(service))
 
 
-def test_manifest_requires_generation_14(manifest: dict[str, Any]) -> None:
-    """`volumes` (13) and the reserved restore action (14) must not be ignored by a core."""
-    assert manifest["requires"]["addon_api"] == [14]
+def test_manifest_requires_a_generation_with_the_restore_action(manifest: dict[str, Any]) -> None:
+    """`volumes` (13) and the reserved restore action (14) must not be ignored by a core;
+    generation 24, which the add-on requires, includes both."""
+    assert manifest["requires"]["addon_api"] == [24]
 
 
 def test_every_volume_is_declared_once_with_a_decision(
@@ -121,6 +122,23 @@ def test_the_restore_action_runs_in_the_control_plane(
     }
 
 
+def test_the_service_of_the_restore_action_announces_its_local_copy(
+    compose: dict[str, Any],
+) -> None:
+    """The core asks for the local copy only where this label is (`lib/erasure_targetless.py`)."""
+    labels = {
+        name: service.get("labels", {}).get("de.fidonis.erasure.local-copy")
+        for name, service in iter_services(compose)
+    }
+    assert {name for name, value in labels.items() if value is not None} == {ACTION_SERVICE}
+    assert labels[ACTION_SERVICE] == "1"
+    # A label map of its own replaces the shared one; the module label stays.
+    assert all(
+        service["labels"]["de.fidonis.module"] == "papaia-studio"
+        for _, service in iter_services(compose)
+    )
+
+
 def test_only_the_control_plane_sees_the_journal(compose: dict[str, Any]) -> None:
     services = dict(iter_services(compose))
     # The key copy hands the local copy to the control plane's account.
@@ -136,6 +154,22 @@ def test_only_the_control_plane_sees_the_journal(compose: dict[str, Any]) -> Non
     # The core binds papaia-studio.jsonl there; the Compose file mounts nothing.
     assert not [m for m in _mounts(service) if m.get("target") == TARGET]
     assert service["user"] == OWNER_USER
+
+
+def test_no_mount_of_the_local_copy_takes_the_image_s_folder(compose: dict[str, Any]) -> None:
+    """The control plane image creates /var/lib/papaia-studio/erasure as 10001:10001
+    0700. Docker gives an empty volume the owner and mode of that folder whenever it
+    creates a container on it, which undoes the owner the key copy sets before the
+    restore action (`compose run`), and the control plane cannot create its lock file
+    there. Every mount of the local copy therefore sets `nocopy`."""
+    mounts = [
+        (name, mount)
+        for name, service in iter_services(compose)
+        for mount in _mounts(service)
+        if mount.get("source") == LOCAL_COPY
+    ]
+    assert {name for name, _ in mounts} == {ACTION_SERVICE, KEY_SERVICE}
+    assert all(mount.get("volume") == {"nocopy": True} for _, mount in mounts), mounts
 
 
 def test_no_service_mounts_the_backup_target(compose: dict[str, Any]) -> None:

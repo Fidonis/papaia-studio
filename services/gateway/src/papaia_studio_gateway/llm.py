@@ -27,10 +27,16 @@ of an app call, the builder's context class); an app never sets it. The
 platform's model gateway refuses a request above the class of its route; its
 refusals are recognised by their code, never by the status alone or the text
 (:func:`gateway_refusal_code`).
+
+Speech (ADR-0090): :meth:`LlmProxy.transcribe` sends a recording to
+``/audio/transcriptions`` of a backend of the same catalog, with the same class
+header, budgets and refusals. Neither the recording nor the text appears in an
+exception raised here.
 """
 
 from __future__ import annotations
 
+import asyncio
 import math
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
@@ -51,6 +57,7 @@ from papaia_studio_gateway.controlplane import (
 )
 from papaia_studio_gateway.outbound import ResponseTooLargeError, capped_request
 from papaia_studio_gateway.secrets import SecretResolver
+from papaia_studio_gateway.speech import Recording
 
 __all__ = [
     "CLASS_EXCEEDED",
@@ -59,7 +66,9 @@ __all__ = [
     "ERROR_CODE_HEADER",
     "GATEWAY_REFUSAL_CODES",
     "INVALID_DATA_CLASS",
+    "MAX_TRANSCRIPT_CHARS",
     "ROUTE_CLASS_UNKNOWN",
+    "SPEECH_TOKENS_PER_SECOND",
     "BudgetExceededError",
     "BudgetLedger",
     "GatewayRefusalError",
@@ -73,7 +82,7 @@ __all__ = [
 
 #: Request header naming the class of a model request (one name of the scale).
 DATA_CLASS_HEADER: Final = "x-papaia-data-class"
-#: Asks the model gateway to add what the company keeps, up to the class above (ADR-0088).
+#: Asks the model gateway to add what the company keeps, up to the class above (ADR-0102).
 MEMORY_HEADER: Final = "x-papaia-memory"
 #: Response header in which the model gateway names the code of a refusal.
 ERROR_CODE_HEADER: Final = "x-papaia-error-code"
@@ -225,6 +234,33 @@ def _estimate_tokens(messages: Sequence[dict[str, str]], completion: str) -> int
     return max(1, math.ceil(chars / 4))
 
 
+#: Tokens booked per second of speech when the backend reports no usage: the
+#: encoder steps per second of the common recognition models.
+SPEECH_TOKENS_PER_SECOND: Final = 50
+#: Longest text accepted for a recording (a minute of speech has about 1,000 characters).
+MAX_TRANSCRIPT_CHARS: Final = 4_000
+_TRANSCRIPTION_CAP: Final = 256 * 1024
+
+
+def _speech_tokens(usage: Any, recording: Recording, text: str) -> int:
+    """Reported tokens, else an estimate from the length of the recording."""
+    if isinstance(usage, dict):
+        total = usage.get("total_tokens")
+        if isinstance(total, int) and not isinstance(total, bool) and total > 0:
+            return total
+    return max(1, math.ceil(recording.booked_seconds * SPEECH_TOKENS_PER_SECOND + len(text) / 4))
+
+
+def _clean_transcript(value: Any) -> str:
+    """The recognised words on one line, without control characters."""
+    if not isinstance(value, str):
+        raise LlmBackendError("backend answer has no text")
+    text = " ".join("".join(c if c.isprintable() else " " for c in value).split())
+    if len(text) > MAX_TRANSCRIPT_CHARS:
+        raise LlmBackendError("recognised text is too long for the recording")
+    return text
+
+
 class LlmProxy:
     """Calls backends and accounts usage against budgets."""
 
@@ -293,27 +329,14 @@ class LlmProxy:
             body["stop"] = list(opts["stop"])
         if opts.get("response_format") == "json":
             body["response_format"] = {"type": "json_object"}
-        headers = {"Accept": "application/json", DATA_CLASS_HEADER: data_class.value}
-        if company_memory:
-            headers[MEMORY_HEADER] = "company"
-        if backend.api_key_ref is not None:
-            headers["Authorization"] = f"Bearer {self._secrets.resolve(backend.api_key_ref)}"
-        url = backend.base_url.rstrip("/") + "/chat/completions"
-        try:
-            response = await capped_request(
-                self._http,
-                "POST",
-                url,
-                json=body,
-                headers=headers,
-                timeout=self._timeout,
-                follow_redirects=False,
-            )
-        except ResponseTooLargeError as exc:
-            raise LlmBackendError("backend answer is too large") from exc
-        except httpx.HTTPError as exc:
-            raise LlmBackendError(f"backend unreachable: {type(exc).__name__}") from exc
-        _raise_for_status(response)
+        response = await self._post(
+            backend,
+            "/chat/completions",
+            data_class,
+            wait=self._timeout,
+            json=body,
+            company=company_memory,
+        )
         try:
             data = response.json()
             choice = data["choices"][0]
@@ -344,6 +367,80 @@ class LlmProxy:
             "usage": usage_out,
         }
         return result, tokens
+
+    async def transcribe(
+        self,
+        backend: LlmBackendConfig,
+        *,
+        data_class: DataClass,
+        recording: Recording,
+        language: str,
+        max_seconds: float,
+    ) -> tuple[str, int]:
+        """The words of ``recording`` and the tokens used (ADR-0090).
+
+        ``max_seconds`` bounds the whole recognition, so a backend that answers
+        byte by byte cannot hold the recording in memory for longer.
+        """
+        try:
+            async with asyncio.timeout(max_seconds):
+                response = await self._post(
+                    backend,
+                    "/audio/transcriptions",
+                    data_class,
+                    wait=max_seconds,
+                    cap=_TRANSCRIPTION_CAP,
+                    data={
+                        "model": backend.model,
+                        "language": language,
+                        "response_format": "json",
+                    },
+                    files={"file": (recording.filename, recording.data, recording.mime)},
+                )
+        except TimeoutError:
+            raise LlmBackendError("speech recognition took too long") from None
+        try:
+            answer = response.json()
+        except ValueError:
+            # ``from None``: the decoding error carries the whole answer.
+            raise LlmBackendError("backend answer is not a transcription") from None
+        if not isinstance(answer, dict):
+            raise LlmBackendError("backend answer is not a transcription")
+        text = _clean_transcript(answer.get("text"))
+        return text, _speech_tokens(answer.get("usage"), recording, text)
+
+    async def _post(
+        self,
+        backend: LlmBackendConfig,
+        path: str,
+        data_class: DataClass,
+        *,
+        wait: float,
+        company: bool = False,
+        **request: Any,
+    ) -> httpx.Response:
+        """One request to a backend with its key and the class of the call."""
+        headers = {"Accept": "application/json", DATA_CLASS_HEADER: data_class.value}
+        if company:
+            headers[MEMORY_HEADER] = "company"
+        if backend.api_key_ref is not None:
+            headers["Authorization"] = f"Bearer {self._secrets.resolve(backend.api_key_ref)}"
+        try:
+            response = await capped_request(
+                self._http,
+                "POST",
+                str(backend.base_url).rstrip("/") + path,
+                headers=headers,
+                timeout=wait,
+                follow_redirects=False,
+                **request,
+            )
+        except ResponseTooLargeError as exc:
+            raise LlmBackendError("backend answer is too large") from exc
+        except httpx.HTTPError as exc:
+            raise LlmBackendError(f"backend unreachable: {type(exc).__name__}") from exc
+        _raise_for_status(response)
+        return response
 
     async def record_usage(self, *, tenant: str, app_id: str, team: str, tokens: int) -> None:
         """Account ``tokens`` to app and team."""

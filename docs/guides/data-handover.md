@@ -1,5 +1,7 @@
 # Handover from papaia Data
 
+*German version: [de/uebergabe-aus-data.md](de/uebergabe-aus-data.md).*
+
 papaia Data hands one confirmed analysis version to Studio as a reference,
 never as a copy of data (S-15, D-04). Studio turns it into a private draft in
 the simple builder with one building block per proposed chart.
@@ -94,6 +96,19 @@ explanation. "So wurde gerechnet" opens Data's evidence page. "Aktualisieren"
 reads all building blocks again; the automatic refresh (off, 1, 5 or 15 minutes) is
 chosen per open dashboard and works without reloading the page.
 
+Data answers one figure per group and names the aggregate of the metric. The building block combines
+groups only where that is right (ADR-0095):
+
+| Aggregate of the metric | Several groups in one figure (key figure, category, "Sonstige") |
+|---|---|
+| `sum`, `count` | added up |
+| `min`, `max` | the smallest, the largest |
+| `avg`, `count_distinct`, one Studio does not know | no figure, but "Dieser Wert lässt sich nicht aus Gruppen zusammenrechnen. Bitte in Data ohne diese Aufteilung abfragen." |
+
+A single group is shown as Data sent it. An aggregate set in the building block that contradicts the
+metric counts like one that cannot be combined. Pie, ring and stacked bars are drawn only for sums and
+counts; their table shows the groups. The unit comes from Data unless the building block names one.
+
 The bound version stays in force. When Data has a newer version, only the
 app's owners see "Neue Version verfügbar" with "Ansehen"; others get the
 bound version without the notice. Failures replace the figures of the building block:
@@ -102,6 +117,7 @@ bound version without the notice. Failures replace the figures of the building b
 |---|---|
 | version withdrawn (409) | `STUDIO-DATA-002`, no values |
 | no right (403/404) | `STUDIO-DATA-003`, no values |
+| does not take the selection (422), for example too many groups | `STUDIO-DATA-005`: "Data kann diese Auswertung so nicht liefern …", without "Erneut versuchen" |
 | not reachable, error, unreadable answer | `STUDIO-DATA-001` with "Erneut versuchen", no old values |
 
 Reading Data raises the app frame's label to the data class of the answer.

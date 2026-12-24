@@ -22,11 +22,14 @@ right**; the request goes to the administration.
 You can build an app **for yourself** right away — no course, no ticket, no review:
 
 1. Open **Build** in the menu.
-2. Choose a template: *Form with approval*, *Metrics dashboard*, *Calculator*, *Document search*,
-   *Checklist*, *Summary assistant*.
-3. Describe in the chat panel what you need, e.g. "Add a field for the cost centre and show the
-   total per month". The build helper changes the app; the preview shows the result with **sample
-   data**.
+2. Describe in one sentence what the app should do, or choose a start point: *Dashboard*, *Display*,
+   *Voice app*, *Form / capture*, *Checklist*, *List / table*. *Request with approval* appears when
+   papaia Flow offers a process that apps may start ([below](#request-with-approval)). Ready-made
+   templates with example content are further down the page; the templates that contain code, among
+   them *Form with approval*, are under **For developers**. *Dashboard* and *Display* first ask
+   [where the figures come from](#where-the-figures-come-from).
+3. Change the app with building blocks, or tell the build helper what you need, e.g. "Add a field
+   for the cost centre". The preview shows the result with **sample data**.
 4. Use it. Private apps are listed in the inventory automatically so they do not get lost.
 
 The build helper never shares anything and never gives an app more rights. Only you can do that,
@@ -119,6 +122,166 @@ The photo is stored with the class of the `media` permission **and** of everythi
 read before, whichever is higher. The app gets an attachment id; `studio.media.read(id)` returns
 the picture, and `export.create({format: "pdf", layout: "form", ...})` puts it into the PDF.
 Everything in the dialog works with the keyboard and in German and English.
+
+## Where the figures come from
+
+After **Dashboard** or **Display** the builder asks for the source. Nothing is created until you choose
+**Create app**.
+
+| Source | What you choose |
+|---|---|
+| **Function of a connected system** | A function that reads, for example a list of invoices. When its answer holds several lists, choose one. Required inputs, for example a year, are asked as fixed values. |
+| **Company data source** | A data view your administration provides. A required filter takes a fixed value or an attribute from your sign-in, for example your department. |
+| **Own table with a form** | What is recorded, separated by commas. You and others enter the figures in the app. Below it you read which fields were recognised as numbers, for example "Revenue" or "Hours"; only those can be added up. You can change the type of a field later on the **Data** tab. |
+
+- An entry you may not use is in the list with the reason and cannot be chosen, for example "needs
+  qualification Q3". A function that requires a more complex input cannot be used here.
+- Without an enabled integration you can request one here, and your own table still works.
+- **The first page uses the fields of the source**: the number of entries, a sum of the first number, a chart by the
+  first choice or short text, the entries per month and a list with up to six fields; a dashboard also gets
+  a filter. Change everything afterwards with building blocks.
+- **When the source does not say which fields it returns**, the app starts with the number of entries and the list.
+  Further building blocks then ask for the name of the field.
+- You can change the list, the inputs and the filter values later on the **Data** tab.
+
+## Number formats
+
+Under **Number formats** on the **Data** tab you say how the numbers of a field look: number, whole number,
+amount with currency, percent or unchanged, with decimal places and a unit where they fit. The same choice, without
+places and unit, stands next to the field in the settings of key figures, charts, tables and states. A format
+applies wherever the app shows the field; the data itself stays as it is.
+
+- **Suggestions** come from the type and the name of a field, for example an amount for `grand_total`. They show an
+  example and only apply after **Use suggestion**. Numbers that name something, such as a postcode, a customer
+  number or a year, get none; choose **Unchanged** when they should look exactly as stored.
+- **Percent** expects shares: 0.25 becomes 25%. When your data hold 25 for 25 percent, choose **Number** with
+  the unit %. For whole numbers and fields of own tables the builder suggests exactly that.
+- A key figure with a **Display** of its own keeps it; with "As set for the field" the format of the field applies.
+  A **Unit** of its own takes precedence over the format of the field as well.
+- When you remove a data source, the formats of its fields go too, unless another source has them.
+
+## Building a dashboard
+
+Everything here works without code, with building blocks in the builder. Start with **Dashboard** on
+the new-app page and [choose the source](#where-the-figures-come-from), or start with the dashboard template. In the repository the templates are called
+`management-dashboard`, `wall-display` and `voice-app` (`templates/README.md`).
+
+![Dashboard with filters, key figures and charts](../screenshots/en/app-dashboard-light-desktop.png)
+
+| Building block | What it does | Good to know |
+|---|---|---|
+| **Key figure** | Count, sum, average, smallest or largest value | Optional: a target, a comparison with the period before, a small trend line |
+| **Chart** | Bars (upright, horizontal, stacked), lines, areas, pie, ring | Optional: combine dates by day to year, split into up to 6 data sets (the rest is "Other"), select by clicking a group |
+| **Filter** | One choice for everything on the page: a value, several values, a period, a search | Kept only while the app is open. A building block without the field says "Not filtered by" |
+| **States** | One entry per line with a state such as "Check" or "Fine" | The first rule that matches decides; every state has a text and a shape, never only a colour |
+
+- **Comparisons are fair.** On 10 March, "month" compares 1 to 10 March with 1 to 10 February, not
+  with the whole of February. Data that name only the month are compared with the whole month before,
+  and the app says so. Without earlier values it says "no comparison". Comparing by day needs a time in
+  the date column: without one the app shows today and the whole of yesterday next to each other and
+  gives no verdict.
+- **The large figure counts everything**, not only the period of the comparison. Comparison and trend
+  line name their periods; a filter on their own date column does not change them, other filters do.
+- **Periods show the latest.** A chart over time shows the latest periods up to its limit and says how
+  many there are; months without entries count as 0. Other charts add up the smallest groups as
+  "Other", pie and ring from the seventh group on.
+- **Functions** of a connected system bring their field names along when the connection describes its
+  answer; otherwise you type them. When the answer holds several lists, choose the one with the entries
+  on the **Data** tab.
+- **Codes of other systems** such as `paid` get readable names on the **Data** tab under **Names for
+  values**.
+- **Large preview** shows the page at the width of a real screen; the desktop preview is scaled to fit.
+- **Figures of papaia Data** are calculated by Data, one figure per group. Sums and counts of groups
+  add up, the smallest and the largest value are picked from them. An average or a number of
+  different values cannot be calculated from groups: the building block then shows "This figure
+  cannot be calculated from groups. Query it in Data without this split." instead of a wrong number.
+  Pie, ring and stacked bars need figures that add up; the table below them always shows each group.
+- **Lists show at most the latest 2000 entries** of an app table. Key figures, charts and counts cover
+  all entries. If that is not possible, or a source reports that its answer is incomplete, the
+  building block says so. For large sources outside the app, ask the data owner for a view that already
+  adds up, or use a metric of papaia Data.
+- **A filter is not a protection.** The browser has already received all entries, and an export
+  contains all of them. What someone must not see has to be kept back by the view, the table's
+  rights or the integration.
+
+## Request with approval
+
+Someone fills in a form, someone else decides, and the person who asked sees the answer. Two **building blocks**
+do that together with papaia Flow, without code:
+
+- **Start workflow** shows the fields of a workflow and sends them. After that it shows the state of
+  the request while the page is open: in progress, waiting for a decision, approved, rejected,
+  completed or ended without a result.
+- **My requests** lists the person's own requests from this app with date, run number and state, newest
+  first, for 90 days. Nobody sees the requests of others.
+
+How to build it:
+
+1. Choose the start point **Request with approval**, or add **Start workflow** in any app and then
+   **My requests**.
+2. Choose the **workflow** in the settings of the building block. The list holds the workflows of
+   papaia Flow that you may start. Its fields are taken over: text, number, date, yes/no, choice.
+   You can change labels, the title, the text of the button and the confirmation.
+3. If the workflow is marked "not enabled yet", choose **Request enabling**. The administration gets a
+   task; two administrators enable the workflow. You can go on building meanwhile, but requests can
+   only be sent once it is enabled. If the administration declines, the building block shows when and why.
+
+Good to know:
+
+- **To submit the app** you need the level *Build with data*, because it sends entries to another system,
+  and the app is reviewed. Building and trying it out needs no level.
+- **Who decides is set in papaia Flow**, not in the app. The workflow runs in the name of the person who
+  sends the request; whoever decides gets the task in papaia Flow and in the task lists of papaia.
+- **The workflow changes?** The building block says so and offers **Take over again**. Your labels stay.
+- **A workflow that does not fit**, for example because it asks for a file, is named together with the
+  details a building block cannot ask for. It can be used once the workflow no longer needs them.
+- **Without papaia Flow** both building blocks stay in the palette, and one sentence says why they cannot
+  be used. Apps that already have them stay as they are and say "State not available right now".
+- **An entry the workflow does not accept** is marked in the form with the reason. The entries stay.
+- When the app has read data above the class the target allows, nothing is sent.
+
+## Building a display app
+
+A display app hangs on a screen and only shows data. Start with **Display** on the new-app page, or
+turn an app into one with **Show only**; the builder first says what will be removed. It cannot
+contain forms, checklists, workflows, own requests, question boxes, filters, own code, editable tables, row
+buttons, exports or voice; the builder and the check refuse them.
+
+**A display needs company data as its source**: a data view or a function of a connected system. The
+start point asks for it. A table of the display app itself would stay empty: nobody can enter anything in
+a display, and no other app writes into it. When you choose **Own table with a form**, or start from the template
+or a description, you therefore get an ordinary app with a page for entries. After the approval, put it on the
+screen with **Show on screen**; its buttons stay usable there. When you turn an app with its own table into a
+display yourself, the builder says that the display stays empty.
+
+You choose how often the data is read again, whether pages take turns, whether a clock is shown,
+and light or dark. **Everyone in front of the screen sees the data with the rights of the person
+who signed in there.** Choose data that suits the place. Setting up the screen:
+[display.md](display.md).
+
+## Building a voice app
+
+People can operate an app by voice or by typing the same words. Start with **Voice app** on the
+new-app page, or switch on **Operate by voice** in an app you have; the builder can suggest matching
+commands. You need three decisions:
+
+1. **How sensitive are the spoken words?** This is the class of the voice section. If people will
+   talk about persons, choose at least `personal`. The recording may only go to a speech model
+   approved for this class, and it can raise the review tier of the app.
+2. **Which commands?** At most 40, each with 1 to 8 phrases. A command can open a page, set a
+   filter, reset the filters, load the data again, read out a key figure or a status, or put words
+   into a form field. Page titles, "Refresh", "Reset filters" and "Help" work without
+   configuration.
+3. **Dictation?** If you allow it, people can dictate into the text fields of forms.
+
+**No command saves, sends or deletes anything.** After dictating, the person reads the text and
+presses save. Commands are compared word for word (case, umlauts and punctuation do not matter);
+the longest phrase wins, and nothing is guessed. Choose phrases that sound different from each
+other, and try them by typing.
+
+Speech recognition needs a model that your administration sets up ([voice.md](voice.md)). Without
+it the app still works: it says that speech recognition is not set up, and people type. With
+**Try out** you can type the commands in the preview; it uses sample data and never records.
 
 ## Sharing
 

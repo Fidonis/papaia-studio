@@ -20,6 +20,9 @@ export const LIMITS = {
   stop: 8,
   orderBy: 8,
   queryLimit: 1000,
+  aggregateQueries: 8,
+  aggregateGroupBy: 2,
+  timeZone: 64,
   insertRows: 1000,
   pageToken: 1024,
   filename: 200,
@@ -38,6 +41,8 @@ export const LIMITS = {
   formAttachments: 50,
   mediaEdgeMin: 640,
   mediaEdgeMax: 4096,
+  listenSeconds: 60,
+  speak: 500,
 } as const;
 
 /** Attachment ids are UUIDs in lower-case canonical form (gateway `app_attachments.id`). */
@@ -55,6 +60,10 @@ const CONTROL_CHARS = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u;
 const PATH_CHARS = /^[A-Za-z0-9\-._~!$&'()*+,;=:@%/?#]*$/;
 
 type Params = Readonly<Record<string, unknown>>;
+
+function isSpeechLanguage(value: unknown): boolean {
+  return value === "de" || value === "en";
+}
 
 function isId(value: unknown): value is string {
   return typeof value === "string" && IDENTIFIER.test(value);
@@ -352,6 +361,37 @@ function isMetricRequest(p: Params): boolean {
   );
 }
 
+const PERIODS: readonly unknown[] = ["day", "week", "month", "quarter", "year"];
+
+function isGroupBy(value: unknown): boolean {
+  return isPlainObject(value) && onlyKeys(value, ["column", "period"]) && isId(value["column"]) && optional(value["period"], (v) => PERIODS.includes(v));
+}
+
+function isAggregateQuery(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    onlyKeys(value, ["where", "column", "group_by", "limit"]) &&
+    optional(value["where"], (w) => isWhere(w)) &&
+    optional(value["column"], isId) &&
+    optional(value["group_by"], (g) => isStringArray(g, LIMITS.aggregateGroupBy, isGroupBy)) &&
+    optional(value["limit"], (v) => isIntInRange(v, 1, LIMITS.queryLimit))
+  );
+}
+
+/** `store.aggregate` (ADR-0096): a closed set of keys, unlike `store.query`. */
+function isAggregate(p: Params): boolean {
+  const queries = p["queries"];
+  return (
+    onlyKeys(p, ["table", "time_zone", "queries"]) &&
+    isId(p["table"]) &&
+    optional(p["time_zone"], (v) => isText(v, LIMITS.timeZone, 1)) &&
+    Array.isArray(queries) &&
+    queries.length >= 1 &&
+    queries.length <= LIMITS.aggregateQueries &&
+    queries.every(isAggregateQuery)
+  );
+}
+
 const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolean>> = {
   "data.call": (p) => isId(p["connector"]) && isId(p["tool"]) && isPlainObject(p["args"]),
   "data.view": (p) => isId(p["view"]) && isPlainObject(p["params"]),
@@ -365,8 +405,10 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
     isId(p["table"]) &&
     optional(p["where"], (w) => isWhere(w)) &&
     optional(p["order_by"], isOrderBy) &&
+    optional(p["newest_first"], (v) => v === true && p["order_by"] === undefined) &&
     optional(p["limit"], (v) => isIntInRange(v, 1, LIMITS.queryLimit)) &&
     optional(p["page_token"], (v) => typeof v === "string" && v.length <= LIMITS.pageToken),
+  "store.aggregate": isAggregate,
   // Only table and rows: `offline` and `idempotency_key` are the shell's to set (C2).
   "store.insert": (p) =>
     isId(p["table"]) && isRowArray(p["rows"], 1, LIMITS.insertRows) && Object.keys(p).every((k) => k === "table" || k === "rows"),
@@ -384,6 +426,9 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
   "ui.navigate": (p) => isInnerPath(p["path"]),
   "ui.openLink": (p) => isText(p["url"], LIMITS.url, 1) && optional(p["reason"], (v) => isText(v, LIMITS.linkReason)),
   "media.capture": (p) => optional(p["max_edge"], (v) => isIntInRange(v, LIMITS.mediaEdgeMin, LIMITS.mediaEdgeMax)),
+  "media.listen": (p) =>
+    optional(p["language"], isSpeechLanguage) && optional(p["max_seconds"], (v) => isIntInRange(v, 1, LIMITS.listenSeconds)),
+  "ui.speak": (p) => isText(p["text"], LIMITS.speak, 1) && optional(p["language"], isSpeechLanguage),
   "media.read": (p) => isAttachmentId(p["attachment_id"]),
   "egress.send": isEgress,
   "flow.run": (p) =>
@@ -392,6 +437,7 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
     typeof p["run_id"] === "string" &&
     FLOW_RUN_ID.test(p["run_id"]) &&
     Object.keys(p).every((key) => key === "target" || key === "run_id"),
+  "flow.runs": (p) => typeof p["target"] === "string" && EGRESS_TARGET.test(p["target"]) && Object.keys(p).length === 1,
   "task.context": isTaskContext,
   "task.complete": isTaskComplete,
 };

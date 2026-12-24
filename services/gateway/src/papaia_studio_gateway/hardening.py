@@ -30,6 +30,8 @@ def security_findings(settings: Settings) -> list[Finding]:  # noqa: C901, PLR09
         "knowledge_map_url": "knowledge-map queries in plain text",
         "powerbi_base_url": "report tokens and data in plain text",
         "graph_base_url": "group lookups with the person's token in plain text",
+        "flow_url": "the person's token for Flow in plain text",
+        "data_url": "the person's token for Data and the figures in plain text",
         "assistant_issuer": "plain-HTTP issuer of assistants' tokens: keys can be swapped",
         "assistant_jwks_url": "keys of assistants' tokens in plain text",
         "assistant_context_jwks_url": "keys of the assistant context in plain text",

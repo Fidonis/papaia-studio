@@ -1,12 +1,19 @@
-# LibreChat as registered builder client of the builder MCP server
-# (ADR-0008). External clients see demo data, schemas and fixtures only, up to
-# class `internal`, even though LibreChat in papAIa runs on local models.
+# Registration of a chat client (ADR-0099). metadata.name is the OAuth client id the program
+# signs in with; spec.name is what people read when they confirm the sign-in. External clients see
+# demo data, schemas and fixtures only, up to class `internal` (ADR-0008).
+#
+# Switched off on purpose: a registered program must support the device sign-in (RFC 8628), and
+# LibreChat connects only through a browser authorization, which the gateway does not offer. Switch it on when
+# a program of yours signs in with this id.
+#
+# `papaia-studio admin apply` does not send this kind. Register programs in the console under
+# Administration > Settings > External programs, or send the spec to
+# PUT /api/v1/config/builder-clients/<client id>.
 apiVersion: papaia-studio/v1
 kind: BuilderClient
 metadata:
   name: librechat
 spec:
-  description: LibreChat of the papAIa stack
-  # LibreChat signs each user in at the papaia Studio gateway (MCP authorization)
-  # for the resource <PAPAIA_STUDIO_PUBLIC_URL>/builder/mcp.
-  max_class: internal
+  name: LibreChat
+  class_ceiling: internal
+  enabled: false

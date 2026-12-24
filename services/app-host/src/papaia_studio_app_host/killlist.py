@@ -28,6 +28,7 @@ import json
 import logging
 import os
 import re
+import ssl
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -125,6 +126,22 @@ def _decode(data: bytes) -> Any:
         raise KillListError("kill list is not valid JSON") from exc
 
 
+def _tls_context(mtls_cert: tuple[str, str] | None, mtls_ca: str | None) -> ssl.SSLContext | bool:
+    """TLS towards the control plane: its CA and the client certificate in one context.
+
+    httpx builds its own context from a CA path and then leaves ``cert=`` out,
+    so the client certificate, by which the control plane tells the app-host
+    under mTLS, is loaded into the context here, as in the gateway. Without
+    either file the client keeps the default verification.
+    """
+    if mtls_cert is None and mtls_ca is None:
+        return True
+    context = ssl.create_default_context(cafile=mtls_ca)
+    if mtls_cert is not None:
+        context.load_cert_chain(*mtls_cert)
+    return context
+
+
 class KillListSource(Protocol):
     """Something that can produce the current kill list."""
 
@@ -159,8 +176,7 @@ class HttpKillListSource:
         client = httpx.AsyncClient(
             base_url=base_url,
             headers=headers,
-            cert=mtls_cert,
-            verify=mtls_ca if mtls_ca else True,
+            verify=_tls_context(mtls_cert, mtls_ca),
             timeout=timeout,
             follow_redirects=False,
             trust_env=False,

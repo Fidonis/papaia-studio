@@ -242,9 +242,11 @@ class ColumnType(StrEnum):
 
 
 class MediaCapture(StrEnum):
-    """Device media an app may ask the shell to capture (ADR-0042)."""
+    """Device media an app may ask the shell to capture (ADR-0042, ADR-0090)."""
 
     PHOTO = "photo"
+    #: Spoken words turned into text; the recording itself is never kept.
+    SPEECH = "speech"
 
 
 #: Limits of ``max_bytes`` on attachment columns (contract section 2.1).
@@ -328,7 +330,7 @@ class LlmPermission(_Model):
     ``with_data`` allows connector/view data in prompts. ``tool_use`` lets the
     model invoke the app's declared tool scopes (see ADR-0006); together with
     a write-capable tool this is a critical-tier trigger. ``company_memory``
-    lets the platform add what the company keeps to the request (ADR-0088).
+    lets the platform add what the company keeps to the request (ADR-0102).
     """
 
     kind: Literal["llm"]
@@ -388,11 +390,13 @@ class MediaPermission(_Model):
     """Capture of device media through the shell, never inside the app frame.
 
     The frame keeps ``allow`` empty; the shell opens its own dialog, strips
-    location and device data and uploads the result (ADR-0042). ``class`` is
+    location and device data and uploads the result (ADR-0042). Speech is
+    turned into text and the recording is dropped (ADR-0090). ``class`` is
     how sensitive the author expects the captured content to be; it labels
-    every attachment. It is optional in the model so that a missing class is
-    reported as the dedicated, explainable finding ``manifest.media_class_missing``
-    instead of a generic schema error.
+    every attachment and raises the frame that receives a spoken text. It is
+    optional in the model so that a missing class is reported as the
+    dedicated, explainable finding ``manifest.media_class_missing`` instead of
+    a generic schema error.
     """
 
     kind: Literal["media"]
@@ -499,6 +503,9 @@ class GrantSubjectKind(StrEnum):
     OWNER = "owner"
     #: Members of one directory group (the ``groups`` of the sign-in).
     GROUP = "group"
+    #: Every person who may open the app (ADR-0093). Never a kiosk device, a
+    #: service account or a person the app is not shared with.
+    AUDIENCE = "audience"
 
 
 class RowScope(StrEnum):
@@ -519,7 +526,11 @@ class TableOperation(StrEnum):
 
 
 class GrantSubject(_Model):
-    """The subject of a table grant: the owner or one group (with its display name)."""
+    """The subject of a table grant.
+
+    The owner, one group (with its display name) or everybody who may open
+    the app as a person (``audience``).
+    """
 
     kind: GrantSubjectKind
     id: GroupName | None = None
@@ -530,13 +541,15 @@ class GrantSubject(_Model):
     def _id_matches_kind(self) -> GrantSubject:
         if self.kind is GrantSubjectKind.GROUP and self.id is None:
             raise ValueError("a group grant needs the group 'id'")
-        if self.kind is GrantSubjectKind.OWNER and (self.id is not None or self.label is not None):
-            raise ValueError("an owner grant takes neither 'id' nor 'label'")
+        if self.kind is not GrantSubjectKind.GROUP and (
+            self.id is not None or self.label is not None
+        ):
+            raise ValueError(f"an {self.kind.value} grant takes neither 'id' nor 'label'")
         return self
 
     @property
     def key(self) -> str:
-        """Stable identity of the subject (``owner`` or ``group:<id>``)."""
+        """Stable identity of the subject (``owner``, ``audience`` or ``group:<id>``)."""
         return self.kind.value if self.id is None else f"{self.kind.value}:{self.id}"
 
 
@@ -620,20 +633,35 @@ class StoreTable(_Model):
         return result
 
 
+def _grant_matches(
+    who: GrantSubject, *, is_owner: bool, groups: frozenset[str], audience: bool
+) -> bool:
+    """Whether a grant is for this caller."""
+    match who.kind:
+        case GrantSubjectKind.OWNER:
+            return is_owner
+        case GrantSubjectKind.GROUP:
+            return who.id in groups
+        case GrantSubjectKind.AUDIENCE:
+            return audience
+
+
 def table_access(
-    table: StoreTable, *, is_owner: bool, groups: frozenset[str]
+    table: StoreTable, *, is_owner: bool, groups: frozenset[str], audience: bool = False
 ) -> dict[TableOperation, RowScope]:
     """The operations a person may run on ``table`` and the rows each reaches.
 
     An operation missing from the result is not allowed. When several grants
     match, the widest row scope wins (``all`` over ``own``). A table without
     grants allows everything to the owners and nothing to anybody else.
+
+    ``audience`` says that the caller is a person (not a device or a service
+    account) whom the policy decision let into the app. It defaults to
+    ``False``, so a caller that does not know the subject never widens it.
     """
     result: dict[TableOperation, RowScope] = {}
     for grant in table.effective_grants:
-        who = grant.who
-        matches = is_owner if who.kind is GrantSubjectKind.OWNER else who.id in groups
-        if not matches:
+        if not _grant_matches(grant.who, is_owner=is_owner, groups=groups, audience=audience):
             continue
         for operation in grant.operations:
             if result.get(operation) is not RowScope.ALL:
@@ -924,7 +952,7 @@ class Spec(_Model):
                     raise ValueError(
                         "store permission references undeclared table(s): " + ", ".join(missing)
                     )
-        # An answer that knows the company's entries must not leave the platform (ADR-0088).
+        # An answer that knows the company's entries must not leave the platform (ADR-0102).
         if any(isinstance(p, LlmPermission) and p.company_memory for p in self.permissions) and any(
             isinstance(p, EgressPermission) for p in self.permissions
         ):

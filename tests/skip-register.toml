@@ -22,10 +22,16 @@
 # --- tool ------------------------------------------------------------------
 
 [[skip]]
+path = "deploy/tests/conftest.py"
+count = 1
+kind = "tool"
+why = "a reachable Docker daemon builds the PostgreSQL image; the deploy job provides it"
+
+[[skip]]
 path = "deploy/tests/test_addon_internal_tls.py"
 count = 2
 kind = "tool"
-why = "openssl and a reachable Docker daemon; the deploy job provides both"
+why = "openssl; the deploy job provides it"
 
 [[skip]]
 path = "deploy/tests/test_addon_package.py"
@@ -166,6 +172,12 @@ kind = "engine"
 why = "tenant-wide profile and feed; one engine at a time"
 
 [[skip]]
+path = "tests/e2e/full-stack/speech.spec.ts"
+count = 1
+kind = "engine"
+why = "fake or generated microphone: checked in Chromium only"
+
+[[skip]]
 path = "tests/e2e/full-stack/release-02.spec.ts"
 count = 3
 kind = "engine"
@@ -210,6 +222,18 @@ kind = "opt-in"
 why = "mail overlay (make mail-test-up, make mail-test)"
 
 [[skip]]
+path = "tests/e2e/full-stack/speech.spec.ts"
+count = 1
+kind = "opt-in"
+why = "speech overlay (make speech-test-up, make speech-test)"
+
+[[skip]]
+path = "tests/e2e/full-stack/ui-voice.spec.ts"
+count = 1
+kind = "opt-in"
+why = "a stack without a speech model; the default stack, not the speech overlay"
+
+[[skip]]
 path = "tests/e2e/full-stack/release-02.spec.ts"
 count = 1
 kind = "opt-in"
@@ -248,3 +272,9 @@ count = 1
 kind = "pending"
 why = "accessibility scan of the preset editor crashes Firefox; checked in the other engines"
 ticket = "Fidonis/papaia-studio#59"
+
+[[skip]]
+path = "tests/e2e/full-stack/ui-start-source.spec.ts"
+count = 1
+kind = "engine"
+why = "measuring the page with the question for the source crashes Firefox, like the preset editor; checked in the other engines"

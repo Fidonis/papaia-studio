@@ -123,19 +123,27 @@ def test_isolation_headers(name: str, value: str) -> None:
 def test_permissions_policy_denies_device_access() -> None:
     policy, _ = _headers()["permissions-policy"]
     features = dict(item.strip().split("=", 1) for item in policy.split(","))
-    for feature in ("microphone", "geolocation", "usb", "payment", "display-capture"):
+    for feature in ("geolocation", "usb", "payment", "display-capture"):
         assert features.get(feature) == "()", feature
-    # The photo dialog of the shell itself (S6); no frame, no other origin.
+    # The photo dialog (S6) and the recording dialog (ADR-0090) of the shell
+    # itself; no frame, no other origin.
     assert features.get("camera") == "(self)"
+    assert features.get("microphone") == "(self)"
 
 
-def test_the_app_frame_never_gets_the_camera() -> None:
-    """The shell may use the camera, the app iframe may not (S6, ADR-0042)."""
+def test_the_app_frame_never_gets_camera_or_microphone() -> None:
+    """The shell may use both, the app iframe neither (S6, ADR-0042, ADR-0090).
+
+    Full screen and the wake lock of the display view stay with the shell too
+    (ADR-0089).
+    """
     frame_ts = NGINX_DIR.parent / "src" / "features" / "runner" / "frame.ts"
     frame = frame_ts.read_text(encoding="utf-8")
     allow = re.search(r"export const APP_ALLOW = \[(.*?)\]", frame, flags=re.DOTALL)
     assert allow is not None
-    assert '"camera"' in allow.group(1)
+    for feature in ("camera", "microphone", "fullscreen", "screen-wake-lock"):
+        assert f'"{feature}"' in allow.group(1), feature
+    assert ".map((feature) => `${feature} 'none'`)" in frame
     sandbox = re.search(r'export const APP_SANDBOX = "([^"]+)"', frame)
     assert sandbox is not None
     assert "allow-same-origin" not in sandbox.group(1)
@@ -203,12 +211,21 @@ def test_documents_go_to_the_gateway_and_assets_stay_static() -> None:
         assert gone not in blocks, gone
 
 
-def test_only_the_frame_sign_out_may_post_outside_the_routes() -> None:
+def test_only_the_frame_forms_may_post_outside_the_routes() -> None:
+    """ADR-0084: the frame's four forms, each by its exact path; the gateway checks them."""
     conf = (NGINX_DIR / "nginx.conf").read_text(encoding="utf-8")
     refuse = conf[conf.index('map "$request_method $uri" $papaia_studio_refuse {') :]
     refuse = refuse[: refuse.index("}")]
-    assert '"POST /auth/logout" 0;' in refuse
-    assert "/_kit" not in refuse
+    allowed = re.findall(r'"(POST [^"]+)" 0;', refuse)
+    assert allowed == [
+        "POST /auth/logout",
+        "POST /_kit/sidebar",
+        "POST /_kit/appearance",
+        "POST /_kit/language",
+    ]
+    assert "default 1;" in refuse
+    # No pattern opens the kit's paths as a whole.
+    assert not re.search(r'"~[^"]*_kit', refuse)
 
 
 def test_the_console_image_ships_no_entry_document() -> None:

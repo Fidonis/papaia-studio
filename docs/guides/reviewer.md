@@ -18,7 +18,8 @@ requested — the platform enforces this.
 
 "Meine Aufgaben" ("My tasks") lists everything that waits for you as the second person: reviews you
 may decide or have claimed, overdue reviews of someone you stand in for, emergency stops to confirm,
-rule-set, configuration, branding and catalog proposals, function changes and data-subject requests.
+rule-set, configuration, branding and catalog proposals, function changes, data-subject requests and
+requests to enable a process for apps.
 The number next to the menu entry counts them. The list never decides: every entry opens the page
 where you see the facts and give a reason. When the workflow module (Flow) is connected, its tasks
 for you appear in a second list and open in Flow (ADR-0066).
@@ -48,6 +49,10 @@ one by one.
    employees, emotion inference)?
 2. **Minimality**: could a view or an aggregate replace row data? Is write access necessary?
 3. **Reach**: does everyone in the audience need the app?
+   **Rights to the entries**: the capability diff says per table who may read, add, change and delete,
+   and whether that covers all entries or only the person's own. "Everyone who may open the app"
+   follows the reach: does everyone need to see all entries? A warning that only the owners reach a
+   table means that the others cannot use that part of the app.
 4. **UI honesty**: does the app ask users for data it does not need (bank details, passwords,
    personal identifiers)? Does it look like another system?
 5. **Model**: system prompt sensible? Untrusted data not treated as instructions? Notice visible?
@@ -58,6 +63,34 @@ one by one.
 If unsure, use **Request changes** (reviews before release only): the version goes back to the
 author with your comment and is not released, without counting as a rejection. A new version is
 reviewed again. Reject when the purpose or the data access is not acceptable as such.
+
+## Dashboards, display apps and voice
+
+| You see | Check |
+|---|---|
+| A filter | Nothing is protected by it: the browser has all entries. Rights belong into the view, the table or the integration |
+| Sums over large sources | Figures over the app's own tables cover every entry the person may read. An answer of a view or an integration can be cut; the app says so. Is the figure still useful, or should the view add up? |
+| A display app (section `display`) | It contains nothing that writes, sends, exports, records or asks a model. Does the class suit a screen that passers-by see? An app over its own tables still lists the ordinary table permission; that is a limit of the manifest |
+| The permission `media:speech` | New or widened: this app wants to record speech and turn it into text. Is speaking necessary? Is the class high enough for what people will say (persons: at least `personal`)? |
+| Voice commands | They can open, filter, reset, refresh, read aloud and fill in; none of them writes. Is anything read aloud that others in the room must not hear? |
+| `media:speech` together with `llm`, mail or workflows | The app may pass the spoken text on. Follow where it goes |
+
+Whether speech may be recorded at the workplace is decided by the organisation, not by this review
+([works-council.md](../compliance/works-council.md#voice-input)).
+
+## Data-subject requests
+
+Privacy coordinators find requests under **Data protection**. Every request shows until when the
+person must have an answer: one calendar month after it came in. After that it counts as overdue, also
+in the task lists of the other modules.
+
+- **Access and erasure** need two people, as before. Search with the id of the person from the identity
+  provider (sub) where you can. When the request says **Person not recognised**, started workflows, favourites and
+  recently used apps are not covered: open a new request with that id before anybody approves.
+- **Correction**: the page names the person and shows their description. Have the entry corrected in
+  the app, then choose **Close as done**, or **Reject with a reason**. The person reads the
+  reason under **My data**; the audit log records only that one was given. A correction starts no search and never leads to an export or a
+  deletion. You cannot close your own request.
 
 ## Pressure
 

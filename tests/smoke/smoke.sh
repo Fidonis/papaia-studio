@@ -55,6 +55,7 @@ SMOKE_USER="${SMOKE_USER:-q2-builder}"
 
 work="$(mktemp -d)"
 trap 'cleanup' EXIT
+finished=0
 failures=0
 checks=0
 
@@ -72,7 +73,8 @@ if "${compose[@]}" exec -T caddy cat /data/caddy/pki/authorities/local/root.crt 
   && [[ -s "${work}/ca.crt" ]]; then
   ca_args=(--cacert "${work}/ca.crt")
 fi
-http() { curl -sS --max-time 15 "${ca_args[@]}" "$@"; }
+# Bash 3.2 (macOS) calls an empty array unbound.
+http() { curl -sS --max-time 15 ${ca_args[@]+"${ca_args[@]}"} "$@"; }
 
 bundle_tenant="smoke-test"
 bundle_digest="$(printf 'papaia-studio smoke bundle' | shasum -a 256 | cut -d' ' -f1)"
@@ -81,6 +83,12 @@ cleanup() {
     "import shutil; shutil.rmtree('/var/lib/papaia-studio/bundles/${bundle_tenant}', ignore_errors=True)" \
     >/dev/null 2>&1 || true
   rm -rf "$work"
+  # A run that broke off halfway is no success: Bash 3.2 would report the
+  # status of this function after an unbound variable.
+  if [[ "$finished" != 1 ]]; then
+    echo "smoke: stopped before the end" >&2
+    exit 1
+  fi
 }
 
 # ---------------------------------------------------------------------------
@@ -198,9 +206,9 @@ check "shell CSP forbids framing the shell (frame-ancestors 'none')" \
   bash -c "grep -qi \"^content-security-policy:.*frame-ancestors 'none'\" '${work}/h.txt'"
 check "shell cannot be framed (X-Frame-Options DENY)" grep -qi "^x-frame-options: DENY" "${work}/h.txt"
 check "service worker served as JavaScript" bash -c \
-  "curl -sS ${ca_args[*]} -o /dev/null -w '%{http_code} %{content_type}' '${PUBLIC_URL}/sw.js' | grep -q '^200 .*javascript'"
+  "curl -sS ${ca_args[*]-} -o /dev/null -w '%{http_code} %{content_type}' '${PUBLIC_URL}/sw.js' | grep -q '^200 .*javascript'"
 check "runtime config names the user-content origin" \
-  bash -c "http_out=\$(curl -sS ${ca_args[*]} '${PUBLIC_URL}/config.json'); grep -qF '\"usercontentOrigin\":\"${USERCONTENT_URL}\"' <<<\"\$http_out\""
+  bash -c "http_out=\$(curl -sS ${ca_args[*]-} '${PUBLIC_URL}/config.json'); grep -qF '\"usercontentOrigin\":\"${USERCONTENT_URL}\"' <<<\"\$http_out\""
 # The internal API must never be routed: the answer is a refusal (403/404)
 # or a console document (200, HTML). A 5xx or a JSON answer
 # means the path reached a backend, even when the body looks harmless.
@@ -223,7 +231,7 @@ check "login state cookie is __Host-, Secure, HttpOnly" \
 check "session without cookie: 401" test "$(status "${PUBLIC_URL}/gw/v1/session")" = "401"
 rpc_body='{"v":1,"id":"s1","app_id":"x","app_slug":"smoke","version":"1","method":"app.info","params":{}}'
 check "RPC without session: 401 session_expired" bash -c \
-  "curl -sS ${ca_args[*]} -X POST -H 'Content-Type: application/json' -d '${rpc_body}' '${PUBLIC_URL}/gw/v1/rpc' | grep -q '\"session_expired\"'"
+  "curl -sS ${ca_args[*]-} -X POST -H 'Content-Type: application/json' -d '${rpc_body}' '${PUBLIC_URL}/gw/v1/rpc' | grep -q '\"session_expired\"'"
 check "control-plane API without session: 401" test "$(status "${PUBLIC_URL}/api/v1/me")" = "401"
 check "forged principal header is not honoured" test \
   "$(status -H 'X-Papaia-Studio-Principal: eyJhbGciOiJub25lIn0.e30.' "${PUBLIC_URL}/api/v1/me")" = "401"
@@ -270,7 +278,7 @@ if [[ "$SMOKE_LOGIN" != "1" || ",${PROFILES}," != *",dev,"* || -z "$DEV_PASSWORD
   echo "  skip  (needs COMPOSE_PROFILES with dev and PAPAIA_STUDIO_DEV_USER_PASSWORD; SMOKE_LOGIN=0 disables)"
 else
   jar="${work}/cookies.txt"
-  web() { curl -sS --max-time 20 "${ca_args[@]}" -c "$jar" -b "$jar" "$@"; }
+  web() { curl -sS --max-time 20 ${ca_args[@]+"${ca_args[@]}"} -c "$jar" -b "$jar" "$@"; }
   login_location="$(web -o /dev/null -w '%{redirect_url}' "${PUBLIC_URL}/gw/v1/auth/login?return_to=/catalog")"
   # The development IdP runs on plain http (*.localhost) but marks its cookies
   # Secure; browsers accept that for *.localhost, curl's cookie engine does
@@ -318,4 +326,5 @@ if [[ "$SMOKE_LOGIN" == "1" && ",${PROFILES}," == *",dev,"* && -n "$DEV_PASSWORD
 fi
 
 printf '\n%d checks, %d failed\n' "$checks" "$failures"
+finished=1
 [[ "$failures" -eq 0 ]]

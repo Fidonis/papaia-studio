@@ -1,0 +1,92 @@
+# Suite test overlay (ADR-0091, ADR-0092, ADR-0094): Studio beside other modules.
+#
+#   deploy/compose/suite-double/prepare.sh
+#   docker compose -f docker-compose.yml -f docker-compose.suite-test.yml \
+#     --profile dev --profile builder up -d --wait
+#
+# `make suite-test-up` does the same. What changes against the dev profile:
+#
+# - The gateway runs in the mode `suite` and finds its neighbours in a platform
+#   catalog (suite-double/platform/services.json), like in the papaia stack. No
+#   address of a module is set here.
+# - `suite-double` stands in for papaia Flow under the address the catalog
+#   lists; it answers in the shapes of Flow's contract and checks the person's
+#   exchanged token (suite-double/neighbours.py). papaia Data is listed as
+#   stopped.
+# - The gateway answers other modules: the task source and the module API of the
+#   personal area.
+# - The gateway reads the state folder of the core (suite-double/run/state), empty
+#   at the start. The suite puts the lock of a platform update there.
+# - The builder MCP server carries its suite name as a network alias.
+#
+# prepare.sh copies the catalog into suite-double/run (ignored by Git), because
+# the suite stops and starts Flow in it while Studio runs, and empties the state folder.
+#
+# The suite is tests/e2e/suite (`make suite-test`). Test only: never a deployment.
+
+services:
+  gateway:
+    environment:
+      PAPAIA_STUDIO_MODE: suite
+      PAPAIA_STUDIO_PLATFORM_CATALOG: /run/papaia/platform/services.json
+      PAPAIA_STUDIO_TASK_SOURCE_ENABLED: "true"
+      PAPAIA_STUDIO_ME_ENABLED: "true"
+      # `false` would be the operator's explicit off, unset leaves the choice to
+      # the catalog (ADR-0091).
+      PAPAIA_STUDIO_FLOW_TASKS_ENABLED: ""
+      # Emergency halt and platform update, as the core reports them (ADR-0100).
+      PAPAIA_STUDIO_HALT_DIR: /run/papaia-halt
+    volumes:
+      - ./suite-double/run:/run/papaia/platform:ro
+      - ./suite-double/run/state:/run/papaia-halt:ro
+    depends_on:
+      suite-double: {condition: service_healthy}
+
+  builder-mcp:
+    environment:
+      # Reached under this name by the workplace (exposes entry studio.builder).
+      SSL_CERT_FILE: /var/lib/caddy/caddy/pki/authorities/local/root.crt
+    networks:
+      shell:
+        aliases: [papaia-studio-builder-mcp]
+
+  suite-double:
+    profiles: [dev]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.3.0}
+    entrypoint: ["python", "/double/neighbours.py"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    environment:
+      SUITE_IDP_ISSUER: ${PAPAIA_STUDIO_OIDC_ISSUER:?required}
+      # q4-reviewer of the development realm.
+      SUITE_APPROVER_ID: "805a8545-5275-5c6e-9fbf-3eaf0be85eec"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./suite-double/neighbours.py:/double/neighbours.py:ro
+    # egress only to read the signing keys of the development identity provider.
+    networks:
+      connectors:
+        aliases: [papaia-flow-api]
+      egress: {}
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import sys,urllib.request as u; sys.exit(0 if u.urlopen('http://127.0.0.1:8080/healthz', timeout=3).status == 200 else 1)"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 128M}

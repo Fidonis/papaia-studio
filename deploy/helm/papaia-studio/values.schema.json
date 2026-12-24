@@ -1128,18 +1128,12 @@
         "image": {
           "type": "object",
           "additionalProperties": false,
-          "required": [
-            "repository",
-            "tag"
-          ],
           "properties": {
             "repository": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
             "tag": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             }
           }
         },
@@ -1168,6 +1162,22 @@
             },
             "limits": {
               "type": "object"
+            }
+          }
+        },
+        "podSecurityContext": {
+          "type": "object",
+          "properties": {
+            "runAsNonRoot": {
+              "const": true
+            },
+            "runAsUser": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "runAsGroup": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         }
@@ -1344,6 +1354,26 @@
           "type": "string",
           "maxLength": 1030,
           "pattern": "^((env:[A-Z][A-Z0-9_]{0,127})|(file:/\\S+))?$"
+        }
+      }
+    },
+    "speech": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "string",
+          "pattern": "^([A-Za-z0-9][A-Za-z0-9_.-]{0,127})?$"
+        },
+        "maxBytes": {
+          "type": "integer",
+          "minimum": 65536,
+          "maximum": 10485760
+        },
+        "timeoutSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 300
         }
       }
     },

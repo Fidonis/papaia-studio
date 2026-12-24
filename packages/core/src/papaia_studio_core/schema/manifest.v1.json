@@ -541,7 +541,7 @@
     },
     "GrantSubject": {
       "additionalProperties": false,
-      "description": "The subject of a table grant: the owner or one group (with its display name).",
+      "description": "The subject of a table grant.\n\nThe owner, one group (with its display name) or everybody who may open\nthe app as a person (``audience``).",
       "properties": {
         "id": {
           "anyOf": [
@@ -584,14 +584,15 @@
       "description": "Who a table grant is for (spec S-10).",
       "enum": [
         "owner",
-        "group"
+        "group",
+        "audience"
       ],
       "title": "GrantSubjectKind",
       "type": "string"
     },
     "LlmPermission": {
       "additionalProperties": false,
-      "description": "Use of logical LLM model aliases from the LLM catalog.\n\n``with_data`` allows connector/view data in prompts. ``tool_use`` lets the\nmodel invoke the app's declared tool scopes (see ADR-0006); together with\na write-capable tool this is a critical-tier trigger. ``company_memory``\nlets the platform add what the company keeps to the request (ADR-0088).",
+      "description": "Use of logical LLM model aliases from the LLM catalog.\n\n``with_data`` allows connector/view data in prompts. ``tool_use`` lets the\nmodel invoke the app's declared tool scopes (see ADR-0006); together with\na write-capable tool this is a critical-tier trigger. ``company_memory``\nlets the platform add what the company keeps to the request (ADR-0102).",
       "properties": {
         "company_memory": {
           "default": false,
@@ -722,16 +723,17 @@
       "type": "object"
     },
     "MediaCapture": {
-      "description": "Device media an app may ask the shell to capture (ADR-0042).",
+      "description": "Device media an app may ask the shell to capture (ADR-0042, ADR-0090).",
       "enum": [
-        "photo"
+        "photo",
+        "speech"
       ],
       "title": "MediaCapture",
       "type": "string"
     },
     "MediaPermission": {
       "additionalProperties": false,
-      "description": "Capture of device media through the shell, never inside the app frame.\n\nThe frame keeps ``allow`` empty; the shell opens its own dialog, strips\nlocation and device data and uploads the result (ADR-0042). ``class`` is\nhow sensitive the author expects the captured content to be; it labels\nevery attachment. It is optional in the model so that a missing class is\nreported as the dedicated, explainable finding ``manifest.media_class_missing``\ninstead of a generic schema error.",
+      "description": "Capture of device media through the shell, never inside the app frame.\n\nThe frame keeps ``allow`` empty; the shell opens its own dialog, strips\nlocation and device data and uploads the result (ADR-0042). Speech is\nturned into text and the recording is dropped (ADR-0090). ``class`` is\nhow sensitive the author expects the captured content to be; it labels\nevery attachment and raises the frame that receives a spoken text. It is\noptional in the model so that a missing class is reported as the\ndedicated, explainable finding ``manifest.media_class_missing`` instead of\na generic schema error.",
       "properties": {
         "capture": {
           "items": {

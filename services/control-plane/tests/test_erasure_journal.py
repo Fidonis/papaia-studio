@@ -340,6 +340,121 @@ async def test_an_unreadable_journal_keeps_the_restore_from_starting(
         await restored.db.dispose()
 
 
+# -- without a journal at the backup target (core profile `lifecycle` off) ---------------------
+
+
+def _replayed_row(capsys: pytest.CaptureFixture[str], cid: str) -> dict[str, Any]:
+    """The row as the core finds it: one JSON object per line of standard output."""
+    rows = [
+        json.loads(line) for line in capsys.readouterr().out.splitlines() if line.startswith("{")
+    ]
+    (row,) = [r for r in rows if r.get("event") == "erasure_replayed"]
+    assert row["correlation_id"] == cid
+    assert row["result"] == "allowed"
+    detail: dict[str, Any] = row["detail"]
+    assert detail["source"] == "local_copy"
+    return detail
+
+
+async def test_without_a_target_the_local_copy_is_applied(
+    settings_for: SettingsFor,
+    copy_database: CopyDatabase,
+    jflow: Flow,
+    jctx: AppContext,
+    place: Place,
+    clock: Clock,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    app_id, schema = await _archived_app_with_rows(jflow, jctx, "ohneziel")
+    copy = await copy_database(jctx)
+    place.target.rmdir()  # never mounted: the line reaches the local copy only
+    erased = await jflow.api.request(
+        "POST", f"/api/v1/apps/{app_id}:erase", jflow.AUTHOR, claims=jflow.author_claims()
+    )
+    assert erased.status_code == 204, erased.text
+
+    # A plain restore leaves the volume of the local copy alone.
+    restored = build_context(_settings(settings_for, copy, place))
+    restored.clock = clock
+    try:
+        cid = str(uuid.uuid4())
+        # Without the variable the module refuses, as before.
+        assert await erasure.erasure_replay_command(restored, trigger="restore") == 1
+        assert await _app_exists(restored, app_id)
+        capsys.readouterr()
+
+        code = await erasure.erasure_replay_command(
+            restored, trigger="restore", correlation_id=cid, target="none"
+        )
+        assert code == 0
+        detail = _replayed_row(capsys, cid)
+        assert detail["local_copy"] == "complete"
+        assert detail["by_kind"] == {"erase": 1}
+        assert not await _app_exists(restored, app_id)
+        assert await _ids(restored, schema) == []
+
+        # Run again, nothing is due and the copy still vouches for the state.
+        again = str(uuid.uuid4())
+        assert (
+            await erasure.erasure_replay_command(
+                restored, trigger="restore", correlation_id=again, target="none"
+            )
+            == 0
+        )
+        detail = _replayed_row(capsys, again)
+        assert (detail["local_copy"], detail["by_kind"]) == ("complete", {})
+    finally:
+        await restored.db.dispose()
+
+
+async def test_a_local_copy_that_is_gone_or_too_old_says_so(
+    settings_for: SettingsFor,
+    copy_database: CopyDatabase,
+    jflow: Flow,
+    jctx: AppContext,
+    place: Place,
+    clock: Clock,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    place.target.rmdir()
+    path = place.local / "papaia-studio.jsonl"
+    before = b""
+    for slug in ("erste", "zweite"):
+        app_id, _schema = await _archived_app_with_rows(jflow, jctx, slug)
+        erased = await jflow.api.request(
+            "POST", f"/api/v1/apps/{app_id}:erase", jflow.AUTHOR, claims=jflow.author_claims()
+        )
+        assert erased.status_code == 204, erased.text
+        before = before or path.read_bytes()
+    restored = build_context(_settings(settings_for, await copy_database(jctx), place))
+    restored.clock = clock
+    try:
+        path.write_bytes(before)  # ends at line 1, the database knows line 2
+        cid = str(uuid.uuid4())
+        code = await erasure.erasure_replay_command(
+            restored, trigger="restore", correlation_id=cid, target="none"
+        )
+        assert code == 0
+        assert _replayed_row(capsys, cid)["local_copy"] == "behind"
+
+        path.unlink()  # `restore --restart-clean` deletes the volume
+        cid = str(uuid.uuid4())
+        code = await erasure.erasure_replay_command(
+            restored, trigger="rollback", correlation_id=cid, target="none"
+        )
+        assert code == 0
+        detail = _replayed_row(capsys, cid)
+        assert (detail["local_copy"], detail["by_kind"]) == ("missing", {})
+
+        # A damaged copy proves nothing: the step stays due and no row is printed.
+        path.write_text('{"not": "an entry"}\n', encoding="utf-8")
+        code = await erasure.erasure_replay_command(restored, trigger="restore", target="none")
+        assert code == 1
+        assert "erasure_replayed" not in capsys.readouterr().out
+    finally:
+        await restored.db.dispose()
+
+
 # -- deleting an app ---------------------------------------------------------------------------
 
 
@@ -679,6 +794,9 @@ def test_the_journal_is_configured_completely_or_not_at_all(
         ("erase", "row:acme:00000000000000000000000000000000:people"),
         ("erase", "row:acme:00000000000000000000000000000000:People:r1"),
         ("erase", "flow:run:1"),
+        ("erase", f"list:acme:principals:{uuid.uuid4()}"),
+        ("erase", "list:acme:personal_apps:r1"),
+        ("erase", f"list:ACME:personal_apps:{uuid.uuid4()}"),
         ("erase_subject", f"app:acme:{uuid.uuid4()}"),
         ("delivery", f"app:acme:{uuid.uuid4()}"),
     ],
@@ -686,3 +804,18 @@ def test_the_journal_is_configured_completely_or_not_at_all(
 def test_foreign_references_are_refused(kind: str, ref: str) -> None:
     with pytest.raises(erasure.ForeignReferenceError):
         erasure.parse_ref(kind, ref)
+
+
+def test_every_reference_studio_writes_is_read_again() -> None:
+    """Lines written before the lists were covered stay valid beside the new ones."""
+    app_id, row_id = uuid.uuid4(), uuid.uuid4()
+    app = erasure.parse_ref("erase", erasure.app_ref("acme", app_id))
+    assert (app.what, app.app_id) == ("app", app_id)
+    row = erasure.parse_ref("erase", erasure.row_ref("acme", app_id, "people", "r1"))
+    assert (row.what, row.app_id, row.table, row.key) == ("row", app_id, "people", "r1")
+    for table in ("flow_run_starts", "flow_enable_requests", "personal_apps"):
+        entry = erasure.parse_ref("erase", erasure.list_ref("acme", table, row_id))
+        assert (entry.what, entry.tenant, entry.table) == ("list", "acme", table)
+        assert (entry.app_id, entry.key) == (None, str(row_id))
+    with pytest.raises(erasure.ForeignReferenceError):
+        erasure.list_ref("acme", "trail_events", row_id)

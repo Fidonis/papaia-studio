@@ -59,6 +59,8 @@ const ROUTES: Record<string, unknown> = {
   "GET /api/v1/quotas": [{ id: "q1", scope: "team", target: "Purchasing", kind: "llm_tokens", limit: 1000, used: 250, period: "month", enforced_by: "gateway" }],
   "GET /api/v1/compliance/works-council": WORKS_COUNCIL,
   "GET /api/v1/subjects/requests": SUBJECT_REQUESTS,
+  "GET /api/v1/subjects/requests/s-1": { ...SUBJECT_REQUESTS[0], results: [], own_lists: [] },
+  "GET /api/v1/subjects/requests/s-2": { ...SUBJECT_REQUESTS[1], results: [], own_lists: [] },
   "GET /api/v1/trail": { items: TRAIL, next_after_seq: null },
   "GET /api/v1/trail/verify": { ok: true, checked: 2, first_invalid_seq: null, anchor_day: "2026-11-14", last_seq: 2, last_hash: "b".repeat(64) },
   "GET /api/v1/reports/metrics": METRICS,
@@ -501,8 +503,11 @@ describe("admin", () => {
 describe("compliance", () => {
   it("does not let the requester approve their own erasure", async () => {
     renderApp("/compliance/privacy", { routes: ROUTES, session: ALL_ROLES });
-    expect(await screen.findByRole("button", { name: "Confirm erasure" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Release disclosure" })).toBeEnabled();
+    const release = await screen.findByRole("button", { name: "Release disclosure" });
+    await waitFor(() => {
+      expect(release).toBeEnabled();
+    });
+    expect(screen.getByRole("button", { name: "Confirm erasure" })).toBeDisabled();
     expect(screen.getByRole("link", { name: "Export CSV" })).toHaveAttribute("href", "/api/v1/exports/vvt?format=csv");
   });
 

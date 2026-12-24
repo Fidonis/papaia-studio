@@ -1310,6 +1310,10 @@
             "title": "Client Id",
             "type": "string"
           },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1318,13 +1322,14 @@
         "required": [
           "client_id",
           "name",
-          "class_ceiling"
+          "class_ceiling",
+          "enabled"
         ],
         "title": "BuilderClientDocument",
         "type": "object"
       },
       "BuilderClientsDocument": {
-        "description": "Approved builder client registrations of a tenant.",
+        "description": "Builder client registrations of a tenant, also those switched off.",
         "properties": {
           "clients": {
             "items": {
@@ -1476,6 +1481,17 @@
             "title": "Description",
             "type": "string"
           },
+          "features": {
+            "items": {
+              "enum": [
+                "display",
+                "voice"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1569,7 +1585,8 @@
           "reach",
           "criticality",
           "release_number",
-          "updated_at"
+          "updated_at",
+          "features"
         ],
         "title": "CatalogAppOut",
         "type": "object"
@@ -2308,7 +2325,7 @@
             "anyOf": [
               {
                 "maxLength": 255,
-                "pattern": "^platform:[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9._-]{0,127}(@[A-Za-z0-9._+-]{1,40})?$",
+                "pattern": "^platform:(?:core:)?[a-z0-9][a-z0-9_-]{0,63}/[a-z0-9][a-z0-9._-]{0,127}(@[A-Za-z0-9._+-]{1,40})?$",
                 "type": "string"
               },
               {
@@ -4696,6 +4713,159 @@
         "title": "FixHintOut",
         "type": "object"
       },
+      "FlowDeclineIn": {
+        "additionalProperties": false,
+        "description": "What the person who asked reads; optional for a gateway of an older version.",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "FlowDeclineIn",
+        "type": "object"
+      },
+      "FlowDeclinedOut": {
+        "description": "The last answer to the asserted person's own request was no.",
+        "properties": {
+          "closed_at": {
+            "format": "date-time",
+            "title": "Closed At",
+            "type": "string"
+          },
+          "expired": {
+            "title": "Expired",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "workflow": {
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow",
+          "closed_at",
+          "reason",
+          "expired"
+        ],
+        "title": "FlowDeclinedOut",
+        "type": "object"
+      },
+      "FlowEnableIn": {
+        "additionalProperties": false,
+        "description": "A process to enable; the gateway takes the title from Flow, never from the client.",
+        "properties": {
+          "title": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "workflow": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow",
+          "title"
+        ],
+        "title": "FlowEnableIn",
+        "type": "object"
+      },
+      "FlowEnableOut": {
+        "description": "The request waits for the administration.",
+        "properties": {
+          "state": {
+            "const": "requested",
+            "default": "requested",
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "title": "FlowEnableOut",
+        "type": "object"
+      },
+      "FlowEnableRequestOut": {
+        "description": "An open request as the administration sees it.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "requested_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested By"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "workflow": {
+            "title": "Workflow",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workflow",
+          "title",
+          "requested_by",
+          "created_at"
+        ],
+        "title": "FlowEnableRequestOut",
+        "type": "object"
+      },
+      "FlowEnableRequestsOut": {
+        "description": "Open requests, newest first.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FlowEnableRequestOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "FlowEnableRequestsOut",
+        "type": "object"
+      },
       "FlowObservationBatch": {
         "additionalProperties": false,
         "description": "Batch of flow observations.",
@@ -4783,6 +4953,96 @@
           "denied"
         ],
         "title": "FlowObservationIn",
+        "type": "object"
+      },
+      "FlowRequestedOut": {
+        "description": "Workflows with an open request, without who asked, and the person's own declined ones.",
+        "properties": {
+          "declined": {
+            "items": {
+              "$ref": "#/components/schemas/FlowDeclinedOut"
+            },
+            "title": "Declined",
+            "type": "array"
+          },
+          "workflows": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Workflows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "workflows",
+          "declined"
+        ],
+        "title": "FlowRequestedOut",
+        "type": "object"
+      },
+      "FlowRunIn": {
+        "additionalProperties": false,
+        "description": "A run the asserted person started from an app.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "run_id": {
+            "pattern": "^[0-9]{1,18}$",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "target",
+          "run_id"
+        ],
+        "title": "FlowRunIn",
+        "type": "object"
+      },
+      "FlowRunOut": {
+        "description": "One of the asserted person's runs; its state is only in Flow.",
+        "properties": {
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "started_at"
+        ],
+        "title": "FlowRunOut",
+        "type": "object"
+      },
+      "FlowRunsOut": {
+        "description": "The person's runs of one app and target, newest first.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FlowRunOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "FlowRunsOut",
         "type": "object"
       },
       "FlowSinkOut": {
@@ -7652,6 +7912,11 @@
             "title": "Requests",
             "type": "array"
           },
+          "started_workflows": {
+            "default": 0,
+            "title": "Started Workflows",
+            "type": "integer"
+          },
           "store_rows": {
             "items": {
               "additionalProperties": true,
@@ -7659,6 +7924,11 @@
             },
             "title": "Store Rows",
             "type": "array"
+          },
+          "workflow_requests": {
+            "default": 0,
+            "title": "Workflow Requests",
+            "type": "integer"
           },
           "works_council_digest": {
             "anyOf": [
@@ -7847,19 +8117,20 @@
       },
       "MyRequestIn": {
         "additionalProperties": false,
-        "description": "Ask for a copy or for erasure.",
+        "description": "Ask for a copy, for a correction or for erasure.",
         "properties": {
           "kind": {
             "enum": [
               "access",
-              "erasure"
+              "erasure",
+              "rectification"
             ],
             "title": "Kind",
             "type": "string"
           },
           "note": {
             "default": "",
-            "maxLength": 1000,
+            "maxLength": 2000,
             "title": "Note",
             "type": "string"
           }
@@ -7873,9 +8144,27 @@
       "MyRequestOut": {
         "description": "A self-service request and its status.",
         "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
+            "type": "string"
+          },
+          "due_at": {
+            "description": "Until when the person has an answer: one calendar month.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Due At",
             "type": "string"
           },
           "id": {
@@ -7886,7 +8175,8 @@
           "kind": {
             "enum": [
               "access",
-              "erasure"
+              "erasure",
+              "rectification"
             ],
             "title": "Kind",
             "type": "string"
@@ -7900,7 +8190,8 @@
           "id",
           "kind",
           "status",
-          "created_at"
+          "created_at",
+          "due_at"
         ],
         "title": "MyRequestOut",
         "type": "object"
@@ -8294,6 +8585,17 @@
               }
             ],
             "title": "Reason"
+          },
+          "reason_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Code"
           },
           "state": {
             "title": "State",
@@ -12889,8 +13191,13 @@
         "type": "object"
       },
       "ShareSubjectOut": {
-        "description": "Who a table grant is for: the owners or a group (display name).",
+        "description": "Who a table grant is for: the owners, everyone who may open the app, or a group.",
         "properties": {
+          "audience": {
+            "default": false,
+            "title": "Audience",
+            "type": "boolean"
+          },
           "label": {
             "anyOf": [
               {
@@ -12972,6 +13279,17 @@
           "description": {
             "title": "Description",
             "type": "string"
+          },
+          "features": {
+            "items": {
+              "enum": [
+                "display",
+                "voice"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
           },
           "id": {
             "format": "uuid",
@@ -13289,6 +13607,30 @@
         "title": "SubjectExportTableOut",
         "type": "object"
       },
+      "SubjectListOut": {
+        "description": "How many entries of one of the platform's own lists a request covers.",
+        "properties": {
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "table": {
+            "enum": [
+              "flow_run_starts",
+              "flow_enable_requests",
+              "personal_apps"
+            ],
+            "title": "Table",
+            "type": "string"
+          }
+        },
+        "required": [
+          "table",
+          "entries"
+        ],
+        "title": "SubjectListOut",
+        "type": "object"
+      },
       "SubjectMatchOut": {
         "description": "Rows found for a data subject in one app table.",
         "properties": {
@@ -13341,6 +13683,38 @@
         "title": "SubjectMatchOut",
         "type": "object"
       },
+      "SubjectRequestCloseIn": {
+        "additionalProperties": false,
+        "description": "Close a correction request (Art. 16): done, or rejected with a reason.",
+        "properties": {
+          "outcome": {
+            "enum": [
+              "done",
+              "rejected"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 3,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "title": "SubjectRequestCloseIn",
+        "type": "object"
+      },
       "SubjectRequestOut": {
         "description": "A data subject request (no identifiers).",
         "properties": {
@@ -13361,6 +13735,13 @@
             "title": "Created At",
             "type": "string"
           },
+          "due_at": {
+            "description": "Until when the person must have an answer: one calendar month.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Due At",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -13369,6 +13750,47 @@
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "matched_accounts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Accounts"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "own_lists": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SubjectListOut"
+            },
+            "title": "Own Lists",
+            "type": "array"
+          },
+          "person_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Person Name"
           },
           "reference": {
             "title": "Reference",
@@ -13394,7 +13816,8 @@
           "status",
           "results",
           "created_at",
-          "completed_at"
+          "completed_at",
+          "due_at"
         ],
         "title": "SubjectRequestOut",
         "type": "object"
@@ -13440,6 +13863,13 @@
             "title": "Created At",
             "type": "string"
           },
+          "due_at": {
+            "description": "Until when the person must have an answer: one calendar month.",
+            "format": "date-time",
+            "readOnly": true,
+            "title": "Due At",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -13452,7 +13882,8 @@
           "kind": {
             "enum": [
               "access",
-              "erasure"
+              "erasure",
+              "rectification"
             ],
             "title": "Kind",
             "type": "string"
@@ -13474,7 +13905,8 @@
               "approved",
               "completed",
               "rejected",
-              "searching"
+              "searching",
+              "open"
             ],
             "title": "State",
             "type": "string"
@@ -13493,7 +13925,8 @@
           "created_at",
           "completed_at",
           "is_own",
-          "matches"
+          "matches",
+          "due_at"
         ],
         "title": "SubjectRequestSummaryOut",
         "type": "object"
@@ -14324,6 +14757,52 @@
         "title": "ToolChangeOut",
         "type": "object"
       },
+      "ToolFieldOut": {
+        "description": "One field of the entries a tool answers with.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "options": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Options"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "text",
+                  "number",
+                  "boolean",
+                  "date",
+                  "datetime"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ToolFieldOut",
+        "type": "object"
+      },
       "ToolInputOut": {
         "description": "Compact form of a pinned input schema: top-level arguments and the required ones.",
         "properties": {
@@ -14347,6 +14826,28 @@
           "required"
         ],
         "title": "ToolInputOut",
+        "type": "object"
+      },
+      "ToolListOut": {
+        "description": "A list of entries in the answer of a tool.",
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/ToolFieldOut"
+            },
+            "title": "Fields",
+            "type": "array"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "fields"
+        ],
+        "title": "ToolListOut",
         "type": "object"
       },
       "ToolOptionOut": {
@@ -14389,6 +14890,13 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "output_lists": {
+            "items": {
+              "$ref": "#/components/schemas/ToolListOut"
+            },
+            "title": "Output Lists",
+            "type": "array"
           }
         },
         "required": [
@@ -14398,6 +14906,7 @@
           "max_access",
           "arguments",
           "input_schema",
+          "output_lists",
           "access"
         ],
         "title": "ToolOptionOut",
@@ -16378,7 +16887,7 @@
       "name": "MIT"
     },
     "title": "papaia Studio control plane",
-    "version": "0.2.0"
+    "version": "0.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -23523,7 +24032,7 @@
         ]
       },
       "post": {
-        "description": "Request a copy or erasure; the privacy coordinators complete it with four eyes.\n\nWhile a request of the same kind is still open, that one is returned\n(``200``): no second scan, no second notification of every coordinator.",
+        "description": "Request a copy, a correction or erasure from the privacy coordinators.\n\nA copy and erasure need two of them, a correction one. A correction needs\na note: it says what is wrong. While a request of the same kind is still\nopen, that one is returned (``200``): no second scan, no second\nnotification of every coordinator.",
         "operationId": "create_request_api_v1_me_data_requests_post",
         "requestBody": {
           "content": {
@@ -25673,7 +26182,7 @@
     },
     "/api/v1/subjects/requests/{request_id}": {
       "get": {
-        "description": "A request (without identifiers).",
+        "description": "A request (without identifiers); a correction names whose entry it is about.",
         "operationId": "subject_request_api_v1_subjects_requests__request_id__get",
         "parameters": [
           {
@@ -25890,6 +26399,60 @@
           }
         },
         "summary": "Subject Approve Export",
+        "tags": [
+          "subjects"
+        ]
+      }
+    },
+    "/api/v1/subjects/requests/{request_id}:close": {
+      "post": {
+        "description": "Close a correction request as done, or reject it with a reason.",
+        "operationId": "subject_close_api_v1_subjects_requests__request_id__close_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubjectRequestCloseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubjectRequestOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Subject Close",
         "tags": [
           "subjects"
         ]
@@ -27013,6 +27576,319 @@
         ]
       }
     },
+    "/internal/v1/flow-enable-requests": {
+      "get": {
+        "description": "Open requests for platform and connector administrators (403 for everyone else).",
+        "operationId": "flow_enable_requests_internal_v1_flow_enable_requests_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowEnableRequestsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flow Enable Requests",
+        "tags": [
+          "internal"
+        ]
+      },
+      "post": {
+        "description": "File the asserted person's request (idempotent while one is open for the workflow).",
+        "operationId": "request_flow_enabling_internal_v1_flow_enable_requests_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowEnableIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowEnableOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Flow Enabling",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/flow-enable-requests/open": {
+      "get": {
+        "description": "Which workflows have an open request (for the builder's list).",
+        "operationId": "flow_requested_internal_v1_flow_enable_requests_open_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowRequestedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Flow Requested",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/flow-enable-requests/{request_id}/decline": {
+      "post": {
+        "description": "Close an open request without a target (administrators; 404 when it is not open).",
+        "operationId": "decline_flow_enabling_internal_v1_flow_enable_requests__request_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/FlowDeclineIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decline Flow Enabling",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/flow-runs": {
+      "get": {
+        "description": "The asserted person's own runs of one app and target (at most 20, 90 days).",
+        "operationId": "own_flow_runs_internal_v1_flow_runs_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "app_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "App Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+              "title": "Target",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowRunsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Own Flow Runs",
+        "tags": [
+          "internal"
+        ]
+      },
+      "post": {
+        "description": "Keep a started run for the person's list; who started it is the asserted person.",
+        "operationId": "record_flow_run_internal_v1_flow_runs_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowRunIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Flow Run",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
     "/internal/v1/killswitch": {
       "get": {
         "description": "Active switches; the version is read before the set (safe for pollers).",
@@ -27583,7 +28459,7 @@
     },
     "/internal/v1/tenants/{tenant}/builder-clients": {
       "get": {
-        "description": "Approved (four-eyes) builder clients the gateway may issue builder tokens to.\n\nA separate document rather than a policy-bundle member: the bundle model is\nclosed (``extra=forbid``) on the gateway side, and this registry changes\non a different rhythm than data policy.",
+        "description": "Registered builder clients in force, those switched off included (ADR-0099).\n\nEvery row says whether it is ``enabled``: the gateway must tell \"switched off\"\nfrom \"not registered\", because the built-in client works without a registration.\n\nA separate document rather than a policy-bundle member: the bundle model is\nclosed (``extra=forbid``) on the gateway side, and this registry changes\non a different rhythm than data policy.",
         "operationId": "builder_clients_internal_v1_tenants__tenant__builder_clients_get",
         "parameters": [
           {

@@ -12,9 +12,10 @@ Three duties:
   never an active connector; an entry a valid file no longer lists becomes
   ``missing``, and connectors made from it are marked ``source_missing`` in
   the policy bundle (the gateway refuses them). An entry whose
-  ``content_hash`` changed (a changed declaration, for example a function
+  ``approval_hash`` changed (a changed declaration, for example a function
   that now writes) is stored and reported as ``changed`` with a notice to
-  connector administrators. Every change is one trail event.
+  connector administrators. A stop, a start or a changed list of approved
+  callers is stored without a report. Every change is one trail event.
 * **Connect.** Builds a connector from an offer and submits it through the
   normal connector route. A creation always waits for approval; nothing here
   writes an active connector.
@@ -31,6 +32,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import Response
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -48,6 +50,7 @@ from papaia_studio_core.platform_services import (
     MAX_BYTES,
     OfferedService,
     PlatformCatalogue,
+    approval_hash,
     connector_proposal,
     load_catalogue,
     parse_origin,
@@ -177,7 +180,7 @@ async def run_sync(ctx: AppContext, session: AsyncSession, now: datetime) -> int
         else:
             if row.state == MISSING:
                 returned.append(service.id)
-            if row.content_hash != service.content_hash:
+            if approval_hash(row.entry) != service.approval_hash:
                 changed.append(service.id)
         _store(row, service, now)
     for row in rows.values():
@@ -289,7 +292,18 @@ async def connect(  # noqa: PLR0913 - request facts
         client_secret_ref=ctx.settings.platform_services_secret_ref,
         data_owner=owner,
     )
-    body = ConnectorIn.model_validate(document)
+    try:
+        body = ConnectorIn.model_validate(document)
+    except ValidationError as exc:
+        # The catalog accepts more than a connector takes (for example a longer
+        # address). That is the entry's fault, not a server error; only the names
+        # of the fields go out, never their content.
+        fields = sorted({str(error["loc"][0]) for error in exc.errors() if error["loc"]})
+        _log.warning("platform source %s does not fit a connector: %s", source_id, fields)
+        raise unprocessable(
+            "not_connectable",
+            "This entry does not fit a connector: " + (", ".join(fields) or "document") + ".",
+        ) from None
     return await catalog_api.apply_connector(name, body, ctx, session, actor, response=response)
 
 

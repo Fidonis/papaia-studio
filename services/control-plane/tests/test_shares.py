@@ -28,8 +28,10 @@ from papaia_studio_control_plane.models import (
     TrailEvent,
 )
 from papaia_studio_control_plane.services.group_directory import with_group_ids
+from papaia_studio_control_plane.services.runner import store_rights
 from papaia_studio_control_plane.settings import Settings
-from papaia_studio_core.principal import Principal
+from papaia_studio_core.manifest import manifest_from_mapping
+from papaia_studio_core.principal import AccountType, Principal
 
 INTERNAL = {"Authorization": "Bearer " + "i" * 40}
 READER = {"roles": ("team_reviewer",), "qual": "Q4", "person": "p-carol"}
@@ -542,3 +544,81 @@ async def test_the_catalog_reads_shares_once_for_all_apps(flow: Any, ctx: AppCon
     assert catalog.status_code == 200, catalog.text
     assert len(catalog.json()["items"]) == 3  # noqa: PLR2004
     assert len(statements) == 1, statements
+
+
+# -- rights on the app's own tables (ADR-0093) ----------------------------------------------
+
+
+def test_the_launch_names_a_table_right_only_where_the_person_has_one() -> None:
+    """Everyone who may open the app is a person: a service account gets nothing from it."""
+    manifest = manifest_from_mapping(
+        {
+            "apiVersion": "papaia-studio/v1",
+            "kind": "App",
+            "metadata": {"slug": "loans", "name": "Loans", "team": "ops", "purpose": "Loans"},
+            "spec": {
+                "visibility": {"reach": "org"},
+                "permissions": [{"kind": "store", "tables": ["entries", "news", "hidden"]}],
+                "store": {
+                    "tables": [
+                        {
+                            "name": name,
+                            "columns": [{"name": "text", "type": "text"}],
+                            "grants": [{"who": {"kind": "audience"}, **right}] if right else [],
+                        }
+                        for name, right in (
+                            ("entries", {"read": True, "insert": True, "rows": "own"}),
+                            ("news", {"read": True}),
+                            ("hidden", None),
+                        )
+                    ]
+                },
+            },
+        }
+    )
+    person = Principal(sub="u-anna", tenant="acme")
+    service = Principal(sub="svc", tenant="acme", account_type=AccountType.SERVICE)
+    assert store_rights(manifest, person, is_owner=False) == {
+        "entries": "write",
+        "news": "read",
+        "hidden": None,
+    }
+    assert set(store_rights(manifest, service, is_owner=False).values()) == {None}
+    assert store_rights(manifest, person, is_owner=True)["hidden"] == "write"
+
+
+def test_a_path_names_one_group_even_when_another_bears_the_same_name() -> None:
+    """The gateway adds the bare name to every path; only the path decides the id."""
+    from papaia_kit.catalog import parse_groups  # noqa: PLC0415
+
+    top, below = str(uuid.uuid4()), str(uuid.uuid4())
+    directory = parse_groups(
+        _directory(
+            [
+                _group(top, "/lager", "Lager", "Stock"),
+                _group(below, "/werk/lager", "Lager", "Stock"),
+            ]
+        ).encode("utf-8")
+    )
+
+    def ids(*groups: str) -> frozenset[str]:
+        principal = Principal(sub="u-ben", tenant="acme", groups=frozenset(groups))
+        return with_group_ids(principal, directory).groups - principal.groups
+
+    assert ids("/werk/lager", "lager") == {below}
+    assert ids("/lager", "lager") == {top}
+    # A client of an earlier release sends names only: the group at the top, as before.
+    assert ids("lager") == {top}
+
+
+async def test_the_builder_offers_a_team_once_and_by_name(flow: Any) -> None:
+    """Sign-ins of the stack carry path, name and (added here) id of one and the same group."""
+    held = ("/vertrieb", "vertrieb", "/buendel/studio-author", "studio-author")
+    response = await flow.api.request(
+        "GET",
+        "/api/v1/builder/manifest-options",
+        flow.AUTHOR,
+        claims=flow.author_claims(groups=held),
+    )
+    assert response.status_code == 200, response.text
+    assert [t["name"] for t in response.json()["teams"]] == ["vertrieb"]

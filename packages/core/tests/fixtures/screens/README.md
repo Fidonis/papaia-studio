@@ -26,6 +26,10 @@ Derivation rules (both implementations):
 |---|---|
 | a view source read by a block (`source`, or `sources` of a custom block) | `{kind: view, view, params}`, sorted by view name |
 | `tables` | `spec.store.tables` and one `{kind: store, tables}`; `choice`/`longtext` -> `text`, `photo` -> `attachment`; a `personal` column raises the table class to at least `personal` |
+| `workflow` and `requests` blocks | one `{kind: egress, channel: flow, targets}`, every target once, sorted |
 | a table block with `export: true` | `{kind: export, formats: [csv]}` |
 | a photo column in a form | `{kind: media, capture: [photo], class}` with the highest class of those tables |
+| `voice` | `{kind: media, capture: [speech], class}` with the class of the voice section (default `internal`), a separate entry after the photo one |
+| `labels` and `formats` | nothing: they change what people read, never the data |
+| `display` | nothing of its own; the rules refuse every block and option that writes, asks, exports or listens, so only reading is derived |
 | a `data` source (a metric version of papaia Data, S-15) | nothing: values are read from Data with the person's rights, so no view, store or export permission is derived |

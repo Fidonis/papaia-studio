@@ -1,6 +1,10 @@
 {{- if .Values.backup.enabled }}
 {{- $c := dict "root" . "component" "backup" }}
 {{- $v := .Values.backup }}
+{{- $image := include "papaia-studio.image" (dict "root" . "values" (dict "image" "papaia-studio-postgres" "tag" $v.image.tag)) }}
+{{- if $v.image.repository }}
+{{- $image = printf "%s:%s" $v.image.repository (required "backup.image.tag is required with backup.image.repository" $v.image.tag) }}
+{{- end }}
 {{- $claim := default (include "papaia-studio.componentName" $c) $v.persistence.existingClaim }}
 {{- if not $v.persistence.existingClaim }}
 apiVersion: v1
@@ -52,11 +56,15 @@ spec:
           automountServiceAccountToken: false
           enableServiceLinks: false
           securityContext:
-            {{- toYaml .Values.podSecurityContext | nindent 12 }}
+            {{- toYaml (mergeOverwrite (deepCopy .Values.podSecurityContext) $v.podSecurityContext) | nindent 12 }}
+          {{- with .Values.global.imagePullSecrets }}
+          imagePullSecrets:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           containers:
             - name: pg-dump
-              image: {{ printf "%s:%s" $v.image.repository $v.image.tag }}
-              imagePullPolicy: IfNotPresent
+              image: {{ $image }}
+              imagePullPolicy: {{ .Values.global.imagePullPolicy }}
               securityContext:
                 {{- toYaml .Values.containerSecurityContext | nindent 16 }}
               env:

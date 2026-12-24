@@ -8,6 +8,7 @@ import pytest
 
 from papaia_studio_core.catalog import CatalogView
 from papaia_studio_core.classes import DataClass
+from papaia_studio_core.diff import ChangeKind, ChangeOp, ReleaseSnapshot, capability_diff
 from papaia_studio_core.manifest import (
     ATTACHMENT_DEFAULT_BYTES,
     ColumnType,
@@ -133,7 +134,7 @@ spec:
     assert info.value.issues[0].loc[:3] == ("spec", "permissions", 0)
 
 
-@pytest.mark.parametrize("text", ["media:photo", "offline:readings"])
+@pytest.mark.parametrize("text", ["media:photo", "media:speech", "offline:readings"])
 def test_new_scopes_round_trip(text: str) -> None:
     assert str(parse_scope(text)) == text
 
@@ -177,3 +178,20 @@ def test_offline_scope_takes_the_table_class(make_manifest: Any) -> None:
     assert scope.kind is ScopeKind.OFFLINE
     assert CatalogView().class_of(scope, manifest) is DataClass.PERSONAL
     assert CatalogView().class_of(scope, None) is DataClass.highest()
+
+
+def test_speech_is_a_media_scope_of_its_own(make_manifest: Any) -> None:
+    """ADR-0090: photo and speech are separate capabilities, each with its class."""
+    photo = {"kind": "media", "capture": ["photo"], "class": "internal"}
+    speech = {"kind": "media", "capture": ["speech"], "class": "personal"}
+    before, after = make_manifest([photo]), make_manifest([photo, speech])
+    assert Scope.media("speech") in scopes_from_manifest(after)
+    assert CatalogView().class_of(Scope.media("photo"), after) is DataClass.INTERNAL
+    assert CatalogView().class_of(Scope.media("speech"), after) is DataClass.PERSONAL
+    assert scope_tier(Scope.media("speech"), CatalogView(), after) is RiskTier.H
+    assert classify(after, CatalogView(), AUTHOR).tier >= RiskTier.H
+    diff = capability_diff(ReleaseSnapshot(before), ReleaseSnapshot(after), catalog=CatalogView())
+    assert [(c.kind, c.op, c.subject, c.tier) for c in diff.changes] == [
+        (ChangeKind.PERMISSION, ChangeOp.ADDED, "media:speech", RiskTier.H)
+    ]
+    assert diff.requires_review

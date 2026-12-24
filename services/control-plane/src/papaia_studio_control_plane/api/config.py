@@ -26,7 +26,9 @@ views                 data_views table       yes, for protection-relevant fields
 llm-models            llm_models table       yes, for protection-relevant fields
 presets               policy versions        yes (policy approval)
 role-mappings         config documents       yes
-builder-clients       config documents       yes
+builder-clients       config documents       yes, when the client may do more afterwards;
+                                             switching off, lowering and renaming apply
+                                             at once (ADR-0099)
 egress-targets        config documents       yes
 clearances            config documents       yes
 qualification-courses config documents       no
@@ -77,6 +79,7 @@ from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services import (
     branding_changes,
     configdocs,
+    flow_requests,
     four_eyes,
     platform_sources,
     policies,
@@ -89,6 +92,7 @@ from papaia_studio_control_plane.services.tenant_settings import (
     load_tenant_settings,
     weakens_protection,
 )
+from papaia_studio_core.channels import RESERVED_BUILDER_CLIENTS
 from papaia_studio_core.classes import DataClass, parse_data_class
 from papaia_studio_core.presets import PresetError, parse_preset
 
@@ -143,7 +147,10 @@ class RoleMappingSpec(_Spec):
 
 
 class BuilderClientSpec(_Spec):
-    """An external builder client (ADR-0008): never above ``internal``."""
+    """An external builder client (ADR-0008, ADR-0099): never above ``internal``.
+
+    The document's name is the OAuth client id the program signs in with.
+    """
 
     name: Annotated[str, Field(min_length=1, max_length=120)]
     class_ceiling: Literal["public", "internal"] = "internal"
@@ -178,14 +185,17 @@ _FLOW_ONLY = ("connector", "workflow", "mode", "signal")
 
 
 def _check_flow_target(spec: dict[str, Any]) -> None:
-    """A Flow target names connector, workflow and mode; only it may use plain http."""
+    """A Flow target names workflow and mode, and address and connector together or neither."""
     if spec["channel"] != "flow":
         if any(spec.get(k) for k in _FLOW_ONLY):
             raise unprocessable("egress_flow_fields", "Only flow targets name a workflow.")
         if spec.get("url") and not str(spec["url"]).startswith("https://"):
             raise unprocessable("egress_url_https", "Webhook targets need an https URL.")
         return
-    missing = [k for k in ("url", "connector", "workflow", "mode") if not spec.get(k)]
+    # Without address and connector the gateway uses the platform's Flow (ADR-0092);
+    # one of the two alone would leave open where the person's token goes.
+    own = ("url", "connector") if spec.get("url") or spec.get("connector") else ()
+    missing = [k for k in (*own, "workflow", "mode") if not spec.get(k)]
     if missing:
         raise unprocessable("egress_flow_incomplete", "A flow target needs " + ", ".join(missing))
     if (spec["mode"] == "signal") != bool(spec.get("signal")):
@@ -280,10 +290,12 @@ _TYPED: dict[str, _Typed] = {
     ),
 }
 
+BUILDER_CLIENTS = "builder-clients"
+
 #: Document collections: spec model and whether a second administrator must approve.
 _DOCUMENTS: dict[str, tuple[type[BaseModel], bool]] = {
     "role-mappings": (RoleMappingSpec, True),
-    "builder-clients": (BuilderClientSpec, True),
+    BUILDER_CLIENTS: (BuilderClientSpec, True),
     "egress-targets": (EgressTargetSpec, True),
     "clearances": (ClearanceSpec, True),
     COURSES_COLLECTION: (QuizModule, False),
@@ -337,6 +349,28 @@ def _validate_roles(spec: dict[str, Any]) -> None:
         raise unprocessable("unknown_role", f"Unknown platform roles: {', '.join(unknown)}.")
 
 
+def _check_document_name(collection: str, name: str) -> None:
+    if collection == SETTINGS_COLLECTION and name != SETTINGS_NAME:
+        raise unprocessable("invalid_name", "Tenant settings have the single name 'default'.")
+    if collection == BUILDER_CLIENTS and name in RESERVED_BUILDER_CLIENTS:
+        raise unprocessable(
+            "builder_client_reserved", "This name belongs to a program of the platform itself."
+        )
+
+
+def _needs_second_person(
+    collection: str, name: str, stored: Mapping[str, Any] | None, new: Mapping[str, Any]
+) -> bool:
+    """Whether this change of a document waits for a second administrator."""
+    if collection == SETTINGS_COLLECTION:
+        return weakens_protection(
+            TenantSettings.model_validate(stored or {}), TenantSettings.model_validate(new)
+        )
+    if collection == BUILDER_CLIENTS:
+        return configdocs.widens_builder_client(name, stored, new)
+    return _DOCUMENTS[collection][1]
+
+
 @router.put("/{collection}/{name}", response_model=ApplyResultOut)
 async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913 - one outcome per branch; path, query, body
     collection: Collection,
@@ -387,10 +421,9 @@ async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913 - one outcome per b
             return _result(response, collection, name, "dry_run", diff)
         row = await policies.propose(ctx, session, actor, content)
         return _result(response, collection, name, "pending_confirmation", diff, row.id)
-    model, four_eyes = _DOCUMENTS[collection]
+    model = _DOCUMENTS[collection][0]
     actor.require_role(Role.PLATFORM_ADMIN)
-    if collection == SETTINGS_COLLECTION and name != SETTINGS_NAME:
-        raise unprocessable("invalid_name", "Tenant settings have the single name 'default'.")
+    _check_document_name(collection, name)
     spec = body.spec
     if collection == COURSES_COLLECTION:
         spec = {**spec, "id": name}
@@ -405,14 +438,12 @@ async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913 - one outcome per b
         return _result(response, collection, name, "unchanged", "")
     if dry_run:
         return _result(response, collection, name, "dry_run", diff)
-    if collection == SETTINGS_COLLECTION:
-        four_eyes = weakens_protection(
-            TenantSettings.model_validate(stored.spec if stored else {}),
-            TenantSettings.model_validate(new),
-        )
-    if four_eyes:
+    if _needs_second_person(collection, name, stored.spec if stored else None, new):
         change = await configdocs.propose_change(ctx, session, actor, collection, name, new, diff)
         return _result(response, collection, name, "pending_confirmation", diff, change.id)
+    if collection == BUILDER_CLIENTS:
+        # A change still waiting would undo this one when someone approves it later.
+        await configdocs.supersede_pending(ctx, session, actor.tenant, collection, name)
     await configdocs.store_document(ctx, session, actor.tenant, collection, name, new, actor.sub)
     return _result(response, collection, name, "applied", diff)
 
@@ -601,13 +632,17 @@ async def approve_change(
     Every other configuration keeps its second person.
     """
     reason = body.reason if body is not None else None
-    collection = (
+    waiting = (
         await session.execute(
-            select(ConfigChange.collection).where(
+            select(ConfigChange.collection, ConfigChange.name).where(
                 ConfigChange.tenant_id == actor.tenant, ConfigChange.id == change_id
             )
         )
-    ).scalar_one_or_none()
+    ).one_or_none()
+    collection = waiting.collection if waiting is not None else None
+    if waiting is not None and collection == BUILDER_CLIENTS:
+        # Release 0.2 took proposals under names that are reserved now (ADR-0099).
+        _check_document_name(collection, waiting.name)
     self_allowed = (
         collection == CONNECTION_COLLECTION and not four_eyes.current(ctx.settings).required
     )
@@ -631,6 +666,9 @@ async def approve_change(
         apply=_applier(ctx, session, actor, collection),
         self_approval_allowed=self_allowed,
     )
+    if row.collection == "egress-targets":
+        # The target is in force now: requests to enable its workflow are answered.
+        await flow_requests.close_fulfilled(ctx, session, actor.tenant, actor.sub, ctx.clock())
     return _change_out(row, actor)
 
 

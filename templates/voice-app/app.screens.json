@@ -1,0 +1,355 @@
+{
+  "version": 1,
+  "sources": {
+    "customers": {
+      "kind": "tool",
+      "connector": "demo",
+      "tool": "search_customers",
+      "args": {
+        "limit": 100
+      },
+      "rows": "items"
+    },
+    "notes": {
+      "kind": "table",
+      "table": "customer_notes"
+    }
+  },
+  "tables": [
+    {
+      "name": "customer_notes",
+      "label": "Notizen",
+      "class": "internal",
+      "columns": [
+        {
+          "name": "customer",
+          "label": "Kunde",
+          "type": "text",
+          "required": true
+        },
+        {
+          "name": "topic",
+          "label": "Thema",
+          "type": "choice",
+          "options": [
+            "Angebot",
+            "Lieferung",
+            "Reklamation"
+          ]
+        },
+        {
+          "name": "note",
+          "label": "Notiz",
+          "type": "longtext",
+          "required": true
+        },
+        {
+          "name": "state",
+          "label": "Stand",
+          "type": "choice",
+          "options": [
+            "Zu erledigen",
+            "Erledigt"
+          ]
+        },
+        {
+          "name": "noted_on",
+          "label": "Datum",
+          "type": "date"
+        }
+      ]
+    }
+  ],
+  "screens": [
+    {
+      "id": "customers",
+      "title": "Kunden",
+      "blocks": [
+        {
+          "id": "intro",
+          "type": "text",
+          "text": "Bedienen Sie diese App mit Sprache oder tippen Sie die Befehle. „Hilfe“ zeigt, was möglich ist. Zum Beispiel: „Kunden in Musterstadt“ oder „wie viele Kunden“."
+        },
+        {
+          "id": "filter",
+          "type": "filter",
+          "width": "full",
+          "fields": [
+            {
+              "field": "city",
+              "label": "Ort",
+              "control": "select"
+            },
+            {
+              "field": "segment",
+              "label": "Kundengruppe",
+              "control": "select"
+            },
+            {
+              "field": "name",
+              "label": "Name",
+              "control": "search"
+            }
+          ]
+        },
+        {
+          "id": "count",
+          "type": "kpi",
+          "width": "third",
+          "source": "customers",
+          "label": "Kunden",
+          "aggregate": "count"
+        },
+        {
+          "id": "list",
+          "type": "table",
+          "source": "customers",
+          "title": "Kundenliste",
+          "columns": [
+            {
+              "field": "name",
+              "label": "Name"
+            },
+            {
+              "field": "city",
+              "label": "Ort"
+            },
+            {
+              "field": "industry",
+              "label": "Branche"
+            },
+            {
+              "field": "segment",
+              "label": "Kundengruppe"
+            }
+          ],
+          "pageSize": 10
+        }
+      ]
+    },
+    {
+      "id": "note",
+      "title": "Notiz",
+      "blocks": [
+        {
+          "id": "note-intro",
+          "type": "text",
+          "text": "Sagen Sie zum Beispiel „Notiz für Kranich Logistik“ oder „Text Lieferung kommt am Montag“. Gespeichert wird erst, wenn Sie auf „Notiz speichern“ tippen. Notieren Sie nichts über einzelne Personen."
+        },
+        {
+          "id": "note-form",
+          "type": "form",
+          "width": "half",
+          "table": "customer_notes",
+          "title": "Neue Notiz",
+          "fields": [
+            {
+              "column": "customer"
+            },
+            {
+              "column": "topic"
+            },
+            {
+              "column": "note"
+            },
+            {
+              "column": "state",
+              "default": "Zu erledigen"
+            },
+            {
+              "column": "noted_on"
+            }
+          ],
+          "submitLabel": "Notiz speichern",
+          "successMessage": "Die Notiz ist gespeichert.",
+          "clearAfterSubmit": true
+        },
+        {
+          "id": "note-states",
+          "type": "status",
+          "width": "half",
+          "source": "notes",
+          "title": "Was zu tun ist",
+          "labelField": "customer",
+          "valueField": "state",
+          "rules": [
+            {
+              "op": "eq",
+              "value": "Zu erledigen",
+              "tone": "warn",
+              "text": "Noch offen"
+            },
+            {
+              "op": "eq",
+              "value": "Erledigt",
+              "tone": "good",
+              "text": "Abgeschlossen"
+            }
+          ],
+          "limit": 5
+        },
+        {
+          "id": "notes",
+          "type": "table",
+          "source": "notes",
+          "title": "Alle Notizen",
+          "pageSize": 10
+        }
+      ]
+    }
+  ],
+  "labels": {
+    "industry": {
+      "machinery": "Maschinenbau",
+      "food": "Lebensmittel",
+      "construction": "Bau",
+      "logistics": "Logistik",
+      "wholesale": "Großhandel",
+      "electrical": "Elektrotechnik"
+    },
+    "segment": {
+      "key_account": "Großkunden",
+      "standard": "Standardkunden",
+      "small": "Kleine Kunden"
+    }
+  },
+  "voice": {
+    "class": "internal",
+    "language": "de",
+    "dictation": true,
+    "commands": [
+      {
+        "id": "new-note",
+        "phrases": [
+          "Notiz anlegen",
+          "etwas notieren"
+        ],
+        "action": {
+          "kind": "screen",
+          "screen": "note"
+        }
+      },
+      {
+        "id": "customer-list",
+        "phrases": [
+          "Kunden zeigen",
+          "zurück zu den Kunden"
+        ],
+        "action": {
+          "kind": "screen",
+          "screen": "customers"
+        }
+      },
+      {
+        "id": "city",
+        "phrases": [
+          "Kunden in",
+          "Ort"
+        ],
+        "action": {
+          "kind": "filter",
+          "filter": "filter",
+          "field": "city"
+        }
+      },
+      {
+        "id": "find-name",
+        "phrases": [
+          "suche",
+          "finde"
+        ],
+        "action": {
+          "kind": "filter",
+          "filter": "filter",
+          "field": "name"
+        }
+      },
+      {
+        "id": "key-accounts",
+        "phrases": [
+          "nur Großkunden"
+        ],
+        "action": {
+          "kind": "filter",
+          "filter": "filter",
+          "field": "segment",
+          "value": "key_account"
+        }
+      },
+      {
+        "id": "all",
+        "phrases": [
+          "alle Kunden",
+          "alles anzeigen"
+        ],
+        "action": {
+          "kind": "reset"
+        }
+      },
+      {
+        "id": "reload",
+        "phrases": [
+          "neu laden"
+        ],
+        "action": {
+          "kind": "refresh"
+        }
+      },
+      {
+        "id": "count",
+        "phrases": [
+          "wie viele Kunden"
+        ],
+        "action": {
+          "kind": "read",
+          "block": "count"
+        }
+      },
+      {
+        "id": "note-states",
+        "phrases": [
+          "was ist noch zu tun",
+          "Aufgaben vorlesen"
+        ],
+        "action": {
+          "kind": "read",
+          "block": "note-states"
+        }
+      },
+      {
+        "id": "fill-customer",
+        "phrases": [
+          "Notiz für"
+        ],
+        "action": {
+          "kind": "fill",
+          "block": "note-form",
+          "column": "customer"
+        }
+      },
+      {
+        "id": "fill-topic",
+        "phrases": [
+          "Thema"
+        ],
+        "action": {
+          "kind": "fill",
+          "block": "note-form",
+          "column": "topic"
+        }
+      },
+      {
+        "id": "fill-note",
+        "phrases": [
+          "Text",
+          "schreibe"
+        ],
+        "action": {
+          "kind": "fill",
+          "block": "note-form",
+          "column": "note"
+        }
+      }
+    ]
+  }
+}

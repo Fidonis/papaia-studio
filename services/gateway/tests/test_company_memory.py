@@ -1,5 +1,5 @@
 """An app's model request asks for what the company keeps only when its manifest says so
-(ADR-0088); the class of the request stays the label of the frame."""
+(ADR-0102); the class of the request stays the label of the frame."""
 
 from __future__ import annotations
 

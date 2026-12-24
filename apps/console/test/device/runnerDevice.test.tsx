@@ -282,7 +282,11 @@ describe("offline replay rules", () => {
     const sender = vi.fn<OfflineSender>(() => Promise.resolve(answer));
     const store = renderProbe(sender);
     await userEvent.click(await screen.findByRole("button", { name: "queue" }));
-    expect(await screen.findByRole("button", { name: /1 entry waiting/u })).toBeInTheDocument();
+    const waiting = await screen.findByRole("button", { name: /1 entry waiting/u });
+    // The entry may wait for the end of a platform update while the device is online (ADR-0100).
+    await userEvent.click(waiting);
+    expect(screen.getByText(/^While there is no connection or the platform is being updated.*once the platform accepts them again/u)).toBeInTheDocument();
+    await userEvent.keyboard("{Escape}");
     await userEvent.click(screen.getByRole("button", { name: "flush" }));
     await waitFor(() => {
       expect(sender).toHaveBeenCalled();
@@ -306,6 +310,34 @@ describe("offline replay rules", () => {
     expect(await screen.findByText(/2 saved entries could not be sent and were discarded: the app was stopped/u)).toBeInTheDocument();
     expect(sender).toHaveBeenCalledTimes(1);
     expect(await store.all()).toEqual([]);
+  });
+
+  it("empties the device before the frame's sign-out form is sent", async () => {
+    const sender = vi.fn<OfflineSender>(() => Promise.resolve({ ok: false, error: { code: "transport_error", message_key: "x" } }));
+    const store = renderProbe(sender);
+    const form = document.createElement("form");
+    form.method = "post";
+    form.setAttribute("action", "/auth/logout");
+    form.innerHTML = '<button type="submit">Sign out</button>';
+    document.body.append(form);
+    onTestFinished(() => {
+      form.remove();
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "queue" }));
+    await waitFor(async () => {
+      expect((await store.all()).length).toBe(1);
+    });
+    let left: number | undefined;
+    const submit = vi.spyOn(HTMLFormElement.prototype, "submit").mockImplementation(() => {
+      void store.all().then((entries) => {
+        left = entries.length;
+      });
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => {
+      expect(left).toBe(0);
+    });
+    expect(submit).toHaveBeenCalledTimes(1);
   });
 
   it("never sends another person's entries and discards everything on sign-out", async () => {

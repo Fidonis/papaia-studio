@@ -53,6 +53,12 @@ spec:
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_OIDC_CLIENT_SECRET" "key" "oidc-client-secret") | nindent 12 }}
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY" "key" "session-encryption-key") | nindent 12 }}
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_PSEUDONYM_KEY" "key" "pseudonym-key") | nindent 12 }}
+            {{- if .Values.builderMcp.enabled }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_BUILDER_MCP_CLIENT_SECRET" "key" "builder-client-secret") | nindent 12 }}
+            # The server has its own host here; both sides name one address.
+            - name: PAPAIA_STUDIO_BUILDER_RESOURCE_URL
+              value: {{ printf "https://%s/mcp" .Values.builderMcp.host | quote }}
+            {{- end }}
             {{- if .Values.redis.external }}
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_REDIS_URL" "key" "redis-url") | nindent 12 }}
             {{- else if .Values.redis.enabled }}
@@ -130,6 +136,15 @@ spec:
               value: {{ .Values.kiosk.acrValues | quote }}
             - name: PAPAIA_STUDIO_KNOWLEDGE_MAP_URL
               value: {{ .Values.knowledgeMap.url | quote }}
+            {{- if .Values.speech.model }}
+            # Speech recognition (ADR-0090); without a model apps offer typing only.
+            - name: PAPAIA_STUDIO_SPEECH_MODEL
+              value: {{ .Values.speech.model | quote }}
+            - name: PAPAIA_STUDIO_SPEECH_MAX_BYTES
+              value: {{ .Values.speech.maxBytes | int64 | quote }}
+            - name: PAPAIA_STUDIO_SPEECH_TIMEOUT
+              value: {{ .Values.speech.timeoutSeconds | quote }}
+            {{- end }}
             {{- if .Values.flowTasks.enabled }}
             - name: PAPAIA_STUDIO_FLOW_TASKS_ENABLED
               value: "true"

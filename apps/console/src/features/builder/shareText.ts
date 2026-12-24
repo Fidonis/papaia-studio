@@ -65,15 +65,26 @@ export function saveRefusalOf(tr: Translator, error: unknown): Refusal | undefin
   return { code, text: core === tr.t("errors.generic") ? tr.t("simple.save.refusedOther") : core, action: "none" };
 }
 
+/** One line of the plain check list. */
+export interface Problem {
+  readonly code: string;
+  readonly text: string;
+  readonly severity: "warn" | "block";
+  count: number;
+}
+
+/** The check that a shared app has a table nobody but its owners may use (ADR-0093). */
+export const STORE_UNREACHABLE = "store.unreachable";
+
 /** Warnings and blocking findings once per message, most severe first; infos are left out. */
-export function problemsOf(tr: Translator, findings: readonly CheckFinding[]): { text: string; severity: "warn" | "block"; count: number }[] {
-  const groups = new Map<string, { text: string; severity: "warn" | "block"; count: number }>();
+export function problemsOf(tr: Translator, findings: readonly CheckFinding[]): Problem[] {
+  const groups = new Map<string, Problem>();
   for (const finding of findings) {
     if (finding.severity === "info") continue;
     const text = tr.core(finding.message_key);
     const key = `${finding.severity}\u0000${text}`;
     const group = groups.get(key);
-    if (group === undefined) groups.set(key, { text, severity: finding.severity, count: 1 });
+    if (group === undefined) groups.set(key, { code: finding.code, text, severity: finding.severity, count: 1 });
     else group.count += 1;
   }
   return [...groups.values()].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "block" ? -1 : 1));
@@ -102,6 +113,7 @@ function scopeSentence(tr: Translator, labels: PlainLabels, subject: string, add
   const resource = rest.join(":");
   switch (kind) {
     case "media":
+      if (resource === "speech") return tr.t(added ? "simple.speechScope.added" : "simple.speechScope.removed");
       return resource === "photo" ? tr.t(added ? "share.plain.photoAdded" : "share.plain.photoRemoved") : undefined;
     case "store":
       return tr.t(added ? "share.plain.storeAdded" : "share.plain.storeRemoved", { table: tableName(labels, resource) });
@@ -130,7 +142,45 @@ function scopeSentence(tr: Translator, labels: PlainLabels, subject: string, add
   }
 }
 
-function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityChange): string {
+const OPERATIONS = ["read", "insert", "update", "delete"] as const;
+
+/** What a right allows, in words ("read, add, change (only their own entries)"). */
+export function rightsWords(tr: Translator, operations: readonly string[], rows: string): string {
+  const words = OPERATIONS.filter((op) => operations.includes(op)).map((op) => tr.t(`share.rights.operations.${op}`));
+  return tr.t(rows === "own" ? "share.rights.ownRows" : "share.rights.allRows", { operations: words.join(", ") });
+}
+
+/** The right a change describes (`{"ops": [...], "rows": "own"}`); `undefined` when it cannot be read. */
+function grantSignature(value: string | null): { readonly ops: readonly string[]; readonly rows: string } | undefined {
+  try {
+    const parsed: unknown = JSON.parse(value ?? "null");
+    if (typeof parsed !== "object" || parsed === null) return undefined;
+    const { ops, rows } = parsed as { ops?: unknown; rows?: unknown };
+    return Array.isArray(ops) && typeof rows === "string" ? { ops: ops.map(String), rows } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Who gets which right on a table. The group is named only by its display
+ * name; `null` for the owners' own full right, which every table has.
+ */
+function grantSentence(tr: Translator, labels: PlainLabels, change: CapabilityChange): string | null {
+  const [table = change.subject, kind = "", ...rest] = change.subject.split(":");
+  const name = tableName(labels, table);
+  const fallback = tr.t("share.plain.grantChanged", { table: name });
+  const group = rest.join(":");
+  const known = labels.teams?.[group];
+  const who = kind === "owner" || kind === "audience" ? tr.t(`share.rights.who.${kind}`) : known === undefined ? tr.t("share.rights.who.group") : tr.t("share.rights.who.team", { team: known });
+  if (change.op === "removed") return grantSignature(change.before) === undefined ? fallback : tr.t("share.plain.grantRemoved", { who, table: name });
+  const after = grantSignature(change.after);
+  if (after === undefined) return fallback;
+  if (kind === "owner" && after.rows === "all" && after.ops.length === OPERATIONS.length) return null;
+  return tr.t("share.plain.grantAdded", { who, table: name, rights: rightsWords(tr, after.ops, after.rows) });
+}
+
+function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityChange): string | null {
   const added = change.op === "added";
   const fallback = tr.t("share.plain.other", { kind: tr.label("diff.kind", change.kind) });
   switch (change.kind) {
@@ -141,10 +191,8 @@ function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityC
       const key = change.op === "added" ? "share.plain.tableAdded" : change.op === "removed" ? "share.plain.tableRemoved" : "share.plain.tableChanged";
       return tr.t(key, { table: tableName(labels, change.subject) });
     }
-    case "store_grant": {
-      const colon = change.subject.indexOf(":");
-      return tr.t("share.plain.grantChanged", { table: tableName(labels, colon < 0 ? change.subject : change.subject.slice(0, colon)) });
-    }
+    case "store_grant":
+      return grantSentence(tr, labels, change);
     case "store_column":
     case "form_field": {
       const dot = change.subject.indexOf(".");
@@ -178,7 +226,7 @@ export function plainChanges(tr: Translator, changes: readonly CapabilityChange[
   for (const change of changes) {
     if (change.kind === "store_table" && change.op === "added" && storedNew.has(change.subject)) continue;
     const sentence = changeSentence(tr, labels, change);
-    if (!sentences.includes(sentence)) sentences.push(sentence);
+    if (sentence !== null && !sentences.includes(sentence)) sentences.push(sentence);
   }
   return sentences;
 }

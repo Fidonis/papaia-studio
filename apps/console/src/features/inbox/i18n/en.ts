@@ -24,6 +24,7 @@ export const inboxEn: typeof inboxDe = {
     branding_change: "Branding",
     catalog_change: "Data catalog",
     tool_change: "Function change",
+    integration_request: "Enabling",
     privacy_request: "Subject request",
     app_view: "View app",
     build_request: "Build right",

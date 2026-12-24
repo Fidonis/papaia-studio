@@ -261,6 +261,30 @@ _CHECK: dict[CheckCode, tuple[str, str]] = {
         "Daten in dieser Spalte wären in dieser Version nicht mehr sichtbar. Die Daten bleiben "
         "gespeichert; behalten Sie die Spalte mit ihrem Typ, wenn die App sie weiter zeigen soll.",
     ),
+    CheckCode.STORE_UNREACHABLE: (
+        "The app is shared, but only the people responsible for it reach one of its tables. The "
+        "others can see or add nothing there. Choose the rights when you submit the app.",
+        "Die App ist geteilt, aber eine ihrer Tabellen erreichen nur die Verantwortlichen. Die "
+        "anderen können dort nichts sehen oder eintragen. Wählen Sie die Rechte beim Einreichen.",
+    ),
+    CheckCode.SCREENS_INVALID: (
+        "The description of the screens (app.screens.json) contains an error, so the app could "
+        "not be shown.",
+        "Die Beschreibung der Seiten (app.screens.json) enthält einen Fehler; die App ließe sich "
+        "nicht anzeigen.",
+    ),
+    CheckCode.SCREENS_DISPLAY_PERMISSION: (
+        "A display app only shows data. It may not ask for a permission beyond reading what its "
+        "screens show.",
+        "Eine Anzeige-App zeigt nur Daten. Sie darf keine Berechtigung anfordern, die über das "
+        "Lesen des Gezeigten hinausgeht.",
+    ),
+    CheckCode.SCREENS_DISPLAY_EMPTY: (
+        "This display shows one of its own tables, which nothing can fill. It will stay empty; "
+        "choose company data as the source.",
+        "Diese Anzeige zeigt eine eigene Tabelle, die niemand füllen kann. Sie bleibt leer; "
+        "wählen Sie Firmendaten als Quelle.",
+    ),
     CheckCode.JS_EVAL: (
         "Running code from text (eval) is not allowed.",
         "Code aus Text auszuführen (eval) ist nicht erlaubt.",
@@ -540,9 +564,10 @@ _CHECK: dict[CheckCode, tuple[str, str]] = {
         "Gruppenraum sehen die Zusammenfassung auch Mitglieder, die die Zeilen nicht sehen dürfen.",
     ),
     CheckCode.MANIFEST_MEDIA_CLASS_MISSING: (
-        "The photo permission has no data class. State how sensitive the photos are.",
-        "Für die Foto-Berechtigung fehlt die Datenklasse. Geben Sie an, wie sensibel die Fotos "
-        "sind.",
+        "The permission for photos or speech has no data class. State how sensitive the photos or "
+        "spoken words are.",
+        "Für die Berechtigung für Fotos oder Sprache fehlt die Datenklasse. Geben Sie an, wie "
+        "sensibel die Fotos oder gesprochenen Worte sind.",
     ),
 }
 
@@ -603,6 +628,29 @@ _REVIEW: dict[str, tuple[str, str]] = {
     ),
 }
 REVIEW_MESSAGE_KEYS: Final = frozenset(_REVIEW)
+
+#: Refusals of external builder clients (preset ``builder_clients_enabled``, registrations).
+_BUILDER_CLIENTS: dict[str, tuple[str, str]] = {
+    "builder_clients.off": (
+        "Building apps from chat clients and other external programs is switched off in your "
+        "organisation. Build in the papaia Studio console, or ask the administrators.",
+        "Das Bauen von Apps aus Chat-Clients und anderen externen Programmen ist in Ihrer "
+        "Organisation ausgeschaltet. Bauen Sie in der Konsole von papaia Studio, oder fragen "
+        "Sie die Verwaltung.",
+    ),
+    "builder_clients.client_off": (
+        "The administrators have switched off building apps from this program. Build in the "
+        "papaia Studio console, or ask the administrators.",
+        "Die Verwaltung hat das Bauen von Apps aus diesem Programm ausgeschaltet. Bauen Sie in "
+        "der Konsole von papaia Studio, oder fragen Sie die Verwaltung.",
+    ),
+    "builder_clients.unknown": (
+        "papaia Studio cannot check right now whether building apps from external programs is "
+        "allowed. Please try again in a moment.",
+        "papaia Studio kann gerade nicht feststellen, ob das Bauen von Apps aus externen "
+        "Programmen erlaubt ist. Bitte versuchen Sie es gleich noch einmal.",
+    ),
+}
 
 
 #: ``preset.floor.<field>``: why a floor exists; shown as "always on" (C6).
@@ -978,12 +1026,13 @@ _FIX: dict[CheckCode, tuple[tuple[str, str], tuple[str, str]]] = {
         ),
     ),
     CheckCode.MANIFEST_MEDIA_CLASS_MISSING: (
-        ("State the class of the photos", "Klasse der Fotos angeben"),
+        ("State the class of photos or speech", "Klasse der Fotos oder der Sprache angeben"),
         (
-            "Add class to the media permission, for example internal for photos of machines or "
-            "personal when people may be visible.",
+            "Add class to the media permission, for example internal for photos of machines, or "
+            "personal when people may be visible or are spoken about.",
             "Ergänzen Sie class in der Medien-Berechtigung, zum Beispiel internal für Fotos von "
-            "Maschinen oder personal, wenn Personen zu sehen sein können.",
+            "Maschinen oder personal, wenn Personen zu sehen sein können oder über sie gesprochen "
+            "wird.",
         ),
     ),
 }
@@ -996,7 +1045,7 @@ def _build() -> MappingProxyType[str, MappingProxyType[str, str]]:
         table[code.message_key] = MappingProxyType({"en": en, "de": de})
     for check, (en, de) in _CHECK.items():
         table[check.message_key] = MappingProxyType({"en": en, "de": de})
-    for key, (en, de) in (*_CONFIG.items(), *_REVIEW.items()):
+    for key, (en, de) in (*_CONFIG.items(), *_REVIEW.items(), *_BUILDER_CLIENTS.items()):
         table[key] = MappingProxyType({"en": en, "de": de})
     for field, (en, de) in _PRESET_FLOORS.items():
         table[f"preset.floor.{field}"] = MappingProxyType({"en": en, "de": de})

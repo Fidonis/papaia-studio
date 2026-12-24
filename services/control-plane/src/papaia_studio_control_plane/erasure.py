@@ -34,6 +34,8 @@ Object references (anything else is refused, on writing and on replaying):
                                                    the app with everything that hangs
                                                    on it in the control plane
 ``row:<tenant>:<app hex>:<table>:<id>`` ``erase``  the row of the app store (Art. 17)
+``list:<tenant>:<table>:<uuid>``        ``erase``  the row of a list the platform keeps
+                                                   for the person (:data:`OWN_LISTS`)
 ======================================  =========  ===================================
 """
 
@@ -43,12 +45,13 @@ import asyncio
 import json
 import logging
 import re
+import sys
 import uuid
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Final, Literal
 
 from papaia_kit.correlation import accept_correlation_id
 from papaia_kit.erasure import (
@@ -60,12 +63,14 @@ from papaia_kit.erasure import (
     Kind,
     LifecycleHandler,
     LifecycleResponse,
+    ReplayResult,
     ReplayTrigger,
     StartGate,
     StateEpochCheck,
+    read_journal,
     replay,
 )
-from papaia_kit.erasure._audit import audit_submission
+from papaia_kit.erasure._audit import audit_submission, replay_detail
 from papaia_kit.erasure._entry import format_at
 from sqlalchemy import delete, event, select, text
 from sqlalchemy.dialects.postgresql import insert
@@ -74,7 +79,15 @@ from sqlalchemy.orm import Session
 
 from papaia_studio_control_plane.errors import ProblemError
 from papaia_studio_control_plane.governance_trail import TrailEventType
-from papaia_studio_control_plane.models import App, ErasureApplied, Preview, Release
+from papaia_studio_control_plane.models import (
+    App,
+    ErasureApplied,
+    FlowEnableRequest,
+    FlowRunStart,
+    PersonalApp,
+    Preview,
+    Release,
+)
 from papaia_studio_control_plane.settings import Settings
 
 if TYPE_CHECKING:
@@ -83,15 +96,19 @@ if TYPE_CHECKING:
 __all__ = [
     "AUDIT_LOGGER",
     "MODULE",
+    "NO_TARGET",
+    "OWN_LISTS",
     "STATE_EPOCH_BEHIND_MESSAGE",
     "ErasureState",
     "ForeignReferenceError",
     "Ref",
     "after_commit",
     "app_ref",
+    "delete_list_rows",
     "erase_app_data",
     "erasure_replay_command",
     "journal_from_settings",
+    "list_ref",
     "parse_ref",
     "read_applied_seq",
     "record",
@@ -105,6 +122,11 @@ WRITER = "papaia-studio/control-plane"
 #: object per line, references and counts only.
 AUDIT_LOGGER = "papaia_studio.audit"
 
+#: Value of ``PAPAIA_ERASURE_TARGET`` with which the core says that no backup
+#: target holds a journal (its profile ``lifecycle`` is off).
+NO_TARGET = "none"
+LocalCopy = Literal["complete", "behind", "missing"]
+
 LOG = logging.getLogger("papaia_studio.erasure")
 AUDIT_LOG = logging.getLogger(AUDIT_LOGGER)
 
@@ -116,6 +138,16 @@ _TABLE = r"[a-z_][a-z0-9_]{0,62}"
 _ROW_KEY = r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}"
 _ROW = re.compile(rf"row:({_TENANT}):([0-9a-f]{{32}}):({_TABLE}):({_ROW_KEY})")
 
+#: The lists the platform keeps for a person outside the app stores (ADR-0100): which
+#: Flow processes they started and asked for, and their favourites and recent apps.
+#: Closed: a line that names any other table is refused.
+OWN_LISTS: Final[Mapping[str, type[FlowRunStart | FlowEnableRequest | PersonalApp]]] = {
+    "flow_run_starts": FlowRunStart,
+    "flow_enable_requests": FlowEnableRequest,
+    "personal_apps": PersonalApp,
+}
+_LIST = re.compile(rf"list:({_TENANT}):({'|'.join(OWN_LISTS)}):({_UUID})")
+
 
 class ForeignReferenceError(ValueError):
     """An object reference or kind that Studio does not write."""
@@ -123,11 +155,14 @@ class ForeignReferenceError(ValueError):
 
 @dataclass(frozen=True)
 class Ref:
-    """A parsed object reference of Studio."""
+    """A parsed object reference of Studio.
 
-    what: Literal["app", "row"]
+    ``app_id`` is set for ``app`` and ``row``, ``table`` and ``key`` for ``row`` and ``list``.
+    """
+
+    what: Literal["app", "row", "list"]
     tenant: str
-    app_id: uuid.UUID
+    app_id: uuid.UUID | None = None
     table: str | None = None
     key: str | None = None
 
@@ -142,6 +177,8 @@ def parse_ref(kind: Kind | str, object_ref: str) -> Ref:
         return Ref(
             "row", match.group(1), uuid.UUID(hex=match.group(2)), match.group(3), match.group(4)
         )
+    if match := _LIST.fullmatch(object_ref):
+        return Ref("list", match.group(1), None, match.group(2), match.group(3))
     raise ForeignReferenceError("not an object reference of Studio")
 
 
@@ -153,6 +190,12 @@ def app_ref(tenant: str, app_id: uuid.UUID) -> str:
 
 def row_ref(tenant: str, app_id: uuid.UUID, table: str, key: str) -> str:
     ref = f"row:{tenant}:{uuid.UUID(str(app_id)).hex}:{table}:{key}"
+    parse_ref(Kind.ERASE, ref)
+    return ref
+
+
+def list_ref(tenant: str, table: str, row_id: uuid.UUID) -> str:
+    ref = f"list:{tenant}:{table}:{uuid.UUID(str(row_id))}"
     parse_ref(Kind.ERASE, ref)
     return ref
 
@@ -361,6 +404,17 @@ def _remove_app_files(ctx: AppContext, tenant: str, app_id: uuid.UUID, digests: 
     LOG.info("files of erased app %s removed (%d bundles)", app_id, removed)
 
 
+async def delete_list_rows(
+    session: AsyncSession, tenant: str, table: str, ids: Sequence[uuid.UUID]
+) -> int:
+    """Delete these rows of one of :data:`OWN_LISTS`; rows deleted. Idempotent."""
+    model = OWN_LISTS[table]
+    result = await session.execute(
+        delete(model).where(model.tenant_id == tenant, model.id.in_(ids))
+    )
+    return int(getattr(result, "rowcount", 0) or 0)
+
+
 async def _apply(
     ctx: AppContext, session: AsyncSession, entry: JournalEntry
 ) -> tuple[str, int, int]:
@@ -371,6 +425,11 @@ async def _apply(
     )
 
     ref = parse_ref(entry.kind, entry.object_ref)
+    if ref.what == "list":
+        assert ref.table is not None and ref.key is not None  # noqa: S101 - set for lists
+        rows = await delete_list_rows(session, ref.tenant, ref.table, [uuid.UUID(ref.key)])
+        return ref.tenant, rows, 0
+    assert ref.app_id is not None  # noqa: S101 - set for apps and rows
     if ref.what == "app":
         rows, apps = await erase_app_data(ctx, session, ref.tenant, ref.app_id)
         return ref.tenant, rows, apps
@@ -428,8 +487,19 @@ def _bridge[T](loop: asyncio.AbstractEventLoop, make: Callable[[], Awaitable[T]]
 # -- the module action of the core --------------------------------------------------------------
 
 
+def _local_copy(entries: Sequence[JournalEntry], applied: int) -> LocalCopy:
+    """What the copy can vouch for: its last line is not older than the restored database."""
+    if not entries:
+        return "missing"
+    return "complete" if max(entry.seq for entry in entries) >= applied else "behind"
+
+
 async def erasure_replay_command(
-    ctx: AppContext, *, trigger: str, correlation_id: str | None = None
+    ctx: AppContext,
+    *,
+    trigger: str,
+    correlation_id: str | None = None,
+    target: str | None = None,
 ) -> int:
     """``papaia-studio-control-plane erasure-replay``: exit code for ``papaia-ctl restore``.
 
@@ -438,6 +508,14 @@ async def erasure_replay_command(
     gap) or a line could not be applied; nothing is half done per line, and
     the core keeps Studio down and runs the action again on the next start.
     2: wrong call (no journal configured, unknown trigger).
+
+    ``target`` is ``PAPAIA_ERASURE_TARGET``. With :data:`NO_TARGET` the core
+    has made sure that no target ever held a journal of Studio; the module's
+    own copy is applied instead, and the ``erasure_replayed`` row on standard
+    output says what that copy was worth (``detail.local_copy``): ``complete``,
+    ``behind`` (it ends before the restored database) or ``missing``. All three
+    end with 0; the core warns the operator about the last two. A copy that is
+    damaged or cannot be read still ends with 1.
     """
     cid = accept_correlation_id(correlation_id)
     journal = ctx.erasure.journal if ctx.erasure is not None else None
@@ -451,31 +529,67 @@ async def erasure_replay_command(
         return 2
     summary = _Summary()
     count: int | None = None
+    copy: LocalCopy | None = None
     try:
-        read = await asyncio.to_thread(journal.entries)
-        if read.provisional:
-            LOG.error("erasure-replay: the backup target is not reachable (%s)", read.unavailable)
-            raise JournalError("target unavailable")
+        entries: Sequence[JournalEntry]
+        if target == NO_TARGET:
+            local_dir = ctx.settings.erasure_local_dir
+            assert local_dir is not None  # noqa: S101 - set with the journal
+            entries = await asyncio.to_thread(read_journal, MODULE, [local_dir])
+        else:
+            read = await asyncio.to_thread(journal.entries)
+            if read.provisional:
+                LOG.error(
+                    "erasure-replay: the backup target is not reachable (%s)", read.unavailable
+                )
+                raise JournalError("target unavailable")
+            entries = read.entries
         async with ctx.db.session() as session:
             applied = await read_applied_seq(session)
+        if target == NO_TARGET:
+            copy = _local_copy(entries, applied)
         loop = asyncio.get_running_loop()
         result = await asyncio.to_thread(
             replay,
-            read.entries,
+            entries,
             applied_seq=applied,
             handler=lambda entry: _bridge(loop, lambda: _apply_entry(ctx, entry, summary)),
             trigger=replay_trigger,
         )
         count = result.applied
-        await asyncio.to_thread(journal.acknowledge_renumbering)
+        if copy is None:  # the mark speaks of the target, which nobody read here
+            await asyncio.to_thread(journal.acknowledge_renumbering)
         await _write_summary(ctx, summary)
     except Exception:
         LOG.exception("erasure-replay failed; Studio stays down")
         _audit(_replay_submission(ctx, cid, "error", count, "PK-CONFLICT-001"))
         return 1
-    _audit(_replay_submission(ctx, cid, "allowed", count, None))
+    if copy is None:
+        _audit(_replay_submission(ctx, cid, "allowed", count, None))
+    else:
+        row = _local_copy_submission(ctx, cid, result, copy)
+        _audit(row)
+        # The core reads the row as one JSON line; the log wraps it in a record.
+        sys.stdout.write(json.dumps(row, separators=(",", ":"), sort_keys=True) + "\n")
+        sys.stdout.flush()
+        if copy != "complete":
+            LOG.warning("erasure-replay: the local copy of the journal is %s", copy)
     LOG.info("erasure-replay (%s): %s lines applied again", replay_trigger.value, count)
     return 0
+
+
+def _local_copy_submission(
+    ctx: AppContext, cid: str, result: ReplayResult, copy: LocalCopy
+) -> dict[str, object]:
+    return audit_submission(
+        event="erasure_replayed",
+        result="allowed",
+        writer=WRITER,
+        correlation_id=cid,
+        module=MODULE,
+        time=format_at(ctx.clock()),
+        detail={**replay_detail(result), "source": "local_copy", "local_copy": copy},
+    )
 
 
 def _replay_submission(

@@ -18,6 +18,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Any, Final
 
 from papaia_kit.catalog import (
@@ -25,6 +26,7 @@ from papaia_kit.catalog import (
     SERVICES_FORMAT,
     CatalogError,
     Entry,
+    content_hash,
     parse_services,
 )
 
@@ -32,18 +34,36 @@ from papaia_studio_core.classes import DataClass
 from papaia_studio_core.model_routes import PlatformRoutes
 from papaia_studio_core.write_actions import actions_from_operations
 
+#: Fields of an entry that say nothing about what it offers: whether its add-on
+#: runs and which callers the core approved. The core changes both on its own.
+_OPERATING_FIELDS: Final = ("state", "azp")
+
 #: Studio's own provider name in the catalog: its entries describe Studio (the builder
 #: server ``studio.builder``, the personal-area API) and are never offered as sources.
 OWN_PROVIDER: Final = "papaia-studio"
+
+#: Why an entry cannot become a connection: stable code and English sentence. The console
+#: shows the code in the interface language (``adminArea.sources.reasons``).
+REASONS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "own_entry": "Studio's own entry; it is no source for Studio's apps.",
+        "not_mcp": "Only MCP servers become connections; this entry offers a different kind.",
+        "stopped": "The add-on is stopped.",
+        "no_person": "The server accepts no person token.",
+        "no_address": "The entry names no address or audience.",
+    }
+)
 
 __all__ = [
     "FORMAT",
     "MAX_BYTES",
     "OWN_PROVIDER",
+    "REASONS",
     "OfferedEvent",
     "OfferedFunction",
     "OfferedService",
     "PlatformCatalogue",
+    "approval_hash",
     "connector_proposal",
     "is_source_target",
     "load_catalogue",
@@ -102,6 +122,11 @@ class OfferedService:
     raw: dict[str, Any]
 
     @property
+    def approval_hash(self) -> str:
+        """What an administrator decided on; equal while only ``state`` or ``azp`` moves."""
+        return approval_hash(self.raw)
+
+    @property
     def origin(self) -> str:
         """``platform:<provider>/<id>@<version>``: stored on connectors made from this entry."""
         return f"platform:{self.provider}/{self.id}@{self.version}"
@@ -118,24 +143,30 @@ class OfferedService:
         return max(classes, key=lambda c: c.rank) if classes else None
 
     @property
-    def reason(self) -> str | None:
-        """Why the entry cannot become a connection (English, shown marked as such)."""
+    def reason_code(self) -> str | None:
+        """Why the entry cannot become a connection: a key of :data:`REASONS`, or ``None``."""
         if self.provider == OWN_PROVIDER:
-            return "Studio's own entry; it is no source for Studio's apps."
+            return "own_entry"
         if self.kind != "mcp":
-            return "Only MCP servers become connections; this entry offers a different kind."
+            return "not_mcp"
         if self.state == "stopped":
-            return "The add-on is stopped."
+            return "stopped"
         if "person" not in self.identity:
-            return "The server accepts no person token."
+            return "no_person"
         if self.address is None or self.audience is None:
-            return "The entry names no address or audience."
+            return "no_address"
         return None
+
+    @property
+    def reason(self) -> str | None:
+        """The reason as an English sentence; the console translates :attr:`reason_code`."""
+        code = self.reason_code
+        return None if code is None else REASONS[code]
 
     @property
     def connectable(self) -> bool:
         """Only running MCP servers that accept a person's exchanged token become connectors."""
-        return self.reason is None
+        return self.reason_code is None
 
 
 @dataclass(frozen=True, slots=True)
@@ -146,6 +177,17 @@ class PlatformCatalogue:
     services: tuple[OfferedService, ...]
     #: Class of every model route (block ``models``); modules take it only from here.
     routes: PlatformRoutes = PlatformRoutes()
+
+
+def approval_hash(entry: Mapping[str, Any]) -> str:
+    """Hash of what an entry offers: the kit's entry hash without ``state`` and ``azp``.
+
+    ``content_hash`` covers the whole entry, so every stop or start of an
+    add-on and every approved caller moves it. This value is the one the
+    kit's own ``approval_hash`` is defined as; it computes from a stored entry
+    as well, so rows written earlier need no migration.
+    """
+    return content_hash({k: v for k, v in entry.items() if k not in _OPERATING_FIELDS})
 
 
 def _text(value: Any) -> dict[str, str]:
@@ -252,6 +294,7 @@ def origin_matches(target: str, origin: str | None) -> bool:
 
     ``platform:paperless`` covers every entry of the add-on,
     ``platform:paperless/paperless.documents`` that entry in every version.
+    A profile of the core is a provider like an add-on: ``platform:core:rag``.
     """
     parsed = parse_origin(origin)
     if parsed is None or not is_source_target(target):

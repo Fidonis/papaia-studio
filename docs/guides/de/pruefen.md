@@ -18,7 +18,8 @@ Betriebsrat und Verwaltung. Die Regeln dahinter stehen in der
 | Not-Aus | Eine Abschaltung, die jemand anderes ausgelöst hat und die Sie bestätigen |
 | Regelwerk, Konfiguration, Erscheinungsbild, Datenkatalog | Ein Vorschlag einer anderen Person, den Sie freigeben oder ablehnen |
 | Funktionsänderung | Eine Lockerung des Schutzes einer Funktion, die eine Datenverantwortliche Stelle bestätigt |
-| Datenschutzanfrage | Eine Auskunft oder Löschung, die eine zweite Person freigibt |
+| Datenschutzanfrage | Eine Auskunft oder Löschung, die eine zweite Person freigibt, oder eine Berichtigung, die Sie bearbeiten |
+| Freischaltung | Eine Anbindung oder ein Ablauf, den jemand in Apps nutzen möchte |
 
 Die Zahl neben dem Menüpunkt zeigt, wie viele Aufgaben offen sind. Was Sie selbst angestoßen haben,
 steht nie in Ihrer Liste. Entschieden wird nicht in der Liste, sondern auf der verlinkten Seite,
@@ -84,6 +85,42 @@ noch wartet. Der Knopf zum Übernehmen nennt die Rolle, zum Beispiel „Als Date
 Jede Entscheidung braucht eine Begründung und steht im Audit-Log. Ob Sie freigeben dürfen, was
 Sie selbst beantragt oder geschrieben haben, regelt das Vier-Augen-Prinzip der Plattform (nächster
 Abschnitt).
+
+## Rechte an den Einträgen prüfen
+
+**Was sich ändert** nennt je Tabelle, wer lesen, anlegen, ändern und löschen darf und ob das für alle
+Einträge gilt oder nur für die eigenen. „Alle, die die App öffnen dürfen“ richtet sich nach dem
+Nutzerkreis: Müssen wirklich alle sämtliche Einträge sehen? Der Hinweis, dass nur die Verantwortlichen
+eine Tabelle erreichen, bedeutet: Die anderen können diesen Teil der App nicht nutzen.
+
+## Datenschutzanfragen bearbeiten
+
+Die Datenschutzkoordination findet Anfragen unter **Datenschutz**. Jede offene Anfrage nennt, bis wann
+die Person eine Antwort haben muss: einen Kalendermonat nach dem Eingang. Danach gilt sie als
+überfällig, auch in den Aufgabenlisten der anderen Module.
+
+- **Auskunft und Löschung** brauchen wie bisher zwei Personen. Suchen Sie am besten mit der Kennung der Person
+  aus dem Identitätsanbieter (sub). Steht an der Anfrage **Person nicht erkannt**, sind gestartete Abläufe,
+  Favoriten und zuletzt genutzte Apps nicht erfasst: Legen Sie eine neue Anfrage mit dieser Kennung an, bevor
+  jemand bestätigt.
+- **Berichtigung**: Die Seite nennt die Person und zeigt ihre Beschreibung. Lassen Sie den Eintrag in
+  der App berichtigen und wählen Sie dann **Als erledigt schließen** oder **Mit Grund ablehnen**. Die Person
+  liest den Grund unter **Meine Daten**; im Audit-Log steht nur, dass es einen gab. Eine Berichtigung startet keine Suche
+  und führt nie zu einer Herausgabe oder Löschung. Den eigenen Antrag können Sie nicht schließen.
+
+## Dashboards, Anzeige-Apps und Sprache prüfen
+
+| Sie sehen | Worauf Sie achten |
+|---|---|
+| Einen Baustein „Filter“ | Er schützt nichts: Der Browser hat alle Einträge. Rechte gehören in die Datensicht, die Tabelle oder die Anbindung |
+| Summen über große Quellen | Zahlen aus den eigenen Tabellen der App gelten für alle Einträge, die die Person lesen darf. Die Antwort einer Datensicht oder Anbindung kann gekürzt sein; die App sagt das. Ist die Zahl dann noch brauchbar, oder sollte die Datensicht zusammenzählen? |
+| Eine Anzeige-App (Abschnitt `display`) | Sie enthält nichts, was schreibt, sendet, exportiert, aufnimmt oder ein Modell fragt. Passt die Datenklasse zu einem Bildschirm, den alle im Vorbeigehen sehen? Eine App über eigene Tabellen nennt weiter die gewöhnliche Tabellenberechtigung; das ist eine Grenze des Manifests |
+| Die Berechtigung `media:speech` | Neu oder erweitert: Die App will Sprache aufnehmen und in Text umwandeln lassen. Ist Sprechen nötig? Ist die Klasse hoch genug für das, was gesagt wird (Personen: mindestens `personal`)? |
+| Sprachbefehle | Sie können öffnen, filtern, zurücksetzen, aktualisieren, vorlesen und Felder ausfüllen; keiner schreibt. Wird etwas vorgelesen, das andere im Raum nicht hören dürfen? |
+| `media:speech` zusammen mit `llm`, E-Mail oder Abläufen | Die App kann den gesprochenen Text weitergeben. Verfolgen Sie, wohin |
+
+Ob am Arbeitsplatz Sprache aufgenommen werden darf, entscheidet die Organisation, nicht diese
+Prüfung ([Leitfaden für den Betriebsrat](../../compliance/works-council.md#voice-input), englisch).
 
 ## Vier-Augen-Prinzip
 

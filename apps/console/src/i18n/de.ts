@@ -8,6 +8,7 @@ import { adminAreaDe } from "../features/admin/i18n/de";
 import { suiteAdminDe } from "../features/admin/i18n/suite.de";
 import { inventoryAreaDe } from "../features/inventory/i18n/de";
 import { simpleDe } from "../features/builder/simple/i18n/de";
+import { catalogKindDe } from "../features/catalog/i18n/de";
 import { homeDe } from "../features/home/i18n/de";
 import { tourDe } from "../features/tour/i18n/de";
 import { consumerDe } from "./consumer.de";
@@ -132,6 +133,9 @@ const base = {
     title: "Anmelden",
     intro: "Melden Sie sich mit Ihrem Unternehmenskonto an, um Apps zu nutzen und zu bauen.",
     expired: "Ihre Sitzung ist abgelaufen. Ihre Eingaben in Apps wurden nicht übertragen.",
+    displayTitle: "Anzeige angehalten",
+    displayExpired: "Die Anmeldung ist abgelaufen. Bitte melden Sie dieses Gerät neu an.",
+    displayApp: "Anzeige: {app}",
     signIn: "Anmelden",
     unreachableTitle: "Plattform nicht erreichbar",
     unreachable: "Die Anmeldung kann gerade nicht geprüft werden. Bitte versuchen Sie es in einigen Minuten erneut.",
@@ -257,6 +261,9 @@ const base = {
     checklist: "Checkliste",
     "summary-assistant": "Textzusammenfassung",
     "christmas-bingo": "Weihnachts-Bingo",
+    "management-dashboard": "Rechnungen und Umsatz (Dashboard)",
+    "wall-display": "Rechnungen auf dem Bildschirm (Anzeige)",
+    "voice-app": "Kundennotizen per Sprache",
   },
   runner: {
     backToCatalog: "Zurück zum Katalog",
@@ -278,7 +285,7 @@ const base = {
     },
     bundleInvalid: "Die App-Dateien konnten nicht sicher geladen werden. Bitte melden Sie das Problem.",
     access: {
-      summary: "Datenzugriff: {count} Bereiche, höchste Schutzstufe: {highest}",
+      summary: { one: "Datenzugriff: {count} Bereich, höchste Schutzstufe: {highest}", other: "Datenzugriff: {count} Bereiche, höchste Schutzstufe: {highest}" },
       none: "Diese App greift auf keine Unternehmensdaten zu.",
       unnamed: "ein verbundenes System",
       toolRead: "Liest Daten aus {label}",
@@ -315,6 +322,12 @@ const base = {
       requested: "Von der App angefragt",
       originOnlyLabel: "Die App hat bereits Unternehmensdaten gelesen. Geöffnet wird deshalb nur die Startseite dieser freigegebenen Website; Pfad und Parameter der Adresse werden nicht weitergegeben, weil sie Daten enthalten könnten.",
       blockedLabel: "Die App hat bereits Unternehmensdaten gelesen. Links zu {host} sind danach nicht erlaubt: Nur exakt freigegebene Websites können noch geöffnet werden, damit keine Daten über die Adresse abfließen.",
+    },
+    delegation: {
+      title: "papaia Flow braucht Ihre Vollmacht",
+      text: "Erteilen Sie sie einmal. Die Seite öffnet sich in einem neuen Tab, Ihre Eingaben in {app} bleiben hier stehen. Senden Sie danach erneut.",
+      grant: "Vollmacht erteilen",
+      close: "Ausblenden",
     },
     write: {
       title: "Änderung in {system} bestätigen",
@@ -939,7 +952,7 @@ const base = {
     kind: "Art der Anfrage",
     kinds: { access: "Auskunft (Art. 15)", erasure: "Löschung (Art. 17)" },
     identifier: "Kennung der betroffenen Person",
-    identifierHint: "Zum Beispiel E-Mail-Adresse oder Personalnummer.",
+    identifierHint: "Am sichersten ist die Kennung der Person aus dem Identitätsanbieter (sub). E-Mail-Adresse oder Personalnummer finden Einträge in Apps, das Konto der Person aber nur, wenn Ihr Verzeichnis sie an die Plattform übermittelt.",
     identifierRequired: "Bitte geben Sie eine Kennung an.",
     justification: "Anlass",
     justificationHint: "Zum Beispiel Aktenzeichen der Anfrage.",
@@ -950,6 +963,7 @@ const base = {
     requestedBy: "Gestartet von {who} am {date}",
     referenceLine: "Aktenzeichen {reference}, angelegt am {date}",
     noMatches: "Keine Daten zu dieser Person gefunden.",
+    noAppMatches: "Keine Einträge in Apps gefunden.",
     matches: "{rows} Einträge in {apps} Apps gefunden:",
     states: {
       searching: "Suche läuft",
@@ -1254,4 +1268,4 @@ const base = {
 };
 
 /** Shared catalog plus the release 0.2 feature catalogs, the guided tour and the simple builder (merged, never overwritten). */
-export const de = extend(extend(extend(extend(base, release02De), consumerDe), suiteAdminDe), { tour: tourDe, simple: simpleDe, home: homeDe, ...routesDe });
+export const de = extend(extend(extend(extend(base, release02De), consumerDe), suiteAdminDe), { tour: tourDe, simple: simpleDe, catalogKind: catalogKindDe, home: homeDe, ...routesDe });

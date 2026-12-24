@@ -60,6 +60,7 @@ export const CATALOG_APP: CatalogApp = {
   criticality: "medium",
   release_number: 3,
   updated_at: "2026-11-01T10:00:00Z",
+  features: [],
 };
 
 export const page = <T,>(items: readonly T[]): { items: readonly T[]; next_page_token: null } => ({ items, next_page_token: null });
@@ -225,6 +226,7 @@ export const SUBJECT_REQUESTS: SubjectRequest[] = [
     status: "awaiting_second_person",
     reference: "DSR-2026-17",
     created_at: "2026-11-13T10:00:00Z",
+    due_at: "2026-12-13T10:00:00Z",
     completed_at: null,
     is_own: true,
     matches: [{ app: "Purchase requests", app_id: "app-1", table: "requests", rows: 3, data_class: "personal" }],
@@ -236,6 +238,7 @@ export const SUBJECT_REQUESTS: SubjectRequest[] = [
     status: "awaiting_second_person",
     reference: "DSR-2026-18",
     created_at: "2026-11-13T11:00:00Z",
+    due_at: "2026-12-13T11:00:00Z",
     completed_at: null,
     is_own: false,
     matches: [],

@@ -8,15 +8,18 @@ import { createContext, useCallback, useContext } from "react";
 import type { ManifestOptions } from "../../../api/types";
 import { useI18n } from "../../../i18n";
 import type { Reach } from "../manifestEdit";
-import type { Block, Screens } from "./model";
+import { firstStart, NO_PROCESSES, type ProcessStart, type Processes } from "../processes/api";
+import { type Block, type DefaultTexts, type FieldsOf, type PaletteType, processTargets, type Screens } from "./model";
 
 export interface Editor {
   readonly screens: Screens;
   readonly change: (label: string, fn: (screens: Screens) => Screens, options?: { readonly separate?: boolean }) => void;
   readonly options: ManifestOptions | undefined;
-  /** Known fields of a data view (empty when the catalog does not say). */
-  readonly viewFields: (view: string) => readonly string[];
+  /** Known fields of a data view or function (empty when the catalog does not say). */
+  readonly viewFields: FieldsOf;
   readonly select: (blockId: string | undefined) => void;
+  /** Tells screen readers what a step did when the place it was done at is gone. */
+  readonly announce?: ((message: string) => void) | undefined;
   /** Who can use the app (manifest reach); decides which data classes the author may mark. */
   readonly reach: Reach;
   /**
@@ -26,6 +29,8 @@ export interface Editor {
   readonly added?: ((blockId: string, step: string) => void) | undefined;
   /** The block added last, while it is marked as new. */
   readonly fresh?: string | undefined;
+  /** Processes of papaia Flow the author may start; left out where nobody asked. */
+  readonly processes?: Processes | undefined;
   /** The app being edited (asks where a draft from papaia Data came from, S-15). */
   readonly appId?: string | undefined;
 }
@@ -45,6 +50,19 @@ export function useEditor(): Editor {
   const value = useContext(EditorContext);
   if (value === null) throw new Error("useEditor outside the simple workspace");
   return value;
+}
+
+/** What the process entries of the palette start with, and why one cannot be used right now. */
+export function useProcessEntries(): { readonly start: ProcessStart | undefined; readonly reasonFor: (type: PaletteType) => string | undefined } {
+  const { t, locale } = useI18n();
+  const { screens, processes = NO_PROCESSES } = useEditor();
+  const start = firstStart(processes.items, locale);
+  const reason = start !== undefined ? undefined : t(processes.state !== "ready" ? `simple.process.reasons.${processes.state}` : processes.items.length === 0 ? "simple.process.reasons.none" : "simple.process.reasons.unfit");
+  return {
+    start,
+    // "My requests" of a process the app starts already needs no answer from Flow.
+    reasonFor: (type) => (type === "workflow" || (type === "requests" && processTargets(screens).length === 0) ? reason : undefined),
+  };
 }
 
 /** Longest own text in a block's name; longer texts end at a word with "…". */
@@ -71,4 +89,37 @@ export function useBlockName(): (block: Block) => string {
     own = own === undefined ? undefined : shorten(own.trim());
     return own === undefined || own === "" ? kind : `${kind}: ${own}`;
   }, [t]);
+}
+
+/** Texts that new blocks and rules start with, in the author's language. */
+export function useDefaultTexts(): DefaultTexts {
+  const { t } = useI18n();
+  return {
+    heading: t("simple.defaults.heading"),
+    text: t("simple.defaults.text"),
+    kpi: t("simple.defaults.kpi"),
+    chart: t("simple.defaults.chart"),
+    table: t("simple.defaults.table"),
+    form: t("simple.defaults.form"),
+    checklist: t("simple.defaults.checklist"),
+    item: t("simple.defaults.item"),
+    entries: t("simple.defaults.entries"),
+    submit: t("simple.defaults.submit"),
+    status: t("simple.defaults.status"),
+    statusGood: t("simple.defaults.statusGood"),
+    statusOther: t("simple.defaults.statusOther"),
+    statusHigh: t("simple.defaults.statusHigh"),
+  };
+}
+
+/**
+ * After an entry of a list was removed (its button is gone), the keyboard goes on
+ * at the next entry, else the one before, else at `fallback`.
+ */
+export function focusEntry(list: () => Element | null | undefined, index: number, fallback: () => HTMLElement | null | undefined): void {
+  window.setTimeout(() => {
+    const entries = [...(list()?.children ?? [])];
+    const entry = entries[index] ?? entries[entries.length - 1];
+    (entry?.querySelector<HTMLElement>("summary, select:not(:disabled), input:not(:disabled), textarea:not(:disabled)") ?? fallback())?.focus();
+  }, 0);
 }

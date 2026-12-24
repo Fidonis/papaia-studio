@@ -1,0 +1,26 @@
+{
+  "description": "A source is only there when the app declares it, also when it is called constructor.",
+  "screens": {
+    "version": 1,
+    "sources": {},
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "t",
+            "type": "table",
+            "source": "constructor"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "unknown_source",
+      "path": "/screens/0/blocks/0/source"
+    }
+  ]
+}

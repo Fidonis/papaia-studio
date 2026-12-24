@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { LinkButton } from "../../components/Button";
 import { useI18n } from "../../i18n";
 import { whyPath } from "../explainer/reasons";
+import { WayBackButton } from "./wayBack";
 
 export interface KillNoticeProps {
   readonly appName: string;
@@ -34,9 +35,7 @@ export function KillNotice({ appName, supportCode, onReportProblem }: KillNotice
       <p>{tr.t("runner.killed.dataSafe")}</p>
       {supportCode === null ? null : <p className="meta">{tr.t("errors.supportCode", { code: supportCode })}</p>}
       <div className="btn-row">
-        <LinkButton to="/catalog" variant="primary">
-          {tr.t("runner.backToCatalog")}
-        </LinkButton>
+        <WayBackButton />
         <button type="button" className="btn" onClick={onReportProblem}>
           {tr.t("runner.reportProblem")}
         </button>

@@ -26,6 +26,34 @@ docker compose -f deploy/compose/docker-compose.yml cp \
   caddy:/data/caddy/pki/authorities/local/root.crt ./papaia-studio-local-ca.crt
 ```
 
+### A second stack on the same host
+
+Ports 80 and 443 already taken, or one stack per checkout: `init-env.sh` writes a project name and
+free host ports into the new `.env`, and the port into the public URLs that browsers, the sign-in
+and the app frames compare.
+
+```bash
+deploy/compose/scripts/init-env.sh --project studio-two --image-registry studio-two \
+  --https-port 8443 --http-port 8088 --keycloak-port 8181 --mailpit-port 8026
+make compose-up
+```
+
+| Option | Variable | Effect |
+|---|---|---|
+| `--project` | `COMPOSE_PROJECT_NAME` | Containers, networks and volumes of its own; `make compose-down` stops only this stack |
+| `--image-registry` | `PAPAIA_STUDIO_IMAGE_REGISTRY` | Built images get names of their own and do not replace those of another checkout; only the proxy keeps `papaia-studio-proxy:<version>` for all |
+| `--https-port` | `PAPAIA_STUDIO_HTTPS_PORT`, `PAPAIA_STUDIO_PUBLIC_URL`, `PAPAIA_STUDIO_USERCONTENT_URL` | Console `https://papaia-studio.localhost:8443`, apps `https://papaia-studio-apps.localhost:8443` |
+| `--http-port` | `PAPAIA_STUDIO_HTTP_PORT` | Redirect to https |
+| `--keycloak-port` | `KEYCLOAK_HTTP_PORT`, `PAPAIA_STUDIO_OIDC_ISSUER` | Development Keycloak |
+| `--mailpit-port` | `MAILPIT_HTTP_PORT` | Web view of the mail test relay |
+
+With the profile `builder` take 8443: the builder MCP server calls the public URL at the proxy
+container, which listens on 8443 inside the stack.
+Cookies ignore ports: two stacks under the same host names share one cookie jar, so signing in to
+one ends the session of the other in that browser. Use a private window or another browser
+profile, or other host names (`PAPAIA_STUDIO_SHELL_HOST`, `PAPAIA_STUDIO_USERCONTENT_HOST` and
+the two URLs). The rights-proof, Entra and `mssql` profiles have further ports of their own.
+
 ### Synthetic users (profile `dev`)
 
 All users share the password `PAPAIA_STUDIO_DEV_USER_PASSWORD` from `.env`. They are fictitious and
@@ -55,9 +83,11 @@ only, so users cannot raise their own level through the account console.
 
 ### Token exchange (profile `dev`)
 
-The realm has a bearer-only client `identity-probe` and an audience mapper on the
-`papaia-studio-gateway` client, so a `token_exchange` connector with audience `identity-probe` gets
-an RFC 8693 token whose subject is the signed-in person, whose `azp` is the gateway client and
+The realm has a bearer-only client `mcp-identity-probe` and an audience mapper on the
+`papaia-studio-gateway` client. The gateway asks for one audience with `scope=aud-<audience>`; the
+end-to-end suite adds the optional client scope `aud-mcp-identity-probe` through the realm's admin
+API, because Keycloak leaves out its built-in scopes when a realm file lists any. With it, a
+`token_exchange` connector with audience `mcp-identity-probe` gets an RFC 8693 token whose subject is the signed-in person, whose `azp` is the gateway client and
 whose audience is that connector only. The gateway authenticates the exchange with its own client
 secret: `scripts/init-env.sh` copies it into `PAPAIA_STUDIO_TOKEN_EXCHANGE_CLIENT_SECRET` for the
 `dev` profile, and the gateway reads it as the secret reference `env:PAPAIA_STUDIO_SECRET_TOKEN_EXCHANGE`.
@@ -92,7 +122,9 @@ The realm is imported when the `keycloak` container starts. After changing
 | `demo-connector` | `papaia-studio-demo-connector` | connectors | Reachable from the gateway only |
 | `identity-probe` | `papaia-studio-demo-connector` | connectors, egress | Profile `dev` only. Test server for the end-to-end suite: records which identity a downstream system sees (`sub`, `aud`, `azp`, `act`) for `gateway_sts`, `token_exchange` and `service_view`, and answers with per-person rows ([identity-probe/](identity-probe/)). Needs egress only to read the dev IdP's signing keys |
 | `builder-mcp` | `papaia-studio-builder-mcp` | shell | Profile `builder`, served at `/builder/mcp` (listens on `/mcp`, port 8090); needs `PAPAIA_STUDIO_BUILDER_CLIENT_SECRET` |
-| `postgres` | `postgres:16.16-alpine` (pinned by digest) | backend | Roles and schemas from [postgres/initdb](postgres/initdb/) |
+| `suite-double` | `papaia-studio-demo-connector` | connectors, egress | Only with `docker-compose.suite-test.yml` (`make suite-test-up`): a stand-in for papaia Flow that the gateway finds in a platform catalog ([suite-double/](suite-double/)). Test use only |
+| `postgres-image` | `papaia-studio-postgres` | none | One-shot: builds the image from [services/postgres](../../services/postgres/) and exits |
+| `postgres` | `papaia-studio-postgres`, or `POSTGRES_IMAGE` | backend | PostgreSQL 16 as user `70:70`. Roles and schemas from [postgres/initdb](postgres/initdb/) |
 | `redis` | `valkey/valkey:8.1.4-alpine` | backend | Profile `redis`; shared rate limits, no persistence |
 | `keycloak` | `keycloak:26.7.0` | egress (alias `auth.localhost`) | Profile `dev` only |
 | `mailpit` | `axllent/mailpit` (pinned) | connectors, testhost | Profile `dev`: SMTP test relay for mail targets (S12) on `mailpit:1025`; web view on `MAILPIT_HTTP_PORT` (default 8025) |
@@ -114,9 +146,11 @@ file-backed data views (C3).
 | [rights-proof/](rights-proof/) | Real papaia MCP servers (Paperless, Qdrant, optional wiki) behind the gateway; the source refuses what a person may not see (M2) | `make rights-proof-up`, then `make rights-proof-test` |
 | [docker-compose.entra-mock.yml](docker-compose.entra-mock.yml) | Sign-in against a mock of Entra ID and Graph: subject `oid`, group overage, on-behalf-of (S7; mock in [mock-entra/](mock-entra/)) | `make entra-mock-up`, then `make entra-test` |
 | [docker-compose.mail-test.yml](docker-compose.mail-test.yml) | Mailpit with required STARTTLS and a throw-away test CA ([mailpit/make-test-cert.sh](mailpit/make-test-cert.sh)) that the gateway validates; app mail, workflow webhooks to a verifying stub ([workflow-sink/](workflow-sink/), published on `WORKFLOW_SINK_PORT`, default 8444) and the works-council mail reminder switched on (S12, M8, ADR-0056) | `make mail-test-up`, then `make mail-test` |
+| [docker-compose.speech-test.yml](docker-compose.speech-test.yml) | Voice input without a speech model (ADR-0090): a stand-in on an internal network ([speech-stub/](speech-stub/)) that recognises nothing and answers every recording with a fixed sentence, "Hilfe" or "Help" (`SPEECH_STUB_TEXT_DE`, `SPEECH_STUB_TEXT_EN`); the catalog seed creates its model alias `speech-test` | `make speech-test-up`, then `make speech-test` |
+| [docker-compose.suite-test.yml](docker-compose.suite-test.yml) | Studio beside other modules (ADR-0091): mode `suite`, a platform catalog, a stand-in for papaia Flow and the builder MCP server. `make suite-test-up`, then `make suite-test`. Test only |
 | [../loadtest/](../loadtest/) | k6 load test and sizing table (C1) | `make loadtest` |
 
-All four use synthetic people and data only and never belong in front of real users.
+All of them use synthetic people and data only and never belong in front of real users.
 
 [docker-compose.flow.yml](docker-compose.flow.yml) is not a test overlay: it joins the gateway to
 papaia Flow's module network so apps can start Flow workflows ([contract](../../docs/contracts/studio-flow.md#network)).
@@ -197,8 +231,9 @@ checks and, with the `dev` profile, a complete sign-in round trip.
 4. Generate secrets with a CSPRNG and keep `.env` out of version control (`chmod 600`).
 5. Pull signed release images (`PAPAIA_STUDIO_VERSION`) instead of building; verify signatures
    ([upgrades.md](../../docs/operations/upgrades.md)).
-6. Schedule backups ([backup-restore.md](../../docs/operations/backup-restore.md)): the
-   database volume is `papaia_studio_pgdata`, bundles are on `papaia_studio_bundles`.
+6. Schedule backups ([backup-restore.md](../../docs/operations/backup-restore.md)) of the database and
+   of the volumes `bundles` and `app-git` (Compose puts the project name in front:
+   `<project>_app-git`).
 
 ## Validation
 

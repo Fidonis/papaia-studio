@@ -51,20 +51,27 @@ def _networks_of(service: dict[str, Any]) -> set[str]:
 # --- manifest ----------------------------------------------------------------
 
 
-def test_manifest_requires_generation_14(manifest: dict[str, Any]) -> None:
+def test_manifest_requires_generation_24(manifest: dict[str, Any]) -> None:
     """A core with an older generation refuses the install instead of ignoring sections.
 
-    14 includes 12 (ingress), 13 (`volumes`, the backup declaration) and the
-    reserved restore action `erasure-replay`.
+    20 includes 12 (ingress), 13 (`volumes`, the backup declaration), 14 (the
+    reserved restore action `erasure-replay`) and the audit client certificate
+    the core issues for papaia-studio before the add-on starts (20), the optional
+    join of Flow's network (22), and with kit 0.4 the widgets in the catalog and
+    the roles in an exchanged token (24, ADR-0091).
     """
-    assert manifest["requires"]["addon_api"] == [14]
-    assert manifest["papaia_compat"] == ">=1.10.0"
+    assert manifest["requires"]["addon_api"] == [24]
+    assert manifest["papaia_compat"] == ">=1.14.0"
 
 
-def test_data_is_an_optional_neighbour(manifest: dict[str, Any]) -> None:
-    """Studio runs without Data; `upgrade` orders Data before Studio (RE-42)."""
-    assert manifest["requires"]["addons"] == [{"id": "papaia-data", "optional": True}]
-    assert "join_addons" not in manifest["networks"]
+def test_data_and_flow_are_optional_neighbours(manifest: dict[str, Any]) -> None:
+    """Studio runs without them; `upgrade` orders them before Studio (RE-42)."""
+    assert manifest["requires"]["addons"] == [
+        {"id": "papaia-data", "optional": True},
+        {"id": "papaia-flow", "optional": True},
+    ]
+    # Every join is optional too, so a missing neighbour never stops the start.
+    assert all(join["optional"] is True for join in manifest["networks"]["join_addons"])
 
 
 def test_no_undecided_marker() -> None:
@@ -91,6 +98,17 @@ def test_ingress_declares_both_hosts(manifest: dict[str, Any], compose: dict[str
         # The core attaches the proxy to the app network only.
         assert APP_NETWORK in _networks_of(services[entry["service"]]), entry["service"]
     assert not (ADDON_DIR / "integration" / "infra" / "nginx").exists()
+
+
+def test_studio_url_comes_from_the_core(manifest: dict[str, Any]) -> None:
+    """The core names the host `studio` itself; a non-interactive install takes that address."""
+    assert "studio" in {entry["host_key"] for entry in manifest["integration"]["nginx"]}
+    prompt = manifest["env_prompts"]["PAPAIA_STUDIO_PUBLIC_URL"]
+    assert prompt["default_from_core"] == "STUDIO_HOST"
+    assert re.fullmatch(prompt["pattern"], "https://studio.itest.papaia.localhost:57143")
+    assert re.search(
+        r"^PAPAIA_STUDIO_PUBLIC_URL=CHANGE_ME$", ENV_EXAMPLE.read_text(encoding="utf-8"), re.M
+    )
 
 
 def test_no_relay_containers(manifest: dict[str, Any], compose: dict[str, Any]) -> None:
@@ -494,3 +512,85 @@ def test_gateway_and_console_agree_on_the_app_origin(
 def test_gateway_gets_the_core_app_domain(compose: dict[str, Any]) -> None:
     env = compose["services"]["papaia-studio-gateway"]["environment"]
     assert env["PAPAIA_STUDIO_CORE_APP_DOMAIN"] == "${INGRESS_APP_DOMAIN:-}"
+
+
+# --- audit rows with the core's audit certificate (#15) ------------------------
+
+AUDIT_CLIENTS = "${PAPAIA_CONFIG_DIR:?required}/infra/audit/clients/papaia-studio"
+AUDIT_COPY = "papaia-studio-audit-client"
+
+
+def _long_mounts(service: dict[str, Any]) -> list[dict[str, Any]]:
+    """Every mount of a service in the long form."""
+    found: list[dict[str, Any]] = []
+    for mount in service.get("volumes", []):
+        if isinstance(mount, dict):
+            found.append(mount)
+            continue
+        source, target, *mode = str(mount).split(":")
+        found.append({"source": source, "target": target, "read_only": mode == ["ro"]})
+    return found
+
+
+def test_the_audit_certificate_reaches_the_gateway_by_a_step_of_its_own(
+    manifest: dict[str, Any], compose: dict[str, Any]
+) -> None:
+    """papaia-audit takes only certificates of its own ingest CA, never one of the
+    suite PKI: the gateway delivers with the certificate the core issues for
+    papaia-studio, which papaia-studio-audit-init copies for it (ADR-0081)."""
+    services = dict(iter_services(compose))
+    step, gateway = services["papaia-studio-audit-init"], services["papaia-studio-gateway"]
+    assert step["user"] == "0:0"
+    assert step["network_mode"] == "none"
+    assert step["restart"] == "no"
+    assert step["read_only"] is True
+    assert step["cap_drop"] == ["ALL"]
+    # Read the key whoever owns it, hand the copy over; never DAC_READ_SEARCH.
+    assert step["cap_add"] == ["CHOWN", "DAC_OVERRIDE"]
+    assert step["image"] == gateway["image"]
+    assert "environment" not in step
+    mounts = {m["target"]: m for m in _long_mounts(step)}
+    # The folder of this source only, read-only, created when missing so that an
+    # installation without the certificate starts; never the folder of every source.
+    source = mounts["/audit-client"]
+    assert (source["type"], source["source"]) == ("bind", AUDIT_CLIENTS)
+    assert source["read_only"] is True
+    assert source["bind"] == {"create_host_path": True}
+    script = mounts["/etc/papaia-studio/audit"]
+    assert (script["source"], script["read_only"]) == ("./integration/studio-audit", True)
+    assert (ADDON_DIR / "integration" / "studio-audit" / "copy-client.sh").is_file()
+    copy = mounts["/audit-copy"]
+    assert (copy["type"], copy["source"]) == ("volume", AUDIT_COPY)
+    assert copy.get("read_only") is not True
+    assert len(mounts) == 3
+    assert step["entrypoint"] == ["/bin/sh", "/etc/papaia-studio/audit/copy-client.sh"]
+    origin, target, owner = step["command"]
+    assert (origin, target) == ("/audit-client", "/audit-copy/client")
+    # The copy belongs to the account the gateway runs as.
+    assert owner == gateway["user"] == "10001:10001"
+    (seen,) = [m for m in _long_mounts(gateway) if m["source"] == AUDIT_COPY]
+    assert (seen["type"], seen["read_only"]) == ("volume", True)
+    env = gateway["environment"]
+    assert env["PAPAIA_STUDIO_AUDIT_CLIENT_DIR"] == seen["target"] + target.removeprefix(
+        "/audit-copy"
+    )
+    assert env["PAPAIA_STUDIO_AUDIT_INGEST_URL"] == "https://papaia-audit:8443/v1/ingest"
+    assert gateway["depends_on"]["papaia-studio-audit-init"] == {
+        "condition": "service_completed_successfully"
+    }
+    # No other service sees the copy or any folder of the core's audit store.
+    for name, service in services.items():
+        for m in _long_mounts(service):
+            if m["source"] == AUDIT_COPY:
+                assert name in ("papaia-studio-audit-init", "papaia-studio-gateway"), name
+            if "infra/audit" in str(m["source"]):
+                assert (name, m["source"]) == ("papaia-studio-audit-init", AUDIT_CLIENTS)
+    # The gateway reaches papaia-audit on the app network the core attaches it to.
+    assert "papaia-audit" in manifest["networks"]["attach"]
+    assert APP_NETWORK in _networks_of(gateway)
+    assert compose["networks"][APP_NETWORK]["name"] == manifest["networks"]["app_network"]
+    decisions = {entry["name"]: entry["backup"] for entry in manifest["volumes"]}
+    assert decisions[AUDIT_COPY] == "exclude"
+    notes = " ".join(manifest["install_notes"])
+    assert "papaia-ctl audit cert papaia-studio" in notes
+    assert "papaia-ctl addon start papaia-studio" in notes

@@ -50,7 +50,7 @@ lifetime (`sts.tokenTtl`, at most 300 s) has passed.
 
 | Control | How |
 |---|---|
-| Restricted Pod Security | `runAsNonRoot`, numeric uid 10001, `readOnlyRootFilesystem`, `capabilities.drop: [ALL]`, `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault`; the schema rejects weakening values |
+| Restricted Pod Security | `runAsNonRoot`, numeric uid 10001 (backup job: 70), `readOnlyRootFilesystem`, `capabilities.drop: [ALL]`, `allowPrivilegeEscalation: false`, `seccompProfile: RuntimeDefault`; the schema rejects weakening values |
 | No Kubernetes API access | Dedicated ServiceAccount, `automountServiceAccountToken: false` |
 | Default-deny networking | One deny-all policy plus explicit allows: app-host egress **only** to the control plane's kill-list endpoint and DNS (ADR-0012); demo connector reachable from the gateway only; control plane reachable from the gateway only; gateway egress limited to in-chart services, PostgreSQL, DNS and `networkPolicy.gatewayEgress` |
 | Separate origins | Two Ingress objects (shell, user content); templates fail when the hosts are equal. A second registrable domain for user content is recommended, not required |
@@ -83,10 +83,12 @@ All values are documented inline in [values.yaml](values.yaml) and validated by
 | `outbound.tokenEndpointAllowlist` / `outbound.allowHosts` | `[]` | One list feeds gateway and control plane (ADR-0035) |
 | `oidc.claims.subject` / `oidc.graphBaseUrl` | `sub` / Graph v1.0 | `oid` for Entra ID directly (S7) |
 | `identity.grantRefreshSeconds`, `connectors.contextAssertionTtl`, `kiosk.acrValues`, `knowledgeMap.url`, `dataSources.*` | see values.yaml | Release 0.2 features (M6, S1, S9, KM-5, C3, C9) |
+| `speech.model` / `speech.maxBytes` / `speech.timeoutSeconds` | `""` / `1048576` / `60` | Speech recognition (ADR-0090): alias of the model catalog whose backends serve `/audio/transcriptions`; empty: apps offer typing only |
 | `mail.*` | off | Outbound mail as a checked sink (ADR-0043); password key `smtp-password`, egress rule `mail.egress` |
 | `demoConnector.enabled` | `true` | Synthetic data for previews and training |
 | `builderMcp.enabled` / `builderMcp.host` | `false` / `""` | Builder MCP server at `https://<host>/mcp` on its own host (no ingress path rewrite); secret key `builder-client-secret` |
 | `backup.enabled` | `false` | Nightly `pg_dump` to a PVC with retention |
+| `backup.image.*` / `backup.podSecurityContext` | `papaia-studio-postgres` / `70:70` | Image with `pg_dump` (16) and the account it runs as. Volumes that ignore `fsGroup` (NFS, `hostPath`) must belong to that account |
 | `networkPolicy.ingressControllerPeers` | namespace `ingress-nginx` | Who may reach console, gateway, app-host |
 | `networkPolicy.postgres.peers` | `[]` (any destination on the port) | Tighten to the database address |
 | `networkPolicy.gatewayEgress` | HTTPS to any destination | Replace with IdP, LLM backends and connectors |

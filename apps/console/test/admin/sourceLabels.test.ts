@@ -11,6 +11,13 @@ describe("connector origin", () => {
     expect(parseOrigin("platform:core/rag.qdrant")).toEqual({ addon: "core", id: "rag.qdrant", version: null });
   });
 
+  it("parses a source the core itself offers", () => {
+    expect(parseOrigin("platform:core:rag/qdrant.collections@0.5.0")).toEqual({ addon: "core:rag", id: "qdrant.collections", version: "0.5.0" });
+    expect(parseOrigin("platform:addon:rag/x")).toBeNull();
+    expect(parseOrigin("platform:core:/x")).toBeNull();
+    expect(originText(createTranslator("de").t, "platform:core:rag/qdrant.collections@0.5.0")).toBe("Plattform: core:rag / qdrant.collections (Version 0.5.0)");
+  });
+
   it("treats a missing or foreign value as registered by hand", () => {
     expect(parseOrigin(null)).toBeNull();
     expect(parseOrigin("registry:x")).toBeNull();

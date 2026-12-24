@@ -88,6 +88,9 @@ export function AppFrame({ title, src, appContext, transport, host, className, o
       openLink: (request) => hostRef.current.openLink?.(request) ?? false,
       capturePhoto: (request, signal) =>
         hostRef.current.capturePhoto?.(request, signal) ?? Promise.resolve({ status: "refused", code: "unsupported" }),
+      listen: (request, signal) =>
+        hostRef.current.listen?.(request, signal) ?? Promise.resolve({ status: "refused", code: "unsupported" }),
+      speak: (request, signal) => hostRef.current.speak?.(request, signal) ?? false,
       // Without the shell's dialog nothing is written (S-04 no. 3).
       confirmWrite: (request, signal) => hostRef.current.confirmWrite?.(request, signal) ?? Promise.resolve(false),
       onWriteDone: (done) => hostRef.current.onWriteDone?.(done),

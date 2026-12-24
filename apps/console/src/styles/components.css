@@ -153,6 +153,8 @@ fieldset.field legend { padding: 0; margin-bottom: var(--space-1); }
   padding: var(--space-3);
   background: var(--color-surface-raised);
 }
+/* The kit sets a line of choices apart; here the grid does, and the cards of a row begin at one height. */
+.choice-group--cards .choice-group__options > .choice { margin-block-start: 0; }
 .choice-group--cards .choice.is-checked { border-color: var(--color-primary); box-shadow: 0 0 0 1px var(--color-primary); background: var(--color-primary-surface); }
 .choice-group--cards .choice.is-checked label { color: var(--color-text); }
 .choice { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-1) 0; position: relative; }
@@ -379,6 +381,8 @@ fieldset.field legend { padding: 0; margin-bottom: var(--space-1); }
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-xs);
   margin-bottom: var(--space-4);
+  /* Also for a card written without the component, whose text would touch the border. */
+  padding: var(--space-5);
   min-width: 0;
 }
 .card--pad-md { padding: var(--space-5); }
@@ -743,6 +747,10 @@ table.table { border-collapse: separate; border-spacing: 0; width: 100%; font-si
 .data-table__sort-icon.is-active { opacity: 1; color: var(--color-primary-text); }
 .data-table__state { padding: 0 !important; }
 .data-table__state .alert { margin: var(--space-4); }
+/* The text about an empty table stays in view while its wide columns scroll. */
+@media (max-width: 40rem) { .data-table__state > .empty { position: sticky; left: 0; width: calc(100vw - 4rem); margin: 0; } }
+/* A name is what a row is found by: it scrolls with the table instead of breaking every few letters. */
+.data-table .table tbody th { min-width: 11rem; }
 .table tr.is-selected > * { background: color-mix(in srgb, var(--color-primary-surface) 70%, transparent); }
 .data-table__footer { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-2); min-height: var(--control-sm); }
 .data-table__count { color: var(--color-text-muted); font-size: var(--text-sm); margin: 0; }

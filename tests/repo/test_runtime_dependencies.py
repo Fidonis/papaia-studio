@@ -30,6 +30,8 @@ DOCKERFILES = sorted(
     path
     for pattern in ("packages/*/Dockerfile", "services/*/Dockerfile")
     for path in REPO.glob(pattern)
+    # The PostgreSQL image installs no Python.
+    if path.parent.name != "postgres"
 )
 
 

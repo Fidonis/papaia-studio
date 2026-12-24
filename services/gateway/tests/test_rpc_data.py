@@ -98,8 +98,10 @@ async def test_k_min_suppresses_small_groups(harness: Harness) -> None:
     )
     await harness.login()
     response = await harness.rpc("data.view", {"view": "absence-stats", "params": {}})
-    rows = response.json()["result"]["rows"]
-    assert [r["team"] for r in rows] == ["a", "c"]
+    result = response.json()["result"]
+    assert [r["team"] for r in result["rows"]] == ["a", "c"]
+    # Said for every such view: the mark does not tell that a group is missing here.
+    assert result["meta"] == {"small_groups_hidden": True}
     assert (await harness.label()).data_class is DataClass.EMPLOYEE
 
 
@@ -327,6 +329,8 @@ async def test_max_rows_applies_to_json_text_and_fails_closed_otherwise(
     truncated = await call("search_text", {"query": "q"}, 3)
     rows = json.loads(truncated.payload["content"][0]["text"])
     assert [r["id"] for r in rows] == [0, 1, 2]
+    assert truncated.payload["truncated"] is True
+    assert "truncated" not in (await call("search_text", {"query": "q"}, 10)).payload
     unlimited = await call("search_text", {"query": "q"}, None)
     assert len(json.loads(unlimited.payload["content"][0]["text"])) == 10
     with pytest.raises(RowLimitError):
@@ -367,3 +371,26 @@ async def test_an_http_refusal_of_the_source_is_a_downstream_denial() -> None:
     # Any other failure stays a connector failure ("unavailable").
     with pytest.raises(McpError):
         await call("500")
+
+
+# ---------------------------------------------------------------------------
+# Origin of a connection (ADR-0094)
+# ---------------------------------------------------------------------------
+
+
+async def test_a_tool_call_names_the_origin_of_its_connection(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The client trusts the platform's own CA only for connections of the platform."""
+    seen: list[dict[str, Any]] = []
+    call = harness.gateway.rpc._mcp.call  # noqa: SLF001 - the seam under test
+
+    async def spy(**options: Any) -> Any:
+        seen.append(options)
+        return await call(**options)
+
+    monkeypatch.setattr(harness.gateway.rpc._mcp, "call", spy)  # noqa: SLF001
+    await harness.login()
+    params = {"connector": "docs", "tool": "search_documents", "args": {"query": "x"}}
+    assert (await harness.rpc("data.call", params)).json()["ok"] is True
+    assert [options["origin"] for options in seen] == [None]

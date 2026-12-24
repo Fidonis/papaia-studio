@@ -9,6 +9,7 @@ rule ``rows: own`` is covered against PostgreSQL in
 from __future__ import annotations
 
 import copy
+import dataclasses
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -22,7 +23,9 @@ from gateway_testkit import (
     release_doc,
 )
 
+from papaia_studio_core.principal import AccountType
 from papaia_studio_gateway.errors import ErrorCode, RpcError, store_grant_error
+from papaia_studio_gateway.sessions import KioskInfo
 
 
 def grants_manifest(grants: list[dict[str, Any]] | None) -> dict[str, Any]:
@@ -86,13 +89,23 @@ async def test_reading_is_allowed_to_the_reading_group(sales: Harness) -> None:
     # as the storage and reports it unavailable, not forbidden.
     body = (await sales.rpc("store.query", {"table": "requests"})).json()
     assert body["error"]["code"] == "unavailable"
+    body = (await sales.rpc("store.aggregate", {"table": "requests", "queries": [{}]})).json()
+    assert body["error"]["code"] == "unavailable"
 
 
 async def test_people_outside_every_grant_may_not_read_or_export() -> None:
     h = await _harness(SALES_READS)
     try:
         await h.login(default_identity(sub="u-carla", groups=frozenset({"einkauf"})))
-        _refused((await h.rpc("store.query", {"table": "requests"})).json())
+        query = (await h.rpc("store.query", {"table": "requests"})).json()
+        _refused(query)
+        # The same refusal, also for a column that does not exist: the right comes first.
+        for column in ("amount", "nope"):
+            params = {"table": "requests", "queries": [{"column": column}]}
+            figures = (await h.rpc("store.aggregate", params)).json()
+            assert {k: v for k, v in figures["error"].items() if k != "decision_id"} == {
+                k: v for k, v in query["error"].items() if k != "decision_id"
+            }
         _refused((await h.rpc("export.create", {"format": "csv", "table": "requests"})).json())
     finally:
         await h.client.aclose()
@@ -128,3 +141,36 @@ def test_the_error_carries_class_and_module_code() -> None:
     assert envelope["module_code"] == "STUDIO-STORE-001"
     # The message never names the table or the person.
     assert error.message_key == "gateway.store_no_grant"
+
+
+# -- everybody the app is shared with (ADR-0093) ----------------------------------------------
+
+EVERYBODY_ADDS = [
+    {"who": {"kind": "owner"}, "read": True, "insert": True, "update": True, "delete": True},
+    {"who": {"kind": "audience"}, "insert": True},
+]
+
+
+@pytest.mark.parametrize(
+    ("account", "kiosk", "admitted"),
+    [("personal", False, True), ("shared", False, False), ("personal", True, False)],
+)
+async def test_a_grant_to_everybody_is_for_people_only(
+    account: str, kiosk: bool, admitted: bool
+) -> None:
+    """Not for a shared account and not for a shared terminal."""
+    h = await _harness(EVERYBODY_ADDS)
+    session = await h.login(
+        default_identity(sub="u-ben", groups=frozenset({"werk"}), account_type=AccountType(account))
+    )
+    if kiosk:
+        device = KioskInfo("6f1c2b9e-1111-4c4c-8888-0123456789ab", "T", 60, 30, False, frozenset())
+        await h.sessions.create(dataclasses.replace(session, kind="kiosk", kiosk=device))
+    body = (await h.rpc("store.insert", {"table": "requests", "rows": [{"title": "x"}]})).json()
+    if admitted:
+        # Past the rights check: this harness has no storage.
+        assert body["error"]["code"] == "unavailable"
+    else:
+        assert body["ok"] is False
+        assert body["error"]["code"] != "unavailable"
+    await h.client.aclose()

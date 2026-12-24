@@ -1,4 +1,5 @@
 /** German administration texts of release 0.2 (`adminArea.*` additions). */
+import { clientsDe } from "./clients.de";
 import { presetEditorDe } from "./presetEditor.de";
 
 export const adminArea02De = {
@@ -140,4 +141,5 @@ export const adminArea02De = {
     mutableClaimWarning: "Diese Datenquelle nennt die angemeldete Person über „{claim}“. Bei manchen Identitätsanbietern können Personen diesen Wert ändern und sähen dann die Zeilen einer anderen Person. Bestätigen Sie nur, wenn Ihr Identitätsanbieter den Wert festschreibt; sonst bitten Sie um „sub“.",
   },
   policies: { editor: presetEditorDe },
+  clients: clientsDe,
 };

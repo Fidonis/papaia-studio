@@ -1,6 +1,6 @@
 [project]
 name = "papaia-studio-control-plane"
-version = "0.2.0"
+version = "0.3.0"
 description = "Control plane: registry, versions, reviews, qualification, inventory and governance trail."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -16,7 +16,7 @@ classifiers = [
 dependencies = [
     "papaia-studio-core",
     # Reader of the platform group directory (platform/groups.json, RE-14).
-    "papaia-kit==0.1.0",
+    "papaia-kit==0.4.1",
     "fastapi>=0.122,<1",
     "uvicorn>=0.35,<1",
     "pydantic>=2.14.4,<3",
@@ -33,7 +33,7 @@ dependencies = [
     "python-multipart>=0.0.20,<1",
     # Erasure journal and start check (sicherheit §4.9). Vendored wheel, bound
     # by path and hash in the workspace root (kit.lock).
-    "papaia-kit==0.1.0",
+    "papaia-kit==0.4.1",
 ]
 
 [project.scripts]

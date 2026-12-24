@@ -2,9 +2,12 @@
  * Start page for building (`/build/new`): "What would you like to build?"
  *
  * Laid out like the hero of the Fidonis website: eyebrow, display heading
- * and lead text, then one describe box as a form card and four starter tiles
- * (dashboard, form, checklist, list) with an icon tile and a mono kicker.
- * Choosing creates a private block app right away and opens the simple
+ * and lead text, then one describe box as a form card and six starter tiles
+ * (dashboard, display, voice app, form, checklist, list) with an icon tile
+ * and a mono kicker; a seventh, "Request with approval", appears when papaia
+ * Flow offers a process that apps may start.
+ * Dashboard and display first ask where the figures come from (`StartSource`).
+ * Any other choice creates a private block app right away and opens the simple
  * workspace; name, slug and team are inferred (the name can be edited as
  * soon as there is a description, next to apps with a similar purpose). When
  * the platform has no describe assistant, the box says so before anyone
@@ -13,7 +16,7 @@
  * simple workspace. Code templates, the code-first start and the command
  * line live only under "For developers".
  */
-import { type ReactNode, type SubmitEvent, useEffect, useState } from "react";
+import { type ReactNode, type SubmitEvent, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useRead } from "../../../api/queries";
@@ -27,12 +30,15 @@ import { useI18n } from "../../../i18n";
 import { DRAFTS_PATH } from "../../myapps/MyAppsPage";
 import { RecentApps } from "../BuilderHomePage";
 import { TemplateManifestError } from "../templates";
+import { isUsable, startOf, useProcesses } from "../processes/api";
 import { templateName, useCreateBlockApp } from "./create";
 import { fieldsFrom, nameFrom, STARTER_KINDS, type StarterKind } from "./infer";
+import { StartSource } from "./StartSource";
+import type { StartData } from "./startFromSource";
 import "../builder.css";
 import "./simple.css";
 
-const ICONS: Readonly<Record<StarterKind, IconName>> = { dashboard: "chart-column", form: "clipboard-check", checklist: "list-checks", list: "table-2" };
+const ICONS: Readonly<Record<StarterKind | "request", IconName>> = { request: "workflow", dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2" };
 
 /** Wait after the last key before asking for similar apps. */
 const SIMILAR_DEBOUNCE_MS = 500;
@@ -75,8 +81,12 @@ export function SimpleStartPage(): ReactNode {
   const [search] = useSearchParams();
   // From the catalog: the search words as a first description.
   const [description, setDescription] = useState(() => (search.get("describe") ?? "").slice(0, 1000));
-  const [chosen, setChosen] = useState<StarterKind | `template:${StarterKind}` | "describe" | undefined>();
+  const [chosen, setChosen] = useState<StarterKind | "request" | `template:${StarterKind}` | "describe" | undefined>();
   const [error, setError] = useState<string | undefined>();
+  /** The dashboard or display whose source is being asked for; nothing is created meanwhile. */
+  const [asking, setAsking] = useState<"dashboard" | "display" | undefined>();
+  const tileList = useRef<HTMLUListElement>(null);
+  const returnTo = useRef<string | undefined>(undefined);
   // The name follows the description until the person changes it.
   const [ownName, setOwnName] = useState<string | undefined>();
   const [fieldsText, setFieldsText] = useState("");
@@ -89,14 +99,26 @@ export function SimpleStartPage(): ReactNode {
   const described = description.trim().length >= 3;
   const name = ownName ?? nameFrom(description);
 
-  const start = (kind: StarterKind | undefined): void => {
+  // A request needs a process apps may start already; without one the tile is not offered.
+  const process = useProcesses().items.find(isUsable);
+  const tiles: readonly (StarterKind | "request")[] = process === undefined ? STARTER_KINDS : [...STARTER_KINDS, "request"];
+
+  // Back from the question: the keyboard goes on at the tile it came from.
+  useEffect(() => {
+    if (asking !== undefined || returnTo.current === undefined) return;
+    tileList.current?.querySelector<HTMLElement>(`[data-kind="${returnTo.current}"]`)?.focus();
+    returnTo.current = undefined;
+  }, [asking]);
+
+  const start = (kind: StarterKind | "request" | undefined, source?: StartData): void => {
     setChosen(kind ?? "describe");
     const fields = guided && kind === undefined ? fieldsFrom(fieldsText) : [];
     create.mutate({
       description,
-      ...(kind === undefined ? {} : { kind }),
+      ...(kind === undefined ? {} : kind !== "request" ? { kind } : process === undefined ? {} : { process: startOf(process, locale) }),
       ...(described && name.trim() !== "" ? { name } : {}),
       ...(fields.length > 0 ? { fields } : {}),
+      ...(source === undefined ? {} : { source }),
       defaultName: t(`simple.start.kinds.${kind ?? "form"}.defaultName`),
     });
   };
@@ -117,6 +139,38 @@ export function SimpleStartPage(): ReactNode {
   };
 
   const busy = create.isPending;
+  const failure = !create.isError ? null : create.error instanceof TemplateManifestError ? (
+    <Alert tone="danger" live="assertive">
+      <p>{t("gallery.templateBroken")}</p>
+    </Alert>
+  ) : (
+    <ErrorState error={create.error} triggered />
+  );
+  if (asking !== undefined) {
+    return (
+      <div className="simple-start">
+        <PageHeader hero eyebrow={t("simple.start.eyebrow")} title={t("simple.start.title")} highlight={t("simple.start.titleHighlight")} />
+        <StartSource
+          kind={asking}
+          options={options.data}
+          {...(options.isError ? { optionsError: options.error } : {})}
+          onRetry={() => {
+            void options.refetch();
+          }}
+          busy={busy}
+          onBack={() => {
+            returnTo.current = asking;
+            create.reset();
+            setAsking(undefined);
+          }}
+          onCreate={(source) => {
+            start(asking, source);
+          }}
+        />
+        {failure}
+      </div>
+    );
+  }
   return (
     <>
       <div className="simple-start">
@@ -176,8 +230,8 @@ export function SimpleStartPage(): ReactNode {
           <h2 id="simple-start-kinds" className="eyebrow simple-start__subtitle">
             {t("simple.start.kindsTitle")}
           </h2>
-          <ul className="starter-grid" data-tour="builder-starters">
-            {STARTER_KINDS.map((kind) => (
+          <ul ref={tileList} className="starter-grid" data-tour="builder-starters">
+            {tiles.map((kind) => (
               <li key={kind}>
                 <button
                   type="button"
@@ -185,8 +239,12 @@ export function SimpleStartPage(): ReactNode {
                   disabled={busy}
                   aria-busy={busy && chosen === kind ? true : undefined}
                   aria-describedby={`starter-${kind}-text`}
+                  data-kind={kind}
                   onClick={() => {
-                    start(kind);
+                    if (kind === "dashboard" || kind === "display") {
+                      create.reset();
+                      setAsking(kind);
+                    } else start(kind);
                   }}
                 >
                   <span className="starter-card__head" aria-hidden="true">
@@ -195,7 +253,7 @@ export function SimpleStartPage(): ReactNode {
                     </span>
                     <span className="kicker">{t(`simple.start.kinds.${kind}.kicker`)}</span>
                   </span>
-                  <span className="starter-card__title">{t(`simple.start.kinds.${kind}.title`)}</span>
+                  <span className="starter-card__title">{t(kind === "request" ? "simple.start.kinds.request.name" : `simple.start.kinds.${kind}.title`)}</span>
                   <span id={`starter-${kind}-text`} className="starter-card__text">
                     {t(`simple.start.kinds.${kind}.text`)}
                   </span>
@@ -209,15 +267,7 @@ export function SimpleStartPage(): ReactNode {
           <p className="meta">{t("simple.start.privateNote")}</p>
         </section>
 
-        {create.isError ? (
-          create.error instanceof TemplateManifestError ? (
-            <Alert tone="danger" live="assertive">
-              <p>{t("gallery.templateBroken")}</p>
-            </Alert>
-          ) : (
-            <ErrorState error={create.error} triggered />
-          )
-        ) : null}
+        {failure}
 
         <section aria-labelledby="simple-start-templates" className="stack" id="templates">
           <h2 id="simple-start-templates" className="eyebrow simple-start__subtitle">

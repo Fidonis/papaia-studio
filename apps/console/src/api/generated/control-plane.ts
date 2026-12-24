@@ -2502,10 +2502,12 @@ export interface paths {
         readonly put?: never;
         /**
          * Create Request
-         * @description Request a copy or erasure; the privacy coordinators complete it with four eyes.
+         * @description Request a copy, a correction or erasure from the privacy coordinators.
          *
-         *     While a request of the same kind is still open, that one is returned
-         *     (``200``): no second scan, no second notification of every coordinator.
+         *     A copy and erasure need two of them, a correction one. A correction needs
+         *     a note: it says what is wrong. While a request of the same kind is still
+         *     open, that one is returned (``200``): no second scan, no second
+         *     notification of every coordinator.
          */
         readonly post: operations["create_request_api_v1_me_data_requests_post"];
         readonly delete?: never;
@@ -3451,7 +3453,7 @@ export interface paths {
         };
         /**
          * Subject Request
-         * @description A request (without identifiers).
+         * @description A request (without identifiers); a correction names whose entry it is about.
          */
         readonly get: operations["subject_request_api_v1_subjects_requests__request_id__get"];
         readonly put?: never;
@@ -3536,6 +3538,26 @@ export interface paths {
          * @description Second person approves the export.
          */
         readonly post: operations["subject_approve_export_api_v1_subjects_requests__request_id__approve_export_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/subjects/requests/{request_id}:close": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Subject Close
+         * @description Close a correction request as done, or reject it with a reason.
+         */
+        readonly post: operations["subject_close_api_v1_subjects_requests__request_id__close_post"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -3962,6 +3984,94 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/internal/v1/flow-enable-requests": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Flow Enable Requests
+         * @description Open requests for platform and connector administrators (403 for everyone else).
+         */
+        readonly get: operations["flow_enable_requests_internal_v1_flow_enable_requests_get"];
+        readonly put?: never;
+        /**
+         * Request Flow Enabling
+         * @description File the asserted person's request (idempotent while one is open for the workflow).
+         */
+        readonly post: operations["request_flow_enabling_internal_v1_flow_enable_requests_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/flow-enable-requests/open": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Flow Requested
+         * @description Which workflows have an open request (for the builder's list).
+         */
+        readonly get: operations["flow_requested_internal_v1_flow_enable_requests_open_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/flow-enable-requests/{request_id}/decline": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Decline Flow Enabling
+         * @description Close an open request without a target (administrators; 404 when it is not open).
+         */
+        readonly post: operations["decline_flow_enabling_internal_v1_flow_enable_requests__request_id__decline_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/internal/v1/flow-runs": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Own Flow Runs
+         * @description The asserted person's own runs of one app and target (at most 20, 90 days).
+         */
+        readonly get: operations["own_flow_runs_internal_v1_flow_runs_get"];
+        readonly put?: never;
+        /**
+         * Record Flow Run
+         * @description Keep a started run for the person's list; who started it is the asserted person.
+         */
+        readonly post: operations["record_flow_run_internal_v1_flow_runs_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/internal/v1/killswitch": {
         readonly parameters: {
             readonly query?: never;
@@ -4236,7 +4346,10 @@ export interface paths {
         };
         /**
          * Builder Clients
-         * @description Approved (four-eyes) builder clients the gateway may issue builder tokens to.
+         * @description Registered builder clients in force, those switched off included (ADR-0099).
+         *
+         *     Every row says whether it is ``enabled``: the gateway must tell "switched off"
+         *     from "not registered", because the built-in client works without a registration.
          *
          *     A separate document rather than a policy-bundle member: the bundle model is
          *     closed (``extra=forbid``) on the gateway side, and this registry changes
@@ -5071,12 +5184,14 @@ export interface components {
             readonly class_ceiling: "public" | "internal";
             /** Client Id */
             readonly client_id: string;
+            /** Enabled */
+            readonly enabled: boolean;
             /** Name */
             readonly name: string;
         };
         /**
          * BuilderClientsDocument
-         * @description Approved builder client registrations of a tenant.
+         * @description Builder client registrations of a tenant, also those switched off.
          */
         readonly BuilderClientsDocument: {
             /** Clients */
@@ -5137,6 +5252,8 @@ export interface components {
             readonly department: string | null;
             /** Description */
             readonly description: string;
+            /** Features */
+            readonly features: readonly ("display" | "voice")[];
             /**
              * Id
              * Format: uuid
@@ -6413,6 +6530,83 @@ export interface components {
             readonly title_key: string;
         };
         /**
+         * FlowDeclineIn
+         * @description What the person who asked reads; optional for a gateway of an older version.
+         */
+        readonly FlowDeclineIn: {
+            /** Reason */
+            readonly reason?: string | null;
+        };
+        /**
+         * FlowDeclinedOut
+         * @description The last answer to the asserted person's own request was no.
+         */
+        readonly FlowDeclinedOut: {
+            /**
+             * Closed At
+             * Format: date-time
+             */
+            readonly closed_at: string;
+            /** Expired */
+            readonly expired: boolean;
+            /** Reason */
+            readonly reason: string | null;
+            /** Workflow */
+            readonly workflow: string;
+        };
+        /**
+         * FlowEnableIn
+         * @description A process to enable; the gateway takes the title from Flow, never from the client.
+         */
+        readonly FlowEnableIn: {
+            /** Title */
+            readonly title: string;
+            /** Workflow */
+            readonly workflow: string;
+        };
+        /**
+         * FlowEnableOut
+         * @description The request waits for the administration.
+         */
+        readonly FlowEnableOut: {
+            /**
+             * State
+             * @default requested
+             * @constant
+             */
+            readonly state?: "requested";
+        };
+        /**
+         * FlowEnableRequestOut
+         * @description An open request as the administration sees it.
+         */
+        readonly FlowEnableRequestOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            readonly id: string;
+            /** Requested By */
+            readonly requested_by: string | null;
+            /** Title */
+            readonly title: string;
+            /** Workflow */
+            readonly workflow: string;
+        };
+        /**
+         * FlowEnableRequestsOut
+         * @description Open requests, newest first.
+         */
+        readonly FlowEnableRequestsOut: {
+            /** Items */
+            readonly items: readonly components["schemas"]["FlowEnableRequestOut"][];
+        };
+        /**
          * FlowObservationBatch
          * @description Batch of flow observations.
          */
@@ -6453,6 +6647,52 @@ export interface components {
              * @default
              */
             readonly target?: string;
+        };
+        /**
+         * FlowRequestedOut
+         * @description Workflows with an open request, without who asked, and the person's own declined ones.
+         */
+        readonly FlowRequestedOut: {
+            /** Declined */
+            readonly declined: readonly components["schemas"]["FlowDeclinedOut"][];
+            /** Workflows */
+            readonly workflows: readonly string[];
+        };
+        /**
+         * FlowRunIn
+         * @description A run the asserted person started from an app.
+         */
+        readonly FlowRunIn: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Run Id */
+            readonly run_id: string;
+            /** Target */
+            readonly target: string;
+        };
+        /**
+         * FlowRunOut
+         * @description One of the asserted person's runs; its state is only in Flow.
+         */
+        readonly FlowRunOut: {
+            /** Run Id */
+            readonly run_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            readonly started_at: string;
+        };
+        /**
+         * FlowRunsOut
+         * @description The person's runs of one app and target, newest first.
+         */
+        readonly FlowRunsOut: {
+            /** Items */
+            readonly items: readonly components["schemas"]["FlowRunOut"][];
         };
         /**
          * FlowSinkOut
@@ -7549,10 +7789,20 @@ export interface components {
             readonly recent_apps?: number;
             /** Requests */
             readonly requests: readonly components["schemas"]["MyRequestOut"][];
+            /**
+             * Started Workflows
+             * @default 0
+             */
+            readonly started_workflows?: number;
             /** Store Rows */
             readonly store_rows: readonly {
                 readonly [key: string]: unknown;
             }[];
+            /**
+             * Workflow Requests
+             * @default 0
+             */
+            readonly workflow_requests?: number;
             readonly works_council_digest?: components["schemas"]["MyDigestOut"] | null;
         };
         /**
@@ -7618,14 +7868,14 @@ export interface components {
         };
         /**
          * MyRequestIn
-         * @description Ask for a copy or for erasure.
+         * @description Ask for a copy, for a correction or for erasure.
          */
         readonly MyRequestIn: {
             /**
              * Kind
              * @enum {string}
              */
-            readonly kind: "access" | "erasure";
+            readonly kind: "access" | "erasure" | "rectification";
             /**
              * Note
              * @default
@@ -7637,11 +7887,19 @@ export interface components {
          * @description A self-service request and its status.
          */
         readonly MyRequestOut: {
+            /** Answer */
+            readonly answer?: string | null;
             /**
              * Created At
              * Format: date-time
              */
             readonly created_at: string;
+            /**
+             * Due At
+             * Format: date-time
+             * @description Until when the person has an answer: one calendar month.
+             */
+            readonly due_at: string;
             /**
              * Id
              * Format: uuid
@@ -7651,7 +7909,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            readonly kind: "access" | "erasure";
+            readonly kind: "access" | "erasure" | "rectification";
             /** Status */
             readonly status: string;
         };
@@ -7827,6 +8085,8 @@ export interface components {
             readonly provider: string;
             /** Reason */
             readonly reason?: string | null;
+            /** Reason Code */
+            readonly reason_code?: string | null;
             /** State */
             readonly state: string;
             /** Title */
@@ -9653,9 +9913,14 @@ export interface components {
         };
         /**
          * ShareSubjectOut
-         * @description Who a table grant is for: the owners or a group (display name).
+         * @description Who a table grant is for: the owners, everyone who may open the app, or a group.
          */
         readonly ShareSubjectOut: {
+            /**
+             * Audience
+             * @default false
+             */
+            readonly audience?: boolean;
             /** Label */
             readonly label: string | null;
             /** Owner */
@@ -9690,6 +9955,8 @@ export interface components {
         readonly SimilarAppOut: {
             /** Description */
             readonly description: string;
+            /** Features */
+            readonly features?: readonly ("display" | "voice")[];
             /**
              * Id
              * Format: uuid
@@ -9814,6 +10081,19 @@ export interface components {
             readonly table: string;
         };
         /**
+         * SubjectListOut
+         * @description How many entries of one of the platform's own lists a request covers.
+         */
+        readonly SubjectListOut: {
+            /** Entries */
+            readonly entries: number;
+            /**
+             * Table
+             * @enum {string}
+             */
+            readonly table: "flow_run_starts" | "flow_enable_requests" | "personal_apps";
+        };
+        /**
          * SubjectMatchOut
          * @description Rows found for a data subject in one app table.
          */
@@ -9833,6 +10113,19 @@ export interface components {
             readonly table: string;
         };
         /**
+         * SubjectRequestCloseIn
+         * @description Close a correction request (Art. 16): done, or rejected with a reason.
+         */
+        readonly SubjectRequestCloseIn: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            readonly outcome: "done" | "rejected";
+            /** Reason */
+            readonly reason?: string | null;
+        };
+        /**
          * SubjectRequestOut
          * @description A data subject request (no identifiers).
          */
@@ -9845,12 +10138,29 @@ export interface components {
              */
             readonly created_at: string;
             /**
+             * Due At
+             * Format: date-time
+             * @description Until when the person must have an answer: one calendar month.
+             */
+            readonly due_at: string;
+            /**
              * Id
              * Format: uuid
              */
             readonly id: string;
             /** Kind */
             readonly kind: string;
+            /** Matched Accounts */
+            readonly matched_accounts?: number | null;
+            /** Note */
+            readonly note?: string | null;
+            /**
+             * Own Lists
+             * @default []
+             */
+            readonly own_lists?: readonly components["schemas"]["SubjectListOut"][];
+            /** Person Name */
+            readonly person_name?: string | null;
             /** Reference */
             readonly reference: string;
             /** Results */
@@ -9881,6 +10191,12 @@ export interface components {
              */
             readonly created_at: string;
             /**
+             * Due At
+             * Format: date-time
+             * @description Until when the person must have an answer: one calendar month.
+             */
+            readonly due_at: string;
+            /**
              * Id
              * Format: uuid
              */
@@ -9891,7 +10207,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            readonly kind: "access" | "erasure";
+            readonly kind: "access" | "erasure" | "rectification";
             /** Matches */
             readonly matches: readonly components["schemas"]["SubjectMatchOut"][];
             /** Reference */
@@ -9900,7 +10216,7 @@ export interface components {
              * State
              * @enum {string}
              */
-            readonly state: "awaiting_second_person" | "approved" | "completed" | "rejected" | "searching";
+            readonly state: "awaiting_second_person" | "approved" | "completed" | "rejected" | "searching" | "open";
             /** Status */
             readonly status: string;
         };
@@ -10241,6 +10557,18 @@ export interface components {
             readonly tool: string;
         };
         /**
+         * ToolFieldOut
+         * @description One field of the entries a tool answers with.
+         */
+        readonly ToolFieldOut: {
+            /** Name */
+            readonly name: string;
+            /** Options */
+            readonly options?: readonly string[] | null;
+            /** Type */
+            readonly type?: ("text" | "number" | "boolean" | "date" | "datetime") | null;
+        };
+        /**
          * ToolInputOut
          * @description Compact form of a pinned input schema: top-level arguments and the required ones.
          */
@@ -10251,6 +10579,16 @@ export interface components {
             };
             /** Required */
             readonly required: readonly string[];
+        };
+        /**
+         * ToolListOut
+         * @description A list of entries in the answer of a tool.
+         */
+        readonly ToolListOut: {
+            /** Fields */
+            readonly fields: readonly components["schemas"]["ToolFieldOut"][];
+            /** Path */
+            readonly path: string;
         };
         /**
          * ToolOptionOut
@@ -10273,6 +10611,8 @@ export interface components {
             readonly max_access: "read" | "write" | "delete";
             /** Name */
             readonly name: string;
+            /** Output Lists */
+            readonly output_lists: readonly components["schemas"]["ToolListOut"][];
         };
         /**
          * ToolOut
@@ -16952,6 +17292,41 @@ export interface operations {
             };
         };
     };
+    readonly subject_close_api_v1_subjects_requests__request_id__close_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["SubjectRequestCloseIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["SubjectRequestOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     readonly reject_subject_request_api_v1_subjects_requests__request_id__reject_post: {
         readonly parameters: {
             readonly query?: never;
@@ -17609,6 +17984,204 @@ export interface operations {
                         readonly [key: string]: boolean;
                     };
                 };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly flow_enable_requests_internal_v1_flow_enable_requests_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FlowEnableRequestsOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly request_flow_enabling_internal_v1_flow_enable_requests_post: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["FlowEnableIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 202: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FlowEnableOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly flow_requested_internal_v1_flow_enable_requests_open_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FlowRequestedOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly decline_flow_enabling_internal_v1_flow_enable_requests__request_id__decline_post: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path: {
+                readonly request_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["FlowDeclineIn"] | null;
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly own_flow_runs_internal_v1_flow_runs_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+                readonly app_id: string;
+                readonly target: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["FlowRunsOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly record_flow_run_internal_v1_flow_runs_post: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["FlowRunIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             readonly 422: {

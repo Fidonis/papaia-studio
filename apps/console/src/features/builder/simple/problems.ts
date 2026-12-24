@@ -9,13 +9,15 @@
 import { validateScreens } from "@papaia-studio/blocks";
 
 import type { MessageKey } from "../../../i18n";
-import { type Screens, toRuntime } from "./model";
+import { type BlockType, type Screens, toRuntime } from "./model";
 
 export type ProblemTarget =
   | { readonly kind: "block"; readonly screenId: string; readonly blockId: string; readonly field?: string | undefined; readonly index?: number | undefined }
   | { readonly kind: "screen"; readonly screenId: string; readonly field?: string | undefined }
   | { readonly kind: "table"; readonly table: string; readonly column?: string | undefined; readonly field?: string | undefined }
   | { readonly kind: "source"; readonly source: string }
+  | { readonly kind: "voice"; readonly command?: string | undefined; readonly field?: string | undefined }
+  | { readonly kind: "display" }
   | { readonly kind: "app" };
 
 export interface Problem {
@@ -49,6 +51,11 @@ export function targetOf(screens: Screens, path: string): ProblemTarget {
     const column = table.columns[at(third)];
     return { kind: "table", table: table.name, column: column?.name, field: fourth };
   }
+  if (root === "voice") {
+    const command = first === "commands" ? screens.voice?.commands?.[at(second)] : undefined;
+    return { kind: "voice", ...(command === undefined ? {} : { command: command.id, field: third }) };
+  }
+  if (root === "display") return { kind: "display" };
   if (root === "sources" && first !== undefined) return { kind: "source", source: first };
   return { kind: "app" };
 }
@@ -93,7 +100,21 @@ export const FIELD_LABELS: Readonly<Record<string, MessageKey>> = {
   answerField: "simple.inspector.toolFields.answerField",
   citationsField: "simple.inspector.toolFields.citationsField",
   unit: "simple.inspector.unit",
+  target: "simple.inspector.target",
+  compare: "simple.inspector.compare",
+  spark: "simple.inspector.spark",
+  series: "simple.inspector.series",
+  dateGroup: "simple.inspector.dateGroup",
+  labelField: "simple.inspector.labelField",
+  valueField: "simple.inspector.statusField",
+  rules: "simple.inspector.rules",
 };
+
+/** The label of a setting, by the block it belongs to (a filter's fields are not those of a form). */
+export function fieldLabel(field: string, blockType: BlockType | undefined): MessageKey | undefined {
+  if (blockType === "workflow" || blockType === "requests") return field === "target" ? "simple.process.choose" : field === "fields" ? "simple.process.fields" : FIELD_LABELS[field];
+  return blockType === "filter" && field === "fields" ? "simple.inspector.filterFields" : FIELD_LABELS[field];
+}
 
 /** Data-tab labels for paths below a table. */
 export const TABLE_FIELD_LABELS: Readonly<Record<string, MessageKey>> = {

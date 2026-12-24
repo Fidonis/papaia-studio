@@ -1,0 +1,31 @@
+# Starter block app: a display that only shows (ADR-0089).
+#
+# The section `display` in app.screens.json refuses every block that writes,
+# asks or exports, so reading is the only permission. Whoever stands in front
+# of the screen sees the data with the rights of the person who signed in.
+#
+# The permissions below are derived from app.screens.json (deriveManifestSpec
+# in @papaia-studio/blocks) and must not be edited by hand: change the screens
+# instead. Every template starts with private reach.
+apiVersion: papaia-studio/v1
+kind: App
+metadata:
+  slug: wall-display
+  name: Wall display
+  description: Display app that shows invoice figures on a screen, changes between two pages and can change nothing.
+  team: example-team
+  purpose: Show the state of the invoices on a screen in the office
+  criticality: low
+  report_relevant: false
+  labels: [template, blocks, display]
+spec:
+  runtime: static
+  entry: index.html
+  sdk: "^0.2"
+  visibility:
+    reach: private
+  # Derived from app.screens.json: do not edit by hand.
+  permissions:
+    - kind: tool
+      connector: demo
+      tools: [list_invoices]

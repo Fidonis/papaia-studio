@@ -50,8 +50,11 @@ design check) lies under `vendor/papaia-kit/js/`, pinned in `vendor/papaia-kit/j
 `package-lock.json`. To move to a new kit release, copy the wheel, the npm package and the locks of
 that release unchanged, point `pyproject.toml` (`papaia-kit==<version>` in the root and every
 member, `[tool.uv.sources]`) and `apps/console/package.json` at the new files, run `uv lock`,
-`npm install`, `make kit-specimen` and remove the old files; `tests/repo/test_kit_lock.py` checks
-that all of them agree.
+`npm install`, `make kit-specimen` and `npm run messages:sync -w @papaia-studio/console`, name the
+new version in `apps/console/index.html`, `apps/console/public/offline.html` and `sw.js`,
+`deploy/compose/docker-compose.yml` and `THIRD_PARTY_LICENSES.md`, and remove the old files;
+`tests/repo/test_kit_lock.py`, `test_kit_pages.py` and `test_kit_version_references.py` check that
+all of them agree. A released database migration never follows the kit (ADR-0084).
 
 The console serves the kit's stylesheet, fonts, symbols and scripts under `/_kit/<version>/`
 (copied from the wheel by `apps/console/scripts/kit-assets.mjs` before every build) and the

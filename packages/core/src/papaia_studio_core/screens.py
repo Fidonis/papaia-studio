@@ -14,14 +14,20 @@ A block app is described by one file whose format is the JSON Schema
   - every view source a block reads -> ``{kind: view, view, params}``;
   - every tool source a block reads -> one ``{kind: tool, connector, tools}``
     per connector (read access only; blocks never write through tools);
-  - workflow blocks -> one ``{kind: egress, channel: flow, targets}``;
+  - workflow and requests blocks -> one ``{kind: egress, channel: flow, targets}``;
   - every table -> ``spec.store.tables`` with the type mapping
     ``choice``/``longtext`` -> ``text``, ``photo`` -> ``attachment``; a
     personal column raises the table class to at least ``personal``; all
     tables -> one ``{kind: store, tables}`` permission;
   - a table block with ``export: true`` -> ``{kind: export, formats: [csv]}``;
   - a photo column shown in a form -> ``{kind: media, capture: [photo],
-    class}`` with the highest class of those tables.
+    class}`` with the highest class of those tables;
+  - ``voice`` -> ``{kind: media, capture: [speech], class}`` with the class the
+    voice section names, as an entry of its own after the photo one.
+
+A document with ``display`` (ADR-0089) only shows data: every block and option
+that writes, asks or exports is an error, so none of the entries above that go
+beyond reading can be derived from it.
 
 A TypeScript implementation (``@papaia-studio/blocks``) follows the same
 rules; both are tested against the shared cases in
@@ -32,12 +38,15 @@ from __future__ import annotations
 
 import functools
 import json
-from collections.abc import Iterable, Mapping
+import re
+import unicodedata
+from collections.abc import Iterable, Iterator, Mapping
 from dataclasses import dataclass
+from datetime import date
 from importlib import resources
 from typing import Any, Final, Literal
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
 from jsonschema.exceptions import ValidationError
 
 from papaia_studio_core.classes import DataClass, parse_data_class
@@ -50,6 +59,7 @@ __all__ = [
     "apply_manifest_spec",
     "action_tools",
     "derive_manifest_spec",
+    "fold_phrase",
     "is_valid",
     "referenced_tools",
     "referenced_views",
@@ -76,9 +86,37 @@ _COLUMN_TYPES: Final[dict[str, str]] = {
 _CHECKLIST_COLUMNS: Final[dict[str, frozenset[str]]] = {
     "item": frozenset({"text", "longtext", "choice"}),
     "done": frozenset({"boolean"}),
-    "period": frozenset({"text", "choice"}),
+    "period": frozenset({"text"}),
 }
+#: Columns the store adds itself; app tables must not declare them.
+_RESERVED_COLUMNS: Final = frozenset({"id"})
 _NUMERIC: Final = frozenset({"integer", "decimal"})
+_DATES: Final = frozenset({"date", "datetime"})
+#: Operators of a status rule that compare sizes.
+_ORDERED: Final = frozenset({"gte", "lte", "gt", "lt"})
+#: Named ranges of a ``daterange`` filter; they move with the calendar.
+_DATE_RANGES: Final = frozenset(
+    {"today", "last_7_days", "last_30_days", "this_month", "this_quarter", "this_year"}
+)
+#: Blocks a display app cannot hold: they write, ask, or run code of the author.
+_DISPLAY_BLOCKS: Final = frozenset(
+    {"form", "checklist", "workflow", "requests", "ask", "custom", "filter"}
+)
+#: Blocks that name a flow egress target.
+_FLOW_BLOCKS: Final = frozenset({"workflow", "requests"})
+#: Options a display app cannot use, per block type.
+_DISPLAY_OPTIONS: Final[dict[str, tuple[str, ...]]] = {
+    "table": ("editable", "action", "export"),
+    "chart": ("drill",),
+    "documents": ("searchArg",),
+}
+#: Form columns a spoken text cannot fill.
+_NOT_SPOKEN: Final = frozenset({"photo", "boolean"})
+#: Kinds of a value format that take no unit, and those that take no decimals (ADR-0097).
+_FORMATS_WITHOUT_UNIT: Final = frozenset({"percent", "text"})
+_FORMATS_WITHOUT_DECIMALS: Final = frozenset({"integer", "text"})
+_CURRENCY: Final = re.compile(r"[A-Z]{3}")
+_UMLAUTS: Final = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"})
 _MAX_ISSUES: Final = 50
 
 Severity = Literal["error", "warning"]
@@ -104,6 +142,50 @@ class ScreenIssue:
         }
 
 
+def fold_phrase(text: str) -> str:
+    """``text`` as voice commands are compared: case, umlauts, accents, punctuation folded.
+
+    ``"Öffne: Übersicht!"`` and ``"oeffne uebersicht"`` are the same phrase.
+    ``foldPhrase`` of ``@papaia-studio/blocks`` gives the same result.
+    """
+    lowered = unicodedata.normalize("NFC", text).lower().translate(_UMLAUTS)
+    kept = [
+        ch if unicodedata.category(ch)[0] in "LN" else " "
+        for ch in unicodedata.normalize("NFKD", lowered)
+        if unicodedata.category(ch)[0] != "M"
+    ]
+    return " ".join("".join(kept).split())
+
+
+def _is_date(value: str) -> bool:
+    try:
+        date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _is_date_range(value: object) -> bool:
+    """A named range, or ``{from?, to?}`` with real dates in order."""
+    if isinstance(value, str):
+        return value in _DATE_RANGES
+    if not isinstance(value, Mapping):
+        return False
+    bounds = [str(value[key]) for key in ("from", "to") if key in value]
+    return all(_is_date(b) for b in bounds) and bounds == sorted(bounds)
+
+
+def _fits_control(control: str, value: object) -> bool:
+    """Whether ``value`` can be the start value of a filter control."""
+    if control == "daterange":
+        return _is_date_range(value)
+    if control == "multi":
+        return isinstance(value, list)
+    if control == "search":
+        return isinstance(value, str)
+    return not isinstance(value, list | dict)
+
+
 @functools.cache
 def screens_json_schema() -> dict[str, Any]:
     """The JSON Schema of ``app.screens.json`` version 1 (package data)."""
@@ -116,11 +198,30 @@ def screens_json_schema() -> dict[str, Any]:
     return schema
 
 
+def _whole_pattern(
+    validator: Any, pattern: str, instance: Any, _schema: Any
+) -> Iterator[ValidationError]:
+    """``pattern`` as ECMAScript reads it: ``$`` is the end, not the place before a line break."""
+    if not validator.is_type(instance, "string"):
+        return
+    exact = f"{pattern[:-1]}\\Z" if pattern.endswith("$") else pattern
+    if not re.search(exact, instance):
+        yield ValidationError(f"{instance!r} does not match {pattern!r}")
+
+
 @functools.cache
-def _validator() -> Draft202012Validator:
+def _validator() -> Any:
     schema = screens_json_schema()
     Draft202012Validator.check_schema(schema)
-    return Draft202012Validator(schema)
+    extend: Any = validators.extend
+    return extend(Draft202012Validator, {"pattern": _whole_pattern})(schema)
+
+
+def _canonical(value: Any) -> Any:
+    """``value`` for a comparison by type and value: 1 is 1.0 but not ``True``."""
+    if isinstance(value, Mapping):
+        return {str(k): _canonical(v) for k, v in sorted(value.items())}
+    return type(value) is bool, value
 
 
 def _pointer(parts: Iterable[Any]) -> str:
@@ -174,6 +275,11 @@ class _Checker:
         self.sources: dict[str, Mapping[str, Any]] = dict(document.get("sources") or {})
         self.tables: dict[str, Mapping[str, Any]] = {}
         self.used_tables: set[str] = set()
+        self.blocks: dict[str, Mapping[str, Any]] = {}
+        #: Filter fields of the screen being checked.
+        self.filter_fields: set[str] = set()
+        #: Sources the screen being checked reads.
+        self.screen_sources: list[Mapping[str, Any]] = []
 
     def add(self, code: str, path: list[Any], message: str, severity: Severity = "error") -> None:
         self.issues.append(ScreenIssue(code, _pointer(path), message, severity))
@@ -185,6 +291,9 @@ class _Checker:
         self.check_tables()
         self.check_sources()
         self.check_screens()
+        self.check_formats()
+        self.check_voice()
+        self.check_display()
         for index, table in enumerate(self.doc.get("tables") or []):
             if table["name"] not in self.used_tables:
                 self.add(
@@ -193,6 +302,8 @@ class _Checker:
                     f"Table {table['name']!r} is not used by any block.",
                     "warning",
                 )
+        # Errors first: however many warnings there are, none of them hides an error.
+        self.issues.sort(key=lambda issue: issue.severity != "error")
         return self.issues[:_MAX_ISSUES]
 
     def check_tables(self) -> None:
@@ -210,6 +321,12 @@ class _Checker:
                         "duplicate_column", [*path, "name"], f"Column {column['name']!r} twice."
                     )
                 seen.add(column["name"])
+                if column["name"] in _RESERVED_COLUMNS:
+                    self.add(
+                        "reserved_column",
+                        [*path, "name"],
+                        f"{column['name']!r} is added by the platform; choose another name.",
+                    )
                 if column["type"] == "choice" and not column.get("options"):
                     self.add("choice_without_options", path, "A choice column needs options.")
                 if column["type"] != "choice" and "options" in column:
@@ -234,7 +351,7 @@ class _Checker:
                 continue
             params = source.get("params") or {}
             previous = views.get(source["view"])
-            if previous is not None and previous[1] != params:
+            if previous is not None and _canonical(previous[1]) != _canonical(params):
                 self.add(
                     "view_params_conflict",
                     ["sources", key, "params"],
@@ -256,7 +373,8 @@ class _Checker:
         """Fields of table sources must be columns; view fields are checked with the catalog."""
         if source is None or source["kind"] != "table":
             return
-        if field not in self.columns(str(source["table"])):
+        # Every row carries the platform's own ``id``.
+        if field != "id" and field not in self.columns(str(source["table"])):
             self.add(
                 "unknown_column",
                 path,
@@ -281,6 +399,13 @@ class _Checker:
                     f"Screen id {screen['id']!r} twice.",
                 )
             screen_ids.add(screen["id"])
+            self.filter_fields = set()
+            self.screen_sources = [
+                self.sources[key]
+                for block in screen["blocks"]
+                for key in _block_sources(block)
+                if key in self.sources
+            ]
             for b_index, block in enumerate(screen["blocks"]):
                 path: list[Any] = ["screens", s_index, "blocks", b_index]
                 if block["id"] in block_ids:
@@ -288,6 +413,7 @@ class _Checker:
                         "duplicate_block_id", [*path, "id"], f"Block id {block['id']!r} twice."
                     )
                 block_ids.add(block["id"])
+                self.blocks.setdefault(str(block["id"]), block)
                 getattr(self, f"block_{block['type']}", lambda _b, _p: None)(block, path)
 
     def block_kpi(self, block: Mapping[str, Any], path: list[Any]) -> None:
@@ -298,6 +424,23 @@ class _Checker:
         if "field" in block:
             self.table_field(source, str(block["field"]), [*path, "field"])
             self.numeric(source, str(block["field"]), aggregate, [*path, "field"])
+        for name in ("compare", "spark"):
+            if name in block:
+                self.date_field(source, str(block[name]["field"]), [*path, name, "field"])
+
+    def date_field(self, source: Mapping[str, Any] | None, field: str, path: list[Any]) -> None:
+        """Periods need a date; the type is only known for the app's own tables."""
+        self.table_field(source, field, path)
+        column = self.column_type(source, field)
+        if column is not None and column not in _DATES:
+            self.add("field_not_date", path, f"{field!r} is {column}, not a date.")
+
+    def column_type(self, source: Mapping[str, Any] | None, field: str) -> str | None:
+        """Type of a column of a table source; ``None`` when it is not known here."""
+        if source is None or source["kind"] != "table":
+            return None
+        column = self.columns(str(source["table"])).get(field)
+        return None if column is None else str(column["type"])
 
     def block_chart(self, block: Mapping[str, Any], path: list[Any]) -> None:
         source = self.source(str(block["source"]), [*path, "source"])
@@ -308,6 +451,80 @@ class _Checker:
         if "y" in block:
             self.table_field(source, str(block["y"]), [*path, "y"])
             self.numeric(source, str(block["y"]), aggregate, [*path, "y"])
+        if aggregate == "avg" and block.get("chart") == "stacked_bar":
+            self.add(
+                "stacked_average",
+                [*path, "aggregate"],
+                "Stacked bars add up, and averages cannot be added; choose another chart.",
+            )
+        if "series" in block:
+            self.table_field(source, str(block["series"]), [*path, "series"])
+            if block.get("chart") in {"pie", "donut"}:
+                self.add(
+                    "series_not_allowed",
+                    [*path, "series"],
+                    "Pie and donut charts show one data set; leave out the series.",
+                )
+        x_type = self.column_type(source, str(block["x"]))
+        if "dateGroup" in block and x_type is not None and x_type not in _DATES:
+            self.add(
+                "date_group_needs_date",
+                [*path, "dateGroup"],
+                f"Grouping by period needs a date; {block['x']!r} is {x_type}.",
+            )
+
+    def block_filter(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        for index, entry in enumerate(block["fields"]):
+            field, control = str(entry["field"]), str(entry["control"])
+            where = [*path, "fields", index]
+            if field in self.filter_fields:
+                self.add(
+                    "duplicate_filter_field",
+                    [*where, "field"],
+                    f"The screen already filters by {field!r}.",
+                )
+            self.filter_fields.add(field)
+            types = {self.column_type(s, field) for s in self.screen_sources} - {None}
+            # A view or tool may return the field too; its type is not known here.
+            only_tables = all(s["kind"] == "table" for s in self.screen_sources)
+            if only_tables and not types:
+                self.add(
+                    "filter_field_unknown",
+                    [*where, "field"],
+                    f"No block of this screen shows rows with the field {field!r}.",
+                    "warning",
+                )
+            if only_tables and control == "daterange" and types and not types & _DATES:
+                self.add("field_not_date", [*where, "control"], f"{field!r} is not a date.")
+            if "default" in entry and not _fits_control(control, entry["default"]):
+                self.add(
+                    "filter_value_mismatch",
+                    [*where, "default"],
+                    f"This start value does not fit the control {control!r}.",
+                )
+
+    def block_status(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        source = self.source(str(block["source"]), [*path, "source"])
+        for name in ("labelField", "valueField"):
+            self.table_field(source, str(block[name]), [*path, name])
+        ordered = False
+        for index, rule in enumerate(block["rules"]):
+            if rule["op"] not in _ORDERED:
+                continue
+            ordered = True
+            if isinstance(rule["value"], bool | str):
+                self.add(
+                    "status_rule_needs_number",
+                    [*path, "rules", index, "value"],
+                    f"The comparison {rule['op']!r} needs a number.",
+                )
+        value_type = self.column_type(source, str(block["valueField"]))
+        if ordered and value_type is not None and value_type not in _NUMERIC:
+            self.add(
+                "field_not_numeric",
+                [*path, "valueField"],
+                f"The rules compare sizes; {block['valueField']!r} is {value_type}.",
+            )
 
     def numeric(
         self, source: Mapping[str, Any] | None, field: str, aggregate: str, path: list[Any]
@@ -346,6 +563,12 @@ class _Checker:
                     "unknown_column",
                     [*path, "fields", f_index, "column"],
                     f"Table {table!r} has no column {name!r}.",
+                )
+            elif name in shown:
+                self.add(
+                    "duplicate_form_column",
+                    [*path, "fields", f_index, "column"],
+                    f"The column {name!r} appears twice in the form.",
                 )
             shown.add(name)
         for name, column in columns.items():
@@ -406,6 +629,152 @@ class _Checker:
     def block_ask(self, block: Mapping[str, Any], path: list[Any]) -> None:
         source = self.source(str(block["source"]), [*path, "source"])
         self.tool_source(source, "ask_needs_tool", "A question box", [*path, "source"])
+
+    def block_workflow(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        for index, field in enumerate(block.get("fields") or []):
+            where = [*path, "fields", index, "options"]
+            if field["type"] == "choice" and not field.get("options"):
+                self.add("choice_without_options", where, "A choice field needs options.")
+            if field["type"] != "choice" and "options" in field:
+                self.add("options_on_non_choice", where, "Only choice fields have options.")
+
+    def check_formats(self) -> None:
+        """The parts of a value format fit its kind (ADR-0097)."""
+        for field, entry in (self.doc.get("formats") or {}).items():
+            kind = str(entry["kind"])
+            unit = entry.get("unit")
+            if unit is not None and kind in _FORMATS_WITHOUT_UNIT:
+                self.add(
+                    "format_unit_not_allowed",
+                    ["formats", field, "unit"],
+                    f"The format {kind!r} takes no unit.",
+                )
+            if unit is not None and kind == "currency" and not _CURRENCY.fullmatch(unit):
+                self.add(
+                    "format_currency_code",
+                    ["formats", field, "unit"],
+                    "A currency is a code of three capital letters, for example EUR.",
+                )
+            if "decimals" in entry and kind in _FORMATS_WITHOUT_DECIMALS:
+                self.add(
+                    "format_decimals_not_allowed",
+                    ["formats", field, "decimals"],
+                    f"The format {kind!r} takes no decimals.",
+                )
+
+    def check_display(self) -> None:
+        """A display app only shows data (ADR-0089)."""
+        if "display" not in self.doc:
+            return
+        for key, source in self.sources.items():
+            if source["kind"] == "table" and source["table"] in self.used_tables:
+                self.add(
+                    "display_table_unfilled",
+                    ["sources", key, "table"],
+                    f"Nothing in a display app can fill its own table {source['table']!r}, and no "
+                    "other app can write into it; read company data instead.",
+                    "warning",
+                )
+        if "voice" in self.doc:
+            self.add("display_read_only", ["voice"], "A display app takes no voice commands.")
+        for s_index, screen in enumerate(self.doc["screens"]):
+            for b_index, block in enumerate(screen["blocks"]):
+                path: list[Any] = ["screens", s_index, "blocks", b_index]
+                kind = str(block["type"])
+                if kind in _DISPLAY_BLOCKS:
+                    self.add(
+                        "display_read_only",
+                        [*path, "type"],
+                        f"A display app only shows data; it cannot hold a {kind} block.",
+                    )
+                for option in _DISPLAY_OPTIONS.get(kind, ()):
+                    if block.get(option):
+                        self.add(
+                            "display_read_only",
+                            [*path, option],
+                            f"A display app only shows data; {option!r} is not possible.",
+                        )
+
+    def check_voice(self) -> None:
+        """Voice commands point at existing screens, blocks and fields (ADR-0090)."""
+        ids: set[str] = set()
+        phrases: set[str] = set()
+        for index, command in enumerate((self.doc.get("voice") or {}).get("commands") or []):
+            path: list[Any] = ["voice", "commands", index]
+            if command["id"] in ids:
+                self.add(
+                    "duplicate_command_id", [*path, "id"], f"Command id {command['id']!r} twice."
+                )
+            ids.add(command["id"])
+            for p_index, phrase in enumerate(command["phrases"]):
+                folded = fold_phrase(phrase)
+                where = [*path, "phrases", p_index]
+                if not folded:
+                    self.add("phrase_empty", where, "The phrase holds no letter or digit.")
+                elif folded in phrases:
+                    self.add("duplicate_phrase", where, f"The phrase {phrase!r} is used twice.")
+                phrases.add(folded)
+            self.voice_action(command["action"], [*path, "action"])
+
+    def target(self, name: str, types: tuple[str, ...], path: list[Any]) -> Mapping[str, Any]:
+        """The block a command names, or an empty mapping after reporting the problem."""
+        block = self.blocks.get(name)
+        if block is None or block["type"] not in types:
+            self.add("unknown_block", path, f"There is no {' or '.join(types)} block {name!r}.")
+            return {}
+        return block
+
+    def voice_action(self, action: Mapping[str, Any], path: list[Any]) -> None:
+        kind = action["kind"]
+        if kind == "screen":
+            if action["screen"] not in {s["id"] for s in self.doc["screens"]}:
+                self.add(
+                    "unknown_screen", [*path, "screen"], f"Unknown screen {action['screen']!r}."
+                )
+        elif kind == "read":
+            self.target(str(action["block"]), ("kpi", "status"), [*path, "block"])
+        elif kind == "filter":
+            block = self.target(str(action["filter"]), ("filter",), [*path, "filter"])
+            entry = next(
+                (f for f in block.get("fields", ()) if f["field"] == action["field"]), None
+            )
+            if block and entry is None:
+                self.add(
+                    "unknown_filter_field",
+                    [*path, "field"],
+                    f"The filter {action['filter']!r} has no field {action['field']!r}.",
+                )
+            # A command names one value, also for a control that takes several.
+            if (
+                entry is not None
+                and entry["control"] in {"daterange", "search"}
+                and "value" in action
+                and not _fits_control(str(entry["control"]), action["value"])
+            ):
+                self.add(
+                    "filter_value_mismatch",
+                    [*path, "value"],
+                    f"This value does not fit the control {entry['control']!r}.",
+                )
+        elif kind == "fill":
+            block = self.target(str(action["block"]), ("form",), [*path, "block"])
+            if not block:
+                return
+            column = str(action["column"])
+            if column not in {f["column"] for f in block["fields"]}:
+                self.add(
+                    "unknown_form_field",
+                    [*path, "column"],
+                    f"The form {action['block']!r} has no field {column!r}.",
+                )
+                return
+            spec = self.columns(str(block["table"])).get(column)
+            if spec is not None and spec["type"] in _NOT_SPOKEN:
+                self.add(
+                    "fill_needs_text",
+                    [*path, "column"],
+                    f"Spoken words cannot fill {column!r} ({spec['type']}).",
+                )
 
 
 def validate_screens(document: Any) -> list[ScreenIssue]:
@@ -505,7 +874,7 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
     """``{"permissions": [...], "store": {"tables": [...]}}`` derived from a valid document.
 
     Order is fixed (views by name, tools by connector, flow targets, then store,
-    export, media) so that the same screens always yield byte-identical manifests.
+    export, photo, speech) so that the same screens always yield byte-identical manifests.
     """
     sources: Mapping[str, Any] = document.get("sources") or {}
     tables = list(document.get("tables") or [])
@@ -523,7 +892,7 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append(
             {"kind": "tool", "connector": connector, "tools": tools, "access": access}
         )
-    flows = sorted({str(b["target"]) for b in _blocks(document) if b.get("type") == "workflow"})
+    flows = sorted({str(b["target"]) for b in _blocks(document) if b.get("type") in _FLOW_BLOCKS})
     if flows:
         permissions.append({"kind": "egress", "channel": "flow", "targets": flows})
     if tables:
@@ -542,6 +911,11 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append(
             {"kind": "media", "capture": ["photo"], "class": max(photo_classes).value}
         )
+    voice = document.get("voice")
+    if isinstance(voice, Mapping):
+        # An entry of its own: photos and spoken words can differ in class.
+        spoken = parse_data_class(voice.get("class", DataClass.INTERNAL.value))
+        permissions.append({"kind": "media", "capture": ["speech"], "class": spoken.value})
     return {"permissions": permissions, "store": {"tables": [_store_table(t) for t in tables]}}
 
 

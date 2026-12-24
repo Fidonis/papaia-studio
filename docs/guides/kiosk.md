@@ -78,6 +78,14 @@ not signed out by the server either.
 - Record shifts, machines and tasks rather than persons where the purpose allows it; that keeps
   the app out of performance monitoring (works-council category `allowed`).
 
+## Screens nobody touches
+
+Kiosk mode signs people out after a short time without input and has no display view. For a screen
+that only shows figures use a display app on a device that is not registered as a kiosk:
+[display.md](display.md).
+
+Voice input works on kiosk devices when the app has the permission for it.
+
 ## Limits
 
 - Badge or NFC reading inside the platform is not planned; it belongs to the identity provider

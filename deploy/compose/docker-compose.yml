@@ -59,6 +59,14 @@ x-common-env: &common-env
   PAPAIA_STUDIO_OTEL_EXPORTER_OTLP_ENDPOINT: ${PAPAIA_STUDIO_OTEL_EXPORTER_OTLP_ENDPOINT:-}
   PAPAIA_STUDIO_SYSLOG_TARGET: ${PAPAIA_STUDIO_SYSLOG_TARGET:-}
 
+# Version metadata every component image carries as labels. The Dockerfiles
+# refuse a build without both (docs/operations/release.md), so a plain
+# `docker compose up --build` has to pass them. The kit version is the one of
+# kit.lock (deploy/tests/test_compose_build.py keeps them equal).
+x-build-args: &build-args
+  VERSION: ${PAPAIA_STUDIO_VERSION:-0.3.0}
+  KIT_VERSION: "0.4.1"
+
 # Python services expose /healthz (liveness) and /readyz (readiness) on 8080
 # (docs/operations/monitoring.md). The slim images ship no curl, so the probe
 # uses the interpreter that is already there.
@@ -103,7 +111,7 @@ services:
   # ---------------------------------------------------------------------------
   caddy:
     <<: [*hardening]
-    image: papaia-studio-proxy:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: papaia-studio-proxy:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ./caddy
       args:
@@ -155,10 +163,11 @@ services:
   # ---------------------------------------------------------------------------
   console:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-console:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-console:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: apps/console/Dockerfile
+      args: *build-args
     environment:
       <<: *common-env
       # Every console document comes from the gateway in the kit frame (ADR-0084).
@@ -179,16 +188,20 @@ services:
   # ---------------------------------------------------------------------------
   gateway:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-gateway:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-gateway:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: services/gateway/Dockerfile
+      args: *build-args
     environment:
       <<: *common-env
       PAPAIA_STUDIO_DATABASE_URL: >-
         postgresql://papaia_studio_gateway:${PAPAIA_STUDIO_GATEWAY_DB_PASSWORD:?required}@postgres:5432/${POSTGRES_DB:-papaia_studio}
       PAPAIA_STUDIO_CONTROL_PLANE_URL: http://control-plane:8080
       PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET:?required}
+      # Secret of the builder MCP server (profile `builder`), the same value as in
+      # its own service; empty: its introspection and token exchange are off.
+      PAPAIA_STUDIO_BUILDER_MCP_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:-}
       # Only Caddy (which overwrites X-Forwarded-For) and platform components
       # reach the gateway; per-client rate limits need the real address.
       PAPAIA_STUDIO_FORWARDED_ALLOW_IPS: "${PAPAIA_STUDIO_FORWARDED_ALLOW_IPS:-*}"
@@ -275,6 +288,11 @@ services:
       PAPAIA_STUDIO_BUILDER_LLM_TIMEOUT: ${PAPAIA_STUDIO_BUILDER_LLM_TIMEOUT:-120}
       PAPAIA_STUDIO_BUILDER_LLM_STRUCTURED_OUTPUT: ${PAPAIA_STUDIO_BUILDER_LLM_STRUCTURED_OUTPUT:-auto}
       PAPAIA_STUDIO_BUILDER_REPAIR_ROUNDS: ${PAPAIA_STUDIO_BUILDER_REPAIR_ROUNDS:-2}
+      # Speech recognition (ADR-0090): alias of the model catalog whose backends
+      # serve /audio/transcriptions. Empty: apps offer typing only.
+      PAPAIA_STUDIO_SPEECH_MODEL: ${PAPAIA_STUDIO_SPEECH_MODEL:-}
+      PAPAIA_STUDIO_SPEECH_MAX_BYTES: ${PAPAIA_STUDIO_SPEECH_MAX_BYTES:-1048576}
+      PAPAIA_STUDIO_SPEECH_TIMEOUT: ${PAPAIA_STUDIO_SPEECH_TIMEOUT:-60}
       # Read-only drop folder of file-backed data views (DATEV CSV, C3).
       PAPAIA_STUDIO_FILE_SOURCES_DIR: /var/lib/papaia-studio/file-sources
       PAPAIA_STUDIO_POWERBI_BASE_URL: ${PAPAIA_STUDIO_POWERBI_BASE_URL:-https://api.powerbi.com}
@@ -323,10 +341,11 @@ services:
   # ---------------------------------------------------------------------------
   control-plane:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: services/control-plane/Dockerfile
+      args: *build-args
     # The control plane reads only PAPAIA_STUDIO_CP_* variables (its own prefix, so
     # a shared environment cannot leak gateway settings into it or back).
     environment: &control-plane-env
@@ -387,7 +406,7 @@ services:
   # One-shot schema migration (Alembic) of the control plane.
   migrate:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-control-plane:${PAPAIA_STUDIO_VERSION:-0.3.0}
     restart: "no"
     # The image entrypoint is the control-plane CLI; `migrate` applies the
     # schema and exits.
@@ -409,10 +428,11 @@ services:
   # ---------------------------------------------------------------------------
   app-host:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-app-host:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-app-host:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: services/app-host/Dockerfile
+      args: *build-args
     environment:
       <<: *common-env
       # Only the filesystem store is implemented (s3 is refused at start-up).
@@ -449,10 +469,11 @@ services:
   # ---------------------------------------------------------------------------
   demo-connector:
     <<: [*hardening, *papaia-studio-user, *tmp]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: services/demo-connector/Dockerfile
+      args: *build-args
     environment:
       PAPAIA_STUDIO_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
       PAPAIA_STUDIO_LOG_FORMAT: ${PAPAIA_STUDIO_LOG_FORMAT:-json}
@@ -482,14 +503,14 @@ services:
   identity-probe:
     <<: [*hardening, *papaia-studio-user, *tmp]
     profiles: [dev]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-demo-connector:${PAPAIA_STUDIO_VERSION:-0.3.0}
     entrypoint: ["python", "/probe/probe.py"]
     environment:
       PROBE_GATEWAY_ISSUER: ${PAPAIA_STUDIO_PUBLIC_URL}
       PROBE_GATEWAY_JWKS_URL: http://gateway:8080/.well-known/jwks.json
       PROBE_IDP_ISSUER: ${PAPAIA_STUDIO_OIDC_ISSUER:?required}
       PROBE_STS_AUDIENCE: identity-probe-sts
-      PROBE_TX_AUDIENCE: identity-probe
+      PROBE_TX_AUDIENCE: mcp-identity-probe
       PROBE_SERVICE_CREDENTIAL: ${PAPAIA_STUDIO_DEV_PROBE_SECRET:-}
       PROBE_REALM_FILE: /probe/realm.json
     volumes:
@@ -510,10 +531,11 @@ services:
   builder-mcp:
     <<: [*hardening, *papaia-studio-user, *tmp]
     profiles: [builder]
-    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-builder-mcp:${PAPAIA_STUDIO_VERSION:-0.2.0}
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-builder-mcp:${PAPAIA_STUDIO_VERSION:-0.3.0}
     build:
       context: ../..
       dockerfile: packages/builder-mcp/Dockerfile
+      args: *build-args
     environment:
       <<: *common-env
       # The gateway at PAPAIA_STUDIO_PUBLIC_URL is the OAuth authorization server
@@ -544,13 +566,32 @@ services:
   # ---------------------------------------------------------------------------
   # PostgreSQL: single state store
   # ---------------------------------------------------------------------------
+  # Builds the PostgreSQL image (services/postgres, ADR-0101) and exits. A service
+  # of its own, because POSTGRES_IMAGE may name another image: Compose would tag
+  # the local build with that name, and refuses a build when it carries a digest.
+  postgres-image:
+    <<: [*hardening]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-postgres:${PAPAIA_STUDIO_VERSION:-0.3.0}
+    build:
+      context: ../..
+      dockerfile: services/postgres/Dockerfile
+      args: *build-args
+    user: "70:70"
+    entrypoint: ["true"]
+    restart: "no"
+    network_mode: none
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 32M}
+
   postgres:
     <<: [*hardening]
-    # Pinned by tag and digest (scripts/ci/release_check.py).
-    image: ${POSTGRES_IMAGE:-docker.io/library/postgres:16.16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6}  # yamllint disable-line rule:line-length
-    # uid 70 is `postgres` in the Alpine image; running as it directly means
-    # the entrypoint needs no capabilities to drop privileges.
+    image: ${POSTGRES_IMAGE:-${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-postgres:${PAPAIA_STUDIO_VERSION:-0.3.0}}
+    # uid 70 is `postgres` in the Alpine image. The image holds no program that
+    # changes the user and refuses to start as root.
     user: "70:70"
+    depends_on:
+      postgres-image: {condition: service_completed_successfully}
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-papaia_studio}
       POSTGRES_DB: ${POSTGRES_DB:-papaia_studio}

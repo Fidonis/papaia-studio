@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { useI18n } from "../../../i18n";
 import { useBlockName } from "./context";
 import { findBlock, type Screens } from "./model";
-import { FIELD_LABELS, type Problem, TABLE_FIELD_LABELS } from "./problems";
+import { fieldLabel, type Problem, TABLE_FIELD_LABELS } from "./problems";
 
 /** Plain text of each problem, in the author's language and with the author's names. */
 export function useProblemText(screens: Screens): (problem: Problem) => string {
@@ -18,7 +18,7 @@ export function useProblemText(screens: Screens): (problem: Problem) => string {
       case "block": {
         const found = findBlock(screens, target.blockId);
         const block = found === undefined ? target.blockId : blockName(found.block);
-        const key = target.field === undefined ? undefined : FIELD_LABELS[target.field];
+        const key = target.field === undefined ? undefined : fieldLabel(target.field, found?.block.type);
         return key === undefined ? t("simple.problems.blockAny", { name: block }) : t("simple.problems.block", { name: block, field: t(key) });
       }
       case "screen": {
@@ -38,6 +38,12 @@ export function useProblemText(screens: Screens): (problem: Problem) => string {
       }
       case "source":
         return t("simple.problems.source");
+      case "voice": {
+        const command = screens.voice?.commands?.find((c) => c.id === target.command);
+        return command === undefined ? t("simple.problems.voice") : t("simple.problems.command", { phrase: command.phrases[0] ?? command.id });
+      }
+      case "display":
+        return t("simple.problems.display");
       case "app":
         return t("simple.problems.other");
     }

@@ -71,7 +71,7 @@ GATEWAY_JWKS_URL = os.environ["PROBE_GATEWAY_JWKS_URL"]
 IDP_ISSUER = os.environ["PROBE_IDP_ISSUER"]
 IDP_JWKS_URL = os.environ.get("PROBE_IDP_JWKS_URL", IDP_ISSUER + "/protocol/openid-connect/certs")
 STS_AUDIENCE = os.environ.get("PROBE_STS_AUDIENCE", "identity-probe-sts")
-TX_AUDIENCE = os.environ.get("PROBE_TX_AUDIENCE", "identity-probe")
+TX_AUDIENCE = os.environ.get("PROBE_TX_AUDIENCE", "mcp-identity-probe")
 #: The gateway never issues longer-lived context assertions (ADR-0046).
 CONTEXT_MAX_LIFETIME = 60
 SERVICE_CREDENTIAL = os.environ.get("PROBE_SERVICE_CREDENTIAL", "")

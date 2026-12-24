@@ -69,7 +69,7 @@ class ChangeKind(StrEnum):
     CONSTRAINT = "constraint"
     VIEW_PARAMS = "view_params"
     LLM_TOOL_USE = "llm_tool_use"
-    #: The platform adds what the company keeps to the model request (ADR-0088).
+    #: The platform adds what the company keeps to the model request (ADR-0102).
     LLM_COMPANY_MEMORY = "llm_company_memory"
     SYSTEM_PROMPT = "system_prompt"
     DEPENDENCY = "dependency"

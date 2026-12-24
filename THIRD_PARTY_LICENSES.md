@@ -42,11 +42,40 @@ symbols under `/_kit/<version>/`; each font and symbol set carries its own licen
 
 | Component | Version | Copyright | License | License file |
 |---|---|---|---|---|
-| papaia-kit (wheel and `@papaia/kit`) | 0.1.0 | Copyright (c) 2026 Fidonis GmbH and contributors | MIT | `papaia_kit-<version>.dist-info/licenses/LICENSE` in the wheel, `LICENSE` in the npm package |
+| papaia-kit (wheel and `@papaia/kit`) | 0.4.1 | Copyright (c) 2026 Fidonis GmbH and contributors | MIT | `papaia_kit-<version>.dist-info/licenses/LICENSE` in the wheel, `LICENSE` in the npm package |
 
 The kit ships no NOTICE file, so there is no notice to reproduce. Its own third-party listing
 (`THIRD_PARTY_LICENSES.md`) is part of the wheel (`papaia_kit-<version>.dist-info/licenses/`)
 and of the npm package.
+
+## PostgreSQL image
+
+`papaia-studio-postgres` is the official PostgreSQL image on Alpine Linux without its helper `gosu`.
+PostgreSQL is unmodified and under the PostgreSQL License:
+
+> PostgreSQL Database Management System
+> (also known as Postgres, formerly known as Postgres95)
+>
+> Portions Copyright (c) 1996-2026, PostgreSQL Global Development Group
+>
+> Portions Copyright (c) 1994, The Regents of the University of California
+>
+> Permission to use, copy, modify, and distribute this software and its documentation for any
+> purpose, without fee, and without a written agreement is hereby granted, provided that the above
+> copyright notice and this paragraph and the following two paragraphs appear in all copies.
+>
+> IN NO EVENT SHALL THE UNIVERSITY OF CALIFORNIA BE LIABLE TO ANY PARTY FOR DIRECT, INDIRECT,
+> SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, INCLUDING LOST PROFITS, ARISING OUT OF THE USE OF
+> THIS SOFTWARE AND ITS DOCUMENTATION, EVEN IF THE UNIVERSITY OF CALIFORNIA HAS BEEN ADVISED OF THE
+> POSSIBILITY OF SUCH DAMAGE.
+>
+> THE UNIVERSITY OF CALIFORNIA SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+> THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE. THE SOFTWARE
+> PROVIDED HEREUNDER IS ON AN "AS IS" BASIS, AND THE UNIVERSITY OF CALIFORNIA HAS NO OBLIGATIONS TO
+> PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+
+The entrypoint comes from the official image (`docker-library/postgres`, MIT License). The packages
+of Alpine Linux in the image keep their own licenses; the CycloneDX SBOM of the image lists them.
 
 ## Dependencies from the lock files
 

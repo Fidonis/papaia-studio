@@ -30,7 +30,13 @@ from gateway_testkit import (
     McpFixture,
     build_harness,
 )
-from papaia_kit.catalog import ServicesReader
+from papaia_kit import contract_dir
+from papaia_kit.catalog import (
+    ServicesReader,
+    content_hash,
+    parse_services,
+    visible_modules,
+)
 
 from papaia_studio_core.classes import DataClass
 from papaia_studio_core.model_routes import PlatformRoutes, RouteProblem
@@ -41,6 +47,7 @@ from papaia_studio_gateway.platform_audit import MemoryAuditRecorder
 
 ROOT = Path(__file__).resolve().parents[3]
 GOLDEN = ROOT / "packages/core/tests/fixtures/platform-catalog/core-gateway.services.json"
+REFERENCE = contract_dir() / "shell" / "inputs" / "rs-anna-de-light.json"
 LLM = "https://llm-local.example.com/v1/chat/completions"
 CANARY = "CANARY-7f3a-route-bound"
 
@@ -413,3 +420,89 @@ def test_model_routes_report_the_reader_state(tmp_path: Path) -> None:
     valid = ModelRoutes(ServicesReader(file.path)).current()
     assert valid is not None
     assert valid.ceiling("papaia-chat").catalog_class is DataClass.CONFIDENTIAL
+
+
+# ---------------------------------------------------------------------------
+# A catalog of the current contract: widgets, free model names, a lowered class
+# ---------------------------------------------------------------------------
+
+
+def _current_contract() -> dict[str, Any]:
+    """The golden catalog plus what kit 0.4 allows; an older reader refuses the whole file."""
+    document = _golden()
+    document["models"].append(
+        {
+            "alias": "house-model-large",
+            "features": ["chat", "stream"],
+            "context": 8192,
+            "max_class": "internal",
+            "test_backend": False,
+        }
+    )
+    entry: dict[str, Any] = {
+        "id": "archive.documents",
+        "provider": "archive",
+        "version": "1.0.0",
+        "kind": "mcp",
+        "state": "running",
+        "trust": "addon",
+        "title": {"de": "Archiv", "en": "Archive"},
+        "address": "http://archive-mcp:8000/mcp",
+        "audience": "mcp-archive",
+        "identity": ["person"],
+        "operations": [
+            {
+                "name": "count_inbox",
+                "version": 1,
+                "title": {"de": "Eingang zählen", "en": "Count the inbox"},
+                "via": "tools",
+                "effect": "read",
+                "retry": "safe",
+                "input_schema": {"type": "object"},
+                "output_schema": {"type": "object"},
+                "data_class_max": "internal",
+                "data_class_declared": "confidential",
+                "rights_check": "server",
+            }
+        ],
+        "widgets": [
+            {
+                "id": "inbox",
+                "title": {"de": "Eingang", "en": "Inbox"},
+                "operation": "count_inbox",
+                "input": {},
+                "content_type": "count",
+                "refresh": 300,
+                "visible_for_roles": ["archive-user"],
+            }
+        ],
+    }
+    entry["content_hash"] = content_hash(entry)
+    document["services"].append(entry)
+    return document
+
+
+@respx.mock
+async def test_widgets_free_model_names_and_a_declared_class_keep_the_routes_open(
+    bounded: Harness, catalog: CatalogFile
+) -> None:
+    catalog.write(_current_contract())
+    model = respx.post(LLM).mock(return_value=httpx.Response(200, json=_completion()))
+    await bounded.login()
+    assert (await _chat(bounded)).json()["ok"] is True
+    assert model.call_count == 1
+    current = ModelRoutes(ServicesReader(catalog.path)).current()
+    assert current is not None and current.problem is None
+    assert current.ceiling("house-model-large").catalog_class is DataClass.INTERNAL
+
+
+def test_switcher_rows_do_not_change_with_the_current_contract() -> None:
+    """The surfaces of a catalog are the same with and without the new entry."""
+    doc = json.loads(REFERENCE.read_text(encoding="utf-8"))["catalog"]
+    added = {**doc, "services": [*doc["services"], *_current_contract()["services"]]}
+    before, after = (parse_services(json.dumps(d).encode()) for d in (doc, added))
+    roles = {r for s in before.surfaces for r in s.data.get("visible_for_roles", ())}
+    assert [s.id for s in visible_modules(after, roles)] == [
+        s.id for s in visible_modules(before, roles)
+    ]
+    assert "work" in [s.id for s in visible_modules(after, roles)]

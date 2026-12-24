@@ -10,6 +10,10 @@
  * starting point built from the description, and the workspace says so
  * plainly. Starting points never carry example content; only the templates
  * do.
+ *
+ * No way in creates a display over a table of the app itself, which nobody
+ * could fill (ADR-0098): `fillable` turns every such result into an ordinary
+ * app with an entry page, and the notice says how to show it on a screen.
  */
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type NeutralField, neutralScreens, starterScreens, validateScreens } from "@papaia-studio/blocks";
@@ -24,8 +28,10 @@ import type { ManifestOptions } from "../../../api/types";
 import { useI18n } from "../../../i18n";
 import { builderPath } from "../../myapps/MyAppsPage";
 import { blockAppFiles, loadBlockTemplate } from "./bundle";
-import { chooseStarter, nameFrom, type StarterKind, uniqueSlug } from "./infer";
-import { fromRuntime, type Screens } from "./model";
+import { chooseStarter, fieldsFrom, nameFrom, type StarterKind, uniqueSlug } from "./infer";
+import type { ProcessStart } from "../processes/api";
+import { fillable, fromRuntime, type Screens } from "./model";
+import { screensFromSource, type StartData } from "./startFromSource";
 
 /** How long the start page waits for the assistant before using a starter. */
 export const ASSISTANT_TIMEOUT_MS = 45_000;
@@ -35,7 +41,7 @@ export interface StartNotice {
   /** `guided`: built from the fields the author named, because no assistant is set up. */
   readonly source: "assistant" | "fallback" | "starter" | "template" | "guided";
   /** Starter or template used (fallback, starter, template). */
-  readonly kind?: StarterKind;
+  readonly kind?: StarterKind | "request";
   /** Whether keywords matched (fallback). */
   readonly matched?: boolean;
   /** Assistant summary and governance consequence. */
@@ -43,6 +49,10 @@ export interface StartNotice {
   readonly governance?: string;
   /** Why the assistant was not used (fallback). */
   readonly reason?: "unavailable" | "invalid";
+  /** A display was asked for over the app's own table: it became an app with an entry page (ADR-0098). */
+  readonly entryPage?: boolean;
+  /** Nobody describes the fields of the chosen source: the first page holds the count and the list. */
+  readonly unknownFields?: boolean;
 }
 
 export function isStartNotice(value: unknown): value is StartNotice {
@@ -53,11 +63,15 @@ export interface CreateInput {
   readonly description: string;
   /** A choice card; without one the description decides. */
   readonly kind?: StarterKind;
+  /** Where the figures of a dashboard or display come from, as chosen on the start page. */
+  readonly source?: StartData;
   /**
    * A ready-made example app from the template gallery (the starter of that
    * kind with its example content and name); wins over `kind`.
    */
   readonly template?: StarterKind;
+  /** "Request with approval": the app starts this process and shows the person's requests. */
+  readonly process?: ProcessStart;
   /** Default name when the description is empty (the card's title). */
   readonly defaultName: string;
   /** Screens an assistant already prepared in a chat (ADR-0072); used instead of asking again. */
@@ -110,26 +124,51 @@ export function templateName(kind: StarterKind, locale: "de" | "en"): string {
   return starterScreens(kind, { locale }).screens[0]?.title ?? kind;
 }
 
+/** The start point "Request with approval": the form of a process and the person's own requests. */
+export function requestScreens(process: ProcessStart, name: string): Screens {
+  return {
+    version: 1,
+    screens: [
+      {
+        id: "main",
+        title: name,
+        blocks: [
+          { id: "workflow", type: "workflow", ...process },
+          { id: "requests", type: "requests", target: process.target },
+        ],
+      },
+    ],
+  };
+}
+
 export function useCreateBlockApp(options: ManifestOptions | undefined, groups: readonly string[] | undefined): UseMutationResult<string, Error, CreateInput> {
   const api = useApi();
   const client = useQueryClient();
   const navigate = useNavigate();
   const session = useSession();
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const team = defaultTeam(options, groups, session.user.department);
 
-  const screensFor = async (input: CreateInput, name: string): Promise<{ screens: Screens; notice: StartNotice }> => {
+  const startScreens = async (input: CreateInput, name: string): Promise<{ screens: Screens; notice: StartNotice }> => {
     if (input.template !== undefined) {
       return { screens: fromRuntime(starterScreens(input.template, { title: name, locale })), notice: { source: "template", kind: input.template } };
     }
-    const neutral = (kind: StarterKind): Screens =>
-      fromRuntime(neutralScreens(kind, { title: name, locale, ...(input.description === "" ? {} : { intro: input.description }), ...(input.fields === undefined ? {} : { fields: input.fields }) }));
-    if (input.kind !== undefined) {
-      return { screens: neutral(input.kind), notice: { source: "starter", kind: input.kind } };
+    if (input.process !== undefined) return { screens: requestScreens(input.process, name), notice: { source: "starter", kind: "request" } };
+    const neutral = (of: StarterKind, fields = input.fields): Screens =>
+      fromRuntime(neutralScreens(of, { title: name, locale, ...(input.description === "" ? {} : { intro: input.description }), ...(fields === undefined ? {} : { fields }) }));
+    const { kind, source } = input;
+    if ((kind === "dashboard" || kind === "display") && source !== undefined && source.kind !== "table") {
+      const texts = { count: t("simple.start.page.count"), sum: t("simple.start.page.sum", { field: "{field}" }), by: t("simple.start.page.by", { field: "{field}" }), trend: t("simple.start.page.trend"), list: t("simple.start.page.list") };
+      const { screens, known } = screensFromSource(kind, source, { title: name, intro: input.description, texts, catalog: options });
+      return { screens, notice: { source: "starter", kind, ...(known ? {} : { unknownFields: true }) } };
+    }
+    if (kind !== undefined) {
+      const fields = source?.kind === "table" ? fieldsFrom(source.fields) : undefined;
+      return { screens: neutral(kind, fields), notice: { source: "starter", kind } };
     }
     if (input.fields !== undefined) {
-      const { kind } = chooseStarter(input.description);
-      return { screens: neutral(kind), notice: { source: "guided", kind } };
+      const best = chooseStarter(input.description).kind;
+      return { screens: neutral(best), notice: { source: "guided", kind: best } };
     }
     if (input.prepared !== undefined) {
       const checked = validateScreens(input.prepared.screens);
@@ -139,8 +178,8 @@ export function useCreateBlockApp(options: ManifestOptions | undefined, groups: 
       }
     }
     const fallback = (reason: "unavailable" | "invalid"): { screens: Screens; notice: StartNotice } => {
-      const { kind, matched } = chooseStarter(input.description);
-      return { screens: neutral(kind), notice: { source: "fallback", kind, matched, reason } };
+      const { kind: best, matched } = chooseStarter(input.description);
+      return { screens: neutral(best), notice: { source: "fallback", kind: best, matched, reason } };
     };
     try {
       const answer = await api.builderScreens({ description: input.description }, AbortSignal.timeout(ASSISTANT_TIMEOUT_MS));
@@ -151,6 +190,12 @@ export function useCreateBlockApp(options: ManifestOptions | undefined, groups: 
     } catch {
       return fallback("unavailable");
     }
+  };
+
+  const screensFor = async (input: CreateInput, name: string): Promise<{ screens: Screens; notice: StartNotice }> => {
+    const { screens, notice } = await startScreens(input, name);
+    const filled = fillable(screens, { page: t("simple.defaults.form"), form: t("simple.defaults.form") });
+    return filled.changed ? { screens: filled.screens, notice: { ...notice, entryPage: true } } : { screens, notice };
   };
 
   return useMutation({

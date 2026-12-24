@@ -52,7 +52,7 @@ const OPTIONS: ManifestOptions = {
       name: "crm",
       auth_mode: "obo",
       tools: [
-        { name: "get_contact", description: "Read a contact", data_class: "partner_contact", max_access: "write", arguments: ["region"], input_schema: { properties: { region: { type: "string" } }, required: [] }, access: [{ ...allowed("T"), access: "read" }, { ...refused("H"), access: "write" }] },
+        { name: "get_contact", description: "Read a contact", data_class: "partner_contact", max_access: "write", arguments: ["region"], input_schema: { properties: { region: { type: "string" } }, required: [] }, output_lists: [], access: [{ ...allowed("T"), access: "read" }, { ...refused("H"), access: "write" }] },
       ],
     },
   ],
@@ -144,6 +144,25 @@ describe("manifest settings form", () => {
     expect(within(category).queryByRole("option", { name: "absence_statistics_aggregated" })).toBeNull();
     const team = await screen.findByRole("combobox", { name: /^Team/u });
     expect(within(team).getByRole("option", { name: "Purchasing" })).toBeInTheDocument();
+  });
+
+  it("asks for photos and speech separately, each with its own class", async () => {
+    const { latest, container } = setup();
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Turn spoken words into text" }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /^How sensitive is what is spoken/u }), "internal");
+    await userEvent.click(screen.getByRole("checkbox", { name: "Take photos" }));
+    const permissions = (): unknown => (parse(latest()) as { spec: { permissions: unknown } }).spec.permissions;
+    expect(permissions()).toEqual([{ kind: "media", capture: ["speech"], class: "internal" }, { kind: "media", capture: ["photo"] }]);
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Turn spoken words into text" }));
+    expect(permissions()).toEqual([{ kind: "media", capture: ["photo"] }]);
+  });
+
+  it("takes one use out of an entry that lists both", async () => {
+    const both = `${MANIFEST}  permissions:\n    - kind: media\n      capture: [photo, speech]\n      class: internal\n`;
+    const { latest } = setup(both);
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Take photos" }));
+    expect((parse(latest()) as { spec: { permissions: unknown } }).spec.permissions).toEqual([{ kind: "media", capture: ["speech"], class: "internal" }]);
   });
 
   it("edits a text field in place and keeps the comment", async () => {

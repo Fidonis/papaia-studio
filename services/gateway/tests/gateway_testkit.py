@@ -77,6 +77,7 @@ from papaia_studio_gateway.revocation import MemoryRevocationStore, RevocationSe
 from papaia_studio_gateway.rpc import IfcSettings, RpcService, RpcSettings
 from papaia_studio_gateway.secrets import SecretResolver
 from papaia_studio_gateway.sessions import MemorySessionStore, Session, seal_tokens
+from papaia_studio_gateway.speech import SpeechSettings
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.sts import TokenService
@@ -815,6 +816,7 @@ def build_harness(
     platform_catalog: Catalog | None = None,
     console: ConsoleFrame | None = None,
     model_routes: ModelRoutes | None = None,
+    speech: SpeechSettings | None = None,
 ) -> Harness:
     halt = HaltGuard(halt_dir)
     sealed = SealedBox(SESSION_KEY)
@@ -861,6 +863,7 @@ def build_harness(
             # Most tests exercise the implicit frame; frame enforcement has its own tests.
             ifc=ifc or IfcSettings(require_frames=False),
             own_hosts=own_hosts,
+            speech=speech or SpeechSettings(),
         ),
         state=state,
         control_plane=cp_client,
@@ -913,6 +916,7 @@ def build_harness(
                 }
             )
         ),
+        builder_clients=state.builder_clients,
     )
     oidc = OidcClient(
         http,
@@ -948,7 +952,8 @@ def build_harness(
         my_tasks=MyTasks(
             http,
             catalog=lambda: platform_catalog,
-            exchange=flow.exchange if flow is not None else None,
+            exchange=lambda: flow.exchange if flow is not None else None,
+            resolves=lambda host: True,
         ),
         sealed=sealed,
         oidc=oidc,

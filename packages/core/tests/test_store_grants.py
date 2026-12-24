@@ -81,6 +81,9 @@ def test_grants_parse_with_defaults() -> None:
         # Unknown fields and kinds are refused.
         {"who": {"kind": "group", "id": "vertrieb"}, "read": True, "admin": True},
         {"who": {"kind": "everyone"}, "read": True},
+        # The audience is no named group.
+        {"who": {"kind": "audience", "id": "vertrieb"}, "read": True},
+        {"who": {"kind": "audience", "label": "Everyone"}, "read": True},
         {"who": {"kind": "group", "id": "vertrieb"}, "read": True, "rows": "team"},
         {"who": {"kind": "group", "id": "vertrieb"}, "read": "yes"},
         {"who": {"kind": "group", "id": "vertrieb", "label": "x" * 121}, "read": True},
@@ -132,6 +135,37 @@ def test_own_rows_and_the_widest_matching_grant() -> None:
     assert both[TableOperation.UPDATE] is RowScope.OWN
 
 
+AUDIENCE_OWN = {
+    "who": {"kind": "audience"},
+    "read": True,
+    "insert": True,
+    "update": True,
+    "delete": True,
+    "rows": "own",
+}
+
+
+def test_the_audience_is_everyone_who_may_open_the_app_as_a_person() -> None:
+    """ADR-0093: the caller says so; without it (device, service account) nothing matches."""
+    table = _table([OWNER_ALL, AUDIENCE_OWN])
+    person = table_access(table, is_owner=False, groups=frozenset(), audience=True)
+    assert person == dict.fromkeys(TableOperation, RowScope.OWN)
+    assert table_access(table, is_owner=False, groups=frozenset({"audience"})) == {}
+    assert table_access(table, is_owner=False, groups=frozenset(), audience=False) == {}
+
+
+def test_the_audience_changes_nothing_for_tables_that_do_not_name_it() -> None:
+    assert table_access(_table(None), is_owner=False, groups=frozenset(), audience=True) == {}
+    sales = _table([OWNER_ALL, SALES_READ])
+    assert table_access(sales, is_owner=False, groups=frozenset(), audience=True) == {}
+
+
+def test_the_owner_keeps_every_right_next_to_the_audience() -> None:
+    table = _table([OWNER_ALL, AUDIENCE_OWN])
+    owner = table_access(table, is_owner=True, groups=frozenset(), audience=True)
+    assert owner == dict.fromkeys(TableOperation, RowScope.ALL)
+
+
 # --------------------------------------------------------------------- review
 
 
@@ -165,6 +199,23 @@ def test_new_and_removed_grants_need_review() -> None:
         (ChangeKind.STORE_GRANT, ChangeOp.REMOVED, RiskTier.G)
     ]
     assert removed.requires_review
+
+
+def test_a_grant_for_everyone_is_part_of_the_reviewed_diff() -> None:
+    diff = _diff(_manifest([OWNER_ALL]), _manifest([OWNER_ALL, AUDIENCE_OWN]))
+    (change,) = diff.changes
+    assert (change.kind, change.op, change.subject) == (
+        ChangeKind.STORE_GRANT,
+        ChangeOp.ADDED,
+        "vermerke:audience",
+    )
+    assert change.tier >= RiskTier.T
+    wider = _diff(
+        _manifest([OWNER_ALL, AUDIENCE_OWN]),
+        _manifest([OWNER_ALL, {**AUDIENCE_OWN, "rows": "all"}]),
+    )
+    assert [c.op for c in wider.changes] == [ChangeOp.CHANGED]
+    assert wider.requires_review and wider.changes[0].tier >= RiskTier.T
 
 
 def test_label_changes_alone_are_not_capability_changes() -> None:

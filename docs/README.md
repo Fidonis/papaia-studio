@@ -17,10 +17,10 @@ language in the reader's own language is a requirement (UX-01).
 | Data protection officer | [compliance/gdpr.md](compliance/gdpr.md), [compliance/toms-template.md](compliance/toms-template.md), [compliance/records-of-processing-template.md](compliance/records-of-processing-template.md) |
 | Works council / staff council | [compliance/works-council.md](compliance/works-council.md), [compliance/templates/framework-agreement-template.md](compliance/templates/framework-agreement-template.md) |
 | Operator / platform team | [operations/installation.md](operations/installation.md), [operations/configuration.md](operations/configuration.md), [operations/incident-response.md](operations/incident-response.md), [operations/rights-proof-acceptance.md](operations/rights-proof-acceptance.md), [operations/release.md](operations/release.md) |
-| Administrator choosing the rule set | [governance/size-profiles.md](governance/size-profiles.md), [guides/admin.md](guides/admin.md) ([Deutsch: Plattformquellen](guides/de/verwaltung-quellen.md)), [Sicherheitsprofil kritis](guides/de/sicherheitsprofil.md) |
+| Administrator choosing the rule set | [governance/size-profiles.md](governance/size-profiles.md), [guides/admin.md](guides/admin.md) ([Deutsch: Plattformquellen](guides/de/verwaltung-quellen.md), [Ausgehende Ziele](guides/de/ausgehende-ziele.md)), [Sicherheitsprofil kritis](guides/de/sicherheitsprofil.md) |
 | Penetration tester | [security/pentest/README.md](security/pentest/README.md) |
 | App user | [guides/end-user.md](guides/end-user.md) ([Deutsch](guides/de/anwender.md)) |
-| Builder (no-code / low-code) | [guides/builder.md](guides/builder.md) ([Deutsch](guides/de/app-bau.md)) |
+| Builder (no-code / low-code) | [guides/builder.md](guides/builder.md) ([Deutsch](guides/de/app-bau.md)), [guides/outbound-mail-and-workflows.md](guides/outbound-mail-and-workflows.md), [guides/data-handover.md](guides/data-handover.md) ([Deutsch](guides/de/uebergabe-aus-data.md)) |
 | Developer | [guides/developer.md](guides/developer.md), [architecture/spec.md](architecture/spec.md) |
 | Reviewer | [guides/reviewer.md](guides/reviewer.md) ([Deutsch](guides/de/pruefen.md)), [governance/review-matrix.md](governance/review-matrix.md) |
 | Auditor | [governance/lifecycle.md](governance/lifecycle.md), [security/security-model.md](security/security-model.md#logging-classes) |
@@ -76,7 +76,7 @@ docs/
 │   ├── builder-chat-clients.md  kiosk.md  offline.md  outbound-mail-and-workflows.md
 │   ├── entra-id.md  entra-keycloak-federation.md  datev-csv-pattern.md
 │   ├── examples/n8n-verify-papaia-studio.json
-│   └── de/  anwender.md  app-bau.md
+│   └── de/  anwender.md  app-bau.md  ausgehende-ziele.md  uebergabe-aus-data.md
 └── training/
     └── curriculum.md               Q1–Q4 micro-modules (CC-BY-4.0)
 ```

@@ -20,9 +20,11 @@ from gateway_testkit import (
 )
 
 from papaia_studio_core.qualification import EvidenceSource, QualificationLevel
-from papaia_studio_core.screens import validate_screens
+from papaia_studio_core.screens import screens_json_schema, validate_screens
 from papaia_studio_gateway.builder import BuilderSettings
-from papaia_studio_gateway.builder_screens import summarize
+from papaia_studio_gateway.builder_grounding import Grounding
+from papaia_studio_gateway.builder_prompt import _EXAMPLES, BLOCK_FORMAT
+from papaia_studio_gateway.builder_screens import check_sources, summarize
 from papaia_studio_gateway.web import CSRF_HEADER
 
 LLM = "https://builder-llm.example.com/v1/chat/completions"
@@ -330,3 +332,237 @@ def test_summary_describes_changes_in_plain_language() -> None:
     assert text.startswith("Updated: added chart 'Je Lieferant'")
     assert "removed key figure 'Anzahl'" in text
     assert summarize(DASHBOARD, DASHBOARD, "de") == "Keine Änderung nötig."
+
+
+def _orders_view(**types: str) -> Grounding:
+    """``open-orders`` as the author sees it; ``types`` are declared, the rest is guessed."""
+    columns = [
+        {"name": n, "type": types.get(n, "text"), **({} if n in types else {"type_inferred": True})}
+        for n in ("region", "supplier", "orders", "total", "ordered_on")
+    ]
+    return Grounding(allowed_views={"open-orders": {"view": "open-orders", "columns": columns}})
+
+
+def _dashboard_parts() -> dict[str, Any]:
+    return {
+        "version": 1,
+        "sources": {"orders": {"kind": "view", "view": "open-orders"}},
+        "screens": [
+            {
+                "id": "main",
+                "title": "Orders",
+                "blocks": [
+                    {
+                        "id": "pick",
+                        "type": "filter",
+                        "fields": [
+                            {"field": "region", "control": "select"},
+                            {"field": "colour", "control": "select"},
+                        ],
+                    },
+                    {
+                        "id": "sum",
+                        "type": "kpi",
+                        "source": "orders",
+                        "label": "Total",
+                        "aggregate": "sum",
+                        "field": "total",
+                        "compare": {"field": "ordered_on", "period": "month"},
+                        "spark": {"field": "delivered_on", "period": "month"},
+                    },
+                    {
+                        "id": "chart",
+                        "type": "chart",
+                        "source": "orders",
+                        "x": "ordered_on",
+                        "dateGroup": "month",
+                        "series": "colour",
+                    },
+                    {
+                        "id": "state",
+                        "type": "status",
+                        "source": "orders",
+                        "labelField": "supplier",
+                        "valueField": "colour",
+                        "rules": [{"op": "eq", "value": "red", "tone": "bad", "text": "Stop"}],
+                    },
+                ],
+            }
+        ],
+        "voice": {
+            "commands": [
+                {
+                    "id": "region",
+                    "phrases": ["region"],
+                    "action": {"kind": "filter", "filter": "pick", "field": "region"},
+                },
+                {
+                    "id": "colour",
+                    "phrases": ["colour"],
+                    "action": {"kind": "filter", "filter": "pick", "field": "colour"},
+                },
+                {
+                    "id": "state",
+                    "phrases": ["state"],
+                    "action": {"kind": "read", "block": "state"},
+                },
+                {"id": "sum", "phrases": ["total"], "action": {"kind": "read", "block": "sum"}},
+            ]
+        },
+    }
+
+
+def test_dashboard_parts_without_data_are_removed_with_everything_that_needs_them() -> None:
+    assert not validate_screens(_dashboard_parts())
+    checked, notes = check_sources(_dashboard_parts(), _orders_view(), "en")
+    blocks = {b["id"]: b for b in checked["screens"][0]["blocks"]}
+    assert set(blocks) == {"pick", "sum", "chart"}
+    assert [f["field"] for f in blocks["pick"]["fields"]] == ["region"]
+    assert "compare" in blocks["sum"] and "spark" not in blocks["sum"]
+    assert "series" not in blocks["chart"] and blocks["chart"]["dateGroup"] == "month"
+    assert [c["id"] for c in checked["voice"]["commands"]] == ["region", "sum"]
+    assert not [i for i in validate_screens(checked) if i.severity == "error"]
+    text = " ".join(notes)
+    assert "Removed the trend line of key figure 'Total'" in text
+    assert "Removed the filter 'colour'" in text
+    assert "Removed 2 voice command(s)" in text
+
+
+def test_periods_need_a_date_when_the_type_is_declared() -> None:
+    checked, notes = check_sources(_dashboard_parts(), _orders_view(ordered_on="integer"), "de")
+    blocks = {b["id"]: b for b in checked["screens"][0]["blocks"]}
+    assert "compare" not in blocks["sum"] and "dateGroup" not in blocks["chart"]
+    assert any(n.startswith("Vergleich bei Kennzahl „Total“ entfernt") for n in notes)
+    # A declared date stays.
+    kept, _ = check_sources(_dashboard_parts(), _orders_view(ordered_on="date"), "de")
+    assert "compare" in kept["screens"][0]["blocks"][1]
+
+
+def test_filters_stay_when_a_source_does_not_tell_its_fields() -> None:
+    document = _dashboard_parts()
+    del document["voice"]
+    unknown = Grounding(allowed_views={"open-orders": {"view": "open-orders", "columns": []}})
+    checked, notes = check_sources(document, unknown, "en")
+    assert checked == document and notes == []
+
+
+def test_a_filter_without_any_data_is_removed() -> None:
+    document = _dashboard_parts()
+    document["screens"][0]["blocks"][0]["fields"] = [{"field": "colour", "control": "select"}]
+    document["voice"]["commands"] = []
+    checked, _ = check_sources(document, _orders_view(), "en")
+    assert "pick" not in [b["id"] for b in checked["screens"][0]["blocks"]]
+
+
+def test_the_format_of_a_removed_field_goes_with_it() -> None:
+    document = _dashboard_parts()
+    document["formats"] = {
+        "total": {"kind": "currency"},
+        "colour": {"kind": "text"},
+        "size": {"kind": "number"},
+    }
+    document["tables"] = [{"name": "own", "columns": [{"name": "size", "type": "decimal"}]}]
+    checked, _ = check_sources(document, _orders_view(), "en")
+    assert set(checked["formats"]) == {"total", "size"}
+    # Without the columns of a view nobody knows whether a field is gone.
+    unknown = Grounding(allowed_views={"open-orders": {"view": "open-orders", "columns": []}})
+    assert check_sources(document, unknown, "en")[0]["formats"] == document["formats"]
+    # Without its source no format is left, and the section goes too.
+    del document["tables"]
+    bare, _ = check_sources(document, Grounding(), "en")
+    assert "formats" not in bare
+
+
+def test_summary_names_display_and_voice() -> None:
+    shown = {**DASHBOARD, "display": {"rotateSeconds": 30}}
+    assert "It only shows data" in summarize(None, shown, "en")
+    assert "Sprachbefehle" not in summarize(None, shown, "de")
+    assert "gesprochenen oder getippten Befehlen" in summarize(
+        None, {**DASHBOARD, "voice": {}}, "de"
+    )
+    assert summarize(DASHBOARD, shown, "de") == "Änderungen – neu: Anzeige."
+    assert summarize(shown, {**DASHBOARD, "display": {}}, "en") == "Updated: changed display view."
+    assert (
+        summarize({**DASHBOARD, "voice": {}}, DASHBOARD, "en") == "Updated: removed voice commands."
+    )
+
+
+@pytest.mark.parametrize("example", _EXAMPLES, ids=lambda e: str(e[2]["screens"][0]["id"]))
+def test_the_worked_examples_are_valid(example: tuple[str, str, dict[str, Any]]) -> None:
+    assert validate_screens(example[2]) == []
+
+
+def test_the_prompt_names_every_part_of_the_format() -> None:
+    schema = screens_json_schema()["$defs"]
+    kinds = [schema[ref["$ref"].split("/")[-1]] for ref in schema["Block"]["oneOf"]]
+    names = {k["properties"]["type"]["const"] for k in kinds}
+    for name in names:
+        assert f"`{name} " in BLOCK_FORMAT, name
+    for chart in schema["ChartBlock"]["properties"]["chart"]["enum"]:
+        assert chart in BLOCK_FORMAT, chart
+    for action in schema["VoiceAction"]["oneOf"]:
+        assert f'{{kind: "{action["properties"]["kind"]["const"]}"' in BLOCK_FORMAT
+    for kind in schema["FieldFormat"]["properties"]["kind"]["enum"]:
+        assert kind in BLOCK_FORMAT.split("`formats:")[1], kind
+    for section in ("Display", "Voice", "FieldFormat"):
+        for prop in schema[section]["properties"]:
+            assert prop in BLOCK_FORMAT, (section, prop)
+
+
+def _request_app(target: str) -> dict[str, Any]:
+    fields = [{"name": "days", "type": "number"}]
+    blocks = [
+        {"id": "text", "type": "text", "text": "Leave"},
+        {"id": "ask", "type": "workflow", "target": target, "fields": fields},
+        {"id": "mine", "type": "requests", "target": target},
+    ]
+    return {"version": 1, "screens": [{"id": "main", "title": "Leave", "blocks": blocks}]}
+
+
+def test_processes_only_with_a_target_the_author_may_use() -> None:
+    document = _request_app("leave-request")
+    allowed = Grounding(allowed_processes=["leave-request"])
+    assert check_sources(document, allowed, "en") == (document, [])
+    # What the app uses already stays, also when the administration changed the target since.
+    assert check_sources(document, Grounding(), "en", document) == (document, [])
+    for locale, name in (("en", "Start process"), ("de", "Ablauf starten")):
+        checked, notes = check_sources(document, Grounding(), locale)
+        assert [b["id"] for b in checked["screens"][0]["blocks"]] == ["text"]
+        assert len(notes) == 1 and "'leave-request'" in notes[0] and name in notes[0]
+
+
+def test_summary_names_the_request_blocks() -> None:
+    assert "1× process start" in summarize(None, _request_app("leave"), "en")
+    assert "1× Liste der eigenen Anträge" in summarize(None, _request_app("leave"), "de")
+
+
+@respx.mock
+async def test_the_model_learns_the_processes_apps_may_start(
+    control_plane: FakeControlPlane,
+) -> None:
+    doc = bundle_doc()
+    flow = {"channel": "flow", "url": "https://flow.example.com", "connector": "flow"}
+    doc["egress_targets"] = [
+        {**flow, "target": "leave-request", "workflow": "leave", "mode": "start"},
+        {**flow, "target": "goods-in", "workflow": "goods", "mode": "signal", "signal": "in"},
+        {"channel": "mail", "target": "office", "recipients": ["office@example.com"]},
+    ]
+    control_plane.bundle = doc
+    h = build_harness(control_plane, builder=BuilderSettings(url=LLM, model="builder-model"))
+    try:
+        await h.gateway.state.poll_once()
+        llm = respx.post(LLM).mock(return_value=_answer(_request_app("leave-request")))
+        await h.login(_identity(qualification=QualificationLevel.Q3))
+        response = await _post(h, {"description": "Urlaubsantrag mit Freigabe"})
+        assert response.status_code == 200, response.text
+        context = json.loads(llm.calls.last.request.content)["messages"][1]["content"]
+        assert '"processes": [{"target": "leave-request"}]' in context
+        assert "goods-in" not in context and "flow.example.com" not in context
+        body = response.json()
+        assert body["manifest"]["permissions"] == [
+            {"kind": "egress", "channel": "flow", "targets": ["leave-request"]}
+        ]
+    finally:
+        await h.client.aclose()
+        for closer in h.gateway.closers:
+            await closer()

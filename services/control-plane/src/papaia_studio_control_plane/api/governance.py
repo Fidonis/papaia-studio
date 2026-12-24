@@ -26,6 +26,7 @@ from papaia_studio_control_plane.api.schemas import (
     PresetsOut,
     ReidentifyIn,
     SubjectEraseIn,
+    SubjectRequestCloseIn,
     SubjectRequestOut,
     SubjectSearchIn,
     TrailEventOut,
@@ -46,6 +47,7 @@ from papaia_studio_control_plane.models import (
     KillSwitch,
     PolicyVersion,
     Release,
+    SubjectRequest,
     TrailAnchor,
     TrailEvent,
 )
@@ -637,8 +639,34 @@ async def subject_search(
 async def subject_request(
     request_id: uuid.UUID, session: SessionDep, actor: ActorDep
 ) -> SubjectRequestOut:
-    """A request (without identifiers)."""
-    return SubjectRequestOut.model_validate(await subjects.get_request(session, actor, request_id))
+    """A request (without identifiers); a correction names whose entry it is about."""
+    row = await subjects.get_request(session, actor, request_id)
+    return await _subject_out(session, row)
+
+
+async def _subject_out(session: AsyncSession, row: SubjectRequest) -> SubjectRequestOut:
+    out = SubjectRequestOut.model_validate(row)
+    if row.kind != subjects.RECTIFICATION or row.subject_sub is None:
+        return out
+    names = await reporting.display_names(session, row.tenant_id, [row.subject_sub])
+    return out.model_copy(update={"person_name": names.get(row.subject_sub)})
+
+
+@router.post(
+    "/subjects/requests/{request_id}:close", response_model=SubjectRequestOut, tags=["subjects"]
+)
+async def subject_close(
+    request_id: uuid.UUID,
+    body: SubjectRequestCloseIn,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> SubjectRequestOut:
+    """Close a correction request as done, or reject it with a reason."""
+    row = await subjects.close_rectification(
+        ctx, session, actor, request_id, outcome=body.outcome, reason=body.reason
+    )
+    return await _subject_out(session, row)
 
 
 @router.post(

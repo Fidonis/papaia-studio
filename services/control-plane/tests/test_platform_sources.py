@@ -8,13 +8,16 @@ from typing import Any
 
 import pytest
 from papaia_kit.catalog import content_hash
+from pydantic import TypeAdapter, ValidationError
 from sqlalchemy import select
 
+from papaia_studio_control_plane.api.schemas import ConnectorOrigin
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.jobs import CATALOG_JOBS, JOBS
-from papaia_studio_control_plane.models import Connector, Notification, TrailEvent
+from papaia_studio_control_plane.models import Connector, Notification, OfferedSource, TrailEvent
 from papaia_studio_control_plane.services import platform_sources
 from papaia_studio_control_plane.settings import Settings
+from papaia_studio_core.platform_services import parse_origin
 
 ROOT = Path(__file__).resolve().parents[3]
 EXAMPLE = ROOT / "docs" / "contracts" / "examples" / "platform-services.example.json"
@@ -220,6 +223,38 @@ async def test_a_changed_declaration_is_recorded_and_announced(api: Any, ctx: Ap
         "connector_admin",
         {"sources": ["probe-4711.items"]},
     ) in kinds
+
+
+@pytest.mark.parametrize(
+    "operating", [{"state": "stopped"}, {"azp": ["papaia-work"]}], ids=["stopped", "callers"]
+)
+async def test_a_stop_or_an_approved_caller_is_no_change(
+    api: Any, ctx: AppContext, operating: dict[str, Any]
+) -> None:
+    """The core moves ``content_hash`` with both; an administrator decided on neither."""
+    entry = _probe("probe-4711.items")
+    _write(ctx, _catalogue(extra=(entry,)))
+    await _sync(ctx)
+    moved = {**entry, **operating}
+    moved["content_hash"] = content_hash(moved)
+    assert moved["content_hash"] != entry["content_hash"]
+
+    async def reports() -> tuple[int, int]:
+        async with ctx.db.session() as session:
+            bodies = (await session.execute(select(TrailEvent.body))).scalars().all()
+            notices = (await session.execute(select(Notification.kind))).scalars().all()
+        return (
+            sum(b["type"] == "platform.sources_changed" for b in bodies),
+            sum(kind == "platform.source_changed" for kind in notices),
+        )
+
+    before = await reports()
+    for document in (moved, entry):  # there and back
+        _write(ctx, _catalogue(extra=(document,)))
+        assert await _sync(ctx) == 0
+        listed = (await _listed(api))["probe-4711.items"]
+        assert listed["connectable"] is (document.get("state") != "stopped")
+    assert await reports() == before
 
 
 async def test_offers_grant_nothing_and_only_admins_see_them(api: Any, ctx: AppContext) -> None:
@@ -429,3 +464,111 @@ async def test_source_kill_switch_targets_are_checked(api: Any) -> None:
         json={"level": "source", "target": "platform:paperless", "reason": "stop the dms now"},
     )
     assert accepted.status_code == 201, accepted.text
+
+
+# -- connections of the core (``platform:core:<profile>/<id>``) ---------------------------
+
+#: What an origin may look like and what not; both patterns must agree on every line.
+ORIGINS = (
+    "platform:paperless/paperless.documents@0.2.0",
+    "platform:paperless/paperless.documents",
+    "platform:core:rag/qdrant.collections@0.5.0",
+    "platform:core:knowledge-map/map@1.0.0+build.7",
+    "platform:core/rag.qdrant",
+    "platform:core:/x",
+    "platform:core:rag",
+    "platform:core:core:rag/x",
+    "platform:addon:rag/x",
+    "platform:Core:rag/x",
+    "platform:core:Rag/x",
+    "platform:paperless/",
+    "platform:paperless/x@",
+    "platform:paperless/x@1 2",
+    "platform:paperless/x@" + "1" * 41,
+    "platform:" + "a" * 65 + "/x",
+    "platform:core:" + "a" * 64 + "/" + "b" * 128 + "@" + "1" * 40,
+    "platform:core:rag/x\n",
+    "registry:x",
+    "",
+)
+
+
+@pytest.mark.parametrize("origin", ORIGINS)
+def test_the_api_and_the_core_agree_on_what_an_origin_is(origin: str) -> None:
+    try:
+        TypeAdapter(ConnectorOrigin).validate_python(origin)
+    except ValidationError:
+        accepted = False
+    else:
+        accepted = True
+    assert accepted is (parse_origin(origin) is not None)
+
+
+async def test_every_connectable_entry_of_the_example_can_be_proposed(
+    api: Any, ctx: AppContext
+) -> None:
+    _write(ctx, _catalogue())
+    await _sync(ctx)
+    listed = await _listed(api)
+    connectable = sorted(key for key, item in listed.items() if item["connectable"])
+    assert connectable == [PAPERLESS, "qdrant.collections"]
+    for number, source in enumerate(connectable):
+        proposed = await _connect(api, source, name=f"source-{number}")
+        assert proposed.status_code == 202, (source, proposed.text)
+        assert proposed.json()["origin"] == listed[source]["origin"]
+    listed = await _listed(api)
+    assert listed["qdrant.collections"]["connectors"] == ["source-1"]
+    # The others say why, as a sentence and as a code the console translates.
+    reasons = {key: item["reason_code"] for key, item in listed.items() if item["reason_code"]}
+    assert reasons == {"flow.runs": "not_mcp", "studio": "own_entry"}
+    assert listed[PAPERLESS]["reason"] is None and listed[PAPERLESS]["reason_code"] is None
+
+
+async def test_an_entry_that_does_not_fit_a_connector_is_refused_not_an_error(
+    api: Any, ctx: AppContext
+) -> None:
+    """The catalog may accept what a connector does not take: 422, never 500."""
+    _write(ctx, _catalogue())
+    await _sync(ctx)
+    async with ctx.db.session() as session:
+        row = (
+            await session.execute(select(OfferedSource).where(OfferedSource.source_id == PAPERLESS))
+        ).scalar_one()
+        row.entry = {**row.entry, "audience": "not-shown-" * 30}
+        await session.commit()
+    refused = await _connect(api, PAPERLESS)
+    assert refused.status_code == 422, refused.text
+    assert refused.json()["code"] == "not_connectable"
+    assert "audience" in refused.text
+    assert "not-shown" not in refused.text
+    async with ctx.db.session() as session:
+        assert (await session.execute(select(Connector.id))).first() is None
+
+
+async def test_a_core_source_goes_missing_and_is_stopped_like_any_other(
+    api: Any, ctx: AppContext
+) -> None:
+    _write(ctx, _catalogue())
+    await _sync(ctx)
+    change = (await _connect(api, "qdrant.collections", name="rag")).json()["pending_change_id"]
+    approve = f"/api/v1/config-changes/{change}:approve"
+    await api.request("POST", approve, "u-dms", claims=OWNERS)
+    await api.request("POST", approve, "u-approver", claims=PADMIN)
+    (connector,) = [c for c in (await _bundle(api))["connectors"] if c["id"] == "rag"]
+    assert connector["origin"] == "platform:core:rag/qdrant.collections@0.5.0"
+    assert "source_missing" not in connector
+
+    _write(ctx, _catalogue(without=("qdrant.collections",)))
+    await _sync(ctx)
+    (connector,) = [c for c in (await _bundle(api))["connectors"] if c["id"] == "rag"]
+    assert connector["source_missing"] is True
+
+    for target in ("platform:core:rag", "platform:core:rag/qdrant.collections"):
+        accepted = await api.request(
+            "POST",
+            "/api/v1/killswitches",
+            "u-kill",
+            claims={"roles": ("killswitch",)},
+            json={"level": "source", "target": target, "reason": "stop the search now"},
+        )
+        assert accepted.status_code == 201, accepted.text

@@ -9,9 +9,12 @@
  */
 import { errorPayload } from "../errors.js";
 import { ERROR_CODES, isPlainObject, isRpcErrorPayload, type RpcErrorPayload, type RpcResponse } from "../protocol.js";
-import type { BridgeTransport, GatewayCall } from "../bridge/types.js";
+import type { BridgeHost, BridgeTransport, GatewayCall, ListenOutcome, SpeakRequest } from "../bridge/types.js";
 import type { JsonValue, Row, Where } from "../types.js";
 import { matchesWhere } from "../where.js";
+import { aggregateRows, InvalidQuery, MOCK_COLUMN_TYPES, type MockColumnType } from "./aggregate.js";
+
+export type { MockColumnType } from "./aggregate.js";
 
 /** Programmatic handler; its return value becomes the `result`. */
 export type MockHandler = (params: Readonly<Record<string, unknown>>, call: GatewayCall) => unknown;
@@ -50,6 +53,12 @@ export interface MockFixtures {
   /** Initial rows per store table. Only listed tables exist. */
   readonly store?: Readonly<Record<string, readonly Row[]>>;
   /**
+   * Column types per store table, as in the manifest. `store.aggregate` then
+   * refuses unknown columns and sums over text exactly as the gateway does;
+   * for tables not listed here it judges by the values of the rows.
+   */
+  readonly columns?: Readonly<Record<string, Readonly<Record<string, MockColumnType>>>>;
+  /**
    * Declared scopes, as in the manifest (`tool:<c>/<t>:<access>`, `view:<v>`,
    * `llm:<model>`, `store:<table>`, `export:<format>`). When set, calls outside
    * these scopes fail with `undeclared`, mirroring the gateway's rule 2.
@@ -62,6 +71,21 @@ export interface MockFixtures {
    * and size. A mock capture host adds more with {@link MockTransport.addPhoto}.
    */
   readonly media?: Readonly<Record<string, MockPhoto>>;
+  /**
+   * What the person "says", for {@link createMockSpeech}: one entry per
+   * `media.listen`, in order; the last one repeats. Without it speech
+   * recognition is not set up.
+   */
+  readonly speech?: readonly MockSpeech[];
+}
+
+/** One answer of the mock recording dialog. */
+export type MockSpeech = { readonly text: string; readonly language?: string } | { readonly cancelled: true } | { readonly error: string };
+
+/** Shell side of the mock: the `listen` and `speak` hooks of a bridge host. */
+export interface MockSpeechHost extends Required<Pick<BridgeHost, "listen" | "speak">> {
+  /** Every text the app had read aloud, in order. Nothing is played. */
+  readonly spoken: readonly SpeakRequest[];
 }
 
 /** A stored photo of the mock gateway (wire format of `media.read`, without the id). */
@@ -149,6 +173,7 @@ function requiredScope(call: GatewayCall): string | undefined {
     case "llm.chat":
       return `llm:${String(p["model"])}`;
     case "store.query":
+    case "store.aggregate":
     case "store.insert":
     case "store.update":
     case "store.delete":
@@ -160,6 +185,7 @@ function requiredScope(call: GatewayCall): string | undefined {
     case "egress.send":
       return `egress:${String(p["channel"])}/${String(p["target"])}`;
     case "flow.run":
+    case "flow.runs":
       return `egress:flow/${String(p["target"])}`;
     default:
       return undefined;
@@ -210,6 +236,34 @@ function lastUserMessage(params: Readonly<Record<string, unknown>>): string {
   return "";
 }
 
+/** Rows at the end of a page that a token of `newest_first` names, as in the gateway. */
+const ANCHORS = 8;
+
+/** The count of rows shown and the ids at the end of the page, the last one last; no token shows the first page. */
+function newestToken(token: unknown): { readonly count: number; readonly ids: readonly unknown[] } {
+  const [, count = "0", ids = "[]"] = typeof token === "string" ? (/^n(\d+):(\[.*\])$/su.exec(token) ?? []) : [];
+  return { count: Number(count), ids: JSON.parse(ids) as unknown[] };
+}
+
+/**
+ * A page of `newest_first`: the row added last comes first. As in the gateway
+ * the token names the rows at the end of the page, so that rows added in
+ * between neither repeat nor hide another one. The page starts behind the last
+ * of them that is left; when none is, paging starts again at the newest row.
+ */
+function newestPage(rows: readonly Row[], where: Where, limit: number, token: unknown): { rows: Row[]; next_page_token: string | null } {
+  const newest = [...rows].reverse();
+  const { count, ids } = newestToken(token);
+  const matches = (r: Row): boolean => matchesWhere(r, where);
+  const last = newest.findLastIndex((r) => ids.includes(r["id"]));
+  // Rows without an id cannot be named: only the count is left.
+  const shown = ids.length > 0 ? 0 : count;
+  const rest = last < 0 ? newest.filter(matches).slice(shown) : newest.slice(last + 1).filter(matches);
+  const page = rest.slice(0, limit);
+  const named = page.slice(-ANCHORS).flatMap((r) => (typeof r["id"] === "string" ? [r["id"]] : []));
+  return { rows: page, next_page_token: rest.length > limit ? `n${String((last < 0 ? shown : count) + limit)}:${JSON.stringify(named)}` : null };
+}
+
 /**
  * Creates an in-memory gateway transport.
  *
@@ -221,6 +275,8 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
     Object.entries(fixtures.store ?? {}).map(([name, rows]) => [name, rows.map((r) => ({ ...r }))]),
   );
   let nextId = 1;
+  /** Runs started through a flow target, newest first. */
+  const flowRuns = new Map<string, { readonly run_id: string; readonly started_at: string; readonly status: string; readonly decision: null }[]>();
   const photos = new Map<string, MockPhoto>(Object.entries(fixtures.media ?? {}));
   let exportCount = 0;
 
@@ -260,6 +316,12 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         return withTable(p["table"], (rows) => {
           const where = (p["where"] ?? {}) as Where;
           const order = (p["order_by"] ?? []) as readonly { column: string; direction?: "asc" | "desc" }[];
+          const limit = typeof p["limit"] === "number" ? p["limit"] : DEFAULT_QUERY_LIMIT;
+          if (p["newest_first"] === true) {
+            return order.length > 0 || p["order_by"] !== undefined
+              ? fail(ERROR_CODES.invalidParams)
+              : ok(newestPage(rows, where, limit, p["page_token"]));
+          }
           const matched = rows.filter((r) => matchesWhere(r, where));
           matched.sort((a, b) => {
             for (const o of order) {
@@ -273,10 +335,20 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
             return 0;
           });
           const offset = typeof p["page_token"] === "string" ? Number.parseInt(p["page_token"], 10) || 0 : 0;
-          const limit = typeof p["limit"] === "number" ? p["limit"] : DEFAULT_QUERY_LIMIT;
           const page = matched.slice(offset, offset + limit);
           const next = offset + limit < matched.length ? String(offset + limit) : null;
           return ok({ rows: page, next_page_token: next });
+        });
+      case "store.aggregate":
+        return withTable(p["table"], (rows) => {
+          try {
+            return ok({ results: aggregateRows(rows, p, fixtures.columns?.[String(p["table"])]) });
+          } catch (error) {
+            if (error instanceof InvalidQuery) {
+              return fail(ERROR_CODES.invalidParams);
+            }
+            throw error;
+          }
         });
       case "store.insert":
         return withTable(p["table"], (rows) => {
@@ -310,11 +382,17 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         // The mock never sends anything; it answers like a delivered send.
         if (p["channel"] === "flow") {
           const signal = typeof (p["payload"] as Record<string, unknown> | undefined)?.["correlation"] === "string";
-          return ok(signal ? { delivered: true, woken: 1 } : { delivered: true, run_id: "1", state: "running" });
+          if (signal) return ok({ delivered: true, woken: 1 });
+          const target = String(p["target"]);
+          const runId = String((flowRuns.get(target)?.length ?? 0) + 1);
+          flowRuns.set(target, [{ run_id: runId, started_at: new Date().toISOString(), status: "waiting", decision: null }, ...(flowRuns.get(target) ?? [])]);
+          return ok({ delivered: true, run_id: runId, state: "running" });
         }
         return ok(p["channel"] === "mail" ? { delivered: true, recipients: 1 } : { delivered: true, status: 204 });
       case "flow.run":
         return ok({ run_id: String(p["run_id"]), state: "waiting", status: "waiting" });
+      case "flow.runs":
+        return ok({ items: (flowRuns.get(String(p["target"])) ?? []).slice(0, 20) });
       case "task.context":
         // A mock approval step; the shell binds a real frame to one Flow task.
         return ok({
@@ -407,6 +485,51 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
   };
 }
 
+/**
+ * `listen` and `speak` for a bridge host, answered from the fixtures. It never
+ * touches a microphone or a loudspeaker. With `scopes`, listening needs
+ * `media:speech`, as in the shell.
+ */
+export function createMockSpeech(fixtures: Pick<MockFixtures, "speech" | "scopes"> = {}): MockSpeechHost {
+  const spoken: SpeakRequest[] = [];
+  const entries = fixtures.speech ?? [];
+  let next = 0;
+  return {
+    spoken,
+    listen: (request): Promise<ListenOutcome> => {
+      if (fixtures.scopes !== undefined && !fixtures.scopes.includes("media:speech")) {
+        return Promise.resolve({ status: "refused", code: ERROR_CODES.undeclared });
+      }
+      const entry = entries[Math.min(next, entries.length - 1)];
+      next += 1;
+      if (entry === undefined) {
+        return Promise.resolve({ status: "not_set_up" });
+      }
+      if ("cancelled" in entry) {
+        return Promise.resolve({ status: "cancelled" });
+      }
+      return Promise.resolve(
+        "error" in entry
+          ? { status: "refused", code: entry.error }
+          : { status: "heard", text: entry.text, language: entry.language ?? request.language ?? "en" },
+      );
+    },
+    speak: (request): boolean => {
+      spoken.push(request);
+      return true;
+    },
+  };
+}
+
+function isMockSpeech(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    (value["cancelled"] === true ||
+      typeof value["error"] === "string" ||
+      (typeof value["text"] === "string" && (value["language"] === undefined || typeof value["language"] === "string")))
+  );
+}
+
 function fixtureError(path: string, expected: string): TypeError {
   return new TypeError(`Invalid mock fixtures at ${path}: expected ${expected}.`);
 }
@@ -473,6 +596,17 @@ export function parseMockFixtures(json: unknown): MockFixtures {
       }
     }
   }
+  const columns = json["columns"];
+  if (columns !== undefined) {
+    if (!isPlainObject(columns)) {
+      throw fixtureError("$.columns", "an object of column types per table");
+    }
+    for (const [name, types] of Object.entries(columns)) {
+      if (!isPlainObject(types) || !Object.values(types).every((t) => (MOCK_COLUMN_TYPES as readonly unknown[]).includes(t))) {
+        throw fixtureError(`$.columns["${name}"]`, "an object of column types");
+      }
+    }
+  }
   const scopes = json["scopes"];
   if (scopes !== undefined && (!Array.isArray(scopes) || !scopes.every((s) => typeof s === "string"))) {
     throw fixtureError("$.scopes", "an array of strings");
@@ -495,6 +629,10 @@ export function parseMockFixtures(json: unknown): MockFixtures {
       !["draft", "team", "reviewed"].includes(app["status"] as string))
   ) {
     throw fixtureError("$.app", "{slug, name, version, status}");
+  }
+  const speech = json["speech"];
+  if (speech !== undefined && (!Array.isArray(speech) || !speech.every(isMockSpeech))) {
+    throw fixtureError("$.speech", "an array of {text, language?}, {cancelled: true} or {error}");
   }
   const media = json["media"];
   if (media !== undefined) {

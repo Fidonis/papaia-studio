@@ -13,8 +13,11 @@ trusted:
    same author-ceiling check as for the code chat); an unknown or forbidden
    view is replaced by an allowed view of the same normalised name or
    dropped together with the blocks that read it, and fields a view does not
-   return are removed; the summary says so; a tool source survives only for
-   a read-only tool the author may request (ADR-0070);
+   return are removed, with the filter fields, value formats and voice commands
+   that lose their data; the summary says so; a tool source survives only for
+   a read-only tool the author may request (ADR-0070), and a process start or
+   a list of requests only for a flow target the app already uses or the
+   author may request (ADR-0095);
 3. the manifest is **derived** from the screens in Python
    (:func:`papaia_studio_core.screens.derive_manifest_spec`) and merged into
    the draft's manifest, so the permissions are exactly what the blocks use;
@@ -133,6 +136,10 @@ _BLOCK_NAMES: Final[dict[str, tuple[str, str]]] = {
     "documents": ("document list", "Dokumentliste"),
     "page": ("page", "Seite"),
     "ask": ("question box", "Fragefeld"),
+    "workflow": ("process start", "Prozessstart"),
+    "filter": ("filter", "Filter"),
+    "status": ("status list", "Statusliste"),
+    "requests": ("list of own requests", "Liste der eigenen Anträge"),
 }
 
 
@@ -198,6 +205,50 @@ def _known_fields(view: Mapping[str, Any]) -> set[str]:
     return {str(c["name"]) for c in view.get("columns", [])}
 
 
+#: Declared column types a period can use; months come as ``2026-05``.
+_PERIOD_TYPES: Final = frozenset({"date", "datetime", "timestamp", "month"})
+#: Fields without which a block shows nothing.
+_NEEDED: Final = ("field", "x", "y", "labelField", "valueField")
+
+
+def _not_periods(view: Mapping[str, Any]) -> set[str]:
+    """Columns whose **declared** type is no date; an inferred type proves nothing."""
+    return {
+        str(c["name"])
+        for c in view.get("columns", [])
+        if not c.get("type_inferred") and c.get("type") and c["type"] not in _PERIOD_TYPES
+    }
+
+
+def _trim_block(
+    item: dict[str, Any], view: Mapping[str, Any], known: set[str], locale: str
+) -> list[str]:
+    """Take out the optional parts of a block that ``view`` has no (date) field for."""
+    label = _label(item, locale)
+    no_period = _not_periods(view)
+    notes: list[str] = []
+
+    def drop(part: str, english: str, german: str) -> None:
+        item.pop(part)
+        notes.append(
+            f"{german} bei {label} entfernt: {view['view']!r} liefert dafür kein passendes Feld."
+            if _de(locale)
+            else f"Removed the {english} of {label}: {view['view']!r} has no suitable field."
+        )
+
+    for part, english, german in (
+        ("compare", "comparison", "Vergleich"),
+        ("spark", "trend line", "Verlaufslinie"),
+    ):
+        if part in item and (item[part]["field"] not in known or item[part]["field"] in no_period):
+            drop(part, english, german)
+    if "series" in item and item["series"] not in known:
+        drop("series", "data sets", "Datenreihen")
+    if "dateGroup" in item and item.get("x") in no_period:
+        drop("dateGroup", "grouping by period", "Gruppierung nach Zeitraum")
+    return notes
+
+
 def _check_fields(
     document: dict[str, Any], key: str, view: Mapping[str, Any], locale: str
 ) -> list[str]:
@@ -224,7 +275,7 @@ def _check_fields(
                     item["columns"] = columns
                 else:
                     item.pop("columns")
-            refs = [item.get(k) for k in ("field", "x", "y") if item.get(k) is not None]
+            refs = [item.get(k) for k in _NEEDED if item.get(k) is not None]
             if any(ref not in known for ref in refs):
                 notes.append(
                     f"Baustein {item.get('id')!r} entfernt: "
@@ -233,9 +284,101 @@ def _check_fields(
                     else f"Removed block {item.get('id')!r}: {view['view']!r} has no such field."
                 )
                 continue
+            notes.extend(_trim_block(item, view, known, locale))
             kept.append(item)
         screen["blocks"] = kept
     return notes
+
+
+def _fields_of(
+    document: Mapping[str, Any], blocks: Sequence[Mapping[str, Any]], grounding: Grounding
+) -> set[str] | None:
+    """Fields of the rows ``blocks`` show; ``None`` when one source does not tell its fields."""
+    sources = document.get("sources") or {}
+    tables = {t["name"]: {"id", *(c["name"] for c in t["columns"])} for t in _tables(document)}
+    fields: set[str] = set()
+    for item in blocks:
+        for key in [item["source"]] if "source" in item else item.get("sources", []):
+            source = sources.get(key) or {}
+            if source.get("kind") == "table":
+                fields |= tables.get(source["table"], set())
+                continue
+            view = grounding.allowed_views.get(str(source.get("view")))
+            known = _known_fields(view) if view is not None else set()
+            if not known:
+                return None
+            fields |= known
+    return fields
+
+
+def _tables(document: Mapping[str, Any]) -> list[Mapping[str, Any]]:
+    return list(document.get("tables") or [])
+
+
+def _check_filters(document: dict[str, Any], grounding: Grounding, locale: str) -> list[str]:
+    """Drop filter fields that no row of their screen has, and filters left without a field."""
+    notes: list[str] = []
+    for screen in document.get("screens", []):
+        fields = _fields_of(document, screen.get("blocks", []), grounding)
+        if fields is None:
+            continue
+        kept = []
+        for item in screen.get("blocks", []):
+            if item.get("type") == "filter":
+                gone = [f["field"] for f in item["fields"] if f["field"] not in fields]
+                item["fields"] = [f for f in item["fields"] if f["field"] in fields]
+                if gone:
+                    names = ", ".join(repr(g) for g in gone)
+                    notes.append(
+                        f"Filter {names} entfernt: Auf der Seite gibt es dazu keine Daten."
+                        if _de(locale)
+                        else f"Removed the filter {names}: the screen has no data for it."
+                    )
+                if not item["fields"]:
+                    continue
+            kept.append(item)
+        screen["blocks"] = kept
+    return notes
+
+
+def _check_formats(document: dict[str, Any], grounding: Grounding) -> None:
+    """Drop the formats of fields that are gone; the note about the field says enough."""
+    formats = document.get("formats")
+    if not formats:
+        return
+    fields = _fields_of(document, list(_blocks(document).values()), grounding)
+    if fields is None:
+        return
+    fields |= {str(c["name"]) for t in _tables(document) for c in t["columns"]}
+    kept = {name: entry for name, entry in formats.items() if name in fields}
+    if kept:
+        document["formats"] = kept
+    else:
+        document.pop("formats")
+
+
+def _command_holds(action: Mapping[str, Any], blocks: Mapping[str, Mapping[str, Any]]) -> bool:
+    if action["kind"] == "filter":
+        fields = (blocks.get(str(action["filter"])) or {}).get("fields", [])
+        return any(f.get("field") == action["field"] for f in fields)
+    return action["kind"] not in {"read", "fill"} or str(action["block"]) in blocks
+
+
+def _check_commands(document: dict[str, Any], locale: str) -> list[str]:
+    """Drop voice commands whose block or filter field was removed above."""
+    voice = document.get("voice") or {}
+    commands = voice.get("commands") or []
+    blocks = _blocks(document)
+    kept = [c for c in commands if _command_holds(c["action"], blocks)]
+    if len(kept) == len(commands):
+        return []
+    voice["commands"] = kept
+    removed = len(commands) - len(kept)
+    return [
+        f"{removed} Sprachbefehl(e) entfernt, deren Baustein es nicht mehr gibt."
+        if _de(locale)
+        else f"Removed {removed} voice command(s) whose block is gone."
+    ]
 
 
 def _check_tool(
@@ -258,8 +401,40 @@ def _check_tool(
     ]
 
 
+def _flow_targets(document: Mapping[str, Any] | None) -> set[str]:
+    blocks = _blocks(document or {}).values()
+    return {str(b["target"]) for b in blocks if b.get("type") in {"workflow", "requests"}}
+
+
+def _check_processes(
+    document: dict[str, Any], grounding: Grounding, known: set[str], locale: str
+) -> list[str]:
+    """Keep process blocks only for a target the app uses already or the author may request."""
+    allowed = known | set(grounding.allowed_processes)
+    gone = sorted(_flow_targets(document) - allowed)
+    if not gone:
+        return []
+    for screen in document.get("screens", []):
+        screen["blocks"] = [
+            b
+            for b in screen.get("blocks", [])
+            if b.get("type") not in {"workflow", "requests"} or b["target"] in allowed
+        ]
+    names = ", ".join(repr(name) for name in gone)
+    return [
+        f"Der Ablauf {names} steht für Apps nicht zur Verfügung; der Baustein wurde entfernt. "
+        "Fügen Sie „Ablauf starten“ im Baukasten hinzu und wählen Sie dort einen Ablauf."
+        if _de(locale)
+        else f"The process {names} is not available to apps; its block was removed. "
+        "Add “Start process” in the builder and choose a process there."
+    ]
+
+
 def check_sources(
-    document: dict[str, Any], grounding: Grounding, locale: str
+    document: dict[str, Any],
+    grounding: Grounding,
+    locale: str,
+    current: Mapping[str, Any] | None = None,
 ) -> tuple[dict[str, Any], list[str]]:
     """Keep only views and tools the author may request; never trust a name from the model."""
     result = copy.deepcopy(document)
@@ -303,6 +478,10 @@ def check_sources(
                 )
                 continue
         notes.extend(_check_fields(result, key, allowed[name], locale))
+    notes.extend(_check_processes(result, grounding, _flow_targets(current), locale))
+    notes.extend(_check_filters(result, grounding, locale))
+    _check_formats(result, grounding)
+    notes.extend(_check_commands(result, locale))
     return result, list(dict.fromkeys(notes))
 
 
@@ -378,6 +557,42 @@ def _listing(items: Sequence[str], locale: str) -> str:
     return ", ".join(shown)
 
 
+#: Sections of the document that change what kind of app it is.
+_SECTIONS: Final[dict[str, tuple[str, str]]] = {
+    "display": (
+        "It only shows data and suits a screen on the wall",
+        "Sie zeigt nur an und eignet sich für einen Bildschirm an der Wand",
+    ),
+    "voice": (
+        "It can be operated by voice or typed commands",
+        "Sie lässt sich mit gesprochenen oder getippten Befehlen bedienen",
+    ),
+}
+_SECTION_NAMES: Final[dict[str, tuple[str, str]]] = {
+    "display": ("display view", "Anzeige"),
+    "voice": ("voice commands", "Sprachbefehle"),
+}
+
+
+def _section_changes(
+    before: Mapping[str, Any], after: Mapping[str, Any], locale: str
+) -> list[tuple[str, str]]:
+    """``(what happened, section)`` for ``display`` and ``voice``."""
+    words = {
+        "added": ("added ", "neu: "),
+        "removed": ("removed ", "entfernt: "),
+        "changed": ("changed ", "geändert: "),
+    }
+    changes = []
+    for key, name in _SECTION_NAMES.items():
+        old, new = before.get(key), after.get(key)
+        if old == new:
+            continue
+        what = "added" if old is None else "removed" if new is None else "changed"
+        changes.append((_t(words[what], locale), _t(name, locale)))
+    return changes
+
+
 def summarize(before: Mapping[str, Any] | None, after: Mapping[str, Any], locale: str) -> str:
     """One or two plain sentences of what was built or changed."""
     de = _de(locale)
@@ -407,10 +622,12 @@ def summarize(before: Mapping[str, Any] | None, after: Mapping[str, Any], locale
             data.append(("Daten aus: " if de else "Data from: ") + ", ".join(views))
         if tables:
             data.append(("eigene Tabelle(n): " if de else "own table(s): ") + ", ".join(tables))
-        if not data:
-            return first
-        sentence = "; ".join(data)
-        return f"{first} {sentence[0].upper()}{sentence[1:]}."
+        sentences = [first]
+        if data:
+            sentence = "; ".join(data)
+            sentences.append(f"{sentence[0].upper()}{sentence[1:]}.")
+        sentences += [f"{_t(text, locale)}." for key, text in _SECTIONS.items() if key in after]
+        return " ".join(sentences)
     old_blocks = _blocks(before)
     added = [_label(b, locale) for k, b in new_blocks.items() if k not in old_blocks]
     removed = [_label(b, locale) for k, b in old_blocks.items() if k not in new_blocks]
@@ -447,6 +664,7 @@ def summarize(before: Mapping[str, Any] | None, after: Mapping[str, Any], locale
             ("Hallenmodus geändert: " if de else "shop-floor mode changed: ")
             + _listing(mode_changes, locale)
         )
+    parts += [what + name for what, name in _section_changes(before, after, locale)]
     if not parts:
         return "Keine Änderung nötig." if de else "Nothing needed to change."
     text = "; ".join(parts)
@@ -460,6 +678,7 @@ def _messages(
 ) -> list[dict[str, str]]:
     nonce = secrets.token_hex(16)
     tools = list(grounding.allowed_tools.values())
+    processes = grounding.allowed_processes
     sources: dict[str, Any] = {"views": list(grounding.allowed_views.values()), "tools": tools}
     if len(grounding.allowed_views) > len(grounding.views):
         # Describe the best matches in full, name the rest.
@@ -473,6 +692,8 @@ def _messages(
                 if name not in described
             ],
         }
+    if processes:
+        sources["processes"] = [{"target": name} for name in processes]
     parts = [
         DATA_RULE.format(nonce=nonce),
         block(
@@ -548,7 +769,7 @@ async def build_screens(
             {"role": "user", "content": _feedback(errors)},
         ]
     assert isinstance(document, dict)  # noqa: S101 - validated above
-    checked, notes = check_sources(document, grounding, locale)
+    checked, notes = check_sources(document, grounding, locale, current)
     final_issues = validate_screens(checked)
     if not is_valid(final_issues):
         raise ScreensInvalidError("screens invalid after removing unavailable sources")

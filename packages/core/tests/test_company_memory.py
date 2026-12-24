@@ -1,4 +1,4 @@
-"""``company_memory`` of an ``llm`` permission (ADR-0088)."""
+"""``company_memory`` of an ``llm`` permission (ADR-0102)."""
 
 from __future__ import annotations
 

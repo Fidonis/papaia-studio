@@ -23,17 +23,18 @@
  * Chromium only (the server-side behaviour is engine independent); the UI
  * flows run in all three engines.
  */
+import { randomInt } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { crc32, deflateRawSync } from "node:zlib";
 
-import { expect, request as playwrightRequest, test, type Page } from "@playwright/test";
+import { expect, request as playwrightRequest, test } from "@playwright/test";
 
 import { acquireTenantLock, Api, BASE_URL, Cli, IdpAdmin, putCatalog, REPO_ROOT, requireStack, seedIdentityProbe, signIn, stackEnv, TENANT_LOCK_WAIT_MS, USERS } from "./stack.ts";
 
 test.describe.configure({ timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 test.beforeAll(() => {
   requireStack();
@@ -102,13 +103,6 @@ async function me(api: Api): Promise<{ sub: string; ui_profile?: { works_council
   return api.json("GET", "/api/v1/me");
 }
 
-/** Whether the main navigation links to `path` (the profile only hides entries, ADR-0037). */
-async function navLinks(page: Page, path: string): Promise<number> {
-  await page.goto("/catalog");
-  await expect(page.locator("main h1").first()).toBeVisible();
-  return page.locator(`nav a[href="${path}"]`).count();
-}
-
 // ---------------------------------------------------------------------------
 // M5: upload with check report and guided fixes
 // ---------------------------------------------------------------------------
@@ -138,7 +132,7 @@ test("M5: an author uploads a ZIP from a chat assistant and applies the automati
   // A fresh upload is always private until it is released (ADR-0038).
   expect(created.reach).toBe("private");
   await expect(dialog.getByText("Check finished:")).toBeVisible({ timeout: 30_000 });
-  await expect(dialog.getByText("There was no papaia-studio.yaml file")).toBeVisible();
+  await expect(dialog.getByText("The upload had no papaia-studio.yaml")).toBeVisible();
 
   const fix = dialog.getByRole("checkbox", { name: /Fix automatically/u }).first();
   await fix.check();
@@ -182,7 +176,7 @@ test("S10: My data shows the person's own record and records an access request",
   const page = await signIn(browser, USERS.authorQ2);
   const api = new Api(page);
   await page.goto("/me/data");
-  await expect(page.locator("main h1").first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   const before = await api.json<{ id: string; kind: string }[]>("GET", "/api/v1/me/data/requests");
   const created = await api.json<{ id: string; kind: string; status: string }>("POST", "/api/v1/me/data/requests", {
     kind: "access",
@@ -422,7 +416,10 @@ test.describe("M9, C6, M8: profile, four-eyes preset and works-council objection
     expect(await setProfile(admin, admin2, true)).toBe("codetermined");
     const wcPage = await signIn(browser, USERS.worksCouncil);
     expect((await me(new Api(wcPage))).ui_profile?.works_council_features).toBe(true);
-    expect(await navLinks(wcPage, "/compliance/works-council")).toBeGreaterThan(0);
+    // The frame's navigation has no entry for the feed (S-24 Nr. 3); the page itself opens.
+    await wcPage.goto("/compliance/works-council");
+    await expect(wcPage.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await expect(wcPage.getByText(/hidden in the menu by the current size profile/u)).toHaveCount(0);
     await wcPage.context().close();
     await admin.page.context().close();
     await admin2.page.context().close();

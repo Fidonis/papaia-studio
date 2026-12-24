@@ -5,11 +5,12 @@ libpam-modules-bin, libpam-runtime and libpam0g 1.5.2-6+deb12u2 with
 CVE-2025-6020 (HIGH, fixed in 1.5.2-6+deb12u3), libzstd1 1.5.4+dfsg2-5 with
 CVE-2026-124851 and zlib1g 1:1.2.13.dfsg-1 with CVE-2026-85091 (both HIGH,
 fixed in +deb12u1), libc6 and libc-bin 2.36-9+deb12u14 with CVE-2026-136270 and
-the util-linux packages 2.38.1-5+deb12u3 with CVE-2026-53613 (both HIGH); the
+the util-linux packages 2.38.1-5+deb12u3 with CVE-2026-53613 (both HIGH), login and
+passwd 1:4.13+dfsg1-1+deb12u2 with CVE-2026-150246 (HIGH); the
 scan gate of the workflow "Images" fails on them in
 every image whose runtime stage is that base. Either the base is pinned to a
 later digest of the same tag, or, while no such digest carries the fixes, the
-runtime stage upgrades exactly these sixteen packages to the fixed versions in one
+runtime stage upgrades exactly these eighteen packages to the fixed versions in one
 apt step that leaves no package lists behind. Only the runtime stage ships;
 the build stage is not part of the image.
 """
@@ -34,6 +35,7 @@ FIXED = "1.5.2-6+deb12u3"
 # The other fixed libraries of bookworm-security the step takes, with their versions.
 GLIBC = "2.36-9+deb12u15"
 UTIL_LINUX = "2.38.1-5+deb12u4"
+SHADOW = "1:4.13.1+dfsg1-0+deb12u1"
 LIBRARIES = {
     "libzstd1": "1.5.4+dfsg2-5+deb12u1",
     "zlib1g": "1:1.2.13.dfsg-1+deb12u1",
@@ -47,6 +49,8 @@ LIBRARIES = {
     "mount": UTIL_LINUX,
     "util-linux": UTIL_LINUX,
     "util-linux-extra": UTIL_LINUX,
+    "login": SHADOW,
+    "passwd": SHADOW,
 }
 PYTHON_BASED = {
     "packages/builder-mcp/Dockerfile",
@@ -150,6 +154,7 @@ def test_the_upgrade_step_names_the_cve_and_goes_with_the_next_re_pin(path: Path
     assert "CVE-2025-6020" in text
     assert "CVE-2026-124851" in text and "CVE-2026-85091" in text
     assert "CVE-2026-136270" in text and "CVE-2026-53613" in text
+    assert "CVE-2026-150246" in text
     assert "re-pin" in text
 
 

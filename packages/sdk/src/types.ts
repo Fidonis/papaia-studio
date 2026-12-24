@@ -79,7 +79,8 @@ export interface DataMetricResult {
 // ---------------------------------------------------------------------------
 
 /**
- * Condition on one column. A bare scalar means equality. All conditions in a
+ * Condition on one column. A bare scalar means equality; a range holds one lower
+ * and one upper bound (`{ gte: 10, lt: 20 }`). All conditions in a
  * `Where` are combined with AND; OR is intentionally not offered in v1 so that the
  * gateway can translate filters into index-friendly, parameterised SQL.
  */
@@ -91,6 +92,10 @@ export type Condition =
   | { readonly lte: string | number }
   | { readonly gt: string | number }
   | { readonly gte: string | number }
+  | { readonly gt: string | number; readonly lt: string | number }
+  | { readonly gt: string | number; readonly lte: string | number }
+  | { readonly gte: string | number; readonly lt: string | number }
+  | { readonly gte: string | number; readonly lte: string | number }
   | { readonly in: readonly Scalar[] }
   | { readonly is_null: boolean }
   | { readonly contains: string };
@@ -108,6 +113,11 @@ export interface OrderBy {
 export interface StoreQueryOptions {
   readonly where?: Where;
   readonly orderBy?: readonly OrderBy[];
+  /**
+   * `true`: the entry added last comes first. Not together with `orderBy`. Entries
+   * added while paging neither repeat nor hide another one.
+   */
+  readonly newestFirst?: boolean;
   /** Page size, 1..1000. The gateway defaults to 100. */
   readonly limit?: number;
   /** Opaque page token from a previous page. */
@@ -119,6 +129,57 @@ export interface StoreQueryResult<R extends Row = Row> {
   readonly rows: readonly R[];
   /** Token for the next page, or `null` on the last page. */
   readonly nextPageToken: string | null;
+}
+
+/** Calendar period of a group; weeks start on Monday. */
+export type StorePeriod = "day" | "week" | "month" | "quarter" | "year";
+
+/** One grouping of `store.aggregate`. */
+export interface StoreGroupBy {
+  /** Any column except those of type `json` and `attachment`. */
+  readonly column: string;
+  /** Only for `date` and `datetime`; the key is then the first day of the period, `YYYY-MM-DD`. */
+  readonly period?: StorePeriod;
+}
+
+/** One question of `studio.store.aggregate`. */
+export interface StoreAggregateQuery {
+  readonly where?: Where;
+  /** Column of type `integer` or `decimal` to calculate with; without it entries are only counted. */
+  readonly column?: string;
+  /** At most two groupings. */
+  readonly groupBy?: readonly StoreGroupBy[];
+  /** Number of groups, 1..1000. The gateway defaults to 200. */
+  readonly limit?: number;
+}
+
+/**
+ * Figures over entries. An average is `sum / n`. Decimal columns answer with
+ * text, as `store.query` does, so that no digit is lost.
+ */
+export interface StoreFigures {
+  /** Number of entries. */
+  readonly rows: number;
+  /** Number of entries with a number in `column`; 0 without a `column`. */
+  readonly n: number;
+  readonly sum: string | number | null;
+  readonly min: string | number | null;
+  readonly max: string | number | null;
+}
+
+/** The figures of one group; `keys` follow `groupBy`, an empty value is `null`. */
+export interface StoreFigureGroup extends StoreFigures {
+  readonly keys: readonly Scalar[];
+}
+
+/** Answer to one {@link StoreAggregateQuery}. */
+export interface StoreAggregateResult {
+  /** A first grouping by period: newest first; otherwise most entries first. Empty without `groupBy`. */
+  readonly groups: readonly StoreFigureGroup[];
+  /** Whether groups beyond `limit` are missing. */
+  readonly truncated: boolean;
+  /** Every matching entry, also those of missing groups. */
+  readonly total: StoreFigures;
 }
 
 /** Result of `store.insert`. */
@@ -329,6 +390,18 @@ export interface FlowRunState {
   readonly state: string;
   /** The state in plain terms: running, waiting for approval, approved, rejected, completed or ended. */
   readonly status: "running" | "waiting" | "approved" | "rejected" | "completed" | "ended";
+  /** The word of the last decision (an outcome the workflow names), once it is made. */
+  readonly decision?: string;
+}
+
+/** One of the person's own runs of a start target (`studio.flow.runs`). */
+export interface FlowRunItem {
+  readonly runId: string;
+  /** When the person started it from this app (RFC 3339). */
+  readonly startedAt: string;
+  /** As in {@link FlowRunState}; `unknown` when Flow gives no answer for this run. */
+  readonly status: FlowRunState["status"] | "unknown";
+  readonly decision?: string;
 }
 
 /**
@@ -339,7 +412,7 @@ export interface TaskContext {
   readonly taskId: string;
   readonly runId: string;
   readonly workflow: string;
-  /** `approval`: decide with one of `outcomes`; `form`: fill in `form`. */
+  /** `approval`: decide with one of `outcomes`; `form`: fill in `form`, or decide with one of `outcomes`. */
   readonly kind: "approval" | "form";
   /** `open` while the step waits; anything else means it is done. */
   readonly state: string;
@@ -352,16 +425,30 @@ export interface TaskContext {
   readonly dueAt?: string;
 }
 
-/** `studio.task.complete`: a decision (approval step) and/or form fields. */
+/**
+ * `studio.task.complete`: a decision and/or form fields. A step of the kind
+ * `form` may be decided too, with or without fields; with fields alone it goes
+ * on with the first of its `outcomes`.
+ */
 export interface TaskCompletion {
   readonly decision?: string;
   readonly fields?: JsonObject;
 }
 
-/** Result of `studio.task.complete`. */
+/**
+ * Result of `studio.task.complete`. A step that needs several votes is not
+ * complete after the first one: `completed` is `false` then, `counted` is
+ * `true` and others still have to decide.
+ */
 export interface TaskCompleted {
-  readonly completed: true;
+  readonly completed: boolean;
   readonly taskId: string;
+  /** The person's vote counts, the step is still open. */
+  readonly counted?: true;
+  /** Votes for this outcome so far. */
+  readonly votes?: number;
+  /** Votes the step needs. */
+  readonly quorum?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -387,6 +474,37 @@ export interface CapturedPhoto {
   /** Size of the stored JPEG in bytes. */
   readonly bytes: number;
   readonly mime: "image/jpeg";
+}
+
+/** Languages speech can be recognised and spoken in. */
+export type SpeechLanguage = "de" | "en";
+
+/** Options for `studio.media.listen`. */
+export interface ListenOptions extends CallOptions {
+  /** Spoken language; default: the person's language. */
+  readonly language?: SpeechLanguage;
+  /** Longest recording in seconds, 1 to 60. Default 15. */
+  readonly maxSeconds?: number;
+}
+
+/**
+ * What the person said, as text. The app never gets the microphone or the
+ * recording; the shell records, the platform turns it into text and drops it.
+ */
+export interface SpokenText {
+  readonly text: string;
+  readonly language: string;
+}
+
+/** Options for `studio.ui.speak`. */
+export interface SpeakOptions extends CallOptions {
+  /** Language of the text; default: the person's language. */
+  readonly language?: SpeechLanguage;
+}
+
+/** Result of `studio.ui.speak`; `spoken: false` is not an error. */
+export interface SpeakResult {
+  readonly spoken: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -419,6 +537,8 @@ export interface AppInfo {
   /** Release identifier. */
   readonly version: string;
   readonly status: AppStatus;
+  /** Whether speech recognition is set up; absent when the platform does not say (ADR-0090). */
+  readonly speech?: boolean;
 }
 
 // ---------------------------------------------------------------------------

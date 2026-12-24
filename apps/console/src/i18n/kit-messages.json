@@ -32,10 +32,40 @@
     "PK-IDENTITY-001": "identity_revoked",
     "PK-INPUT-001": "invalid_input",
     "PK-INTERNAL-001": "internal_error",
+    "PK-PREFS-001": "forbidden_or_not_found",
     "PK-RATE-001": "rate_limited",
     "PK-REVIEW-SELF": "forbidden_or_not_found",
     "PK-UPSTREAM-001": "upstream_unavailable",
-    "STUDIO-REVIEW-001": "forbidden_or_not_found"
+    "STUDIO-REVIEW-001": "forbidden_or_not_found",
+    "WORK-ANALYSIS-001": "invalid_input",
+    "WORK-ANALYSIS-002": "invalid_input",
+    "WORK-ANALYSIS-003": "invalid_input",
+    "WORK-AUTH-001": "conflict",
+    "WORK-AUTH-002": "conflict",
+    "WORK-AUTH-101": "upstream_unavailable",
+    "WORK-CHAT-001": "invalid_input",
+    "WORK-CHAT-002": "forbidden_or_not_found",
+    "WORK-CHAT-003": "upstream_unavailable",
+    "WORK-CHAT-004": "conflict",
+    "WORK-CHAT-005": "invalid_input",
+    "WORK-CHAT-006": "conflict",
+    "WORK-CHAT-101": "upstream_unavailable",
+    "WORK-MAIL-001": "invalid_input",
+    "WORK-MAIL-002": "invalid_input",
+    "WORK-MAIL-003": "invalid_input",
+    "WORK-MAIL-004": "invalid_input",
+    "WORK-MAIL-005": "invalid_input",
+    "WORK-MAIL-006": "budget_exceeded",
+    "WORK-MAIL-007": "conflict",
+    "WORK-MAIL-101": "upstream_unavailable",
+    "WORK-MCP-001": "forbidden_or_not_found",
+    "WORK-MCP-002": "invalid_input",
+    "WORK-MCP-003": "forbidden_or_not_found",
+    "WORK-MCP-004": "invalid_input",
+    "WORK-MCP-005": "invalid_input",
+    "WORK-MCP-101": "upstream_unavailable",
+    "WORK-MCP-102": "forbidden_or_not_found",
+    "WORK-MCP-103": "contract_mismatch"
   },
   "de": {
     "codes": {
@@ -117,6 +147,11 @@
         "todo": "Versuchen Sie es später erneut.",
         "what": "Etwas ist unerwartet schiefgegangen."
       },
+      "PK-PREFS-001": {
+        "consequence": "not_executed",
+        "todo": "Fragen Sie {contact}.",
+        "what": "Diese Einstellung kann hier noch nicht gespeichert werden, weil die Anbindung an Mein Bereich nicht freigegeben ist."
+      },
       "PK-RATE-001": {
         "consequence": "not_executed",
         "todo": "Versuchen Sie es in einer Minute erneut.",
@@ -131,6 +166,116 @@
         "consequence": "not_executed",
         "todo": "Versuchen Sie es in einigen Minuten erneut.",
         "what": "Ein beteiligter Dienst ist gerade nicht erreichbar."
+      },
+      "WORK-ANALYSIS-001": {
+        "consequence": "not_saved",
+        "todo": "Kürzen Sie die Tabelle und laden Sie sie erneut hoch.",
+        "what": "Die Datei ist für eine Auswertung zu groß."
+      },
+      "WORK-ANALYSIS-002": {
+        "consequence": "not_saved",
+        "todo": "Speichern Sie die Tabelle als CSV- oder XLSX-Datei und laden Sie sie erneut hoch.",
+        "what": "Dieses Dateiformat wird nicht unterstützt."
+      },
+      "WORK-ANALYSIS-003": {
+        "consequence": "not_saved",
+        "todo": "Prüfen Sie die Datei und laden Sie sie erneut hoch.",
+        "what": "Die Datei enthält keine lesbare Tabelle."
+      },
+      "WORK-AUTH-001": {
+        "consequence": "not_executed",
+        "todo": "Laden Sie die Seite neu.",
+        "what": "Diese Seite ist nicht mehr aktuell."
+      },
+      "WORK-AUTH-002": {
+        "consequence": "not_changed",
+        "todo": "Starten Sie die Anmeldung erneut.",
+        "what": "Die Anmeldung wurde nicht abgeschlossen."
+      },
+      "WORK-CHAT-001": {
+        "consequence": "not_executed",
+        "todo": "Wählen Sie ein anderes Modell.",
+        "what": "Das gewählte Modell ist für Sie nicht freigegeben."
+      },
+      "WORK-CHAT-002": {
+        "consequence": "not_executed",
+        "todo": "Fragen Sie {contact}, wenn Sie ein Modell brauchen.",
+        "what": "Für Sie ist kein Modell freigegeben."
+      },
+      "WORK-CHAT-003": {
+        "todo": "Versuchen Sie es mit einem anderen Modell erneut.",
+        "what": "Das gewählte Modell hat keine Antwort geliefert."
+      },
+      "WORK-CHAT-004": {
+        "consequence": "not_sent",
+        "todo": "Warten Sie, bis die Antwort fertig ist, und senden Sie dann erneut.",
+        "what": "In diesem Gespräch entsteht gerade schon eine Antwort."
+      },
+      "WORK-CHAT-005": {
+        "consequence": "not_sent",
+        "todo": "Kürzen Sie die Nachricht und senden Sie sie erneut.",
+        "what": "Die Nachricht ist zu lang."
+      },
+      "WORK-CHAT-006": {
+        "consequence": "not_executed",
+        "todo": "Bitten Sie im Gespräch erneut um die Aktion.",
+        "what": "Diese Aktion wartet nicht mehr auf Ihre Bestätigung."
+      },
+      "WORK-MAIL-001": {
+        "todo": "Geben Sie Benutzername und Passwort oder das App-Passwort Ihres Anbieters erneut ein.",
+        "what": "Der E-Mail-Server hat die Anmeldung mit diesen Zugangsdaten abgelehnt."
+      },
+      "WORK-MAIL-002": {
+        "consequence": "not_saved",
+        "todo": "Prüfen Sie Server, Port und Verschlüsselung.",
+        "what": "Mit diesen Serverangaben kommt keine Verbindung zustande."
+      },
+      "WORK-MAIL-003": {
+        "consequence": "not_saved",
+        "todo": "Fragen Sie {contact}, welche E-Mail-Server erlaubt sind.",
+        "what": "Diese Serverangaben sind in dieser Installation nicht erlaubt."
+      },
+      "WORK-MAIL-004": {
+        "consequence": "not_sent",
+        "todo": "Prüfen Sie die Adressen und senden Sie die E-Mail erneut.",
+        "what": "Der E-Mail-Server hat Absender oder Empfänger abgelehnt."
+      },
+      "WORK-MAIL-005": {
+        "todo": "Öffnen Sie sie in Ihrem gewohnten E-Mail-Programm.",
+        "what": "Diese E-Mail oder dieser Anhang ist zu groß, um hier angezeigt zu werden."
+      },
+      "WORK-MAIL-006": {
+        "consequence": "not_saved",
+        "todo": "Entfernen Sie ein Konto, bevor Sie ein neues einrichten.",
+        "what": "Sie haben die höchste Zahl an E-Mail-Konten erreicht."
+      },
+      "WORK-MAIL-007": {
+        "todo": "Melden Sie das Konto in den Einstellungen neu an.",
+        "what": "Die gespeicherte Anmeldung für dieses Konto gilt nicht mehr."
+      },
+      "WORK-MCP-001": {
+        "consequence": "not_executed",
+        "todo": "Stellen Sie die Verbindung her und versuchen Sie es erneut.",
+        "what": "Sie sind bei dieser Anbindung nicht angemeldet."
+      },
+      "WORK-MCP-002": {
+        "consequence": "not_saved",
+        "todo": "Schalten Sie Funktionen aus, die Sie nicht brauchen.",
+        "what": "Für dieses Gespräch sind zu viele Funktionen eingeschaltet."
+      },
+      "WORK-MCP-003": {
+        "consequence": "not_executed",
+        "todo": "Fragen Sie {contact}.",
+        "what": "Diese Anbindung ist nicht vollständig eingerichtet."
+      },
+      "WORK-MCP-004": {
+        "todo": "Formulieren Sie Ihre Anfrage im Gespräch anders.",
+        "what": "Die Funktion konnte die Anfrage nicht ausführen."
+      },
+      "WORK-MCP-005": {
+        "consequence": "not_changed",
+        "todo": "Wählen Sie eine andere Art der Anmeldung.",
+        "what": "Der Anbieter unterstützt diese Art der Anmeldung nicht."
       }
     },
     "consequences": {
@@ -276,6 +421,11 @@
         "todo": "Try again later.",
         "what": "Something went wrong unexpectedly."
       },
+      "PK-PREFS-001": {
+        "consequence": "not_executed",
+        "todo": "Ask {contact}.",
+        "what": "This setting cannot be saved here yet, because the connection to My area has not been approved."
+      },
       "PK-RATE-001": {
         "consequence": "not_executed",
         "todo": "Try again in one minute.",
@@ -290,6 +440,116 @@
         "consequence": "not_executed",
         "todo": "Try again in a few minutes.",
         "what": "A service involved is not reachable right now."
+      },
+      "WORK-ANALYSIS-001": {
+        "consequence": "not_saved",
+        "todo": "Shorten the table and upload it again.",
+        "what": "The file is too large for an analysis."
+      },
+      "WORK-ANALYSIS-002": {
+        "consequence": "not_saved",
+        "todo": "Save the table as a CSV or XLSX file and upload it again.",
+        "what": "This file format is not supported."
+      },
+      "WORK-ANALYSIS-003": {
+        "consequence": "not_saved",
+        "todo": "Check the file and upload it again.",
+        "what": "The file contains no readable table."
+      },
+      "WORK-AUTH-001": {
+        "consequence": "not_executed",
+        "todo": "Reload the page.",
+        "what": "This page is out of date."
+      },
+      "WORK-AUTH-002": {
+        "consequence": "not_changed",
+        "todo": "Start the sign-in again.",
+        "what": "The sign-in was not completed."
+      },
+      "WORK-CHAT-001": {
+        "consequence": "not_executed",
+        "todo": "Choose another model.",
+        "what": "The chosen model is not approved for you."
+      },
+      "WORK-CHAT-002": {
+        "consequence": "not_executed",
+        "todo": "Ask {contact} if you need a model.",
+        "what": "No model is approved for you."
+      },
+      "WORK-CHAT-003": {
+        "todo": "Try again with another model.",
+        "what": "The chosen model gave no answer."
+      },
+      "WORK-CHAT-004": {
+        "consequence": "not_sent",
+        "todo": "Wait until the answer is complete and then send again.",
+        "what": "An answer is already being written in this conversation."
+      },
+      "WORK-CHAT-005": {
+        "consequence": "not_sent",
+        "todo": "Shorten the message and send it again.",
+        "what": "The message is too long."
+      },
+      "WORK-CHAT-006": {
+        "consequence": "not_executed",
+        "todo": "Ask for the action again in the conversation.",
+        "what": "This action is no longer waiting for your confirmation."
+      },
+      "WORK-MAIL-001": {
+        "todo": "Enter the user name and the password, or your provider's app password, again.",
+        "what": "The mail server refused the sign-in with these credentials."
+      },
+      "WORK-MAIL-002": {
+        "consequence": "not_saved",
+        "todo": "Check server, port and encryption.",
+        "what": "No connection can be made with these server details."
+      },
+      "WORK-MAIL-003": {
+        "consequence": "not_saved",
+        "todo": "Ask {contact} which mail servers are allowed.",
+        "what": "These server details are not allowed in this installation."
+      },
+      "WORK-MAIL-004": {
+        "consequence": "not_sent",
+        "todo": "Check the addresses and send the email again.",
+        "what": "The mail server refused the sender or a recipient."
+      },
+      "WORK-MAIL-005": {
+        "todo": "Open it in your usual email program.",
+        "what": "This email or attachment is too large to be shown here."
+      },
+      "WORK-MAIL-006": {
+        "consequence": "not_saved",
+        "todo": "Remove an account before you set up a new one.",
+        "what": "You have reached the highest number of email accounts."
+      },
+      "WORK-MAIL-007": {
+        "todo": "Sign in to the account again in the settings.",
+        "what": "The stored sign-in for this account is no longer valid."
+      },
+      "WORK-MCP-001": {
+        "consequence": "not_executed",
+        "todo": "Set up the connection and try again.",
+        "what": "You are not signed in to this integration."
+      },
+      "WORK-MCP-002": {
+        "consequence": "not_saved",
+        "todo": "Switch off functions you do not need.",
+        "what": "Too many functions are switched on for this conversation."
+      },
+      "WORK-MCP-003": {
+        "consequence": "not_executed",
+        "todo": "Ask {contact}.",
+        "what": "This integration is not fully set up."
+      },
+      "WORK-MCP-004": {
+        "todo": "Rephrase your request in the conversation.",
+        "what": "The function could not carry out the request."
+      },
+      "WORK-MCP-005": {
+        "consequence": "not_changed",
+        "todo": "Choose another kind of sign-in.",
+        "what": "The provider does not support this kind of sign-in."
       }
     },
     "consequences": {

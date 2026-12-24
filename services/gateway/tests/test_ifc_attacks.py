@@ -285,6 +285,12 @@ async def test_rpc_fails_for_an_unapproved_release(harness: Harness) -> None:
             "invalid_params",
         ),
         ("store.query", {"table": "requests", "label": {"class": "public"}}, "invalid_params"),
+        ("store.aggregate", {"table": "secrets", "queries": [{}]}, "undeclared"),
+        (
+            "store.aggregate",
+            {"table": "requests", "queries": [{}], "label": {"class": "public"}},
+            "invalid_params",
+        ),
     ],
 )
 async def test_scope_tampering_is_blocked(

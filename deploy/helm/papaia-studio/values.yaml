@@ -174,6 +174,15 @@ knowledgeMap:
   # -- REST base of the papaia knowledge map for builder hints. Empty: off.
   url: ""
 
+speech:
+  # -- Alias of the model catalog whose backends serve /audio/transcriptions
+  # (ADR-0090). Empty: speech is not set up, apps offer typing only.
+  model: ""
+  # -- Largest recording in bytes (65536 to 10485760).
+  maxBytes: 1048576
+  # -- Longest recognition in seconds (at most 300).
+  timeoutSeconds: 60
+
 flowTasks:
   # -- Merge open items of the workflow module into "Meine Aufgaben" (ADR-0066).
   enabled: false
@@ -588,8 +597,18 @@ backup:
   #    schema (control_plane, gateway, app_*).
   existingSecret: ""
   image:
-    repository: docker.io/library/postgres
-    tag: 16.16-alpine
+    # -- Image with pg_dump; empty takes papaia-studio-postgres (PostgreSQL 16)
+    #    from global.imageRegistry. A server newer than 16 needs an image with
+    #    its own pg_dump: set repository and tag.
+    repository: ""
+    # -- Tag; empty takes global.imageTag, then the chart appVersion. Required
+    #    with a repository of your own.
+    tag: ""
+  # -- Merged over the common podSecurityContext. 70:70 is the account of the
+  #    PostgreSQL image; the dumps stay writable through its fsGroup.
+  podSecurityContext:
+    runAsUser: 70
+    runAsGroup: 70
   persistence:
     # -- Existing claim for the dumps; empty creates one.
     existingClaim: ""

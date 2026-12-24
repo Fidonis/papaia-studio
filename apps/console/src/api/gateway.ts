@@ -38,16 +38,22 @@ export interface Session {
   readonly kiosk?: KioskSessionInfo | null;
   /** The installation's contact point (PLT-82) as plain text; `null` when none is set. */
   readonly contact?: string | null;
+  /** Whether speech recognition is set up (ADR-0090); absent from an older gateway. */
+  readonly speech?: boolean;
 }
 
 /**
  * Answer of `GET /gw/v1/halt` (`app.platform_halt`): whether the platform-wide
- * emergency halt is active. Only the flag and the key of the fixed notice;
- * reason and author of the halt never leave the platform's state file.
+ * emergency halt is active, and whether the platform is being updated
+ * (ADR-0100). Only the flags and the keys of the fixed notices; reason and
+ * author of the halt never leave the platform's state file.
  */
 export interface PlatformHalt {
   readonly active: boolean;
   readonly message_key: string;
+  /** Writes wait, reading goes on; absent from an older gateway. */
+  readonly update?: boolean;
+  readonly update_message_key?: string;
 }
 
 /** Answer of `POST /gw/v1/auth/logout`: the IdP end-session URL, if any. */
@@ -258,6 +264,46 @@ export interface HandoverLanding {
  */
 export interface BuildRequestResult {
   readonly state: "requested" | "not_needed";
+}
+
+/** A field a process of papaia Flow asks for when it starts. */
+export interface FlowProcessField {
+  readonly name: string;
+  readonly type: "text" | "longtext" | "number" | "date" | "boolean" | "choice";
+  readonly label: string;
+  readonly required: boolean;
+  readonly options: readonly string[];
+}
+
+/** A process the person may start in papaia Flow (`routes_flow._shown`, ADR-0092). */
+export interface FlowProcess {
+  readonly workflow: string;
+  readonly title: { readonly de: string; readonly en: string };
+  readonly description: { readonly de: string; readonly en: string } | null;
+  /** Name of the start target apps use; `null` until the administration enabled the process. */
+  readonly target: string | null;
+  /** An enabling request is open. */
+  readonly requested: boolean;
+  /** The answer to the person's own last request, when it was no; absent from an older gateway. */
+  readonly declined?: { readonly at: string; readonly reason: string | null; readonly expired: boolean } | null;
+  readonly fields: readonly FlowProcessField[];
+  /** Inputs no form field fits; the process cannot be started from a building block. */
+  readonly unsupported: readonly string[];
+}
+
+/** Answer of `GET /gw/v1/flow/processes`. */
+export interface FlowProcessList {
+  readonly state: "ready" | "absent" | "stopped" | "unavailable";
+  readonly items: readonly FlowProcess[];
+}
+
+/** An open request to enable a process for apps (`GET /gw/v1/flow/enable-requests`). */
+export interface FlowEnableRequest {
+  readonly id: string;
+  readonly workflow: string;
+  readonly title: string;
+  readonly requested_by: string | null;
+  readonly created_at: string;
 }
 
 /** Answer of `GET /gw/v1/builder/status`: is the describe builder set up? */

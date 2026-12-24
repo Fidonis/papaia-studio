@@ -1,10 +1,11 @@
 """'My data': what the platform holds about the caller (S10, GDPR Art. 15 and 17).
 
 Employees see their profile, qualifications, the apps they own and *counts*
-of rows that mention them in app stores, and can request a copy or erasure
-without a ticket. A request becomes an ordinary subject request with
+of rows that mention them in app stores, and can request a copy, a correction or
+erasure without a ticket. A request becomes an ordinary subject request with
 ``origin = self``; the privacy coordinators' existing four-eyes flow completes
-it. The caller sees only their own requests and never other people's data.
+it; a correction (Art. 16) is closed by one coordinator and starts no search.
+The caller sees only their own requests and never other people's data.
 
 Third review round (RT-09): rows in apps the caller cannot open are counted
 under a neutral entry (``other_apps``) without the app's slug or table name,
@@ -24,12 +25,14 @@ from datetime import datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Response, status
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from papaia_studio_control_plane.answer_by import answer_by
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
+from papaia_studio_control_plane.errors import conflict, unprocessable
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import (
     App,
@@ -40,14 +43,28 @@ from papaia_studio_control_plane.models import (
     SubjectRequest,
 )
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services import personal_apps, subjects
+from papaia_studio_control_plane.services import flow_requests, personal_apps, subjects
 from papaia_studio_control_plane.services import works_council_digest as wc_digest
 from papaia_studio_control_plane.services.notifications import notify_role
 from papaia_studio_control_plane.services.runner import visible_apps
 
-__all__ = ["open_self_request", "router", "store_row_counts"]
+__all__ = [
+    "MAX_NOTE",
+    "MAX_OPEN_CORRECTIONS",
+    "RequestKind",
+    "open_self_request",
+    "router",
+    "store_row_counts",
+]
+from papaia_studio_core.qualification import EvidenceSource
 
 router = APIRouter(prefix="/me/data", tags=["people"])
+RequestKind = Literal["access", "erasure", "rectification"]
+#: Longest note of a request (``#/$defs/erasure_request`` of the personal area's contract).
+MAX_NOTE = 2000
+#: Corrections one person may have open at the same time: each one notifies every
+#: coordinator, so more would bury the requests of others.
+MAX_OPEN_CORRECTIONS = 10
 #: What the platform deliberately does not keep about a person.
 NOT_HELD = ["access_log_identity", "content", "keystrokes", "screen_time"]
 #: How long one person's store scan is reused for "My data" (RT-09).
@@ -78,9 +95,18 @@ class MyRequestOut(BaseModel):
     """A self-service request and its status."""
 
     id: uuid.UUID
-    kind: Literal["access", "erasure"]
+    kind: RequestKind
     status: str
     created_at: datetime
+    #: The coordinators' reason, in their words; ``None`` while the request is open,
+    #: without a reason and for requests answered before it was kept (ADR-0100).
+    answer: str | None = None
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def due_at(self) -> datetime:
+        """Until when the person has an answer: one calendar month."""
+        return answer_by(self.created_at)
 
 
 class MyDigestOut(BaseModel):
@@ -115,15 +141,19 @@ class MyDataOut(BaseModel):
     #: Number of starred apps and of "recently used" entries (ADR-0063).
     favourite_apps: int = 0
     recent_apps: int = 0
+    #: Workflows the caller started from apps in the last 90 days, and own requests
+    #: to enable one (ADR-0092). The list is part of the export of the personal area.
+    started_workflows: int = 0
+    workflow_requests: int = 0
 
 
 class MyRequestIn(BaseModel):
-    """Ask for a copy or for erasure."""
+    """Ask for a copy, for a correction or for erasure."""
 
     model_config = ConfigDict(extra="forbid")
 
-    kind: Literal["access", "erasure"]
-    note: Annotated[str, Field(max_length=1000)] = ""
+    kind: RequestKind
+    note: Annotated[str, Field(max_length=MAX_NOTE)] = ""
 
 
 async def _requests(session: SessionDep, actor: Actor) -> list[MyRequestOut]:
@@ -140,7 +170,13 @@ async def _requests(session: SessionDep, actor: Actor) -> list[MyRequestOut]:
     ).scalars()
     return [
         MyRequestOut.model_validate(
-            {"id": r.id, "kind": r.kind, "status": r.status, "created_at": r.created_at}
+            {
+                "id": r.id,
+                "kind": r.kind,
+                "status": r.status,
+                "created_at": r.created_at,
+                "answer": r.answer,
+            }
         )
         for r in rows
     ]
@@ -215,6 +251,26 @@ async def my_data(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> MyDa
     ).scalar_one()
     favourite_count, recent_count = await personal_apps.counts(session, actor)
     store_rows = await store_row_counts(ctx, session, actor)
+    qualifications: list[dict[str, object]] = [
+        {
+            "level": e.level,
+            "source": e.source,
+            "achieved_at": e.achieved_at,
+            "valid_until": e.valid_until,
+        }
+        for e in evidence
+    ]
+    if record is not None and record.qualification is not None:
+        # What the identity provider named at the last sign-in; kept for the calls of
+        # other modules, whose tokens name no level (ADR-0091).
+        qualifications.append(
+            {
+                "level": record.qualification,
+                "source": EvidenceSource.IDP_CLAIM.value,
+                "achieved_at": record.last_seen_at,
+                "valid_until": None,
+            }
+        )
     return MyDataOut(
         profile={
             "display_name": record.display_name if record else actor.claims.display_name,
@@ -222,15 +278,7 @@ async def my_data(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> MyDa
             "groups_count": len(actor.principal.groups),
             "roles": sorted(actor.principal.roles),
         },
-        qualifications=[
-            {
-                "level": e.level,
-                "source": e.source,
-                "achieved_at": e.achieved_at,
-                "valid_until": e.valid_until,
-            }
-            for e in evidence
-        ],
+        qualifications=qualifications,
         apps_owned=[{"name": name, "role": role} for name, role in owned],
         legacy_tools_owned=int(legacy),
         store_rows=store_rows,
@@ -239,6 +287,10 @@ async def my_data(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> MyDa
         works_council_digest=_digest_out(await wc_digest.my_data_record(ctx, session, actor)),
         favourite_apps=favourite_count,
         recent_apps=recent_count,
+        started_workflows=len(await flow_requests.runs_of(session, actor.tenant, actor.sub)),
+        workflow_requests=len(
+            await flow_requests.enable_requests_of(session, actor.tenant, actor.sub)
+        ),
     )
 
 
@@ -273,11 +325,15 @@ async def create_request(
     session: SessionDep,
     actor: ActorDep,
 ) -> MyRequestOut:
-    """Request a copy or erasure; the privacy coordinators complete it with four eyes.
+    """Request a copy, a correction or erasure from the privacy coordinators.
 
-    While a request of the same kind is still open, that one is returned
-    (``200``): no second scan, no second notification of every coordinator.
+    A copy and erasure need two of them, a correction one. A correction needs
+    a note: it says what is wrong. While a request of the same kind is still
+    open, that one is returned (``200``): no second scan, no second
+    notification of every coordinator.
     """
+    if body.kind == subjects.RECTIFICATION and not body.note.strip():
+        raise unprocessable("note_required", "Describe what is wrong and how it should read.")
     request, created = await open_self_request(ctx, session, actor, body.kind, body.note)
     if not created:
         response.status_code = status.HTTP_200_OK
@@ -290,14 +346,27 @@ async def open_self_request(
     ctx: AppContext,
     session: AsyncSession,
     actor: Actor,
-    kind: Literal["access", "erasure"],
+    kind: RequestKind,
     note: str,
 ) -> tuple[SubjectRequest, bool]:
     """The caller's open request of ``kind``, or a new one (``True``) for the coordinators.
 
     While a request of the same kind is still open it is returned: no second
-    scan, no second notification of every coordinator.
+    scan, no second notification of every coordinator. Two corrections are
+    the same only when they say the same: each may be about another entry.
+    A correction is stored without identifiers or matches and starts no scan.
+    One person has at most :data:`MAX_OPEN_CORRECTIONS` of them open (409
+    ``corrections_open_limit``).
     """
+    rectification = kind == subjects.RECTIFICATION
+    same = (
+        (
+            SubjectRequest.status == subjects.RECTIFICATION_OPEN,
+            SubjectRequest.note.is_not_distinct_from(note or None),
+        )
+        if rectification
+        else (SubjectRequest.status.in_(_OPEN_STATUSES),)
+    )
     open_request = (
         await session.execute(
             select(SubjectRequest)
@@ -306,7 +375,7 @@ async def open_self_request(
                 SubjectRequest.origin == "self",
                 SubjectRequest.subject_sub == actor.sub,
                 SubjectRequest.kind == kind,
-                SubjectRequest.status.in_(_OPEN_STATUSES),
+                *same,
             )
             .order_by(SubjectRequest.created_at.desc())
             .limit(1)
@@ -314,9 +383,28 @@ async def open_self_request(
     ).scalar_one_or_none()
     if open_request is not None:
         return open_request, False
-    identifiers = [actor.sub]
-    _scan_cache.pop((actor.tenant, actor.sub), None)
-    results = await subjects.scan_stores(session, actor.tenant, identifiers)
+    if rectification:
+        waiting = await session.execute(
+            select(func.count())
+            .select_from(SubjectRequest)
+            .where(
+                SubjectRequest.tenant_id == actor.tenant,
+                SubjectRequest.origin == "self",
+                SubjectRequest.subject_sub == actor.sub,
+                SubjectRequest.status == subjects.RECTIFICATION_OPEN,
+            )
+        )
+        if waiting.scalar_one() >= MAX_OPEN_CORRECTIONS:
+            raise conflict("corrections_open_limit", "Wait for an answer to the open corrections.")
+    identifiers: list[str] = []
+    results: list[dict[str, Any]] = []
+    own_lists: list[dict[str, Any]] = []
+    if not rectification:
+        identifiers = [actor.sub]
+        _scan_cache.pop((actor.tenant, actor.sub), None)
+        results = await subjects.scan_stores(session, actor.tenant, identifiers)
+        # The person is signed in: their subject is known and need not be looked up.
+        own_lists = await subjects.scan_lists(session, actor.tenant, identifiers)
     nonce, ciphertext = ctx.data_sealer.seal(
         json.dumps(identifiers).encode("utf-8"), tenant=actor.tenant, purpose=subjects.PURPOSE
     )
@@ -326,13 +414,21 @@ async def open_self_request(
         tenant_id=actor.tenant,
         reference=f"self-{uuid.uuid4().hex[:12]}",
         kind=kind,
-        status="erasure_pending" if erasure else "searched",
+        status=(
+            subjects.RECTIFICATION_OPEN
+            if rectification
+            else "erasure_pending"
+            if erasure
+            else "searched"
+        ),
         # The person asks; a coordinator (another person) approves.
         erasure_requested_by=actor.sub if erasure else None,
         erasure_requested_at=now if erasure else None,
         nonce=nonce,
         identifiers_ciphertext=ciphertext,
         results=results,
+        own_lists=own_lists,
+        matched_accounts=None if rectification else 1,
         created_by=actor.sub,
         origin="self",
         subject_sub=actor.sub,
@@ -348,7 +444,11 @@ async def open_self_request(
         actor_sub=actor.sub,
         now=now,
         subject={"request_id": str(request.id)},
-        data={"kind": kind, "matches": sum(len(r["row_keys"]) for r in results)},
+        data={
+            "kind": kind,
+            "matches": sum(len(r["row_keys"]) for r in results),
+            "list_entries": sum(len(entry["ids"]) for entry in own_lists),
+        },
     )
     await notify_role(
         session,

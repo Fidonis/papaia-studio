@@ -15,7 +15,9 @@
  * Paths are JSON Pointers (`/screens/0/blocks/2/source`); the root is `""`.
  */
 import schemaJson from "./schema/screens.v1.json" with { type: "json" };
-import type { Column, ScreensV1, Table } from "./types.js";
+import { sourcesOf } from "./derive.js";
+import { foldPhrase } from "./phrases.js";
+import { DATE_RANGE_NAMES, type Block, type BlockType, type Column, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
 
 export interface ValidationIssue {
   path: string;
@@ -212,7 +214,7 @@ class Evaluator {
     const required = schema["required"];
     if (Array.isArray(required)) {
       for (const name of required as string[]) {
-        if (!(name in value)) {
+        if (!Object.hasOwn(value, name)) {
           this.add(pointer(path, name), "is required");
         }
       }
@@ -230,7 +232,8 @@ class Evaluator {
           continue;
         }
       }
-      const sub = properties[key];
+      // Own properties only: "constructor" is not a property of the schema.
+      const sub = Object.hasOwn(properties, key) ? properties[key] : undefined;
       if (sub !== undefined) {
         this.check(sub, value[key], child);
       } else if (additional === false) {
@@ -259,12 +262,155 @@ export const CHECKLIST_COLUMNS: Readonly<Record<string, readonly string[]>> = {
 /** Columns the store adds itself; app tables must not declare them. */
 export const RESERVED_COLUMNS: readonly string[] = ["id"];
 
+/** Blocks a display app cannot hold: they write, ask, or run code of the author (ADR-0089). */
+export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "requests", "ask", "custom", "filter"];
+
+/** Options a display app cannot use, per block type. */
+export const DISPLAY_REFUSED_OPTIONS: Readonly<Partial<Record<BlockType, readonly string[]>>> = {
+  table: ["editable", "action", "export"],
+  chart: ["drill"],
+  documents: ["searchArg"],
+};
+
+const DATE_TYPES: readonly string[] = ["date", "datetime"];
+const NUMBER_TYPES: readonly string[] = ["integer", "decimal"];
+/** Form columns a spoken text cannot fill. */
+const NOT_SPOKEN: readonly string[] = ["photo", "boolean"];
+
+function isRealDate(value: string): boolean {
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !value.startsWith("0000") && !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}
+
+/** Whether `value` can be the start value of a filter control. */
+function fitsControl(control: FilterControl, value: unknown): boolean {
+  switch (control) {
+    case "daterange": {
+      if (typeof value === "string") return (DATE_RANGE_NAMES as readonly string[]).includes(value);
+      if (!isObject(value)) return false;
+      const bounds = [value["from"], value["to"]].filter((b): b is string => typeof b === "string");
+      const [first, last] = bounds;
+      return bounds.every(isRealDate) && (first === undefined || last === undefined || first <= last);
+    }
+    case "multi":
+      return Array.isArray(value);
+    case "search":
+      return typeof value === "string";
+    case "select":
+      return typeof value !== "object";
+  }
+}
+
+/** A display app only shows data. */
+function displayIssues(app: ScreensV1, add: (path: string, message: string) => void): void {
+  if (app.display === undefined) return;
+  if (app.voice !== undefined) {
+    add("/voice", "a display app only shows data; it takes no voice commands");
+  }
+  app.screens.forEach((screen, s) => {
+    screen.blocks.forEach((block, b) => {
+      const path = `/screens/${String(s)}/blocks/${String(b)}`;
+      if (DISPLAY_REFUSED_BLOCKS.includes(block.type)) {
+        add(`${path}/type`, `a display app only shows data; it cannot hold a "${block.type}" block`);
+      }
+      const options = block as unknown as Readonly<Record<string, unknown>>;
+      for (const option of DISPLAY_REFUSED_OPTIONS[block.type] ?? []) {
+        if (options[option] !== undefined && options[option] !== false) {
+          add(`${path}/${option}`, `a display app only shows data; "${option}" is not possible`);
+        }
+      }
+    });
+  });
+}
+
+const CURRENCY_CODE = /^[A-Z]{3}$/u;
+
+/** The parts of a value format fit its kind (ADR-0097). */
+function formatIssues(app: ScreensV1, add: (path: string, message: string) => void): void {
+  for (const [field, format] of Object.entries(app.formats ?? {})) {
+    const path = pointer("/formats", field);
+    const { kind, unit, decimals } = format;
+    if (unit !== undefined && (kind === "percent" || kind === "text")) add(`${path}/unit`, `the format "${kind}" takes no unit`);
+    if (unit !== undefined && kind === "currency" && !CURRENCY_CODE.test(unit)) add(`${path}/unit`, "a currency is a code of three capital letters, for example EUR");
+    if (decimals !== undefined && (kind === "integer" || kind === "text")) add(`${path}/decimals`, `the format "${kind}" takes no decimals`);
+  }
+}
+
+/** Voice commands point at existing screens, blocks and fields. */
+function voiceIssues(app: ScreensV1, add: (path: string, message: string) => void): void {
+  const blocks = new Map<string, Block>();
+  for (const block of app.screens.flatMap((s) => s.blocks)) {
+    if (!blocks.has(block.id)) blocks.set(block.id, block);
+  }
+  const target = <T extends BlockType>(id: string, types: readonly T[], path: string): Extract<Block, { type: T }> | undefined => {
+    const block = blocks.get(id);
+    if (block === undefined || !(types as readonly BlockType[]).includes(block.type)) {
+      add(path, `there is no ${types.join(" or ")} block "${id}"`);
+      return undefined;
+    }
+    return block as Extract<Block, { type: T }>;
+  };
+  const checkAction = (action: VoiceAction, path: string): void => {
+    switch (action.kind) {
+      case "screen":
+        if (!app.screens.some((s) => s.id === action.screen)) add(`${path}/screen`, `there is no screen "${action.screen}"`);
+        break;
+      case "read":
+        target(action.block, ["kpi", "status"], `${path}/block`);
+        break;
+      case "filter": {
+        const block = target(action.filter, ["filter"], `${path}/filter`);
+        const field = block?.fields.find((f) => f.field === action.field);
+        if (block !== undefined && field === undefined) {
+          add(`${path}/field`, `the filter "${action.filter}" has no field "${action.field}"`);
+        }
+        // A command names one value, also for a control that takes several.
+        if (field !== undefined && action.value !== undefined && (field.control === "daterange" || field.control === "search") && !fitsControl(field.control, action.value)) {
+          add(`${path}/value`, `this value does not fit the control "${field.control}"`);
+        }
+        break;
+      }
+      case "fill": {
+        const block = target(action.block, ["form"], `${path}/block`);
+        if (block === undefined) break;
+        if (!block.fields.some((f) => f.column === action.column)) {
+          add(`${path}/column`, `the form "${action.block}" has no field "${action.column}"`);
+          break;
+        }
+        const column = app.tables?.find((t) => t.name === block.table)?.columns.find((c) => c.name === action.column);
+        if (column !== undefined && NOT_SPOKEN.includes(column.type)) {
+          add(`${path}/column`, `spoken words cannot fill "${action.column}" (${column.type})`);
+        }
+        break;
+      }
+      case "reset":
+      case "refresh":
+        break;
+    }
+  };
+  const ids = new Set<string>();
+  const phrases = new Set<string>();
+  (app.voice?.commands ?? []).forEach((command, c) => {
+    const path = `/voice/commands/${String(c)}`;
+    if (ids.has(command.id)) add(`${path}/id`, `the command id "${command.id}" is used twice`);
+    ids.add(command.id);
+    command.phrases.forEach((phrase, p) => {
+      const folded = foldPhrase(phrase);
+      if (folded === "") add(`${path}/phrases/${String(p)}`, "the phrase needs at least one letter or digit");
+      else if (phrases.has(folded)) add(`${path}/phrases/${String(p)}`, `the phrase "${phrase}" is used twice`);
+      phrases.add(folded);
+    });
+    checkAction(command.action, `${path}/action`);
+  });
+}
+
 function semanticIssues(app: ScreensV1): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const add = (path: string, message: string): void => {
     issues.push({ path, message });
   };
-  const sources = app.sources ?? {};
+  // Without a prototype, so that a source called "constructor" is only there when the app declares it.
+  const sources: Readonly<Record<string, Source>> = Object.assign(Object.create(null) as Record<string, Source>, app.sources);
   const tables = new Map<string, Table>();
   (app.tables ?? []).forEach((table, t) => {
     const path = `/tables/${String(t)}`;
@@ -326,6 +472,34 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       add(path, `the table "${table.name}" has no column "${field}"`);
     }
   };
+  /** Type of a column of a table source; undefined when it is not known here (views, tools, Data). */
+  const typeOfField = (sourceId: string, field: string): string | undefined => {
+    const table = tableOfSource(sourceId);
+    return table === undefined ? undefined : columnOf(table, field)?.type;
+  };
+  const checkNumberField = (path: string, sourceId: string, field: string | undefined, aggregate: string): void => {
+    const type = field === undefined || aggregate === "count" ? undefined : typeOfField(sourceId, field);
+    if (type !== undefined && !NUMBER_TYPES.includes(type)) add(path, `"${aggregate}" needs a number; "${field ?? ""}" is ${type}`);
+  };
+  const checkDateField = (path: string, sourceId: string, field: string): void => {
+    checkField(path, sourceId, field);
+    const type = typeOfField(sourceId, field);
+    if (type !== undefined && !DATE_TYPES.includes(type)) add(path, `"${field}" is ${type}, not a date`);
+  };
+  /** Fields the screen already filters by; reset per screen. */
+  let filterFields = new Set<string>();
+  const checkFilterField = (path: string, field: FilterField, screenSources: readonly (readonly [string, Source])[]): void => {
+    if (filterFields.has(field.field)) add(`${path}/field`, `the screen already filters by "${field.field}"`);
+    filterFields.add(field.field);
+    // A view or tool may return the field too; its type is not known here.
+    const types = screenSources.flatMap(([id]) => typeOfField(id, field.field) ?? []);
+    if (field.control === "daterange" && screenSources.every(([, source]) => source.kind === "table") && types.length > 0 && !types.some((t) => DATE_TYPES.includes(t))) {
+      add(`${path}/control`, `"${field.field}" is not a date`);
+    }
+    if (field.default !== undefined && !fitsControl(field.control, field.default)) {
+      add(`${path}/default`, `this start value does not fit the control "${field.control}"`);
+    }
+  };
   const checkTable = (path: string, name: string): Table | undefined => {
     const table = tables.get(name);
     if (table === undefined) {
@@ -342,6 +516,11 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       add(`${spath}/id`, `the screen id "${screen.id}" is used twice`);
     }
     screenIds.add(screen.id);
+    filterFields = new Set();
+    const screenSources = screen.blocks.flatMap(sourcesOf).flatMap((id) => {
+      const source = sources[id];
+      return source === undefined ? [] : [[id, source] as const];
+    });
     screen.blocks.forEach((block, b) => {
       const path = `${spath}/blocks/${String(b)}`;
       if (blockIds.has(block.id)) {
@@ -355,6 +534,9 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
         case "kpi":
           if (checkSource(`${path}/source`, block.source)) {
             checkField(`${path}/field`, block.source, block.field);
+            checkNumberField(`${path}/field`, block.source, block.field, block.aggregate ?? "count");
+            if (block.compare !== undefined) checkDateField(`${path}/compare/field`, block.source, block.compare.field);
+            if (block.spark !== undefined) checkDateField(`${path}/spark/field`, block.source, block.spark.field);
           }
           if ((block.aggregate ?? "count") !== "count" && block.field === undefined) {
             add(`${path}/field`, `"${block.aggregate ?? ""}" needs a field to calculate with`);
@@ -364,6 +546,18 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
           if (checkSource(`${path}/source`, block.source)) {
             checkField(`${path}/x`, block.source, block.x);
             checkField(`${path}/y`, block.source, block.y);
+            checkNumberField(`${path}/y`, block.source, block.y, block.aggregate ?? "count");
+            checkField(`${path}/series`, block.source, block.series);
+            const type = typeOfField(block.source, block.x);
+            if (block.dateGroup !== undefined && type !== undefined && !DATE_TYPES.includes(type)) {
+              add(`${path}/dateGroup`, `grouping by period needs a date; "${block.x}" is ${type}`);
+            }
+          }
+          if (block.series !== undefined && (block.chart === "pie" || block.chart === "donut")) {
+            add(`${path}/series`, "pie and donut charts show one data set; leave out the series");
+          }
+          if (block.chart === "stacked_bar" && block.aggregate === "avg") {
+            add(`${path}/aggregate`, "stacked bars add up, and averages cannot be added; choose another chart");
           }
           if ((block.aggregate ?? "count") !== "count" && block.y === undefined) {
             add(`${path}/y`, `"${block.aggregate ?? ""}" needs a field to calculate with`);
@@ -433,9 +627,41 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
             add(`${path}/source`, "a question box needs a tool source; data views and tables take no input");
           }
           break;
+        case "workflow":
+          (block.fields ?? []).forEach((field, f) => {
+            const fpath = `${path}/fields/${String(f)}/options`;
+            if (field.type === "choice" && (field.options ?? []).length === 0) add(fpath, "a choice field needs at least one option");
+            if (field.type !== "choice" && field.options !== undefined) add(fpath, "options are only allowed for choice fields");
+          });
+          break;
+        case "requests":
+          break;
+        case "filter":
+          block.fields.forEach((field, f) => {
+            checkFilterField(`${path}/fields/${String(f)}`, field, screenSources);
+          });
+          break;
+        case "status": {
+          if (checkSource(`${path}/source`, block.source)) {
+            checkField(`${path}/labelField`, block.source, block.labelField);
+            checkField(`${path}/valueField`, block.source, block.valueField);
+          }
+          const ordered = block.rules.flatMap((rule, r) => (rule.op === "eq" ? [] : [[rule, r] as const]));
+          for (const [rule, r] of ordered) {
+            if (typeof rule.value !== "number") add(`${path}/rules/${String(r)}/value`, `the comparison "${rule.op}" needs a number`);
+          }
+          const type = typeOfField(block.source, block.valueField);
+          if (ordered.length > 0 && type !== undefined && !NUMBER_TYPES.includes(type)) {
+            add(`${path}/valueField`, `the rules compare sizes; "${block.valueField}" is ${type}`);
+          }
+          break;
+        }
       }
     });
   });
+  formatIssues(app, add);
+  voiceIssues(app, add);
+  displayIssues(app, add);
   return issues;
 }
 

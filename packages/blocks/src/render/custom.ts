@@ -17,6 +17,9 @@ import { Component, createRef, type ComponentChild } from "preact";
 import type { CustomBlock as CustomBlockDef } from "../types.js";
 import type { Row, StoreQueryOptions, Where } from "@papaia-studio/sdk";
 
+import { filterLabel } from "./filter.js";
+import type { DataRow } from "./format.js";
+import { REFRESH_ALL } from "./hub.js";
 import { html, type CustomBlockContext, type CustomBlockFunction, type CustomTableAccess, type Env } from "./env.js";
 
 interface Props {
@@ -26,6 +29,14 @@ interface Props {
 
 interface State {
   readonly error: "missing" | "failed" | undefined;
+  /** Filtered fields the module could not apply; all of them until it asks for the filters. */
+  readonly ignored: readonly string[] | undefined;
+}
+
+/** What only the mounted block knows: the filters of this moment and who wants to hear of changes. */
+export interface CustomLive {
+  filter(rows: readonly DataRow[]): readonly DataRow[];
+  onChange(listener: () => void): () => void;
 }
 
 function undeclared(kind: string, name: string): Error {
@@ -39,7 +50,7 @@ export function resolveModule(env: Env, path: string): CustomBlockFunction | und
   return undefined;
 }
 
-export function customContext(block: CustomBlockDef, env: Env): CustomBlockContext {
+export function customContext(block: CustomBlockDef, env: Env, live: CustomLive): CustomBlockContext {
   const sources = new Set(block.sources ?? []);
   const tables = new Set(block.tables ?? []);
   const store = env.hub.client.store;
@@ -61,6 +72,8 @@ export function customContext(block: CustomBlockDef, env: Env): CustomBlockConte
         delete: async (where: Where) => changed(await store.delete(name, where)),
       });
     },
+    filter: (rows: Parameters<CustomBlockContext["filter"]>[0]) => live.filter(rows as readonly DataRow[]),
+    onChange: (listener: () => void) => live.onChange(listener),
     announce: (message: string) => {
       env.announce(message);
     },
@@ -68,20 +81,28 @@ export function customContext(block: CustomBlockDef, env: Env): CustomBlockConte
 }
 
 export class Custom extends Component<Props, State> {
-  override state: State = { error: undefined };
+  override state: State = { error: undefined, ignored: undefined };
+  private readonly listeners = new Set<() => void>();
+  private unsubscribe: (() => void) | undefined;
   private readonly host = createRef<HTMLDivElement>();
   private cleanup: (() => void) | undefined;
   private mounted = "";
 
   override componentDidMount(): void {
+    this.unsubscribe = this.props.env.hub.subscribe((changed) => {
+      const { block, env } = this.props;
+      if (changed === REFRESH_ALL || (block.tables ?? []).includes(changed) || (block.sources ?? []).some((id) => env.hub.concerns(id, changed))) this.tell();
+    });
     this.mount();
   }
 
-  override componentDidUpdate(): void {
+  override componentDidUpdate(previous: Props): void {
     if (this.mounted !== this.key()) this.mount();
+    else if (JSON.stringify(previous.env.filters.values) !== JSON.stringify(this.props.env.filters.values)) this.tell();
   }
 
   override componentWillUnmount(): void {
+    this.unsubscribe?.();
     this.unmount();
   }
 
@@ -90,7 +111,32 @@ export class Custom extends Component<Props, State> {
     return JSON.stringify([block.module, block.sources ?? [], block.tables ?? []]);
   }
 
+  private tell(): void {
+    for (const listener of [...this.listeners]) {
+      try {
+        listener();
+      } catch {
+        this.setState({ error: "failed" });
+      }
+    }
+  }
+
+  private readonly live: CustomLive = {
+    filter: (rows) => {
+      const { rows: kept, ignored } = this.props.env.filters.apply(rows);
+      if (JSON.stringify(ignored) !== JSON.stringify(this.state.ignored)) this.setState({ ignored });
+      return kept;
+    },
+    onChange: (listener) => {
+      this.listeners.add(listener);
+      return () => {
+        this.listeners.delete(listener);
+      };
+    },
+  };
+
   private unmount(): void {
+    this.listeners.clear();
     try {
       this.cleanup?.();
     } catch {
@@ -116,7 +162,7 @@ export class Custom extends Component<Props, State> {
       this.setState({ error: "failed" });
     };
     try {
-      const result = fn(element, customContext(block, env));
+      const result = fn(element, customContext(block, env, this.live));
       if (result instanceof Promise) {
         (result as Promise<unknown>).then((cleanup) => {
           if (typeof cleanup === "function") this.cleanup = cleanup as () => void;
@@ -131,8 +177,13 @@ export class Custom extends Component<Props, State> {
 
   override render(): ComponentChild {
     const { block, env } = this.props;
+    // A module that shows rows and never asks for the filters is not filtered; the reader has to know.
+    const ignored = (block.sources ?? []).length === 0 ? [] : (this.state.ignored ?? Object.keys(env.filters.values)).filter((field) => env.filters.values[field] !== undefined);
     return html`<div class="pb-custom">
       <div class="pb-custom-host" ref=${this.host}></div>
+      ${ignored.length === 0
+        ? null
+        : html`<ul class="pb-notes"><li>${env.t("note.not_filtered", { fields: ignored.map((field) => filterLabel(env, field)).join(", ") })}</li></ul>`}
       ${this.state.error === undefined
         ? null
         : html`<p class="pb-state pb-state-error" role="alert">${this.state.error === "missing" ? env.t("custom.missing", { module: block.module }) : env.t("custom.failed")}</p>`}

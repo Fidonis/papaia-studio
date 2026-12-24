@@ -1,0 +1,277 @@
+{
+  "description": "Voice commands must point at existing screens, blocks and fields; phrases count as equal without case, umlauts and punctuation.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "orders": {
+        "kind": "table",
+        "table": "orders"
+      },
+      "sales": {
+        "kind": "view",
+        "view": "sales-by-month"
+      }
+    },
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "label": "Customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "region",
+            "type": "choice",
+            "options": [
+              "North",
+              "South"
+            ]
+          },
+          {
+            "name": "kind",
+            "type": "text"
+          },
+          {
+            "name": "amount",
+            "type": "decimal"
+          },
+          {
+            "name": "urgent",
+            "type": "boolean"
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "created",
+            "type": "datetime"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "pick",
+            "type": "filter",
+            "width": "full",
+            "title": "Selection",
+            "fields": [
+              {
+                "field": "region",
+                "control": "select",
+                "default": "North"
+              },
+              {
+                "field": "kind",
+                "label": "Kind",
+                "control": "multi",
+                "default": [
+                  "new",
+                  "repeat"
+                ]
+              },
+              {
+                "field": "due",
+                "control": "daterange",
+                "default": "this_month"
+              },
+              {
+                "field": "created",
+                "control": "daterange",
+                "default": {
+                  "from": "2026-01-01",
+                  "to": "2026-06-30"
+                }
+              },
+              {
+                "field": "customer",
+                "control": "search",
+                "default": "Ltd"
+              },
+              {
+                "field": "urgent",
+                "control": "select"
+              }
+            ]
+          },
+          {
+            "id": "count",
+            "type": "kpi",
+            "source": "orders",
+            "label": "Orders"
+          },
+          {
+            "id": "new",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "amount"
+              },
+              {
+                "column": "urgent"
+              },
+              {
+                "column": "photo"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "voice": {
+      "commands": [
+        {
+          "id": "a",
+          "phrases": [
+            "Öffne: Übersicht!"
+          ],
+          "action": {
+            "kind": "screen",
+            "screen": "gone"
+          }
+        },
+        {
+          "id": "b",
+          "phrases": [
+            "oeffne uebersicht",
+            "?!"
+          ],
+          "action": {
+            "kind": "read",
+            "block": "new"
+          }
+        },
+        {
+          "id": "b",
+          "phrases": [
+            "three"
+          ],
+          "action": {
+            "kind": "filter",
+            "filter": "count",
+            "field": "region"
+          }
+        },
+        {
+          "id": "d",
+          "phrases": [
+            "four"
+          ],
+          "action": {
+            "kind": "filter",
+            "filter": "pick",
+            "field": "amount"
+          }
+        },
+        {
+          "id": "e",
+          "phrases": [
+            "five"
+          ],
+          "action": {
+            "kind": "filter",
+            "filter": "pick",
+            "field": "due",
+            "value": "someday"
+          }
+        },
+        {
+          "id": "f",
+          "phrases": [
+            "six"
+          ],
+          "action": {
+            "kind": "fill",
+            "block": "new",
+            "column": "region"
+          }
+        },
+        {
+          "id": "g",
+          "phrases": [
+            "seven"
+          ],
+          "action": {
+            "kind": "fill",
+            "block": "new",
+            "column": "photo"
+          }
+        },
+        {
+          "id": "h",
+          "phrases": [
+            "eight"
+          ],
+          "action": {
+            "kind": "fill",
+            "block": "count",
+            "column": "customer"
+          }
+        }
+      ]
+    }
+  },
+  "issues": [
+    {
+      "code": "unknown_screen",
+      "path": "/voice/commands/0/action/screen"
+    },
+    {
+      "code": "duplicate_phrase",
+      "path": "/voice/commands/1/phrases/0"
+    },
+    {
+      "code": "phrase_empty",
+      "path": "/voice/commands/1/phrases/1"
+    },
+    {
+      "code": "unknown_block",
+      "path": "/voice/commands/1/action/block"
+    },
+    {
+      "code": "duplicate_command_id",
+      "path": "/voice/commands/2/id"
+    },
+    {
+      "code": "unknown_block",
+      "path": "/voice/commands/2/action/filter"
+    },
+    {
+      "code": "unknown_filter_field",
+      "path": "/voice/commands/3/action/field"
+    },
+    {
+      "code": "filter_value_mismatch",
+      "path": "/voice/commands/4/action/value"
+    },
+    {
+      "code": "unknown_form_field",
+      "path": "/voice/commands/5/action/column"
+    },
+    {
+      "code": "fill_needs_text",
+      "path": "/voice/commands/6/action/column"
+    },
+    {
+      "code": "unknown_block",
+      "path": "/voice/commands/7/action/block"
+    }
+  ]
+}

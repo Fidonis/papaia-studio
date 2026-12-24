@@ -207,6 +207,8 @@ def test_shell_config_contains_scopes_fixtures_and_problems(
     assert data["app"]["slug"] == "purchase-requests"
     assert set(data["fixtures"]["data"]) == {"erp/get", "erp/list"}
     assert data["fixtures"]["store"]["requests"] == [{"id": "1"}]
+    # The mock refuses figures over a wrong column as the gateway does (ADR-0096).
+    assert "decimal" in data["fixtures"]["columns"]["requests"].values()
     assert data["fixtures"]["latencyMs"] == 5
     assert any("c.json" in p and "object" in p for p in data["problems"])
     assert any("d.json" in p and "line 1" in p for p in data["problems"])
