@@ -82,8 +82,10 @@ An exchange maps the claims of the exchanging client. The clients of Me and the 
 of every group given as a path, and takes the groups of the person's last console sign-in for a token
 without any (`claims.complete_groups`). Roles always come from the token. The price: a group the person
 lost since that sign-in still shows its apps by name in Me and the workplace; opening an app needs a
-console session, which has the current groups. A level given only as the claim `ty_qual` is not kept and
-stays missing until the core maps it into the exchange.
+console session, which has the current groups. The level works the same way: the control plane keeps the one
+of the last console sign-in with the person (`principals.qualification`, migration 0035) and uses it for a call
+of another module whose token names none. Without it a reviewer saw every review in Studio and none in Me or
+the workplace. The person reads the kept level under "My data".
 
 ### Roles
 

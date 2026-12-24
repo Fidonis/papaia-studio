@@ -242,6 +242,29 @@ async def test_a_call_of_another_module_never_rewrites_the_person(
         assert (record.roles, record.groups) == (["team_reviewer"], ["sales"])
 
 
+async def test_the_level_of_the_last_sign_in_counts_for_a_token_without_one(flow: Any) -> None:
+    """The exchange of Me and the workplace names no level; the reviews still belong there."""
+    await flow.shared_app_in_review()
+    thin = {**REVIEWER, "qual": None, "ty_channel": "tasks", "ty_caller": "papaia-me"}
+
+    async def reviews(claims: dict[str, Any]) -> list[str]:
+        return [
+            i["kind"] for i in await _list(flow, flow.REVIEWER, claims) if i["kind"] == "review"
+        ]
+
+    # Never signed in to the console: nothing to go by.
+    assert await reviews(thin) == []
+    await flow.touch(flow.REVIEWER, **REVIEWER)
+    assert await reviews(thin) == ["review"]
+    own = await flow.api.request("GET", "/api/v1/me/data", flow.REVIEWER, claims=REVIEWER)
+    (level,) = own.json()["qualifications"]
+    assert (level["level"], level["source"]) == (4, "idp_claim")
+    # A level the token does name wins, and a level taken away is gone with the next sign-in.
+    assert await reviews({**thin, "qual": "Q1"}) == []
+    await flow.touch(flow.REVIEWER, **{**REVIEWER, "qual": None})
+    assert await reviews(thin) == []
+
+
 async def test_studio_administration_holds_no_duty(flow: Any) -> None:
     """What ``studio-admin`` gives (gateway ``claims.BASE_ROLES``) opens no duty (ADR-0091)."""
     app_id, release = await flow.shared_app_in_review()

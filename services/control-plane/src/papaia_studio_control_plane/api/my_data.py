@@ -43,7 +43,7 @@ from papaia_studio_control_plane.models import (
     SubjectRequest,
 )
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services import personal_apps, subjects
+from papaia_studio_control_plane.services import flow_requests, personal_apps, subjects
 from papaia_studio_control_plane.services import works_council_digest as wc_digest
 from papaia_studio_control_plane.services.notifications import notify_role
 from papaia_studio_control_plane.services.runner import visible_apps
@@ -56,6 +56,7 @@ __all__ = [
     "router",
     "store_row_counts",
 ]
+from papaia_studio_core.qualification import EvidenceSource
 
 router = APIRouter(prefix="/me/data", tags=["people"])
 RequestKind = Literal["access", "erasure", "rectification"]
@@ -137,6 +138,10 @@ class MyDataOut(BaseModel):
     #: Number of starred apps and of "recently used" entries (ADR-0063).
     favourite_apps: int = 0
     recent_apps: int = 0
+    #: Workflows the caller started from apps in the last 90 days, and own requests
+    #: to enable one (ADR-0092). The list is part of the export of the personal area.
+    started_workflows: int = 0
+    workflow_requests: int = 0
 
 
 class MyRequestIn(BaseModel):
@@ -237,6 +242,26 @@ async def my_data(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> MyDa
     ).scalar_one()
     favourite_count, recent_count = await personal_apps.counts(session, actor)
     store_rows = await store_row_counts(ctx, session, actor)
+    qualifications: list[dict[str, object]] = [
+        {
+            "level": e.level,
+            "source": e.source,
+            "achieved_at": e.achieved_at,
+            "valid_until": e.valid_until,
+        }
+        for e in evidence
+    ]
+    if record is not None and record.qualification is not None:
+        # What the identity provider named at the last sign-in; kept for the calls of
+        # other modules, whose tokens name no level (ADR-0091).
+        qualifications.append(
+            {
+                "level": record.qualification,
+                "source": EvidenceSource.IDP_CLAIM.value,
+                "achieved_at": record.last_seen_at,
+                "valid_until": None,
+            }
+        )
     return MyDataOut(
         profile={
             "display_name": record.display_name if record else actor.claims.display_name,
@@ -244,15 +269,7 @@ async def my_data(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> MyDa
             "groups_count": len(actor.principal.groups),
             "roles": sorted(actor.principal.roles),
         },
-        qualifications=[
-            {
-                "level": e.level,
-                "source": e.source,
-                "achieved_at": e.achieved_at,
-                "valid_until": e.valid_until,
-            }
-            for e in evidence
-        ],
+        qualifications=qualifications,
         apps_owned=[{"name": name, "role": role} for name, role in owned],
         legacy_tools_owned=int(legacy),
         store_rows=store_rows,
@@ -261,6 +278,10 @@ async def my_data(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> MyDa
         works_council_digest=_digest_out(await wc_digest.my_data_record(ctx, session, actor)),
         favourite_apps=favourite_count,
         recent_apps=recent_count,
+        started_workflows=len(await flow_requests.runs_of(session, actor.tenant, actor.sub)),
+        workflow_requests=len(
+            await flow_requests.enable_requests_of(session, actor.tenant, actor.sub)
+        ),
     )
 
 

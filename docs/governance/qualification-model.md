@@ -39,7 +39,7 @@ Independent of the level and also delivered as claims or imports:
 
 | Source | Max level | Notes |
 |---|---|---|
-| IdP claim (`ty_qual`) or group pattern | Q4 | Preferred; the IdP remains the authority |
+| IdP claim (`ty_qual`) or group pattern | Q4 | Preferred; the IdP remains the authority. The level of the last console sign-in is kept for calls of other modules (ADR-0091) |
 | LMS via webhook, SCIM or CSV import | Q4 | Import requires `platform_admin`; four eyes for bulk changes |
 | Built-in quiz | **Q2** | Stored in a signed platform attribute store. The quiz never writes IdP groups. Capped at Q2 because a quiz is easy to game; higher levels need a human-confirmed record (RT conflict) |
 | Placement test | Q2 | Repeatable, attempts not stored (QUA-07, 0.2) |

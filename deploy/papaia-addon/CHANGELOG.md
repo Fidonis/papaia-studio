@@ -42,8 +42,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   (`killswitch`, `dpo`, `iso`, `works_council` and the others) out of its token scope at every run. Map
   them again after each sync; until then nobody can trigger the emergency stop in Studio (README,
   "Roles").
-- The control plane migrates its schema to `0034` (one table for started workflows, one for requests to
-  enable a workflow); the gateway has no new migration. Take the usual restore point first.
+- The control plane migrates its schema to `0035` (one table for started workflows, one for requests to
+  enable a workflow, and the level of a person's last sign-in); the gateway has no new migration. Take the usual restore point first.
 - After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed

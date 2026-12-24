@@ -439,6 +439,7 @@ def _profile_out(record: PrincipalRecord | None) -> dict[str, Any] | None:
         "account_type": record.account_type,
         "roles": sorted(str(r) for r in record.roles),
         "groups": sorted(str(g) for g in record.groups),
+        "qualification": record.qualification,
         "active": record.active,
         "created_at": _iso(record.created_at),
         "last_seen_at": _iso_or_none(record.last_seen_at),

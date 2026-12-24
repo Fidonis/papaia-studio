@@ -7907,6 +7907,11 @@
             "title": "Requests",
             "type": "array"
           },
+          "started_workflows": {
+            "default": 0,
+            "title": "Started Workflows",
+            "type": "integer"
+          },
           "store_rows": {
             "items": {
               "additionalProperties": true,
@@ -7914,6 +7919,11 @@
             },
             "title": "Store Rows",
             "type": "array"
+          },
+          "workflow_requests": {
+            "default": 0,
+            "title": "Workflow Requests",
+            "type": "integer"
           },
           "works_council_digest": {
             "anyOf": [

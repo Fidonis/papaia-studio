@@ -370,6 +370,9 @@ export interface MyData {
   /** Starred apps and "recently used" entries (ADR-0063); counts only. */
   readonly favourite_apps?: number;
   readonly recent_apps?: number;
+  /** Workflows started from apps in the last 90 days, and own requests to enable one (ADR-0092). */
+  readonly started_workflows?: number;
+  readonly workflow_requests?: number;
 }
 
 /** The person's works-council mail digest subscription as "My data" shows it (M8, ADR-0056). */

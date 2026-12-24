@@ -27,6 +27,7 @@ from papaia_studio_control_plane.auth import (
     PrincipalVerifier,
     build_principal,
     check_internal_caller,
+    claim_evidence,
 )
 from papaia_studio_control_plane.bundlestore import BundleStore
 from papaia_studio_control_plane.crypto import AttributeSigner, Sealer
@@ -40,7 +41,7 @@ from papaia_studio_control_plane.ratelimit import SlidingWindowLimiter
 from papaia_studio_control_plane.services.group_directory import GroupDirectory
 from papaia_studio_control_plane.settings import Settings
 from papaia_studio_core.channels import caller_query_allowed, channel_allows, needs_step_up
-from papaia_studio_core.qualification import Evidence
+from papaia_studio_core.qualification import Evidence, EvidenceSource, QualificationLevel
 
 if TYPE_CHECKING:
     from papaia_studio_control_plane.services.trail_export import TrailExportStats
@@ -189,18 +190,31 @@ async def get_actor(request: Request, ctx: ContextDep, session: SessionDep, now:
     ).scalar_one_or_none()
     if record is not None and not record.active:
         raise ProblemError(403, "principal_deactivated", "This account is deactivated.")
-    if claims.channel not in {"me", "tasks"} and claims.caller is None:
-        await _record_principal(session, record, claims, now)
     evidence: tuple[Evidence, ...] = await load_valid_evidence(
         session, ctx.signer, claims.tenant, claims.sub
     )
+    if claims.channel not in {"me", "tasks"} and claims.caller is None:
+        await _record_principal(session, record, claims, now)
+    elif record is not None and not claim_evidence(claims):
+        # The exchange of another module names no level: a reviewer would see no
+        # review there. The level of the last console sign-in counts, as its groups do.
+        evidence += recorded_evidence(record)
     return Actor(principal=ctx.groups.enrich(build_principal(claims, evidence)), claims=claims)
+
+
+def recorded_evidence(record: PrincipalRecord) -> tuple[Evidence, ...]:
+    """The level the identity provider named at the last console sign-in, if any."""
+    if record.qualification is None or record.last_seen_at is None:
+        return ()
+    level = QualificationLevel(record.qualification)
+    return (Evidence(level, EvidenceSource.IDP_CLAIM, record.last_seen_at),)
 
 
 async def _record_principal(
     session: AsyncSession, record: PrincipalRecord | None, claims: PrincipalClaims, now: datetime
 ) -> None:
     """Create or refresh the principal record from the claims of a console-side sign-in."""
+    level = max((int(e.level) for e in claim_evidence(claims)), default=None)
     if record is None:
         await session.execute(
             insert(PrincipalRecord)
@@ -213,6 +227,7 @@ async def _record_principal(
                 account_type=claims.account_type.value,
                 groups=list(claims.groups),
                 roles=list(claims.roles),
+                qualification=level,
                 active=True,
                 last_seen_at=now,
             )
@@ -224,6 +239,7 @@ async def _record_principal(
         or sorted(record.groups) != sorted(claims.groups)
         or sorted(record.roles) != sorted(claims.roles)
         or (claims.department is not None and claims.department != record.department)
+        or record.qualification != level
     ):
         await session.execute(
             update(PrincipalRecord)
@@ -235,6 +251,7 @@ async def _record_principal(
                 account_type=claims.account_type.value,
                 groups=list(claims.groups),
                 roles=list(claims.roles),
+                qualification=level,
                 last_seen_at=now,
             )
         )

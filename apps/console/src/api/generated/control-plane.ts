@@ -7784,10 +7784,20 @@ export interface components {
             readonly recent_apps?: number;
             /** Requests */
             readonly requests: readonly components["schemas"]["MyRequestOut"][];
+            /**
+             * Started Workflows
+             * @default 0
+             */
+            readonly started_workflows?: number;
             /** Store Rows */
             readonly store_rows: readonly {
                 readonly [key: string]: unknown;
             }[];
+            /**
+             * Workflow Requests
+             * @default 0
+             */
+            readonly workflow_requests?: number;
             readonly works_council_digest?: components["schemas"]["MyDigestOut"] | null;
         };
         /**

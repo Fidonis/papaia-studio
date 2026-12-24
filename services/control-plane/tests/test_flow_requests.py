@@ -250,6 +250,11 @@ async def test_a_person_gets_their_own_runs_of_one_app_and_target(
     assert await listed(flow, second) == ["4"]
     assert await listed(flow, first, sub="u-ben") == ["5"]
 
+    # "My data" says that they are kept, to the person alone.
+    for sub, started in (("u-anna", 4), ("u-ben", 1)):
+        own = await call(flow, "GET", "/api/v1/me/data", sub, author(flow, sub))
+        assert (own.json()["started_workflows"], own.json()["workflow_requests"]) == (started, 0)
+
     async with ctx.db.session() as session:
         exported = await flow_requests.runs_of(session, "acme", "u-anna")
         assert [r["run_id"] for r in exported] == ["4", "3", "2", "1"]

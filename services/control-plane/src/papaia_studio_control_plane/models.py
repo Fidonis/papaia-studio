@@ -31,6 +31,7 @@ from sqlalchemy import (
     LargeBinary,
     MetaData,
     Sequence,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -161,6 +162,9 @@ class PrincipalRecord(Base):
     account_type: Mapped[str] = mapped_column(String(16), default="personal")
     groups: Mapped[list[Any]] = mapped_column(default=list)
     roles: Mapped[list[Any]] = mapped_column(default=list)
+    #: Level the identity provider named at the last console sign-in (0 to 4). Tokens
+    #: other modules exchange carry no level; their calls use this one (ADR-0091).
+    qualification: Mapped[int | None] = mapped_column(SmallInteger)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     last_seen_at: Mapped[datetime | None]
     deactivated_at: Mapped[datetime | None]

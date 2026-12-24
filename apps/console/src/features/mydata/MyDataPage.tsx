@@ -203,6 +203,12 @@ function Overview({ data }: { readonly data: MyData }): ReactNode {
         )}
       </Card>
       <PersonalListsCard favourites={data.favourite_apps ?? 0} recent={data.recent_apps ?? 0} />
+      <Card title={t("myData.workflowsTitle")} description={t("myData.workflowsIntro")} level={2}>
+        <ul className="stack-sm">
+          <li>{t("myData.workflowsStarted", { count: data.started_workflows ?? 0 })}</li>
+          <li>{t("myData.workflowsRequested", { count: data.workflow_requests ?? 0 })}</li>
+        </ul>
+      </Card>
       <Card title={t("myReports.title")} description={t("myReports.intro")} level={2}>
         <Link to="/me/reports">{t("reportNext.myReports")}</Link>
       </Card>
