@@ -132,6 +132,18 @@ spec:
 The gateway routes each request to a backend whose `max_class` covers the highest class in the
 request context; if none qualifies, the call is denied.
 
+## Voice input
+
+Off until the gateway setting `PAPAIA_STUDIO_SPEECH_MODEL` names an alias of the model catalog that
+turns speech into text. **From then on recordings of people's voices are sent to that backend.**
+Settings, checklist and causes of errors: [voice.md](voice.md).
+
+## Screens in halls and offices
+
+Apps marked as display apps only show data; the address `/run/<app>?view=display` hides the console.
+Decide which account signs in there: everyone in front of the screen sees what that person may see.
+See [display.md](display.md).
+
 ## Builder clients
 
 Register external MCP clients for the builder MCP server with a class ceiling (default and maximum

@@ -106,6 +106,38 @@ aufnehmen**: Die Plattform, nicht die App, fragt nach der Kamera, zeigt eine Vor
 das Foto wiederholen. Das Foto wird mit dem Eintrag gespeichert und nur den Personen gezeigt, die
 den Eintrag sehen dürfen. Brechen Sie ab, wird nichts gespeichert.
 
+## Dashboards: filtern und vergleichen
+
+- Ein **Filter** wirkt auf alles auf der Seite, das dieses Feld kennt; andere Teile sagen „Nicht
+  gefiltert nach“ und nennen es. **Filter zurücksetzen** führt zum Anfang zurück. Ihre Auswahl wird
+  nicht gespeichert: Nach dem Neuladen gelten wieder die Startwerte.
+- In manchen Diagrammen können Sie eine Kategorie wählen und danach filtern. Die Tabelle unter dem
+  Diagramm bietet dasselbe mit der Tastatur.
+- Der „Stand“ sagt, wann die Daten gelesen wurden. Sie können sie per Schaltfläche neu laden oder
+  alle 1, 5 oder 15 Minuten laden lassen.
+- Sagt eine App „Unvollständig“, gelten Summen und Anzahlen nur für die geladenen Einträge.
+- **Ein Export enthält alle Einträge**, auch die, die Ihr Filter ausblendet. Die App sagt das neben
+  der Schaltfläche.
+
+## Sprechen statt tippen
+
+Manche Apps lassen sich per Sprache bedienen. **Sprechen** öffnet ein Fenster der Plattform, nicht
+der App. Es nimmt erst auf, wenn Sie **Aufnahme starten** drücken, zeigt die Aufnahme an und endet
+mit **Aufnahme beenden** oder nach kurzer Zeit (15 Sekunden, wenn die App nichts anderes verlangt,
+höchstens 60). Brechen Sie ab oder wechseln Sie die Seite, wird die Aufnahme verworfen.
+
+- **Wohin Ihre Stimme geht:** Die Aufnahme geht an die Spracherkennung, die Ihre Organisation
+  eingerichtet hat, und wird dort in Text umgewandelt; Studio bewahrt sie nicht auf. Die App erhält
+  nur den Text. Wer die Spracherkennung betreibt, sagt Ihnen Ihre Verwaltung.
+- **Was sie kann:** Seiten öffnen, Filter setzen, Daten neu laden, Zahlen vorlesen und Felder
+  ausfüllen. Sie speichert, sendet und löscht nie. Prüfen Sie diktierten Text vor dem Speichern:
+  Die Erkennung verhört sich.
+- **Was Sie sagen können:** **Was kann ich sagen?** zeigt die Befehle. Jeden Befehl können Sie auch
+  **tippen**; ohne Mikrofon oder ohne eingerichtete Spracherkennung ist das der Weg.
+- Denken Sie an andere: Nehmen Sie niemanden mit auf, und sprechen Sie Vertrauliches nicht aus, wo
+  andere mithören. Gesprochene Fragen beantwortet die App laut, wenn auf dem Gerät eine Stimme
+  installiert ist; auch das hören andere mit. Getippte Fragen beantwortet sie nur schriftlich.
+
 ## Gemeinsame Terminals (Kiosk)
 
 An einem gemeinsam genutzten Terminal in Halle oder Lager melden Sie sich immer selbst an, auch

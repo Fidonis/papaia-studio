@@ -28,7 +28,7 @@ IDs ([catalog](../requirements/catalog.md)), and an explicit list of residual ri
 | Reviewer (Q4), data owner, DPO, ISO | Authenticated, trusted for their decision only | Target of social engineering and reviewer attacks |
 | Platform administrator | Highly trusted, organisationally limited | Has host access in self-hosted deployments (residual risk R3) |
 | Connector / MCP server operator | Semi-trusted | Server updates may change tool semantics |
-| LLM backend | Semi-trusted processor | Receives prompts with data; location matters |
+| LLM backend | Semi-trusted processor | Receives prompts with data, and voice recordings when it is the speech model; location matters |
 | External attacker | Untrusted | Phishing, stolen accounts, supply chain |
 | LLM-controlled text | Untrusted | Indirect prompt injection via documents and wiki pages |
 
@@ -138,6 +138,16 @@ Legend: **S** spoofing, **T** tampering, **R** repudiation, **I** information di
 | D | Cost explosion | Budgets per app/team with warnings | LLM-04 |
 | R | Disputed LLM outputs | Logging off or short separate retention; access log records the call, not content | LLM-05 |
 
+**Speech recognition** ([ADR-0090](../adr/0090-voice-commands-and-dictation.md)) uses the same boundary:
+
+| | Threat | Mitigation | Req. |
+|---|---|---|---|
+| S | Someone else in the room, or a loudspeaker, speaks into an open recording | Commands never write, send or delete; forms are saved by the person; the recognised text is visible | – |
+| T | Recognition mishears and an unwanted command runs | Fixed comparison with declared phrases, no model chooses; ambiguous or unknown words run nothing | – |
+| I | Voice recording sent to a backend not approved for it | Routing by class as for `llm.chat`; without a suitable backend the call is refused | EGR-02 |
+| I | Recording or text ends up in logs or errors of the platform | Never written; the decision log records only the call and its result | LLM-05 |
+| D | Large or many recordings | Limits for length and size, rate limits, budgets, kill switch, platform halt | DAT-07, LLM-04 |
+
 ### 4.8 Builder MCP server and external chat clients — TB9
 
 | | Threat | Mitigation | Req. |
@@ -200,6 +210,8 @@ review.
 | A29 | **Personal data in immutable history** (fixtures, prompt examples, commit messages) | Pipeline pattern scan blocks; synthetic fixtures only (RF-08) | VER-09 |
 | A30 | **Classification of employee evaluation as "allowed"** to avoid review | Hard-blocked purposes independent of agreement categories; purpose question in builder; employee data only aggregated | GOV-21, WC-03 |
 | A31 | **Popup exfiltration**: app opens a popup or `target=_blank` link to an attacker URL containing data obtained via the SDK | Closed: no `allow-popups`, external links via `ui.openLink` with allowlist and confirmation ([ADR-0010](../adr/0010-external-links-without-popups.md)); verified by `tests/e2e/exfil/` | RUN-05 |
+| A32 | **Listening in**: an app records a room or a conversation | App code never gets the microphone; the shell records only after a press of a button, visibly, for at most 60 s; tracks are stopped on every end, on hiding the page and on a kill ([ADR-0090](../adr/0090-voice-commands-and-dictation.md)) | RUN-05 |
+| A33 | **Unattended display as a way in**: someone touches a screen in a hall that is signed in as a manager | Display apps contain nothing that writes, sends, exports or records ([ADR-0089](../adr/0089-display-apps-only-show.md)). Residual: the session behind the display view belongs to a person; the device has to be locked down and the account chosen for it (R10) | IAM-05 |
 
 ## Residual risks
 
@@ -218,6 +230,8 @@ the software cannot keep (resolves RF-05 and RF-13).
 | R7 | **LLM output errors** in assistant apps | Statistical systems produce wrong output | Transparency notice, human-in-the-loop for writes, no automated decisions on persons (Art. 22 GDPR) |
 | R8 | **Compromised IdP** | papaia Studio trusts the IdP for authentication | IdP hardening, MFA, conditional access; kill switch at tenant level |
 | R9 | **Availability of a single-instance deployment** | Fail-closed gateway stops all apps when down | Criticality field; HA deployment for critical processes; emergency export |
+| R10 | **Displays and voice in shared rooms**: passers-by read a screen or hear answers read aloud; other people are heard in a recording | The platform cannot see who is in the room | Data class to suit the place, an account with few rights for screens, locked devices, rules on where the microphone may be used |
+| R11 | **What a speech backend does with recordings** | It runs outside papaia Studio's code | A backend of one's own where possible, processor agreement, check of its logs and storage before switching on |
 
 ## Maintenance
 

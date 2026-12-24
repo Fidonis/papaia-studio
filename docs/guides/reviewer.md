@@ -59,6 +59,20 @@ If unsure, use **Request changes** (reviews before release only): the version go
 author with your comment and is not released, without counting as a rejection. A new version is
 reviewed again. Reject when the purpose or the data access is not acceptable as such.
 
+## Dashboards, display apps and voice
+
+| You see | Check |
+|---|---|
+| A filter | Nothing is protected by it: the browser has all entries. Rights belong into the view, the table or the integration |
+| Sums over large sources | Only 2000 entries are loaded; the app says so. Is the figure still useful, or should the view add up? |
+| A display app (section `display`) | It contains nothing that writes, sends, exports, records or asks a model. Does the class suit a screen that passers-by see? An app over its own tables still lists the ordinary table permission; that is a limit of the manifest |
+| The permission `media:speech` | New or widened: this app wants to record speech and turn it into text. Is speaking necessary? Is the class high enough for what people will say (persons: at least `personal`)? |
+| Voice commands | They can open, filter, reset, refresh, read aloud and fill in; none of them writes. Is anything read aloud that others in the room must not hear? |
+| `media:speech` together with `llm`, mail or workflows | The app may pass the spoken text on. Follow where it goes |
+
+Whether speech may be recorded at the workplace is decided by the organisation, not by this review
+([works-council.md](../compliance/works-council.md#voice-input)).
+
 ## Pressure
 
 If someone urges you to approve quickly ("management is waiting"), do not shortcut the checklist.

@@ -134,6 +134,19 @@ Nothing in this list is present in 0.2; the interim column says what holds inste
 - Forms with approval and PDF output; 10–15 templates (MIG-10, MIG-08). *(RF-15)*
 - Exit formats complete (STA-03); compatibility report before upgrades (OPS-03).
 
+## After 0.2.0 (unreleased)
+
+Prepared for the next release; the [changelog](../CHANGELOG.md) lists the details.
+
+| Content | Limits | Documentation |
+|---|---|---|
+| Dashboards from building blocks: more chart kinds, data sets, periods, targets, comparison, filter, status (ADR-0088) | At most 2000 entries of a source are loaded; larger sums need a view or a papaia Data metric | [builder.md](guides/builder.md#building-a-dashboard) |
+| Display apps that only show data, and the view for screens (ADR-0089) | No permanent sign-in for screens; no read-only form of the table permission in the manifest | [display.md](guides/display.md) |
+| Voice: commands and dictation, always also by typing (ADR-0090) | Needs a speech model of the operator; fixed phrases, no free sentences; no wake word | [voice.md](guides/voice.md) |
+
+Not planned: a speech model shipped with the platform, recognition of speakers, and commands that
+save, send or delete.
+
 ## 0.3
 
 - Egress channel web search, allowlisted and classified (EGR-04). Workflow webhooks and mail moved

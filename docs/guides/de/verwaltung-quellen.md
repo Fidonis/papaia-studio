@@ -166,6 +166,11 @@ unbekannte Stufe des Modells als „nicht verfügbar“. Jede dieser Ablehnungen
 ins Audit-Log mit dem Code des Gateways (`class_exceeded`, `invalid_data_class` oder
 `route_class_unknown`) als Fehlercode.
 
+### Modell zur Spracherkennung
+
+Auch das Modell, das gesprochene Worte in Text umwandelt, steht in diesem Katalog und unterliegt
+denselben Grenzen. Einrichten: [sprache.md](sprache.md).
+
 ## Einrichtung
 
 Im papaia-Stapel ist nichts einzurichten: Das Add-on hängt `${PAPAIA_CONFIG_DIR}/platform`

@@ -42,6 +42,7 @@ Banning them does not work; people build them anyway. papaia Studio gives them a
 | **Inventory and lifecycle** | Owners, deputies, recertification, leaver handover, inactivity reminders, and a register for legacy tools that are not hosted on the platform. |
 | **Kill switch** | Stop a tenant, app, release, owner, connector, view or single scope within two seconds. |
 | **Works-council-ready logging** | No content logging, pseudonymous access logs, aggregated usage only, break-glass re-identification with notification. |
+| **Dashboards, screens, voice** | Built without code: dashboards with filters and comparisons, display apps that can only show data, and operation by voice or typed command. Voice needs a speech model the operator sets up; without it, typing works. |
 | **Open formats** | Manifest and SDK protocol are public, versioned specifications. Apps, data, approvals and logs export to open formats. |
 | **Any OIDC provider** | Keycloak, Microsoft Entra ID, Authentik, ZITADEL, ADFS. An add-on bundle for the papAIa stack is included. |
 
@@ -170,6 +171,10 @@ Toolchain: Python ≥ 3.12 with [uv](https://docs.astral.sh/uv/), Node.js ≥ 22
   What release 0.2 leaves out (the two-hour rights proof against a real stack, a test against a
   real Entra tenant, measured sizing, offline reads and changes, approved write actions) is listed
   in the roadmap's deferred register; changes per release are in the [changelog](CHANGELOG.md).
+- Guides: [using apps](docs/guides/end-user.md) · [building apps](docs/guides/builder.md) ·
+  [reviewing](docs/guides/reviewer.md) · [administration](docs/guides/admin.md) ·
+  [screens](docs/guides/display.md) · [voice input](docs/guides/voice.md)
+  (German: [docs/guides/de/](docs/guides/de/))
 - [Templates, prompt pack and vetted libraries](templates/README.md)
 - [Contributing](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Code of conduct](CODE_OF_CONDUCT.md)
 - [Security policy](SECURITY.md)

@@ -24,15 +24,15 @@ Eine App **für sich selbst** können Sie sofort bauen: ohne Kurs, ohne Ticket, 
 
 1. Öffnen Sie **App bauen** im Menü.
 2. Beschreiben Sie in einem Satz, was die App tun soll, oder wählen Sie einen Startpunkt
-   (*Dashboard*, *Formular / Erfassung*, *Checkliste*, *Liste / Tabelle*) oder eine fertige
-   **Vorlage** (*Auftragsübersicht*, *Mängelmeldung*, *Schichtcheckliste*, *Inventar*). Vorlagen
-   enthalten Beispielinhalte; ersetzen Sie sie durch Ihre eigenen.
-   Sobald Sie etwas beschrieben haben, schlägt der Baukasten einen **Namen** vor, den Sie ändern
-   können, und zeigt Apps mit ähnlichem Zweck: Vielleicht gibt es Ihre App schon.
-   Ist auf Ihrer Plattform keine Bauhilfe eingerichtet, steht das gleich über dem Feld. Nennen Sie
-   dann unter **Was wird erfasst?** die Felder, durch Kommas getrennt (zum Beispiel *Gerät,
-   Ausgeliehen von, Rückgabe am*); daraus entsteht der erste Entwurf. Startpunkte beginnen neutral
-   mit Ihrer Beschreibung; nur Vorlagen bringen Beispielinhalte mit.
+   (*Dashboard*, *Anzeige*, *Sprach-App*, *Formular / Erfassung*, *Checkliste*, *Liste / Tabelle*)
+   oder eine fertige **Vorlage** (*Auftragsübersicht*, *Mängelmeldung*, *Schichtcheckliste*,
+   *Inventar*). Vorlagen enthalten Beispielinhalte; ersetzen Sie sie durch Ihre eigenen. Sobald Sie
+   etwas beschrieben haben, schlägt der Baukasten einen **Namen** vor, den Sie ändern können, und
+   zeigt Apps mit ähnlichem Zweck: Vielleicht gibt es Ihre App schon. Ist auf Ihrer Plattform keine
+   Bauhilfe eingerichtet, steht das gleich über dem Feld. Nennen Sie dann unter **Was wird
+   erfasst?** die Felder, durch Kommas getrennt (zum Beispiel *Gerät, Ausgeliehen von, Rückgabe
+   am*); daraus entsteht der erste Entwurf. Startpunkte beginnen neutral mit Ihrer Beschreibung;
+   nur Vorlagen bringen Beispielinhalte mit.
 3. Passen Sie die App im Baukasten mit Bausteinen an. Die Vorschau zeigt das Ergebnis mit
    **Beispieldaten**. Code-Vorlagen und die Kommandozeile finden Sie unter **Für Entwickler**.
 4. Nutzen Sie die App. Private Apps landen automatisch im Inventar, damit nichts verloren geht.
@@ -139,6 +139,73 @@ Lieber direkt in LibreChat bauen: siehe [builder-chat-clients.md](../builder-cha
 **Fotos** brauchen die Berechtigung `media` mit `capture: [photo]` und eine Datenklasse. Fotos von
 Personen oder ihren Arbeitsplätzen sind mindestens `personal`; das bedeutet eine Prüfung auf Stufe H.
 **Offline-Eingabe** braucht `spec.offline.tables` und geht nur für Tabellen bis `internal`.
+
+## Ein Dashboard bauen
+
+Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Seite „Neue App“ mit
+**Dashboard** oder mit der Vorlage dazu.
+
+| Baustein | Was er tut | Gut zu wissen |
+|---|---|---|
+| **Kennzahl** | Anzahl, Summe, Durchschnitt, kleinster oder größter Wert | Auf Wunsch mit Zielwert, Vergleich mit dem Zeitraum davor und kleiner Verlaufslinie |
+| **Diagramm** | Säulen (auch gestapelt), Balken quer, Linie, Fläche, Kreis, Ring | Auf Wunsch Datum nach Tag bis Jahr zusammenfassen, in bis zu 6 Datenreihen aufteilen (der Rest ist „Sonstige“), per Klick auf eine Gruppe auswählen |
+| **Filter** | Eine Wahl für alle Bausteine der Seite: ein Wert, mehrere Werte, ein Zeitraum, eine Suche | Gilt nur, solange die App offen ist. Ein Baustein ohne dieses Feld sagt „Nicht gefiltert nach“ |
+| **Zustände** | Ein Eintrag je Zeile mit einem Zustand wie „Prüfen“ oder „In Ordnung“ | Die erste passende Regel entscheidet; jeder Zustand hat einen Text und eine Form, nie nur eine Farbe |
+
+- **Vergleiche sind gerecht.** Am 10. März vergleicht „Monat“ den 1. bis 10. März mit dem 1. bis
+  10. Februar, nicht mit dem ganzen Februar. Nennen die Daten nur den Monat, zählt der Monat davor
+  ganz, und die App sagt das. Fehlen frühere Werte, steht dort „kein Vergleich“.
+- **Die große Zahl zählt alles**, nicht nur den Zeitraum des Vergleichs. Vergleich und
+  Verlaufslinie nennen ihre Zeiträume; ein Filter auf ihr eigenes Datum ändert sie nicht, andere
+  Filter schon.
+- **Bei Zeiträumen bleiben die neuesten.** Ein Diagramm über die Zeit zeigt die neuesten Zeiträume
+  bis zu seiner Grenze und sagt, wie viele es gibt. Andere Diagramme fassen die kleinsten Gruppen
+  als „Sonstige“ zusammen.
+- **Höchstens 2000 Einträge** einer App-Tabelle werden geladen. Sind es mehr oder meldet eine Quelle,
+  dass ihre Antwort unvollständig ist, sagt der Baustein das, und seine Summe umfasst nur die
+  geladenen Einträge. Bitten Sie dann den Dateneigentümer um eine Datensicht, die schon
+  zusammenzählt, oder nutzen Sie eine Kennzahl aus papaia Data.
+- **Ein Filter ist kein Schutz.** Der Browser hat alle Einträge schon erhalten, und ein Export
+  enthält sie alle. Was jemand nicht sehen darf, müssen die Datensicht, die Rechte der Tabelle oder
+  die Anbindung zurückhalten.
+
+## Eine Anzeige-App bauen
+
+Eine Anzeige-App hängt auf einem Bildschirm und zeigt nur Daten. Beginnen Sie auf der Seite „Neue
+App“ mit **Anzeige**, oder wandeln Sie eine App mit **Nur anzeigen** um; der Baukasten sagt vorher,
+was dabei entfernt wird. Formulare, Checklisten, Abläufe, Fragefelder, Filter, eigener Code,
+bearbeitbare Tabellen, Schaltflächen in Zeilen, Export und Sprache sind darin nicht möglich;
+Baukasten und Prüfung lehnen sie ab. Zum Erfassen bauen Sie eine zweite App auf denselben Daten.
+
+Sie wählen, wie oft die Daten neu gelesen werden, ob die Seiten wechseln, ob eine Uhr zu sehen ist
+und ob die Anzeige hell oder dunkel ist. **Alle vor dem Bildschirm sehen die Daten mit den Rechten
+der Person, die sich dort angemeldet hat.** Wählen Sie Daten, die zum Ort passen. Den Bildschirm
+einrichten: [anzeige.md](anzeige.md).
+
+## Eine Sprach-App bauen
+
+Eine App lässt sich per Sprache bedienen oder indem man dieselben Worte tippt. Beginnen Sie auf der
+Seite „Neue App“ mit **Sprach-App**, oder schalten Sie in einer vorhandenen App **Mit Sprache
+bedienen** ein; der Baukasten kann passende Befehle vorschlagen. Sie treffen drei Entscheidungen:
+
+1. **Wie sensibel sind die gesprochenen Worte?** Das ist die Datenklasse des Sprachteils. Wird über
+   Personen gesprochen, wählen Sie mindestens `personal`. Die Aufnahme geht nur an ein Modell, das
+   für diese Klasse freigegeben ist, und die Klasse kann die Risikostufe der App erhöhen.
+2. **Welche Befehle?** Höchstens 40, jeder mit 1 bis 8 Formulierungen. Ein Befehl kann eine Seite
+   öffnen, einen Filter setzen, die Filter zurücksetzen, die Daten neu laden, eine Kennzahl oder
+   einen Status vorlesen oder Worte in ein Formularfeld schreiben. Seitentitel, „Aktualisieren“,
+   „Filter zurücksetzen“ und „Hilfe“ gehen ohne Einrichtung.
+3. **Diktieren?** Wenn Sie es erlauben, kann man in die Textfelder der Formulare diktieren.
+
+**Kein Befehl speichert, sendet oder löscht etwas.** Nach dem Diktieren liest die Person den Text
+und drückt selbst auf Speichern. Befehle werden Wort für Wort verglichen (Groß- und Kleinschreibung,
+Umlaute und Satzzeichen zählen nicht); die längste Formulierung gewinnt, geraten wird nicht. Wählen
+Sie Formulierungen, die verschieden klingen, und probieren Sie sie durch Tippen aus.
+
+Die Spracherkennung braucht ein Modell, das Ihre Verwaltung einrichtet
+([sprache.md](sprache.md)). Ohne dieses Modell funktioniert die App weiter: Sie sagt, dass die
+Spracherkennung nicht eingerichtet ist, und man tippt. Mit **Ausprobieren** lassen sich die Befehle
+in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
 
 ## Teilen
 
