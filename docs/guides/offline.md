@@ -33,6 +33,8 @@ without a data protection concept for lost devices.
 
 - While the device is offline or entries wait, the header and the app's frame bar show a button
   such as "1 entry waiting to be sent". Screen readers announce changes politely.
+- An entry sent while the platform is being updated is kept in the same way, although the device is
+  online, and goes out by itself afterwards.
 - The button opens a dialog that starts with what does not work (apps cannot be opened or
   reloaded), then this page's limits in short, "Send now" and "Discard entries".
 - Catalog cards say "Needs a connection" while the device is offline. Kiosk devices, which have no
