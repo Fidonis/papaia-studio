@@ -72,6 +72,14 @@ try {
 const { text } = await studio.media.listen({ maxSeconds: 15 });
 await studio.ui.speak("12 open orders"); // only within 60 s after listen, else { spoken: false }
 
+// Figures over the whole table, calculated by the platform (ADR-0096); `studio.store.query` pages at most 1000 rows.
+const [perMonth] = await studio.store.aggregate(
+  "requests",
+  [{ column: "amount", where: { amount: { gte: 100, lt: 1000 } }, groupBy: [{ column: "created", period: "month" }] }],
+  { timeZone: "Europe/Berlin" },
+); // { groups: [{ keys: ["2026-12-01"], rows, n, sum, min, max }], truncated, total }
+const latest = await studio.store.query("requests", { newestFirst: true, limit: 20 });
+
 // Tables listed under `spec.offline.tables` may be queued by the shell while offline.
 const { queued } = await studio.store.insert("handovers", { area: "line-1" });
 if (queued === true) say("Saved on this device; it is sent when the connection is back.");
@@ -167,12 +175,15 @@ Fixture format (JSON):
   },
   "views": { "open-orders": { "result": [{ "id": 1, "region": "south" }] } },
   "store": { "requests": [] },
+  "columns": { "requests": { "title": "text", "amount": "decimal", "created": "datetime" } },
   "scopes": ["tool:erp/get_order:read", "view:open-orders", "store:requests", "llm:default", "export:csv"],
   "latencyMs": 50
 }
 ```
 
-The mock keeps store tables in memory with the full filter grammar, answers `llm.chat` with a
+The mock keeps store tables in memory with the full filter grammar and calculates `store.aggregate` like
+the gateway (both run `test/fixtures/store-aggregate.json`). `columns` names the column types of a table;
+without it the mock judges by the values and cannot refuse everything the gateway refuses. It answers `llm.chat` with a
 deterministic echo (or the `llm` fixture), streams word by word, and emulates the gateway's
 "undeclared scope" rule when `scopes` is set. It produces real CSV exports with formula
 escaping; XLSX and PDF need the server-side exporter and answer `unsupported`. Programmatic

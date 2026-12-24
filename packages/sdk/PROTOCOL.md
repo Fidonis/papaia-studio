@@ -134,7 +134,8 @@ Parameters and results use snake_case. Unless stated otherwise, results are JSON
 | `data.view` | `view: Identifier`, `params: object` | view-defined | gateway |
 | `data.metric` | `metric: {id: string(1..200), version: int ≥1}`, `dimensions: string[≤16]`, `filters: DataFilter[≤32]`; exactly a selection the release's `app.screens.json` binds | `{metric: {id, version, title, status}, dataset: {id, version}, data_class, as_of, columns[], rows[][], evidence_url, latest_version, notices[], export}` | gateway, read from papaia Data as the viewer (S-16) |
 | `llm.chat` | `model: Identifier`, `messages: ChatMessage[1..256]`, `opts?: ChatOpts`, `stream?: boolean` | `ChatResult` | gateway |
-| `store.query` | `table`, `where?: Where`, `order_by?: OrderBy[≤8]`, `limit?: 1..1000` (default 100), `page_token?: string(≤1024)` | `{rows, next_page_token: string \| null}` | gateway |
+| `store.query` | `table`, `where?: Where`, `order_by?: OrderBy[≤8]`, `newest_first?: true` (not with `order_by`), `limit?: 1..1000` (default 100), `page_token?: string(≤1024)` | `{rows, next_page_token: string \| null}` | gateway (4.11) |
+| `store.aggregate` | `table`, `time_zone?: string(1..64)` (IANA name, default `UTC`), `queries: AggregateQuery[1..8]` | `{results: AggregateResult[]}` in the order of `queries` | gateway (4.11) |
 | `store.insert` | `table`, `rows: object[1..1000]` | `{ids: string[]}`; `{ids: [], queued: true}` when the shell queued it offline (4.7) | gateway (shell queue, 4.7) |
 | `store.update` | `table`, `where: Where` (non-empty), `set: object` (non-empty) | `{count}` | gateway |
 | `store.delete` | `table`, `where: Where` (non-empty) | `{count}` | gateway |
@@ -182,7 +183,8 @@ the whole content as a single chunk. Streaming requests are never retried automa
 ### 4.2 Store filters (`Where`)
 
 An object mapping column identifiers (at most 32) to a condition; all conditions must hold
-(AND). A condition is either a JSON scalar (equality) or an object with exactly one operator:
+(AND). A condition is a JSON scalar (equality), an object with exactly one operator, or a range:
+one lower and one upper bound (`{gte|gt: x, lte|lt: y}`), which both have to hold.
 
 | Operator | Operand | Semantics |
 |---|---|---|
@@ -344,6 +346,41 @@ recognition. An app SHOULD then offer typing instead.
 so the text goes to no speech service. The bridge MUST answer `{spoken: false}` without calling
 the shell unless the same frame received a text from `media.listen` within the last 60 seconds,
 and after a kill switch. `spoken: false` is not an error; apps show the text in any case.
+
+### 4.11 Figures and the order of entry (`store.aggregate`, `newest_first`, ADR-0096)
+
+```ts
+AggregateQuery  = { where?: Where, column?: Identifier, group_by?: GroupBy[≤2], limit?: int 1..1000 }  // default 200
+GroupBy         = { column: Identifier, period?: "day" | "week" | "month" | "quarter" | "year" }
+AggregateResult = { groups: Group[], truncated: boolean, total: Figures }
+Group           = Figures & { keys: (string | number | boolean | null)[] }
+Figures         = { rows: int, n: int, sum: string | number | null, min: ..., max: ... }
+```
+
+The gateway calculates over every entry the person may read, also beyond the rows an app would load.
+Rights, row filter and data label are those of `store.query`: whoever may not read the table gets the
+same refusal, entries the person may not see are not counted, and the frame takes the label of
+every visible entry, also when nothing matches.
+
+- `rows` counts entries, `n` those with a number in `column`. Without `column`, `n` is 0 and `sum`,
+  `min` and `max` are `null`. An average is `sum / n`. Decimals travel as text, as in `store.query`;
+  so does a whole number beyond 2^53 - 1.
+- `column` MUST be of type `integer` or `decimal`. `group_by` takes every column of the manifest
+  except types `json` and `attachment`. `period` needs `date` or `datetime`; the key is the first day
+  of the period as `YYYY-MM-DD`, weeks start on Monday, and a `datetime` is cut in `time_zone`. Entries
+  without a value form a group with the key `null`.
+- Order: when the first grouping has a `period`, newest first, otherwise most entries first; ties by
+  key, `null` last. Without `group_by`, `groups` is empty. `total` covers every matching entry;
+  `truncated` says that groups beyond `limit` are missing.
+- All queries of a call read the same state of the table. Together they have 10 seconds; a longer
+  calculation answers `unavailable` with `retry_after`. Every group counts as one row against the
+  volume budget, and figures without `group_by` as one.
+- The set of keys is closed: the bridge refuses unknown ones at every level (`invalid_params`).
+
+`store.query` with `newest_first: true` starts with the entry added last. Its page token names the last
+entry of the page, never a time: an app learns which entry came later, not when. Entries added
+meanwhile neither repeat nor hide another one. When the last entry of the page was deleted, paging
+goes on by the number of entries shown.
 
 ## 5. Gateway binding (`POST /gw/v1/rpc`)
 

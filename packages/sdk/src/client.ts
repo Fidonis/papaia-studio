@@ -43,7 +43,10 @@ import type {
   SpeakOptions,
   SpeakResult,
   SpokenText,
+  StoreAggregateQuery,
+  StoreAggregateResult,
   StoreCountResult,
+  StoreFigures,
   StoreInsertResult,
   StoreQueryOptions,
   StoreQueryResult,
@@ -53,6 +56,7 @@ import type {
   UserInfo,
   Where,
 } from "./types.js";
+import { isScalar } from "./where.js";
 
 /** Automatic retry policy for `rate_limited` responses. */
 export interface RetryOptions {
@@ -102,6 +106,13 @@ export interface StudioClient {
   /** The app's own tables declared under `spec.store.tables`. */
   readonly store: {
     query<R extends Row = Row>(table: string, options?: StoreQueryOptions, call?: CallOptions): Promise<StoreQueryResult<R>>;
+    /**
+     * Counts, sums, smallest and largest values over every entry the person may
+     * read, calculated by the platform; one result per query, at most 8 queries,
+     * all from the same state of the table. `timeZone` (IANA name, default `UTC`)
+     * decides to which day a `datetime` belongs.
+     */
+    aggregate(table: string, queries: readonly StoreAggregateQuery[], options?: { readonly timeZone?: string }, call?: CallOptions): Promise<readonly StoreAggregateResult[]>;
     insert(table: string, rows: Row | readonly Row[], call?: CallOptions): Promise<StoreInsertResult>;
     /** Updates matching rows. `where` must contain at least one condition. */
     update(table: string, where: Where, set: Row, call?: CallOptions): Promise<StoreCountResult>;
@@ -344,6 +355,37 @@ function toFlowResult(value: unknown): FlowResult {
     ...(typeof runId === "string" && FLOW_ID.test(runId) ? { runId } : {}),
     ...(typeof state === "string" && FLOW_ID.test(state) ? { state } : {}),
     ...(typeof woken === "number" && Number.isInteger(woken) && woken >= 0 ? { woken } : {}),
+  };
+}
+
+function asFigure(value: unknown): string | number | null {
+  if (value === null || typeof value === "string" || (typeof value === "number" && Number.isFinite(value))) {
+    return value;
+  }
+  throw protocolError();
+}
+
+function toFigures(r: Record<string, unknown>): StoreFigures {
+  return { rows: asCount(r["rows"]), n: asCount(r["n"]), sum: asFigure(r["sum"]), min: asFigure(r["min"]), max: asFigure(r["max"]) };
+}
+
+function toAggregateResult(value: unknown): StoreAggregateResult {
+  const r = asRecord(value);
+  const groups = r["groups"];
+  if (!Array.isArray(groups) || typeof r["truncated"] !== "boolean") {
+    throw protocolError();
+  }
+  return {
+    groups: groups.map((group: unknown) => {
+      const g = asRecord(group);
+      const keys = g["keys"];
+      if (!Array.isArray(keys) || !keys.every(isScalar)) {
+        throw protocolError();
+      }
+      return { keys, ...toFigures(g) };
+    }),
+    truncated: r["truncated"],
+    total: toFigures(asRecord(r["total"])),
   };
 }
 
@@ -653,7 +695,7 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         const r = asRecord(
           await call(
             "store.query",
-            compact({ table, where: q.where, order_by: q.orderBy, limit: q.limit, page_token: q.pageToken }),
+            compact({ table, where: q.where, order_by: q.orderBy, newest_first: q.newestFirst === true ? true : undefined, limit: q.limit, page_token: q.pageToken }),
             o,
           ),
         );
@@ -663,6 +705,33 @@ export function createClient(options: ClientOptions = {}): StudioClient {
           throw protocolError();
         }
         return { rows: rows as R[], nextPageToken: next };
+      },
+      async aggregate(
+        table: string,
+        queries: readonly StoreAggregateQuery[],
+        options: { readonly timeZone?: string } = {},
+        o?: CallOptions,
+      ): Promise<readonly StoreAggregateResult[]> {
+        const r = asRecord(
+          await call(
+            "store.aggregate",
+            compact({
+              table,
+              time_zone: options.timeZone,
+              // What this version does not know goes along, so that the bridge refuses it
+              // instead of a figure that silently leaves a part of the question out.
+              queries: queries.map(({ groupBy, ...query }) =>
+                compact({ ...query, ...(groupBy === undefined ? {} : { group_by: groupBy.map((g) => compact({ ...g })) }) }),
+              ),
+            }),
+            o,
+          ),
+        );
+        const results = r["results"];
+        if (!Array.isArray(results) || results.length !== queries.length) {
+          throw protocolError();
+        }
+        return results.map(toAggregateResult);
       },
       async insert(table: string, rows: Row | readonly Row[], o?: CallOptions): Promise<StoreInsertResult> {
         const list: readonly Row[] = Array.isArray(rows) ? rows : [rows as Row];

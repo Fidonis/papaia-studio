@@ -20,6 +20,9 @@ export const LIMITS = {
   stop: 8,
   orderBy: 8,
   queryLimit: 1000,
+  aggregateQueries: 8,
+  aggregateGroupBy: 2,
+  timeZone: 64,
   insertRows: 1000,
   pageToken: 1024,
   filename: 200,
@@ -358,6 +361,37 @@ function isMetricRequest(p: Params): boolean {
   );
 }
 
+const PERIODS: readonly unknown[] = ["day", "week", "month", "quarter", "year"];
+
+function isGroupBy(value: unknown): boolean {
+  return isPlainObject(value) && onlyKeys(value, ["column", "period"]) && isId(value["column"]) && optional(value["period"], (v) => PERIODS.includes(v));
+}
+
+function isAggregateQuery(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    onlyKeys(value, ["where", "column", "group_by", "limit"]) &&
+    optional(value["where"], (w) => isWhere(w)) &&
+    optional(value["column"], isId) &&
+    optional(value["group_by"], (g) => isStringArray(g, LIMITS.aggregateGroupBy, isGroupBy)) &&
+    optional(value["limit"], (v) => isIntInRange(v, 1, LIMITS.queryLimit))
+  );
+}
+
+/** `store.aggregate` (ADR-0096): a closed set of keys, unlike `store.query`. */
+function isAggregate(p: Params): boolean {
+  const queries = p["queries"];
+  return (
+    onlyKeys(p, ["table", "time_zone", "queries"]) &&
+    isId(p["table"]) &&
+    optional(p["time_zone"], (v) => isText(v, LIMITS.timeZone, 1)) &&
+    Array.isArray(queries) &&
+    queries.length >= 1 &&
+    queries.length <= LIMITS.aggregateQueries &&
+    queries.every(isAggregateQuery)
+  );
+}
+
 const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolean>> = {
   "data.call": (p) => isId(p["connector"]) && isId(p["tool"]) && isPlainObject(p["args"]),
   "data.view": (p) => isId(p["view"]) && isPlainObject(p["params"]),
@@ -371,8 +405,10 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
     isId(p["table"]) &&
     optional(p["where"], (w) => isWhere(w)) &&
     optional(p["order_by"], isOrderBy) &&
+    optional(p["newest_first"], (v) => v === true && p["order_by"] === undefined) &&
     optional(p["limit"], (v) => isIntInRange(v, 1, LIMITS.queryLimit)) &&
     optional(p["page_token"], (v) => typeof v === "string" && v.length <= LIMITS.pageToken),
+  "store.aggregate": isAggregate,
   // Only table and rows: `offline` and `idempotency_key` are the shell's to set (C2).
   "store.insert": (p) =>
     isId(p["table"]) && isRowArray(p["rows"], 1, LIMITS.insertRows) && Object.keys(p).every((k) => k === "table" || k === "rows"),

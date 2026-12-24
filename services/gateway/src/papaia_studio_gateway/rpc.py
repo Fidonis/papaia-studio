@@ -157,6 +157,7 @@ from papaia_studio_gateway.errors import (
     model_effect_error,
     reason_error,
     store_grant_error,
+    update_error,
 )
 from papaia_studio_gateway.exporter import (
     ExportMeta,
@@ -179,8 +180,8 @@ from papaia_studio_gateway.flow_steps import (
 )
 from papaia_studio_gateway.foreign import scrub_addresses
 from papaia_studio_gateway.frames import Frame, FrameStore, MemoryFrameStore, implicit_frame_key
+from papaia_studio_gateway.halt import UPDATE_REASON, HaltGuard
 from papaia_studio_gateway.halt import Effect as HaltEffect
-from papaia_studio_gateway.halt import HaltGuard
 from papaia_studio_gateway.ifc import (
     BOTTOM,
     MODEL_OUTPUT,
@@ -251,8 +252,14 @@ from papaia_studio_gateway.speech import (
 from papaia_studio_gateway.sql import UserContext
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.store import (
+    MAX_FIGURE_QUERIES,
+    MAX_GROUPINGS,
+    MAX_GROUPS,
     AppStore,
+    FigureQuery,
+    Grouping,
     RowAccess,
+    StoreBusyError,
     StoreConflictError,
     StoreParamError,
     StoreWriteDownError,
@@ -295,7 +302,9 @@ __all__ = ["GroupMember", "IfcSettings", "RpcEnvelope", "RpcService", "RpcSettin
 
 _LOG = logging.getLogger("papaia_studio.gateway.rpc")
 #: Methods that serve data to the app and therefore count against volume budgets.
-_READ_METHODS = frozenset({"data.call", "data.view", "data.metric", "store.query", "export.create"})
+_READ_METHODS = frozenset(
+    {"data.call", "data.view", "data.metric", "store.query", "store.aggregate", "export.create"}
+)
 #: A frame token: 43 URL-safe characters from :func:`papaia_studio_gateway.crypto.new_token`.
 _FRAME = r"^[A-Za-z0-9_-]{20,128}$"
 
@@ -303,6 +312,9 @@ _ID = r"^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$"
 Identifier = Annotated[str, Field(pattern=_ID)]
 _SLUG = r"^[a-z0-9-]{3,40}$"
 _DEFAULT_QUERY_LIMIT = 100
+_DEFAULT_GROUP_LIMIT = 200
+#: Seconds until figures that took too long are worth another try.
+_FIGURES_RETRY: Final = 5
 
 
 @dataclass(frozen=True, slots=True)
@@ -395,6 +407,26 @@ class _StoreQuery(_Strict):
     order_by: list[dict[str, Any]] | None = None
     limit: Annotated[int, Field(ge=1, le=1000)] = _DEFAULT_QUERY_LIMIT
     page_token: Annotated[str, Field(max_length=1024)] | None = None
+    #: Order of entry, latest first; not together with ``order_by`` (ADR-0096).
+    newest_first: Literal[True] | None = None
+
+
+class _GroupBy(_Strict):
+    column: Identifier
+    period: Literal["day", "week", "month", "quarter", "year"] | None = None
+
+
+class _AggregateQuery(_Strict):
+    where: dict[str, Any] | None = None
+    column: Identifier | None = None
+    group_by: Annotated[list[_GroupBy], Field(max_length=MAX_GROUPINGS)] | None = None
+    limit: Annotated[int, Field(ge=1, le=MAX_GROUPS)] = _DEFAULT_GROUP_LIMIT
+
+
+class _StoreAggregate(_Strict):
+    table: Identifier
+    time_zone: Annotated[str, Field(min_length=1, max_length=64)] = "UTC"
+    queries: Annotated[list[_AggregateQuery], Field(min_length=1, max_length=MAX_FIGURE_QUERIES)]
 
 
 class _Offline(_Strict):
@@ -869,6 +901,7 @@ class RpcService:
             "data.metric": self._data_metric,
             "llm.chat": self._llm_chat,
             "store.query": self._store_query,
+            "store.aggregate": self._store_aggregate,
             "store.insert": self._store_insert,
             "store.update": self._store_update,
             "store.delete": self._store_delete,
@@ -1146,14 +1179,20 @@ class RpcService:
             await self._record(call, error, started)
 
     def _require_no_halt(self, call: _Call, effect: HaltEffect) -> None:
-        """Refuse ``effect`` while the platform halt is active (``STUDIO-HALT-002``).
+        """Refuse ``effect`` during a platform halt or a platform update.
 
-        The decision log records the refusal with reason ``platform_halt`` and
-        the method; ``effect`` names what was stopped for the log line.
+        The halt stops every effect (``STUDIO-HALT-002``), an update everything
+        but model calls (``STUDIO-HALT-003``). The decision log records the
+        refusal with its reason and the method; ``effect`` names what was
+        stopped for the log line.
         """
-        if self._halt.halted():
-            _LOG.info("effect refused by the platform halt", extra={"effect": effect.value})
-            raise halt_error()
+        stopped = self._halt.stops(effect)
+        if stopped is None:
+            return
+        _LOG.info(
+            "effect refused by the platform", extra={"effect": effect.value, "reason": stopped}
+        )
+        raise update_error() if stopped == UPDATE_REASON else halt_error()
 
     @staticmethod
     def _call_frame(call: _Call) -> Frame:
@@ -3099,6 +3138,8 @@ class RpcService:
 
     async def _store_query(self, call: _Call, raw: dict[str, Any]) -> Any:
         params: _StoreQuery = self._parse(_StoreQuery, raw)
+        if params.newest_first and params.order_by is not None:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "newest_first excludes order_by")
         scope, table = self._store_table(call, params.table)
         await self._decide(call, scope)
         access = call.table_access(table, TableOperation.READ)
@@ -3108,16 +3149,27 @@ class RpcService:
             await self._raise(call, MODEL_OUTPUT)
         store, table = await self._store_ready(call, table)
         try:
-            result = await store.query(
-                tenant=call.principal.tenant,
-                app_id=call.release.app_id,
-                table=table,
-                where=params.where,
-                order_by=params.order_by,
-                limit=params.limit,
-                page_token=params.page_token,
-                access=access,
-            )
+            if params.newest_first:
+                result = await store.newest(
+                    tenant=call.principal.tenant,
+                    app_id=call.release.app_id,
+                    table=table,
+                    where=params.where,
+                    limit=params.limit,
+                    page_token=params.page_token,
+                    access=access,
+                )
+            else:
+                result = await store.query(
+                    tenant=call.principal.tenant,
+                    app_id=call.release.app_id,
+                    table=table,
+                    where=params.where,
+                    order_by=params.order_by,
+                    limit=params.limit,
+                    page_token=params.page_token,
+                    access=access,
+                )
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
         # ``result.label`` covers every visible row of the table, not only the
@@ -3127,6 +3179,45 @@ class RpcService:
         call.result_size = len(result.rows)
         call.rows = len(result.rows)
         return {"rows": result.rows, "next_page_token": result.next_token}
+
+    async def _store_aggregate(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Figures over the rows ``store.query`` would return, under its rules (ADR-0096)."""
+        params: _StoreAggregate = self._parse(_StoreAggregate, raw)
+        scope, table = self._store_table(call, params.table)
+        await self._decide(call, scope)
+        access = call.table_access(table, TableOperation.READ)
+        if call.manifest.permissions_of(LlmPermission):
+            # A group key or a sum may come from a stored model answer (as in _store_query).
+            await self._raise(call, MODEL_OUTPUT)
+        store, table = await self._store_ready(call, table)
+        queries = [
+            FigureQuery(
+                where=q.where,
+                column=q.column,
+                group_by=tuple(Grouping(g.column, g.period) for g in q.group_by or ()),
+                limit=q.limit,
+            )
+            for q in params.queries
+        ]
+        try:
+            figures = await store.aggregate(
+                tenant=call.principal.tenant,
+                app_id=call.release.app_id,
+                table=table,
+                queries=queries,
+                time_zone=params.time_zone,
+                access=access,
+            )
+        except StoreParamError as exc:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        except StoreBusyError as exc:
+            raise RpcError.gateway(
+                ErrorCode.UNAVAILABLE, str(exc), retry_after=_FIGURES_RETRY
+            ) from exc
+        self._note_withheld(call, figures.withheld)
+        await self._raise(call, figures.label)
+        call.result_size = call.rows = figures.groups
+        return {"results": figures.results}
 
     async def _observe_write(self, call: _Call, store: AppStore, table: StoreTable) -> None:
         await store.observe_class(

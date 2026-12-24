@@ -89,13 +89,23 @@ async def test_reading_is_allowed_to_the_reading_group(sales: Harness) -> None:
     # as the storage and reports it unavailable, not forbidden.
     body = (await sales.rpc("store.query", {"table": "requests"})).json()
     assert body["error"]["code"] == "unavailable"
+    body = (await sales.rpc("store.aggregate", {"table": "requests", "queries": [{}]})).json()
+    assert body["error"]["code"] == "unavailable"
 
 
 async def test_people_outside_every_grant_may_not_read_or_export() -> None:
     h = await _harness(SALES_READS)
     try:
         await h.login(default_identity(sub="u-carla", groups=frozenset({"einkauf"})))
-        _refused((await h.rpc("store.query", {"table": "requests"})).json())
+        query = (await h.rpc("store.query", {"table": "requests"})).json()
+        _refused(query)
+        # The same refusal, also for a column that does not exist: the right comes first.
+        for column in ("amount", "nope"):
+            params = {"table": "requests", "queries": [{"column": column}]}
+            figures = (await h.rpc("store.aggregate", params)).json()
+            assert {k: v for k, v in figures["error"].items() if k != "decision_id"} == {
+                k: v for k, v in query["error"].items() if k != "decision_id"
+            }
         _refused((await h.rpc("export.create", {"format": "csv", "table": "requests"})).json())
     finally:
         await h.client.aclose()

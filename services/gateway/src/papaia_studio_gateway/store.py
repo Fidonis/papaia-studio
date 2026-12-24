@@ -61,6 +61,15 @@ own-rows access; without the setting, for example for erasure and retention,
 the policy lets every row through). Rows from before the column existed keep
 ``_owner_sub = NULL`` and are only reachable through ``rows: all``.
 
+**Figures (ADR-0096).** :meth:`AppStore.aggregate` counts, adds up and groups
+over every row the caller may see. It is the closed counterpart of a query
+language: columns come from the manifest, periods from a fixed list, values are
+parameters. Rows, rights, labels and snapshot are those of :meth:`AppStore.query`,
+because a figure tells as much about the rows behind it as the rows do.
+
+**Order of entry.** ``newest_first`` sorts by ``_created_at`` without returning
+it: an app learns which entry came later, never when a colleague made it.
+
 **Retention.** :meth:`AppStore.enforce_retention` deletes rows older than the
 manifest's ``retention_days``; the gateway runs it periodically.
 """
@@ -75,10 +84,13 @@ import hashlib
 import json
 import math
 import re
+import time
 import uuid
+import zoneinfo
 from collections.abc import AsyncIterator, Mapping, Sequence
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
-from typing import Any
+from typing import Any, Final
 
 from psycopg import errors as pg_errors
 from psycopg import sql
@@ -92,8 +104,12 @@ from papaia_studio_gateway.views import json_value
 
 __all__ = [
     "AppStore",
+    "FigureQuery",
+    "Grouping",
+    "LabelledFigures",
     "LabelledRows",
     "RowAccess",
+    "StoreBusyError",
     "StoreConflictError",
     "StoreParamError",
     "StoreWriteDownError",
@@ -110,6 +126,11 @@ MAX_IN_ITEMS = 1_000
 MAX_ORDER_BY = 8
 MAX_TEXT_LENGTH = 100_000
 MAX_OFFSET = 1_000_000
+MAX_FIGURE_QUERIES = 8
+MAX_GROUPINGS = 2
+MAX_GROUPS = 1_000
+#: All statements of one :meth:`AppStore.aggregate` call together (seconds).
+FIGURES_TIMEOUT = 10.0
 RESERVED_COLUMNS = frozenset({"id"})
 _INT64 = 2**63
 
@@ -134,6 +155,10 @@ class StoreParamError(ValueError):
 
 class StoreConflictError(RuntimeError):
     """The manifest cannot be applied to the existing tables (``conflict``)."""
+
+
+class StoreBusyError(RuntimeError):
+    """A calculation took longer than its time limit (``unavailable``)."""
 
 
 class StoreWriteDownError(RuntimeError):
@@ -265,6 +290,8 @@ def _filter_column(table: StoreTable, name: Any) -> StoreColumn:
 
 _OPERATORS = frozenset({"eq", "ne", "lt", "lte", "gt", "gte", "in", "is_null", "contains"})
 _COMPARISON = {"lt": "<", "lte": "<=", "gt": ">", "gte": ">="}
+_LOWER = frozenset({"gt", "gte"})
+_UPPER = frozenset({"lt", "lte"})
 _FALSE = sql.SQL("FALSE")
 
 
@@ -294,8 +321,11 @@ def _condition(  # noqa: PLR0911, PLR0912 - one branch per operator
         if not _is_scalar(condition):
             raise StoreParamError("condition must be a scalar or an operator object")
         condition = {"eq": condition}
+    if len(condition) == 2 and _LOWER & condition.keys() and _UPPER & condition.keys():  # noqa: PLR2004
+        bounds = [_condition(column, {op: value}, params) for op, value in condition.items()]
+        return sql.SQL("{} AND {}").format(*bounds)
     if len(condition) != 1:
-        raise StoreParamError("an operator object needs exactly one operator")
+        raise StoreParamError("an operator object needs one operator or a lower and an upper bound")
     ((op, operand),) = condition.items()
     if op not in _OPERATORS:
         raise StoreParamError("unknown filter operator")
@@ -439,6 +469,198 @@ def _page(token: str, table: str, where: Any, order_by: Any) -> dict[str, Any]:
     return data
 
 
+#: What a page token of ``newest_first`` is bound to in place of ``order_by``.
+_NEWEST_FIRST: Final = "newest_first"
+
+
+# ---------------------------------------------------------------------------
+# Figures (ADR-0096)
+# ---------------------------------------------------------------------------
+
+PERIODS: Final = frozenset({"day", "week", "month", "quarter", "year"})
+_NUMBERS = frozenset({ColumnType.INTEGER, ColumnType.DECIMAL})
+_UNGROUPED = frozenset({ColumnType.JSON, ColumnType.ATTACHMENT})
+#: Integers above this lose digits in a browser; a sum beyond it travels as text.
+_SAFE_INTEGER: Final = 2**53 - 1
+_UTC: Final = "UTC"
+
+
+@dataclass(frozen=True, slots=True)
+class Grouping:
+    """One grouping: a column of the manifest and, for dates, a calendar period."""
+
+    column: str
+    period: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FigureQuery:
+    """One question of :meth:`AppStore.aggregate`."""
+
+    where: Any = None
+    column: str | None = None
+    group_by: tuple[Grouping, ...] = ()
+    limit: int = 200
+
+
+@dataclass(frozen=True, slots=True)
+class LabelledFigures:
+    """Results in the order of the queries, plus the label they depend on."""
+
+    results: list[dict[str, Any]]
+    label: Label
+    withheld: int
+
+    @property
+    def groups(self) -> int:
+        """Groups given to the app; figures without a grouping count as one group."""
+        return sum(len(result["groups"]) or 1 for result in self.results)
+
+
+def _known_zone(name: str) -> bool:
+    return name == _UTC or name in zoneinfo.available_timezones()
+
+
+def _manifest_column(table: StoreTable, name: str) -> StoreColumn:
+    column = _column_map(table).get(name)
+    if column is None:
+        raise StoreParamError("unknown column")
+    return column
+
+
+def _group_key(
+    column: StoreColumn, period: str | None, time_zone: str, params: list[Any]
+) -> sql.Composable:
+    """SQL value of a group's key; a period is its first day as a timestamp without zone."""
+    if column.type in _UNGROUPED:
+        raise StoreParamError("this column type cannot be grouped")
+    ident = sql.Identifier(column.name)
+    if period is None:
+        return ident
+    if period not in PERIODS:
+        raise StoreParamError("unknown period")
+    if column.type is ColumnType.DATE:
+        params.append(period)
+        return sql.SQL("date_trunc(%s, {}::timestamp)").format(ident)
+    if column.type is ColumnType.DATETIME:
+        params.extend([period, time_zone])
+        return sql.SQL("date_trunc(%s, {} AT TIME ZONE %s)").format(ident)
+    raise StoreParamError("a period needs a date or datetime column")
+
+
+def compile_figures(
+    source: sql.Composable,
+    table: StoreTable,
+    query: FigureQuery,
+    *,
+    tenant: str,
+    time_zone: str,
+    access: RowAccess,
+) -> tuple[sql.Composable, list[Any]]:
+    """Statement and parameters of one query.
+
+    One scan answers both the groups and the total: the inner select picks the
+    keys and the number of each visible row, the middle one groups, the outer
+    one adds the groups up before the limit cuts them. Keys are computed in
+    the inner select because a parameter repeated in ``GROUP BY`` would count
+    as another expression.
+    """
+    if len(query.group_by) > MAX_GROUPINGS or not 1 <= query.limit <= MAX_GROUPS:
+        raise StoreParamError("too many groupings or groups")
+    params: list[Any] = []
+    columns = [_manifest_column(table, g.column) for g in query.group_by]
+    names = [sql.Identifier(f"k{i}") for i in range(len(columns))]
+    picked = [
+        sql.SQL("{} AS {}").format(_group_key(column, g.period, time_zone, params), name)
+        for column, g, name in zip(columns, query.group_by, names, strict=True)
+    ]
+    number: sql.Composable = sql.SQL("NULL::numeric")
+    if query.column is not None:
+        column = _manifest_column(table, query.column)
+        if column.type not in _NUMBERS:
+            raise StoreParamError("figures need an integer or decimal column")
+        number = sql.SQL("{}::numeric").format(sql.Identifier(column.name))
+    picked.append(sql.SQL("{} AS v").format(number))
+    params.append(tenant)
+    condition = compile_where(table, query.where, params)
+    visible = access.predicate(params)
+
+    shown: list[sql.Composable] = []
+    order: list[sql.Composable] = []
+    for column, g, name in zip(columns, query.group_by, names, strict=True):
+        if g.period is not None:
+            shown.append(sql.SQL("to_char({}, 'YYYY-MM-DD')").format(name))
+        else:
+            shown.append(name)
+        # Byte order, so that ties do not depend on the collation of the database.
+        text = column.type in {ColumnType.TEXT, ColumnType.PRINCIPAL}
+        order.append(
+            sql.SQL('{} COLLATE "C" ASC NULLS LAST' if text else "{} ASC NULLS LAST").format(name)
+        )
+    if query.group_by and query.group_by[0].period is not None:
+        order[0] = sql.SQL("{} DESC NULLS LAST").format(names[0])
+    else:
+        order.insert(0, sql.SQL("r DESC"))
+    params.append(query.limit + 1)
+    statement = sql.SQL(
+        "SELECT {shown}r, n, s, lo, hi, "
+        "sum(r) OVER (), sum(n) OVER (), sum(s) OVER (), min(lo) OVER (), max(hi) OVER () "
+        "FROM (SELECT {keys}count(*) AS r, count(v) AS n, sum(v) AS s, min(v) AS lo, max(v) AS hi "
+        "FROM (SELECT {picked} FROM {source} WHERE _tenant = %s AND {condition} AND {visible}) "
+        "AS ty_rows {grouped}) AS ty_groups ORDER BY {order} LIMIT %s"
+    ).format(
+        shown=sql.SQL("").join(sql.SQL("{}, ").format(item) for item in shown),
+        keys=sql.SQL("").join(sql.SQL("{}, ").format(name) for name in names),
+        picked=sql.SQL(", ").join(picked),
+        source=source,
+        condition=condition,
+        visible=visible,
+        grouped=sql.SQL("GROUP BY {}").format(sql.SQL(", ").join(names)) if names else sql.SQL(""),
+        order=sql.SQL(", ").join(order),
+    )
+    return statement, params
+
+
+def _figure(value: Decimal | None, *, integer: bool) -> str | int | None:
+    """A figure as JSON: decimals as plain text, integers as numbers while they are exact."""
+    if value is None:
+        return None
+    if integer and abs(value) <= _SAFE_INTEGER:
+        return int(value)
+    return format(value, "f")
+
+
+def _figures(values: Sequence[Any], *, integer: bool) -> dict[str, Any]:
+    rows, n, *numbers = values
+    named = zip(("sum", "min", "max"), numbers, strict=True)
+    return {
+        "rows": int(rows or 0),
+        "n": int(n or 0),
+        **{name: _figure(value, integer=integer) for name, value in named},
+    }
+
+
+def _figure_result(table: StoreTable, query: FigureQuery, raw: Sequence[Any]) -> dict[str, Any]:
+    """The answer to one query from its rows (keys, five figures, five totals)."""
+    integer = (
+        query.column is not None and _column_map(table)[query.column].type is ColumnType.INTEGER
+    )
+    keys = len(query.group_by)
+    total = raw[0][keys + 5 :] if raw else (0, 0, None, None, None)
+    groups = [
+        {
+            "keys": [json_value(key) for key in record[:keys]],
+            **_figures(record[keys : keys + 5], integer=integer),
+        }
+        for record in (raw[: query.limit] if keys else [])
+    ]
+    return {
+        "groups": groups,
+        "truncated": len(raw) > query.limit,
+        "total": _figures(total, integer=integer),
+    }
+
+
 def _rows_digest(table: str, rows: Sequence[Any]) -> bytes:
     """SHA-256 of a batch: an idempotency key belongs to exactly these rows."""
     material = json.dumps([table, list(rows)], sort_keys=True, default=str, separators=(",", ":"))
@@ -531,6 +753,12 @@ async def _serialized() -> AsyncIterator[None]:
         yield
     except pg_errors.SerializationFailure as exc:
         raise StoreConflictError("concurrent change, retry") from exc
+
+
+async def _time_left(conn: Any, deadline: float) -> None:
+    """Limit the next statement of this transaction to what is left until ``deadline``."""
+    left = max(1, int((deadline - time.monotonic()) * 1000))
+    await conn.execute("SELECT set_config('statement_timeout', %s, true)", (str(left),))
 
 
 class LabelledRows:
@@ -947,6 +1175,35 @@ class AppStore:
             label = label.join(item)
         return label
 
+    async def _behind(  # noqa: PLR0913 - the parts of one position
+        self,
+        conn: Any,
+        *,
+        tenant: str,
+        source: sql.Composable,
+        access: RowAccess,
+        after: uuid.UUID,
+        params: list[Any],
+    ) -> sql.Composable | None:
+        """Condition "entered before the row ``after``"; ``None`` when that row is gone.
+
+        The position is read from the database and not from the token, because a
+        token is readable for the app. A row the caller may not see counts as gone.
+        """
+        lookup: list[Any] = [tenant, after]
+        visible = access.predicate(lookup)
+        result = await conn.execute(
+            sql.SQL("SELECT _created_at FROM {} WHERE _tenant = %s AND id = %s AND {}").format(
+                source, visible
+            ),
+            lookup,
+        )
+        row = await result.fetchone()
+        if row is None:
+            return None
+        params.extend([row[0], after])
+        return sql.SQL("(_created_at, {}.id) < (%s, %s)").format(source)
+
     async def query(
         self,
         *,
@@ -965,36 +1222,94 @@ class AppStore:
         the returned ones: an empty page or a missing page token answers a
         question about the rows that did not match.
         """
-        offset = decode_page_token(page_token, table.name, where, order_by)
-        after = page_after(page_token, table.name, where, order_by)
+        return await self._page_of(
+            tenant=tenant,
+            app_id=app_id,
+            table=table,
+            where=where,
+            order_by=order_by,
+            limit=limit,
+            page_token=page_token,
+            access=access,
+            newest_first=False,
+        )
+
+    async def newest(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        limit: int,
+        page_token: str | None,
+        access: RowAccess,
+    ) -> LabelledRows:
+        """As :meth:`query`, starting with the row entered last (``newest_first``).
+
+        The next page starts behind the last row of this one. When that row is
+        gone, the number of rows shown counts, less the missing one: a row may
+        then come twice after new entries, but none is left out.
+        """
+        return await self._page_of(
+            tenant=tenant,
+            app_id=app_id,
+            table=table,
+            where=where,
+            order_by=None,
+            limit=limit,
+            page_token=page_token,
+            access=access,
+            newest_first=True,
+        )
+
+    async def _page_of(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        where: Any,
+        order_by: Any,
+        limit: int,
+        page_token: str | None,
+        access: RowAccess,
+        newest_first: bool,
+    ) -> LabelledRows:
+        """One page in either order, with label and count of withheld rows from one snapshot."""
+        bound_to = _NEWEST_FIRST if newest_first else order_by
+        offset = decode_page_token(page_token, table.name, where, bound_to)
+        after = page_after(page_token, table.name, where, bound_to)
+        source = sql.Identifier(schema_name(app_id), table.name)
         params: list[Any] = [tenant]
         condition = compile_where(table, where, params)
         visible = access.predicate(params)
         # By the column itself: the bare name ``id`` would mean the text of the select list.
-        order = (
-            compile_order(table, order_by)
-            if order_by
-            else sql.SQL("{} ASC").format(sql.Identifier(schema_name(app_id), table.name, "id"))
+        order: sql.Composable = sql.SQL("{} ASC").format(
+            sql.Identifier(schema_name(app_id), table.name, "id")
         )
-        behind: sql.Composable = sql.SQL("TRUE")
-        if after is not None:
-            behind = sql.SQL("id > %s")
-            params.append(after)
-        params.extend([limit + 1, 0 if after is not None else offset])
-        statement = sql.SQL(
-            "SELECT {} FROM {} WHERE _tenant = %s AND {} AND {} AND {} "
-            "ORDER BY {} LIMIT %s OFFSET %s"
-        ).format(
-            self._select_list(table),
-            sql.Identifier(schema_name(app_id), table.name),
-            condition,
-            visible,
-            behind,
-            order,
-        )
+        if newest_first:
+            order = sql.SQL("_created_at DESC, {}.id DESC").format(source)
+        elif order_by:
+            order = compile_order(table, order_by)
         async with self._pool.connection() as conn, conn.transaction():
             await conn.execute(_SNAPSHOT)
             await access.bind(conn)
+            behind: sql.Composable | None = sql.SQL("TRUE")
+            if after is not None and newest_first:
+                behind = await self._behind(
+                    conn, tenant=tenant, source=source, access=access, after=after, params=params
+                )
+                if behind is None:
+                    behind, after, offset = sql.SQL("TRUE"), None, max(offset - 1, 0)
+            elif after is not None:
+                behind = sql.SQL("id > %s")
+                params.append(after)
+            params.extend([limit + 1, 0 if after is not None else offset])
+            statement = sql.SQL(
+                "SELECT {} FROM {} WHERE _tenant = %s AND {} AND {} AND {} "
+                "ORDER BY {} LIMIT %s OFFSET %s"
+            ).format(self._select_list(table), source, condition, visible, behind, order)
             result = await conn.execute(statement, params)
             names = [d.name for d in result.description or []]
             raw = await result.fetchall()
@@ -1010,13 +1325,71 @@ class AppStore:
                 offset + limit,
                 table.name,
                 where,
-                order_by,
+                bound_to,
                 after=None if order_by else str(rows[-1]["id"]),
             )
             if len(raw) > limit and offset + limit <= MAX_OFFSET
             else None
         )
         return LabelledRows(rows, label.join(probe), withheld=withheld, next_token=next_token)
+
+    async def aggregate(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        queries: Sequence[FigureQuery],
+        time_zone: str,
+        access: RowAccess,
+    ) -> LabelledFigures:
+        """Counts, sums, extremes and groups over every row the reader may see.
+
+        All queries read one snapshot, so that a total fits its groups. The label
+        is the one :meth:`query` reports: the join of every visible row's label,
+        also when nothing matches. Together the statements have
+        :data:`FIGURES_TIMEOUT` seconds; one that is cut off raises
+        :class:`StoreBusyError`.
+        """
+        if not 1 <= len(queries) <= MAX_FIGURE_QUERIES:
+            raise StoreParamError("1 to 8 queries")
+        if not _known_zone(time_zone):
+            raise StoreParamError("unknown time zone")
+        source = sql.Identifier(schema_name(app_id), table.name)
+        statements = [
+            compile_figures(source, table, query, tenant=tenant, time_zone=time_zone, access=access)
+            for query in queries
+        ]
+        filters = {json.dumps(q.where, sort_keys=True): q.where for q in queries}
+        deadline = time.monotonic() + FIGURES_TIMEOUT
+        results: list[dict[str, Any]] = []
+        withheld = 0
+        try:
+            async with self._pool.connection() as conn, conn.transaction():
+                await conn.execute(_SNAPSHOT)
+                await access.bind(conn)
+                for query, (statement, params) in zip(queries, statements, strict=True):
+                    await _time_left(conn, deadline)
+                    result = await conn.execute(statement, params)
+                    results.append(_figure_result(table, query, await result.fetchall()))
+                for where in filters.values():
+                    # The queries may hide the same rows, so the largest number is
+                    # recorded instead of a sum that counts them several times.
+                    await _time_left(conn, deadline)
+                    hidden = await self._withheld(
+                        conn, tenant=tenant, app_id=app_id, table=table, where=where, access=access
+                    )
+                    withheld = max(withheld, hidden)
+                await _time_left(conn, deadline)
+                label = await self._probe_label(
+                    conn, tenant=tenant, app_id=app_id, table=table, access=access
+                )
+        except pg_errors.QueryCanceled as exc:
+            raise StoreBusyError("figures took too long") from exc
+        except pg_errors.InvalidParameterValue as exc:
+            # A zone this server's Python knows and its PostgreSQL does not.
+            raise StoreParamError("unknown time zone") from exc
+        return LabelledFigures(results, label, withheld)
 
     async def select_all(
         self,
