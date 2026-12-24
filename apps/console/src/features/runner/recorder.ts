@@ -66,7 +66,8 @@ function watchLevel(stream: MediaStream, onLevel: (level: number) => void): () =
   if (typeof AudioContext === "undefined") return () => undefined;
   const context = new AudioContext();
   const analyser = context.createAnalyser();
-  analyser.fftSize = 512;
+  // About as long as the interval: a shorter window misses most of what is said between two looks.
+  analyser.fftSize = 4096;
   // Not connected to the output: nobody hears themselves.
   context.createMediaStreamSource(stream).connect(analyser);
   const samples = new Uint8Array(analyser.fftSize);

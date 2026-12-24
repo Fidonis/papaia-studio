@@ -31,6 +31,11 @@ import {
   type StoredEntry,
 } from "./queue";
 
+/** Where the kit frame's sign-out form goes. */
+const SIGN_OUT_ACTION = "/auth/logout";
+/** Longest wait for the storage before the sign-out goes on. */
+const SIGN_OUT_WAIT_MS = 2_000;
+
 /** How often waiting entries are retried while the browser says it is online. */
 export const RETRY_INTERVAL_MS = 30_000;
 
@@ -249,6 +254,28 @@ function ActiveOfflineProvider({ person, children, store, sender }: OfflineProvi
       window.removeEventListener("offline", down);
     };
   }, [flush]);
+
+  // The sign-out form belongs to the kit frame, outside React (ADR-0084): the
+  // device is emptied first, then the form goes its way. A storage that does not
+  // answer must not keep anybody signed in.
+  useEffect(() => {
+    const onSubmit = (event: SubmitEvent): void => {
+      const form = event.target;
+      if (event.defaultPrevented || !(form instanceof HTMLFormElement) || form.getAttribute("action") !== SIGN_OUT_ACTION) return;
+      event.preventDefault();
+      const limit = new Promise<void>((resolve) => {
+        window.setTimeout(resolve, SIGN_OUT_WAIT_MS);
+      });
+      void Promise.race([queue.clear().catch(() => 0), limit]).then(() => {
+        // Without another submit event.
+        HTMLFormElement.prototype.submit.call(form);
+      });
+    };
+    document.addEventListener("submit", onSubmit);
+    return () => {
+      document.removeEventListener("submit", onSubmit);
+    };
+  }, [queue]);
 
   useEffect(() => {
     if (pending === 0) return undefined;
