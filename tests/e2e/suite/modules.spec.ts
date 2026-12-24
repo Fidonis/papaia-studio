@@ -28,21 +28,26 @@ async function tool(token: string, name: string, args: Record<string, unknown>):
 
 const statusOf = async (token: string, path: string): Promise<number> => (await asModule(token, path)).status;
 
+/** How many Studio tasks the console shows the person; read once, the list has a limit per person. */
+let inConsole = 0;
+
 test.beforeAll(async ({ browser }) => {
   requireStack();
   await stepApp(browser);
+  const page = await signIn(browser, PERSON);
+  const listed = await new Api(page).json<{ tasks: { source: string }[] }>("GET", "/gw/v1/me/tasks");
+  inConsole = listed.tasks.filter((task) => task.source === "studio").length;
+  await page.context().close();
 });
 
 for (const caller of ["papaia-me", "papaia-work", "flow-console"] as const) {
-  test(`${caller} reads the person's tasks and their number`, async ({ browser }) => {
-    const page = await signIn(browser, PERSON);
+  test(`${caller} reads the person's tasks and their number`, async () => {
     const token = await moduleToken(caller, PERSON, "papaia-studio");
     const list = await asModule(token, TASKS);
     expect(list.status, JSON.stringify(list.body)).toBe(200);
     expect((list.body as { format: string }).format).toBe("papaia.task-item/1");
     // The same Studio tasks as in the console: this token names neither groups nor a level.
-    const studio = (await new Api(page).json<{ tasks: { source: string }[] }>("GET", "/gw/v1/me/tasks")).tasks.filter((task) => task.source === "studio");
-    expect((list.body as { tasks: unknown[] }).tasks).toHaveLength(studio.length);
+    expect((list.body as { tasks: unknown[] }).tasks).toHaveLength(inConsole);
     const summary = await asModule(token, SUMMARY);
     expect(summary.status).toBe(200);
     expect((summary.body as { open: number }).open).toBe((list.body as { tasks: unknown[] }).tasks.length);
@@ -52,7 +57,6 @@ for (const caller of ["papaia-me", "papaia-work", "flow-console"] as const) {
       expect(await statusOf(token, path), path).toBe(403);
     }
     expect((await asModule(token, "/api/v1/apps", { method: "POST", data: {} })).status).toBe(403);
-    await page.context().close();
   });
 }
 
@@ -82,14 +86,13 @@ test("the workplace finds apps and reads the person's lists through the builder 
   expect(found.content["format"]).toBe("papaia.find/1");
 
   const page = await signIn(browser, PERSON);
-  const reviews = (await new Api(page).json<{ tasks: { source: string }[] }>("GET", "/gw/v1/me/tasks")).tasks.filter((task) => task.source === "studio").length;
   const favourites = await new Api(page).json<{ favourites: { id: string }[] }>("GET", "/api/v1/me/apps");
   await page.context().close();
   const apps = await tool(token, "list_my_apps", { which: "favourites" });
   expect((apps.content["items"] as { key: string }[]).map((item) => item.key)).toEqual(favourites.favourites.slice(0, 10).map((app) => app.id));
 
   const tasks = await tool(token, "list_my_tasks", {});
-  expect(tasks.content["count"]).toBe(reviews);
+  expect(tasks.content["count"]).toBe(inConsole);
   expect((tasks.content["items"] as unknown[]).length).toBeLessThanOrEqual(10);
 });
 

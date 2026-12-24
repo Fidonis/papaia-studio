@@ -40,8 +40,8 @@ async function processNamed(api: Api, workflow: string): Promise<Process> {
   expect(listing.state).toBe("ready");
   expect(JSON.stringify(listing)).not.toContain(FOREIGN_TEXT);
   const found = listing.items.find((item) => item.workflow === workflow);
-  expect(found, workflow).toBeDefined();
-  return found as Process;
+  if (found === undefined) throw new Error(`${workflow} is not in the list`);
+  return found;
 }
 
 /** Fills in and sends the order form of the app that is open. */
@@ -62,7 +62,9 @@ async function flowTasks(api: Api): Promise<readonly Task[]> {
 async function newTask(api: Api, known: ReadonlySet<string>): Promise<Task> {
   const added = async (): Promise<readonly Task[]> => (await flowTasks(api)).filter((task) => !known.has(task.id));
   await expect.poll(async () => (await added()).length).toBe(1);
-  return (await added())[0] as Task;
+  const [task] = await added();
+  if (task === undefined) throw new Error("the new task is gone");
+  return task;
 }
 
 test.beforeAll(async ({ browser }) => {
