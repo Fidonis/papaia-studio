@@ -471,9 +471,9 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
       send: () => Promise.reject(unsupported("Sending")),
     },
     flow: {
-      start: () => Promise.reject(unsupported("Starting a process")),
-      signal: () => Promise.reject(unsupported("Starting a process")),
-      run: () => Promise.reject(unsupported("Starting a process")),
+      start: () => Promise.reject(unsupported("Starting a workflow")),
+      signal: () => Promise.reject(unsupported("Starting a workflow")),
+      run: () => Promise.reject(unsupported("Starting a workflow")),
       runs: () => Promise.resolve(sampleRuns()),
     },
     task: {

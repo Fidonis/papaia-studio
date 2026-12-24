@@ -127,7 +127,7 @@ describe("fields of a process", () => {
     // A rule about a field the form does not have: the process was changed.
     sent.mockRejectedValueOnce(Object.assign(new Error("x"), { code: "invalid_params", messageKey: "gateway.flow_input_invalid", fields: [{ field: "cost_centre", rule: "required" }] }));
     await send();
-    expect(start()).toContain("The process has changed and no longer fits this form.");
+    expect(start()).toContain("The workflow has changed and no longer fits this form.");
     expect(start()).not.toContain("cost_centre");
   });
 
@@ -199,7 +199,7 @@ describe("the state after sending", () => {
     clock();
     const { run } = mount(app(LEAVE, false));
     await sendNow();
-    expect(start()).toContain("Started. Process number: 42.");
+    expect(start()).toContain("Started. Run number: 42.");
     await vi.advanceTimersByTimeAsync(60_000);
     const first = run.mock.calls.length;
     expect(first).toBeGreaterThanOrEqual(11);
@@ -245,7 +245,7 @@ describe("the state after sending", () => {
     const { run } = mount(app({ ...LEAVE, successMessage: "Thank you." }));
     await sendNow();
     expect(start()).toContain("Thank you.");
-    expect(start()).toContain("Process number: 42.");
+    expect(start()).toContain("Run number: 42.");
     handle?.destroy();
     handle = undefined;
     await vi.advanceTimersByTimeAsync(60_000);
@@ -274,6 +274,8 @@ describe("My requests", () => {
       locale === "de" ? ["Wartet auf eine Entscheidung", "Genehmigt", "Abgelehnt", "Ohne Ergebnis beendet", "Stand gerade nicht verfügbar"] : ["Waiting for a decision", "Approved", "Rejected", "Ended without a result", "State not available right now"],
     );
     expect(rows.every((li) => li.querySelector("svg[aria-hidden=true]") !== null)).toBe(true);
+    // The number the person got when sending names the row.
+    expect(rows[0]?.textContent).toContain(locale === "de" ? "Laufnummer: 5." : "Run number: 5.");
     expect(rows[0]?.textContent).toMatch(locale === "de" ? /Gesendet am 05\.12\.2026/u : /Sent on 5 Dec 2026/u);
     expect((await axe.run(root)).violations).toEqual([]);
   });
@@ -281,7 +283,7 @@ describe("My requests", () => {
   it("says when there is none, and quietly when Flow is not there", async () => {
     const { runs } = mount();
     await flush();
-    expect(mine()).toContain("You have not sent a request yet.");
+    expect(mine()).toContain("in the last 90 days and have not deleted");
     runs.mockRejectedValue(Object.assign(new Error("x"), { code: "unavailable" }));
     root.querySelector<HTMLButtonElement>('[data-block-id="mine"] button')?.click();
     await flush();

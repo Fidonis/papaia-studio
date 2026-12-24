@@ -100,7 +100,7 @@ describe("workflow block", () => {
     form.dispatchEvent(new Event("submit", { cancelable: true }));
     await flush();
     expect(fake.starts).toEqual([["leave-request", { days: 3 }]]);
-    expect(root.textContent).toContain("Started. Process number: 42.");
+    expect(root.textContent).toContain("Started. Run number: 42.");
     const results = await axe.run(root);
     expect(results.violations).toEqual([]);
   });

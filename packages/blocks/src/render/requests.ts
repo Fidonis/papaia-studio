@@ -94,7 +94,7 @@ export class Requests extends Component<{ readonly block: RequestsBlock; readonl
     return html`<ul class="pb-states pb-requests-list" aria-labelledby=${this.titleId}>
       ${items.map(
         (item) => html`<li class="pb-states-item" key=${item.runId}>
-          <span class="pb-states-label">${env.t("requests.sent_on", { date: formatAsOf(item.startedAt, env) })}</span>
+          <span class="pb-states-label">${env.t("requests.sent_on", { date: formatAsOf(item.startedAt, env) })} <span class="pb-help">${env.t("workflow.other_run", { run: item.runId })}</span></span>
           <${RunState} status=${runStatus(item.status)} decision=${item.decision} env=${env} />
         </li>`,
       )}
