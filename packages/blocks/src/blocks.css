@@ -331,10 +331,15 @@
   font-weight: 600;
 }
 
+.pb-kpi-figure {
+  container-type: inline-size;
+}
+
 .pb-kpi-value {
   margin: 0.25rem 0 0;
   font-family: var(--pb-font-heading);
-  font-size: 1.875rem;
+  /* A digit is about 0.6 of the font size wide: an amount in millions stays on one line with its currency. */
+  font-size: clamp(1.125rem, 165cqi / var(--pb-kpi-length, 1), 1.875rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -1450,6 +1455,11 @@ textarea.pb-input {
 
 .pb-display .pb-kpi-label {
   font-size: clamp(1.125rem, 0.9rem + 0.8cqi, 2rem);
+}
+
+/* On a screen the size follows the width of the page, not of the card. */
+.pb-display .pb-kpi-figure {
+  container-type: normal;
 }
 
 .pb-display .pb-kpi-value {

@@ -220,6 +220,11 @@ export function sparkPath(values: readonly (number | undefined)[]): { path: stri
   return { path, last };
 }
 
+/** The large figure; a long one gets smaller instead of breaking off its unit (blocks.css). */
+function valueLine(text: string): ComponentChild {
+  return html`<div class="pb-kpi-figure"><p class="pb-kpi-value" style=${{ "--pb-kpi-length": text.length }}>${text}</p></div>`;
+}
+
 export class Kpi extends SourceBlock<KpiBlock> {
   override state: SourceState = { status: "loading", rows: [], error: undefined };
   private readonly labelId = uid("kpi");
@@ -400,7 +405,7 @@ export class Kpi extends SourceBlock<KpiBlock> {
     // Nothing recorded yet, or only a part of the rows: neither says anything about periods.
     const periods = this.state.rows.length > 0 && !this.incomplete();
     const change = block.compare === undefined || !periods ? undefined : this.change(block.compare);
-    return html`${blocked ? html`<p class="pb-state">${env.t("figure.not_combinable")}</p>` : html`<p class="pb-kpi-value">${value === undefined ? env.t("kpi.none") : this.text(value)}</p>`}
+    return html`${blocked ? html`<p class="pb-state">${env.t("figure.not_combinable")}</p>` : valueLine(value === undefined ? env.t("kpi.none") : this.text(value))}
       ${target === undefined
         ? null
         : html`<div class="pb-kpi-target">
