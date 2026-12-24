@@ -24,6 +24,8 @@ GATEWAY = "papaia-studio-gateway"
 MODULES = "papaia-studio-modules"
 FLOW_MODULES = "${PAPAIA_PROJECT:-papaia}-papaia-flow-modules"
 README = ADDON_DIR / "README.md"
+#: The one setting about a neighbour; empty by default, so the catalog decides.
+FLOW_SWITCH = "PAPAIA_STUDIO_FLOW_TASKS_ENABLED"
 
 
 @pytest.fixture(scope="module")
@@ -81,7 +83,7 @@ def test_the_task_source_is_on_and_no_neighbour_is_configured_by_hand(
     assert env["PAPAIA_STUDIO_TASK_SOURCE_ENABLED"] == "true"
     assert env["PAPAIA_STUDIO_MODE"] == "suite"
     # An explicit value, a false one included, would win over the catalog.
-    for name in env:
+    for name in set(env) - {FLOW_SWITCH}:
         assert not re.match(r"PAPAIA_STUDIO_(FLOW|DATA)_", name), name
     assert "PAPAIA_STUDIO_EGRESS_ENABLED" not in env
 
@@ -166,3 +168,16 @@ def test_the_readme_names_every_pairing_and_role() -> None:
         (row,) = [line for line in text.splitlines() if line.startswith(f"| `{role}`")]
         named = set(re.findall(r"`([a-z_]+)`", row)) & PLATFORM_ROLE_NAMES
         assert named == given, role
+
+
+def test_the_operator_can_keep_flow_unused() -> None:
+    """The switch the README names reaches the gateway, and empty leaves it to the catalog."""
+    gateway = load_yaml(ADDON_DIR / "docker-compose.yml")["services"]["papaia-studio-gateway"]
+    assert gateway["environment"][FLOW_SWITCH] == f"${{{FLOW_SWITCH}:-}}"
+    assert f"\n{FLOW_SWITCH}=\n" in (ADDON_DIR / ".env.example").read_text(encoding="utf-8")
+
+
+def test_the_builder_server_knows_the_platform_issuer() -> None:
+    """Without it the workplace refuses the server: it asks who issues its tokens (ADR-0094)."""
+    builder = load_yaml(ADDON_DIR / "docker-compose.yml")["services"]["papaia-studio-builder-mcp"]
+    assert builder["environment"]["PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER"] == "${OIDC_ISSUER}"

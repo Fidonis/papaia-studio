@@ -264,6 +264,9 @@ class Settings(BaseModel):
     builder_mcp_client_secret: SecretStr | None = None
     #: Audience of control-plane API tokens issued to CLI and builder.
     oauth_api_audience: str = "papaia-studio-api"
+    #: Public address of the builder MCP server and the audience of its tokens;
+    #: the server reads the same setting. Unset: ``<public URL>/builder/mcp``.
+    builder_resource_url: Annotated[str, Field(pattern=r"^https?://[^\s?#]+$")] | None = None
     #: Seconds since the last interactive sign-in for publish/approve routes.
     step_up_max_age: Annotated[int, Field(ge=60, le=86_400)] = 900
 

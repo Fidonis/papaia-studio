@@ -15,6 +15,8 @@ requires:
   # 12  add-on ingress `integration.nginx`
   # 13  `volumes[]` with `backup: include|exclude` and a reason, read by `backup`
   # 14  reserved action `erasure-replay`, run by `restore` before the add-on starts
+  # 18  `client_addresses`: the realm sync sets the gateway client's sign-in,
+  #     signed-out and back-channel addresses on the studio host
   # 20  azp allow lists, module audit certificates and suite mode: the core
   #     writes the allow list of every audience an add-on declares in `exposes`
   #     (`security/addon-azp/<audience>/`), issues the audit client certificate
@@ -967,6 +969,17 @@ integration:
       service: papaia-studio-app-host
       port: 8080
 
+# The sign-in addresses of the gateway's client on the studio host (generation 18):
+# the realm sync sets exactly these paths. Without this the core admits the
+# sign-in callback only as the way back from signing out, and Keycloak answers
+# the account menu's "Abmelden" with an error instead of ending the session.
+client_addresses:
+  - client: papaia-studio-gateway
+    host_key: studio
+    redirects: [/gw/v1/auth/callback]
+    post_logout: [/_kit/signed-out]
+    backchannel_logout: /gw/v1/auth/backchannel-logout
+
 # What `papaia-ctl backup` archives (contract generation 13). Every volume of
 # docker-compose.yml is named here (deploy/tests/test_addon_erasure_journal.py
 # keeps the lists equal). The database is dumped before the bundles and the
@@ -1028,11 +1041,12 @@ install_notes:
     papaia-studio-gateway. Every realm sync takes that mapping out again, so repeat it after each
     one; until then nobody can trigger the emergency stop (README, section Roles).
   - >-
-    Confirm the pairings with Me, the workplace and Flow (README, section Pairings). Until then
+    Confirm the pairings with Me, the workplace and Flow (README, section Pairings),
+    then run papaia-ctl realm sync. Until then
     Me says in its task list that Studio is not reachable. Flow 0.2 says so in any case, because
     it has no network path to Studio yet; that ends with a Flow release that joins
     papaia-studio-modules.
-  - "Give users the ty_qual attribute (0-4) or a papaia-studio-q<level> group; without it everyone is Q1."
+  - "Give users a papaia-studio-q<level> group (0-4) or the ty_qual attribute; without it everyone is Q1 and shares nothing."
   - >-
     A second domain only for apps is recommended (the core's INGRESS_APP_DOMAIN);
     leave PAPAIA_STUDIO_USERCONTENT_URL empty and the console follows the core's apps host.

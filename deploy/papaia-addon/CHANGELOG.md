@@ -44,9 +44,22 @@ operator has to do by hand are listed under `### Upgrade notes`.
   "Roles").
 - The control plane migrates its schema to `0035` (one table for started workflows, one for requests to
   enable a workflow, and the level of a person's last sign-in); the gateway has no new migration. Take the usual restore point first.
+- An existing client `papaia-studio-gateway` keeps sending group names. Switch "Full group path" on in its mapper
+  `groups` in Keycloak (README, Keycloak checklist, item 5).
+- Flow 0.1 is not reachable for Studio; update Flow to 0.2.
+- On core 1.14.0 the install needs `--insecure-images`, and three certificate folders have to be handed over by
+  hand (README, "Images and certificates on core 1.14.0").
 - After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed
+- Signing out in Studio ends the platform session. The realm sync admitted only the sign-in callback as the way
+  back, so Keycloak showed "Invalid redirect uri" and the person stayed signed in; the manifest now declares the
+  addresses (`client_addresses`).
+- The workplace can use Studio's builder server: the add-on names the platform's issuer to it
+  (`PAPAIA_STUDIO_BUILDER_PLATFORM_ISSUER`).
+- Groups `papaia-studio-q<level>` give the qualification level, as documented.
+- The client `papaia-studio-gateway` sends full group paths, so sharing with a subgroup works.
+- `PAPAIA_STUDIO_FLOW_TASKS_ENABLED=false` reaches the gateway.
 - A stopped or started add-on and a changed list of approved callers no longer notify the
   connector administrators of a changed source (#17).
 

@@ -147,3 +147,15 @@ describe("compact catalog cards on phones (F8)", () => {
     expect(phone).toContain("line-clamp: 2;");
   });
 });
+
+describe("the platform frame keeps the kit's look", () => {
+  const base = read(join(SRC, "styles/base.css"));
+  const OUTSIDE = ":not(:where(.pk-sidebar, .pk-page-header) *)";
+
+  it("lets no rule for a bare element reach the navigation or the page header", () => {
+    // The kit's rules sit in cascade layers: any unlayered rule of the console wins over them.
+    const bare = base.split("\n").filter((line) => /^(?::is\()?(?:h[1-6]|p|ul|ol|a|button)\b.*\{/u.test(line));
+    expect(bare.length).toBeGreaterThanOrEqual(9);
+    for (const line of bare) expect(line).toContain(OUTSIDE);
+  });
+});

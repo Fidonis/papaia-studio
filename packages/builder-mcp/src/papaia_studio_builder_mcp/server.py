@@ -41,6 +41,7 @@ from papaia_studio_builder_mcp.auth import (
     GatewayAuth,
     identity_from_token,
 )
+from papaia_studio_builder_mcp.internal_name import InternalNameMetadata
 from papaia_studio_builder_mcp.service import MY_LIST_MAX, BuilderError, BuilderService
 from papaia_studio_builder_mcp.settings import BuilderSettings
 from papaia_studio_cli.errors import ApiError, CliError, plain_message_for
@@ -427,5 +428,12 @@ def create_app(settings: BuilderSettings, http: httpx.AsyncClient | None = None)
 
     app.router.routes.append(Route("/metrics", metrics, methods=["GET"]))
     app.state.metrics = registry
+    if settings.platform_issuer is not None:
+        app.add_middleware(
+            InternalNameMetadata,
+            host=f"{settings.client_id}:{settings.port}",
+            path=MCP_PATH,
+            issuer=settings.platform_issuer,
+        )
     app.add_middleware(HttpMetrics, registry=registry)
     return app
