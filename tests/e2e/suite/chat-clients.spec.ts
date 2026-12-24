@@ -115,7 +115,7 @@ test("a registered program works under its own name until one administrator swit
   // Switched off on the page of the console, by one person.
   const page = await signIn(browser, USERS.admin, { locale: "de-DE" });
   await page.goto("/admin/settings?tab=clients");
-  const row = page.getByRole("row", { name: new RegExp(NAME.replace(/[()]/gu, "\\$&"), "u") });
+  const row = page.getByRole("row", { name: NAME });
   await expect(row).toContainText("Eingeschaltet");
   await row.getByRole("button", { name: /ausschalten$/u }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Ausschalten", exact: true }).click();
