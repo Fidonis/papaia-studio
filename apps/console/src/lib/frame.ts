@@ -17,6 +17,12 @@ export const MOUNT_ID = "pk-main";
  */
 export const PROFILE_META = "papaia-studio-profile";
 
+/**
+ * The meta element with the module a person came from (`features/runner/wayBack.tsx`
+ * reads it when an app or task opens).
+ */
+export const WAY_BACK_META = "papaia-way-back";
+
 export type Profile = "papaia" | "standalone";
 
 /** Name, addition and logo the frame shows (the catalog's brand or the installation's name). */
@@ -76,14 +82,15 @@ export function frameBrand(doc: Document = document): FrameBrand | undefined {
 }
 
 /**
- * The mount point, prepared for React: the stylesheets, the CSP nonce and the
- * profile the gateway put into `main` move into `head` first, because React replaces the
- * children of the element it renders into.
+ * The mount point, prepared for React: the stylesheets, the CSP nonce, the
+ * profile and the way back the gateway put into `main` move into `head` first,
+ * because React replaces the children of the element it renders into.
  */
 export function mountPoint(doc: Document = document): HTMLElement {
   const main = doc.getElementById(MOUNT_ID);
   if (main === null) throw new Error(`missing #${MOUNT_ID}`);
-  for (const node of Array.from(main.querySelectorAll(`link[rel="stylesheet"], meta[name="papaia-csp-nonce"], meta[name="${PROFILE_META}"]`))) {
+  const kept = ['link[rel="stylesheet"]', ...["papaia-csp-nonce", PROFILE_META, WAY_BACK_META].map((name) => `meta[name="${name}"]`)];
+  for (const node of Array.from(main.querySelectorAll(kept.join(", ")))) {
     doc.head.append(node);
   }
   return main;

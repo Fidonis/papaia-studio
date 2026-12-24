@@ -27,8 +27,10 @@ from papaia_studio_core.checks.bundle import Bundle
 from papaia_studio_core.checks.findings import CheckCode, Finding, Severity
 from papaia_studio_core.manifest import (
     Access,
+    GrantSubjectKind,
     Manifest,
     Permission,
+    Reach,
     StorePermission,
     ToolPermission,
     ViewPermission,
@@ -103,6 +105,23 @@ def _excess(manifest: Manifest, document: Mapping[str, Any]) -> list[str]:
     return sorted({*excess, *(["offline"] if manifest.spec.offline is not None else [])})
 
 
+def _owner_only_tables(manifest: Manifest) -> list[str]:
+    """Tables a shared app uses although nobody but its owners has a right on them.
+
+    A private app needs no rights for others. Grants are never widened here:
+    the author chooses them, and the choice is part of the reviewed version.
+    """
+    if manifest.spec.visibility.reach is Reach.PRIVATE:
+        return []
+    used = {table for p in manifest.permissions_of(StorePermission) for table in p.tables}
+    return [
+        table.name
+        for table in manifest.spec.store.tables
+        if table.name in used
+        and all(grant.who.kind is GrantSubjectKind.OWNER for grant in table.effective_grants)
+    ]
+
+
 def check_block_app(bundle: Bundle, manifest: Manifest | None, manifest_path: str) -> list[Finding]:
     """Findings for ``app.screens.json``; an app without that file has none."""
     if SCREENS_FILE not in bundle.files:
@@ -124,6 +143,11 @@ def check_block_app(bundle: Bundle, manifest: Manifest | None, manifest_path: st
         for issue in issues
         if issue.code == "display_table_unfilled"
     )
+    if manifest is not None:
+        findings.extend(
+            Finding(Severity.WARN, CheckCode.STORE_UNREACHABLE, manifest_path, None, table)
+            for table in _owner_only_tables(manifest)
+        )
     if manifest is not None and is_valid(issues) and "display" in document:
         findings.extend(
             Finding(Severity.BLOCK, CheckCode.SCREENS_DISPLAY_PERMISSION, manifest_path, None, kind)

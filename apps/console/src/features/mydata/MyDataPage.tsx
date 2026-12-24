@@ -8,7 +8,7 @@
  * of other people, content, keystrokes, screen time), because that is the
  * question works councils and employees actually ask.
  *
- * Copies and erasure are requests to the privacy coordinator, not instant
+ * Copies, corrections and erasure are requests to the privacy coordinator, not instant
  * actions: erasure has to respect retention duties and the trails other
  * people rely on. The request list shows their status.
  */
@@ -29,6 +29,8 @@ import { useI18n } from "../../i18n";
 import { PLATFORM_ROLES } from "../admin/permissions";
 import { QueryView } from "../admin/shared/ui";
 import { departmentLabel } from "../admin/shared/people";
+import { CORRECTION, MAX_NOTE } from "../compliance/corrections";
+import { DueLine } from "../compliance/DueLine";
 import { TableWrap } from "../../components/TableWrap";
 
 function RequestDialog({ kind, onClose }: { readonly kind: "access" | "erasure"; readonly onClose: () => void }): ReactNode {
@@ -54,7 +56,55 @@ function RequestDialog({ kind, onClose }: { readonly kind: "access" | "erasure";
       }
     >
       <div className="stack">
-        <TextArea label={t("myData.note")} value={note} onChange={setNote} rows={3} maxLength={1000} />
+        <TextArea label={t("myData.note")} value={note} onChange={setNote} rows={3} maxLength={MAX_NOTE} />
+        {request.isError ? <ErrorState error={request.error} triggered /> : null}
+      </div>
+    </Dialog>
+  );
+}
+
+/** Asks for a correction (Art. 16); the description is what the coordinators work with. */
+function CorrectionDialog({ onClose }: { readonly onClose: () => void }): ReactNode {
+  const { t } = useI18n();
+  const toast = useToast();
+  const [note, setNote] = useState("");
+  const [missing, setMissing] = useState(false);
+  const request = useWrite("requestMyData", {
+    onSuccess: () => {
+      toast.show(t("myData.requested"), "success");
+      onClose();
+    },
+  });
+  return (
+    <Dialog
+      open
+      title={t("corrections.requestTitle")}
+      description={t("corrections.requestIntro")}
+      onClose={onClose}
+      footer={
+        <Button
+          variant="primary"
+          icon="send"
+          busy={request.isPending}
+          onClick={() => {
+            setMissing(note.trim() === "");
+            if (note.trim() !== "") request.mutate([CORRECTION, note.trim()]);
+          }}
+        >
+          {t("myData.send")}
+        </Button>
+      }
+    >
+      <div className="stack">
+        <TextArea
+          label={t("corrections.requestNote")}
+          value={note}
+          onChange={setNote}
+          rows={4}
+          maxLength={MAX_NOTE}
+          required
+          error={missing && note.trim() === "" ? t("corrections.requestNoteRequired") : undefined}
+        />
         {request.isError ? <ErrorState error={request.error} triggered /> : null}
       </div>
     </Dialog>
@@ -153,6 +203,12 @@ function Overview({ data }: { readonly data: MyData }): ReactNode {
         )}
       </Card>
       <PersonalListsCard favourites={data.favourite_apps ?? 0} recent={data.recent_apps ?? 0} />
+      <Card title={t("myData.workflowsTitle")} description={t("myData.workflowsIntro")} level={2}>
+        <ul className="stack-sm">
+          <li>{t("myData.workflowsStarted", { count: data.started_workflows ?? 0 })}</li>
+          <li>{t("myData.workflowsRequested", { count: data.workflow_requests ?? 0 })}</li>
+        </ul>
+      </Card>
       <Card title={t("myReports.title")} description={t("myReports.intro")} level={2}>
         <Link to="/me/reports">{t("reportNext.myReports")}</Link>
       </Card>
@@ -221,15 +277,30 @@ function DigestCard({ digest }: { readonly digest: MyDigest }): ReactNode {
   );
 }
 
+/** Requests the coordinators still have to answer. */
+const OPEN_STATUSES: ReadonlySet<string> = new Set(["searched", "erasure_pending", "rectification_open"]);
+
+function isCorrection(request: { readonly kind: string }): boolean {
+  return request.kind === CORRECTION;
+}
+
+function requestTone(status: string): "danger" | "success" | "neutral" {
+  if (status === "rejected" || status === "rectification_rejected") return "danger";
+  return status === "erased" || status === "export_approved" || status === "rectified" ? "success" : "neutral";
+}
+
 function Requests({ requests }: { readonly requests: MyData["requests"] }): ReactNode {
   const { t, label, dateTime } = useI18n();
-  const [kind, setKind] = useState<"access" | "erasure" | null>(null);
+  const [kind, setKind] = useState<"access" | "erasure" | "correction" | null>(null);
   return (
     <Card title={t("myData.requestsTitle")} description={t("myData.requestsIntro")} level={2}>
       <div className="stack">
         <div className="btn-row">
           <Button icon="download" onClick={() => { setKind("access"); }}>
             {t("myData.requestAccess")}
+          </Button>
+          <Button icon="pencil" onClick={() => { setKind("correction"); }}>
+            {t("corrections.request")}
           </Button>
           <Button variant="danger" icon="trash-2" onClick={() => { setKind("erasure"); }}>
             {t("myData.requestErasure")}
@@ -239,13 +310,15 @@ function Requests({ requests }: { readonly requests: MyData["requests"] }): Reac
           <ul className="stack-sm">
             {requests.map((r) => (
               <li key={r.id}>
-                {label("myData.kinds", r.kind)} · {dateTime(r.created_at)} · <Badge tone={r.status === "rejected" ? "danger" : r.status === "erased" || r.status === "export_approved" ? "success" : "neutral"}>{label("myData.statuses", r.status)}</Badge>
+                {isCorrection(r) ? t("corrections.mine") : label("myData.kinds", r.kind)} · {dateTime(r.created_at)} · <Badge tone={requestTone(r.status)}>{label(isCorrection(r) ? "corrections.statuses" : "myData.statuses", r.status)}</Badge>
+                {OPEN_STATUSES.has(r.status) ? <DueLine request={r} /> : null}
               </li>
             ))}
           </ul>
         )}
       </div>
-      {kind === null ? null : <RequestDialog kind={kind} onClose={() => { setKind(null); }} />}
+      {kind === "correction" ? <CorrectionDialog onClose={() => { setKind(null); }} /> : null}
+      {kind === "access" || kind === "erasure" ? <RequestDialog kind={kind} onClose={() => { setKind(null); }} /> : null}
     </Card>
   );
 }

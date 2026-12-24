@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { moduleWayBack } from "../src/features/runner/wayBack";
 import { frameLanguage, frameTheme, inFrame, MOUNT_ID, mountPoint } from "../src/lib/frame";
 
 function frameDocument(lang: string, theme: string | null): Document {
@@ -18,6 +19,7 @@ function frameDocument(lang: string, theme: string | null): Document {
     '<div class="pk-shell"><main id="pk-main" tabindex="-1">',
     '<link rel="stylesheet" href="/assets/index-a.css" data-pk-console>',
     '<meta name="papaia-csp-nonce" content="n0nce">',
+    '<meta name="papaia-way-back" content="{&quot;title&quot;:&quot;Flow&quot;,&quot;url&quot;:&quot;https://flow.example.test/&quot;}">',
     '<script type="module" src="/assets/index-b.js"></script>',
     "</main></div>",
   ].join("");
@@ -38,6 +40,8 @@ describe("mount point", () => {
     expect(doc.head.querySelector('link[href="/assets/index-a.css"]')).not.toBeNull();
     expect(doc.head.querySelector('meta[name="papaia-csp-nonce"]')?.getAttribute("content")).toBe("n0nce");
     expect(main.querySelector("link, meta")).toBeNull();
+    main.replaceChildren();
+    expect(moduleWayBack(doc)).toEqual({ kind: "module", title: "Flow", url: "https://flow.example.test/" });
   });
 
   it("refuses a document without the main region", () => {

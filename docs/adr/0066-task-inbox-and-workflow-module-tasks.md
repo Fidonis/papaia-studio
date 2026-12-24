@@ -153,6 +153,10 @@ persons' tasks, overdue, revision, no query parameters, channel), `services/gate
 test_task_source.py` (the three callers, 403 on every other route, token checks, rate limit) and
 `packages/core/tests/test_channels.py`.
 
+The caller table changed since: `papaia-work` reads the task routes as well, `flow-console` also
+lists the person's apps, and the add-on switches the channel on
+([ADR-0091](0091-suite-connections-and-roles-from-the-catalog.md)).
+
 ## Amendment: one list through the collector (2026-11-23)
 
 "Meine Aufgaben" in the console is now the same list with the same count as in the personal area
@@ -194,3 +198,11 @@ same-site, parameter and kiosk checks) and the console tests `test/features/inbo
 
 The workflow module's proposal STUDIO-P02 (works-council items from modules) is not part of this
 decision.
+
+## Amendment: sources from the catalog (2026-12-24)
+
+In the papaia stack nobody sets addresses any more: the gateway takes the exchange and the sources
+from the platform catalog, and every module that declares the task routes is a source under its own
+name. Data is left out without a hint while its host name does not resolve, because no network
+joins the two yet. A task held for an absent person opens at `/tasks/<id>?deputy=1`. See
+[ADR-0091](0091-suite-connections-and-roles-from-the-catalog.md).

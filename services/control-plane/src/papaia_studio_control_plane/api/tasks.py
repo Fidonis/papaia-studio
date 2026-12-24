@@ -15,7 +15,8 @@ One list of everything that waits for the caller as the second person:
 * kill switches someone else triggered that wait for confirmation;
 * policy, configuration, branding and catalog proposals of someone else;
 * tool changes waiting for a data owner;
-* data-subject requests waiting for a second privacy coordinator;
+* data-subject requests waiting for a second privacy coordinator, and
+  corrections waiting for one, due one calendar month after they came in;
 * "App ansehen" for 14 days after a share newly opened an app to the caller,
   until they open it (S-14 no. 6): computed from the shares and the session,
   so a group of any size needs no member list.
@@ -25,6 +26,8 @@ One list of everything that waits for the caller as the second person:
 * requests to enable a connection for apps ("Freischaltung anfragen",
   STU-31-A8), for platform and connector administrators, until a connection
   becomes active after the request.
+* requests to enable a workflow for apps, for platform administrators: only they
+  may propose and approve the target that answers one.
 
 Every item follows the suite format ``papaia.task-item/1`` (the same shape
 the workflow module answers), so other modules can list Studio's items and the
@@ -54,6 +57,7 @@ from pydantic import AfterValidator, BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from papaia_studio_control_plane.answer_by import answer_by
 from papaia_studio_control_plane.api import catalog as catalog_api
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import ActorDep, AppContext, ContextDep, SessionDep
@@ -71,7 +75,13 @@ from papaia_studio_control_plane.models import (
     SubjectRequest,
 )
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services import build_rights, integration_requests, studio_notices
+from papaia_studio_control_plane.services import (
+    build_rights,
+    flow_requests,
+    integration_requests,
+    studio_notices,
+    subjects,
+)
 from papaia_studio_control_plane.services import reviews as review_service
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import status_for
@@ -512,6 +522,20 @@ async def _tool_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
     ]
 
 
+#: Title of a subject request by what it waits for.
+_PRIVACY_TITLES = {
+    "searched": ("Auskunft freigeben (Datenschutzanfrage)", "Approve export (subject request)"),
+    "erasure_pending": (
+        "Löschung freigeben (Datenschutzanfrage)",
+        "Approve erasure (subject request)",
+    ),
+    subjects.RECTIFICATION_OPEN: (
+        "Berichtigung bearbeiten (Datenschutzanfrage)",
+        "Handle correction (subject request)",
+    ),
+}
+
+
 async def _privacy_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
     if not actor.has_role(Role.PRIVACY_COORDINATOR):
         return []
@@ -528,8 +552,14 @@ async def _privacy_items(session: AsyncSession, actor: Actor) -> list[TaskItemOu
                     | (
                         (SubjectRequest.status == "erasure_pending")
                         & (SubjectRequest.erasure_requested_by != actor.sub)
+                    )
+                    | (
+                        (SubjectRequest.status == subjects.RECTIFICATION_OPEN)
+                        & (SubjectRequest.created_by != actor.sub)
                     ),
                 )
+                # The oldest is due first and must never fall behind the cap.
+                .order_by(SubjectRequest.created_at, SubjectRequest.id)
                 .limit(MAX_TASKS)
             )
         )
@@ -540,21 +570,13 @@ async def _privacy_items(session: AsyncSession, actor: Actor) -> list[TaskItemOu
         TaskItemOut(
             id=f"studio:privacy:{row.id}",
             kind="privacy_request",
-            title=(
-                _title(
-                    "Löschung freigeben (Datenschutzanfrage)", "Approve erasure (subject request)"
-                )
-                if row.status == "erasure_pending"
-                else _title(
-                    "Auskunft freigeben (Datenschutzanfrage)", "Approve export (subject request)"
-                )
-            ),
+            title=_title(*_PRIVACY_TITLES[row.status]),
             # The reference may name the person concerned: it stays on the privacy page.
             subject=None,
             folder=None,
             href="/compliance/privacy",
             created_at=row.created_at,
-            due_at=None,
+            due_at=answer_by(row.created_at),
             ref={"request_id": str(row.id)},
         )
         for row in rows
@@ -640,6 +662,29 @@ async def _integration_request_items(session: AsyncSession, actor: Actor) -> lis
     return items
 
 
+async def _flow_enable_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+    """Workflows people want to start from apps (empty for people who do not decide)."""
+    if not actor.has_role(*flow_requests.DECIDERS):
+        return []
+    return [
+        TaskItemOut(
+            id=f"studio:flow_enable:{item.id}",
+            kind="integration_request",
+            title=_title(
+                f"Ablauf für Apps freischalten: {item.title}",
+                f"Enable workflow for apps: {item.title}",
+            ),
+            subject=item.requested_by,
+            folder=None,
+            href=f"/admin/integrations/catalog?tab=targets&request={item.id}",
+            created_at=item.created_at,
+            due_at=None,
+            ref={"flow_enable_request_id": str(item.id)},
+        )
+        for item in await flow_requests.open_enable_requests(session, actor)
+    ]
+
+
 def _order_key(item: TaskItemOut) -> tuple[int, float, float]:
     due = item.due_at.timestamp() if item.due_at else 0.0
     created = item.created_at.timestamp() if item.created_at else 0.0
@@ -659,6 +704,7 @@ async def _all_items(ctx: AppContext, session: AsyncSession, actor: Actor) -> li
     items += await _shared_app_items(ctx, session, actor)
     items += await _build_request_items(session, actor)
     items += await _integration_request_items(session, actor)
+    items += await _flow_enable_items(session, actor)
     items.sort(key=_order_key)
     return items
 

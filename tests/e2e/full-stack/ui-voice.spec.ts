@@ -4,13 +4,15 @@
  * said can be typed, and no command saves anything. Spoken input is in
  * `speech.spec.ts`.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
 
 import { Api, demoRows, type PublishedApp, publishTemplate, recordingOf, requireStack, seedDemoConnector, sendRecording, signIn, USERS } from "./stack.ts";
 
 test.describe.configure({ timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 test.beforeAll(async ({ browser }) => {
   requireStack();

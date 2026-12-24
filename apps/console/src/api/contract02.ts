@@ -350,9 +350,11 @@ export type NotHeld = "access_log_identity" | "content" | "keystrokes" | "screen
 
 export interface MyRequest {
   readonly id: string;
-  readonly kind: "access" | "erasure";
+  readonly kind: "access" | "erasure" | "rectification";
   readonly status: string;
   readonly created_at: string;
+  /** One calendar month after it came in; absent on an older control plane. */
+  readonly due_at?: string;
 }
 
 export interface MyData {
@@ -368,6 +370,9 @@ export interface MyData {
   /** Starred apps and "recently used" entries (ADR-0063); counts only. */
   readonly favourite_apps?: number;
   readonly recent_apps?: number;
+  /** Workflows started from apps in the last 90 days, and own requests to enable one (ADR-0092). */
+  readonly started_workflows?: number;
+  readonly workflow_requests?: number;
 }
 
 /** The person's works-council mail digest subscription as "My data" shows it (M8, ADR-0056). */
@@ -440,6 +445,8 @@ export interface TaskListItem {
   readonly source: string;
   /** Name of the module the task comes from ("Studio", "Flow", "Data"). */
   readonly source_label: string;
+  /** The same name in both languages; an older gateway sends only `source_label`. */
+  readonly source_labels?: { readonly de: string; readonly en: string };
   readonly kind: string;
   readonly title: { readonly de?: string; readonly en?: string };
   readonly subject: string | null;

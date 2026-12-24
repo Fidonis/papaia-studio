@@ -7,10 +7,21 @@ keine Schulung.
 
 ![Katalog](../../screenshots/de/catalog-light-desktop.png)
 
+## Ihre Übersicht
+
+Die Startseite zeigt, was heute wichtig ist:
+
+- **Meine Aufgaben**: wie viele Aufgaben auf Sie warten, und die drei dringendsten. Die Zahl ist
+  dieselbe wie in den anderen papaia-Modulen.
+- **Meine Apps**: Ihre Favoriten, danach die zuletzt genutzten Apps.
+- **Neu für mich**: Apps, die in den letzten 14 Tagen mit Ihnen geteilt wurden und die Sie noch nicht
+  geöffnet haben.
+
+Lässt sich ein Teil nicht laden, steht dort ein kurzer Satz; der Rest funktioniert weiter.
+
 ## Eine App finden
 
-- Öffnen Sie die Startseite (die papaia Studio-Adresse Ihrer Organisation) und schauen Sie in den
-  **Katalog**. Sie können nach Name, Beschreibung oder Zweck suchen; Abteilung, Team, Datenquelle,
+- Öffnen Sie den **Katalog** im Menü. Sie können nach Name, Beschreibung oder Zweck suchen; Abteilung, Team, Datenquelle,
   Datenklasse und Prüfung wählen Sie unter **Filter**. Jede Karte sagt, wer die App geprüft hat:
   *Ohne Prüfung*, *Vom Team geprüft*, *Von Datenverantwortlichen geprüft* oder *Mit Datenschutz
   geprüft*. Auf dem Handy sind die Karten kompakter, und die Sortierung steht ebenfalls unter
@@ -44,6 +55,7 @@ App kann sie weder ändern noch verdecken. Sie zeigt:
 | Status **Geprüft** | Vor der Freigabe von den zuständigen Stellen geprüft |
 | Datenzugriff | Was die App lesen oder ändern darf, in einfachen Worten, z. B. „liest Ihre Lieferantenliste“ |
 | „Nutzt ein Modell“ | Die App erzeugt automatische Antworten. Diese können falsch sein. Bitte prüfen |
+| **Zurück zu …** | Führt dorthin, wo Sie herkamen: in das papaia-Modul, das die App geöffnet hat (sofern es den Rückweg mitgibt), zu Ihrer Übersicht, zu Ihren Aufgaben oder zum Katalog |
 | **Problem melden** | Schickt eine Nachricht an die Verantwortlichen der App |
 
 **Wichtig:** Apps fragen nie nach Ihrem Passwort. Wenn eine App ein Passwort, eine Anmeldung, Ihre
@@ -95,9 +107,19 @@ Welche Apps Daten über Sie speichern, sehen Sie unter **Meine Daten** (siehe un
 Was die Plattform über Sie speichert, sehen Sie im Benutzermenü (oben rechts) unter **Meine Daten**:
 Ihr Profil, Ihre Qualifikationsstufe, die Apps, die Ihnen gehören, und in welchen Apps wie viele
 Einträge sich auf Sie beziehen (nur die Anzahl, nie der Inhalt); Mitglieder des Betriebsrats sehen
-zusätzlich ihre Einstellungen zur Mail-Erinnerung und die (gekürzte) Adresse, an die sie geht. Dort können Sie eine **Kopie
-anfordern** oder die **Löschung beantragen**. Die oder der Datenschutzbeauftragte bzw. die
-zuständige Stelle bearbeitet den Antrag; den Stand sehen Sie auf derselben Seite.
+zusätzlich ihre Einstellungen zur Mail-Erinnerung und die (gekürzte) Adresse, an die sie geht. Dort können Sie eine **Kopie**, eine
+**Berichtigung** oder die **Löschung beantragen**. Die Datenschutzkoordination bearbeitet den Antrag;
+den Stand und das Datum, bis zu dem Sie eine Antwort erhalten, sehen Sie auf derselben Seite. Für eine
+Berichtigung beschreiben Sie, was falsch ist und wie es richtig lautet; gelöscht wird dabei nichts.
+
+Was Sie in einer App von den Einträgen anderer sehen, wurde beim Teilen der App festgelegt: In manchen
+Apps sehen alle alles, in anderen nur die eigenen Einträge. Auskunft geben die Verantwortlichen der App.
+
+## Aufgaben in Vertretung
+
+Öffnen Sie eine Aufgabe als Vertretung, kann dort stehen, dass sie noch nicht in der App entschieden
+werden kann. Von der Aufgabe wird Ihnen dann nichts gezeigt. Wenden Sie sich an die Person, die Sie
+vertreten, oder an die Verantwortlichen des Ablaufs.
 
 ## Fotos in Formularen
 

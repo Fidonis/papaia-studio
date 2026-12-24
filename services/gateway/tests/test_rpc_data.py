@@ -371,3 +371,26 @@ async def test_an_http_refusal_of_the_source_is_a_downstream_denial() -> None:
     # Any other failure stays a connector failure ("unavailable").
     with pytest.raises(McpError):
         await call("500")
+
+
+# ---------------------------------------------------------------------------
+# Origin of a connection (ADR-0094)
+# ---------------------------------------------------------------------------
+
+
+async def test_a_tool_call_names_the_origin_of_its_connection(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The client trusts the platform's own CA only for connections of the platform."""
+    seen: list[dict[str, Any]] = []
+    call = harness.gateway.rpc._mcp.call  # noqa: SLF001 - the seam under test
+
+    async def spy(**options: Any) -> Any:
+        seen.append(options)
+        return await call(**options)
+
+    monkeypatch.setattr(harness.gateway.rpc._mcp, "call", spy)  # noqa: SLF001
+    await harness.login()
+    params = {"connector": "docs", "tool": "search_documents", "args": {"query": "x"}}
+    assert (await harness.rpc("data.call", params)).json()["ok"] is True
+    assert [options["origin"] for options in seen] == [None]

@@ -92,6 +92,13 @@ export function toolRows(result: unknown, path?: string): DataRow[] {
 /** What listeners hear when every source is read again ("Aktualisieren"). */
 export const REFRESH_ALL = "\u0000all";
 
+const REQUEST_SENT = "\u0000flow:";
+
+/** What listeners hear when a request was sent through the flow target `target`. */
+export function requestKey(target: string): string {
+  return `${REQUEST_SENT}${target}`;
+}
+
 /** Rows of a source and what has to be said about them. */
 export interface LoadedRows {
   readonly rows: DataRow[];
@@ -118,17 +125,19 @@ function saysCut(value: unknown): boolean {
   return ["next_page_token", "nextPageToken", "nextCursor"].some((key) => typeof answer[key] === "string" && answer[key] !== "");
 }
 
-/** The error codes a block shows for a Data metric (S-16, codes STUDIO-DATA-001 to -003). */
+/** The error codes a block shows for a Data metric (S-16, codes STUDIO-DATA-001 to -003 and -005). */
 const DATA_KEYS: Readonly<Record<string, string>> = {
   "gateway.data_withdrawn": "data_withdrawn",
   "gateway.data_refused": "data_refused",
+  "gateway.data_selection": "data_selection",
 };
 /** Codes that keep their own state: the preview, the kill switch, an ended session, a limit. */
 const KEPT = new Set(["data_metric", "killed", "session_expired", "rate_limited", "quota_exceeded"]);
 
 /**
  * The failure of a Data metric as the block shows it. Everything that is not
- * a decision (withdrawn, refused) or one of the kept states means Data could
+ * a decision (withdrawn, refused, a selection Data cannot deliver) or one of
+ * the kept states means Data could
  * not answer: "not reachable, try again", never old values.
  */
 function dataError(error: unknown): Error {
@@ -136,7 +145,8 @@ function dataError(error: unknown): Error {
   const code = typeof record.code === "string" ? record.code : "";
   if (KEPT.has(code) && error instanceof Error) return error;
   const key = typeof record.messageKey === "string" ? DATA_KEYS[record.messageKey] : undefined;
-  return Object.assign(new Error("data metric not available"), { code: key ?? "data_unavailable" });
+  // A gateway of an older version names no reason when Data refuses the selection.
+  return Object.assign(new Error("data metric not available"), { code: key ?? (code === "invalid_params" ? "data_selection" : "data_unavailable") });
 }
 
 /** The selection of a Data source as the app's screens bind it. */
@@ -366,6 +376,11 @@ export class DataHub {
     for (const listener of this.listeners) {
       listener(table);
     }
+  }
+
+  /** A request was sent through a flow target: "My requests" for the same target reads again. */
+  requested(target: string): void {
+    for (const listener of [...this.listeners]) listener(requestKey(target));
   }
 
   subscribe(listener: (changed: string) => void): () => void {

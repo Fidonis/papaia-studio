@@ -25,6 +25,7 @@ import { useI18n } from "../../../i18n";
 import { builderPath } from "../../myapps/MyAppsPage";
 import { blockAppFiles, loadBlockTemplate } from "./bundle";
 import { chooseStarter, nameFrom, type StarterKind, uniqueSlug } from "./infer";
+import type { ProcessStart } from "../processes/api";
 import { fromRuntime, type Screens } from "./model";
 
 /** How long the start page waits for the assistant before using a starter. */
@@ -35,7 +36,7 @@ export interface StartNotice {
   /** `guided`: built from the fields the author named, because no assistant is set up. */
   readonly source: "assistant" | "fallback" | "starter" | "template" | "guided";
   /** Starter or template used (fallback, starter, template). */
-  readonly kind?: StarterKind;
+  readonly kind?: StarterKind | "request";
   /** Whether keywords matched (fallback). */
   readonly matched?: boolean;
   /** Assistant summary and governance consequence. */
@@ -58,6 +59,8 @@ export interface CreateInput {
    * kind with its example content and name); wins over `kind`.
    */
   readonly template?: StarterKind;
+  /** "Request with approval": the app starts this process and shows the person's requests. */
+  readonly process?: ProcessStart;
   /** Default name when the description is empty (the card's title). */
   readonly defaultName: string;
   /** Screens an assistant already prepared in a chat (ADR-0072); used instead of asking again. */
@@ -110,6 +113,23 @@ export function templateName(kind: StarterKind, locale: "de" | "en"): string {
   return starterScreens(kind, { locale }).screens[0]?.title ?? kind;
 }
 
+/** The start point "Request with approval": the form of a process and the person's own requests. */
+export function requestScreens(process: ProcessStart, name: string): Screens {
+  return {
+    version: 1,
+    screens: [
+      {
+        id: "main",
+        title: name,
+        blocks: [
+          { id: "workflow", type: "workflow", ...process },
+          { id: "requests", type: "requests", target: process.target },
+        ],
+      },
+    ],
+  };
+}
+
 export function useCreateBlockApp(options: ManifestOptions | undefined, groups: readonly string[] | undefined): UseMutationResult<string, Error, CreateInput> {
   const api = useApi();
   const client = useQueryClient();
@@ -122,6 +142,7 @@ export function useCreateBlockApp(options: ManifestOptions | undefined, groups: 
     if (input.template !== undefined) {
       return { screens: fromRuntime(starterScreens(input.template, { title: name, locale })), notice: { source: "template", kind: input.template } };
     }
+    if (input.process !== undefined) return { screens: requestScreens(input.process, name), notice: { source: "starter", kind: "request" } };
     const neutral = (kind: StarterKind): Screens =>
       fromRuntime(neutralScreens(kind, { title: name, locale, ...(input.description === "" ? {} : { intro: input.description }), ...(input.fields === undefined ? {} : { fields: input.fields }) }));
     if (input.kind !== undefined) {

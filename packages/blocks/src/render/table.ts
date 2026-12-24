@@ -5,9 +5,11 @@
  * shell shows its own confirmation outside the app frame before anything is
  * sent (S-04), so the block asks nothing itself.
  */
+import type { DataMetricColumn } from "@papaia-studio/sdk";
 import type { ComponentChild } from "preact";
 
 import type { Column, TableAction, TableBlock } from "../types.js";
+import { measureColumn } from "./combine.js";
 import { cellText, html, tableOfSource, uid } from "./env.js";
 import { compareValues, errorKey, formatNumber, isKilled, isNumeric, type DataRow } from "./format.js";
 import type { MessageKey } from "./i18n.js";
@@ -72,7 +74,9 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     const table = tableOfSource(env.screens, block.source);
     const find = (field: string): Column | undefined => table?.columns.find((c) => c.name === field);
     if (block.columns !== undefined && block.columns.length > 0) {
-      return block.columns.map((ref) => {
+      const measure = measureColumn(this.state.meta);
+      return block.columns.map((ref): ShownColumn => {
+        if (measure?.name === ref.field && ref.label === undefined) return this.measureOfData(measure);
         const column = find(ref.field);
         return { field: ref.field, label: ref.label ?? column?.label ?? ref.field, column };
       });
@@ -85,7 +89,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
       // A Data answer names its columns: the groups, then the figure (named like the metric).
       return meta.columns.map((c) =>
         c.role === "measure"
-          ? { field: c.name, label: c.unit === undefined ? meta.metric.title : `${meta.metric.title} (${c.unit})`, column: { name: c.name, type: "decimal" } }
+          ? this.measureOfData(c)
           : { field: c.name, label: c.name, column: undefined },
       );
     }
@@ -93,6 +97,12 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     return Object.keys(first ?? {})
       .filter((key) => key !== "id")
       .map((field) => ({ field, label: field, column: undefined }));
+  }
+
+  /** The figure of a Data metric, named like the metric with Data's unit. */
+  private measureOfData(measure: DataMetricColumn): ShownColumn {
+    const title = this.state.meta?.metric.title ?? measure.name;
+    return { field: measure.name, label: measure.unit === undefined ? title : `${title} (${measure.unit})`, column: { name: measure.name, type: "decimal" } };
   }
 
   private editable(): boolean {

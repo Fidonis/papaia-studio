@@ -42,7 +42,7 @@ symbols under `/_kit/<version>/`; each font and symbol set carries its own licen
 
 | Component | Version | Copyright | License | License file |
 |---|---|---|---|---|
-| papaia-kit (wheel and `@papaia/kit`) | 0.1.0 | Copyright (c) 2026 Fidonis GmbH and contributors | MIT | `papaia_kit-<version>.dist-info/licenses/LICENSE` in the wheel, `LICENSE` in the npm package |
+| papaia-kit (wheel and `@papaia/kit`) | 0.4.1 | Copyright (c) 2026 Fidonis GmbH and contributors | MIT | `papaia_kit-<version>.dist-info/licenses/LICENSE` in the wheel, `LICENSE` in the npm package |
 
 The kit ships no NOTICE file, so there is no notice to reproduce. Its own third-party listing
 (`THIRD_PARTY_LICENSES.md`) is part of the wheel (`papaia_kit-<version>.dist-info/licenses/`)

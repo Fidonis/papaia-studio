@@ -53,6 +53,9 @@ spec:
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_OIDC_CLIENT_SECRET" "key" "oidc-client-secret") | nindent 12 }}
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY" "key" "session-encryption-key") | nindent 12 }}
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_PSEUDONYM_KEY" "key" "pseudonym-key") | nindent 12 }}
+            {{- if .Values.builderMcp.enabled }}
+            {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_BUILDER_MCP_CLIENT_SECRET" "key" "builder-client-secret") | nindent 12 }}
+            {{- end }}
             {{- if .Values.redis.external }}
             {{- include "papaia-studio.secretEnv" (dict "root" . "name" "PAPAIA_STUDIO_REDIS_URL" "key" "redis-url") | nindent 12 }}
             {{- else if .Values.redis.enabled }}

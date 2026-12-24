@@ -285,7 +285,7 @@ const base = {
     },
     bundleInvalid: "Die App-Dateien konnten nicht sicher geladen werden. Bitte melden Sie das Problem.",
     access: {
-      summary: "Datenzugriff: {count} Bereiche, höchste Schutzstufe: {highest}",
+      summary: { one: "Datenzugriff: {count} Bereich, höchste Schutzstufe: {highest}", other: "Datenzugriff: {count} Bereiche, höchste Schutzstufe: {highest}" },
       none: "Diese App greift auf keine Unternehmensdaten zu.",
       unnamed: "ein verbundenes System",
       toolRead: "Liest Daten aus {label}",
@@ -322,6 +322,12 @@ const base = {
       requested: "Von der App angefragt",
       originOnlyLabel: "Die App hat bereits Unternehmensdaten gelesen. Geöffnet wird deshalb nur die Startseite dieser freigegebenen Website; Pfad und Parameter der Adresse werden nicht weitergegeben, weil sie Daten enthalten könnten.",
       blockedLabel: "Die App hat bereits Unternehmensdaten gelesen. Links zu {host} sind danach nicht erlaubt: Nur exakt freigegebene Websites können noch geöffnet werden, damit keine Daten über die Adresse abfließen.",
+    },
+    delegation: {
+      title: "papaia Flow braucht Ihre Vollmacht",
+      text: "Erteilen Sie sie einmal. Die Seite öffnet sich in einem neuen Tab, Ihre Eingaben in {app} bleiben hier stehen. Senden Sie danach erneut.",
+      grant: "Vollmacht erteilen",
+      close: "Ausblenden",
     },
     write: {
       title: "Änderung in {system} bestätigen",

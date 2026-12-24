@@ -83,6 +83,7 @@ async def test_only_reviewed_releases_with_approved_queries_are_listed(flow: Any
     apps = await _listing(flow, "u-reader", (TEAM,))
     assert [a["slug"] for a in apps] == ["orders-bot"]
     assert apps[0]["queries"] == ["open_orders"]
+    assert apps[0]["features"] == []
     assert apps[0]["release_id"] == release["id"]
 
 

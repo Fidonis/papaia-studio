@@ -219,12 +219,13 @@ def test_the_manifest_declares_the_targets_of_the_gateway() -> None:
         expected[target.name] = spec
     assert declared == expected
     assert ui["admin_url"] == ADMIN_URL == "/admin/emergency-stop"
-    assert set(declared) == {"app", "app_run", "draft", "handover", "tasks", "task"}
+    assert set(declared) == {"overview", "app", "app_run", "draft", "handover", "tasks", "task"}
 
 
 @pytest.mark.parametrize(
     ("target", "key", "path"),
     [
+        ("overview", "-", "/"),
         ("app", APP, f"/apps/{APP}"),
         ("app_run", APP, f"/run/{APP}"),
         ("draft", APP, f"/build/{APP}"),

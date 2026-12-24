@@ -38,6 +38,7 @@ from papaia_studio_gateway.audit import (
     SyslogSink,
     build_sinks,
 )
+from papaia_studio_gateway.claims import BASE_ROLES
 from papaia_studio_gateway.config import ConfigError, load_settings, secret_field_names
 from papaia_studio_gateway.controlplane import (
     ControlPlaneClient,
@@ -101,8 +102,9 @@ def test_settings_load_with_defaults() -> None:
     assert settings.sts_token_ttl == 300
     assert settings.session_key_bytes == bytes(range(32))
     # Platform roles are always denied; the variable only adds roles (IAM-04).
-    assert settings.role_denylist_set == PLATFORM_ROLE_NAMES | {"tenant_admin", "admin"}
-    assert load_settings(_env()).role_denylist_set == PLATFORM_ROLE_NAMES
+    always = PLATFORM_ROLE_NAMES | set(BASE_ROLES)
+    assert settings.role_denylist_set == always | {"tenant_admin", "admin"}
+    assert load_settings(_env()).role_denylist_set == always
     assert settings.scopes[0] == "openid"
     assert "session_encryption_key" in secret_field_names()
 

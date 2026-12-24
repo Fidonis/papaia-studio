@@ -30,26 +30,31 @@ from urllib.parse import parse_qsl, quote, unquote
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 
+from papaia_studio_core.channels import BuilderClients
 from papaia_studio_gateway.crypto import constant_time_equals, token_digest
 from papaia_studio_gateway.oauth import (
     DEVICE_GRANT,
     TOKEN_EXCHANGE_GRANT,
+    Channel,
     OAuthClient,
     OAuthError,
     OAuthServer,
     format_user_code,
 )
 from papaia_studio_gateway.pages import DevicePage, render_device_page
+from papaia_studio_gateway.platform_builder import PlatformTokenError
 from papaia_studio_gateway.ratelimit import BucketSpec
 from papaia_studio_gateway.web import CSRF_COOKIE, BodyTooLargeError, is_cross_site, read_body
 
 if TYPE_CHECKING:
     from papaia_studio_gateway.app import Gateway
+    from papaia_studio_gateway.claims import Identity
 
 __all__ = ["register_oauth_routes"]
 
 _NO_STORE = {"Cache-Control": "no-store", "Pragma": "no-cache", "X-Content-Type-Options": "nosniff"}
-_FORM_MAX_BYTES = 8 * 1024
+#: Holds the platform's person token (at most 16 KiB) and the other parameters (ADR-0094).
+_FORM_MAX_BYTES = 20 * 1024
 #: Lookups of user codes per session and minute (19^8 codes: guessing is hopeless).
 _LOOKUP_BUCKET = BucketSpec(rate=10 / 60, burst=10)
 
@@ -195,11 +200,14 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
             form = await _form(request)
         except OAuthError as exc:
             return _oauth_error(exc)
-        found = await server.introspect(form.get("token", ""), gateway.clock())
-        if found is not None and found.token.audience != client.audience:
-            # A resource server learns only about tokens issued for itself.
+        try:
+            found = await server.introspect_for(client, form.get("token", ""), gateway.clock())
+        except PlatformTokenError as exc:
+            gateway.security.emit("builder_platform_token_refused", code=exc.code)
+            if exc.status == 503:  # noqa: PLR2004
+                return _oauth_error(OAuthError("temporarily_unavailable", "Please try again.", 503))
             found = None
-        return JSONResponse(server.introspection_body(found), headers=_NO_STORE)
+        return JSONResponse(await server.introspection_body(found), headers=_NO_STORE)
 
     @app.post("/gw/v1/oauth/revoke")
     async def revoke(request: Request) -> Response:
@@ -221,6 +229,26 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         return HTMLResponse(
             render_device_page(page, nonce), status_code=status, headers=_page_headers(nonce)
         )
+
+    async def builder_refusal(
+        client: OAuthClient, identity: Identity, locale: str
+    ) -> Response | None:
+        """The page that says why a builder client cannot be connected, if it cannot."""
+        if client.channel is not Channel.BUILDER:
+            return None
+        state = await server.builder_clients(identity.tenant)
+        if state is BuilderClients.ON:
+            return None
+        gateway.security.emit(
+            "builder_clients_refused", tenant=identity.tenant, client=client.client_id
+        )
+        page = DevicePage(
+            "refused",
+            locale,
+            display_name=identity.display_name,
+            message_key=state.message_key,
+        )
+        return html(page, 403 if state is BuilderClients.OFF else 503)
 
     def accept_locale(request: Request) -> str:
         return request.headers.get("accept-language", "en")[:2]
@@ -250,6 +278,9 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         if pending is None or client is None:
             gateway.security.emit("oauth_device_code_unknown", tenant=identity.tenant)
             return html(DevicePage("invalid", locale, display_name=identity.display_name), 404)
+        refused = await builder_refusal(client, identity, locale)
+        if refused is not None:
+            return refused
         return html(
             DevicePage(
                 "confirm",
@@ -266,7 +297,7 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         )
 
     @app.post("/gw/v1/oauth/device")
-    async def device_decide(request: Request) -> Response:
+    async def device_decide(request: Request) -> Response:  # noqa: PLR0911 - one exit per failure
         session = await gateway.load_session(request)
         if session is None:
             return RedirectResponse("/gw/v1/oauth/device", status_code=303, headers=_NO_STORE)
@@ -293,6 +324,11 @@ def register_oauth_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PLR0
         if pending is None:
             return html(DevicePage("invalid", locale, display_name=identity.display_name), 404)
         approve = form.get("decision") == "approve"
+        client = server.client(pending.client_id)
+        if approve and client is not None:
+            refused = await builder_refusal(client, identity, locale)
+            if refused is not None:
+                return refused
         try:
             await server.decide(pending, identity=identity, approve=approve, now=now)
         except OAuthError:

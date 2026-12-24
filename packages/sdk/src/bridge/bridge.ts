@@ -53,6 +53,7 @@ import {
   GATEWAY_METHODS,
   NAMESPACE,
   SPEECH_NOT_SET_UP_KEY,
+  fieldErrors,
   isHelloMessage,
   isPlainObject,
   negotiateProtocol,
@@ -217,7 +218,11 @@ export function createBridge(options: BridgeOptions): Bridge {
       body = { ok: true, result: response.result };
     } else {
       const { code, message_key: messageKey, retry_after: retryAfter } = response.error;
-      body = { ok: false, error: retryAfter === undefined ? { code, message_key: messageKey } : { code, message_key: messageKey, retry_after: retryAfter } };
+      const fields = fieldErrors(response.error.fields);
+      body = {
+        ok: false,
+        error: { code, message_key: messageKey, ...(retryAfter === undefined ? {} : { retry_after: retryAfter }), ...(fields === undefined ? {} : { fields }) },
+      };
     }
     post({ ns: NAMESPACE, type: "response", id, ...body });
   };

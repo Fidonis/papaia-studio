@@ -175,6 +175,7 @@ function requiredScope(call: GatewayCall): string | undefined {
     case "egress.send":
       return `egress:${String(p["channel"])}/${String(p["target"])}`;
     case "flow.run":
+    case "flow.runs":
       return `egress:flow/${String(p["target"])}`;
     default:
       return undefined;
@@ -236,6 +237,8 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
     Object.entries(fixtures.store ?? {}).map(([name, rows]) => [name, rows.map((r) => ({ ...r }))]),
   );
   let nextId = 1;
+  /** Runs started through a flow target, newest first. */
+  const flowRuns = new Map<string, { readonly run_id: string; readonly started_at: string; readonly status: string; readonly decision: null }[]>();
   const photos = new Map<string, MockPhoto>(Object.entries(fixtures.media ?? {}));
   let exportCount = 0;
 
@@ -325,11 +328,17 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         // The mock never sends anything; it answers like a delivered send.
         if (p["channel"] === "flow") {
           const signal = typeof (p["payload"] as Record<string, unknown> | undefined)?.["correlation"] === "string";
-          return ok(signal ? { delivered: true, woken: 1 } : { delivered: true, run_id: "1", state: "running" });
+          if (signal) return ok({ delivered: true, woken: 1 });
+          const target = String(p["target"]);
+          const runId = String((flowRuns.get(target)?.length ?? 0) + 1);
+          flowRuns.set(target, [{ run_id: runId, started_at: new Date().toISOString(), status: "waiting", decision: null }, ...(flowRuns.get(target) ?? [])]);
+          return ok({ delivered: true, run_id: runId, state: "running" });
         }
         return ok(p["channel"] === "mail" ? { delivered: true, recipients: 1 } : { delivered: true, status: 204 });
       case "flow.run":
         return ok({ run_id: String(p["run_id"]), state: "waiting", status: "waiting" });
+      case "flow.runs":
+        return ok({ items: (flowRuns.get(String(p["target"])) ?? []).slice(0, 20) });
       case "task.context":
         // A mock approval step; the shell binds a real frame to one Flow task.
         return ok({

@@ -22,11 +22,13 @@ right**; the request goes to the administration.
 You can build an app **for yourself** right away — no course, no ticket, no review:
 
 1. Open **Build** in the menu.
-2. Choose a template: *Form with approval*, *Metrics dashboard*, *Calculator*, *Document search*,
-   *Checklist*, *Summary assistant*.
-3. Describe in the chat panel what you need, e.g. "Add a field for the cost centre and show the
-   total per month". The build helper changes the app; the preview shows the result with **sample
-   data**.
+2. Describe in one sentence what the app should do, or choose a start point: *Dashboard*, *Display*,
+   *Voice app*, *Form / capture*, *Checklist*, *List / table*. *Request with approval* appears when
+   papaia Flow offers a process that apps may start ([below](#request-with-approval)). Ready-made
+   templates with example content are further down the page; the templates that contain code, among
+   them *Form with approval*, are under **For developers**.
+3. Change the app with building blocks, or tell the build helper what you need, e.g. "Add a field
+   for the cost centre". The preview shows the result with **sample data**.
 4. Use it. Private apps are listed in the inventory automatically so they do not get lost.
 
 The build helper never shares anything and never gives an app more rights. Only you can do that,
@@ -151,6 +153,11 @@ the new-app page, or with the dashboard template. In the repository the template
 - **Codes of other systems** such as `paid` get readable names on the **Data** tab under **Names for
   values**.
 - **Large preview** shows the page at the width of a real screen; the desktop preview is scaled to fit.
+- **Figures of papaia Data** are calculated by Data, one figure per group. Sums and counts of groups
+  add up, the smallest and the largest value are picked from them. An average or a number of
+  different values cannot be calculated from groups: the building block then shows "This figure
+  cannot be calculated from groups. Query it in Data without this split." instead of a wrong number.
+  Pie, ring and stacked bars need figures that add up; the table below them always shows each group.
 - **At most 2000 entries** of an app table are loaded. When there are more, or a source reports that
   its answer is incomplete, the building block says so, and its sum covers only the loaded entries. Ask the data owner for a view that already adds
   up, or use a metric of papaia Data.
@@ -158,11 +165,47 @@ the new-app page, or with the dashboard template. In the repository the template
   contains all of them. What someone must not see has to be kept back by the view, the table's
   rights or the integration.
 
+## Request with approval
+
+Someone fills in a form, someone else decides, and the person who asked sees the answer. Two **building blocks**
+do that together with papaia Flow, without code:
+
+- **Start workflow** shows the fields of a workflow and sends them. After that it shows the state of
+  the request while the page is open: in progress, waiting for a decision, approved, rejected,
+  completed or ended without a result.
+- **My requests** lists the person's own requests from this app with date, run number and state, newest
+  first, for 90 days. Nobody sees the requests of others.
+
+How to build it:
+
+1. Choose the start point **Request with approval**, or add **Start workflow** in any app and then
+   **My requests**.
+2. Choose the **workflow** in the settings of the building block. The list holds the workflows of
+   papaia Flow that you may start. Its fields are taken over: text, number, date, yes/no, choice.
+   You can change labels, the title, the text of the button and the confirmation.
+3. If the workflow is marked "not enabled yet", choose **Request enabling**. The administration gets a
+   task; two administrators enable the workflow. You can go on building meanwhile, but requests can
+   only be sent once it is enabled. If the administration declines, the building block shows when and why.
+
+Good to know:
+
+- **To submit the app** you need the level *Build with data*, because it sends entries to another system,
+  and the app is reviewed. Building and trying it out needs no level.
+- **Who decides is set in papaia Flow**, not in the app. The workflow runs in the name of the person who
+  sends the request; whoever decides gets the task in papaia Flow and in the task lists of papaia.
+- **The workflow changes?** The building block says so and offers **Take over again**. Your labels stay.
+- **A workflow that does not fit**, for example because it asks for a file, is named together with the
+  details a building block cannot ask for. It can be used once the workflow no longer needs them.
+- **Without papaia Flow** both building blocks stay in the palette, and one sentence says why they cannot
+  be used. Apps that already have them stay as they are and say "State not available right now".
+- **An entry the workflow does not accept** is marked in the form with the reason. The entries stay.
+- When the app has read data above the class the target allows, nothing is sent.
+
 ## Building a display app
 
 A display app hangs on a screen and only shows data. Start with **Display** on the new-app page, or
 turn an app into one with **Show only**; the builder first says what will be removed. It cannot
-contain forms, checklists, workflows, question boxes, filters, own code, editable tables, row
+contain forms, checklists, workflows, own requests, question boxes, filters, own code, editable tables, row
 buttons, exports or voice; the builder and the check refuse them.
 
 **A display needs company data as its source**: a data view or a function of a connected system,

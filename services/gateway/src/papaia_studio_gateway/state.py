@@ -28,6 +28,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Any
 
+from papaia_studio_core.channels import BuilderClients
 from papaia_studio_core.decision import ReasonCode
 from papaia_studio_core.policy import KillSwitchSet
 from papaia_studio_gateway.config import MAX_RELEASE_CACHE_SECONDS
@@ -194,6 +195,20 @@ class PolicyState:
             raise RpcError.gateway(ErrorCode.UNAVAILABLE, str(exc), retry_after=2) from exc
         self._bundles[tenant] = (bundle, self._now())
         return bundle
+
+    async def builder_clients(self, tenant: str) -> BuilderClients:
+        """Whether ``tenant`` allows external builder clients (``builder_clients_enabled``).
+
+        Fails closed like an app call: stale state, an unreachable control plane or
+        an invalid preset give ``UNKNOWN``, which nobody may treat as allowed.
+        """
+        try:
+            self.killswitches()  # raises when the last good poll is too old
+            preset = (await self.bundle(tenant)).parsed_preset()
+        except Exception as exc:  # noqa: BLE001 - whatever the reason, the switch is unread
+            _LOG.warning("builder client switch unreadable", extra={"error": type(exc).__name__})
+            return BuilderClients.UNKNOWN
+        return BuilderClients.ON if preset.builder_clients_enabled else BuilderClients.OFF
 
     async def release(  # noqa: PLR0913 - keyword-only identity of one lookup
         self,

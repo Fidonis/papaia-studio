@@ -867,6 +867,36 @@ export class IdpAdmin {
     }
   }
 
+  /**
+   * Creates the client of another module, or gives an existing one the secret
+   * `secret`. It signs development users in by password and exchanges their
+   * tokens; its tokens carry the person id and the roles, but no groups, like
+   * those of the personal area and the workplace.
+   */
+  async putModuleClient(clientId: string, secret: string): Promise<void> {
+    const mapper = (name: string, protocolMapper: string, config: Record<string, string>): unknown => ({
+      name,
+      protocol: "openid-connect",
+      protocolMapper,
+      config: { "claim.name": name, "jsonType.label": "String", "access.token.claim": "true", "id.token.claim": "false", ...config },
+    });
+    const client = {
+      clientId,
+      secret,
+      protocol: "openid-connect",
+      publicClient: false,
+      bearerOnly: false,
+      standardFlowEnabled: false,
+      serviceAccountsEnabled: false,
+      directAccessGrantsEnabled: true,
+      attributes: { "standard.token.exchange.enabled": "true" },
+      protocolMappers: [mapper("person_id", "oidc-usermodel-property-mapper", { "user.attribute": "id" }), mapper("roles", "oidc-usermodel-realm-role-mapper", { multivalued: "true" })],
+    };
+    const known = ((await (await this.call("GET", `/clients?clientId=${encodeURIComponent(clientId)}`)).json()) as { id: string }[])[0];
+    if (known !== undefined) await this.call("DELETE", `/clients/${known.id}`);
+    await this.call("POST", "/clients", client);
+  }
+
   /** Gives a (throwaway) user a realm role of the development realm, for example `works_council`. */
   async grantRealmRole(userId: string, role: string): Promise<void> {
     const representation = (await (await this.call("GET", `/roles/${encodeURIComponent(role)}`)).json()) as { id: string; name: string };

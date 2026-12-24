@@ -401,6 +401,7 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
     typeof p["run_id"] === "string" &&
     FLOW_RUN_ID.test(p["run_id"]) &&
     Object.keys(p).every((key) => key === "target" || key === "run_id"),
+  "flow.runs": (p) => typeof p["target"] === "string" && EGRESS_TARGET.test(p["target"]) && Object.keys(p).length === 1,
   "task.context": isTaskContext,
   "task.complete": isTaskComplete,
 };

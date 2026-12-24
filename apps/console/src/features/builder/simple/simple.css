@@ -121,6 +121,8 @@ html:has(.simple-bar) { scroll-padding-top: calc(var(--topbar-height) + var(--si
 .simple-palette__item span { min-width: 0; overflow-wrap: anywhere; }
 .simple-palette__item:hover { background: var(--color-surface-hover); border-color: var(--color-border); }
 .simple-palette__item:active { cursor: grabbing; }
+.simple-palette__item[aria-disabled="true"] { color: var(--color-text-muted); border-style: dashed; cursor: not-allowed; }
+.simple-palette__reason { margin: var(--space-2) 0 0; }
 
 /* Outline ------------------------------------------------------------------- */
 .simple-outline__screens, .simple-outline__blocks { list-style: none; margin: 0; padding: 0; min-width: 0; }

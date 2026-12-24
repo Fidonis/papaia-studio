@@ -27,6 +27,7 @@ import type {
   EgressChannel,
   EgressResult,
   FlowResult,
+  FlowRunItem,
   FlowRunState,
   ExportFormat,
   AttachableExportResult,
@@ -139,6 +140,11 @@ export interface StudioClient {
      * (S-17). Runs of other people are `NotFoundError`.
      */
     run(target: string, runId: string, options?: CallOptions): Promise<FlowRunState>;
+    /**
+     * The runs the signed-in person started from this app and target in the
+     * last 90 days, newest first, at most 20, with their state in Flow now.
+     */
+    runs(target: string, options?: CallOptions): Promise<FlowRunItem[]>;
   };
   /**
    * The Flow step this app was opened for (S-18): an approval or a form step
@@ -151,7 +157,8 @@ export interface StudioClient {
     /**
      * Sends the decision (approval step, one of `outcomes`) or the form fields
      * (form step) to Flow, once; a second attempt fails with `conflict`
-     * ("already done").
+     * ("already done"). A step that needs several votes answers
+     * `completed: false` until enough people have decided.
      */
     complete(completion: TaskCompletion, options?: CallOptions): Promise<TaskCompleted>;
   };
@@ -341,6 +348,45 @@ function toFlowResult(value: unknown): FlowResult {
 }
 
 const RUN_STATUS = new Set(["running", "waiting", "approved", "rejected", "completed", "ended"]);
+const DECISION = /^[A-Za-z0-9_.:-]{1,64}$/u;
+
+function decisionOf(value: unknown): { readonly decision?: string } {
+  return typeof value === "string" && DECISION.test(value) ? { decision: value } : {};
+}
+
+function toFlowRunItems(value: unknown): FlowRunItem[] {
+  const items = asRecord(value)["items"];
+  if (!Array.isArray(items)) {
+    throw protocolError();
+  }
+  return items.map((item: unknown): FlowRunItem => {
+    const r = asRecord(item);
+    const runId = asString(r["run_id"]);
+    const startedAt = asString(r["started_at"]);
+    if (!FLOW_ID.test(runId) || Number.isNaN(Date.parse(startedAt))) {
+      throw protocolError();
+    }
+    // A status this version does not know is as good as none.
+    const status = typeof r["status"] === "string" && RUN_STATUS.has(r["status"]) ? (r["status"] as FlowRunState["status"]) : "unknown";
+    return { runId, startedAt, status, ...decisionOf(r["decision"]) };
+  });
+}
+
+function toTaskCompleted(value: unknown): TaskCompleted {
+  const r = asRecord(value);
+  const taskId = asString(r["task_id"]);
+  if (r["completed"] === true) {
+    return { completed: true, taskId };
+  }
+  if (r["completed"] !== false || r["counted"] !== true) {
+    throw protocolError();
+  }
+  const count = (name: "votes" | "quorum"): Partial<Record<"votes" | "quorum", number>> => {
+    const n = r[name];
+    return typeof n === "number" && Number.isInteger(n) && n >= 0 ? { [name]: n } : {};
+  };
+  return { completed: false, taskId, counted: true, ...count("votes"), ...count("quorum") };
+}
 
 function toFlowRunState(value: unknown): FlowRunState {
   const r = asRecord(value);
@@ -350,7 +396,7 @@ function toFlowRunState(value: unknown): FlowRunState {
   if (!RUN_STATUS.has(status) || !FLOW_ID.test(runId) || !FLOW_ID.test(state)) {
     throw protocolError();
   }
-  return { runId, state, status: status as FlowRunState["status"] };
+  return { runId, state, status: status as FlowRunState["status"], ...decisionOf(r["decision"]) };
 }
 
 function deepFreeze<T>(value: T): T {
@@ -698,17 +744,16 @@ export function createClient(options: ClientOptions = {}): StudioClient {
       async run(target: string, runId: string, o?: CallOptions): Promise<FlowRunState> {
         return toFlowRunState(await call("flow.run", { target, run_id: runId }, o));
       },
+      async runs(target: string, o?: CallOptions): Promise<FlowRunItem[]> {
+        return toFlowRunItems(await call("flow.runs", { target }, o));
+      },
     },
     task: {
       async context(o?: CallOptions): Promise<TaskContext> {
         return toTaskContext(await call("task.context", {}, o));
       },
       async complete(completion: TaskCompletion, o?: CallOptions): Promise<TaskCompleted> {
-        const r = asRecord(await call("task.complete", compact({ decision: completion.decision, fields: completion.fields }), o));
-        if (r["completed"] !== true) {
-          throw protocolError();
-        }
-        return { completed: true, taskId: asString(r["task_id"]) };
+        return toTaskCompleted(await call("task.complete", compact({ decision: completion.decision, fields: completion.fields }), o));
       },
     },
     media: {

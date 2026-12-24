@@ -32,6 +32,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 from fastapi import Response
+from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -291,7 +292,18 @@ async def connect(  # noqa: PLR0913 - request facts
         client_secret_ref=ctx.settings.platform_services_secret_ref,
         data_owner=owner,
     )
-    body = ConnectorIn.model_validate(document)
+    try:
+        body = ConnectorIn.model_validate(document)
+    except ValidationError as exc:
+        # The catalog accepts more than a connector takes (for example a longer
+        # address). That is the entry's fault, not a server error; only the names
+        # of the fields go out, never their content.
+        fields = sorted({str(error["loc"][0]) for error in exc.errors() if error["loc"]})
+        _log.warning("platform source %s does not fit a connector: %s", source_id, fields)
+        raise unprocessable(
+            "not_connectable",
+            "This entry does not fit a connector: " + (", ".join(fields) or "document") + ".",
+        ) from None
     return await catalog_api.apply_connector(name, body, ctx, session, actor, response=response)
 
 

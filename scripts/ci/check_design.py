@@ -2,8 +2,7 @@
 """Gate over the report of the kit's design check (`pk-conform --design`, PLT-83, oberfl 3.8).
 
 `pk-conform --design` checks pages of the running console against the kit's design
-rules (font, spacing scale, target gap, primary action, measure, appearance
-label, reflow) and
+rules (font, spacing scale, target gap, primary action, appearance label, reflow) and
 axe in both themes; it accepts known axe findings below "serious" through
 `--known ui/a11y-known.yaml` but no known design findings. This gate reads its
 report (`papaia.pk-design/1`) and `ui/design-known.yaml`, which lists the
@@ -51,7 +50,6 @@ CHECKS = frozenset(
         "spacing-scale",
         "target-gap",
         "primary-action",
-        "measure",
         "narrow-text",
         "appearance-label",
         "outline",

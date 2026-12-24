@@ -261,6 +261,12 @@ _CHECK: dict[CheckCode, tuple[str, str]] = {
         "Daten in dieser Spalte wären in dieser Version nicht mehr sichtbar. Die Daten bleiben "
         "gespeichert; behalten Sie die Spalte mit ihrem Typ, wenn die App sie weiter zeigen soll.",
     ),
+    CheckCode.STORE_UNREACHABLE: (
+        "The app is shared, but only the people responsible for it reach one of its tables. The "
+        "others can see or add nothing there. Choose the rights when you submit the app.",
+        "Die App ist geteilt, aber eine ihrer Tabellen erreichen nur die Verantwortlichen. Die "
+        "anderen können dort nichts sehen oder eintragen. Wählen Sie die Rechte beim Einreichen.",
+    ),
     CheckCode.SCREENS_INVALID: (
         "The description of the screens (app.screens.json) contains an error, so the app could "
         "not be shown.",
@@ -622,6 +628,23 @@ _REVIEW: dict[str, tuple[str, str]] = {
     ),
 }
 REVIEW_MESSAGE_KEYS: Final = frozenset(_REVIEW)
+
+#: Refusals of external builder clients (preset ``builder_clients_enabled``).
+_BUILDER_CLIENTS: dict[str, tuple[str, str]] = {
+    "builder_clients.off": (
+        "Building apps from chat clients and other external programs is switched off in your "
+        "organisation. Build in the papaia Studio console, or ask the administrators.",
+        "Das Bauen von Apps aus Chat-Clients und anderen externen Programmen ist in Ihrer "
+        "Organisation ausgeschaltet. Bauen Sie in der Konsole von papaia Studio, oder fragen "
+        "Sie die Verwaltung.",
+    ),
+    "builder_clients.unknown": (
+        "papaia Studio cannot check right now whether building apps from external programs is "
+        "allowed. Please try again in a moment.",
+        "papaia Studio kann gerade nicht feststellen, ob das Bauen von Apps aus externen "
+        "Programmen erlaubt ist. Bitte versuchen Sie es gleich noch einmal.",
+    ),
+}
 
 
 #: ``preset.floor.<field>``: why a floor exists; shown as "always on" (C6).
@@ -1016,7 +1039,7 @@ def _build() -> MappingProxyType[str, MappingProxyType[str, str]]:
         table[code.message_key] = MappingProxyType({"en": en, "de": de})
     for check, (en, de) in _CHECK.items():
         table[check.message_key] = MappingProxyType({"en": en, "de": de})
-    for key, (en, de) in (*_CONFIG.items(), *_REVIEW.items()):
+    for key, (en, de) in (*_CONFIG.items(), *_REVIEW.items(), *_BUILDER_CLIENTS.items()):
         table[key] = MappingProxyType({"en": en, "de": de})
     for field, (en, de) in _PRESET_FLOORS.items():
         table[f"preset.floor.{field}"] = MappingProxyType({"en": en, "de": de})

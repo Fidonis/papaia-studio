@@ -33,6 +33,13 @@ export const suiteAdminEn = {
       offered: "Offered",
       missing: "No longer present",
       notConnectable: "Cannot be enabled",
+      reasons: {
+        own_entry: "This entry describes Studio itself. It is not a data source for apps.",
+        not_mcp: "Only MCP servers can be enabled as an integration. This entry offers something else.",
+        stopped: "The add-on is stopped.",
+        no_person: "The server does not work with the rights of the signed-in person.",
+        no_address: "The entry in the platform catalog names no address or no audience.",
+      },
       connectedAs: "Enabled as {names}",
       connect: "Enable",
       connectLabel: "Enable {title}",
@@ -51,7 +58,7 @@ export const suiteAdminEn = {
     },
     kill: {
       levelHint: { source: "Every integration from one platform source, for example everything Paperless provides" },
-      targetHint: { source: "platform: and the add-on, optionally followed by a slash and the source, for example platform:paperless" },
+      targetHint: { source: "platform: and the add-on, optionally followed by a slash and the source, for example platform:paperless, or platform:core:rag for a profile of the core" },
     },
   },
   audit: {

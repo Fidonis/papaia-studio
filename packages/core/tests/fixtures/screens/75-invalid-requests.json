@@ -1,0 +1,25 @@
+{
+  "description": "My requests names a flow target by name, never an address, and takes no fields.",
+  "screens": {
+    "version": 1,
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "mine",
+            "type": "requests",
+            "target": "https://flow.example"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "schema",
+      "path": "/screens/0/blocks/0/target"
+    }
+  ]
+}

@@ -17,8 +17,10 @@ client, because they may contain resource names.
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Final
 
 from papaia_studio_core.decision import ReasonCode
 from papaia_studio_gateway.halt import MODULE_CODE as HALT_MODULE_CODE
@@ -31,6 +33,7 @@ __all__ = [
     "ErrorCode",
     "RpcError",
     "error_for_reason",
+    "flow_error",
     "halt_error",
     "ifc_error",
     "model_effect_error",
@@ -119,6 +122,9 @@ class RpcError(Exception):
     #: What the shell shows in its write confirmation, with the token (S-04 no. 3).
     #: The bridge takes it out before the answer reaches the app.
     confirmation: dict[str, object] | None = None
+    #: Rules the entries broke, per field (``{field, rule, min?, max?}``); names the
+    #: app sent itself, words of a closed list, never a value or a foreign text.
+    fields: tuple[Mapping[str, object], ...] = ()
 
     @property
     def reason_codes(self) -> tuple[str, ...]:
@@ -164,6 +170,8 @@ class RpcError(Exception):
             error["module_code"] = self.module_code
         if self.confirmation is not None:
             error["confirmation"] = self.confirmation
+        if self.fields:
+            error["fields"] = [dict(entry) for entry in self.fields]
         return {"ok": False, "error": error}
 
 
@@ -176,6 +184,31 @@ def error_for_reason(reason: ReasonCode, *, retry_after: int | None = None) -> R
 def reason_error(reason: str, code: ErrorCode, detail: str = "") -> RpcError:
     """A gateway refusal with its own reason code and message key ``gateway.<reason>``."""
     return RpcError(code, f"gateway.{reason}", None, detail or reason, None, (reason,))
+
+
+#: Protocol code of each reason papaia Flow's refusals map to (ADR-0092).
+_FLOW_CODES: Final[Mapping[str, ErrorCode]] = {
+    "flow_delegation_required": ErrorCode.DOWNSTREAM_DENIED,
+    "flow_not_startable": ErrorCode.DOWNSTREAM_DENIED,
+    "flow_sign_in_again": ErrorCode.DOWNSTREAM_DENIED,
+    "flow_quota": ErrorCode.QUOTA_EXCEEDED,
+    "flow_input_invalid": ErrorCode.INVALID_PARAMS,
+    "flow_task_self_approval": ErrorCode.USER_FORBIDDEN,
+    "flow_task_changed": ErrorCode.CONFLICT,
+}
+
+
+def flow_error(
+    reason: str,
+    *,
+    retry_after: int | None = None,
+    fields: tuple[Mapping[str, object], ...] = (),
+) -> RpcError:
+    """A refusal of papaia Flow under Studio's own reason; never with Flow's text."""
+    error = reason_error(reason, _FLOW_CODES.get(reason, ErrorCode.DOWNSTREAM_DENIED))
+    error.retry_after = retry_after
+    error.fields = fields
+    return error
 
 
 def ifc_error(reason: str, code: ErrorCode = ErrorCode.DATA_CLASS) -> RpcError:

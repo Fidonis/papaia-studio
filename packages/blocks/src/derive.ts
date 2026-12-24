@@ -14,7 +14,7 @@
  * - row actions of table blocks: one tool permission per connector and
  *   access (`write` or `delete`) listing the action tools and their undo
  *   tools, after the read ones (S-04: writes are confirmed in the shell);
- * - workflow blocks: one `{kind: egress, channel: flow, targets}`;
+ * - workflow and requests blocks: one `{kind: egress, channel: flow, targets}`;
  * - `spec.store.tables` holds every declared table, so that removing a block
  *   for a moment never drops a table definition; the `store` permission names
  *   only the tables a block uses;
@@ -194,7 +194,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     const [connector, access] = JSON.parse(key) as [string, "write" | "delete"];
     permissions.push({ kind: "tool", connector, tools: [...(writes.get(key) ?? [])].sort(), access });
   }
-  const flows = [...new Set(blocks.flatMap((b) => (b.type === "workflow" ? [b.target] : [])))].sort();
+  const flows = [...new Set(blocks.flatMap((b) => (b.type === "workflow" || b.type === "requests" ? [b.target] : [])))].sort();
   if (flows.length > 0) {
     permissions.push({ kind: "egress", channel: "flow", targets: flows });
   }

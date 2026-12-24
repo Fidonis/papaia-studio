@@ -13,7 +13,12 @@ a bearer token. This module
   to a registered builder client and is rejected. The gateway also marks
   every token with the channel it was issued for (``ty_channel``); only
   ``builder`` is accepted here, so a CLI or browser session token can never
-  be replayed against the builder server, and vice versa (ADR-0022);
+  be replayed against the builder server, and vice versa (ADR-0022).
+  In the papaia stack the incoming token may also be the platform's person
+  token of the workplace (ADR-0094): the gateway verifies it and answers in
+  the same shape. It also names the tenant's switch for builder clients
+  (``ty_builder_clients``); an answer without a known value counts as unread,
+  and an unread switch refuses (:meth:`BuilderIdentity.refusal`);
 * derives the **data ceiling**: at most ``internal`` (ADR-0008); an unknown
   ceiling value maps to ``public``, the most restrictive class;
 * **exchanges** the verified token (RFC 8693) for a short-lived token whose
@@ -37,12 +42,15 @@ import httpx
 from mcp.server.auth.provider import AccessToken
 
 from papaia_studio_builder_mcp.settings import BuilderSettings
+from papaia_studio_core.channels import WORKPLACE_CALLER, BuilderClients
 from papaia_studio_core.classes import DataClass
 
 __all__ = [
     "BUILDER_CHANNEL",
+    "BUILDER_CLIENTS_CLAIM",
     "CEILING_CLAIM",
     "CHANNEL_CLAIM",
+    "LOCALE_CLAIM",
     "MAX_CEILING",
     "AuthError",
     "BuilderIdentity",
@@ -55,6 +63,8 @@ logger = logging.getLogger(__name__)
 
 CEILING_CLAIM: Final = "ty_class_ceiling"
 CHANNEL_CLAIM: Final = "ty_channel"
+BUILDER_CLIENTS_CLAIM: Final = "ty_builder_clients"
+LOCALE_CLAIM: Final = "locale"
 BUILDER_CHANNEL: Final = "builder"
 MAX_CEILING: Final = DataClass.INTERNAL
 TOKEN_EXCHANGE_GRANT: Final = "urn:ietf:params:oauth:grant-type:token-exchange"  # noqa: S105
@@ -76,6 +86,23 @@ class BuilderIdentity:
     client_id: str
     ceiling: DataClass
     token: str
+    #: The person's language as the identity provider names it; empty when unknown.
+    locale: str = ""
+    #: The tenant's ``builder_clients_enabled`` at this request.
+    builder_clients: BuilderClients = BuilderClients.UNKNOWN
+
+    def refusal(self, *, reads: bool = False) -> str | None:
+        """Message key when the switch refuses this call, else ``None``.
+
+        ``reads`` marks a tool that only reads the person's lists and existing
+        apps: the workplace keeps those, a chat client gets nothing. The gateway
+        enforces the same on the routes behind the tools.
+        """
+        if self.builder_clients is BuilderClients.ON or (
+            reads and self.client_id == WORKPLACE_CALLER
+        ):
+            return None
+        return self.builder_clients.message_key
 
 
 def ceiling_from_claim(value: Any) -> DataClass:
@@ -87,15 +114,25 @@ def ceiling_from_claim(value: Any) -> DataClass:
     return DataClass.PUBLIC
 
 
+def _builder_clients(value: Any) -> BuilderClients:
+    try:
+        return BuilderClients(value)
+    except ValueError:
+        return BuilderClients.UNKNOWN
+
+
 def identity_from_token(token: AccessToken | None) -> BuilderIdentity | None:
     """Builder identity from a verified access token (``None`` if absent or malformed)."""
     if token is None or not token.subject or not token.claims:
         return None
+    locale = token.claims.get(LOCALE_CLAIM)
     return BuilderIdentity(
         subject=token.subject,
         client_id=token.client_id,
         ceiling=ceiling_from_claim(token.claims.get(CEILING_CLAIM)),
         token=token.token,
+        locale=locale if isinstance(locale, str) else "",
+        builder_clients=_builder_clients(token.claims.get(BUILDER_CLIENTS_CLAIM)),
     )
 
 
@@ -199,7 +236,7 @@ class GatewayAuth:
         )
         if not all(checks):
             return None
-        scope = data.get("scope")
+        scope, locale = data.get("scope"), data.get(LOCALE_CLAIM)
         return AccessToken(
             token=token,
             client_id=str(data["client_id"]),
@@ -210,7 +247,9 @@ class GatewayAuth:
             claims={
                 CEILING_CLAIM: data.get(CEILING_CLAIM),
                 CHANNEL_CLAIM: BUILDER_CHANNEL,
+                BUILDER_CLIENTS_CLAIM: data.get(BUILDER_CLIENTS_CLAIM),
                 "iss": endpoints.issuer,
+                **({LOCALE_CLAIM: locale} if isinstance(locale, str) else {}),
             },
         )
 

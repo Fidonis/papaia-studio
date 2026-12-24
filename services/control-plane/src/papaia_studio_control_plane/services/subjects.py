@@ -1,4 +1,4 @@
-"""Data subject requests: search, export and erasure (GDPR Art. 15/17).
+"""Data subject requests: search, export, erasure and correction (GDPR Art. 15 to 17).
 
 Workflow (docs/compliance/gdpr.md):
 
@@ -12,6 +12,12 @@ Workflow (docs/compliance/gdpr.md):
 4. Erasure is requested by one and executed on approval by a second person.
    The deletion journal records request, app, table and row keys - never
    the deleted content - and can be re-applied after a backup restore.
+
+A correction (Art. 16, kind ``rectification``) takes none of these steps. The
+person describes what is wrong, a coordinator has it corrected in the app and
+closes the request as done or rejects it with a reason. It holds no
+identifiers and no matches, and every function that exports, erases or
+journals refuses it.
 
 Identifiers are stored encrypted with the data key; results contain only
 app ids, table names, row keys and the data class (label) of the matches.
@@ -40,7 +46,7 @@ import json
 import re
 import uuid
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import (
     ColumnElement,
@@ -77,6 +83,7 @@ from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import (
     App,
     DeletionJournalEntry,
+    FlowRunStart,
     MeErasure,
     PersonalApp,
     Release,
@@ -94,10 +101,12 @@ __all__ = [
     "LABEL_CLASS_COLUMN",
     "LABEL_READERS_COLUMN",
     "ME_ERASURE_KINDS",
+    "RECTIFICATION",
     "ROW_KEY_COLUMN",
     "approve",
     "approve_erasure",
     "approve_export",
+    "close_rectification",
     "delete_all_rows",
     "delete_rows",
     "export_rows",
@@ -125,8 +134,15 @@ _IDENT = re.compile(r"[a-z_][a-z0-9_]{0,62}")
 _PURPOSE = "subject-identifiers"
 #: Sealing purpose of subject identifiers (shared with the self-service route).
 PURPOSE = _PURPOSE
+#: Category of the personal-area deletion that removes a person's started Flow runs.
+STARTED_PROCESSES = "started_processes"
 #: Category of a personal-area deletion (``MeErasure.category``) -> list kind it removes.
 ME_ERASURE_KINDS = {"favourites": "favourite", "recent_apps": "recent"}
+#: Kind of a correction request (Art. 16): closed by hand, never searched or erased.
+RECTIFICATION = "rectification"
+#: Its status while it waits, then after :func:`close_rectification`.
+RECTIFICATION_OPEN = "rectification_open"
+_RECTIFICATION_CLOSED = {"done": "rectified", "rejected": "rectification_rejected"}
 MAX_ROWS_PER_TABLE = 10_000
 
 
@@ -329,6 +345,8 @@ async def search(  # noqa: PLR0913 - request facts
     second coordinator approves exactly what was found.
     """
     actor.require_role(Role.PRIVACY_COORDINATOR)
+    if kind not in {"access", "erasure"}:
+        raise ValueError("only access and erasure requests are searched")
     clean = sorted({i.strip() for i in identifiers if i.strip()})
     if not clean:
         raise unprocessable("identifiers_required", "Give at least one identifier.")
@@ -399,6 +417,16 @@ async def get_request(session: AsyncSession, actor: Actor, request_id: uuid.UUID
     return row
 
 
+async def _searched_request(
+    session: AsyncSession, actor: Actor, request_id: uuid.UUID
+) -> SubjectRequest:
+    """A request that may be exported or erased; a correction never is (409)."""
+    row = await get_request(session, actor, request_id)
+    if row.kind == RECTIFICATION:
+        raise conflict("invalid_state", "A correction request is closed, not exported or erased.")
+    return row
+
+
 async def _require_other_person(session: AsyncSession, actor: Actor, other_sub: str | None) -> None:
     if other_sub is None:
         return
@@ -413,7 +441,7 @@ async def approve_export(
     ctx: AppContext, session: AsyncSession, actor: Actor, request_id: uuid.UUID
 ) -> SubjectRequest:
     """Second person approves the export (four eyes)."""
-    row = await get_request(session, actor, request_id)
+    row = await _searched_request(session, actor, request_id)
     if row.status != "searched":
         raise conflict("invalid_state", "The export cannot be approved in this state.")
     await _require_other_person(session, actor, row.created_by)
@@ -435,7 +463,7 @@ async def export_rows(
     ctx: AppContext, session: AsyncSession, actor: Actor, request_id: uuid.UUID
 ) -> list[dict[str, Any]]:
     """Rows of an approved request, per app and table (Art. 15 copy)."""
-    row = await get_request(session, actor, request_id)
+    row = await _searched_request(session, actor, request_id)
     if row.status != "export_approved":
         raise conflict("export_not_approved", "The export needs a second person's approval.")
     output: list[dict[str, Any]] = []
@@ -482,7 +510,7 @@ async def request_erasure(
     ctx: AppContext, session: AsyncSession, actor: Actor, request_id: uuid.UUID
 ) -> SubjectRequest:
     """First person requests erasure of the found rows."""
-    row = await get_request(session, actor, request_id)
+    row = await _searched_request(session, actor, request_id)
     if row.status not in {"searched", "export_approved"}:
         raise conflict("invalid_state", "Erasure cannot be requested in this state.")
     row.status = "erasure_pending"
@@ -538,7 +566,7 @@ async def approve_erasure(
     ctx: AppContext, session: AsyncSession, actor: Actor, request_id: uuid.UUID
 ) -> SubjectRequest:
     """Second person approves; rows are deleted and journaled."""
-    row = await get_request(session, actor, request_id)
+    row = await _searched_request(session, actor, request_id)
     if row.status != "erasure_pending":
         raise conflict("invalid_state", "No erasure is pending for this request.")
     await _require_other_person(session, actor, row.erasure_requested_by)
@@ -623,7 +651,7 @@ async def approve(
     ctx: AppContext, session: AsyncSession, actor: Actor, request_id: uuid.UUID
 ) -> SubjectRequest:
     """Second-person approval of whatever the request waits for (export or erasure)."""
-    row = await get_request(session, actor, request_id)
+    row = await _searched_request(session, actor, request_id)
     if row.status == "searched":
         return await approve_export(ctx, session, actor, request_id)
     if row.status == "erasure_pending":
@@ -639,7 +667,7 @@ async def reject(
     reason: str | None,
 ) -> SubjectRequest:
     """A second person rejects a pending export or erasure; nothing is read or deleted."""
-    row = await get_request(session, actor, request_id)
+    row = await _searched_request(session, actor, request_id)
     if row.status not in {"searched", "erasure_pending"}:
         raise conflict("invalid_state", "Nothing is waiting for a decision on this request.")
     pending_by = row.erasure_requested_by if row.status == "erasure_pending" else row.created_by
@@ -657,6 +685,48 @@ async def reject(
         now=now,
         subject={"request_id": str(row.id)},
         data={"reason": reason},
+    )
+    return row
+
+
+async def close_rectification(  # noqa: PLR0913 - one decision with its facts
+    ctx: AppContext,
+    session: AsyncSession,
+    actor: Actor,
+    request_id: uuid.UUID,
+    *,
+    outcome: Literal["done", "rejected"],
+    reason: str | None,
+) -> SubjectRequest:
+    """A coordinator closes a correction; nothing is read, exported or deleted.
+
+    The person who asked cannot close their own request. The correction itself
+    is made in the app by whoever may change the entry.
+    """
+    row = await get_request(session, actor, request_id)
+    if row.kind != RECTIFICATION or row.status != RECTIFICATION_OPEN:
+        raise conflict("invalid_state", "No correction is waiting on this request.")
+    await _require_other_person(session, actor, row.created_by)
+    if outcome == "rejected" and not (reason or "").strip():
+        raise unprocessable("reason_required", "Give the reason for the rejection.")
+    now = ctx.clock()
+    row.status = _RECTIFICATION_CLOSED[outcome]
+    row.completed_at = now
+    if outcome == "rejected":
+        row.rejected_by = actor.sub
+        row.rejected_at = now
+    await ctx.trail.append(
+        session,
+        tenant=actor.tenant,
+        event_type=(
+            TrailEventType.SUBJECT_REQUEST_REJECTED
+            if outcome == "rejected"
+            else TrailEventType.SUBJECT_RECTIFIED
+        ),
+        actor_sub=actor.sub,
+        now=now,
+        subject={"request_id": str(row.id)},
+        data={"kind": RECTIFICATION, "outcome": outcome, "reason": reason},
     )
     return row
 
@@ -695,6 +765,18 @@ async def reapply_journal(ctx: AppContext, session: AsyncSession, actor: Actor) 
         .all()
     )
     for me_erasure in personal:
+        if me_erasure.category == STARTED_PROCESSES:
+            # What the person started since the deletion stays.
+            forgotten = await session.execute(
+                delete(FlowRunStart).where(
+                    FlowRunStart.tenant_id == me_erasure.tenant_id,
+                    FlowRunStart.sub == me_erasure.sub,
+                    FlowRunStart.started_at <= me_erasure.executed_at,
+                )
+            )
+            deleted += int(getattr(forgotten, "rowcount", 0) or 0)
+            me_erasure.reapplied_at = now
+            continue
         removed = await session.execute(
             delete(PersonalApp).where(
                 PersonalApp.tenant_id == me_erasure.tenant_id,

@@ -26,7 +26,7 @@ arguments satisfy the manifest constraints and deny the others.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -55,6 +55,7 @@ __all__ = [
     "ScopeVerdict",
     "cached_principal",
     "decide_scopes",
+    "load_current_facts",
     "load_release_facts",
     "principal_from_snapshot",
     "principal_sees",
@@ -146,9 +147,9 @@ async def cached_principal(
 ) -> tuple[Principal, PrincipalRecord] | None:
     """Principal of a known (active or inactive) subject from the principal cache.
 
-    Qualification evidence comes from the signed attribute store only;
-    levels the IdP asserts per session are not cached (spec section 4: no
-    user database beyond the cache row), which the simulator states.
+    Qualification evidence comes from the signed attribute store only. The
+    level the IdP named at the last sign-in is kept for calls of other modules
+    (ADR-0091) and does not count here, which the simulator states.
     """
     record = (
         await session.execute(
@@ -203,6 +204,44 @@ async def load_release_facts(
             )
         ).scalars()
     )
+    return _facts(app, release, owners)
+
+
+async def load_current_facts(
+    session: AsyncSession, tenant: str, apps: Sequence[App]
+) -> dict[uuid.UUID, ReleaseFacts]:
+    """Facts of the current release of many apps in two queries, by app id.
+
+    A catalog page reads every app: one query per app would keep the service busy
+    for as long as there are apps. Apps without a current release are left out.
+    """
+    current = {app.current_release_id for app in apps if app.current_release_id is not None}
+    if not current:
+        return {}
+    releases = {
+        release.id: release
+        for release in (
+            await session.execute(
+                select(Release).where(Release.tenant_id == tenant, Release.id.in_(current))
+            )
+        ).scalars()
+    }
+    owners: dict[uuid.UUID, set[str]] = {}
+    for app_id, sub in await session.execute(
+        select(AppOwner.app_id, AppOwner.sub).where(
+            AppOwner.tenant_id == tenant, AppOwner.app_id.in_([app.id for app in apps])
+        )
+    ):
+        owners.setdefault(app_id, set()).add(sub)
+    found: dict[uuid.UUID, ReleaseFacts] = {}
+    for app in apps:
+        release = None if app.current_release_id is None else releases.get(app.current_release_id)
+        if release is not None and release.app_id == app.id:
+            found[app.id] = _facts(app, release, frozenset(owners.get(app.id, ())))
+    return found
+
+
+def _facts(app: App, release: Release, owners: frozenset[str]) -> ReleaseFacts:
     manifest = manifest_from_mapping(release.manifest)
     approved: set[Scope] = set()
     for text in release.approved_scopes:
@@ -230,11 +269,13 @@ async def principal_sees(  # noqa: PLR0911 - one return per visibility rule
     manifest: Manifest,
     owners: frozenset[str],
     shares: Sequence[ShareFacts] | None = None,
+    teams: Collection[str] | None = None,
 ) -> tuple[bool, str]:
     """Whether ``principal`` may open the app, with a stable reason.
 
-    ``shares`` are the app's shares in force when the caller read them for
-    many apps at once (catalog); otherwise they are read here.
+    ``shares`` are the app's shares in force and ``teams`` the person's teams
+    (:func:`~.principals.teams_of`) when the caller read them for many apps at
+    once (catalog); otherwise they are read here.
 
     Reasons: ``owner``, ``shared``, ``reach_org``, ``group_member``,
     ``testgroup_member``, and for refusals ``not_shared``, ``private``,
@@ -262,9 +303,14 @@ async def principal_sees(  # noqa: PLR0911 - one return per visibility rule
                 "not_in_testgroup",
             )
         )
-    if {app.team, *visibility.groups} & principal.groups or await is_team_member(
-        session, app.tenant_id, app.team, principal
-    ):
+    if {app.team, *visibility.groups} & principal.groups:
+        return True, "group_member"
+    member = (
+        app.team in teams
+        if teams is not None
+        else await is_team_member(session, app.tenant_id, app.team, principal)
+    )
+    if member:
         return True, "group_member"
     return False, "not_in_groups"
 

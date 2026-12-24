@@ -80,6 +80,24 @@ comparison and the reasons are in [size-profiles.md](size-profiles.md). Fields a
 `peer` is a new approver role: any other person whose qualification permits sharing at the
 release's reach. Separation of duties applies unchanged. The YAML files remain authoritative.
 
+### What `builder_clients_enabled` covers
+
+The switch decides whether apps may be built from programs outside papaia Studio. The gateway
+enforces it for the tenant of the person, in the presets and in every custom preset.
+
+| Path | With `false` |
+|---|---|
+| Chat clients and other programs that connect to the builder MCP server | Nothing works: no connection, no new or renewed token, and no function with a token that already exists |
+| papaia Work, building functions (create, read, change and check drafts, ask for publication, templates and build rules) | Refused |
+| papaia Work, reading functions `find_apps`, `list_my_apps`, `list_my_tasks` | Stay: they show the person's own lists and existing apps, no drafts, and build nothing |
+| Command line `papaia-studio` | Not covered: a tool of the platform itself, which also applies configuration; it has its own channel and never publishes |
+| Build help in the console and drafts that papaia Assist prepares | Not covered: the platform calls the model itself, routed by data class, and a person creates the draft in the console |
+
+A change takes effect with the policy, usually within two seconds, also for tokens in use. Sign-ins are
+not deleted: switched on again within their lifetime (12 hours at most), they continue. If the
+gateway cannot read the policy, building is refused until it can. People and programs get the
+reason in German or English; refusals are recorded as the security event `builder_clients_refused`.
+
 ## Settings by preset (release 0.1 presets)
 
 | Setting | `midsize` | `small` | `association` | `codetermined` | `strict` | `public_sector` |

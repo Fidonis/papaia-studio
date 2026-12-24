@@ -26,6 +26,7 @@ import { inFrame } from "../../lib/frame";
 import { useMediaQuery } from "../../lib/hooks";
 import { OfflineStatus } from "../offline/OfflineStatus";
 import { summarizeDataAccess, usedClasses } from "./dataAccess";
+import { useWayBack, wayBackLabel, wayBackPath } from "./wayBack";
 import "./runner.css";
 
 export interface FrameBarProps {
@@ -75,7 +76,9 @@ export function distinctPageTitle(appName: string, pageTitle: string | undefined
 export const COMPACT_QUERY = "(max-width: 40rem)";
 
 export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitchPerson, renderFavourite, onShowOnScreen }: FrameBarProps): ReactNode {
-  const { t } = useI18n();
+  const tr = useI18n();
+  const { t, tp } = tr;
+  const wayBack = useWayBack();
   const [sheetOpen, setSheetOpen] = useState(false);
   const classLabel = useDataClassLabel();
   const id = useId();
@@ -85,12 +88,22 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
   const denied = app.data_access.filter((item) => !item.granted).length;
   const subtitle = distinctPageTitle(app.name, pageTitle);
 
-  const back = (
-    <Link to="/catalog" className="frame-bar__back">
+  const backContent = (
+    <>
       <Icon name="chevron-left" />
-      <span className={compact ? kitClasses.srOnly : undefined}>{t("runner.backToCatalog")}</span>
-    </Link>
+      <span className={compact ? kitClasses.srOnly : undefined}>{wayBackLabel(tr, wayBack)}</span>
+    </>
   );
+  const back =
+    wayBack.kind === "module" ? (
+      <a href={wayBack.url} className="frame-bar__back">
+        {backContent}
+      </a>
+    ) : (
+      <Link to={wayBackPath(wayBack)} className="frame-bar__back">
+        {backContent}
+      </Link>
+    );
   // Inside the kit frame the frame owns the page's one h1 (UXB-P11); the bar names the app without a heading.
   const Title = inFrame() ? "p" : "h1";
   const title = (
@@ -144,7 +157,7 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
       ) : (
         <details>
           <summary>
-            {t("runner.access.summary", { count: summary.lines.length, highest: classLabel(summary.highest) })}
+            {tp("runner.access.summary", summary.lines.length, { highest: classLabel(summary.highest) })}
             {usesPlatformIdentity(app) ? (
               <>
                 {" "}

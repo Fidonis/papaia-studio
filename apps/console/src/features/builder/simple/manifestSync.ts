@@ -17,10 +17,14 @@
  * Questions offered to assistants (`spec.assistant`, ADR-0072) stay the
  * owner's choice; one whose view or table the screens no longer use is
  * dropped, because it could not be answered (and would not pass the checks).
+ *
+ * Who may use a table (`grants`, ADR-0076, ADR-0093) cannot be derived either:
+ * it is chosen when the app is shared. A table that still exists keeps its
+ * grants, matched by name; the grants of a removed table go with it.
  */
 import { deriveManifestSpec } from "@papaia-studio/blocks";
 
-import { get, isRecord } from "../manifest/model";
+import { get, isRecord, items } from "../manifest/model";
 import { editManifest, manifestData, openManifest, type Value } from "../manifest/yamlDoc";
 import { type Screens, toRuntime } from "./model";
 
@@ -59,6 +63,17 @@ export function keptQueries(queries: unknown, permissions: readonly Value[], sto
   });
 }
 
+/** `store` with the grants the manifest declares today for tables of the same name. */
+export function withGrants(store: Value | undefined, current: unknown): Value | undefined {
+  if (!isRecord(store) || !Array.isArray(store["tables"])) return store;
+  const grants = new Map<unknown, unknown>(items(current, ["tables"]).filter(isRecord).map((t) => [t["name"], t["grants"]]));
+  const tables = (store["tables"] as unknown[]).map((table) => {
+    const kept = isRecord(table) ? grants.get(table["name"]) : undefined;
+    return isRecord(table) && Array.isArray(kept) && kept.length > 0 ? { ...table, grants: kept as Value[] } : table;
+  });
+  return { ...store, tables } as Value;
+}
+
 function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -73,7 +88,8 @@ export function syncManifest(text: string, screens: Screens): string | undefined
   const manifest = openManifest(text);
   if (manifest.problems.length > 0) return undefined;
   const data = manifestData(manifest);
-  const { permissions, store } = derivedSpec(screens);
+  const { permissions, store: derived } = derivedSpec(screens);
+  const store = withGrants(derived, get(data, ["spec", "store"]));
   const result = editManifest(text, (editor) => {
     if (!same(get(data, ["spec", "permissions"]) ?? [], permissions)) editor.set(["spec", "permissions"], permissions);
     if (store === undefined) editor.delete(["spec", "store"]);

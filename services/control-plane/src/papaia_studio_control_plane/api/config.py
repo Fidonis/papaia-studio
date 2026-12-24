@@ -77,6 +77,7 @@ from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services import (
     branding_changes,
     configdocs,
+    flow_requests,
     four_eyes,
     platform_sources,
     policies,
@@ -178,14 +179,17 @@ _FLOW_ONLY = ("connector", "workflow", "mode", "signal")
 
 
 def _check_flow_target(spec: dict[str, Any]) -> None:
-    """A Flow target names connector, workflow and mode; only it may use plain http."""
+    """A Flow target names workflow and mode, and address and connector together or neither."""
     if spec["channel"] != "flow":
         if any(spec.get(k) for k in _FLOW_ONLY):
             raise unprocessable("egress_flow_fields", "Only flow targets name a workflow.")
         if spec.get("url") and not str(spec["url"]).startswith("https://"):
             raise unprocessable("egress_url_https", "Webhook targets need an https URL.")
         return
-    missing = [k for k in ("url", "connector", "workflow", "mode") if not spec.get(k)]
+    # Without address and connector the gateway uses the platform's Flow (ADR-0092);
+    # one of the two alone would leave open where the person's token goes.
+    own = ("url", "connector") if spec.get("url") or spec.get("connector") else ()
+    missing = [k for k in (*own, "workflow", "mode") if not spec.get(k)]
     if missing:
         raise unprocessable("egress_flow_incomplete", "A flow target needs " + ", ".join(missing))
     if (spec["mode"] == "signal") != bool(spec.get("signal")):
@@ -631,6 +635,9 @@ async def approve_change(
         apply=_applier(ctx, session, actor, collection),
         self_approval_allowed=self_allowed,
     )
+    if row.collection == "egress-targets":
+        # The target is in force now: requests to enable its workflow are answered.
+        await flow_requests.close_fulfilled(ctx, session, actor.tenant, actor.sub, ctx.clock())
     return _change_out(row, actor)
 
 

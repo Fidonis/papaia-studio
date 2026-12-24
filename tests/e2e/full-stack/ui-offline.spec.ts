@@ -9,6 +9,7 @@
  * worker are not all visible to Playwright, so the replay is checked by its
  * effect; the request body is covered by the console tests.) Runs in Chromium, Firefox and WebKit.
  */
+import { randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -18,7 +19,7 @@ import { Api, REPO_ROOT, requireStack, signIn, templateFiles, USERS } from "./st
 
 test.describe.configure({ timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 test.beforeAll(() => {
   requireStack();

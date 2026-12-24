@@ -14,7 +14,7 @@ A block app is described by one file whose format is the JSON Schema
   - every view source a block reads -> ``{kind: view, view, params}``;
   - every tool source a block reads -> one ``{kind: tool, connector, tools}``
     per connector (read access only; blocks never write through tools);
-  - workflow blocks -> one ``{kind: egress, channel: flow, targets}``;
+  - workflow and requests blocks -> one ``{kind: egress, channel: flow, targets}``;
   - every table -> ``spec.store.tables`` with the type mapping
     ``choice``/``longtext`` -> ``text``, ``photo`` -> ``attachment``; a
     personal column raises the table class to at least ``personal``; all
@@ -99,7 +99,11 @@ _DATE_RANGES: Final = frozenset(
     {"today", "last_7_days", "last_30_days", "this_month", "this_quarter", "this_year"}
 )
 #: Blocks a display app cannot hold: they write, ask, or run code of the author.
-_DISPLAY_BLOCKS: Final = frozenset({"form", "checklist", "workflow", "ask", "custom", "filter"})
+_DISPLAY_BLOCKS: Final = frozenset(
+    {"form", "checklist", "workflow", "requests", "ask", "custom", "filter"}
+)
+#: Blocks that name a flow egress target.
+_FLOW_BLOCKS: Final = frozenset({"workflow", "requests"})
 #: Options a display app cannot use, per block type.
 _DISPLAY_OPTIONS: Final[dict[str, tuple[str, ...]]] = {
     "table": ("editable", "action", "export"),
@@ -621,6 +625,14 @@ class _Checker:
         source = self.source(str(block["source"]), [*path, "source"])
         self.tool_source(source, "ask_needs_tool", "A question box", [*path, "source"])
 
+    def block_workflow(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        for index, field in enumerate(block.get("fields") or []):
+            where = [*path, "fields", index, "options"]
+            if field["type"] == "choice" and not field.get("options"):
+                self.add("choice_without_options", where, "A choice field needs options.")
+            if field["type"] != "choice" and "options" in field:
+                self.add("options_on_non_choice", where, "Only choice fields have options.")
+
     def check_display(self) -> None:
         """A display app only shows data (ADR-0089)."""
         if "display" not in self.doc:
@@ -851,7 +863,7 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append(
             {"kind": "tool", "connector": connector, "tools": tools, "access": access}
         )
-    flows = sorted({str(b["target"]) for b in _blocks(document) if b.get("type") == "workflow"})
+    flows = sorted({str(b["target"]) for b in _blocks(document) if b.get("type") in _FLOW_BLOCKS})
     if flows:
         permissions.append({"kind": "egress", "channel": "flow", "targets": flows})
     if tables:

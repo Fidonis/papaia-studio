@@ -9,7 +9,13 @@ from __future__ import annotations
 
 import pytest
 
-from papaia_studio_core.channels import STEP_UP_RULES, channel_allows, needs_step_up
+from papaia_studio_core.channels import (
+    CALLER_RULES,
+    STEP_UP_RULES,
+    caller_query_allowed,
+    channel_allows,
+    needs_step_up,
+)
 
 #: Routes both bearer channels (CLI and builder) may use.
 SHARED_ALLOWED = [
@@ -187,6 +193,63 @@ def test_the_task_channel_reads_the_task_routes(method: str, path: str) -> None:
 )
 def test_the_task_channel_reaches_nothing_else(method: str, path: str) -> None:
     assert not channel_allows("tasks", method, path)
+
+
+TASK_READERS = ["papaia-me", "papaia-studio-gateway", "papaia-work"]
+
+
+def test_the_caller_table_names_these_four_modules() -> None:
+    assert set(CALLER_RULES) == {*TASK_READERS, "flow-console"}
+
+
+@pytest.mark.parametrize("caller", [None, *TASK_READERS, "flow-console"])
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        *TASK_ROUTES,
+        ("GET", "apps/catalog"),
+        ("POST", "apps/catalog"),
+        ("GET", "apps/catalog/facets"),
+        ("GET", "me/apps"),
+        ("GET", "me/section"),
+        *SHARED_ALLOWED,
+        *CLI_ONLY_ALLOWED,
+        *BEARER_FORBIDDEN,
+    ],
+)
+def test_every_caller_against_every_route(caller: str | None, method: str, path: str) -> None:
+    allowed = (method, path) in TASK_ROUTES or (
+        caller == "flow-console" and (method, path) == ("GET", "apps/catalog")
+    )
+    assert channel_allows("tasks", method, path, caller=caller) is allowed
+
+
+@pytest.mark.parametrize("caller", ["assist-gate", "", "Flow-Console", "papaia-data"])
+def test_a_named_caller_outside_the_table_reaches_nothing(caller: str) -> None:
+    for method, path in [*TASK_ROUTES, ("GET", "apps/catalog")]:
+        assert not channel_allows("tasks", method, path, caller=caller)
+
+
+@pytest.mark.parametrize("channel", ["cli", "builder", "me", "assistant"])
+def test_the_caller_widens_no_other_channel(channel: str) -> None:
+    for method, path in BEARER_FORBIDDEN:
+        assert not channel_allows(channel, method, path, caller="flow-console")
+
+
+def test_the_app_list_takes_exactly_one_query() -> None:
+    assert caller_query_allowed("tasks", "apps/catalog", "limit=200")
+    for query in ("", "limit=199", "limit=200&q=x", "limit=200&", "LIMIT=200"):
+        assert not caller_query_allowed("tasks", "apps/catalog", query)
+    assert caller_query_allowed("tasks", "me/tasks", "")
+    assert caller_query_allowed("shell", "apps/catalog", "q=x")
+
+
+def test_the_builder_server_reads_the_persons_own_lists() -> None:
+    for path in ("me/apps", "me/tasks"):
+        assert channel_allows("builder", "GET", path)
+        assert not channel_allows("builder", "POST", path)
+        assert not channel_allows("cli", "GET", path)
+    assert not channel_allows("builder", "GET", "me/tasks/summary")
 
 
 @pytest.mark.parametrize("channel", ["cli", "builder"])

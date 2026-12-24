@@ -73,6 +73,7 @@ CORE_TEXTS: tuple[tuple[str, str, str], ...] = (
     (_CORE, "_CHECK", "pair"),
     (_CORE, "_CONFIG", "pair"),
     (_CORE, "_REVIEW", "pair"),
+    (_CORE, "_BUILDER_CLIENTS", "pair"),
     (_CORE, "_PRESET_FLOORS", "pair"),
     (_CORE, "_PRESET_HELP", "pair"),
     (_CORE, "_PRESET_INVALID", "constant"),

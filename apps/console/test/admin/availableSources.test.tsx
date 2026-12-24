@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AvailableSourcesPanel, connectErrors, sourceTitle, suggestedName } from "../../src/features/admin/catalog/AvailableSourcesPanel";
+import { createTranslator } from "../../src/i18n";
 import { axe, renderWithProviders } from "../utils";
 
 const PAPERLESS = {
@@ -70,5 +71,33 @@ describe("available sources panel", () => {
     expect(await screen.findByText("Proposal created. It waits for a second person and the data owner.")).toBeInTheDocument();
     const sent = calls.find((c) => c.url.endsWith(":connect"));
     expect(sent?.body).toEqual({ name: "paperless-documents", data_owner: "group:dms" });
+  });
+});
+
+describe("why a source cannot be connected", () => {
+  const entry = (id: string, reason_code: string | null, reason: string) => ({ ...FLOW, id, title: { de: id, en: id }, reason, reason_code });
+  const CODES = ["not_mcp", "stopped", "own_entry", "no_person", "no_address"] as const;
+
+  it("is told in the interface language when the reason is known", async () => {
+    renderWithProviders(<AvailableSourcesPanel />, {
+      routes: {
+        "GET /api/v1/platform-sources": [...CODES.map((code) => entry(code, code, "raw server text")), entry("f", "a_newer_reason", "A newer server says why.")],
+      },
+    });
+    const { label } = createTranslator("en");
+    // A reason this console does not know yet keeps the server's sentence, marked as English.
+    expect(await screen.findByText("A newer server says why.")).toHaveAttribute("lang", "en");
+    for (const code of CODES) expect(screen.getByText(label("adminArea.sources.reasons", code))).not.toHaveAttribute("lang");
+    expect(screen.queryByText("raw server text")).toBeNull();
+  });
+
+  it("has a sentence of its own in German and English for every code", () => {
+    const de = createTranslator("de");
+    const en = createTranslator("en");
+    for (const code of CODES) {
+      const words = [de.label("adminArea.sources.reasons", code), en.label("adminArea.sources.reasons", code)];
+      expect(new Set([code, ...words]).size).toBe(3);
+    }
+    expect(de.label("adminArea.sources.reasons", "stopped")).toBe("Das Add-on ist angehalten.");
   });
 });

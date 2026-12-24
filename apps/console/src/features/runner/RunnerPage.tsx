@@ -21,7 +21,7 @@ import {
   type SecurityEvent,
   type WriteConfirmRequest,
 } from "@papaia-studio/sdk/bridge";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
 import { useApi, useConfig, useCsrfToken, useFetchImpl, useMarkExpired, useSession } from "../../api/context";
@@ -29,6 +29,7 @@ import { ApiClient, ApiError } from "../../api/http";
 import type { Api } from "../../api/endpoints";
 import { useRead } from "../../api/queries";
 import type { AppLaunch } from "../../api/types";
+import { Button } from "../../components/Button";
 import { Alert, Loading } from "../../components/Feedback";
 import type { Tone } from "../../components/Feedback";
 import { useToast } from "../../components/Toasts";
@@ -57,6 +58,7 @@ import { SPEECH_SCOPE, speakLocally, speechRefusal, speechSetUp, stopSpeaking, t
 import { LinkDialog } from "./LinkDialog";
 import { WriteConfirmDialog } from "./WriteConfirmDialog";
 import { type ProblemCategory, ReportProblemDialog } from "./ReportProblemDialog";
+import { isFirstAddress, useWayBack, WayBackProvider, withoutOrigin } from "./wayBack";
 
 const LEVEL_TONE: Readonly<Record<string, Tone>> = { info: "info", success: "success", warning: "warning", error: "danger" };
 
@@ -117,6 +119,24 @@ export function withFlowBound(inner: BridgeTransport, onCall: () => void): Bridg
     call(call, signal) {
       onCall();
       return inner.call(call, signal);
+    },
+  };
+}
+
+const NO_DELEGATION = "gateway.flow_delegation_required";
+
+/**
+ * Wraps the gateway transport so that the shell learns when papaia Flow
+ * refuses a start for want of the person's delegation (`true`), and when a
+ * later one went through (`false`). The app cannot open Flow's page itself.
+ */
+export function withDelegationWatch(inner: BridgeTransport, onChange: (needed: boolean) => void): BridgeTransport {
+  return {
+    async call(call, signal) {
+      const response = await inner.call(call, signal);
+      if (!response.ok && response.error.message_key === NO_DELEGATION) onChange(true);
+      else if (response.ok && call.method === "egress.send") onChange(false);
+      return response;
     },
   };
 }
@@ -216,6 +236,8 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   const kiosk = useKiosk();
   const speechAvailable = speechSetUp(useSession());
   const switchPerson = useSwitchPerson();
+  /** Flow's page for the delegation, while a start waits for it; `null`: the platform lists none. */
+  const [delegation, setDelegation] = useState<{ readonly url: string | null } | undefined>();
   const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
   const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
   const [pendingListen, setPendingListen] = useState<PendingListen | null>(null);
@@ -233,7 +255,10 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   // new release mounts a new iframe and a new frame).
   const frame = useFrameSource(api, launch.slug, launch.release_id, taskId);
 
-  const view = readView(location.search);
+  const wayBack = useWayBack();
+  // The reference of the module that opened the app is for the shell, not for the app.
+  const search = wayBack.kind === "module" && isFirstAddress(location) ? withoutOrigin(location.search) : location.search;
+  const view = readView(search);
   // A shared terminal keeps "Switch person", a Flow task its way back: no display view there.
   const displayable = kiosk === null && taskId === undefined;
   const display = displayable && view.display;
@@ -257,18 +282,33 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     }
   }, [config.usercontentOrigin, launch.bundle_path, initialInner]);
 
+  const watchDelegation = useCallback(
+    (needed: boolean): void => {
+      if (!needed) {
+        setDelegation(undefined);
+        return;
+      }
+      // Without an address the app's own sentence says where to go.
+      api.flowDelegation().then(setDelegation, () => undefined);
+    },
+    [api],
+  );
+
   const transport = useMemo(
     () =>
       withFlowBound(
         withSessionWatch(
-          withOfflineQueue(
-            transportOverride ?? createFetchTransport({ endpoint: `${config.gatewayBase}/v1/rpc`, csrfToken, frame, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) }),
-            {
-              tables: launch.offline_tables ?? [],
-              offline,
-              app: { appId: launch.app_id, appSlug: launch.slug, releaseId: launch.release_id },
-              bound: () => bound.current,
-            },
+          withDelegationWatch(
+            withOfflineQueue(
+              transportOverride ?? createFetchTransport({ endpoint: `${config.gatewayBase}/v1/rpc`, csrfToken, frame, ...(fetchImpl === undefined ? {} : { fetch: fetchImpl }) }),
+              {
+                tables: launch.offline_tables ?? [],
+                offline,
+                app: { appId: launch.app_id, appSlug: launch.slug, releaseId: launch.release_id },
+                bound: () => bound.current,
+              },
+            ),
+            watchDelegation,
           ),
           markExpired,
         ),
@@ -276,7 +316,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
           bound.raise();
         },
       ),
-    [transportOverride, config.gatewayBase, csrfToken, fetchImpl, markExpired, bound, frame, launch.offline_tables, launch.app_id, launch.slug, launch.release_id, offline],
+    [transportOverride, config.gatewayBase, csrfToken, fetchImpl, markExpired, bound, frame, launch.offline_tables, launch.app_id, launch.slug, launch.release_id, offline, watchDelegation],
   );
 
   const speechGateway = useMemo(
@@ -291,7 +331,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   };
   const showOnScreen = (onScreen: boolean): void => {
     if (!onScreen) void leaveFullscreen();
-    void navigate(addressOf(inner, onScreen));
+    void navigate(addressOf(inner, onScreen), { state: location.state as unknown });
     // The pressed button goes away with its bar.
     main.current?.focus();
   };
@@ -318,7 +358,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     },
     navigate: (innerPath) => {
       lastInner.current = withView(innerPath, false);
-      void navigate(addressOf(innerPath, display));
+      void navigate(addressOf(innerPath, display), { state: location.state as unknown });
     },
     download: ({ url, filename }) => {
       const safe = safeDownloadUrl(url, window.location.origin, config.gatewayBase);
@@ -589,6 +629,30 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         />
       )}
       {kiosk === null ? null : <KioskIdleGuard activity={activity} />}
+      {/* A new tab: the entries live in the app's page and would be lost in this one. */}
+      {kiosk !== null || killed || delegation?.url == null ? null : (
+        <Alert
+          tone="info"
+          title={tr.t("runner.delegation.title")}
+          live="polite"
+          actions={
+            <>
+              <a className="btn btn--primary" href={delegation.url} target="_blank" rel="noopener noreferrer">
+                {tr.t("runner.delegation.grant")}
+              </a>
+              <Button
+                onClick={() => {
+                  setDelegation(undefined);
+                }}
+              >
+                {tr.t("runner.delegation.close")}
+              </Button>
+            </>
+          }
+        >
+          <p>{tr.t("runner.delegation.text", { app: launch.name })}</p>
+        </Alert>
+      )}
       <div ref={main} id="main" className="runner__main" tabIndex={-1}>
         {body}
       </div>
@@ -657,6 +721,14 @@ export function RunnerPage(): ReactNode {
   // The launch answers for a slug and for an app id alike.
   const { slug, appId } = useParams();
   const ref = slug ?? appId ?? "";
+  return (
+    <WayBackProvider key={ref}>
+      <OpenedApp appRef={ref} />
+    </WayBackProvider>
+  );
+}
+
+function OpenedApp({ appRef: ref }: { readonly appRef: string }): ReactNode {
   const tr = useI18n();
   const query = useRead("launch", [ref]);
   const { search } = useLocation();

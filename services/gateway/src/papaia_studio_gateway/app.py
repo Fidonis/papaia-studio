@@ -51,7 +51,9 @@ from psycopg_pool import AsyncConnectionPool
 from pydantic import BaseModel, ConfigDict, Field
 
 from papaia_studio_core import channels as channel_rules
+from papaia_studio_core.channels import BuilderClients
 from papaia_studio_core.classes import DataClass
+from papaia_studio_core.messages import message as core_message
 from papaia_studio_core.metrics import CONTENT_TYPE as METRICS_CONTENT_TYPE
 from papaia_studio_core.metrics import HttpMetrics, Registry, metrics_endpoint_allowed
 from papaia_studio_core.observability import (
@@ -116,6 +118,7 @@ from papaia_studio_gateway.routes_assistant import AssistantSurface, register_as
 from papaia_studio_gateway.routes_builder import register_builder_routes
 from papaia_studio_gateway.routes_console import register_console_routes
 from papaia_studio_gateway.routes_devices import register_device_routes
+from papaia_studio_gateway.routes_flow import register_flow_routes
 from papaia_studio_gateway.routes_handover import DataHandover, register_handover_routes
 from papaia_studio_gateway.routes_me import MeSurface, register_me_routes
 from papaia_studio_gateway.routes_oauth import register_oauth_routes
@@ -126,10 +129,12 @@ from papaia_studio_gateway.share_notices import StudioNotifier, is_decision_rout
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.sts import TokenService
+from papaia_studio_gateway.suite_links import SuiteLinks
 from papaia_studio_gateway.task_source import (
     TaskCaller,
     TaskSourceError,
     TaskSourceSurface,
+    app_choices,
     looks_like_jwt,
 )
 from papaia_studio_gateway.token_exchange import TokenExchangeCache
@@ -343,6 +348,9 @@ class Gateway:
     knowledge: KnowledgeHints | None = None
     #: "Meine Aufgaben" of every module through the kit collector (PLT-81).
     my_tasks: MyTasks | None = None
+    #: Flow and Data as the settings or the platform catalog name them right now
+    #: (ADR-0091); ``None`` in tests that need no neighbour.
+    links: SuiteLinks | None = None
     #: Channel ``assistant`` (ADR-0072); ``None`` keeps its routes answering 404.
     assistant: AssistantSurface | None = None
     #: Handover from papaia Data (S-15); ``None`` keeps its routes answering 404.
@@ -791,6 +799,24 @@ def _problem(status: int, title: str) -> JSONResponse:
     )
 
 
+def _builder_clients_problem(state: BuilderClients, locale: str | None) -> JSONResponse:
+    off = state is BuilderClients.OFF
+    status = 403 if off else 503
+    return JSONResponse(
+        {
+            "type": "about:blank",
+            "title": "Forbidden" if off else "Service unavailable",
+            "status": status,
+            "code": f"builder_clients_{state.value}",
+            "message_key": state.message_key,
+            "detail": core_message(state.message_key, locale),
+        },
+        status_code=status,
+        media_type="application/problem+json",
+        headers=_NO_STORE,
+    )
+
+
 def person_tag(log: AccessLog, tenant: str, sub: str) -> str:
     """Keyed hash of a person for the shell's offline queue (C2).
 
@@ -809,13 +835,27 @@ def _error_response(error: RpcError) -> JSONResponse:
     return JSONResponse(error.envelope(), status_code=error.http_status, headers=headers)
 
 
+#: The gateway's name on the add-on's own networks.
+SERVICE_NAME = "papaia-studio-gateway"
+
 #: ``ty_channel`` of a task-route call by another module.
 TASK_CHANNEL = "tasks"
 
 
-def task_route_allowed(method: str, path: str) -> bool:
-    """Whether a caller of the channel ``tasks`` may send ``method`` to ``/api/v1/<path>``."""
-    return channel_rules.channel_allows(TASK_CHANNEL, method, path)
+def signed_caller(caller: str | None) -> str | None:
+    """The caller for ``ty_caller``: a module of the caller table, else ``None``.
+
+    A client only the operator's allow list names (``TASK_SOURCE_CALLERS``) is
+    verified as well; without a name it reads the task routes and nothing else.
+    """
+    return caller if caller in channel_rules.CALLER_RULES else None
+
+
+def task_route_allowed(method: str, path: str, query: str, *, caller: str | None) -> bool:
+    """Whether ``caller`` of the channel ``tasks`` may send this request to ``/api/v1/<path>``."""
+    return channel_rules.channel_allows(
+        TASK_CHANNEL, method, path, caller=caller
+    ) and channel_rules.caller_query_allowed(TASK_CHANNEL, path, query)
 
 
 async def _task_caller(
@@ -1281,6 +1321,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
     # The personal area's module API first: the generic proxy below would
     # otherwise take ``/api/v1/me/section`` as a console request.
     register_me_routes(app, gateway)
+    register_flow_routes(app, gateway)
 
     # ---------------------------------------------------------------- proxy
     @app.api_route(
@@ -1297,6 +1338,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         channel = Channel.SHELL
         channel_name = channel.value
         task_caller: str | None = None
+        named_caller: str | None = None
         if session is not None:
             identity = session.identity
             principal = identity.principal(session.created_at)
@@ -1306,10 +1348,11 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             found_task = await _task_caller(gateway, gateway.task_source, task_bearer)
             if isinstance(found_task, Response):
                 return found_task
-            identity = found_task.identity
+            identity = await gateway.task_source.identity(found_task)
             principal = identity.principal(gateway.clock())
             channel_name = TASK_CHANNEL
             task_caller = found_task.caller
+            named_caller = signed_caller(task_caller)
             # The person signed in elsewhere: no sign-in time to vouch for, and
             # the channel reaches no step-up route.
             auth_time = None
@@ -1324,6 +1367,8 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             principal = identity.principal(grant.created_at)
             channel = grant.channel
             channel_name = channel.value
+            # A grant opened by the platform's person token names its module.
+            named_caller = signed_caller(grant.client_id)
             auth_time = int(grant.created_at.timestamp())
             ceiling = grant.ceiling.value
         else:
@@ -1334,8 +1379,10 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             return _problem(404, "Not found")
         relative = upstream_path.removeprefix(_API_PREFIX)
         if channel_name == TASK_CHANNEL:
-            if not task_route_allowed(request.method, unquote(relative)):
-                # A caller of the task routes reads nothing else (security 1.4).
+            if not task_route_allowed(
+                request.method, unquote(relative), request.url.query, caller=named_caller
+            ):
+                # Each caller reads its own few routes and nothing else (ADR-0091).
                 gateway.security.emit(
                     "task_source_route_refused",
                     tenant=identity.tenant,
@@ -1354,6 +1401,22 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                 user=gateway.access_log.pseudonym(identity.tenant, identity.sub),
             )
             return _problem(403, "Forbidden")
+        elif (
+            channel is Channel.BUILDER
+            and gateway.oauth is not None
+            and not channel_rules.builder_reads(grant.client_id, request.method, unquote(relative))
+        ):
+            # Asked on every request: tokens issued before the switch was turned
+            # off stop with the policy, not at their end.
+            clients = await gateway.oauth.builder_clients(identity.tenant)
+            if clients is not BuilderClients.ON:
+                gateway.security.emit(
+                    "builder_clients_refused",
+                    tenant=identity.tenant,
+                    client=grant.client_id,
+                    user=gateway.access_log.pseudonym(identity.tenant, identity.sub),
+                )
+                return _builder_clients_problem(clients, identity.locale)
         if (
             session is not None
             and session.is_kiosk
@@ -1396,6 +1459,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             class_ceiling=ceiling,
             auth_time=auth_time,
             contact=contact,
+            caller=named_caller,
         )
         headers = {k: v for k, v in request.headers.items() if k.lower() in _PROXY_REQUEST_HEADERS}
         headers["X-Papaia-Studio-Principal"] = assertion
@@ -1441,6 +1505,13 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             and is_decision_route(request.method, unquote(relative))
         ):
             gateway.after_review_decision(session)
+        if channel_name == TASK_CHANNEL and unquote(relative) == channel_rules.APP_LIST_PATH:
+            # The workflow module needs what an author chooses by, nothing more.
+            choices = app_choices(content) if upstream.status_code == 200 else None  # noqa: PLR2004
+            if choices is None:
+                refused = 400 <= upstream.status_code < 500  # noqa: PLR2004
+                return _problem(upstream.status_code if refused else 502, "Not available")
+            return JSONResponse(choices, headers=_NO_STORE)
         return Response(content, status_code=upstream.status_code, headers=out_headers)
 
     register_oauth_routes(app, gateway)
@@ -1468,6 +1539,22 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
     @app.get("/healthz", include_in_schema=False)
     async def healthz() -> Response:
         return PlainTextResponse("ok")
+
+    @app.get("/suitez", include_in_schema=False)
+    async def suite_state(request: Request) -> Response:
+        """How the links to the other modules stand, for the add-on's ``doctor``.
+
+        States only, no address and no person. Which modules are installed is
+        still nobody's business outside: only a call to the service name itself
+        is answered, never one a proxy passed on.
+        """
+        links = gateway.links
+        direct = request.url.hostname == SERVICE_NAME and "x-forwarded-for" not in request.headers
+        if links is None or not config.suite or not direct:
+            return PlainTextResponse("not found", status_code=404, headers=_NO_STORE)
+        states = await links.states()
+        source = "off" if gateway.task_source is None else "reachable"
+        return JSONResponse({**states, "task_source": source}, headers=_NO_STORE)
 
     @app.get("/metrics", include_in_schema=False)
     async def metrics(request: Request) -> Response:

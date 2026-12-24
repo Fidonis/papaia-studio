@@ -3,13 +3,15 @@
  * figures are compared with the rows the connector returns to the same app, so
  * a filter that shows a wrong number fails, not only one that shows nothing.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
 
 import { Api, demoRows, type PublishedApp, publishTemplate, requireStack, seedDemoConnector, signIn, USERS } from "./stack.ts";
 
 test.describe.configure({ timeout: 240_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 /** The arguments of the template's source `invoices`. */
 const INVOICES = { issued_from: "2026-07-01", limit: 100 };
 

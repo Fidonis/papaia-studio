@@ -46,6 +46,7 @@ from papaia_studio_core.security_profile import (
     resolve_profile,
 )
 from papaia_studio_core.tlsclient import ClientTls
+from papaia_studio_gateway.claims import BASE_ROLES
 
 __all__ = ["MAX_RELEASE_CACHE_SECONDS", "ConfigError", "Settings", "load_settings"]
 
@@ -218,6 +219,8 @@ class Settings(BaseModel):
         "papaia_studio_control_plane"
     )
     usage_report_interval: Annotated[float, Field(ge=10, le=86_400)] = 900.0
+    #: Web hooks of approved targets. An explicit ``false`` also keeps apps from
+    #: starting workflows of a Flow the platform catalog lists (ADR-0091).
     egress_enabled: bool = False
     egress_timeout: Annotated[float, Field(gt=0, le=60)] = 10.0
     secrets_dir: str | None = None
@@ -310,6 +313,8 @@ class Settings(BaseModel):
     #: read-only). "Meine Aufgaben" reads Flow and Data where it lists them
     #: (PLT-81). Unset or absent: Studio's own tasks only.
     platform_services_file: Annotated[str, Field(min_length=1, max_length=4096)] | None = None
+    #: Unset in the papaia stack, the platform catalog names Flow (ADR-0091); an
+    #: explicit ``false`` keeps a listed Flow unused.
     #: Merge the person's open items of the workflow module and of Data into
     #: "Meine Aufgaben" (ADR-0066, PLT-81) and let Studio apps serve Flow steps.
     #: Needs the URLs and the token exchange below; the exchange client is the
@@ -504,9 +509,11 @@ class Settings(BaseModel):
     task_source_jwks_url: Annotated[str, Field(pattern=r"^https?://\S+$")] | None = None
     #: The one audience such a token must carry (the suite's audience of Studio).
     task_source_audience: Annotated[str, Field(min_length=1, max_length=200)] = "papaia-studio"
-    #: Clients (``azp``) that may read the task routes, comma separated.
+    #: Clients (``azp``) that may read the task routes, comma separated. What each
+    #: caller reaches is fixed (ADR-0091); a client the table does not know reads
+    #: the two task routes only.
     task_source_callers: Annotated[str, Field(min_length=1)] = (
-        "papaia-me,flow-console,papaia-studio-gateway"
+        "papaia-me,flow-console,papaia-studio-gateway,papaia-work"
     )
     #: Longest accepted token lifetime in seconds (exchanged tokens are short-lived).
     task_source_max_token_lifetime: Annotated[int, Field(ge=60, le=3600)] = 300
@@ -747,11 +754,12 @@ class Settings(BaseModel):
     def role_denylist_set(self) -> frozenset[str]:
         """Roles that are never copied into downstream tokens (IAM-04).
 
-        Every platform role is always denied; the setting only adds roles
+        Every platform role, and every name mapped to one
+        (``claims.BASE_ROLES``), is always denied; the setting only adds roles
         (for example IdP-specific admin roles). An unset variable therefore
         cannot leak governance roles to connectors.
         """
-        return PLATFORM_ROLE_NAMES | _split(self.role_denylist)
+        return PLATFORM_ROLE_NAMES | BASE_ROLES.keys() | _split(self.role_denylist)
 
     @property
     def claim_attribute_names(self) -> tuple[str, ...]:

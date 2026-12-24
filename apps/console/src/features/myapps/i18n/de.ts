@@ -33,6 +33,7 @@ export const sharingDe = {
   placeMany: "in den verbundenen Systemen",
   tableLine: "Tabelle ‚{table}‘: lesen: {readers} · schreiben: {writers}",
   owners: "Verantwortliche der App",
+  everyone: "alle, die die App öffnen dürfen",
   nobody: "niemand",
   reviewNote: "Die Erweiterung wird mit der nächsten Prüfung wirksam. Reichen Sie dazu eine Version der App ein.",
   submit: "Einreichen",

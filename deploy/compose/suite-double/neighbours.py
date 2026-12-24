@@ -1,0 +1,394 @@
+"""papaia Flow as Studio meets it, for the suite test overlay (docker-compose.suite-test.yml).
+
+Stands in for Flow's module relay and the API behind it, with the shapes of
+Flow's released contract (``contract/relay-routes.yaml``, docs/contracts/studio-flow.md):
+
+* only the relay's routes and exactly their queries, everything else 404;
+* a person token of the identity provider for the audience ``flow`` alone,
+  from the client ``papaia-studio-gateway``, else 401 or 403;
+* problem documents with a code. Their text is a marker no person may ever
+  read in Studio (:data:`FOREIGN_TEXT`);
+* two workflows: an order with an approval step that a Studio app serves, and
+  a travel request nobody has enabled for apps yet.
+
+Unlike Flow it checks the signature itself, keeps everything in memory and
+knows one approver. Whoever starts a run may not decide it. Test use only.
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import hashlib
+import json
+import logging
+import os
+import re
+import sys
+import time
+from typing import Any
+
+import httpx
+import jwt
+import uvicorn
+from starlette.applications import Starlette
+from starlette.requests import Request
+from starlette.responses import JSONResponse, Response
+from starlette.routing import Route
+
+logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
+log = logging.getLogger("suite-double")
+
+ISSUER = os.environ["SUITE_IDP_ISSUER"]
+JWKS_URL = ISSUER + "/protocol/openid-connect/certs"
+#: Person who decides the approval step (``person_id``, the identity provider's user id).
+APPROVER = os.environ["SUITE_APPROVER_ID"]
+AUDIENCE = "flow"
+CALLER = "papaia-studio-gateway"
+#: What Flow writes into its answers for its own people; Studio never passes it on.
+FOREIGN_TEXT = "FLOW-INTERNAL-TEXT"
+#: The app that serves the approval step, as a short name.
+STEP_APP = "suite-approval"
+JWKS_REFRESH = 5.0
+MAX_AMOUNT = 5000
+
+ORDER: dict[str, Any] = {
+    "workflow": "suite-order",
+    "title": "Bestellung freigeben",
+    "description": "Bestellungen gehen an den Einkauf und werden dort entschieden.",
+    "input_schema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["item", "amount", "kind"],
+        "properties": {
+            "item": {"type": "string", "maxLength": 80, "title": "Gegenstand"},
+            "kind": {"type": "string", "enum": ["Kauf", "Miete"], "title": "Art"},
+            "amount": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": MAX_AMOUNT,
+                "title": "Betrag in Euro",
+            },
+            "needed_by": {"type": "string", "format": "date", "title": "Benötigt bis"},
+        },
+    },
+    "digest": "sha256:" + "a" * 64,
+    "version": 1,
+}
+#: The form of the approval step: it shows the order.
+FORM: dict[str, Any] = {
+    "type": "object",
+    "properties": {"item": {"type": "string"}, "amount": {"type": "number"}},
+}
+TRAVEL: dict[str, Any] = {
+    "workflow": "suite-travel",
+    "title": "Dienstreise beantragen",
+    "description": None,
+    "input_schema": {
+        "type": "object",
+        "required": ["destination"],
+        "properties": {"destination": {"type": "string", "title": "Reiseziel"}},
+    },
+    "digest": "sha256:" + "b" * 64,
+    "version": 1,
+}
+WORKFLOWS = {w["workflow"]: w for w in (ORDER, TRAVEL)}
+
+_keys: dict[str, Any] = {}
+_fetched = 0.0
+_runs: dict[int, dict[str, Any]] = {}
+_by_key: dict[tuple[str, str], int] = {}
+
+
+class Refused(Exception):  # noqa: N818 - an answer, not a failure
+    """An answer of Flow other than a success."""
+
+    def __init__(self, status: int, code: str, errors: list[dict[str, Any]] | None = None) -> None:
+        super().__init__(code)
+        self.status = status
+        self.code = code
+        self.errors = errors
+
+
+def _problem(_: Request, exc: Exception) -> Response:
+    assert isinstance(exc, Refused)  # noqa: S101 - registered for this class only
+    body: dict[str, Any] = {
+        "type": f"urn:papaia:flow:error:{exc.code}",
+        "status": exc.status,
+        "code": exc.code,
+        "title": FOREIGN_TEXT,
+        "detail": FOREIGN_TEXT,
+    }
+    if exc.errors is not None:
+        body["errors"] = exc.errors
+    return JSONResponse(body, status_code=exc.status, media_type="application/problem+json")
+
+
+def _not_here(_: Request, __: Exception) -> Response:
+    return _problem(_, Refused(404, "FLOW-RELAY-NOT-FORWARDED"))
+
+
+async def _key(kid: str) -> Any | None:
+    global _fetched  # noqa: PLW0603 - tiny stub
+    if kid not in _keys and time.monotonic() - _fetched > JWKS_REFRESH:
+        async with httpx.AsyncClient(timeout=5.0, trust_env=False) as client:
+            document = (await client.get(JWKS_URL)).json()
+        _keys.clear()
+        _keys.update(
+            {
+                str(k["kid"]): jwt.PyJWK.from_dict(k).key
+                for k in document.get("keys", [])
+                if "kid" in k and k.get("use", "sig") == "sig"
+            }
+        )
+        _fetched = time.monotonic()
+    return _keys.get(kid)
+
+
+async def _person(request: Request) -> str:
+    """The person of a token Flow would accept; raises :class:`Refused`."""
+    scheme, _, token = request.headers.get("authorization", "").partition(" ")
+    try:
+        if scheme.lower() != "bearer":
+            raise jwt.InvalidTokenError("no bearer token")
+        key = await _key(str(jwt.get_unverified_header(token).get("kid")))
+        if key is None:
+            raise jwt.InvalidTokenError("unknown key")
+        claims: dict[str, Any] = jwt.decode(
+            token, key, algorithms=["RS256"], issuer=ISSUER, audience=AUDIENCE
+        )
+    except (jwt.PyJWTError, httpx.HTTPError):
+        raise Refused(401, "FLOW-API-UNAUTHENTICATED") from None
+    if claims["aud"] not in (AUDIENCE, [AUDIENCE]):
+        # Studio asks for one audience per token; Flow itself would be more lenient.
+        raise Refused(401, "FLOW-API-UNAUTHENTICATED")
+    if claims.get("azp") != CALLER:
+        raise Refused(403, "FLOW-RELAY-CLIENT-REFUSED")
+    if "client_id" in claims or not claims.get("sid") or not claims.get("person_id"):
+        raise Refused(403, "FLOW-RELAY-PERSON-ONLY")
+    return str(claims["person_id"])
+
+
+def _run(request: Request, name: str) -> dict[str, Any]:
+    run = _runs.get(int(request.path_params[name]))
+    if run is None:
+        raise Refused(404, "FLOW-API-NOT-FOUND")
+    return run
+
+
+def _field_errors(schema: dict[str, Any], data: dict[str, Any]) -> list[dict[str, Any]]:
+    """The rules the workflows above use, in the form of Flow's field errors."""
+    properties = schema["properties"]
+    errors: list[dict[str, Any]] = [
+        {"field": name, "rule": "required", "message": FOREIGN_TEXT}
+        for name in schema["required"]
+        if name not in data
+    ]
+    for name, value in data.items():
+        rule = properties.get(name)
+        if rule is None:
+            errors.append({"field": name, "rule": "unknown", "message": FOREIGN_TEXT})
+        elif rule["type"] == "number":
+            if isinstance(value, bool) or not isinstance(value, int | float):
+                errors.append({"field": name, "rule": "type", "message": FOREIGN_TEXT})
+            elif not rule["minimum"] <= value <= rule["maximum"]:
+                bounds = {"min": rule["minimum"], "max": rule["maximum"]}
+                errors.append({"field": name, "rule": "range", "message": FOREIGN_TEXT} | bounds)
+        elif "enum" in rule and value not in rule["enum"]:
+            errors.append({"field": name, "rule": "choice", "message": FOREIGN_TEXT})
+    return errors
+
+
+async def workflows(request: Request) -> Response:
+    await _person(request)
+    if sorted(request.query_params.multi_items()) != [("channel", "studio"), ("startable", "true")]:
+        raise Refused(404, "FLOW-RELAY-NOT-FORWARDED")
+    return JSONResponse({"channel": "studio", "workflows": list(WORKFLOWS.values())})
+
+
+async def start(request: Request) -> Response:
+    person = await _person(request)
+    key = request.headers.get("idempotency-key", "")
+    if not key:
+        raise Refused(400, "FLOW-API-IDEMPOTENCY-KEY-REQUIRED")
+    body = await request.json()
+    if set(body) - {"workflow", "input"}:
+        raise Refused(422, "FLOW-API-INVALID-REQUEST")
+    workflow = WORKFLOWS.get(str(body.get("workflow")))
+    if workflow is None:
+        raise Refused(404, "FLOW-API-NOT-FOUND")
+    if (person, key) not in _by_key:
+        errors = _field_errors(workflow["input_schema"], body.get("input", {}))
+        if errors:
+            raise Refused(422, "FLOW-RUN-INPUT-INVALID", errors)
+        # Run ids stay unique over a restart, as those of a database do.
+        run_id = max(_runs, default=int(time.time())) + 1
+        _by_key[person, key] = run_id
+        _runs[run_id] = {
+            "run_id": run_id,
+            "workflow": workflow["workflow"],
+            "state": "waiting",
+            "started_by": person,
+            "input": body.get("input", {}),
+            "created_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
+            "decision": None,
+        }
+        log.info(
+            json.dumps(
+                {
+                    "event": "run.started",
+                    "run_id": run_id,
+                    "origin": request.headers.get("x-papaia-origin-label"),
+                    "correlation_id": request.headers.get("x-papaia-correlation-id"),
+                }
+            )
+        )
+    run = _runs[_by_key[person, key]]
+    return JSONResponse({"run_id": run["run_id"], "state": "running"}, status_code=201)
+
+
+async def run_state(request: Request) -> Response:
+    person = await _person(request)
+    run = _run(request, "run_id")
+    if person not in (run["started_by"], APPROVER):
+        raise Refused(404, "FLOW-API-NOT-FOUND")
+    decided = run["decision"]
+    step: dict[str, Any] = {"id": "release", "type": "approval@1", "state": "waiting"}
+    if decided is not None:
+        output = {"decision": decided, "decided_by": APPROVER, "comment": FOREIGN_TEXT}
+        step |= {"state": "succeeded", "output": output}
+    return JSONResponse({k: v for k, v in run.items() if k != "decision"} | {"steps": [step]})
+
+
+def _served_by_app(run: dict[str, Any], person: str) -> dict[str, Any]:
+    """The approval step of an order, for the one person it is assigned to."""
+    if person != APPROVER or run["workflow"] != ORDER["workflow"]:
+        raise Refused(403, "FLOW-APPROVAL-NOT-ASSIGNED")
+    return run
+
+
+def _hash(run: dict[str, Any]) -> str:
+    text = json.dumps(run["input"], sort_keys=True)
+    return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
+
+
+async def task(request: Request) -> Response:
+    run = _served_by_app(_run(request, "task"), await _person(request))
+    return JSONResponse(
+        {
+            "task": run["run_id"],
+            "run_id": run["run_id"],
+            "workflow": run["workflow"],
+            # A step with a form is one of the kind `form`, also when it only shows values.
+            "kind": "form",
+            "state": "open" if run["decision"] is None else "decided",
+            "title": ORDER["title"],
+            "outcomes": ["approved", "rejected"],
+            "form": FORM,
+            # The whole configuration of the step, as Flow hands it out.
+            "parameters": {
+                "assignees": {"persons": [APPROVER]},
+                "outcomes": ["approved", "rejected"],
+                "studio_app": {"app_ref": STEP_APP},
+                "form": {"schema": FORM, "initial": run["input"]},
+            },
+            "parameter_hash": _hash(run),
+            "due_at": None,
+            "app_ref": STEP_APP,
+            "quorum": 1,
+        }
+    )
+
+
+async def decide(request: Request) -> Response:
+    person = await _person(request)
+    run = _run(request, "task")
+    if person == run["started_by"]:
+        raise Refused(403, "FLOW-APPROVAL-SELF")
+    _served_by_app(run, person)
+    body = await request.json()
+    if set(body) != {"outcome", "parameter_hash"} or not request.headers.get("idempotency-key"):
+        raise Refused(422, "FLOW-API-INVALID-REQUEST")
+    if run["decision"] is not None:
+        raise Refused(409, "FLOW-APPROVAL-NOT-OPEN")
+    if body["parameter_hash"] != _hash(run):
+        raise Refused(409, "FLOW-APPROVAL-STALE")
+    if body["outcome"] not in ("approved", "rejected"):
+        raise Refused(422, "FLOW-API-INVALID-REQUEST")
+    run |= {"decision": body["outcome"], "state": "succeeded"}
+    return JSONResponse({"decided": True, "outcome": body["outcome"], "votes": 1, "quorum": 1})
+
+
+def _open_tasks(person: str) -> list[dict[str, Any]]:
+    if person != APPROVER:
+        return []
+    return [
+        {
+            "format": "papaia.task-item/1",
+            "id": f"flow:task:{run['run_id']}",
+            "source": "flow",
+            "kind": "studio_app",
+            "title": {"de": "Bestellung entscheiden", "en": "Decide on an order"},
+            "subject": None,
+            "folder": "/purchasing",
+            "href": f"/tasks/{run['run_id']}",
+            "created_at": run["created_at"],
+            "due_at": None,
+            "risk_level": None,
+            "ref": {"run_id": run["run_id"], "task": run["run_id"]},
+            "decide": {"where": "studio", "max_age_s": 300, "one_click": False},
+            "app_ref": STEP_APP,
+            "open_in": {
+                "module": "studio",
+                "target": "task",
+                "id": f"flow:task:{run['run_id']}",
+            },
+        }
+        for run in _runs.values()
+        if run["decision"] is None and run["workflow"] == ORDER["workflow"]
+    ]
+
+
+async def my_tasks(request: Request) -> Response:
+    tasks = _open_tasks(await _person(request))
+    return JSONResponse({"format": "papaia.task-item/1", "tasks": tasks})
+
+
+async def my_summary(request: Request) -> Response:
+    tasks = _open_tasks(await _person(request))
+    revision = hashlib.sha256(json.dumps([t["id"] for t in tasks]).encode()).hexdigest()[:16]
+    return JSONResponse({"open": len(tasks), "overdue": 0, "revision": revision})
+
+
+async def healthz(_: Request) -> Response:
+    return JSONResponse({"status": "ok"})
+
+
+_ID = re.compile(r"^[0-9]{1,18}$")
+
+
+def _numbered(endpoint: Any, name: str) -> Any:
+    async def checked(request: Request) -> Response:
+        if not _ID.fullmatch(request.path_params[name]):
+            raise Refused(404, "FLOW-RELAY-NOT-FORWARDED")
+        answer: Response = await endpoint(request)
+        return answer
+
+    return checked
+
+
+app = Starlette(
+    routes=[
+        Route("/healthz", healthz, methods=["GET"]),
+        Route("/api/v1/me/tasks", my_tasks, methods=["GET"]),
+        Route("/api/v1/me/tasks/summary", my_summary, methods=["GET"]),
+        Route("/api/v1/workflows", workflows, methods=["GET"]),
+        Route("/api/v1/runs", start, methods=["POST"]),
+        Route("/api/v1/runs/{run_id}", _numbered(run_state, "run_id"), methods=["GET"]),
+        Route("/api/v1/tasks/{task}", _numbered(task, "task"), methods=["GET"]),
+        Route("/api/v1/tasks/{task}/decision", _numbered(decide, "task"), methods=["POST"]),
+    ],
+    exception_handlers={Refused: _problem, 404: _not_here, 405: _not_here},
+)
+
+if __name__ == "__main__":
+    uvicorn.run(app, host="0.0.0.0", port=8080, log_level="warning")  # noqa: S104 - container port

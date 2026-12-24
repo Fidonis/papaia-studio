@@ -77,8 +77,8 @@ describe("workflow block", () => {
     const fields = SCREENS.screens[0]?.blocks[0]?.type === "workflow" ? (SCREENS.screens[0].blocks[0].fields ?? []) : [];
     expect(workflowInput(fields, { days: "2,5", note: " x " }, "de")).toEqual({ input: { days: 2.5, note: "x" } });
     expect(workflowInput(fields, { days: "2.500", note: "x" }, "de")).toEqual({ input: { days: 2500, note: "x" } });
-    expect(workflowInput(fields, { note: "x" }, "de")).toMatchObject({ error: "form.missing" });
-    expect(workflowInput(fields, { days: "many" }, "de")).toMatchObject({ error: "workflow.number" });
+    expect(workflowInput(fields, { note: "x" }, "de")).toEqual({ errors: { days: "form.missing" } });
+    expect(workflowInput(fields, { days: "many" }, "de")).toEqual({ errors: { days: "workflow.number" } });
   });
 
   it("starts the run with the entered values and shows the run number", async () => {
@@ -100,7 +100,7 @@ describe("workflow block", () => {
     form.dispatchEvent(new Event("submit", { cancelable: true }));
     await flush();
     expect(fake.starts).toEqual([["leave-request", { days: 3 }]]);
-    expect(root.textContent).toContain("Started. Process number: 42.");
+    expect(root.textContent).toContain("Started. Run number: 42.");
     const results = await axe.run(root);
     expect(results.violations).toEqual([]);
   });

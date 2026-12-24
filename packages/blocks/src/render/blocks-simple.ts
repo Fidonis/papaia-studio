@@ -2,6 +2,7 @@
 import type { ComponentChild } from "preact";
 
 import type { HeadingBlock, KpiAggregate, KpiBlock, KpiCompare, KpiSpark, TextBlock } from "../types.js";
+import { combine, combiningFor, measureColumn, type Combining, type Figure } from "./combine.js";
 import { html, uid, type Env } from "./env.js";
 import { applyFilters, filterLabel } from "./filter.js";
 import { aggregate, formatKpi, formatNumber, formatPercentChange, isUnreadable, tidy, type DataRow } from "./format.js";
@@ -28,7 +29,7 @@ const SPARK_POINTS = 12;
 
 export type Comparison =
   /** Why there is nothing to compare: no fitting dates, nothing now, nothing before. */
-  | { readonly kind: "no_dates" | "no_current" | "no_previous" }
+  | { readonly kind: "no_dates" | "no_current" | "no_previous" | "not_combinable" }
   | {
       readonly kind: "values";
       readonly current: number;
@@ -39,12 +40,25 @@ export type Comparison =
       readonly wholeDays: boolean;
     };
 
+/** How a figure is made from rows: as the block says, or as the figures of a Data metric may be combined. */
+export type KpiCalculation = KpiAggregate | { readonly groups: Combining };
+
+/** One figure from rows; `blocked` when groups of a Data metric cannot become one. */
+export function figureOf(rows: readonly DataRow[], kind: KpiCalculation, field: string | undefined): Figure {
+  return typeof kind === "object" ? combine(rows, kind.groups, field) : { value: aggregate(rows, kind, field), blocked: false };
+}
+
+/** Whether a period without rows has the value 0: nothing happened, nothing was added. */
+function addsUp(kind: KpiCalculation): boolean {
+  return typeof kind === "object" ? kind.groups === "sum" : kind === "sum" || kind === "count";
+}
+
 /**
  * The current calendar period up to `now` against the previous one up to the
  * same point in time. Days without a time count in full on both sides, so for
  * the period "day" the two sides are not comparable (`wholeDays`).
  */
-export function compareValuesOf(rows: readonly DataRow[], kind: KpiAggregate, field: string | undefined, compare: KpiCompare, now: Date): Comparison {
+export function compareValuesOf(rows: readonly DataRow[], kind: KpiCalculation, field: string | undefined, compare: KpiCompare, now: Date): Comparison {
   const start = periodStart(now, compare.period);
   const before = shiftPeriod(start, compare.period, -1);
   const until = samePointBefore(now, compare.period);
@@ -64,20 +78,24 @@ export function compareValuesOf(rows: readonly DataRow[], kind: KpiAggregate, fi
   }
   if (dated === 0) return { kind: "no_dates" };
   if (previous.length === 0) return { kind: "no_previous" };
-  const old = aggregate(previous, kind, field);
-  if (old === undefined) return { kind: "no_previous" };
+  const old = figureOf(previous, kind, field);
+  const recent = figureOf(current, kind, field);
+  if (old.blocked || recent.blocked) return { kind: "not_combinable" };
+  if (old.value === undefined) return { kind: "no_previous" };
   // Nothing has happened yet in this period: a sum of nothing is 0, an average of nothing is no value.
-  const value = current.length === 0 && kind === "sum" ? 0 : aggregate(current, kind, field);
-  return value === undefined ? { kind: "no_current" } : { kind: "values", current: value, previous: old, wholeMonths, wholeDays };
+  const value = current.length === 0 && addsUp(kind) ? 0 : recent.value;
+  return value === undefined ? { kind: "no_current" } : { kind: "values", current: value, previous: old.value, wholeMonths, wholeDays };
 }
 
 export interface SparkPoint {
   readonly label: string;
   readonly value: number | undefined;
+  /** The period holds several groups that cannot become one figure. */
+  readonly blocked?: boolean;
 }
 
 /** One value per period up to now, from the first period with data on, at most 12. */
-export function sparkPoints(rows: readonly DataRow[], kind: KpiAggregate, field: string | undefined, spark: KpiSpark, now: Date, env: Pick<Env, "locale" | "t">): SparkPoint[] {
+export function sparkPoints(rows: readonly DataRow[], kind: KpiCalculation, field: string | undefined, spark: KpiSpark, now: Date, env: Pick<Env, "locale" | "t">): SparkPoint[] {
   const groups = new Map<number, DataRow[]>();
   for (const row of rows) {
     const date = cellDate(row[spark.field]);
@@ -94,8 +112,8 @@ export function sparkPoints(rows: readonly DataRow[], kind: KpiAggregate, field:
     ? []
     : starts.slice(first).map((start) => {
         const group = groups.get(start.getTime());
-        const value = group === undefined ? (kind === "sum" || kind === "count" ? 0 : undefined) : aggregate(group, kind, field);
-        return { label: periodLabel(start, spark.period, env.locale, env.t), value };
+        const figure = group === undefined ? { value: addsUp(kind) ? 0 : undefined, blocked: false } : figureOf(group, kind, field);
+        return { label: periodLabel(start, spark.period, env.locale, env.t), value: figure.value, ...(figure.blocked ? { blocked: true } : {}) };
       });
 }
 
@@ -138,24 +156,26 @@ export class Kpi extends SourceBlock<KpiBlock> {
     this.unregister?.();
   }
 
-  // A Data metric is one measure: its key figure is the sum over the groups.
-  private kind(): KpiAggregate {
-    return this.props.block.aggregate ?? (this.state.meta === undefined ? "count" : "sum");
+  /** A Data metric is one measure, and the metric says whether its groups become one figure. */
+  private kind(): KpiCalculation {
+    const { block } = this.props;
+    const groups = combiningFor(this.state.meta, block.aggregate);
+    return groups === undefined ? (block.aggregate ?? "count") : { groups };
   }
 
   private field(): string | undefined {
-    return this.props.block.field ?? measureOf(this.state.meta);
+    return measureOf(this.state.meta) ?? this.props.block.field;
   }
 
   private text(value: number): string {
     const { block, env } = this.props;
-    return formatKpi(value, block.format ?? "number", block.unit, env.locale);
+    return formatKpi(value, block.format ?? "number", block.unit ?? measureColumn(this.state.meta)?.unit, env.locale);
   }
 
-  private value(): number | undefined {
+  private figure(): Figure {
     // One answer with several lists is not one entry.
-    if (this.state.unclear === true) return undefined;
-    return aggregate(this.filtered().rows, this.kind(), this.field());
+    if (this.state.unclear === true) return { value: undefined, blocked: false };
+    return figureOf(this.filtered().rows, this.kind(), this.field());
   }
 
   /**
@@ -174,7 +194,7 @@ export class Kpi extends SourceBlock<KpiBlock> {
     const result = compareValuesOf(this.rowsOver(compare.field), this.kind(), this.field(), compare, new Date());
     if (result.kind !== "values") {
       const text =
-        result.kind === "no_dates" ? t("kpi.no_dates", { field: filterLabel(env, compare.field) }) : t(result.kind === "no_current" ? "kpi.no_current" : "kpi.no_comparison");
+        result.kind === "not_combinable" ? t("figure.not_combinable") : result.kind === "no_dates" ? t("kpi.no_dates", { field: filterLabel(env, compare.field) }) : t(result.kind === "no_current" ? "kpi.no_current" : "kpi.no_comparison");
       return { direction: undefined, good: false, text, detail: undefined, note: undefined };
     }
     const { current, previous } = result;
@@ -221,7 +241,8 @@ export class Kpi extends SourceBlock<KpiBlock> {
   private read(): string | undefined {
     if (this.state.status !== "ready") return undefined;
     const { block } = this.props;
-    const value = this.value();
+    const { value, blocked } = this.figure();
+    if (blocked) return `${block.label}: ${this.props.env.t("figure.not_combinable")}`;
     if (value === undefined) return undefined;
     const parts = [`${block.label}: ${this.text(value)}.`];
     if (block.target !== undefined) parts.push(`${this.target(value, block.target).text}.`);
@@ -237,6 +258,7 @@ export class Kpi extends SourceBlock<KpiBlock> {
   private spark(spark: KpiSpark): ComponentChild {
     const { env } = this.props;
     const points = sparkPoints(this.rowsOver(spark.field), this.kind(), this.field(), spark, new Date(), env);
+    if (points.some((p) => p.blocked === true)) return html`<p class="pb-kpi-detail">${env.t("figure.not_combinable")}</p>`;
     if (points.filter((p) => p.value !== undefined).length < 2) return html`<p class="pb-kpi-detail">${env.t("kpi.spark_none")}</p>`;
     const { path, last } = sparkPath(points.map((p) => p.value));
     const label = env.t("kpi.spark", {
@@ -252,12 +274,12 @@ export class Kpi extends SourceBlock<KpiBlock> {
 
   private body(): ComponentChild {
     const { block, env } = this.props;
-    const value = this.value();
+    const { value, blocked } = this.figure();
     const target = block.target === undefined ? undefined : this.target(value, block.target);
     // Nothing recorded yet, or only a part of the rows: neither says anything about periods.
     const periods = this.state.rows.length > 0 && this.state.cut !== true;
     const change = block.compare === undefined || !periods ? undefined : this.change(block.compare);
-    return html`<p class="pb-kpi-value">${value === undefined ? env.t("kpi.none") : this.text(value)}</p>
+    return html`${blocked ? html`<p class="pb-state">${env.t("figure.not_combinable")}</p>` : html`<p class="pb-kpi-value">${value === undefined ? env.t("kpi.none") : this.text(value)}</p>`}
       ${target === undefined
         ? null
         : html`<div class="pb-kpi-target">

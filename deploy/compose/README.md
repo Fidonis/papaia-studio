@@ -122,6 +122,7 @@ The realm is imported when the `keycloak` container starts. After changing
 | `demo-connector` | `papaia-studio-demo-connector` | connectors | Reachable from the gateway only |
 | `identity-probe` | `papaia-studio-demo-connector` | connectors, egress | Profile `dev` only. Test server for the end-to-end suite: records which identity a downstream system sees (`sub`, `aud`, `azp`, `act`) for `gateway_sts`, `token_exchange` and `service_view`, and answers with per-person rows ([identity-probe/](identity-probe/)). Needs egress only to read the dev IdP's signing keys |
 | `builder-mcp` | `papaia-studio-builder-mcp` | shell | Profile `builder`, served at `/builder/mcp` (listens on `/mcp`, port 8090); needs `PAPAIA_STUDIO_BUILDER_CLIENT_SECRET` |
+| `suite-double` | `papaia-studio-demo-connector` | connectors, egress | Only with `docker-compose.suite-test.yml` (`make suite-test-up`): a stand-in for papaia Flow that the gateway finds in a platform catalog ([suite-double/](suite-double/)). Test use only |
 | `postgres` | `postgres:16.16-alpine` (pinned by digest) | backend | Roles and schemas from [postgres/initdb](postgres/initdb/) |
 | `redis` | `valkey/valkey:8.1.4-alpine` | backend | Profile `redis`; shared rate limits, no persistence |
 | `keycloak` | `keycloak:26.7.0` | egress (alias `auth.localhost`) | Profile `dev` only |
@@ -145,6 +146,7 @@ file-backed data views (C3).
 | [docker-compose.entra-mock.yml](docker-compose.entra-mock.yml) | Sign-in against a mock of Entra ID and Graph: subject `oid`, group overage, on-behalf-of (S7; mock in [mock-entra/](mock-entra/)) | `make entra-mock-up`, then `make entra-test` |
 | [docker-compose.mail-test.yml](docker-compose.mail-test.yml) | Mailpit with required STARTTLS and a throw-away test CA ([mailpit/make-test-cert.sh](mailpit/make-test-cert.sh)) that the gateway validates; app mail, workflow webhooks to a verifying stub ([workflow-sink/](workflow-sink/), published on `WORKFLOW_SINK_PORT`, default 8444) and the works-council mail reminder switched on (S12, M8, ADR-0056) | `make mail-test-up`, then `make mail-test` |
 | [docker-compose.speech-test.yml](docker-compose.speech-test.yml) | Voice input without a speech model (ADR-0090): a stand-in on an internal network ([speech-stub/](speech-stub/)) that recognises nothing and answers every recording with a fixed sentence, "Hilfe" or "Help" (`SPEECH_STUB_TEXT_DE`, `SPEECH_STUB_TEXT_EN`); the catalog seed creates its model alias `speech-test` | `make speech-test-up`, then `make speech-test` |
+| [docker-compose.suite-test.yml](docker-compose.suite-test.yml) | Studio beside other modules (ADR-0091): mode `suite`, a platform catalog, a stand-in for papaia Flow and the builder MCP server. `make suite-test-up`, then `make suite-test`. Test only |
 | [../loadtest/](../loadtest/) | k6 load test and sizing table (C1) | `make loadtest` |
 
 All of them use synthetic people and data only and never belong in front of real users.

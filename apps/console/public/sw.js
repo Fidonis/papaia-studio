@@ -18,7 +18,7 @@
 
 const CACHE = "papaia-studio-shell-v4";
 const OFFLINE = "/offline.html";
-const KIT_CSS = "/_kit/0.1.0/css/papaia-kit.css";
+const KIT_CSS = "/_kit/0.4.1/css/papaia-kit.css";
 const STATIC = new Set([
   KIT_CSS,
   "/favicon.svg",

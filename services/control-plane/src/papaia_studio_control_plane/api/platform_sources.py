@@ -57,7 +57,10 @@ class OfferedSourceOut(Output):
     state: str
     origin: str
     connectable: bool
+    #: Why it cannot be connected, as an English sentence.
     reason: str | None = None
+    #: The same as a stable code, for the interface language.
+    reason_code: str | None = None
     audience: str | None = None
     max_class: str | None = None
     functions: list[OfferedFunctionOut] = Field(default_factory=list)
@@ -85,6 +88,7 @@ def _out(row: OfferedSource, connectors: list[str]) -> OfferedSourceOut:
         origin=service.origin,
         connectable=service.connectable and row.state == "offered",
         reason=service.reason,
+        reason_code=service.reason_code,
         audience=service.audience,
         max_class=service.max_class.value if service.max_class else None,
         functions=[

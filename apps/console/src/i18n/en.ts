@@ -282,7 +282,7 @@ const base = {
     },
     bundleInvalid: "The app files could not be loaded safely. Please report the problem.",
     access: {
-      summary: "Data access: {count} areas, highest sensitivity: {highest}",
+      summary: { one: "Data access: {count} area, highest sensitivity: {highest}", other: "Data access: {count} areas, highest sensitivity: {highest}" },
       none: "This app does not access company data.",
       unnamed: "a connected system",
       toolRead: "Reads data from {label}",
@@ -319,6 +319,12 @@ const base = {
       requested: "Requested by the app",
       originOnlyLabel: "The app has already read company data. Only the start page of this approved website is opened; the path and parameters of the address are not passed on because they could contain data.",
       blockedLabel: "The app has already read company data. Links to {host} are not allowed after that: only exactly approved websites can still be opened, so that no data leaves through the address.",
+    },
+    delegation: {
+      title: "papaia Flow needs your delegation",
+      text: "Grant it once. The page opens in a new tab, and your entries in {app} stay here. Then send again.",
+      grant: "Grant the delegation",
+      close: "Hide",
     },
     write: {
       title: "Confirm change in {system}",

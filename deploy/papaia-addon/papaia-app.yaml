@@ -22,14 +22,21 @@ requires:
   #     sets `PAPAIA_MODE=suite` for add-ons and creates the clients of the
   #     names the papaia-kit register adds (`papaia-flow-use`,
   #     `papaia-flow-me`)
-  addon_api: [20]
-  # Data is an optional neighbour: without it Studio runs and offers no
-  # handover; with both installed, `upgrade` updates Data first.
+  # 22  optional docking: the gateway joins the network Flow offers while Flow is
+  #     installed and running, without Flow becoming a requirement (17 is the
+  #     join itself)
+  # 24  kit 0.4: `widgets`, free model names and lowered data classes in the
+  #     platform catalog, which an older reader refused, and the flat `roles`
+  #     claim in every exchanged token, by which Studio knows its base roles
+  addon_api: [24]
+  # Data and Flow are optional neighbours: without them Studio runs and shows a
+  # quiet state; installed, `upgrade` updates them first.
   addons:
     - {id: papaia-data, optional: true}
-# Fallback for cores that do not read `requires` yet: 1.10.1 is the first core
-# serving generation 20.
-papaia_compat: ">=1.10.1"
+    - {id: papaia-flow, optional: true}
+# Fallback for cores that do not read `requires` yet: 1.14.0 is the first core
+# serving generation 24.
+papaia_compat: ">=1.14.0"
 description: "Governed internal apps: catalog, review, policy-enforcing gateway and sandboxed app host"
 
 # The software this add-on packages. `version` above counts the add-on itself;
@@ -103,7 +110,10 @@ networks:
   # them directly. Without the profile the core only warns and the attachment
   # is a no-op. papaia-audit takes the gateway's audit rows at
   # https://papaia-audit:8443/v1/ingest, delivered with the audit client
-  # certificate of the source papaia-studio (ADR-0081).
+  # certificate of the source papaia-studio (ADR-0081). me-web is the personal
+  # area: it calls studio.me and the task routes of studio.api. Without the core
+  # profile `me` the attachment is a no-op, like the MCP servers'. The workplace
+  # joins by its confirmed pairing (README, "Pairings").
   attach:
     - nginx-proxy-manager
     - keycloak
@@ -112,6 +122,15 @@ networks:
     - qdrant-mcp
     - knowledge-map-mcp
     - papaia-audit
+    - me-web
+  # The gateway alone joins the network Flow offers for its relay, next to its
+  # own networks and only while Flow is there (ADR-0091). Data offers no network
+  # yet, so there is no entry for it.
+  join_addons:
+    - addon: papaia-flow
+      services: [papaia-studio-gateway]
+      network: "${PAPAIA_PROJECT:-papaia}-papaia-flow-modules"
+      optional: true
 
 # Cleared by papaia-ctl via a generated override when
 # auth_provider=external_oidc, where $PAPAIA_CONFIG_DIR/certs is absent.
@@ -270,8 +289,10 @@ env_prompts:
 # (`PAPAIA_MODEL_KEY` in the add-on .env): `papaia-chat` for apps' `llm.chat`,
 # `papaia-structured` for the builder ("from description"). The key reaches no
 # model by name and no other alias; the platform's main key never reaches
-# Studio. No role is declared here: the tile names Studio's registered member
-# role, which the realm sync maps once it exists.
+# Studio. The four roles are Studio's names in the suite's register: the realm
+# sync creates them and keeps them in the gateway's token scope, and the gateway
+# translates them into Studio's own roles in one table (ADR-0091, README
+# "Roles"). None of them carries a duty such as the emergency stop.
 exposes:
   - id: papaia-studio
     kind: ui
@@ -290,12 +311,15 @@ exposes:
         order: 40
         host_key: studio
         path: /
-        visible_for_roles: [studio-member]
+        # All four: the realm sync puts exactly these into the token scope of every
+        # client, so Me, Flow and the workplace get a reviewer's tasks as well.
+        visible_for_roles: [studio-member, studio-author, studio-reviewer, studio-admin]
         # Named targets of the address scheme (S-25); addresses carry ids only.
         # The gateway answers the old paths with 308 and serves a target with
         # an object only when its owner confirms the object for the person
         # (services/gateway/src/papaia_studio_gateway/console_paths.py).
         targets:
+          overview: {pattern: /}
           app: {pattern: "/apps/{app_id}"}
           app_run: {pattern: "/run/{app_id}"}
           draft: {pattern: "/build/{draft_id}"}
@@ -318,6 +342,128 @@ exposes:
           features: [chat, json_schema, json_object]
           min_context: 32768
           max_class: internal
+    roles:
+      - name: studio-member
+        title: {de: "Studio-Mitglied", en: "Studio member"}
+        description:
+          de: "Nutzt Apps, die für die Person freigegeben sind."
+          en: "Uses the apps shared with the person."
+      - name: studio-author
+        title: {de: "Studio-Autorin oder -Autor", en: "Studio author"}
+        description:
+          de: "Baut eigene Apps und stellt sie zur Prüfung."
+          en: "Builds own apps and submits them for review."
+      - name: studio-reviewer
+        title: {de: "Studio-Prüferin oder -Prüfer", en: "Studio reviewer"}
+        description:
+          de: "Prüft Apps des Teams vor der Freigabe."
+          en: "Reviews the team's apps before they are released."
+      - name: studio-admin
+        title: {de: "Studio-Verwaltung", en: "Studio administrator"}
+        description:
+          de: >-
+            Richtet Studio, Anbindungen und das App-Verzeichnis ein; ohne Notstopp und ohne
+            Freigaben für Datenschutz, Sicherheit oder Betriebsrat.
+          en: >-
+            Sets up Studio, connections and the app directory; without the emergency stop and
+            without approvals for data protection, security or the works council.
+
+  # Studio for the other modules (ADR-0091): the one entry with the audience
+  # `papaia-studio`, which Me and Flow look for (the workplace once it reads task
+  # lists; today it uses `studio.builder` below). Persons only, reads
+  # only, each caller its own few routes: the task routes for papaia-me,
+  # papaia-work and flow-console, the app list for flow-console alone (exactly
+  # with limit=200; it answers id, name and description). The gateway and the
+  # control plane both check this. Data's handover is not declared: no network
+  # path leads from Data to Studio yet.
+  - id: studio.api
+    kind: rest
+    title: {de: "Studio für andere Module", en: "Studio for other modules"}
+    description:
+      de: "Offene Aufgaben der angemeldeten Person in Studio und die Apps, die sie öffnen darf."
+      en: "Open tasks of the signed-in person in Studio and the apps that person may open."
+    address: {service: papaia-studio-gateway, port: 8080}
+    audience: papaia-studio
+    identity: [person]
+    operations:
+      - name: list_tasks
+        version: 1
+        title: {de: "Meine Aufgaben", en: "My tasks"}
+        description:
+          de: "Nennt, was in Studio auf die angemeldete Person wartet; entschieden wird in Studio."
+          en: "Lists what waits for the signed-in person in Studio; decisions are made in Studio."
+        via: rest
+        method: GET
+        path: /api/v1/me/tasks
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema:
+          type: object
+          required: [format, tasks]
+          properties:
+            format: {const: papaia.task-item/1}
+            tasks: {type: array, items: {type: object}}
+        data_class_max: personal
+        rights_check: server
+        timeout: 10s
+      - name: list_tasks_summary
+        version: 1
+        title: {de: "Zahl meiner Aufgaben", en: "Number of my tasks"}
+        description:
+          de: "Zählt die offenen und die überfälligen Aufgaben der angemeldeten Person in Studio."
+          en: "Counts the open and the overdue tasks of the signed-in person in Studio."
+        via: rest
+        method: GET
+        path: /api/v1/me/tasks/summary
+        effect: read
+        retry: safe
+        input_schema: {type: object, additionalProperties: false}
+        output_schema:
+          type: object
+          required: [open, overdue, revision]
+          properties:
+            open: {type: integer, minimum: 0}
+            overdue: {type: integer, minimum: 0}
+            revision: {type: string}
+        data_class_max: personal
+        rights_check: server
+        timeout: 10s
+      - name: list_apps
+        version: 1
+        title: {de: "Apps zur Auswahl", en: "Apps to choose from"}
+        description:
+          de: "Nennt die Apps, die die angemeldete Person öffnen darf, für die Auswahl in einem Ablauf."
+          en: "Lists the apps the signed-in person may open, to choose one in a workflow."
+        via: rest
+        method: GET
+        path: /api/v1/apps/catalog
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [limit]
+          properties:
+            limit: {const: 200}
+        output_schema:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              maxItems: 200
+              items:
+                type: object
+                additionalProperties: false
+                required: [id, name, description]
+                properties:
+                  id: {type: string}
+                  name: {type: string, maxLength: 200}
+                  description: {type: string, maxLength: 2000}
+        data_class_max: internal
+        rights_check: server
+        timeout: 10s
 
   # Module API for the personal area ("Mein Bereich", contract version 2,
   # `personal_settings` below): the gateway serves it for persons with
@@ -411,6 +557,69 @@ exposes:
             items: {type: array, maxItems: 25}
             legacy_tools: {type: integer, minimum: 0}
             note: {type: string}
+        data_class_max: internal
+        rights_check: server
+      # The person's own lists, for the widgets below. Titles only, `internal`.
+      - name: list_my_apps
+        version: 1
+        title: {de: "Eigene Apps auflisten", en: "List own apps"}
+        description:
+          de: "Favoriten oder zuletzt genutzte Apps der Person: Name, Kennung und Verweis."
+          en: "Favourites or recently used apps of the person: name, id and link."
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          required: [which]
+          properties:
+            which: {enum: [favourites, recent]}
+            limit: {type: integer, minimum: 1, maximum: 10, default: 10}
+        output_schema:
+          type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              maxItems: 10
+              items:
+                type: object
+                required: [title, key, link]
+                properties:
+                  title: {type: string, maxLength: 200}
+                  key: {type: string}
+                  link: {type: string}
+        data_class_max: internal
+        rights_check: server
+      - name: list_my_tasks
+        version: 1
+        title: {de: "Eigene Aufgaben zählen", en: "Count own tasks"}
+        description:
+          de: "Zahl der offenen Aufgaben der Person in Studio und die ersten Titel."
+          en: "Number of the person's open tasks in Studio and the first titles."
+        via: tools
+        effect: read
+        retry: safe
+        input_schema:
+          type: object
+          additionalProperties: false
+          properties:
+            limit: {type: integer, minimum: 1, maximum: 10, default: 10}
+        output_schema:
+          type: object
+          required: [count, items]
+          properties:
+            count: {type: integer, minimum: 0}
+            items:
+              type: array
+              maxItems: 10
+              items:
+                type: object
+                required: [title]
+                properties:
+                  title: {type: string, maxLength: 200}
+                  time: {type: [string, "null"]}
         data_class_max: internal
         rights_check: server
       - name: create_draft
@@ -573,6 +782,33 @@ exposes:
         data_class_max: internal
         resource: {type: app, id_field: resources}
         rights_check: server
+    # Views for a start page of the suite (kit 0.4, the workplace). Each reads one
+    # operation above as the person who looks at it and links into Studio. All four
+    # roles: no Studio role contains another, and the tasks matter to reviewers most.
+    widgets:
+      - id: my-apps
+        title: {de: "Meine Apps", en: "My apps"}
+        operation: list_my_apps
+        input: {which: favourites}
+        content_type: list
+        refresh: 300
+        visible_for_roles: [studio-member, studio-author, studio-reviewer, studio-admin]
+        link_target: {module: studio, target: overview, item_target: app_run}
+      - id: recent-apps
+        title: {de: "Zuletzt genutzte Apps", en: "Recently used apps"}
+        operation: list_my_apps
+        input: {which: recent}
+        content_type: list
+        refresh: 300
+        visible_for_roles: [studio-member, studio-author, studio-reviewer, studio-admin]
+        link_target: {module: studio, target: overview, item_target: app_run}
+      - id: my-tasks
+        title: {de: "Offene Aufgaben in Studio", en: "Open tasks in Studio"}
+        operation: list_my_tasks
+        content_type: count
+        refresh: 300
+        visible_for_roles: [studio-member, studio-author, studio-reviewer, studio-admin]
+        link_target: {module: studio, target: tasks}
 
 # What Studio keeps for each person, for the personal area (contract version
 # 2). The same mapping is papaia_studio_control_plane.services.me_declaration
@@ -589,6 +825,8 @@ personal_settings:
     categories:
       - {id: favourites, erasure: self, erasure_endpoint: /api/v1/me/section/data/favourites/erase}
       - {id: recent_apps, erasure: self, erasure_endpoint: /api/v1/me/section/data/recent_apps/erase}
+      - {id: started_processes, erasure: self, erasure_endpoint: /api/v1/me/section/data/started_processes/erase}
+      - {id: process_requests, erasure: none}
       - {id: owned_apps, erasure: none}
       - {id: app_rows, erasure: request, erasure_endpoint: /api/v1/me/section/data/app_rows/erasure-request}
       - {id: profile, erasure: none}
@@ -776,12 +1014,24 @@ actions:
     description: >-
       Check studio_app_domain: ok with a second domain for apps, warn without one
       (apps below the base domain), fail when a platform cookie covers the app hosts;
-      read only, no credential
+      and how Studio stands with Flow, Data and as a task source (studio_flow,
+      studio_data, studio_task_source); read only, no credential
 
 install_notes:
   - >-
-    Create the realm roles listed in integration/infra/keycloak/papaia-studio-realm-roles.json
-    and assign them (at least two platform_admin and two killswitch holders).
+    The realm sync creates studio-member, studio-author, studio-reviewer and studio-admin.
+    Every platform administrator (papaia-admin) thereby administers Studio as well.
+  - >-
+    The duty roles (killswitch, dpo, iso, works_council, data_owner and the others in
+    integration/infra/keycloak/papaia-studio-realm-roles.json) stay a step by hand: create them,
+    assign them (at least two holders of killswitch) and map them into the token scope of
+    papaia-studio-gateway. Every realm sync takes that mapping out again, so repeat it after each
+    one; until then nobody can trigger the emergency stop (README, section Roles).
+  - >-
+    Confirm the pairings with Me, the workplace and Flow (README, section Pairings). Until then
+    Me says in its task list that Studio is not reachable. Flow 0.2 says so in any case, because
+    it has no network path to Studio yet; that ends with a Flow release that joins
+    papaia-studio-modules.
   - "Give users the ty_qual attribute (0-4) or a papaia-studio-q<level> group; without it everyone is Q1."
   - >-
     A second domain only for apps is recommended (the core's INGRESS_APP_DOMAIN);

@@ -263,7 +263,7 @@ export const CHECKLIST_COLUMNS: Readonly<Record<string, readonly string[]>> = {
 export const RESERVED_COLUMNS: readonly string[] = ["id"];
 
 /** Blocks a display app cannot hold: they write, ask, or run code of the author (ADR-0089). */
-export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "ask", "custom", "filter"];
+export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "requests", "ask", "custom", "filter"];
 
 /** Options a display app cannot use, per block type. */
 export const DISPLAY_REFUSED_OPTIONS: Readonly<Partial<Record<BlockType, readonly string[]>>> = {
@@ -613,6 +613,15 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
           if (checkSource(`${path}/source`, block.source) && sources[block.source]?.kind !== "tool") {
             add(`${path}/source`, "a question box needs a tool source; data views and tables take no input");
           }
+          break;
+        case "workflow":
+          (block.fields ?? []).forEach((field, f) => {
+            const fpath = `${path}/fields/${String(f)}/options`;
+            if (field.type === "choice" && (field.options ?? []).length === 0) add(fpath, "a choice field needs at least one option");
+            if (field.type !== "choice" && field.options !== undefined) add(fpath, "options are only allowed for choice fields");
+          });
+          break;
+        case "requests":
           break;
         case "filter":
           block.fields.forEach((field, f) => {

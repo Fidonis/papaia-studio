@@ -35,14 +35,14 @@ dev = [
     "respx>=0.22",
     # Repository checks of the shared contract package: wording, licenses and
     # the static suite (Makefile: check-words, check-licenses, check-static).
-    "papaia-kit==0.1.0",
+    "papaia-kit==0.4.1",
 ]
 
 [tool.uv.sources]
 # The contract package has no public package index yet. Its wheel is kept
 # under vendor/papaia-kit/<version>/ with its SHA-256 in kit.lock (and in
 # uv.lock); it is never resolved from an index.
-papaia-kit = { path = "vendor/papaia-kit/0.1.0/papaia_kit-0.1.0-py3-none-any.whl" }
+papaia-kit = { path = "vendor/papaia-kit/0.4.1/papaia_kit-0.4.1-py3-none-any.whl" }
 
 # ---------------------------------------------------------------------------
 # ruff

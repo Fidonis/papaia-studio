@@ -234,7 +234,11 @@ async def test_find_apps_answers_in_the_suite_format(harness: Harness, keys: Ass
     assert content["format"] == "papaia.find/1"
     item = content["items"][0]
     assert item["name"] == "Purchase requests"
-    assert item["link"].endswith(f"/a/{SLUG}")
+    # The id keeps working when the app gets another address (ADR-0044).
+    assert item["link"] == f"{harness.gateway.config.public_url}/run/{item['id']}"
+    assert item["id"] == harness.control_plane.assistant_apps[0]["app_id"]
+    assert item["target"] == "app_run"
+    assert item["features"] == []
     assert 0 < item["score"] <= 1
     refused = await call(harness, keys, "find_apps", {"purpose": "x"})
     assert refused["result"]["isError"] is True

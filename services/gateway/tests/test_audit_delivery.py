@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import hashlib
 import http.server
 import ipaddress
 import json
@@ -34,6 +35,7 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+from papaia_kit.audit.outbox import outbox_ddl
 from papaia_kit.audit.transport import INGEST_URL, IngestError
 from papaia_kit.audit.writer import DeliveryResult, FileAuditWriter
 from test_release02_units import BASE_ENV
@@ -46,9 +48,11 @@ from papaia_studio_gateway.platform_audit import (
     AUDIT_SOURCE,
     CLIENT_MISSING,
     CLIENT_UNUSABLE,
+    OUTBOX_MIGRATION,
     WRITER,
     AuditClientTransport,
     AuditTarget,
+    PostgresAuditRecorder,
     operation_event,
 )
 
@@ -417,3 +421,48 @@ def test_every_writer_of_the_gateway_names_the_audit_source() -> None:
         uses += re.findall(r'(?:"writer":|\bwriter=)\s*([^,\s)]+)', text)
     assert uses
     assert set(uses) == {"WRITER"}, uses
+
+
+# -- the kit's writer without the option ``source`` ---------------------------------------
+
+
+class _Refusing:
+    """papaia-audit refuses the first row for good, as it does with an invalid one."""
+
+    def __init__(self) -> None:
+        self.calls = 0
+
+    def send(self, body: bytes) -> bytes:
+        self.calls += 1
+        raise IngestError("rejected", "422", status=422, code="audit.invalid_submission")
+
+
+def test_a_row_refused_for_good_still_holds_the_outbox(tmp_path: Path) -> None:
+    """The gateway's writer sets no ``source``, so kit 0.4 quarantines nothing and needs
+    none of its two new tables: the rows stay in order in the outbox, as before."""
+    transport = _Refusing()
+    outbox = FileAuditWriter(tmp_path / "audit.sqlite", transport)
+    outbox.record(_row())
+    outbox.record(_row())
+    for _ in range(2):
+        result = outbox.deliver_once()
+        assert (result.acknowledged, result.quarantined) == (0, 0)
+        assert result.error is not None
+    status = outbox.status()
+    assert (status.depth, status.quarantined, status.quarantine_waiting) == (2, 0, 0)
+    assert transport.calls == 2
+
+
+def test_the_writer_of_the_gateway_sets_no_source() -> None:
+    recorder = PostgresAuditRecorder(cast(Any, object()))
+    assert recorder._writer._core.source is None  # noqa: SLF001 - the option under test
+
+
+def test_the_released_outbox_migration_never_changes() -> None:
+    """Gateway migration 8 is the text released with it, whatever the vendored kit lists."""
+    digest = hashlib.sha256(OUTBOX_MIGRATION.encode("utf-8")).hexdigest()
+    assert digest == "9dfd033b890eb120119fc5be87a7cd82f157a2c966b3d8e22502066f9c64161e"
+    # The tables the kit's writer uses without ``source`` are still those of the migration.
+    kit = [s.replace("audit_outbox", "gateway.audit_outbox") for s in outbox_ddl("postgres")]
+    needed = [s for s in kit if "_quarantine" not in s and "_breaker" not in s]
+    assert ";\n".join(needed) == OUTBOX_MIGRATION

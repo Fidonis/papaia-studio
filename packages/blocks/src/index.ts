@@ -41,6 +41,7 @@ export type {
   PageBlock,
   ParamBinding,
   Period,
+  RequestsBlock,
   Screen,
   ScreenMode,
   ScreensV1,

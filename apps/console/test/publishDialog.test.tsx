@@ -298,6 +298,106 @@ describe("PublishDialog", () => {
     expect(calls.some((c) => c.method === "PUT")).toBe(false);
   });
 
+  describe("rights to the entries (ADR-0093)", () => {
+    const OPTIONS = { author: { level: "Q3", state: "valid", attribute_names: [] }, teams: [], views: [], connectors: [], llm_models: [], export_formats: [], egress_targets: [] };
+    const manifestOf = (reach: string, grants = ""): string => `metadata:
+  slug: loans
+  team: purchasing
+spec:
+  visibility: {reach: ${reach}}
+  permissions:
+    - {kind: store, tables: [requests, checks]}
+  store:
+    tables:
+      - {name: requests, class: internal, columns: [{name: item, type: text}]${grants}}
+      - {name: checks, class: personal, columns: [{name: person, type: text, personal: true}]}
+`;
+    const SCREENS = JSON.stringify({ screens: [{ blocks: [{ type: "form", table: "requests" }, { type: "checklist", table: "checks" }] }] });
+    const file = (content: string) => ({ path: "x", content, encoding: "utf-8", head_commit_id: "c-9" });
+
+    function share(manifest: string, reach: "private" | "team", preview: PublishPreview = PREVIEW) {
+      const saved: string[] = [];
+      const writeManifest = vi.fn((_label: string, edit: (text: string) => string | undefined) => {
+        const out = edit(manifest);
+        if (out !== undefined) saved.push(out);
+        return Promise.resolve("c-10");
+      });
+      open(
+        preview,
+        {
+          "GET /api/v1/builder/manifest-options": OPTIONS,
+          "GET /api/v1/apps/app-1/drafts/d-1/files?path=papaia-studio.yaml": file(manifest),
+          "GET /api/v1/apps/app-1/drafts/d-1/files?path=app.screens.json": file(SCREENS),
+        },
+        { simple: true, reach, writeManifest, teamLabel: "Purchasing", labels: { tables: { requests: "Loan requests", checks: "Checks" } } },
+      );
+      return { saved, writeManifest };
+    }
+
+    it("suggests own entries for a form, asks for a checklist, and saves once with the audience", async () => {
+      const { saved, writeManifest } = share(manifestOf("private"), "private");
+      await screen.findByRole("group", { name: "Who should use the app?" });
+      // Only me: nobody else needs a right.
+      expect(screen.queryByRole("group", { name: /Entries in/u })).toBeNull();
+      await userEvent.click(screen.getByRole("radio", { name: "My team (Purchasing)" }));
+      const requests = screen.getByRole("group", { name: "Entries in “Loan requests”" });
+      expect(within(requests).getByRole("radio", { name: "Everyone adds entries and sees only their own (suggested)" })).toBeChecked();
+      const checks = screen.getByRole("group", { name: "Entries in “Checks”" });
+      for (const radio of within(checks).getAllByRole("radio")) expect(radio).not.toBeChecked();
+
+      await next();
+      expect(writeManifest).not.toHaveBeenCalled();
+      expect(within(checks).getByText("Choose who may see and edit these entries.")).toBeInTheDocument();
+      await userEvent.click(within(checks).getByRole("radio", { name: "Everyone sees and edits all entries" }));
+      await next();
+      // Personal data for everyone needs a separate yes.
+      expect(writeManifest).not.toHaveBeenCalled();
+      await userEvent.click(within(checks).getByRole("checkbox", { name: "Yes, everyone may see the personal data in these entries" }));
+      await next();
+      expect(await screen.findByText("Automatic checks")).toBeInTheDocument();
+      expect(writeManifest).toHaveBeenCalledTimes(1);
+      const text = saved[0] ?? "";
+      expect(text).toContain("reach: team");
+      expect(text.match(/kind: owner/gu)).toHaveLength(2);
+      expect(text.match(/kind: group, id: purchasing, label: Purchasing/gu)).toHaveLength(2);
+      expect(text.match(/rows: own/gu)).toHaveLength(1);
+    });
+
+    it("uses the audience for the whole company", async () => {
+      const { saved } = share(manifestOf("private"), "private");
+      await screen.findByRole("group", { name: "Who should use the app?" });
+      await userEvent.click(screen.getByRole("radio", { name: "Everyone in the company" }));
+      await userEvent.click(within(screen.getByRole("group", { name: "Entries in “Checks”" })).getByRole("radio", { name: "Only me" }));
+      await next();
+      expect(await screen.findByText("Automatic checks")).toBeInTheDocument();
+      expect(saved[0]?.match(/kind: audience/gu)).toHaveLength(1);
+      expect(saved[0]).not.toContain("kind: group");
+    });
+
+    it("keeps rights written by hand", async () => {
+      const grants = ", grants: [{who: {kind: owner}, read: true}, {who: {kind: group, id: finance, label: Finance}, insert: true}]";
+      const { saved } = share(manifestOf("team", grants), "team");
+      const requests = await screen.findByRole("group", { name: "Entries in “Loan requests”" });
+      expect(within(requests).getByRole("radio", { name: "Keep the rights already set" })).toBeChecked();
+      expect(within(requests).getByText("Group Finance: add (all entries)")).toBeInTheDocument();
+      await userEvent.click(within(screen.getByRole("group", { name: "Entries in “Checks”" })).getByRole("radio", { name: "Everyone adds entries and sees only their own" }));
+      await next();
+      expect(await screen.findByText("Automatic checks")).toBeInTheDocument();
+      expect(saved[0]).toContain("id: finance");
+      expect(saved[0]).toContain("reach: team");
+    });
+
+    it("leads from the warning about an unreachable table to the choice", async () => {
+      const finding = { severity: "warn", code: "store.unreachable", file: "papaia-studio.yaml", line: null, message_key: "check.store.unreachable", detail: "requests" } as const;
+      const warned = { ...PREVIEW, check_report: { blocked: false, counts: { info: 0, warn: 1, block: 0 }, findings: [finding] } } as unknown as PublishPreview;
+      share(manifestOf("private"), "private", warned);
+      await screen.findByRole("group", { name: "Who should use the app?" });
+      await next();
+      await userEvent.click(await screen.findByRole("button", { name: "Choose rights" }));
+      expect(screen.getByRole("group", { name: "Who should use the app?" })).toBeInTheDocument();
+    });
+  });
+
   it("names the audience after submitting and offers the way to the app", async () => {
     const writeText = vi.fn(() => Promise.resolve());
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });

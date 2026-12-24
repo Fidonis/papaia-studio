@@ -44,7 +44,12 @@ from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import App, AppShare, PrincipalRecord, Release
 from papaia_studio_control_plane.services.common import OwnerRole, get_app, owner_subs
 from papaia_studio_control_plane.services.principals import is_team_member
-from papaia_studio_core.manifest import Reach, ToolPermission, manifest_from_mapping
+from papaia_studio_core.manifest import (
+    GrantSubjectKind,
+    Reach,
+    ToolPermission,
+    manifest_from_mapping,
+)
 from papaia_studio_core.observability import current_request_id
 from papaia_studio_core.principal import Principal
 
@@ -275,7 +280,9 @@ async def share_options(
             writers: list[dict[str, Any]] = []
             for grant in table.grants:
                 subject = {
-                    "owner": grant.who.kind.value == "owner",
+                    "owner": grant.who.kind is GrantSubjectKind.OWNER,
+                    #: Everybody who may open the app (ADR-0093): named by the console.
+                    "audience": grant.who.kind is GrantSubjectKind.AUDIENCE,
                     "label": grant.who.label or grant.who.id,
                 }
                 if grant.read:
@@ -283,7 +290,7 @@ async def share_options(
                 if grant.insert or grant.update or grant.delete:
                     writers.append(subject)
             if not table.grants:
-                readers = writers = [{"owner": True, "label": None}]
+                readers = writers = [{"owner": True, "audience": False, "label": None}]
             tables.append({"table": table.name, "readers": readers, "writers": writers})
     return {
         "directory": ctx.groups.state,

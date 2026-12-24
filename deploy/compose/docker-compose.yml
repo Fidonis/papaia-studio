@@ -65,7 +65,7 @@ x-common-env: &common-env
 # kit.lock (deploy/tests/test_compose_build.py keeps them equal).
 x-build-args: &build-args
   VERSION: ${PAPAIA_STUDIO_VERSION:-0.3.0}
-  KIT_VERSION: "0.1.0"
+  KIT_VERSION: "0.4.1"
 
 # Python services expose /healthz (liveness) and /readyz (readiness) on 8080
 # (docs/operations/monitoring.md). The slim images ship no curl, so the probe
@@ -199,6 +199,9 @@ services:
         postgresql://papaia_studio_gateway:${PAPAIA_STUDIO_GATEWAY_DB_PASSWORD:?required}@postgres:5432/${POSTGRES_DB:-papaia_studio}
       PAPAIA_STUDIO_CONTROL_PLANE_URL: http://control-plane:8080
       PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET:?required}
+      # Secret of the builder MCP server (profile `builder`), the same value as in
+      # its own service; empty: its introspection and token exchange are off.
+      PAPAIA_STUDIO_BUILDER_MCP_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:-}
       # Only Caddy (which overwrites X-Forwarded-For) and platform components
       # reach the gateway; per-client rate limits need the real address.
       PAPAIA_STUDIO_FORWARDED_ALLOW_IPS: "${PAPAIA_STUDIO_FORWARDED_ALLOW_IPS:-*}"

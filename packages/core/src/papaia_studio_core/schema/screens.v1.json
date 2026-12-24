@@ -490,6 +490,9 @@
         },
         {
           "$ref": "#/$defs/StatusBlock"
+        },
+        {
+          "$ref": "#/$defs/RequestsBlock"
         }
       ]
     },
@@ -1289,7 +1292,7 @@
         },
         "fields": {
           "type": "array",
-          "maxItems": 10,
+          "maxItems": 50,
           "items": {
             "type": "object",
             "additionalProperties": false,
@@ -1312,12 +1315,25 @@
                   "text",
                   "longtext",
                   "number",
-                  "date"
+                  "date",
+                  "boolean",
+                  "choice"
                 ]
               },
               "required": {
                 "type": "boolean",
                 "default": false
+              },
+              "options": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 200,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 300
+                },
+                "description": "Allowed values of a `choice` field."
               }
             }
           }
@@ -1326,6 +1342,38 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "target"
+      ]
+    },
+    "RequestsBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The person's own requests to a papaia Flow workflow with date and state, newest first (ADR-0095).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "requests"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+          "description": "Name of the flow egress target the requests were sent through."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
         }
       },
       "required": [

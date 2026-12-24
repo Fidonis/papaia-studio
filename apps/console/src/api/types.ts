@@ -122,6 +122,16 @@ export type ProblemReportInput = Schemas["ProblemReportIn"];
 export type ProblemReportReceipt = Schemas["ProblemReportReceiptOut"];
 export type ProblemReport = Schemas["ProblemReportOut"];
 
+/**
+ * Which app serves a Flow task: `app_ref` is the app's id or address name;
+ * `app_slug` is `null` when Flow names the app by its id. An older gateway
+ * sends only `app_slug`.
+ */
+export interface FlowTaskRef {
+  readonly app_ref?: string | null;
+  readonly app_slug: string | null;
+}
+
 // --- Catalog and apps ----------------------------------------------------------
 export type AppSummary = Schemas["AppOut"];
 export type CatalogApp = Schemas["CatalogAppOut"];
@@ -240,6 +250,11 @@ export type WorksCouncilItem = Schemas["WorksCouncilItemOut"];
 export type SubjectMatch = Schemas["SubjectMatchOut"];
 export type SubjectRequest = Schemas["SubjectRequestSummaryOut"];
 export type SubjectRequestDetail = Schemas["SubjectRequestOut"];
+/** A request with the date its answer is due (one calendar month); absent on an older control plane. */
+export interface AnswerDue {
+  readonly created_at: string;
+  readonly due_at?: string | null;
+}
 export type SubjectExportTable = Schemas["SubjectExportTableOut"];
 export type SubjectSearchInput = Schemas["SubjectSearchIn"];
 export type TrailEvent = Schemas["TrailEventOut"];

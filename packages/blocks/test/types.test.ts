@@ -48,6 +48,9 @@ import {
   type TableSource,
   type TextBlock,
   type ViewSource,
+  type RequestsBlock,
+  type WorkflowBlock,
+  type WorkflowField,
 } from "../src/types.js";
 import { CORE_SCHEMA_DIR, readJson } from "./helpers.js";
 
@@ -196,6 +199,9 @@ const CASES: [string, Schema, Record<string, string>][] = [
     def("AskBlock"),
     { id: "required", type: "required", width: "optional", source: "required", label: "optional", questionArg: "required", answerField: "required", citationsField: "optional" } satisfies Keys<AskBlock>,
   ],
+  ["WorkflowBlock", def("WorkflowBlock"), { id: "required", type: "required", width: "optional", target: "required", title: "optional", label: "optional", fields: "optional", successMessage: "optional" } satisfies Keys<WorkflowBlock>],
+  ["WorkflowField", items(def("WorkflowBlock"), "fields"), { name: "required", label: "optional", type: "required", required: "optional", options: "optional" } satisfies Keys<WorkflowField>],
+  ["RequestsBlock", def("RequestsBlock"), { id: "required", type: "required", width: "optional", target: "required", title: "optional" } satisfies Keys<RequestsBlock>],
   ["CustomBlock", def("CustomBlock"), { id: "required", type: "required", width: "optional", module: "required", sources: "optional", tables: "optional" } satisfies Keys<CustomBlock>],
 ];
 
@@ -231,6 +237,7 @@ describe("types match screens.v1.json", () => {
     expect(enumOf(prop(def("Display"), "theme"))).toEqual(["auto", "light", "dark"] satisfies Display["theme"][]);
     expect(enumOf(prop(def("Voice"), "language"))).toEqual(["de", "en"] satisfies Voice["language"][]);
     expect(actions.map((a) => prop(a, "kind")["const"])).toEqual(["screen", "filter", "reset", "refresh", "read", "fill"] satisfies VoiceAction["kind"][]);
+    expect(enumOf(prop(items(def("WorkflowBlock"), "fields"), "type"))).toEqual(["text", "longtext", "number", "date", "boolean", "choice"] satisfies WorkflowField["type"][]);
     const checklist = def("ChecklistBlock");
     expect(enumOf(prop(checklist, "period"))).toEqual(["day", "shift", "none"] satisfies ChecklistBlock["period"][]);
     expect(enumOf(prop(def("Screen"), "mode"))).toEqual(["normal", "floor"] satisfies Screen["mode"][]);

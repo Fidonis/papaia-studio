@@ -15,6 +15,7 @@
  * - RT-11: a data source that hands the person to row-level security by
  *   `email` is flagged to the second administrator who confirms it.
  */
+import { randomInt } from "node:crypto";
 import { crc32, deflateRawSync } from "node:zlib";
 
 import { expect, test } from "@playwright/test";
@@ -23,7 +24,7 @@ import { Api, IdpAdmin, requireStack, signIn, USERS } from "./stack.ts";
 
 test.describe.configure({ timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 test.beforeAll(() => {
   requireStack();

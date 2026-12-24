@@ -74,7 +74,8 @@ spec:
 - `data_owner` names who decides about the source's data: `person:<sub>` or `group:<name>`. The
   integration list shows "Not set" until one is named. Changing it needs a second administrator.
 - `origin` records where the entry came from: `platform:<add-on>/<id>@<version>` for a source
-  connected from the platform services catalogue (ADR-0070), absent for one registered by hand.
+  connected from the platform services catalogue (ADR-0070), `platform:core:<service>/<id>@<version>`
+  for a service of the core itself, absent for one registered by hand.
 
 ### Integrations of the platform (ADR-0070)
 
@@ -174,6 +175,21 @@ eyes).
 | Works-council feed | Compliance → Works council | [works-council.md](../compliance/works-council.md) |
 | Requests from "My data" | Privacy → requests marked "from the person" | [gdpr.md](../compliance/gdpr.md) |
 | Rights proof before go-live | – | [rights-proof-acceptance.md](../operations/rights-proof-acceptance.md) |
+
+## My area and data-subject requests
+
+- **Mail reminder of the works council.** My area offers this group of settings only while
+  the reminder is switched on for the installation. When you switch it off, the choices people made are
+  kept and still appear in their data export.
+- **Started workflows.** Studio remembers for 90 days which workflows a person started from apps, so
+  that apps can show what became of a request. People see, export and delete this list in
+  My area. Deleting it does not end a workflow in Flow. The deletion has a receipt and is applied again
+  with the deletion journal after a restore.
+- **Corrections** (Art. 16 GDPR) reach the privacy coordinators as a task; make sure at least two people
+  hold this role, because nobody closes their own request.
+- **Requests to enable a workflow for apps** appear in the task list of platform administrators and open
+  the target administration of the data catalog. Integration administrators see them there. A declined
+  request tells the person why; one nobody answers ends after 90 days.
 
 ## Inventory and legacy applications
 

@@ -6,13 +6,13 @@ reach company data only through the papaia Studio gateway. The add-on reuses the
 sign-in, its model gateway (LiteLLM) for language models, its LibreChat as a builder client, and the MCP servers of
 the platform (Paperless, Qdrant; optionally the wiki and the knowledge map) as connectors.
 
-**Requires papaia >= 1.10.1** (`addon_api` 20: the core issues the audit client certificate of
-`papaia-studio` before the add-on starts, see "Audit rows"; it includes the backup items and the
-restore action `erasure-replay` of 13 and 14). Core 1.10.0 serves 1 to 19 and refuses the add-on.
-A core with an older contract generation refuses the install with a message naming the missing
-generations. Data (`papaia-data`) is an optional
-neighbour: without it Studio runs and offers no handover; with both installed, `upgrade` updates
-Data first.
+**Requires papaia >= 1.14.0** (`addon_api` 24: the core offers Studio's widgets to the workplace, puts
+the roles into every exchanged token and joins the gateway to Flow's network while Flow is there; it
+includes the audit client certificate of 20, see "Audit rows", and the backup items and the restore
+action `erasure-replay` of 13 and 14). A core with an older contract generation refuses the install
+with a message naming the missing generations. Data (`papaia-data`) and Flow (`papaia-flow`) are
+optional neighbours: without them Studio runs and says so quietly where it matters; installed,
+`upgrade` updates them first. See "Working with Flow, Data, Me and the workplace".
 
 Install, upgrade, the way back after a failed migration and taking Studio out without losing
 its data: [docs/operations/upgrades.md](../../docs/operations/upgrades.md).
@@ -55,10 +55,12 @@ lives under the directory name `papaia-studio`, which must equal `name` in the m
 
 | Network | Internal | Members |
 |---|---|---|
-| `${PAPAIA_PROJECT:-papaia}-papaia-studio-net` (app network, subnet `PAPAIA_STUDIO_NET_SUBNET`) | yes | console, gateway, app-host, builder MCP; attached: nginx-proxy-manager, keycloak, librechat, litellm, qdrant-mcp, knowledge-map-mcp, papaia-audit |
+| `${PAPAIA_PROJECT:-papaia}-papaia-studio-net` (app network, subnet `PAPAIA_STUDIO_NET_SUBNET`) | yes | console, gateway, app-host, builder MCP; attached: nginx-proxy-manager, keycloak, librechat, litellm, qdrant-mcp, knowledge-map-mcp, papaia-audit, me-web; the workplace and Me by their confirmed pairings |
 | `…-papaia-studio-backend` | yes | gateway, control plane, migration, PostgreSQL |
 | `…-papaia-studio-killlist` | yes | app-host, control plane (kill list, ADR-0012) |
 | `…-papaia-studio-connectors` | yes | gateway, demo connector |
+| `${PAPAIA_PROJECT:-papaia}-papaia-studio-modules` | yes | gateway; other add-ons that join it to reach `studio.api` |
+| `${PAPAIA_PROJECT:-papaia}-papaia-flow-modules` (Flow's) | yes | the gateway joins it while Flow is installed and running |
 
 Every network is internal: no service of the add-on has a route off the host (STU-13). What
 Studio needs of the platform the core attaches to the app network instead:
@@ -74,6 +76,9 @@ Studio needs of the platform the core attaches to the app network instead:
   (`PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN=http://papaia-studio-gateway:8080`), path and `Host`
   unchanged; it is on the app network only.
 
+The gateway does not join Data's app network, which has a route off the host. Until Data offers an
+internal network of its own, Data's figures and tasks stay unreachable for Studio.
+
 The app-host reaches only the control plane's kill-list endpoint. With `auth_provider=external_oidc`
 the identity provider is outside the platform and the gateway cannot reach it: that operating mode
 is not supported by this add-on release.
@@ -88,6 +93,83 @@ The subnet is fixed per deployment: give every Studio deployment on the same Doc
 (`PAPAIA_PROJECT`) a subnet of its own, and pick one no other network on the host uses
 (`docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' $(docker network ls -q)`).
 Otherwise creating the app network fails at `addon start`.
+
+### Working with Flow, Data, Me and the workplace
+
+Studio needs no address and no setting for its neighbours (ADR-0091). It reads the platform catalog:
+a Flow or Data that is installed and running is used within 30 seconds, one that is stopped or
+removed is no longer used, both without a restart of Studio. Only two things are left to do.
+
+1. **Confirm the pairings** below, once per neighbour.
+2. **Start Studio again after installing Flow** (`papaia-ctl addon start papaia-studio`), so that the
+   gateway joins Flow's network.
+
+#### Pairings
+
+| Client | Audience | Effect | What it opens |
+|---|---|---|---|
+| `papaia-me` | `papaia-studio` | read | Studio's tasks in the personal area |
+| `flow-console` | `papaia-studio` | read | Studio's tasks in Flow, and the choice of an app for an approval step |
+| `papaia-work` | `papaia-studio` | read | Nothing yet: for a later release of the workplace that reads task lists; leave it open until then |
+| `papaia-me` | `papaia-studio-me` | read, write, delete | Studio's settings and data in the personal area |
+| `papaia-work` | `papaia-studio-builder-mcp` | read | the widgets "Meine Apps", "Zuletzt genutzte Apps" and "Offene Aufgaben in Studio" |
+| `papaia-studio-gateway` | `flow` | read and write | Flow's tasks in Studio; apps start workflows and serve steps |
+
+`papaia-ctl pairing list` shows what is open, for example
+`papaia-ctl pairing approve --client=papaia-studio-gateway --audience=flow --effects=rw`. A pairing that
+writes needs a second person. Without the pairing for `flow` Studio behaves as if Flow were not
+installed; `doctor` names it. The other direction is the neighbour's: until its pairing is confirmed, Me
+tells people with a Studio role that Studio is not reachable.
+
+Each caller reaches the routes it needs and nothing else: the task routes, and for `flow-console` the
+list of the person's apps with id, name and description. Everything else answers 403 and is recorded.
+Flow reaches Studio only once its own release joins `…-papaia-studio-modules`. Until then Flow says
+that Studio's apps cannot be fetched, and its task list says to everyone that Studio is not reachable,
+with or without the pairing. Nothing in Studio can switch that line off.
+
+An exchanged token of Me or the workplace names no groups. Studio then uses the groups of the person's
+last sign-in in Studio; somebody who never opened Studio sees there only apps shared with everyone or
+with them by name.
+
+Under `PAPAIA_SECURITY_PROFILE=kritis` tokens of people travel over TLS only. The core lists Studio with
+an `http` address, so Me leaves Studio's tasks out and says that Studio is not reachable. In the other
+direction Studio uses Flow (`https` in this profile) and no module that is listed with `http`, which today
+includes Data; `doctor` says "Adresse ohne TLS".
+
+`papaia-ctl addon run papaia-studio doctor` prints one line each for Flow, Data and the task source:
+reachable, off, not connected (with the reason) or refused.
+
+An installation that sets `PAPAIA_STUDIO_FLOW_*` or `PAPAIA_STUDIO_DATA_*` keeps its settings; they win
+over the catalog. `PAPAIA_STUDIO_FLOW_TASKS_ENABLED=false` or `PAPAIA_STUDIO_EGRESS_ENABLED=false` keeps
+a listed Flow unused.
+
+#### Roles
+
+The core's realm sync creates four roles of Studio. The gateway translates them into Studio's own
+roles; assign people the names in the first column.
+
+| Role | In Studio | For |
+|---|---|---|
+| `studio-member` | no administrative role | people who use apps |
+| `studio-author` | no administrative role | people who build apps |
+| `studio-reviewer` | `team_reviewer` | people who review their team's apps |
+| `reviewer` | `team_reviewer` | older name of the same role, accepted in the papaia stack only; check who holds it |
+| `studio-admin` | `platform_admin`, `connector_admin`, `inventory_admin` | people who set up Studio, connections and the app directory |
+| `papaia-auditor` | `auditor` | people who read the audit; maps only when the role is in the gateway's token scope |
+
+**Every platform administrator becomes a Studio administrator:** the core puts `studio-admin` into
+`papaia-admin`. Administering Studio carries no duty: neither the emergency stop nor resolving a
+pseudonym nor an approval as data protection officer, information security officer, works council or
+data owner.
+
+> **Warning: the duty roles are still a step by hand, and every realm sync undoes part of it.**
+> `killswitch`, `iso`, `iso_breakglass`, `dpo`, `works_council`, `privacy_coordinator`, `data_owner`
+> and the others in `integration/infra/keycloak/papaia-studio-realm-roles.json` are not in the suite's
+> register yet. Create them, assign them (at least two holders of `killswitch`) and map them into the
+> token scope of `papaia-studio-gateway` (Keycloak checklist, item 3). `papaia-ctl realm sync` takes
+> this mapping out again. Repeat it after every sync and check that a holder can open
+> "Verwaltung › Notstopp". While the mapping is missing, nobody can trigger the emergency stop in
+> Studio; the platform halt (`papaia-ctl halt set`) still works.
 
 ### Platform halt
 
@@ -230,9 +312,10 @@ papaia-ctl addon start papaia-studio
    account, no redirect URI, so Keycloak signs nobody in with it). LibreChat is registered as an
    external builder client with ceiling `internal` in
    [integration/papaia-studio/builder-clients.yaml](integration/papaia-studio/builder-clients.yaml).
-3. Create the realm roles from `integration/infra/keycloak/papaia-studio-realm-roles.json` and assign
-   them; at least two holders each of `platform_admin` and `killswitch`. Then map every one of
-   them into the token scope of `papaia-studio-gateway`, as listed under `scopeMappings` in the
+3. The realm sync creates `studio-member`, `studio-author`, `studio-reviewer` and `studio-admin`
+   (see "Roles"). Create the duty roles from
+   `integration/infra/keycloak/papaia-studio-realm-roles.json` and assign them; at least two holders
+   each of `killswitch` and of `studio-admin` (or `platform_admin`). Then map every duty role into the token scope of `papaia-studio-gateway`, as listed under `scopeMappings` in the
    same file (Clients -> `papaia-studio-gateway` -> Client scopes ->
    `papaia-studio-gateway-dedicated` -> Scope -> Assign role). The client has
    `fullScopeAllowed: false`, so its `roles` mapper only emits roles in its token scope: without
@@ -256,8 +339,8 @@ papaia-ctl addon start papaia-studio
    each scope with one audience mapper and add it to the client as an optional scope. The wiki
    server's audience is `mcp-wiki` (run it with `OIDC_AUDIENCE=mcp-wiki`; `wiki-mcp` is no
    longer accepted). Where the core's `papaia-ctl realm sync` manages the client, it sets the
-   token scope to the roles Studio declares under `exposes` (none yet): check after each sync
-   that the role scope of item 3 is still in place, and add it again if not.
+   token scope to the four roles Studio declares under `exposes` and takes every other one out:
+   map the duty roles of item 3 again after each sync.
 7. Back-channel logout: the client template sets the back-channel logout URL
    `/gw/v1/auth/backchannel-logout` (resolved against the client's root URL) with
    "session required", so ending a Keycloak session ends the papaia Studio session and its

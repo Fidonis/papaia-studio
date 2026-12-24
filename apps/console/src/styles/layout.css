@@ -262,6 +262,8 @@ dialog.mobile-nav { width: min(18rem, 86vw); padding: 0; }
 /* Main -------------------------------------------------------------------- */
 .main { flex: 1; min-width: 0; padding: var(--space-8) var(--space-8) var(--space-16); }
 .main:focus { outline: none; }
+/* The notice brings its own space; the page follows it closely. */
+.app-domain-notice + .main { padding-top: var(--space-5); }
 .main__inner { max-width: var(--content-max); margin: 0 auto; }
 @media (max-width: 63.99rem) {
   .main { padding: var(--space-5) var(--space-4) var(--space-12); }

@@ -8,7 +8,8 @@ import { createContext, useCallback, useContext } from "react";
 import type { ManifestOptions } from "../../../api/types";
 import { useI18n } from "../../../i18n";
 import type { Reach } from "../manifestEdit";
-import type { Block, DefaultTexts, FieldsOf, Screens } from "./model";
+import { firstStart, NO_PROCESSES, type ProcessStart, type Processes } from "../processes/api";
+import { type Block, type DefaultTexts, type FieldsOf, type PaletteType, processTargets, type Screens } from "./model";
 
 export interface Editor {
   readonly screens: Screens;
@@ -28,6 +29,8 @@ export interface Editor {
   readonly added?: ((blockId: string, step: string) => void) | undefined;
   /** The block added last, while it is marked as new. */
   readonly fresh?: string | undefined;
+  /** Processes of papaia Flow the author may start; left out where nobody asked. */
+  readonly processes?: Processes | undefined;
   /** The app being edited (asks where a draft from papaia Data came from, S-15). */
   readonly appId?: string | undefined;
 }
@@ -47,6 +50,19 @@ export function useEditor(): Editor {
   const value = useContext(EditorContext);
   if (value === null) throw new Error("useEditor outside the simple workspace");
   return value;
+}
+
+/** What the process entries of the palette start with, and why one cannot be used right now. */
+export function useProcessEntries(): { readonly start: ProcessStart | undefined; readonly reasonFor: (type: PaletteType) => string | undefined } {
+  const { t, locale } = useI18n();
+  const { screens, processes = NO_PROCESSES } = useEditor();
+  const start = firstStart(processes.items, locale);
+  const reason = start !== undefined ? undefined : t(processes.state !== "ready" ? `simple.process.reasons.${processes.state}` : processes.items.length === 0 ? "simple.process.reasons.none" : "simple.process.reasons.unfit");
+  return {
+    start,
+    // "My requests" of a process the app starts already needs no answer from Flow.
+    reasonFor: (type) => (type === "workflow" || (type === "requests" && processTargets(screens).length === 0) ? reason : undefined),
+  };
 }
 
 /** Longest own text in a block's name; longer texts end at a word with "…". */
