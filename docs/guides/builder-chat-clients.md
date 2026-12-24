@@ -26,7 +26,10 @@ The papaia add-on already contains everything; check these points:
    `url` and in `mcpSettings.allowedDomains`. The URL must be exactly
    `<PAPAIA_STUDIO_PUBLIC_URL>/builder/mcp`: the token audience is checked against it.
 3. LibreChat is registered as a builder client with ceiling `internal`
-   (`integration/papaia-studio/builder-clients.yaml`).
+   (`integration/papaia-studio/builder-clients.yaml`). The gateway does not read this
+   registration yet: every chat client signs in through the built-in client with the ceiling
+   `internal`, and disabling one registered client has no effect. To stop chat clients, use the
+   switch in point 4, which covers all of them.
 4. The size profile allows builder clients (`builder_clients_enabled`: on in `small`,
    `professional`, `midsize`; off in `large`, where the attack surface is weighed differently;
    see [size-profiles.md](../governance/size-profiles.md)). Switched off, no chat client can connect,
