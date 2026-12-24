@@ -145,6 +145,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- People without a qualification level in their token can build again: the console and the builder's address
+  follow the level the control plane counts (base level of the preset, training), not the token alone. In the
+  papaia stack no token names a level at first, so nobody saw "New app" there.
 - Chat clients can sign in at a builder server installed with the Helm chart. The chart publishes it at
   `https://<host>/mcp`, while the gateway issued tokens for `<public URL>/builder/mcp`; it now reads
   `PAPAIA_STUDIO_BUILDER_RESOURCE_URL` as the server does.

@@ -110,13 +110,14 @@ from papaia_studio_gateway.notices import NoticeMailRelay
 from papaia_studio_gateway.oauth import Channel, OAuthServer
 from papaia_studio_gateway.oidc import OidcClient, OidcError, OidcRefusedError, TokenResponse
 from papaia_studio_gateway.overload import OverloadGuard, OverloadLimits, OverloadStats
+from papaia_studio_gateway.person_level import PersonLevels
 from papaia_studio_gateway.platform_audit import PostgresAuditRecorder
 from papaia_studio_gateway.ratelimit import BucketSpec, MemoryRateLimiter, RateLimiter
 from papaia_studio_gateway.revocation import RevocationService
 from papaia_studio_gateway.routes_admin import register_admin_routes
 from papaia_studio_gateway.routes_assistant import AssistantSurface, register_assistant_routes
 from papaia_studio_gateway.routes_builder import register_builder_routes
-from papaia_studio_gateway.routes_console import register_console_routes
+from papaia_studio_gateway.routes_console import person_level, register_console_routes
 from papaia_studio_gateway.routes_devices import register_device_routes
 from papaia_studio_gateway.routes_flow import register_flow_routes
 from papaia_studio_gateway.routes_handover import DataHandover, register_handover_routes
@@ -351,6 +352,8 @@ class Gateway:
     #: Flow and Data as the settings or the platform catalog name them right now
     #: (ADR-0091); ``None`` in tests that need no neighbour.
     links: SuiteLinks | None = None
+    #: Levels of the signed-in people as the control plane counts them.
+    levels: PersonLevels = field(default_factory=PersonLevels)
     #: Channel ``assistant`` (ADR-0072); ``None`` keeps its routes answering 404.
     assistant: AssistantSurface | None = None
     #: Handover from papaia Data (S-15); ``None`` keeps its routes answering 404.
@@ -1144,16 +1147,14 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                 "expires_at": session.expires_at.isoformat(),
                 # UI hints for the console (navigation, "build" buttons). The
                 # server enforces every right on every call; these values only
-                # decide what the console offers. ``qualification`` is the
-                # IdP-asserted level (0 when the IdP asserts none); evidence
-                # stored in the control plane is applied server-side.
+                # decide what the console offers. ``qualification`` is the level
+                # the control plane counts: the token's, the base level of the
+                # preset and training in Studio.
                 "user": {
                     "display_name": identity.display_name,
                     "locale": identity.locale or None,
                     "roles": sorted(identity.roles),
-                    "qualification": (
-                        0 if identity.qualification is None else int(identity.qualification)
-                    ),
+                    "qualification": await person_level(gateway, session),
                     "department": identity.attributes.get("department"),
                 },
                 # Offline queue (C2): entries in the browser are tagged with
