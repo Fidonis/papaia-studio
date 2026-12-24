@@ -1028,11 +1028,12 @@ install_notes:
     papaia-studio-gateway. Every realm sync takes that mapping out again, so repeat it after each
     one; until then nobody can trigger the emergency stop (README, section Roles).
   - >-
-    Confirm the pairings with Me, the workplace and Flow (README, section Pairings). Until then
+    Confirm the pairings with Me, the workplace and Flow (README, section Pairings),
+    then run papaia-ctl realm sync. Until then
     Me says in its task list that Studio is not reachable. Flow 0.2 says so in any case, because
     it has no network path to Studio yet; that ends with a Flow release that joins
     papaia-studio-modules.
-  - "Give users the ty_qual attribute (0-4) or a papaia-studio-q<level> group; without it everyone is Q1."
+  - "Give users a papaia-studio-q<level> group (0-4) or the ty_qual attribute; without it everyone is Q1 and shares nothing."
   - >-
     A second domain only for apps is recommended (the core's INGRESS_APP_DOMAIN);
     leave PAPAIA_STUDIO_USERCONTENT_URL empty and the console follows the core's apps host.
