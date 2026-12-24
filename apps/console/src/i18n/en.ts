@@ -6,6 +6,7 @@ import { adminAreaEn } from "../features/admin/i18n/en";
 import { suiteAdminEn } from "../features/admin/i18n/suite.en";
 import { inventoryAreaEn } from "../features/inventory/i18n/en";
 import { simpleEn } from "../features/builder/simple/i18n/en";
+import { catalogKindEn } from "../features/catalog/i18n/en";
 import { homeEn } from "../features/home/i18n/en";
 import { tourEn } from "../features/tour/i18n/en";
 import type { Messages } from "./index";
@@ -1250,4 +1251,4 @@ const base = {
 };
 
 /** Shared catalog plus the release 0.2 feature catalogs; must have exactly the German keys. */
-export const en: Messages = extend(extend(extend(extend(base, release02En), consumerEn), suiteAdminEn), { tour: tourEn, simple: simpleEn, home: homeEn, ...routesEn });
+export const en: Messages = extend(extend(extend(extend(base, release02En), consumerEn), suiteAdminEn), { tour: tourEn, simple: simpleEn, catalogKind: catalogKindEn, home: homeEn, ...routesEn });

@@ -44,7 +44,14 @@ export const CANVAS_HEADING_OFFSET = 3;
  * edits update the rendered app in place.
  */
 export function sampleKey(screens: Screens): string {
-  const bindings = screens.screens.flatMap((s) => s.blocks.map((b) => ("source" in b ? [b.source, "x" in b ? b.x : "", "y" in b ? (b.y ?? "") : "", "field" in b ? (b.field ?? "") : ""] : [])));
+  const bindings = screens.screens.flatMap((s) =>
+    s.blocks.map((b) => {
+      if (b.type === "filter") return b.fields.map((f) => f.field);
+      if (!("source" in b)) return [];
+      const more = b.type === "kpi" ? [b.compare?.field, b.spark?.field] : b.type === "chart" ? [b.series, b.dateGroup] : b.type === "status" ? [b.labelField, b.valueField] : [];
+      return [b.source, "x" in b ? b.x : "", "y" in b ? (b.y ?? "") : "", "field" in b ? (b.field ?? "") : "", ...more.map((f) => f ?? "")];
+    }),
+  );
   return JSON.stringify([screens.tables ?? [], screens.sources ?? {}, bindings]);
 }
 

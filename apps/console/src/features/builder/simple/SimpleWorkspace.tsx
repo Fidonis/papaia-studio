@@ -37,6 +37,7 @@ import { DataPanel } from "./DataPanel";
 import { LeaveGuard } from "./LeaveGuard";
 import { BlockInspector, ScreenInspector } from "./Inspector";
 import { findBlock, fromRuntime, removeBlock, SCREENS_PATH, type Screens, sources, toRuntime } from "./model";
+import { AppKind, DisplayPanel, VoicePanel } from "./ModePanels";
 import { Outline, Palette } from "./Outline";
 import { type Problem, screenProblems } from "./problems";
 import { ProblemList, useProblemText } from "./ProblemList";
@@ -268,7 +269,7 @@ function HistoryList({ draft, appId, openedAt }: { readonly draft: BlockDraft; r
   );
 }
 
-type SideTab = "block" | "data" | "settings";
+type SideTab = "block" | "data" | "mode" | "settings";
 
 /** Table and field names as the author gave them, for the share dialog's plain sentences. */
 function plainLabels(screens: Screens, teams: readonly { readonly name: string; readonly display_name: string }[] = []): PlainLabels {
@@ -343,6 +344,9 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
         setSide("data");
         if (target.column !== undefined) ids.push(fieldId("table", target.table, "col", target.column, target.field ?? "label"), fieldId("table", target.table, "col", target.column, "label"));
         else ids.push(fieldId("table", target.table, "label"));
+      } else if (target.kind === "voice" || target.kind === "display") {
+        setSide("mode");
+        if (target.kind === "voice" && target.command !== undefined) ids.push(fieldId("voice", target.command, target.field ?? "phrases"), fieldId("voice", target.command, "phrases"));
       } else {
         setSide("data");
       }
@@ -353,6 +357,8 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
           ids.map((id) => document.getElementById(id)).find((el) => el !== null) ??
           pane?.querySelector<HTMLElement>("[aria-invalid='true']") ??
           pane?.querySelector<HTMLElement>("input, select, textarea, button");
+        // A voice command is folded away until someone works on it.
+        field?.closest("details")?.setAttribute("open", "");
         field?.focus();
       }, 0);
     },
@@ -500,28 +506,39 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
         ),
     },
     { id: "data", label: t("simple.tabs.data"), content: <DataPanel /> },
+    // A display takes no voice commands: one place for how the app is used, by voice or on a screen.
+    screens.display === undefined
+      ? { id: "mode", label: t("simple.tabs.voice"), content: <VoicePanel announce={setAnnouncement} /> }
+      : { id: "mode", label: t("simple.tabs.display"), content: <DisplayPanel display={screens.display} /> },
     {
       id: "settings",
       label: t("simple.tabs.settings"),
       content: (
-        <ManifestSettings
-          text={block.state.manifest}
-          saved={block.state.manifest}
-          onChange={(text) => {
-            block.setManifest(t("simple.history.settings"), text);
-          }}
-          onSave={() => undefined}
-          onDiscard={() => undefined}
-          saving={false}
-          saveError={undefined}
-          files={draft.files.map((f) => f.path)}
-          preview={checks.data}
-          onEditAsFile={() => {
-            toCode(MANIFEST_PATH);
-          }}
-          sections={["general", "visibility", "assistant", "retention"]}
-          embedded
-        />
+        <>
+          <AppKind
+            onDone={() => {
+              setSide("mode");
+            }}
+          />
+          <ManifestSettings
+            text={block.state.manifest}
+            saved={block.state.manifest}
+            onChange={(text) => {
+              block.setManifest(t("simple.history.settings"), text);
+            }}
+            onSave={() => undefined}
+            onDiscard={() => undefined}
+            saving={false}
+            saveError={undefined}
+            files={draft.files.map((f) => f.path)}
+            preview={checks.data}
+            onEditAsFile={() => {
+              toCode(MANIFEST_PATH);
+            }}
+            sections={["general", "visibility", "assistant", "retention"]}
+            embedded
+          />
+        </>
       ),
     },
   ];

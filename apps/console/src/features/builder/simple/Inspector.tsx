@@ -12,26 +12,30 @@ import { type ReactNode, useId, useState } from "react";
 
 import { Button, IconButton } from "../../../components/Button";
 import { Alert } from "../../../components/Feedback";
-import { Checkbox, type Option, SelectField, Switch, TextArea, TextField } from "../../../components/Form";
+import { Checkbox, SelectField, Switch, TextArea, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
-import { DataBinding, useHandoverOrigin } from "../../handover/DataOrigin";
 import { useBlockName, useEditor } from "./context";
+import { FilterInspector, StatusInspector } from "./DashboardInspectors";
+import { FieldPicker, NumberText, type Patch, SourceField, usePatch } from "./fields";
 import { fieldId, RequiredText } from "./RequiredText";
 import {
   type AskBlock,
   type Block,
+  CHART_KINDS,
   type ChartBlock,
   type ChecklistBlock,
   type DocumentsBlock,
   duplicateBlock,
-  ensureTableSource,
-  ensureViewSource,
   findBlock,
   findTable,
   type FormBlock,
   isChecklistTable,
+  isDateType,
   type KpiBlock,
   type PageBlock,
+  type Period,
+  type PeriodField,
+  PERIODS,
   removeBlock,
   type Screen,
   sourceFields,
@@ -42,125 +46,6 @@ import {
   updateScreen,
   WIDTHS,
 } from "./model";
-
-type Patch = Readonly<Record<string, unknown>>;
-
-/** Change one block (found again inside the update, so the step never uses a stale copy). */
-function usePatch(block: Block): (field: string, patch: Patch) => void {
-  const { t } = useI18n();
-  const { change } = useEditor();
-  return (field, patch) => {
-    change(t("simple.history.changedField", { name: t(`simple.blocks.${block.type}`), field }), (s) => {
-      const found = findBlock(s, block.id);
-      return found === undefined ? s : updateBlock(s, { ...found.block, ...patch });
-    });
-  };
-}
-
-function SourceField({ block, label }: { readonly block: KpiBlock | ChartBlock | TableBlock; readonly label: string }): ReactNode {
-  const { t } = useI18n();
-  const { screens, change, options, appId } = useEditor();
-  const current = sources(screens);
-  const origin = useHandoverOrigin(appId ?? "", Object.values(current).some((s) => s.kind === "data"));
-  const sourceLabel = (id: string): string => {
-    const s = current[id];
-    if (s === undefined) return id;
-    if (s.kind === "table") return t("simple.inspector.tableSource", { name: findTable(screens, s.table)?.label ?? s.table });
-    if (s.kind === "tool") return t("simple.inspector.toolSource", { name: `${s.connector}/${s.tool}` });
-    if (s.kind === "data") return t("handover.binding.value", { metric: s.metric.id, version: s.metric.version });
-    return t("simple.inspector.viewSource", { name: s.view });
-  };
-  // A metric version of papaia Data is bound read-only; it is changed in Data (S-15).
-  const bound = current[block.source];
-  if (bound?.kind === "data") return <DataBinding metric={bound.metric} origin={origin} />;
-  const used = new Set(
-    Object.values(current).map((s) =>
-      s.kind === "table" ? `table:${s.table}` : s.kind === "view" ? `view:${s.view}` : s.kind === "tool" ? `tool:${s.connector}/${s.tool}` : `data:${s.metric.id}`,
-    ),
-  );
-  const newTables: Option[] = tables(screens)
-    .filter((tb) => !used.has(`table:${tb.name}`))
-    .map((tb) => ({ value: `table:${tb.name}`, label: t("simple.inspector.tableSource", { name: tb.label ?? tb.name }) }));
-  const views = options?.views ?? [];
-  const newViews: Option[] = views
-    .filter((v) => !used.has(`view:${v.name}`))
-    .map((v) => ({ value: `view:${v.name}`, label: v.decision.allowed ? v.name : t("simple.inspector.viewNotAllowed", { name: v.name }), disabled: !v.decision.allowed }));
-  const kind = t(`simple.blocks.${block.type}`);
-  return (
-    <SelectField
-      label={label}
-      value={block.source}
-      options={Object.keys(current).map((id) => ({ value: id, label: sourceLabel(id) }))}
-      groups={[
-        ...(newTables.length > 0 ? [{ label: t("simple.inspector.moreTables"), options: newTables }] : []),
-        ...(newViews.length > 0 ? [{ label: t("simple.inspector.moreViews"), options: newViews }] : []),
-      ]}
-      hint={views.length === 0 ? t("simple.inspector.noViewsHint") : undefined}
-      onChange={(value) => {
-        change(t("simple.history.changedField", { name: kind, field: label }), (s) => {
-          let next = s;
-          let id = value;
-          if (value.startsWith("table:")) ({ screens: next, id } = ensureTableSource(s, value.slice(6)));
-          else if (value.startsWith("view:")) ({ screens: next, id } = ensureViewSource(s, value.slice(5)));
-          const found = findBlock(next, block.id);
-          if (found === undefined) return s;
-          // Field choices belong to the old source; keep only what the new one still has.
-          const fields = new Set(sourceFields(next, id).map((f) => f.name));
-          const keep = (name: string | undefined): string | undefined => (name !== undefined && (fields.size === 0 || fields.has(name)) ? name : undefined);
-          const b = found.block;
-          if (b.type === "kpi") return updateBlock(next, { ...b, source: id, field: keep(b.field) });
-          if (b.type === "chart") return updateBlock(next, { ...b, source: id, x: keep(b.x) ?? [...fields][0] ?? b.x, y: keep(b.y) });
-          if (b.type === "table") return updateBlock(next, { ...b, source: id, columns: undefined });
-          return s;
-        });
-      }}
-    />
-  );
-}
-
-/** A field of the block's source: a select when the columns are known, else short text. */
-function FieldPicker({ id, sourceId, label, value, onChange, emptyLabel, hint, numeric = false }: {
-  readonly id?: string;
-  readonly sourceId: string;
-  readonly label: string;
-  readonly value: string | undefined;
-  readonly onChange: (value: string | undefined) => void;
-  readonly emptyLabel?: string;
-  readonly hint?: string;
-  readonly numeric?: boolean;
-}): ReactNode {
-  const { t } = useI18n();
-  const { screens, viewFields } = useEditor();
-  const fields = sourceFields(screens, sourceId, viewFields).filter((f) => !numeric || f.type === undefined || f.type === "integer" || f.type === "decimal");
-  if (fields.length === 0) {
-    return (
-      <TextField
-        {...(id === undefined ? {} : { id })}
-        label={label}
-        value={value ?? ""}
-        maxLength={128}
-        hint={hint ?? t("simple.inspector.fieldNameHint")}
-        onChange={(v) => {
-          onChange(v.trim() === "" ? undefined : v.trim());
-        }}
-      />
-    );
-  }
-  const known = value === undefined || fields.some((f) => f.name === value);
-  return (
-    <SelectField
-      {...(id === undefined ? {} : { id })}
-      label={label}
-      value={value ?? ""}
-      {...(emptyLabel === undefined ? {} : { emptyLabel })}
-      {...(hint === undefined ? {} : { hint })}
-      options={[...fields.map((f) => ({ value: f.name, label: f.label })), ...(known ? [] : [{ value, label: t("simple.inspector.unknownField", { name: value }) }])]}
-      onChange={(v) => {
-        onChange(v === "" ? undefined : v);
-      }}
-    />
-  );
-}
 
 function WidthField({ block }: { readonly block: Block }): ReactNode {
   const { t } = useI18n();
@@ -275,7 +160,7 @@ function KpiInspector({ block }: { readonly block: KpiBlock }): ReactNode {
             onChange={(v) => { patch(t("simple.inspector.aggregate"), { aggregate: v, ...(v === "count" ? { field: undefined } : {}) }); }}
           />
           {aggregate === "count" ? null : (
-            <FieldPicker id={fieldId(block.id, "field")} sourceId={block.source} numeric label={t("simple.inspector.field")} value={block.field} emptyLabel={t("simple.inspector.chooseField")} onChange={(v) => { patch(t("simple.inspector.field"), { field: v }); }} />
+            <FieldPicker id={fieldId(block.id, "field")} sourceId={block.source} only="number" label={t("simple.inspector.field")} value={block.field} emptyLabel={t("simple.inspector.chooseField")} onChange={(v) => { patch(t("simple.inspector.field"), { field: v }); }} />
           )}
         </>
       )}
@@ -286,28 +171,109 @@ function KpiInspector({ block }: { readonly block: KpiBlock }): ReactNode {
         onChange={(v) => { patch(t("simple.inspector.format"), { format: v }); }}
       />
       <TextField label={t("simple.inspector.unit")} value={block.unit ?? ""} maxLength={16} onChange={(v) => { patch(t("simple.inspector.unit"), { unit: v === "" ? undefined : v }); }} />
+      <fieldset className="simple-fieldset">
+        <legend>{t("simple.inspector.targetTitle")}</legend>
+        <NumberText id={fieldId(block.id, "target")} label={t("simple.inspector.target")} hint={t("simple.inspector.targetHint")} value={block.target} onCommit={(v) => { patch(t("simple.inspector.target"), { target: v }); }} />
+        {block.target === undefined && block.compare === undefined ? null : (
+          <SelectField
+            label={t("simple.inspector.better")}
+            value={block.better ?? "up"}
+            options={(["up", "down"] as const).map((b) => ({ value: b, label: t(`simple.inspector.betterOptions.${b}`) }))}
+            onChange={(v) => { patch(t("simple.inspector.better"), { better: v }); }}
+          />
+        )}
+      </fieldset>
+      {dataBound ? null : (
+        <>
+          <PeriodChoice block={block} name="compare" value={block.compare} hint={t("simple.inspector.compareHint")} />
+          <PeriodChoice block={block} name="spark" value={block.spark} hint={t("simple.inspector.sparkHint")} />
+        </>
+      )}
+    </>
+  );
+}
+
+/**
+ * Comparison or trend line of a key figure: one choice ("by month"); the date
+ * column is only asked when there is more than one.
+ */
+function PeriodChoice({ block, name, value, hint }: { readonly block: KpiBlock; readonly name: "compare" | "spark"; readonly value: PeriodField | undefined; readonly hint: string }): ReactNode {
+  const { t } = useI18n();
+  const { screens, viewFields } = useEditor();
+  const patch = usePatch(block);
+  const label = t(`simple.inspector.${name}`);
+  const fields = sourceFields(screens, block.source, viewFields);
+  const dates = fields.filter((f) => f.type === undefined || isDateType(f.type));
+  // The columns of the table are known and none is a date: say what is missing instead of offering it.
+  const impossible = fields.length > 0 && dates.length === 0 && value === undefined;
+  return (
+    <>
+      <SelectField
+        id={fieldId(block.id, name)}
+        label={label}
+        hint={impossible ? t("simple.inspector.needsDate") : hint}
+        disabled={impossible}
+        value={value?.period ?? "none"}
+        options={[{ value: "none", label: t(`simple.inspector.${name}None`) }, ...PERIODS.map((p) => ({ value: p, label: t(`simple.inspector.${name}Periods.${p}`) }))]}
+        onChange={(v) => {
+          patch(label, { [name]: v === "none" ? undefined : { field: value?.field ?? dates[0]?.name ?? "date", period: v as Period } });
+        }}
+      />
+      {value === undefined || dates.length === 1 ? null : (
+        <FieldPicker sourceId={block.source} only="date" label={t("simple.inspector.dateField", { setting: label })} value={value.field} onChange={(v) => { if (v !== undefined) patch(label, { [name]: { ...value, field: v } }); }} />
+      )}
     </>
   );
 }
 
 function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
   const { t } = useI18n();
+  const { screens, viewFields } = useEditor();
   const patch = usePatch(block);
   const aggregate = block.aggregate ?? "count";
   const dataBound = useDataBound(block.source);
+  const chart = block.chart ?? "bar";
+  const round = chart === "pie" || chart === "donut";
+  const fields = sourceFields(screens, block.source, viewFields);
+  const xType = fields.find((f) => f.name === block.x)?.type;
+  const byDate = isDateType(xType) || fields.length === 0 || (block.dateGroup !== undefined && xType === undefined);
+  const limit = String(block.limit ?? 12);
   return (
     <>
       <TextField label={t("simple.inspector.title")} value={block.title ?? ""} maxLength={120} onChange={(v) => { patch(t("simple.inspector.title"), { title: v === "" ? undefined : v }); }} />
       <SourceField block={block} label={t("simple.inspector.source")} />
       <SelectField
         label={t("simple.inspector.chartType")}
-        value={block.chart ?? "bar"}
-        options={(["bar", "line", "pie"] as const).map((c) => ({ value: c, label: t(`simple.inspector.charts.${c}`) }))}
-        onChange={(v) => { patch(t("simple.inspector.chartType"), { chart: v }); }}
+        value={chart}
+        options={CHART_KINDS.map((c) => ({ value: c, label: t(`simple.inspector.charts.${c}`) }))}
+        onChange={(v) => {
+          // Round charts show one data set; stacked bars need several, so they start with a choice column.
+          const split = v === "stacked_bar" && block.series === undefined ? fields.find((f) => f.type === "choice" && f.name !== block.x)?.name : block.series;
+          patch(t("simple.inspector.chartType"), { chart: v, series: v === "pie" || v === "donut" || dataBound ? undefined : split });
+        }}
       />
       {dataBound ? null : (
         <>
-          <FieldPicker id={fieldId(block.id, "x")} sourceId={block.source} label={t("simple.inspector.groupBy")} value={block.x} onChange={(v) => { if (v !== undefined) patch(t("simple.inspector.groupBy"), { x: v }); }} />
+          <FieldPicker
+            id={fieldId(block.id, "x")}
+            sourceId={block.source}
+            label={t("simple.inspector.groupBy")}
+            value={block.x}
+            onChange={(v) => {
+              if (v === undefined) return;
+              const type = fields.find((f) => f.name === v)?.type;
+              patch(t("simple.inspector.groupBy"), { x: v, dateGroup: isDateType(type) ? (block.dateGroup ?? "month") : type === undefined ? block.dateGroup : undefined });
+            }}
+          />
+          {byDate ? (
+            <SelectField
+              id={fieldId(block.id, "dateGroup")}
+              label={t("simple.inspector.dateGroup")}
+              value={block.dateGroup ?? "none"}
+              options={[{ value: "none", label: t("simple.inspector.dateGroupNone") }, ...PERIODS.map((p) => ({ value: p, label: t(`simple.inspector.periodNames.${p}`) }))]}
+              onChange={(v) => { patch(t("simple.inspector.dateGroup"), { dateGroup: v === "none" ? undefined : v }); }}
+            />
+          ) : null}
           <SelectField
             label={t("simple.inspector.aggregate")}
             value={aggregate}
@@ -315,8 +281,21 @@ function ChartInspector({ block }: { readonly block: ChartBlock }): ReactNode {
             onChange={(v) => { patch(t("simple.inspector.aggregate"), { aggregate: v, ...(v === "count" ? { y: undefined } : {}) }); }}
           />
           {aggregate === "count" ? null : (
-            <FieldPicker id={fieldId(block.id, "y")} sourceId={block.source} numeric label={t("simple.inspector.valueField")} value={block.y} emptyLabel={t("simple.inspector.chooseField")} onChange={(v) => { patch(t("simple.inspector.valueField"), { y: v }); }} />
+            <FieldPicker id={fieldId(block.id, "y")} sourceId={block.source} only="number" label={t("simple.inspector.valueField")} value={block.y} emptyLabel={t("simple.inspector.chooseField")} onChange={(v) => { patch(t("simple.inspector.valueField"), { y: v }); }} />
           )}
+          {round ? null : (
+            <FieldPicker id={fieldId(block.id, "series")} sourceId={block.source} label={t("simple.inspector.series")} hint={t("simple.inspector.seriesHint")} value={block.series} emptyLabel={t("simple.inspector.seriesNone")} onChange={(v) => { patch(t("simple.inspector.series"), { series: v }); }} />
+          )}
+          <SelectField
+            label={t("simple.inspector.limit")}
+            hint={t("simple.inspector.limitHint")}
+            value={limit}
+            options={[...new Set(["5", "8", "12", "20", "50", limit])].sort((a, b) => Number(a) - Number(b)).map((n) => ({ value: n, label: n }))}
+            onChange={(v) => { patch(t("simple.inspector.limit"), { limit: Number(v) }); }}
+          />
+          {screens.display === undefined ? (
+            <Switch label={t("simple.inspector.drill")} description={t("simple.inspector.drillHint")} checked={block.drill === true} onChange={(on) => { patch(t("simple.inspector.drill"), { drill: on ? true : undefined }); }} />
+          ) : null}
           <p className="meta">{t("simple.inspector.chartTableNote")}</p>
         </>
       )}
@@ -357,14 +336,18 @@ function TableInspector({ block }: { readonly block: TableBlock }): ReactNode {
         </fieldset>
       )}
       <Switch label={t("simple.inspector.search")} checked={block.search ?? true} onChange={(on) => { patch(t("simple.inspector.search"), { search: on }); }} />
-      <Switch
-        label={t("simple.inspector.editable")}
-        description={isTable ? t("simple.inspector.editableHint") : t("simple.inspector.editableOnlyTables")}
-        checked={isTable && block.editable === true}
-        disabled={!isTable}
-        onChange={(on) => { patch(t("simple.inspector.editable"), { editable: on }); }}
-      />
-      <Switch label={t("simple.inspector.export")} description={t("simple.inspector.exportHint")} checked={block.export === true} onChange={(on) => { patch(t("simple.inspector.export"), { export: on }); }} />
+      {screens.display === undefined ? (
+        <>
+          <Switch
+            label={t("simple.inspector.editable")}
+            description={isTable ? t("simple.inspector.editableHint") : t("simple.inspector.editableOnlyTables")}
+            checked={isTable && block.editable === true}
+            disabled={!isTable}
+            onChange={(on) => { patch(t("simple.inspector.editable"), { editable: on }); }}
+          />
+          <Switch label={t("simple.inspector.export")} description={t("simple.inspector.exportHint")} checked={block.export === true} onChange={(on) => { patch(t("simple.inspector.export"), { export: on }); }} />
+        </>
+      ) : null}
       <SelectField
         label={t("simple.inspector.pageSize")}
         value={String(block.pageSize ?? 25)}
@@ -555,6 +538,12 @@ export function BlockInspector({ blockId, onOpenCode }: { readonly blockId: stri
       break;
     case "checklist":
       body = <ChecklistInspector block={block} />;
+      break;
+    case "filter":
+      body = <FilterInspector block={block} />;
+      break;
+    case "status":
+      body = <StatusInspector block={block} />;
       break;
     case "documents":
     case "page":

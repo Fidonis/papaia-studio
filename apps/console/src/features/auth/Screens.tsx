@@ -8,6 +8,8 @@ import { Alert, StatePage } from "../../components/Feedback";
 import { useI18n } from "../../i18n";
 import { inFrame } from "../../lib/frame";
 import { useFrameTitle } from "../../lib/frameHeader";
+import { useSelfRetry } from "../runner/displayView";
+import { readView } from "../runner/frame";
 
 export function LoadingScreen(): ReactNode {
   const { t } = useI18n();
@@ -46,6 +48,7 @@ export function SignInScreen({ href, reason }: { readonly href: string; readonly
 export function GatewayFailureScreen({ onRetry }: { readonly onRetry: () => void }): ReactNode {
   const { t } = useI18n();
   const framed = useFrameTitle(t("auth.unreachableTitle"));
+  useSelfRetry(readView(window.location.search).display, onRetry);
   return (
     <div id="main" className="runner__notice">
       {framed ? null : <h1>{t("app.name")}</h1>}

@@ -8,7 +8,7 @@ import { createContext, useCallback, useContext } from "react";
 import type { ManifestOptions } from "../../../api/types";
 import { useI18n } from "../../../i18n";
 import type { Reach } from "../manifestEdit";
-import type { Block, Screens } from "./model";
+import type { Block, DefaultTexts, Screens } from "./model";
 
 export interface Editor {
   readonly screens: Screens;
@@ -71,4 +71,25 @@ export function useBlockName(): (block: Block) => string {
     own = own === undefined ? undefined : shorten(own.trim());
     return own === undefined || own === "" ? kind : `${kind}: ${own}`;
   }, [t]);
+}
+
+/** Texts that new blocks and rules start with, in the author's language. */
+export function useDefaultTexts(): DefaultTexts {
+  const { t } = useI18n();
+  return {
+    heading: t("simple.defaults.heading"),
+    text: t("simple.defaults.text"),
+    kpi: t("simple.defaults.kpi"),
+    chart: t("simple.defaults.chart"),
+    table: t("simple.defaults.table"),
+    form: t("simple.defaults.form"),
+    checklist: t("simple.defaults.checklist"),
+    item: t("simple.defaults.item"),
+    entries: t("simple.defaults.entries"),
+    submit: t("simple.defaults.submit"),
+    status: t("simple.defaults.status"),
+    statusGood: t("simple.defaults.statusGood"),
+    statusOther: t("simple.defaults.statusOther"),
+    statusHigh: t("simple.defaults.statusHigh"),
+  };
 }

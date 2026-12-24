@@ -38,6 +38,8 @@ export interface Session {
   readonly kiosk?: KioskSessionInfo | null;
   /** The installation's contact point (PLT-82) as plain text; `null` when none is set. */
   readonly contact?: string | null;
+  /** Whether speech recognition is set up (ADR-0090); absent from an older gateway. */
+  readonly speech?: boolean;
 }
 
 /**

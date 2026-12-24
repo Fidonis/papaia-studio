@@ -5266,7 +5266,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.data.kind.media",
-    "text": "Fotos",
+    "text": "Fotos und Sprache",
     "kind": "text"
   },
   {
@@ -5805,6 +5805,26 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speech",
+    "text": "Gesprochenes in Text umwandeln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speechClass",
+    "text": "Wie sensibel ist, was gesprochen wird?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speechClassHint",
+    "text": "Die Klasse gilt für Aufnahme und Text. Ohne Angabe gilt die höchste Klasse.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.media.speechHint",
+    "text": "Die App darf die Plattform bitten, auf Knopfdruck bis zu 60 Sekunden aufzunehmen. Sie erhält nur den Text; die Aufnahme wird nicht gespeichert.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.missing",
     "text": "Diese App hat noch keine Einstellungsdatei. Legen Sie die Datei in der Code-Ansicht an oder starten Sie mit einer Vorlage.",
     "kind": "text"
@@ -6021,12 +6041,12 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.section.media",
-    "text": "Fotos",
+    "text": "Fotos und Sprache",
     "kind": "text"
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.section.mediaIntro",
-    "text": "Ob die App Fotos aufnehmen darf. Die Kamera öffnet immer die Plattform, nie die App selbst; Ort und Gerätedaten werden entfernt.",
+    "text": "Ob die App Fotos aufnehmen oder Gesprochenes in Text umwandeln lassen darf. Kamera und Mikrofon öffnet immer die Plattform, nie die App selbst; Ort und Gerätedaten werden entfernt.",
     "kind": "text"
   },
   {
@@ -6485,6 +6505,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.blocks.filter",
+    "text": "Filter",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.blocks.form",
     "text": "Formular",
     "kind": "text"
@@ -6502,6 +6527,11 @@
   {
     "key": "features/builder/simple/i18n:simple.blocks.page",
     "text": "Seite",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.blocks.status",
+    "text": "Zustände",
     "kind": "text"
   },
   {
@@ -6945,6 +6975,26 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.defaults.status",
+    "text": "Stand",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.defaults.statusGood",
+    "text": "In Ordnung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.defaults.statusHigh",
+    "text": "Hoch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.defaults.statusOther",
+    "text": "Offen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.defaults.submit",
     "text": "Speichern",
     "kind": "button"
@@ -6957,6 +7007,156 @@
   {
     "key": "features/builder/simple/i18n:simple.defaults.text",
     "text": "Ihr Text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askBlock",
+    "text": "„{name}“ wird entfernt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askCancel",
+    "text": "Abbrechen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askConfirm",
+    "text": "In Anzeige umwandeln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askOption",
+    "text": "„{name}“ bleibt, aber ohne Bearbeiten, Herunterladen, Anklicken und Suchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askTitle",
+    "text": "Eine Anzeige kann nicht alles enthalten",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askUndo",
+    "text": "Mit „Rückgängig“ holen Sie alles zurück.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.askVoice",
+    "text": "Sprache und Sprachbefehle werden entfernt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.audienceText",
+    "text": "Gezeigt wird, was die angemeldete Person sehen darf. Zeigen Sie nur Daten, die alle am Aufstellort sehen dürfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.audienceTitle",
+    "text": "Wer vor dem Bildschirm steht, sieht mit",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.clock",
+    "text": "Uhrzeit anzeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.howTo",
+    "text": "Nach der Freigabe öffnen Sie die App am Bildschirm und wählen „Auf Bildschirm zeigen“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.intro",
+    "text": "So verhält sich die App auf dem Bildschirm.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.kindTitle",
+    "text": "Art der App",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.minutes.one",
+    "text": "{count} Minute",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.minutes.other",
+    "text": "{count} Minuten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.only",
+    "text": "Nur anzeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.onlyHint",
+    "text": "Für Bildschirme in Halle, Büro oder Besprechungsraum: Die App zeigt nur. Niemand kann daran etwas eingeben, ändern, senden oder herunterladen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.ownText",
+    "text": "Diese Anzeige liest aus: {tables}. In der Anzeige selbst kann niemand etwas eintragen. Wählen Sie bei den Bausteinen eine Datenquelle der Firma, wenn die Zahlen aus einem anderen System kommen sollen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.ownTitle",
+    "text": "Wer trägt die Daten ein?",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.refresh",
+    "text": "Daten neu laden alle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotate",
+    "text": "Seiten wechseln alle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotateHint",
+    "text": "Der Wechsel lässt sich am Bildschirm anhalten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotateOff",
+    "text": "Nicht wechseln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.rotateOnePage",
+    "text": "Wirkt erst ab zwei Seiten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.seconds.one",
+    "text": "{count} Sekunde",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.seconds.other",
+    "text": "{count} Sekunden",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.theme",
+    "text": "Farben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.themes.auto",
+    "text": "Wie das Gerät",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.themes.dark",
+    "text": "Dunkel",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.display.themes.light",
+    "text": "Hell",
     "kind": "text"
   },
   {
@@ -6990,8 +7190,43 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.history.commandAdded",
+    "text": "Sprachbefehl hinzugefügt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.commandChanged",
+    "text": "Sprachbefehl „{phrase}“ geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.commandRemoved",
+    "text": "Sprachbefehl „{phrase}“ entfernt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.commandsSuggested",
+    "text": "Vorgeschlagene Sprachbefehle übernommen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.created",
     "text": "App angelegt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.displayChanged",
+    "text": "Anzeige: {field} geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.displayOff",
+    "text": "Wieder eine normale App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.displayOn",
+    "text": "In eine Anzeige umgewandelt",
     "kind": "text"
   },
   {
@@ -7130,6 +7365,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.history.voiceChanged",
+    "text": "Sprache: {field} geändert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.voiceOff",
+    "text": "Sprache ausgeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.voiceOn",
+    "text": "Sprache eingeschaltet",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.addItem",
     "text": "Punkt hinzufügen",
     "kind": "text"
@@ -7165,6 +7415,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.better",
+    "text": "Besser ist",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.down",
+    "text": "ein niedrigerer Wert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.betterOptions.up",
+    "text": "ein höherer Wert",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.chartTableNote",
     "text": "Zu jedem Diagramm erzeugt die App eine Tabelle für Screenreader.",
     "kind": "text"
@@ -7175,8 +7440,23 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.area",
+    "text": "Fläche",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.charts.bar",
-    "text": "Balken",
+    "text": "Säulen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.donut",
+    "text": "Ring",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.horizontal_bar",
+    "text": "Balken (quer)",
     "kind": "text"
   },
   {
@@ -7187,6 +7467,11 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.charts.pie",
     "text": "Kreis",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.charts.stacked_bar",
+    "text": "Säulen, gestapelt",
     "kind": "text"
   },
   {
@@ -7210,8 +7495,73 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.compare",
+    "text": "Vergleich",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.compareHint",
+    "text": "Verglichen wird bis zum gleichen Zeitpunkt, zum Beispiel der 1. bis 12. mit dem 1. bis 12. des Vormonats. Die große Zahl zählt weiter alle Zeiträume. Ein Filter auf dieses Datum ändert den Vergleich nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.compareNone",
+    "text": "Kein Vergleich",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.day",
+    "text": "Heute mit gestern",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.month",
+    "text": "Dieser Monat mit dem letzten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.quarter",
+    "text": "Dieses Quartal mit dem letzten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.week",
+    "text": "Diese Woche mit der letzten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.comparePeriods.year",
+    "text": "Dieses Jahr mit dem letzten",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.customNote",
     "text": "Dieser Baustein enthält eigenen Code ({module}). Er läuft nur in der echten App und wird in der Code-Ansicht bearbeitet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.dateField",
+    "text": "{setting}: Datum aus Spalte",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.dateGroup",
+    "text": "Datum zusammenfassen nach",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.dateGroupNone",
+    "text": "Nicht zusammenfassen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.drill",
+    "text": "Anklicken filtert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.drillHint",
+    "text": "Ein Klick auf eine Gruppe schränkt alles auf der Seite auf sie ein.",
     "kind": "text"
   },
   {
@@ -7252,6 +7602,76 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.fieldNameHint",
     "text": "Name des Feldes, wie die Datenquelle es liefert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterAdd",
+    "text": "Filterfeld hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterAll",
+    "text": "Alles zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterBy",
+    "text": "Filtern nach",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControl",
+    "text": "Bedienung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.daterange",
+    "text": "Zeitraum wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.multi",
+    "text": "Mehrere Möglichkeiten wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.search",
+    "text": "Text suchen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterControls.select",
+    "text": "Eine Möglichkeit wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterFieldN",
+    "text": "Filterfeld {n}: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterFields",
+    "text": "Filterfelder",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterHint",
+    "text": "Ein Filter gilt für alles auf dieser Seite, das dieses Feld kennt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterRemove",
+    "text": "Filterfeld „{name}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterStart",
+    "text": "Zu Beginn",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterUntouched",
+    "text": "Wirkt nicht auf: {names}. Diese Daten haben keines der Filterfelder.",
     "kind": "text"
   },
   {
@@ -7320,6 +7740,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.labelField",
+    "text": "Name des Eintrags aus Spalte",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.level",
     "text": "Größe",
     "kind": "text"
@@ -7335,6 +7760,16 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.limit",
+    "text": "Höchstens so viele Gruppen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.limitHint",
+    "text": "Weniger Gruppen sind leichter zu lesen. Bei Zeiträumen bleiben die neuesten, sonst wird der Rest als „Sonstige“ zusammengefasst.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.moreTables",
     "text": "Weitere eigene Tabellen",
     "kind": "text"
@@ -7342,6 +7777,11 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.moreViews",
     "text": "Datenquellen der Firma",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.needsDate",
+    "text": "Dafür braucht die Tabelle eine Spalte der Art Datum. Sie legen sie im Reiter „Daten“ an.",
     "kind": "text"
   },
   {
@@ -7375,6 +7815,31 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.eq",
+    "text": "gleich ist",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.gt",
+    "text": "größer ist als",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.gte",
+    "text": "mindestens so groß ist",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.lt",
+    "text": "kleiner ist als",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ops.lte",
+    "text": "höchstens so groß ist",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.pageSize",
     "text": "Zeilen pro Seite",
     "kind": "text"
@@ -7382,6 +7847,31 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.period",
     "text": "Beginnt neu",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.day",
+    "text": "Tag",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.month",
+    "text": "Monat",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.quarter",
+    "text": "Quartal",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.week",
+    "text": "Woche",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.periodNames.year",
+    "text": "Jahr",
     "kind": "text"
   },
   {
@@ -7400,6 +7890,41 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.rangeOwn",
+    "text": "Fester Zeitraum (aus der Code-Ansicht)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.last_30_days",
+    "text": "Letzte 30 Tage",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.last_7_days",
+    "text": "Letzte 7 Tage",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.this_month",
+    "text": "Dieser Monat",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.this_quarter",
+    "text": "Dieses Quartal",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.this_year",
+    "text": "Dieses Jahr",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ranges.today",
+    "text": "Heute",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.remove",
     "text": "Entfernen",
     "kind": "text"
@@ -7412,6 +7937,61 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.requiredColumn",
     "text": "Pflichtfeld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleAdd",
+    "text": "Regel hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleDown",
+    "text": "Regel „{text}“ nach unten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleN",
+    "text": "Regel {n}: {text}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleRemove",
+    "text": "Regel „{text}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleText",
+    "text": "Angezeigter Text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleTone",
+    "text": "Bedeutung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleUp",
+    "text": "Regel „{text}“ nach oben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleValue",
+    "text": "Wert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.ruleWhen",
+    "text": "Wenn der Wert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.rules",
+    "text": "Regeln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.rulesHint",
+    "text": "Die erste passende Regel gilt. Der Text steht immer neben dem Zeichen, damit der Zustand nicht nur an der Farbe hängt.",
     "kind": "text"
   },
   {
@@ -7440,8 +8020,78 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.series",
+    "text": "Aufteilen nach",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.seriesHint",
+    "text": "Zeigt bis zu sechs Datenreihen nebeneinander; der Rest wird „Sonstige“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.seriesNone",
+    "text": "Nicht aufteilen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.source",
     "text": "Daten aus",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.spark",
+    "text": "Verlaufslinie",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkHint",
+    "text": "Kleine Linie unter der Zahl. Ein Filter auf dieses Datum ändert sie nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkNone",
+    "text": "Keine Linie",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.day",
+    "text": "Ein Punkt pro Tag",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.month",
+    "text": "Ein Punkt pro Monat",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.quarter",
+    "text": "Ein Punkt pro Quartal",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.week",
+    "text": "Ein Punkt pro Woche",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.sparkPeriods.year",
+    "text": "Ein Punkt pro Jahr",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.statusField",
+    "text": "Zustand aus Spalte",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.statusFieldHint",
+    "text": "Nach dieser Spalte entscheiden die Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.statusLimit",
+    "text": "Höchstens so viele Einträge",
     "kind": "text"
   },
   {
@@ -7460,6 +8110,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.target",
+    "text": "Zielwert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.targetHint",
+    "text": "Leer lassen, wenn es kein Ziel gibt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.targetTitle",
+    "text": "Ziel",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.text",
     "text": "Text",
     "kind": "text"
@@ -7473,6 +8138,26 @@
     "key": "features/builder/simple/i18n:simple.inspector.title",
     "text": "Titel",
     "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.bad",
+    "text": "Schlecht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.good",
+    "text": "Gut",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.neutral",
+    "text": "Neutral",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.tones.warn",
+    "text": "Achtung",
+    "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.inspector.toolBlockNote",
@@ -7840,8 +8525,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.palette.displayHint",
+    "text": "Eine Anzeige zeigt nur. Deshalb fehlen hier Bausteine zum Eingeben und Filtern.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.palette.hint",
     "text": "Klicken fügt hinzu, oder ziehen Sie einen Baustein in den Aufbau.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.palette.nothingToFilter",
+    "text": "Jedes Feld dieser Seite lässt sich schon filtern. Der vorhandene Filter ist jetzt geöffnet.",
     "kind": "text"
   },
   {
@@ -7867,6 +8562,16 @@
   {
     "key": "features/builder/simple/i18n:simple.problems.columnAny",
     "text": "Tabelle „{table}“, Spalte „{column}“: eine Einstellung fehlt oder passt nicht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.problems.command",
+    "text": "Sprachbefehl „{phrase}“: Die Sätze sind doppelt vergeben, oder das Ziel passt nicht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.problems.display",
+    "text": "Anzeige: eine Einstellung fehlt oder passt nicht",
     "kind": "text"
   },
   {
@@ -7907,6 +8612,11 @@
   {
     "key": "features/builder/simple/i18n:simple.problems.unnamedColumn",
     "text": "ohne Namen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.problems.voice",
+    "text": "Sprache: eine Einstellung fehlt oder passt nicht",
     "kind": "text"
   },
   {
@@ -8035,6 +8745,16 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.speechScope.added",
+    "text": "Die App darf Gesprochenes in Text umwandeln lassen. Die Aufnahme startet nur auf Knopfdruck.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.speechScope.removed",
+    "text": "Die App darf nichts Gesprochenes mehr in Text umwandeln lassen.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.describeHint",
     "text": "Zum Beispiel, was erfasst, angezeigt oder abgehakt werden soll und wer es nutzt.",
     "kind": "text"
@@ -8130,6 +8850,26 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.defaultName",
+    "text": "Meine Anzeige",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.kicker",
+    "text": "Nur zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.text",
+    "text": "Zahlen und Zustände groß auf einem Bildschirm, ohne Eingaben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.display.title",
+    "text": "Anzeige",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.kinds.form.defaultName",
     "text": "Meine Erfassung",
     "kind": "text"
@@ -8167,6 +8907,26 @@
   {
     "key": "features/builder/simple/i18n:simple.start.kinds.list.title",
     "text": "Liste / Tabelle",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.defaultName",
+    "text": "Meine Sprach-App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.kicker",
+    "text": "Freihändig",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.text",
+    "text": "Filtern, vorlesen lassen und diktieren, per Sprache oder getippt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.voice.title",
+    "text": "Sprach-App",
     "kind": "title"
   },
   {
@@ -8226,7 +8986,12 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.start.templates.dashboard",
-    "text": "Kennzahlen, Diagramme und eine Liste aller Aufträge.",
+    "text": "Aufträge mit Filter, Vergleich zum Vormonat, Verlauf und Stand.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.display",
+    "text": "Lieferungen, Paletten und Stand der Tore für den Bildschirm in der Halle.",
     "kind": "text"
   },
   {
@@ -8237,6 +9002,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.list",
     "text": "Bestand mit Standort und Anzahl führen und durchsuchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.voice",
+    "text": "Beim Rundgang Maschinen prüfen, Bemerkungen diktieren und Zustände abfragen.",
     "kind": "text"
   },
   {
@@ -8275,6 +9045,11 @@
     "kind": "tab"
   },
   {
+    "key": "features/builder/simple/i18n:simple.tabs.display",
+    "text": "Anzeige",
+    "kind": "tab"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.tabs.label",
     "text": "Eigenschaften",
     "kind": "tab"
@@ -8282,6 +9057,11 @@
   {
     "key": "features/builder/simple/i18n:simple.tabs.settings",
     "text": "Einstellungen",
+    "kind": "tab"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.tabs.voice",
+    "text": "Sprache",
     "kind": "tab"
   },
   {
@@ -8310,8 +9090,228 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.validation.number",
+    "text": "Bitte eine Zahl eingeben. Bis dahin gilt der letzte gültige Wert.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.validation.required",
     "text": "Bitte ausfüllen. Bis dahin gilt weiter „{kept}“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.action",
+    "text": "Was dann geschieht",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.fill",
+    "text": "In ein Formularfeld eintragen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.filter",
+    "text": "Filter setzen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.read",
+    "text": "Kennzahl oder Zustand vorlesen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.refresh",
+    "text": "Daten neu laden",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.reset",
+    "text": "Filter zurücksetzen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.actions.screen",
+    "text": "Seite öffnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.add",
+    "text": "Befehl hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.builtIn",
+    "text": "Ohne Einrichtung verstanden werden die Namen der Seiten sowie „Aktualisieren“, „Zurücksetzen“ und „Hilfe“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.class",
+    "text": "Wie vertraulich ist, was gesprochen wird?",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.classHint",
+    "text": "Danach richtet sich, welches Modell die Aufnahme in Text umwandeln darf. Aufnahmen werden nicht gespeichert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.command",
+    "text": "Befehl „{phrase}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.commands.one",
+    "text": "1 eigener Befehl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.commands.other",
+    "text": "{count} eigene Befehle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.commandsHint",
+    "text": "Ein Befehl besteht aus Sätzen, die jemand sagt oder tippt, und dem, was dann geschieht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.dictation",
+    "text": "Diktieren in Textfeldern",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.dictationHint",
+    "text": "Der Text steht danach im Feld. Gespeichert wird erst auf Knopfdruck.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.fillHint",
+    "text": "Eingetragen wird, was nach dem Satz gesprochen wird. Gespeichert wird erst auf Knopfdruck.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.fillTarget",
+    "text": "Formularfeld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.filterTarget",
+    "text": "Filterfeld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.language",
+    "text": "Gesprochene Sprache",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.languageApp",
+    "text": "Wie die App",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.languages.de",
+    "text": "Deutsch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.languages.en",
+    "text": "Englisch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.newPhrase",
+    "text": "Neuer Befehl",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.on",
+    "text": "Mit Sprache bedienen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.onHint",
+    "text": "Jeder Befehl geht auch getippt. Kein Befehl speichert, sendet oder löscht etwas.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.phrases",
+    "text": "Was jemand sagt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.phrasesHint",
+    "text": "Ein Satz pro Zeile, höchstens acht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.readTarget",
+    "text": "Vorlesen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.remove",
+    "text": "Befehl „{phrase}“ entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.screenTarget",
+    "text": "Seite",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggest.one",
+    "text": "1 passenden Befehl vorschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggest.other",
+    "text": "{count} passende Befehle vorschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggestedAnnounce.one",
+    "text": "1 Befehl hinzugefügt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.suggestedAnnounce.other",
+    "text": "{count} Befehle hinzugefügt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.value",
+    "text": "Auswählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.valueHint",
+    "text": "Zum Beispiel wählt „Region Nord“ die Möglichkeit „Nord“ aus.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.voice.valueSpoken",
+    "text": "Was danach gesagt wird",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.display",
+    "text": "Nur Anzeige",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.displayMeaning",
+    "text": "Diese App zeigt nur Daten. Sie kann nichts speichern, senden oder herunterladen und eignet sich für einen Bildschirm.",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.voice",
+    "text": "Mit Sprache",
+    "kind": "text"
+  },
+  {
+    "key": "features/catalog/i18n:catalogKind.voiceMeaning",
+    "text": "Diese App lässt sich mit Sprache oder getippten Befehlen bedienen. Aufgenommen wird nur auf Knopfdruck; Aufnahmen werden nicht gespeichert.",
     "kind": "text"
   },
   {
@@ -9763,6 +10763,126 @@
     "key": "features/runner/i18n:device.capture.useCamera",
     "text": "Kamera verwenden",
     "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.exit",
+    "text": "Anzeige beenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.fullscreen",
+    "text": "Vollbild",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.label",
+    "text": "Anzeige",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.leaveFullscreen",
+    "text": "Vollbild beenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.mayTurnOff",
+    "text": "Der Bildschirm kann sich abschalten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.offline",
+    "text": "Keine Verbindung. Die Werte können veraltet sein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.show",
+    "text": "Auf Bildschirm zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.display.unreachable",
+    "text": "Die Plattform antwortet nicht. Die Werte können veraltet sein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.cancel",
+    "text": "Abbrechen",
+    "kind": "button"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.denied",
+    "text": "Der Mikrofonzugriff wurde nicht erlaubt. Sie können den Text stattdessen in der App eintippen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.failed",
+    "text": "Die Aufnahme ließ sich nicht starten oder wurde unterbrochen. Bitte erneut versuchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.hidden",
+    "text": "Die Aufnahme wurde beendet und verworfen, weil die Seite nicht mehr sichtbar war.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.missing",
+    "text": "Es wurde kein Mikrofon gefunden. Sie können den Text stattdessen in der App eintippen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.nothing",
+    "text": "Es wurde nichts verstanden. Bitte erneut aufnehmen und näher am Mikrofon sprechen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.errors.recognition",
+    "text": "Die Aufnahme konnte nicht in Text umgewandelt werden. Bitte Verbindung prüfen und erneut aufnehmen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.intro",
+    "text": "{app} möchte hören, was Sie sagen. Die App erhält nur den erkannten Text. Ein von Ihrer Organisation eingerichtetes Modell wandelt die Aufnahme in Text um; die Plattform speichert sie nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.ready",
+    "text": "Es wird noch nichts aufgenommen. Eine Aufnahme dauert höchstens {seconds} Sekunden.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.recognising",
+    "text": "Sprache wird in Text umgewandelt …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.recording",
+    "text": "Aufnahme läuft",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.secondsLeft",
+    "text": "noch {seconds} s",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.start",
+    "text": "Aufnahme starten",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.starting",
+    "text": "Mikrofon wird gestartet …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.stop",
+    "text": "Aufnahme beenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.listen.title",
+    "text": "Spracheingabe für {app}",
+    "kind": "title"
   },
   {
     "key": "features/runner/i18n:device.offline.details",

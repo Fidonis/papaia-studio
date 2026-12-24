@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { AppCard, runnerPath } from "../../src/features/catalog/AppCard";
+import { appKinds } from "../../src/features/catalog/kinds";
 import { activeFacets, apiFilters, EMPTY_QUERY, isFiltered, MAX_QUERY_LENGTH, paramsFrom, queryFrom, sortApps } from "../../src/features/catalog/filters";
 import { CATALOG_APP, page } from "../fixtures";
 import { axe, renderApp, renderWithProviders } from "../utils";
@@ -58,6 +59,18 @@ describe("AppCard", () => {
     expect(within(card).getByText("Reviewed by the team")).toBeInTheDocument();
     expect(within(card).queryByText(/Tier T/u)).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("marks show-only and voice apps the server names, and guesses nothing", async () => {
+    const app = { ...CATALOG_APP, features: ["voice", "display", "something_new"] } as unknown as typeof CATALOG_APP;
+    const { container } = renderWithProviders(<AppCard app={app} onDetails={() => undefined} />);
+    const facts = await screen.findByRole("list", { name: /Purchase requests/u });
+    expect(within(facts).getByText("Show only")).toBeInTheDocument();
+    expect(within(facts).getByText("By voice")).toBeInTheDocument();
+    expect(within(facts).getAllByRole("listitem")).toHaveLength(4);
+    expect(await axe(container)).toHaveNoViolations();
+    expect(appKinds(CATALOG_APP)).toEqual([]);
+    expect(appKinds({ ...CATALOG_APP, features: "voice" } as unknown as typeof CATALOG_APP)).toEqual([]);
   });
 
   it("encodes slugs in runner links", () => {

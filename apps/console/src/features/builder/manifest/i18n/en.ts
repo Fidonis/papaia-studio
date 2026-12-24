@@ -79,8 +79,8 @@ export const manifestFormEn: Widen<typeof manifestFormDe> = {
     llmIntro: "Whether and how the app uses language models.",
     storage: "Storage",
     storageIntro: "The app's own tables. The class of a table applies to every row.",
-    media: "Photos",
-    mediaIntro: "Whether the app may take photos. The camera is always opened by the platform, never by the app itself; location and device data are removed.",
+    media: "Photos and speech",
+    mediaIntro: "Whether the app may take photos or have spoken words turned into text. Camera and microphone are always opened by the platform, never by the app itself; location and device data are removed.",
     offline: "Offline",
     offlineIntro: "Tables into which the app may queue new entries without a network. Insert only; reading and changing do not work offline.",
     retention: "Retention",
@@ -155,7 +155,7 @@ export const manifestFormEn: Widen<typeof manifestFormDe> = {
       egress: "Send data outside",
       llm: "Language model",
       store: "Own tables",
-      media: "Photos",
+      media: "Photos and speech",
     },
     kindHint: {
       view: "A query approved by the administration. From qualification Q2.",
@@ -279,8 +279,12 @@ export const manifestFormEn: Widen<typeof manifestFormDe> = {
   media: {
     photo: "Take photos",
     photoHint: "The app may ask the platform to take a photo. Photos are stored in a photo column.",
+    speech: "Turn spoken words into text",
+    speechHint: "The app may ask the platform to record up to 60 seconds at the press of a button. It receives only the text; the recording is not stored.",
     class: "How sensitive are the photos?",
     classHint: "The class labels every photo. Without it the highest class applies.",
+    speechClass: "How sensitive is what is spoken?",
+    speechClassHint: "The class applies to recording and text. Without it the highest class applies.",
   },
   offline: {
     empty: "First add a table under “Storage”.",

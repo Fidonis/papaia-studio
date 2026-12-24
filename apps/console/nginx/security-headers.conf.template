@@ -19,5 +19,6 @@ add_header Cross-Origin-Opener-Policy "same-origin" always;
 add_header Cross-Origin-Resource-Policy "same-origin" always;
 # camera=(self): the shell's photo dialog (contract S6) may use the camera;
 # no frame may, because the app iframe's allow attribute says camera 'none'
-# and the app-host denies it from the inside.
-add_header Permissions-Policy "accelerometer=(), camera=(self), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), clipboard-read=()" always;
+# and the app-host denies it from the inside. microphone=(self) likewise: only
+# the shell's recording dialog (ADR-0090) may listen, no frame.
+add_header Permissions-Policy "accelerometer=(), camera=(self), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), midi=(), payment=(), usb=(), serial=(), hid=(), bluetooth=(), clipboard-read=()" always;

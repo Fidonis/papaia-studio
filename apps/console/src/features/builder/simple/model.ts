@@ -9,7 +9,7 @@
  * source for an app table is created when a block needs one. The runtime and
  * the server validate again; nothing here is trusted.
  */
-import type { ScreensV1 } from "@papaia-studio/blocks";
+import { DISPLAY_REFUSED_BLOCKS, DISPLAY_REFUSED_OPTIONS, foldPhrase, type ScreensV1 } from "@papaia-studio/blocks";
 
 export const SCREENS_PATH = "app.screens.json";
 
@@ -64,13 +64,24 @@ export interface ToolSource {
   readonly rows?: string | undefined;
 }
 
-export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow";
+export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow" | "filter" | "status";
 /**
  * Block types the palette offers. `custom` needs code and comes from the code
  * view; documents, page and ask need a connector tool and come from the
  * assistant or are switched over in the inspector.
  */
-export const PALETTE: readonly Exclude<BlockType, "custom" | "documents" | "page" | "ask" | "workflow">[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist"];
+export type PaletteType = Exclude<BlockType, "custom" | "documents" | "page" | "ask" | "workflow">;
+export const PALETTE: readonly PaletteType[] = ["heading", "text", "kpi", "chart", "status", "table", "filter", "form", "checklist"];
+
+/** Block types the palette offers for this app: a display app only shows data (ADR-0089). */
+export function paletteFor(screens: Screens): readonly PaletteType[] {
+  return screens.display === undefined ? PALETTE : PALETTE.filter((type) => !(DISPLAY_REFUSED_BLOCKS as readonly string[]).includes(type));
+}
+
+/** Calendar periods of comparisons, trend lines and charts. */
+export type Period = "day" | "week" | "month" | "quarter" | "year";
+export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "year"];
+export type Scalar = string | number | boolean;
 
 interface BlockBase {
   readonly id: string;
@@ -86,15 +97,27 @@ export interface KpiBlock extends BlockBase {
   readonly field?: string | undefined;
   readonly format?: "number" | "currency" | "percent" | undefined;
   readonly unit?: string | undefined;
+  readonly target?: number | undefined;
+  readonly better?: "up" | "down" | undefined;
+  readonly compare?: PeriodField | undefined;
+  readonly spark?: PeriodField | undefined;
 }
+/** A date field and the calendar period it is grouped by. */
+export interface PeriodField { readonly field: string; readonly period: Period }
+export type ChartKind = "bar" | "line" | "pie" | "area" | "donut" | "stacked_bar" | "horizontal_bar";
+export const CHART_KINDS: readonly ChartKind[] = ["bar", "horizontal_bar", "stacked_bar", "line", "area", "pie", "donut"];
 export interface ChartBlock extends BlockBase {
   readonly type: "chart";
   readonly source: string;
   readonly title?: string | undefined;
-  readonly chart?: "bar" | "line" | "pie" | undefined;
+  readonly chart?: ChartKind | undefined;
   readonly x: string;
   readonly y?: string | undefined;
   readonly aggregate?: "count" | "sum" | "avg" | undefined;
+  readonly series?: string | undefined;
+  readonly dateGroup?: Period | undefined;
+  readonly limit?: number | undefined;
+  readonly drill?: boolean | undefined;
 }
 export interface TableBlock extends BlockBase {
   readonly type: "table";
@@ -176,7 +199,41 @@ export interface WorkflowBlock extends BlockBase {
   readonly fields?: readonly WorkflowField[] | undefined;
   readonly successMessage?: string | undefined;
 }
-export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock;
+export type FilterControl = "select" | "multi" | "daterange" | "search";
+export const FILTER_CONTROLS: readonly FilterControl[] = ["select", "multi", "daterange", "search"];
+export const DATE_RANGES = ["today", "last_7_days", "last_30_days", "this_month", "this_quarter", "this_year"] as const;
+export type FilterDefault = Scalar | readonly Scalar[] | { readonly from?: string | undefined; readonly to?: string | undefined };
+export interface FilterField {
+  readonly field: string;
+  readonly label?: string | undefined;
+  readonly control: FilterControl;
+  readonly default?: FilterDefault | undefined;
+}
+/** Choices for everything on the same page; kept in memory only (ADR-0088). */
+export interface FilterBlock extends BlockBase {
+  readonly type: "filter";
+  readonly title?: string | undefined;
+  readonly fields: readonly FilterField[];
+}
+export const MAX_FILTER_FIELDS = 6;
+
+export type StatusOp = "eq" | "gte" | "lte" | "gt" | "lt";
+export const STATUS_OPS: readonly StatusOp[] = ["eq", "gte", "gt", "lte", "lt"];
+export type StatusTone = "good" | "warn" | "bad" | "neutral";
+export const STATUS_TONES: readonly StatusTone[] = ["good", "warn", "bad", "neutral"];
+export interface StatusRule { readonly op: StatusOp; readonly value: Scalar; readonly tone: StatusTone; readonly text: string }
+/** Entries with a state each; the first rule that matches decides (ADR-0088). */
+export interface StatusBlock extends BlockBase {
+  readonly type: "status";
+  readonly source: string;
+  readonly title?: string | undefined;
+  readonly labelField: string;
+  readonly valueField: string;
+  readonly rules: readonly StatusRule[];
+  readonly limit?: number | undefined;
+}
+export const MAX_RULES = 8;
+export type Block = FilterBlock | StatusBlock | HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock;
 
 export interface Screen {
   readonly id: string;
@@ -185,11 +242,39 @@ export interface Screen {
   readonly blocks: readonly Block[];
 }
 
+/** Makes the app show-only (ADR-0089). */
+export interface Display {
+  readonly refreshSeconds?: number | undefined;
+  readonly rotateSeconds?: number | undefined;
+  readonly clock?: boolean | undefined;
+  readonly theme?: "auto" | "light" | "dark" | undefined;
+}
+
+/** What a voice command does; none of them writes (ADR-0090). */
+export type VoiceAction =
+  | { readonly kind: "screen"; readonly screen: string }
+  | { readonly kind: "filter"; readonly filter: string; readonly field: string; readonly value?: Scalar | undefined }
+  | { readonly kind: "reset" }
+  | { readonly kind: "refresh" }
+  | { readonly kind: "read"; readonly block: string }
+  | { readonly kind: "fill"; readonly block: string; readonly column: string };
+export interface VoiceCommand { readonly id: string; readonly phrases: readonly string[]; readonly action: VoiceAction }
+export interface Voice {
+  readonly class?: DataClass | undefined;
+  readonly language?: "de" | "en" | undefined;
+  readonly commands?: readonly VoiceCommand[] | undefined;
+  readonly dictation?: boolean | undefined;
+}
+export const MAX_COMMANDS = 40;
+export const MAX_PHRASES = 8;
+
 export interface Screens {
   readonly version: 1;
   readonly sources?: Readonly<Record<string, Source>> | undefined;
   readonly tables?: readonly Table[] | undefined;
   readonly screens: readonly Screen[];
+  readonly display?: Display | undefined;
+  readonly voice?: Voice | undefined;
 }
 
 /** The runtime's type for the same document (its own declaration; structurally the same file). */
@@ -275,13 +360,35 @@ export function findBlock(screens: Screens, id: string | undefined): { block: Bl
 }
 
 /** Column names a source offers: the table's columns, or the known fields of a view (may be empty). */
-export function sourceFields(screens: Screens, sourceId: string | undefined, viewFields: (view: string) => readonly string[] = () => []): readonly { name: string; label: string; type?: ColumnType }[] {
+export function sourceFields(screens: Screens, sourceId: string | undefined, viewFields: (view: string) => readonly string[] = () => []): readonly KnownField[] {
   const source = sourceId === undefined ? undefined : sources(screens)[sourceId];
   if (source === undefined) return [];
-  if (source.kind === "table") return (findTable(screens, source.table)?.columns ?? []).map((c) => ({ name: c.name, label: c.label ?? c.name, type: c.type }));
+  if (source.kind === "table") return (findTable(screens, source.table)?.columns ?? []).map((c) => ({ name: c.name, label: c.label ?? c.name, type: c.type, options: c.options }));
   if (source.kind === "tool") return [];
   if (source.kind === "data") return (source.dimensions ?? []).map((name) => ({ name, label: name }));
   return viewFields(source.view).map((name) => ({ name, label: name }));
+}
+
+/** A field blocks can read, with its type and choices when they are known (own tables). */
+export interface KnownField { readonly name: string; readonly label: string; readonly type?: ColumnType; readonly options?: readonly string[] | undefined }
+
+export const isDateType = (type: ColumnType | undefined): boolean => type === "date" || type === "datetime";
+export const isNumberType = (type: ColumnType | undefined): boolean => type === "integer" || type === "decimal";
+
+/** Fields of every source the blocks of a page read, each name once: what a filter on that page can use. */
+export function screenFields(screens: Screens, screen: Screen, viewFields: (view: string) => readonly string[] = () => []): readonly KnownField[] {
+  const found = new Map<string, KnownField>();
+  for (const block of screen.blocks) {
+    if (!("source" in block)) continue;
+    for (const field of sourceFields(screens, block.source, viewFields)) if (field.type !== "photo" && !found.has(field.name)) found.set(field.name, field);
+  }
+  return [...found.values()];
+}
+
+/** The control that suits a field: a choice for known values, a period for dates, else a search. */
+export function controlFor(type: ColumnType | undefined): FilterControl {
+  if (isDateType(type)) return "daterange";
+  return type === "choice" || type === "boolean" ? "select" : "search";
 }
 
 /** Blocks that use a source or table (to keep the data tab from removing what is in use). */
@@ -304,13 +411,19 @@ function mapScreen(screens: Screens, screenId: string, fn: (screen: Screen) => S
   return { ...screens, screens: screens.screens.map((s) => (s.id === screenId ? fn(s) : s)) };
 }
 
-/** Replaces the block with id `block.id`. */
-export function updateBlock(screens: Screens, block: Block): Screens {
-  return { ...screens, screens: screens.screens.map((s) => ({ ...s, blocks: s.blocks.map((b) => (b.id === block.id ? block : b)) })) };
+/** Without keys that are `undefined`: a cleared setting is a missing one, as in the file. */
+export function compact<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+}
+
+/** Replaces the block with id `next.id`. */
+export function updateBlock(screens: Screens, next: Block): Screens {
+  const block = compact(next);
+  return tidyVoice({ ...screens, screens: screens.screens.map((s) => ({ ...s, blocks: s.blocks.map((b) => (b.id === block.id ? block : b)) })) });
 }
 
 export function removeBlock(screens: Screens, id: string): Screens {
-  return { ...screens, screens: screens.screens.map((s) => ({ ...s, blocks: s.blocks.filter((b) => b.id !== id) })) };
+  return tidyVoice({ ...screens, screens: screens.screens.map((s) => ({ ...s, blocks: s.blocks.filter((b) => b.id !== id) })) });
 }
 
 /** Inserts `block` into `screenId` at `index` (end when omitted). */
@@ -326,7 +439,9 @@ export function insertBlock(screens: Screens, screenId: string, block: Block, in
 export function moveBlockToScreen(screens: Screens, id: string, screenId: string): Screens {
   const found = findBlock(screens, id);
   if (found === undefined || found.screen.id === screenId || !screens.screens.some((s) => s.id === screenId)) return screens;
-  return insertBlock(removeBlock(screens, id), screenId, found.block);
+  // Not `removeBlock`: the block stays in the app, and so do the voice commands that use it.
+  const without = mapScreen(screens, found.screen.id, (s) => ({ ...s, blocks: s.blocks.filter((b) => b.id !== id) }));
+  return insertBlock(without, screenId, found.block);
 }
 
 /** Moves a block within its screen to `to` (clamped). */
@@ -351,7 +466,7 @@ export function addScreen(screens: Screens, title: string): { screens: Screens; 
 
 export function removeScreen(screens: Screens, id: string): Screens {
   if (screens.screens.length <= 1) return screens;
-  return { ...screens, screens: screens.screens.filter((s) => s.id !== id) };
+  return tidyVoice({ ...screens, screens: screens.screens.filter((s) => s.id !== id) });
 }
 
 export function moveScreen(screens: Screens, id: string, to: number): Screens {
@@ -365,7 +480,8 @@ export function moveScreen(screens: Screens, id: string, to: number): Screens {
 
 export function upsertTable(screens: Screens, table: Table): Screens {
   const exists = tables(screens).some((t) => t.name === table.name);
-  return { ...screens, tables: exists ? tables(screens).map((t) => (t.name === table.name ? table : t)) : [...tables(screens), table] };
+  const clean = compact({ ...table, columns: table.columns.map(compact) });
+  return { ...screens, tables: exists ? tables(screens).map((t) => (t.name === table.name ? clean : t)) : [...tables(screens), clean] };
 }
 
 /** Removes a table and its table sources; callers check {@link usages} first. */
@@ -457,13 +573,19 @@ export interface DefaultTexts {
   readonly item: string;
   readonly entries: string;
   readonly submit: string;
+  readonly status: string;
+  readonly statusGood: string;
+  readonly statusOther: string;
+  readonly statusHigh: string;
 }
 
 /**
  * Adds a new block of `type` to `screenId` (after `afterId`, else at the end)
- * with settings that render right away. Returns the new app and block id.
+ * with settings that render right away. Returns the new app and block id. A
+ * page is filtered by a field only once: when nothing is left to filter, the
+ * app stays as it is and the id is that of the filter already there.
  */
-export function addBlock(screens: Screens, screenId: string, type: (typeof PALETTE)[number], texts: DefaultTexts, at?: number): { screens: Screens; id: string } {
+export function addBlock(screens: Screens, screenId: string, type: PaletteType, texts: DefaultTexts, at?: number): { screens: Screens; id: string } {
   const id = newBlockId(screens, type);
   let next = screens;
   let block: Block;
@@ -495,6 +617,35 @@ export function addBlock(screens: Screens, screenId: string, type: (typeof PALET
       block = { id, type, source: s.id, title: texts.table, search: true };
       break;
     }
+    case "status": {
+      const s = anySource(next, texts.entries);
+      next = s.screens;
+      const fields = sourceFields(next, s.id);
+      const value = fields.find((f) => f.type === "choice") ?? fields.find((f) => isNumberType(f.type)) ?? fields.find((f) => f.type === "boolean") ?? fields[0];
+      const label = fields.find((f) => f.type === "text" && f.name !== value?.name) ?? fields[0];
+      block = { id, type, source: s.id, title: texts.status, labelField: label?.name ?? "name", valueField: value?.name ?? "status", rules: defaultRules(value, texts), width: "half" };
+      break;
+    }
+    case "filter": {
+      const page = next.screens.find((s) => s.id === screenId);
+      let fields = page === undefined ? [] : screenFields(next, page);
+      const taken = new Set((page?.blocks ?? []).flatMap((b) => (b.type === "filter" ? b.fields.map((f) => f.field) : [])));
+      if (fields.length === 0) {
+        const s = anySource(next, texts.entries);
+        next = s.screens;
+        fields = sourceFields(next, s.id);
+      }
+      const free = fields.filter((f) => !taken.has(f.name));
+      const chosen = [...free.filter((f) => f.type === "choice").slice(0, 2), ...free.filter((f) => isDateType(f.type)).slice(0, 1)];
+      const start = chosen.length > 0 ? chosen : free.slice(0, 1);
+      if (start.length === 0) {
+        const existing = page?.blocks.find((b) => b.type === "filter");
+        if (existing !== undefined) return { screens, id: existing.id };
+        start.push({ name: "name", label: "name" });
+      }
+      block = { id, type, fields: start.map((f) => ({ field: f.name, control: controlFor(f.type) })) };
+      break;
+    }
     case "form": {
       let table = tables(next).find((t) => !isChecklistTable(t));
       if (table === undefined) {
@@ -515,6 +666,223 @@ export function addBlock(screens: Screens, screenId: string, type: (typeof PALET
     }
   }
   return { screens: insertBlock(next, screenId, block, at), id };
+}
+
+/** Words in a choice that say how things are, German and English. */
+const TONE_WORDS: readonly (readonly [StatusTone, RegExp])[] = [
+  ["bad", /(stör|stoer|fehler|defekt|mangel|kritisch|gesperrt|überfällig|ueberfaellig|ausfall|stopp|fault|defect|broken|critical|blocked|overdue|failed|down\b)/iu],
+  ["good", /(erledigt|fertig|\bok\b|in ordnung|läuft|laeuft|gut|abgeschlossen|frei\b|done|complete|running|good|closed|\bfine\b)/iu],
+  ["warn", /(offen|arbeit|wart|prüf|pruef|rüst|ruest|achtung|knapp|open|progress|wait|check|attention|setup|pending|low\b)/iu],
+];
+
+/** A first set of rules for a field: one per choice, two for yes/no, else a threshold or "anything else". */
+export function defaultRules(field: KnownField | undefined, texts: Pick<DefaultTexts, "statusGood" | "statusOther" | "statusHigh">): StatusRule[] {
+  const options = field?.type === "choice" ? (field.options ?? []) : [];
+  if (options.length > 0) {
+    return options.slice(0, MAX_RULES).map((option) => ({ op: "eq", value: option, tone: TONE_WORDS.find(([, words]) => words.test(option))?.[0] ?? "neutral", text: option.slice(0, 60) }));
+  }
+  if (field?.type === "boolean") {
+    return [{ op: "eq", value: true, tone: "good", text: texts.statusGood }, { op: "eq", value: false, tone: "warn", text: texts.statusOther }];
+  }
+  if (isNumberType(field?.type)) {
+    return [{ op: "gte", value: 100, tone: "warn", text: texts.statusHigh }, { op: "lt", value: 100, tone: "good", text: texts.statusGood }];
+  }
+  return [{ op: "eq", value: texts.statusGood, tone: "good", text: texts.statusGood }];
+}
+
+/** The block's rules when they still fit the field, else new ones for it. */
+export function rulesFor(field: KnownField | undefined, rules: readonly StatusRule[], texts: Pick<DefaultTexts, "statusGood" | "statusOther" | "statusHigh">): readonly StatusRule[] {
+  const type = field?.type;
+  if (type === undefined) return rules;
+  const fits = (rule: StatusRule): boolean => {
+    if (isNumberType(type)) return typeof rule.value === "number";
+    if (type === "boolean") return rule.op === "eq" && typeof rule.value === "boolean";
+    if (type === "choice") return rule.op === "eq" && (field?.options ?? []).includes(String(rule.value));
+    return rule.op === "eq" && typeof rule.value === "string";
+  };
+  return rules.every(fits) ? rules : defaultRules(field, texts);
+}
+
+/** Replaces one field of a filter; voice commands that set it follow the field. */
+export function updateFilterField(screens: Screens, filterId: string, index: number, field: FilterField): Screens {
+  const found = findBlock(screens, filterId);
+  if (found?.block.type !== "filter") return screens;
+  const { block } = found;
+  const before = block.fields[index];
+  if (before === undefined) return screens;
+  const moved = before.field !== field.field || before.control !== field.control;
+  const commands = screens.voice?.commands?.map((c): VoiceCommand =>
+    // A value belongs to the old field or control; without one, the spoken words are matched.
+    moved && c.action.kind === "filter" && c.action.filter === filterId && c.action.field === before.field ? { ...c, action: { kind: "filter", filter: filterId, field: field.field } } : c,
+  );
+  const next = commands === undefined ? screens : { ...screens, voice: { ...screens.voice, commands } };
+  // Both at once: between the two steps the commands would point at a missing field.
+  return tidyVoice(mapScreen(next, found.screen.id, (s) => ({ ...s, blocks: s.blocks.map((b) => (b.id === filterId ? { ...block, fields: block.fields.map((f, i) => (i === index ? compact(field) : f)) } : b)) })));
+}
+
+// --- show only and voice ------------------------------------------------------
+
+/** What a display app cannot hold, so that the author decides before it goes. */
+export function displayConflicts(screens: Screens): { readonly blocks: readonly Block[]; readonly options: readonly Block[]; readonly voice: boolean } {
+  const all = screens.screens.flatMap((s) => s.blocks);
+  const refused = (b: Block): boolean => DISPLAY_REFUSED_BLOCKS.includes(b.type);
+  return {
+    blocks: all.filter(refused),
+    options: all.filter((b) => !refused(b) && (DISPLAY_REFUSED_OPTIONS[b.type] ?? []).some((o) => ![undefined, false].includes((b as unknown as Readonly<Record<string, false | undefined>>)[o]))),
+    voice: screens.voice !== undefined,
+  };
+}
+
+export const DEFAULT_DISPLAY: Display = { refreshSeconds: 300, clock: true, theme: "auto" };
+
+/**
+ * Turns the app into a display app: drops the blocks and options that act and
+ * the voice section. Pages left empty go too, except the last one.
+ */
+export function makeDisplay(screens: Screens, display: Display = DEFAULT_DISPLAY): Screens {
+  const pages = screens.screens.map((s) => ({
+    ...s,
+    blocks: s.blocks
+      .filter((b) => !DISPLAY_REFUSED_BLOCKS.includes(b.type))
+      .map((b) => {
+        const refused = DISPLAY_REFUSED_OPTIONS[b.type] ?? [];
+        return Object.fromEntries(Object.entries(b).filter(([key]) => !refused.includes(key))) as unknown as Block;
+      }),
+  }));
+  const kept = pages.filter((p, i) => p.blocks.length > 0 || screens.screens[i]?.blocks.length === 0);
+  return { ...compact({ ...screens, voice: undefined }), screens: kept.length > 0 ? kept : pages.slice(0, 1), display };
+}
+
+/** Changes the display section of a display app. */
+export function setDisplay(screens: Screens, patch: Partial<Display>): Screens {
+  return screens.display === undefined ? screens : { ...screens, display: compact({ ...screens.display, ...patch }) };
+}
+
+/** Back to an ordinary app: every block is available again. */
+export function endDisplay(screens: Screens): Screens {
+  return compact({ ...screens, display: undefined });
+}
+
+/** Tables of the app a display reads. Nobody can enter anything there through the display itself. */
+export function displayedTables(screens: Screens): readonly Table[] {
+  const used = new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => ("source" in b ? [b.source] : [])));
+  return tables(screens).filter((t) => Object.entries(sources(screens)).some(([id, s]) => used.has(id) && s.kind === "table" && s.table === t.name));
+}
+
+/** Whether everything the command names is still in the app. */
+function reachable(screens: Screens, action: VoiceAction): boolean {
+  switch (action.kind) {
+    case "screen":
+      return screens.screens.some((s) => s.id === action.screen);
+    case "read":
+      return ["kpi", "status"].includes(findBlock(screens, action.block)?.block.type ?? "");
+    case "filter": {
+      const block = findBlock(screens, action.filter)?.block;
+      return block?.type === "filter" && block.fields.some((f) => f.field === action.field);
+    }
+    case "fill": {
+      const block = findBlock(screens, action.block)?.block;
+      return block?.type === "form" && block.fields.some((f) => f.column === action.column);
+    }
+    case "reset":
+    case "refresh":
+      return true;
+  }
+}
+
+/** Drops voice commands whose page, block or field is gone (the same undo step brings both back). */
+export function tidyVoice(screens: Screens): Screens {
+  const commands = screens.voice?.commands;
+  if (commands === undefined || commands.every((c) => reachable(screens, c.action))) return screens;
+  return { ...screens, voice: { ...screens.voice, commands: commands.filter((c) => reachable(screens, c.action)) } };
+}
+
+/** Form fields that take spoken words. */
+export function spokenColumns(screens: Screens, form: FormBlock): readonly Column[] {
+  const columns = findTable(screens, form.table)?.columns ?? [];
+  return form.fields.flatMap((f) => columns.find((c) => c.name === f.column) ?? []).filter((c) => c.type !== "photo" && c.type !== "boolean");
+}
+
+/** Changes the voice section; an app without one gets it. */
+export function setVoice(screens: Screens, patch: Partial<Voice>): Screens {
+  return { ...screens, voice: compact({ ...screens.voice, ...patch }) };
+}
+
+export function removeVoice(screens: Screens): Screens {
+  return compact({ ...screens, voice: undefined });
+}
+
+/** Phrases of the suggested commands, in the author's language; `{name}` is the name on the screen. */
+export interface VoiceTexts {
+  readonly read: string;
+  readonly fill: string;
+  readonly thisMonth: string;
+  readonly last7Days: string;
+}
+
+/** Every phrase in use, folded the way commands are compared. */
+function usedPhrases(screens: Screens): Set<string> {
+  return new Set([...(screens.voice?.commands ?? []).flatMap((c) => c.phrases), ...screens.screens.map((s) => s.title)].map(foldPhrase));
+}
+
+export function newCommandId(screens: Screens, base = "command"): string {
+  return unique(base, (screens.voice?.commands ?? []).map((c) => c.id));
+}
+
+/** A phrase nobody uses yet: `base`, `base 2`, ... */
+export function freePhrase(screens: Screens, base: string): string {
+  const used = usedPhrases(screens);
+  for (let i = 1; ; i += 1) {
+    const phrase = i === 1 ? base : `${base} ${String(i)}`;
+    if (!used.has(foldPhrase(phrase))) return phrase;
+  }
+}
+
+/**
+ * Commands that follow from what the app holds: read a figure or a state
+ * aloud, set a filter ("Region North"), fill a text field. Targets that
+ * already have a command are left alone; pages, refresh, reset and help work
+ * without one.
+ */
+export function suggestCommands(screens: Screens, texts: VoiceTexts): VoiceCommand[] {
+  const existing = screens.voice?.commands ?? [];
+  const covered = new Set(existing.map((c) => targetKey(c.action)));
+  const phrases = usedPhrases(screens);
+  const ids = new Set(existing.map((c) => c.id));
+  const result: VoiceCommand[] = [];
+  const add = (action: VoiceAction, phrase: string): void => {
+    const text = phrase.trim().slice(0, 80);
+    const folded = foldPhrase(text);
+    if (existing.length + result.length >= MAX_COMMANDS || covered.has(targetKey(action)) || folded === "" || phrases.has(folded)) return;
+    const id = unique(identifier(text, 40, "command"), ids);
+    ids.add(id);
+    phrases.add(folded);
+    covered.add(targetKey(action));
+    result.push({ id, phrases: [text], action });
+  };
+  const fill = (text: string, name: string): string => text.replace("{name}", name);
+  for (const screen of screens.screens) {
+    const fields = screenFields(screens, screen);
+    for (const block of screen.blocks) {
+      if (block.type === "kpi") add({ kind: "read", block: block.id }, fill(texts.read, block.label));
+      else if (block.type === "status" && block.title !== undefined) add({ kind: "read", block: block.id }, fill(texts.read, block.title));
+      else if (block.type === "filter") {
+        for (const f of block.fields) {
+          if (f.control === "daterange") {
+            add({ kind: "filter", filter: block.id, field: f.field, value: "this_month" }, texts.thisMonth);
+            add({ kind: "filter", filter: block.id, field: f.field, value: "last_7_days" }, texts.last7Days);
+          } else add({ kind: "filter", filter: block.id, field: f.field }, f.label ?? fields.find((x) => x.name === f.field)?.label ?? f.field);
+        }
+      } else if (block.type === "form") {
+        for (const c of spokenColumns(screens, block)) if (c.type === "text" || c.type === "longtext") add({ kind: "fill", block: block.id, column: c.name }, fill(texts.fill, c.label ?? c.name));
+      }
+    }
+  }
+  return result;
+}
+
+function targetKey(action: VoiceAction): string {
+  return JSON.stringify(Object.entries(action).filter(([, v]) => v !== undefined).sort(([a], [b]) => (a < b ? -1 : 1)));
 }
 
 /** True when the table has the columns a checklist block needs. */

@@ -83,8 +83,8 @@ export const manifestFormDe = {
     llmIntro: "Ob und wie die App Modelle nutzt.",
     storage: "Speicher",
     storageIntro: "Eigene Tabellen der App. Die Klasse der Tabelle gilt für jede Zeile.",
-    media: "Fotos",
-    mediaIntro: "Ob die App Fotos aufnehmen darf. Die Kamera öffnet immer die Plattform, nie die App selbst; Ort und Gerätedaten werden entfernt.",
+    media: "Fotos und Sprache",
+    mediaIntro: "Ob die App Fotos aufnehmen oder Gesprochenes in Text umwandeln lassen darf. Kamera und Mikrofon öffnet immer die Plattform, nie die App selbst; Ort und Gerätedaten werden entfernt.",
     offline: "Offline",
     offlineIntro: "Tabellen, in die die App ohne Netz neue Einträge vormerken darf. Nur Einfügen; Lesen und Ändern gehen offline nicht.",
     retention: "Aufbewahrung",
@@ -159,7 +159,7 @@ export const manifestFormDe = {
       egress: "Daten nach außen senden",
       llm: "Modell",
       store: "Eigene Tabellen",
-      media: "Fotos",
+      media: "Fotos und Sprache",
     },
     kindHint: {
       view: "Eine von der Verwaltung freigegebene Abfrage. Ab Qualifikation Q2.",
@@ -283,8 +283,12 @@ export const manifestFormDe = {
   media: {
     photo: "Fotos aufnehmen",
     photoHint: "Die App darf die Plattform bitten, ein Foto aufzunehmen. Fotos werden in einer Foto-Spalte gespeichert.",
+    speech: "Gesprochenes in Text umwandeln",
+    speechHint: "Die App darf die Plattform bitten, auf Knopfdruck bis zu 60 Sekunden aufzunehmen. Sie erhält nur den Text; die Aufnahme wird nicht gespeichert.",
     class: "Wie sensibel sind die Fotos?",
     classHint: "Die Klasse kennzeichnet jedes Foto. Ohne Angabe gilt die höchste Klasse.",
+    speechClass: "Wie sensibel ist, was gesprochen wird?",
+    speechClassHint: "Die Klasse gilt für Aufnahme und Text. Ohne Angabe gilt die höchste Klasse.",
   },
   offline: {
     empty: "Legen Sie zuerst unter „Speicher“ eine Tabelle an.",

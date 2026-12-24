@@ -2,8 +2,9 @@
  * Start page for building (`/build/new`): "What would you like to build?"
  *
  * Laid out like the hero of the Fidonis website: eyebrow, display heading
- * and lead text, then one describe box as a form card and four starter tiles
- * (dashboard, form, checklist, list) with an icon tile and a mono kicker.
+ * and lead text, then one describe box as a form card and six starter tiles
+ * (dashboard, display, voice app, form, checklist, list) with an icon tile
+ * and a mono kicker.
  * Choosing creates a private block app right away and opens the simple
  * workspace; name, slug and team are inferred (the name can be edited as
  * soon as there is a description, next to apps with a similar purpose). When
@@ -32,7 +33,7 @@ import { fieldsFrom, nameFrom, STARTER_KINDS, type StarterKind } from "./infer";
 import "../builder.css";
 import "./simple.css";
 
-const ICONS: Readonly<Record<StarterKind, IconName>> = { dashboard: "chart-column", form: "clipboard-check", checklist: "list-checks", list: "table-2" };
+const ICONS: Readonly<Record<StarterKind, IconName>> = { dashboard: "chart-column", display: "monitor", voice: "message-square", form: "clipboard-check", checklist: "list-checks", list: "table-2" };
 
 /** Wait after the last key before asking for similar apps. */
 const SIMILAR_DEBOUNCE_MS = 500;
