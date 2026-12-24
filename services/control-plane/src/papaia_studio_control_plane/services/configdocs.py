@@ -16,9 +16,10 @@ Every apply is:
 * **trailed**: each effective change appends ``config.applied`` (or
   ``config.proposed`` for four-eyes collections) to the governance trail,
   which also bumps the tenant's policy version so gateways refetch;
-* **four-eyes where it grants power**: role mappings and builder clients
-  wait in ``config_changes`` until a second administrator (another person,
-  compared by identity key) approves.
+* **four-eyes where it grants power**: role mappings, and builder clients
+  when a change lets one do more (:func:`widens_builder_client`), wait in
+  ``config_changes`` until a second administrator (another person, compared
+  by identity key) approves.
 """
 
 from __future__ import annotations
@@ -40,6 +41,7 @@ from papaia_studio_control_plane.errors import conflict, forbidden, not_found
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import ConfigChange, ConfigDocument
 from papaia_studio_control_plane.services.principals import identity_links
+from papaia_studio_core.channels import BUILTIN_BUILDER_CLIENT
 from papaia_studio_core.four_eyes import SELF_APPROVAL_FLAG
 
 __all__ = [
@@ -50,7 +52,9 @@ __all__ = [
     "list_documents",
     "propose_change",
     "store_document",
+    "supersede_pending",
     "unified_diff",
+    "widens_builder_client",
 ]
 
 
@@ -168,6 +172,39 @@ async def store_document(  # noqa: PLR0913 - document facts
     return row
 
 
+def widens_builder_client(
+    name: str, stored: Mapping[str, Any] | None, new: Mapping[str, Any]
+) -> bool:
+    """Whether ``new`` lets the chat client do more than what is in force (ADR-0099).
+
+    More is: working at all where it did not, and ``internal`` instead of
+    ``public``. The built-in client works without a registration, with
+    ``internal``; any other name without one does not work.
+    """
+    if stored is not None:
+        was_on, was = bool(stored.get("enabled", True)), stored.get("class_ceiling", "internal")
+    else:
+        was_on, was = name == BUILTIN_BUILDER_CLIENT, "internal"
+    raised = was == "public" and new["class_ceiling"] != "public"
+    return (bool(new["enabled"]) and not was_on) or raised
+
+
+async def supersede_pending(
+    ctx: AppContext, session: AsyncSession, tenant: str, collection: str, name: str
+) -> None:
+    """Withdraw waiting changes of one document: a newer decision takes their place."""
+    await session.execute(
+        update(ConfigChange)
+        .where(
+            ConfigChange.tenant_id == tenant,
+            ConfigChange.collection == collection,
+            ConfigChange.name == name,
+            ConfigChange.status == "pending",
+        )
+        .values(status="superseded", decided_at=ctx.clock())
+    )
+
+
 async def propose_change(  # noqa: PLR0913 - change facts
     ctx: AppContext,
     session: AsyncSession,
@@ -179,16 +216,7 @@ async def propose_change(  # noqa: PLR0913 - change facts
 ) -> ConfigChange:
     """Queue a change for a second administrator; an older pending change is superseded."""
     now = ctx.clock()
-    await session.execute(
-        update(ConfigChange)
-        .where(
-            ConfigChange.tenant_id == actor.tenant,
-            ConfigChange.collection == collection,
-            ConfigChange.name == name,
-            ConfigChange.status == "pending",
-        )
-        .values(status="superseded", decided_at=now)
-    )
+    await supersede_pending(ctx, session, actor.tenant, collection, name)
     row = ConfigChange(
         tenant_id=actor.tenant,
         collection=collection,

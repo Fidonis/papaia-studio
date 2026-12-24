@@ -30,7 +30,8 @@ def test_every_reason_code_and_check_code_has_a_message() -> None:
         | set(REVIEW_MESSAGE_KEYS)
         | {f"preset.floor.{f}" for f in PRESET_FLOOR_FIELDS}
         | {f"preset.help.{f}" for f in PRESET_HELP_FIELDS}
-        | {"preset.invalid", "builder_clients.off", "builder_clients.unknown"}
+        | {"preset.invalid"}
+        | {f"builder_clients.{state}" for state in ("off", "client_off", "unknown")}
         | {f"fix.{c.value}.{part}" for c in FIX_CODES for part in ("title", "explain")}
     )
     assert message_keys() == expected

@@ -1,4 +1,4 @@
-"""The tenant's switch for builder clients at the tools (preset ``builder_clients_enabled``)."""
+"""The switches for builder clients at the tools: for all of a tenant and for one program."""
 
 from __future__ import annotations
 
@@ -60,7 +60,14 @@ async def test_every_tool_is_named_here(service: BuilderService) -> None:
 @pytest.mark.parametrize("locale", ["de", "en"])
 @pytest.mark.parametrize(
     ("claim", "key"),
-    [("off", "off"), ("unknown", "unknown"), (None, "unknown"), ("yes", "unknown"), (1, "unknown")],
+    [
+        ("off", "off"),
+        ("client_off", "client_off"),
+        ("unknown", "unknown"),
+        (None, "unknown"),
+        ("yes", "unknown"),
+        (1, "unknown"),
+    ],
 )
 async def test_a_chat_client_gets_the_reason_from_every_tool(
     service: BuilderService, router: respx.MockRouter, claim: Any, key: str, locale: str

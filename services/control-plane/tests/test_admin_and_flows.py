@@ -668,7 +668,12 @@ async def test_config_apply_typed_and_documents(flow: Any) -> None:  # noqa: PLR
         "/internal/v1/tenants/acme/builder-clients", headers=INTERNAL
     )
     assert clients.json()["clients"] == [
-        {"client_id": "ide-plugin", "name": "IDE plugin", "class_ceiling": "internal"}
+        {
+            "client_id": "ide-plugin",
+            "name": "IDE plugin",
+            "class_ceiling": "internal",
+            "enabled": True,
+        }
     ]
     assert bundle.json()["egress_targets"][0] == {
         "channel": "workflow",

@@ -16,9 +16,10 @@ a bearer token. This module
   be replayed against the builder server, and vice versa (ADR-0022).
   In the papaia stack the incoming token may also be the platform's person
   token of the workplace (ADR-0094): the gateway verifies it and answers in
-  the same shape. It also names the tenant's switch for builder clients
-  (``ty_builder_clients``); an answer without a known value counts as unread,
-  and an unread switch refuses (:meth:`BuilderIdentity.refusal`);
+  the same shape. It also says whether this program may build
+  (``ty_builder_clients``: the tenant's switch, then the registration of the
+  client, ADR-0099); an answer without a known value counts as unread, and an
+  unread state refuses (:meth:`BuilderIdentity.refusal`);
 * derives the **data ceiling**: at most ``internal`` (ADR-0008); an unknown
   ceiling value maps to ``public``, the most restrictive class;
 * **exchanges** the verified token (RFC 8693) for a short-lived token whose
@@ -88,11 +89,11 @@ class BuilderIdentity:
     token: str
     #: The person's language as the identity provider names it; empty when unknown.
     locale: str = ""
-    #: The tenant's ``builder_clients_enabled`` at this request.
+    #: Whether this client may build at this request (tenant's switch and registration).
     builder_clients: BuilderClients = BuilderClients.UNKNOWN
 
     def refusal(self, *, reads: bool = False) -> str | None:
-        """Message key when the switch refuses this call, else ``None``.
+        """Message key when a switch refuses this call, else ``None``.
 
         ``reads`` marks a tool that only reads the person's lists and existing
         apps: the workplace keeps those, a chat client gets nothing. The gateway

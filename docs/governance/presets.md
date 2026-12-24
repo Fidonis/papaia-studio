@@ -98,6 +98,12 @@ not deleted: switched on again within their lifetime (12 hours at most), they co
 gateway cannot read the policy, building is refused until it can. People and programs get the
 reason in German or English; refusals are recorded as the security event `builder_clients_refused`.
 
+**One switch for all, one per program.** The preset switch stops every program at once and needs a policy
+version, so a second person. To stop or limit a single program, use its registration
+(Administration → Settings → External programs, [ADR-0099](../adr/0099-registered-chat-clients.md)): switching
+off applies at once. The preset switch is asked first: while it is off, no registration opens anything.
+papaia Work has no registration; the platform pairing and the preset switch govern it.
+
 ## Settings by preset (release 0.1 presets)
 
 | Setting | `midsize` | `small` | `association` | `codetermined` | `strict` | `public_sector` |

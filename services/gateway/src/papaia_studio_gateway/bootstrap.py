@@ -23,6 +23,7 @@ import httpx
 from papaia_kit.catalog import ServicesReader
 
 from papaia_studio_core.backchannel import Backchannel
+from papaia_studio_core.channels import BUILTIN_BUILDER_CLIENT
 from papaia_studio_core.classes import DataClass
 from papaia_studio_core.observability import inject_trace_headers
 from papaia_studio_core.pseudonym import Pseudonymizer
@@ -163,7 +164,7 @@ from papaia_studio_gateway.write_confirm import WriteConfirmations
 __all__ = ["build_gateway", "claim_mapping", "oauth_clients"]
 
 CLI_CLIENT_ID = "papaia-studio-cli"
-BUILDER_CLIENT_ID = "papaia-studio-builder"
+BUILDER_CLIENT_ID = BUILTIN_BUILDER_CLIENT
 BUILDER_MCP_CLIENT_ID = "papaia-studio-builder-mcp"
 
 _LOG = logging.getLogger("papaia_studio.gateway")
@@ -441,7 +442,8 @@ def oauth_clients(settings: Settings) -> dict[str, OAuthClient]:
 
     * ``papaia-studio-cli``: public, CLI channel, tokens for the control-plane API.
     * ``papaia-studio-builder``: public, builder channel, tokens for the builder
-      MCP server's resource URL.
+      MCP server's resource URL. Registered chat clients (ADR-0099) sign in like
+      it under their own id; the server reads them per tenant.
     * ``papaia-studio-builder-mcp``: the builder MCP server itself (confidential;
       introspection and token exchange), only when its secret is configured.
     """
@@ -846,6 +848,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
             refresh_token_ttl=settings.oauth_grant_max_age,
             grant_max_age=settings.oauth_grant_max_age,
             grant_refresh_seconds=settings.grant_refresh_seconds,
+            default_tenant=settings.tenant_default,
         ),
         oauth_clients(settings),
         principal_lookup=principal_lookup,
@@ -854,6 +857,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         ),
         platform_tokens=platform_builder_tokens(settings, http, claim_mapping(settings)),
         builder_clients=state.builder_clients,
+        registry=state.builder_registry,
     )
     builder = BuilderService(
         llm_http,

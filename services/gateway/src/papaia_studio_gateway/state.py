@@ -24,7 +24,7 @@ import asyncio
 import contextlib
 import logging
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
@@ -33,6 +33,7 @@ from papaia_studio_core.decision import ReasonCode
 from papaia_studio_core.policy import KillSwitchSet
 from papaia_studio_gateway.config import MAX_RELEASE_CACHE_SECONDS
 from papaia_studio_gateway.controlplane import (
+    BuilderRegistration,
     ControlPlaneClient,
     ControlPlaneError,
     PolicyBundle,
@@ -99,6 +100,7 @@ class PolicyState:
         self._policy_version: int | None = None
         self._last_ok: float | None = None
         self._bundles: dict[str, tuple[PolicyBundle, float]] = {}
+        self._registries: dict[str, tuple[Mapping[str, BuilderRegistration], float]] = {}
         self._releases: dict[tuple[str, str, str, str], _CachedRelease] = {}
         #: Recently unresolvable releases (SR-09): random slugs must not turn
         #: into one control-plane lookup each.
@@ -132,6 +134,7 @@ class PolicyState:
                         await listener(old, new)
             if self._policy_version is not None and info.policy_version != self._policy_version:
                 self._bundles.clear()
+                self._registries.clear()
                 self._releases.clear()
                 self._missing.clear()
             self._policy_version = info.policy_version
@@ -209,6 +212,29 @@ class PolicyState:
             _LOG.warning("builder client switch unreadable", extra={"error": type(exc).__name__})
             return BuilderClients.UNKNOWN
         return BuilderClients.ON if preset.builder_clients_enabled else BuilderClients.OFF
+
+    async def builder_registry(self, tenant: str) -> Mapping[str, BuilderRegistration] | None:
+        """Registered chat clients of ``tenant`` by client id (ADR-0099), or ``None``.
+
+        Kept as long as a policy bundle and dropped with it when the policy version
+        changes. ``None`` means unread (stale state, unreachable control plane, an
+        answer off the contract) and nobody may treat it as "nothing registered".
+        """
+        try:
+            self.killswitches()  # raises when the last good poll is too old
+            cached = self._registries.get(tenant)
+            if cached is not None and self._now() - cached[1] <= self._bundle_ttl:
+                return cached[0]
+            version = self._policy_version
+            registry = await self._client.builder_registry(tenant)
+        except Exception as exc:  # noqa: BLE001 - whatever the reason, the registry is unread
+            _LOG.warning("builder client registry unreadable", extra={"error": type(exc).__name__})
+            return None
+        if version == self._policy_version:
+            # A poll that saw a newer policy meanwhile has cleared the cache: an answer
+            # from before must not come back into it.
+            self._registries[tenant] = (registry, self._now())
+        return registry
 
     async def release(  # noqa: PLR0913 - keyword-only identity of one lookup
         self,

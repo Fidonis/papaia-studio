@@ -800,7 +800,7 @@ def _problem(status: int, title: str) -> JSONResponse:
 
 
 def _builder_clients_problem(state: BuilderClients, locale: str | None) -> JSONResponse:
-    off = state is BuilderClients.OFF
+    off = state is not BuilderClients.UNKNOWN
     status = 403 if off else 503
     return JSONResponse(
         {
@@ -1408,7 +1408,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         ):
             # Asked on every request: tokens issued before the switch was turned
             # off stop with the policy, not at their end.
-            clients = await gateway.oauth.builder_clients(identity.tenant)
+            clients = await gateway.oauth.client_access(identity.tenant, grant.client_id)
             if clients is not BuilderClients.ON:
                 gateway.security.emit(
                     "builder_clients_refused",

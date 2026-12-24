@@ -45,7 +45,9 @@ __all__ = [
     "APP_LIST_CALLER",
     "APP_LIST_PATH",
     "APP_LIST_QUERY",
+    "BUILTIN_BUILDER_CLIENT",
     "CALLER_RULES",
+    "RESERVED_BUILDER_CLIENTS",
     "STEP_UP_RULES",
     "TASK_RULES",
     "WORKPLACE_CALLER",
@@ -140,17 +142,33 @@ _WORKPLACE_READS = _rules(
 )
 
 
+#: The program every chat client may sign in as without a registration of its own.
+#: A registration of this name switches it off or lowers its ceiling (ADR-0099).
+BUILTIN_BUILDER_CLIENT = "papaia-studio-builder"
+
+#: Client ids of the platform itself: no registration may take one of these names.
+RESERVED_BUILDER_CLIENTS = frozenset(
+    {"papaia-studio-cli", "papaia-studio-builder-mcp", WORKPLACE_CALLER}
+)
+
+
 class BuilderClients(StrEnum):
-    """The preset's ``builder_clients_enabled`` as the gateway knows it for a tenant."""
+    """Whether a tenant lets an external program build, as the gateway knows it.
+
+    ``ON``, ``OFF`` and ``UNKNOWN`` answer for the preset's ``builder_clients_enabled``;
+    asked for one program, its registration can also answer ``CLIENT_OFF`` (ADR-0099).
+    """
 
     ON = "on"
     OFF = "off"
-    #: The policy cannot be read; treated like ``OFF``.
+    #: This one program is switched off or not registered; others go on working.
+    CLIENT_OFF = "client_off"
+    #: Policy or registry cannot be read; treated like ``OFF``.
     UNKNOWN = "unknown"
 
     @property
     def message_key(self) -> str:
-        """Key of the refusal text (``OFF`` and ``UNKNOWN`` only)."""
+        """Key of the refusal text (every state but ``ON``)."""
         return f"builder_clients.{self.value}"
 
 
