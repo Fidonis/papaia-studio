@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
 import uuid
 from typing import Any
 
@@ -14,6 +15,7 @@ from sqlalchemy import select
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.models import PersonalApp
 from papaia_studio_control_plane.services import lifecycle, personal_apps
+from papaia_studio_core.screens import derive_manifest_spec
 
 TEAM = "controlling"
 Flow = Any
@@ -222,6 +224,8 @@ async def test_catalog_facets_similar_and_views(flow: Flow) -> None:
         "GET", "/api/v1/apps", VIEWER, claims=VIEWER_CLAIMS, params={"view": "catalog"}
     )
     assert [a["slug"] for a in catalog.json()["items"]] == ["kpi-board"]
+    cards = await flow.api.request("GET", "/api/v1/apps/catalog", VIEWER, claims=VIEWER_CLAIMS)
+    assert cards.json()["items"][0]["features"] == []
     mine = await flow.api.request(
         "GET", "/api/v1/apps", VIEWER, claims=VIEWER_CLAIMS, params={"view": "mine"}
     )
@@ -236,6 +240,53 @@ async def test_catalog_facets_similar_and_views(flow: Flow) -> None:
     assert len(by_slug.json()["items"]) == 1
     outsider = await flow.api.request("GET", "/api/v1/apps/facets", "u-out", claims={})
     assert outsider.json()["teams"] == []
+
+
+async def test_catalog_and_records_tell_what_kind_of_app_it_is(flow: Flow) -> None:
+    """Show-only and voice apps are marked, and speech is in the records of processing."""
+    await flow.register_view()
+    text = {"id": "t", "type": "text", "text": "Hello"}
+    parts: dict[str, dict[str, Any]] = {
+        "wall": {"display": {}},
+        "round": {"voice": {}},
+        "plain": {},
+    }
+    for slug, part in parts.items():
+        screens = {
+            "version": 1,
+            "screens": [{"id": "main", "title": "Main", "blocks": [text]}],
+            **part,
+        }
+        permissions = derive_manifest_spec(screens)["permissions"]
+        app = await flow.create_app(slug)
+        await flow.commit(
+            app["id"],
+            {
+                "papaia-studio.yaml": manifest_yaml(slug, reach="private", permissions=permissions),
+                "app.screens.json": json.dumps(screens),
+            },
+        )
+        released = await flow.request_release(app["id"])
+        assert released.status_code == 201, released.text
+    cards = await flow.api.request(
+        "GET", "/api/v1/apps/catalog", flow.AUTHOR, claims=flow.author_claims()
+    )
+    assert {c["slug"]: c["features"] for c in cards.json()["items"]} == {
+        "wall": ["display"],
+        "round": ["voice"],
+        "plain": [],
+    }
+    records = await flow.api.request(
+        "GET", "/api/v1/exports/vvt", "u-aud", claims={"roles": ("auditor",)}
+    )
+    assert records.status_code == 200, records.text
+    (record,) = records.json()
+    assert record["record_id"] == "app:round"
+    assert record["personal_data_categories"] == ["voice recording (not stored)"]
+    assert record["third_country_transfer"] == "to be completed by the DPO"
+    assert record["processors_and_locations"] == [
+        "speech recognition (backend to be completed by the DPO)"
+    ]
 
 
 async def test_problem_reports(flow: Flow) -> None:

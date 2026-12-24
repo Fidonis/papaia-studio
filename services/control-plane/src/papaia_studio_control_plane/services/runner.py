@@ -77,8 +77,8 @@ from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.reporting import display_names
 from papaia_studio_control_plane.services.security_events import EventIn, record_events
 from papaia_studio_control_plane.services.shares import in_force_shares
-from papaia_studio_core.manifest import Manifest, MediaPermission
-from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
+from papaia_studio_core.manifest import Manifest, MediaCapture, MediaPermission
+from papaia_studio_core.scopes import Scope, ScopeKind, format_scope, scopes_from_manifest
 
 __all__ = [
     "FRAME_SANDBOX",
@@ -690,6 +690,16 @@ def _matches(item: VisibleApp, flt: CatalogFilter, department: str | None) -> in
         return None
     wanted = search.query_words(flt.q or "")
     return search.rank(wanted, item.app.name, item.app.description, purpose)
+
+
+def features(release: Release) -> list[Literal["display", "voice"]]:
+    """What sets the release apart for its users: it only shows data, or it listens."""
+    found: list[Literal["display", "voice"]] = []
+    if release.check_report.get("shows_only") is True:
+        found.append("display")
+    if format_scope(Scope.media(MediaCapture.SPEECH)) in release.approved_scopes:
+        found.append("voice")
+    return found
 
 
 async def catalog(

@@ -1476,6 +1476,17 @@
             "title": "Description",
             "type": "string"
           },
+          "features": {
+            "items": {
+              "enum": [
+                "display",
+                "voice"
+              ],
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1569,7 +1580,8 @@
           "reach",
           "criticality",
           "release_number",
-          "updated_at"
+          "updated_at",
+          "features"
         ],
         "title": "CatalogAppOut",
         "type": "object"

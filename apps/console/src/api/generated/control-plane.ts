@@ -5137,6 +5137,8 @@ export interface components {
             readonly department: string | null;
             /** Description */
             readonly description: string;
+            /** Features */
+            readonly features: readonly ("display" | "voice")[];
             /**
              * Id
              * Format: uuid

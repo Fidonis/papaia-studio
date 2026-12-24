@@ -109,6 +109,7 @@ from papaia_studio_core.qualification import (
 )
 from papaia_studio_core.risk import RiskTier, WorksCouncilRoute, classify
 from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
+from papaia_studio_core.screens import SCREENS_FILE, shows_only
 
 __all__ = [
     "AppState",
@@ -949,7 +950,11 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
         bundle_digest=bundle.digest,
         manifest=manifest.model_dump(mode="json", by_alias=True, exclude_none=True),
         sbom=dict(report.sbom or {}),
-        check_report={k: v for k, v in report.to_dict().items() if k != "sbom"},
+        check_report={
+            **{k: v for k, v in report.to_dict().items() if k != "sbom"},
+            # Known only from the bundle; the catalog must not open one per card.
+            "shows_only": shows_only(bundle.files.get(SCREENS_FILE)),
+        },
         risk={
             "tier": risk.tier.value,
             "triggers": [
