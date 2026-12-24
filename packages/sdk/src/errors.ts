@@ -5,7 +5,7 @@
  * are developer-facing English, while users see the text the shell renders from
  * `messageKey`. Policy errors intentionally carry no resource names (spec §5.3).
  */
-import { ERROR_CODES, type RpcErrorPayload } from "./protocol.js";
+import { ERROR_CODES, type FieldError, type RpcErrorPayload } from "./protocol.js";
 
 /** Base class of every error raised by the SDK. */
 export class PapaiaStudioError extends Error {
@@ -15,6 +15,11 @@ export class PapaiaStudioError extends Error {
   readonly messageKey: string;
   /** Seconds after which retrying may succeed, when the platform said so. */
   readonly retryAfter: number | undefined;
+  /**
+   * Entries that broke a rule of the process, when the platform named them
+   * (`studio.flow.start`, `studio.task.complete`). Never a value.
+   */
+  readonly fields?: readonly FieldError[];
 
   constructor(payload: RpcErrorPayload, options?: ErrorOptions) {
     super(`papaia Studio request failed: ${payload.code}`, options);
@@ -22,6 +27,9 @@ export class PapaiaStudioError extends Error {
     this.code = payload.code;
     this.messageKey = payload.message_key;
     this.retryAfter = payload.retry_after;
+    if (payload.fields !== undefined) {
+      this.fields = payload.fields;
+    }
   }
 }
 

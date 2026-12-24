@@ -143,9 +143,10 @@ Parameters and results use snake_case. Unless stated otherwise, results are JSON
 | `app.info` | `{}` | `{slug, name, version, status: "draft"\|"team"\|"reviewed"}` | gateway |
 | `media.read` | `attachment_id: uuid` | `{attachment_id, mime: "image/jpeg", width, height, bytes, data: base64}` | gateway (4.6) |
 | `egress.send` | `channel: "mail"\|"workflow"`, `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)`, `payload: object`; for mail exactly `{subject: string(1..200), text: string(≤20000, plain text), attachments?: string[≤20]}` (export ids of this session or photo ids of this app) | mail `{delivered, recipients}`; workflow `{delivered, status}` | gateway (S12, ADR-0043) |
-| `flow.run` | `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)` (a declared `flow` start target), `run_id: string(^[0-9]{1,18}$)` (Flow's integer run id) | `{run_id, state, status: "running"\|"waiting"\|"approved"\|"rejected"\|"completed"\|"ended"}`; runs of other people `not_found` | gateway (4.8) |
+| `flow.run` | `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)` (a declared `flow` start target), `run_id: string(^[0-9]{1,18}$)` (Flow's integer run id) | `{run_id, state, status: "running"\|"waiting"\|"approved"\|"rejected"\|"completed"\|"ended", decision?}`; runs of other people `not_found` | gateway (4.8) |
+| `flow.runs` | `target` as above | `{items: [{run_id, started_at, status, decision: string \| null}]}`, the person's own runs of this app and target, newest first, at most 20; `status` as above or `"unknown"` | gateway (4.8) |
 | `task.context` | `task_id?: string(^[0-9]{1,18}$)` (only the frame's own task) | `{task_id, run_id, workflow, kind: "approval"\|"form", state, title, outcomes: string[], form: object \| null, input, due_at}` | gateway (4.8) |
-| `task.complete` | `decision?: string(^[A-Za-z0-9_.:-]{1,64}$)`, `fields?: object`, at least one; `task_id?` as above | `{completed: true, task_id}`; a second attempt `conflict` (`flow_task_done`) | gateway (4.8) |
+| `task.complete` | `decision?: string(^[A-Za-z0-9_.:-]{1,64}$)`, `fields?: object`, at least one; `task_id?` as above | `{completed: true, task_id}`, or `{completed: false, task_id, counted: true, votes?, quorum?}` while others still have to decide; a second attempt `conflict` (`flow_task_done`, `flow_task_voted`) | gateway (4.8) |
 | `ui.copy` | `text: string` | `null` | shell |
 | `ui.notify` | `message: string(1..500)`, `level?: "info"\|"success"\|"warning"\|"error"` | `null` | shell |
 | `ui.setTitle` | `title: string(≤200)` | `null` | shell |
@@ -283,7 +284,15 @@ target (`egress:flow/<target>`). The gateway asks Flow with the person's token (
 `flow`) and answers only when Flow names the person as `started_by` and the run belongs to the
 target's workflow; anything else is `not_found` without data. `status` is the plain state:
 `waiting` (for example for an approval), `approved` or `rejected` (the last decision of a
-finished run), `completed`, `ended` (failed, cancelled or timed out) or `running`.
+finished run), `completed`, `ended` (failed, cancelled or timed out) or `running`. `decision` is
+the word of the last decision (an outcome the workflow names, `^[A-Za-z0-9_.:-]{1,64}$`), present
+once it is made and never while the run waits; who decided and any comment stay in Flow.
+
+`flow.runs` lists the runs the person started from this app and target in the last 90 days. The
+platform keeps only which runs those are; `status` and `decision` are read from Flow with the
+person's token at the time of the call. A run Flow does not name to the person, or gives no answer
+for, has the status `unknown`. The rights are those of `flow.run`; an app without the `flow` target
+in its manifest (every display app) and a shared terminal are refused.
 
 `task.context` and `task.complete` work only in a frame the shell opened for a Flow task
 (`POST /gw/v1/frames` with `task_id`, after Flow confirmed that the person is an assignee and
@@ -291,8 +300,10 @@ the task names the app and a release number it meets). Without such a frame they
 `method_not_allowed` (`flow_task_unbound`). A `task_id` other than the frame's is refused
 (`user_forbidden`, `flow_task_foreign`) and recorded as a security event. `task.context`
 raises the frame's label to `personal`. `task.complete` sends the decision (approval step, one
-of `outcomes`) or the form fields (form step) to Flow once, with `Idempotency-Key:
-studio-task-<task_id>`; a step that is already decided answers `conflict` (`flow_task_done`).
+of `outcomes`) or the form fields (form step) to Flow once; a step that is already decided answers
+`conflict` (`flow_task_done`). A step that needs several votes is not complete after the first one:
+the answer is `completed: false` with `counted: true`, and a second vote of the same person answers
+`conflict` (`flow_task_voted`).
 Fields are sent only when the frame's label flows to `personal`. After model output in the frame (`llm.chat`, ADR-0082)
 `task.complete` is refused with `confirmation_required` (`model_output_effect`) and nothing
 reaches Flow: a decision taken from a model answer needs the person (breaking for step apps that
@@ -357,7 +368,7 @@ The fetch uses `credentials: same-origin`, `mode: same-origin`, `cache: no-store
 `redirect: error` (a redirect is a login page or a proxy fault, never an answer).
 
 Response body (any status): `{"ok": true, "result": ...}` or
-`{"ok": false, "error": {"code", "message_key", "retry_after"?}}`. Without a valid envelope the
+`{"ok": false, "error": {"code", "message_key", "retry_after"?, "fields"?}}`. Without a valid envelope the
 shell maps `401` to `session_expired`, `403` to `csrf_failed`, `413` to `payload_too_large`,
 `429` to `rate_limited` (`Retry-After` seconds or HTTP date, default 1), `503` to `unavailable`
 (`Retry-After` if present), a non-JSON `2xx` to `protocol_error` and everything else to
@@ -367,6 +378,12 @@ shell maps `401` to `session_expired`, `403` to `csrf_failed`, `413` to `payload
 
 `message_key` is an i18n key for a plain-language message that never names resources the user
 cannot see. `retry_after` is in seconds. Receivers MUST treat unknown codes as a generic failure.
+
+`fields` (additive, at most 50 entries) names the entries papaia Flow did not accept:
+`{field, rule, min?, max?}` with `rule` one of `required`, `type`, `range`, `length`, `date`,
+`choice`, `unknown`, `invalid`. `field` is a name the app sent or the form of its task has; it is
+empty for a rule about the whole input or about a field the app did not send. Entries never carry a
+value or a text of Flow. The SDK exposes them as `PapaiaStudioError.fields` and drops malformed ones.
 
 | Code | Origin | SDK class | Meaning |
 |---|---|---|---|

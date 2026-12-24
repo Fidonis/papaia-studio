@@ -329,6 +329,18 @@ export interface FlowRunState {
   readonly state: string;
   /** The state in plain terms: running, waiting for approval, approved, rejected, completed or ended. */
   readonly status: "running" | "waiting" | "approved" | "rejected" | "completed" | "ended";
+  /** The word of the last decision (an outcome the workflow names), once it is made. */
+  readonly decision?: string;
+}
+
+/** One of the person's own runs of a start target (`studio.flow.runs`). */
+export interface FlowRunItem {
+  readonly runId: string;
+  /** When the person started it from this app (RFC 3339). */
+  readonly startedAt: string;
+  /** As in {@link FlowRunState}; `unknown` when Flow gives no answer for this run. */
+  readonly status: FlowRunState["status"] | "unknown";
+  readonly decision?: string;
 }
 
 /**
@@ -358,10 +370,20 @@ export interface TaskCompletion {
   readonly fields?: JsonObject;
 }
 
-/** Result of `studio.task.complete`. */
+/**
+ * Result of `studio.task.complete`. A step that needs several votes is not
+ * complete after the first one: `completed` is `false` then, `counted` is
+ * `true` and others still have to decide.
+ */
 export interface TaskCompleted {
-  readonly completed: true;
+  readonly completed: boolean;
   readonly taskId: string;
+  /** The person's vote counts, the step is still open. */
+  readonly counted?: true;
+  /** Votes for this outcome so far. */
+  readonly votes?: number;
+  /** Votes the step needs. */
+  readonly quorum?: number;
 }
 
 // ---------------------------------------------------------------------------

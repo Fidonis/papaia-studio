@@ -48,6 +48,10 @@ await studio.export.create({ format: "xlsx", table: "requests", filename: "reque
 // Attach an own export to a mail to an administrator-defined target instead of downloading it:
 const { exportId } = await studio.export.create({ format: "csv", table: "requests", attach: true });
 await studio.egress.send("mail", "purchasing-approvals", { subject: "Open requests", text: "List attached.", attachments: [exportId] });
+// Start a papaia Flow workflow and show the person their own requests (ADR-0092):
+const run = await studio.flow.start("leave-request", { days: 3 });
+const mine = await studio.flow.runs("leave-request"); // [{ runId, startedAt, status, decision? }]
+
 // Mail or a workflow webhook to a target the administrator defined (S12):
 await studio.egress.send("mail", "purchasing-approvals", { subject: "New request", text: "Request 2026-117 waits for you." });
 await studio.ui.notify({ message: "Saved", level: "success" });
