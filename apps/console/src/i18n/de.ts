@@ -285,7 +285,7 @@ const base = {
     },
     bundleInvalid: "Die App-Dateien konnten nicht sicher geladen werden. Bitte melden Sie das Problem.",
     access: {
-      summary: "Datenzugriff: {count} Bereiche, höchste Schutzstufe: {highest}",
+      summary: { one: "Datenzugriff: {count} Bereich, höchste Schutzstufe: {highest}", other: "Datenzugriff: {count} Bereiche, höchste Schutzstufe: {highest}" },
       none: "Diese App greift auf keine Unternehmensdaten zu.",
       unnamed: "ein verbundenes System",
       toolRead: "Liest Daten aus {label}",

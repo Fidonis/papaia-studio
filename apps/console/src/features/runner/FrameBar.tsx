@@ -77,7 +77,7 @@ export const COMPACT_QUERY = "(max-width: 40rem)";
 
 export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitchPerson, renderFavourite, onShowOnScreen }: FrameBarProps): ReactNode {
   const tr = useI18n();
-  const { t } = tr;
+  const { t, tp } = tr;
   const wayBack = useWayBack();
   const [sheetOpen, setSheetOpen] = useState(false);
   const classLabel = useDataClassLabel();
@@ -157,7 +157,7 @@ export function FrameBar({ app, pageTitle, onReportProblem, onOpenInfo, onSwitch
       ) : (
         <details>
           <summary>
-            {t("runner.access.summary", { count: summary.lines.length, highest: classLabel(summary.highest) })}
+            {tp("runner.access.summary", summary.lines.length, { highest: classLabel(summary.highest) })}
             {usesPlatformIdentity(app) ? (
               <>
                 {" "}

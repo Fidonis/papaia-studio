@@ -11405,6 +11405,26 @@
     "kind": "text"
   },
   {
+    "key": "features/mydata/i18n:myData.workflowsIntro",
+    "text": "Welche Abläufe Sie aus Apps gestartet haben, mit App und Zeitpunkt, für 90 Tage. Ihre Eingaben und der Stand liegen nur in Flow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsRequested",
+    "text": "Angefragte Freischaltungen: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsStarted",
+    "text": "Gestartet: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsTitle",
+    "text": "Gestartete Abläufe",
+    "kind": "title"
+  },
+  {
     "key": "features/runner/i18n:device.capture.cameraPreview",
     "text": "Kamera-Vorschau",
     "kind": "text"
@@ -21790,7 +21810,12 @@
     "kind": "text"
   },
   {
-    "key": "i18n:base.runner.access.summary",
+    "key": "i18n:base.runner.access.summary.one",
+    "text": "Datenzugriff: {count} Bereich, höchste Schutzstufe: {highest}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.access.summary.other",
     "text": "Datenzugriff: {count} Bereiche, höchste Schutzstufe: {highest}",
     "kind": "text"
   },

@@ -282,7 +282,7 @@ const base = {
     },
     bundleInvalid: "The app files could not be loaded safely. Please report the problem.",
     access: {
-      summary: "Data access: {count} areas, highest sensitivity: {highest}",
+      summary: { one: "Data access: {count} area, highest sensitivity: {highest}", other: "Data access: {count} areas, highest sensitivity: {highest}" },
       none: "This app does not access company data.",
       unnamed: "a connected system",
       toolRead: "Reads data from {label}",

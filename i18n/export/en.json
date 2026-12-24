@@ -11405,6 +11405,26 @@
     "kind": "text"
   },
   {
+    "key": "features/mydata/i18n:myData.workflowsIntro",
+    "text": "Which workflows you started from apps, with app and time, for 90 days. Your entries and the state are kept in Flow only.",
+    "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsRequested",
+    "text": "Requests to enable a workflow: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsStarted",
+    "text": "Started: {count}",
+    "kind": "text"
+  },
+  {
+    "key": "features/mydata/i18n:myData.workflowsTitle",
+    "text": "Started workflows",
+    "kind": "title"
+  },
+  {
     "key": "features/runner/i18n:device.capture.cameraPreview",
     "text": "Camera preview",
     "kind": "text"
@@ -21790,7 +21810,12 @@
     "kind": "text"
   },
   {
-    "key": "i18n:base.runner.access.summary",
+    "key": "i18n:base.runner.access.summary.one",
+    "text": "Data access: {count} area, highest sensitivity: {highest}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.access.summary.other",
     "text": "Data access: {count} areas, highest sensitivity: {highest}",
     "kind": "text"
   },
