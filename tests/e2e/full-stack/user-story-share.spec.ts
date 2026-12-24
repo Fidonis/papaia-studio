@@ -19,6 +19,7 @@
  * Every engine creates its own app. The CLI runs in every engine, because the
  * device confirmation page is part of the story.
  */
+import { randomInt } from "node:crypto";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -43,7 +44,7 @@ interface Report {
 
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 /** Members of `finance` (the group the author shares with): q1-builder, q4-reviewer-2. */
 const COLLEAGUE = USERS.financeUser;
 /** Member of `purchasing` (the app's team), not an owner of the app. */

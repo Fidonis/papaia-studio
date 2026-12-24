@@ -40,6 +40,15 @@ existing snapshot is kept (fail open for at most the refresh interval plus
 the outage, never past the grant's absolute lifetime), because a
 control-plane restart must not sign out every command-line user.
 
+**The switch for builder clients** (preset ``builder_clients_enabled``) is asked
+for the person's tenant wherever a grant of the channel ``builder`` is used:
+confirmation, device code, refresh and exchange refuse here, the API proxy asks
+:meth:`OAuthServer.builder_clients` for every request, and introspection tells
+the builder server (``ty_builder_clients``). Grants are not revoked: they work
+again when the switch is turned on within their lifetime. A policy that cannot
+be read counts as off. The workplace keeps its reading tools
+(:func:`papaia_studio_core.channels.builder_reads`), so its exchange stays open.
+
 Tokens are random 256-bit values stored as SHA-256 digests.
 """
 
@@ -57,7 +66,9 @@ from typing import Any, Protocol
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
+from papaia_studio_core.channels import BuilderClients
 from papaia_studio_core.classes import DataClass, parse_data_class
+from papaia_studio_core.messages import message
 from papaia_studio_gateway.claims import Identity
 from papaia_studio_gateway.crypto import constant_time_equals, token_digest
 from papaia_studio_gateway.platform_builder import (
@@ -694,6 +705,7 @@ class OAuthServer:
         principal_lookup: PrincipalLookup | None = None,
         on_deprovisioned: Callable[[Grant], None] | None = None,
         platform_tokens: PlatformBuilderTokens | None = None,
+        builder_clients: Callable[[str], Awaitable[BuilderClients]] | None = None,
     ) -> None:
         self._store = store
         self._settings = settings
@@ -701,6 +713,7 @@ class OAuthServer:
         self._lookup = principal_lookup
         self._on_deprovisioned = on_deprovisioned
         self._platform = platform_tokens
+        self._builder_clients = builder_clients
         #: Grant id of a platform token to the API token issued for it.
         self._issued: OrderedDict[str, tuple[dict[str, Any], datetime]] = OrderedDict()
 
@@ -734,6 +747,25 @@ class OAuthServer:
             "revocation_endpoint_auth_methods_supported": ["none", "client_secret_basic"],
             "scopes_supported": [],
         }
+
+    # ------------------------------------------------------- builder clients
+    async def builder_clients(self, tenant: str) -> BuilderClients:
+        """The tenant's switch for builder clients; unread without a policy source."""
+        if self._builder_clients is None:
+            return BuilderClients.UNKNOWN
+        return await self._builder_clients(tenant)
+
+    async def _require_builder_clients(self, channel: Channel, identity: Identity) -> None:
+        """Refuse a builder client of a tenant that switched them off (or cannot be read)."""
+        if channel is not Channel.BUILDER:
+            return
+        state = await self.builder_clients(identity.tenant)
+        if state is BuilderClients.ON:
+            return
+        text = message(state.message_key, identity.locale)
+        if state is BuilderClients.OFF:
+            raise OAuthError("access_denied", text, event="builder_clients_refused")
+        raise OAuthError("temporarily_unavailable", text, 503, event="builder_clients_refused")
 
     # ---------------------------------------------------------------- device
     def _audience_for(self, client: OAuthClient, resource: str | None) -> str:
@@ -886,6 +918,7 @@ class OAuthServer:
         identity = request.identity
         if identity is None:  # pragma: no cover - approved requests always carry one
             raise OAuthError("invalid_grant", "The sign-in is incomplete.")
+        await self._require_builder_clients(client.channel, identity)
         consumed = await self._store.transition_device(
             replace(request, status="consumed", identity=None), expected="approved"
         )
@@ -925,6 +958,10 @@ class OAuthServer:
             grant = await self.refresh_grant(grant, now)
         if grant is None or not grant.active(now) or record.expires_at <= now:
             raise OAuthError("invalid_grant", "The sign-in has expired.")
+        if record.used_at is None:
+            # Before the rotation: the refresh token stays usable. A reused one goes
+            # on to the check below, which ends the grant whatever the switch says.
+            await self._require_builder_clients(grant.channel, grant.identity)
         if not await self._store.use_token(digest, now):
             revoked = replace(grant, revoked_at=now)
             await self._store.put_grant(revoked)
@@ -958,6 +995,7 @@ class OAuthServer:
             or found.grant.channel is not Channel.BUILDER
         ):
             raise OAuthError("invalid_grant", "The subject token is not valid here.")
+        await self._require_builder_clients(found.grant.channel, found.grant.identity)
         grant_client = self.client(found.grant.client_id) or client
         body = await self._issue(found.grant, grant_client, audience, now, refresh=False)
         body["issued_token_type"] = ACCESS_TOKEN_TYPE
@@ -1124,8 +1162,13 @@ class OAuthServer:
         await self._store.put_grant(refreshed)
         return refreshed
 
-    def introspection_body(self, found: Introspection | None) -> dict[str, Any]:
-        """RFC 7662 response."""
+    async def introspection_body(self, found: Introspection | None) -> dict[str, Any]:
+        """RFC 7662 response.
+
+        With builder clients switched off a token stays active and says so, so
+        that the builder server can answer each tool with the reason instead of
+        sending the person into a new sign-in.
+        """
         if found is None:
             return {"active": False}
         grant, token = found.grant, found.token
@@ -1143,6 +1186,7 @@ class OAuthServer:
             "ty_tenant": grant.tenant,
             "ty_channel": grant.channel.value,
             "ty_class_ceiling": grant.ceiling.value,
+            "ty_builder_clients": (await self.builder_clients(grant.tenant)).value,
         }
 
     async def revoke_token(self, token: str, now: datetime) -> Grant | None:

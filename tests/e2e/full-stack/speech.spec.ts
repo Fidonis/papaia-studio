@@ -9,6 +9,8 @@
  * on that way; it says nothing about recognising speech. Runs only with
  * PAPAIA_STUDIO_E2E_SPEECH=1.
  */
+import { randomInt } from "node:crypto";
+
 import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
 
 import { Api, type PublishedApp, publishTemplate, recordingOf, requireStack, seedDemoConnector, sendRecording, signIn, USERS } from "./stack.ts";
@@ -16,7 +18,7 @@ import { Api, type PublishedApp, publishTemplate, recordingOf, requireStack, see
 test.describe.configure({ timeout: 180_000 });
 
 const ENABLED = process.env["PAPAIA_STUDIO_E2E_SPEECH"] === "1";
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 
 test.beforeAll(async ({ browser }) => {
   test.skip(!ENABLED, "speech overlay not running (PAPAIA_STUDIO_E2E_SPEECH=1, make speech-test-up)");

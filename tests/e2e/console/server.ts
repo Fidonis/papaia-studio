@@ -9,7 +9,7 @@
  *
  * Run: `node tests/e2e/console/server.ts` after `npm run build -w @papaia-studio/console`.
  */
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -123,7 +123,6 @@ async function staticFile(path: string): Promise<Buffer | undefined> {
   const file = normalize(join(DIST, path));
   if (file !== DIST && !file.startsWith(DIST + sep)) return undefined;
   try {
-    if (!(await stat(file)).isFile()) return undefined;
     return await readFile(file);
   } catch {
     return undefined;

@@ -13,6 +13,7 @@
  * does; the dialog itself is covered by the console's component tests. Every
  * engine creates its own app.
  */
+import { randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -22,7 +23,7 @@ import { Api, approveInConsole, IdpAdmin, type PublishedApp, REPO_ROOT, requireS
 
 test.describe.configure({ mode: "serial", timeout: 180_000 });
 
-const run = `${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+const run = `${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
 /** Member of `purchasing`, the app's team, and not an owner of the app. */
 const COLLEAGUE = USERS.reviewer;
 /** Not a member of the team. */

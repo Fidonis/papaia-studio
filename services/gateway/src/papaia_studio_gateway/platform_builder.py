@@ -33,6 +33,7 @@ from typing import Final
 import httpx
 import jwt
 
+from papaia_studio_core.channels import WORKPLACE_CALLER
 from papaia_studio_gateway.assistant_auth import JwksSource
 from papaia_studio_gateway.claims import ClaimMapping, Identity
 from papaia_studio_gateway.config import Settings
@@ -55,7 +56,7 @@ __all__ = [
 BUILDER_AUDIENCE: Final = "papaia-studio-builder-mcp"
 #: The one platform client that may call the builder server for a person. A
 #: constant on purpose: another caller is a decision, not a setting.
-WORKPLACE_CLIENT_ID: Final = "papaia-work"
+WORKPLACE_CLIENT_ID: Final = WORKPLACE_CALLER
 #: Longest lifetime of an accepted token, in seconds.
 MAX_LIFETIME: Final = 300
 
