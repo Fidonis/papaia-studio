@@ -2,15 +2,17 @@
  * Data protection: records-of-processing export (Art. 30) and data-subject
  * requests (Art. 15 access, Art. 17 erasure) with four-eyes: a second person
  * must approve before an export is released or data is erased (spec §8).
+ * Corrections (Art. 16) have a card of their own (`CorrectionCard`).
  *
  * Each part shows only to roles the server lets use it (F14): the export to
  * report readers, the requests to privacy coordinators and DPO readers, and the
  * form for a new request to privacy coordinators only.
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useState } from "react";
 
 import { useApi } from "../../api/context";
+import { useRead } from "../../api/queries";
 import type { SubjectRequest, SubjectSearchInput } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Alert, Badge, EmptyState, ErrorState, Loading } from "../../components/Feedback";
@@ -20,6 +22,9 @@ import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
 import { useCan } from "../admin/permissions";
 import { RequireCapability } from "../admin/shared/ui";
+import { CorrectionCard } from "./CorrectionCard";
+import { CORRECTION } from "./corrections";
+import { DueLine } from "./DueLine";
 
 function SearchForm(): ReactNode {
   const { t } = useI18n();
@@ -37,7 +42,7 @@ function SearchForm(): ReactNode {
       toast.show(t("privacy.searchStarted"), "success");
       setIdentifier("");
       setJustification("");
-      await client.invalidateQueries({ queryKey: ["subject-requests"] });
+      await client.invalidateQueries({ queryKey: ["subjectRequests"] });
     },
   });
   const submit = (event: SubmitEvent): void => {
@@ -87,7 +92,7 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
   const api = useApi();
   const client = useQueryClient();
   const refresh = async (): Promise<void> => {
-    await client.invalidateQueries({ queryKey: ["subject-requests"] });
+    await client.invalidateQueries({ queryKey: ["subjectRequests"] });
   };
   const approve = useMutation({ mutationFn: () => api.approveSubjectRequest(request), onSuccess: refresh });
   const reject = useMutation({ mutationFn: () => api.rejectSubjectRequest(request.id), onSuccess: refresh });
@@ -107,6 +112,7 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
         {label("privacy.kinds", request.kind)} <Badge tone={request.state === "awaiting_second_person" ? "warning" : "neutral"}>{label("privacy.states", request.state)}</Badge>
       </h4>
       <p className="meta">{t("privacy.referenceLine", { reference: request.reference, date: dateTime(request.created_at) })}</p>
+      {request.state === "awaiting_second_person" || request.state === "searching" ? <DueLine request={request} /> : null}
       {request.matches.length === 0 ? (
         <p>{t("privacy.noMatches")}</p>
       ) : (
@@ -168,9 +174,8 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
 
 function Requests(): ReactNode {
   const { t } = useI18n();
-  const api = useApi();
   const can = useCan();
-  const requests = useQuery({ queryKey: ["subject-requests"], queryFn: () => api.subjectRequests() });
+  const requests = useRead("subjectRequests", []);
   return (
     <section aria-labelledby="subjects" className="stack">
       <h2 id="subjects">{t("privacy.subjectsTitle")}</h2>
@@ -181,7 +186,7 @@ function Requests(): ReactNode {
       {requests.isPending ? <Loading /> : null}
       {requests.isError ? <ErrorState error={requests.error} onRetry={() => void requests.refetch()} /> : null}
       {requests.isSuccess && requests.data.length === 0 ? <EmptyState>{t("privacy.noRequests")}</EmptyState> : null}
-      {requests.isSuccess ? requests.data.map((r) => <RequestCard key={r.id} request={r} />) : null}
+      {requests.isSuccess ? requests.data.map((r) => (r.kind === CORRECTION ? <CorrectionCard key={r.id} request={r} /> : <RequestCard key={r.id} request={r} />)) : null}
     </section>
   );
 }

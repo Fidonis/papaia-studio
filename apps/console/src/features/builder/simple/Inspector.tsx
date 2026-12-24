@@ -17,6 +17,7 @@ import { useI18n } from "../../../i18n";
 import { useBlockName, useEditor } from "./context";
 import { FilterInspector, StatusInspector } from "./DashboardInspectors";
 import { FieldPicker, NumberText, type Patch, SourceField, usePatch } from "./fields";
+import { RequestsInspector, WorkflowInspector } from "./ProcessInspectors";
 import { fieldId, RequiredText } from "./RequiredText";
 import {
   type AskBlock,
@@ -551,11 +552,10 @@ export function BlockInspector({ blockId, onOpenCode }: { readonly blockId: stri
       body = <ToolBlockInspector block={block} />;
       break;
     case "workflow":
-      body = (
-        <Alert tone="info">
-          <p>{t("simple.inspector.workflowNote", { target: block.target })}</p>
-        </Alert>
-      );
+      body = <WorkflowInspector block={block} />;
+      break;
+    case "requests":
+      body = <RequestsInspector block={block} />;
       break;
     case "custom":
       body = (

@@ -70,6 +70,9 @@ const READ_POLICY = {
   myProblemReports: 0,
   similarApps: MINUTE,
   builderStatus: 5 * MINUTE,
+  // Another process or a target enabled meanwhile shows when the builder is opened again.
+  flowProcesses: 30 * SECOND,
+  flowEnableRequests: 0,
   // Fixed once the draft exists (S-15); a handover is never edited.
   handoverOrigin: 5 * MINUTE,
   myApps: 30 * SECOND,
@@ -213,8 +216,10 @@ const INVALIDATES = {
   proposePolicy: ["policies", "adminDashboard"],
   approvePolicy: ["policies", "policyDetail", "presets", "tenantSettings", "adminDashboard", "myTasks"],
   rejectPolicy: ["policies", "policyDetail", "adminDashboard", "myTasks"],
+  requestFlowEnabling: ["flowProcesses", "flowEnableRequests", "myTasks"],
+  declineFlowEnabling: ["flowProcesses", "flowEnableRequests", "myTasks"],
   applyConfig: ["configDocuments", "configChanges", "connectors", "dataSources", "views", "llmModels", "manifestOptions", "tenantSettings", "rbacOverview"],
-  approveConfigChange: ["configChanges", "configDocuments", "connectors", "dataSources", "views", "llmModels", "manifestOptions", "tenantSettings", "rbacOverview", "adminDashboard", "branding", "adminBranding", "myTasks"],
+  approveConfigChange: ["flowProcesses", "flowEnableRequests", "configChanges", "configDocuments", "connectors", "dataSources", "views", "llmModels", "manifestOptions", "tenantSettings", "rbacOverview", "adminDashboard", "branding", "adminBranding", "myTasks"],
   rejectConfigChange: ["configChanges", "adminDashboard", "adminBranding", "myTasks"],
   createKillSwitch: ["killSwitches", "adminDashboard", "catalog", "launch", "inventory", "allApps", "app"],
   // A preview reads nothing back; it is a POST because the target is a body.
@@ -223,6 +228,7 @@ const INVALIDATES = {
   liftKillSwitch: ["killSwitches", "adminDashboard", "catalog", "launch", "inventory", "allApps", "app", "myTasks"],
   searchSubject: ["subjectRequests"],
   approveSubjectRequest: ["subjectRequests", "subjectRequest", "myTasks"],
+  closeCorrection: ["subjectRequests", "subjectRequest", "myTasks"],
   rejectSubjectRequest: ["subjectRequests", "subjectRequest", "myTasks"],
   simulateAccess: ["trail"],
   acknowledgeSecurityEvent: ["securityEvents", "anomalies", "adminDashboard"],

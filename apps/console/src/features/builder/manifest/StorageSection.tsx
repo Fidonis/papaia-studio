@@ -10,7 +10,7 @@ import { Button } from "../../../components/Button";
 import { Checkbox, FormSection, SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
 import { At, GovNote } from "./controls";
-import { type GrantChoices, grantChoices, grantsFor, OWNER, setOwnRows, toggle } from "./grants";
+import { AUDIENCE, type GrantChoices, grantChoices, grantsFor, OWNER, setOwnRows, toggle } from "./grants";
 import { type Data, isRecord, items, permissions, storeTables, strings, text, useForm } from "./model";
 import { propertyPattern, schemaEnum } from "./schema";
 import { classRank, errorProp, numberValue, tableClass } from "./sections";
@@ -115,7 +115,7 @@ function Column({ tableIndex, columnIndex, column }: { readonly tableIndex: numb
   );
 }
 
-/** "Who may read / who may write": choices of the owners and directory groups (spec S-10). */
+/** "Who may read / who may write": choices of the owners and directory groups (spec S-10, ADR-0093). */
 function TableGrants({ index, table }: { readonly index: number; readonly table: Data }): ReactNode {
   const { edit, issue, options, readOnly } = useForm();
   const { t } = useI18n();
@@ -124,9 +124,10 @@ function TableGrants({ index, table }: { readonly index: number; readonly table:
   const teams = options?.teams ?? [];
   // Groups already granted stay choosable even when the directory no longer lists them.
   const known = new Set(teams.map((tm) => tm.name));
-  const extra = [...new Set([...choices.read, ...choices.write])].filter((s) => s !== OWNER && !known.has(s));
+  const extra = [...new Set([...choices.read, ...choices.write])].filter((s) => s !== OWNER && s !== AUDIENCE && !known.has(s));
   const subjects = [
     { id: OWNER, label: t("manifestForm.storage.grants.owner") },
+    { id: AUDIENCE, label: t("manifestForm.storage.grants.audience") },
     ...teams.map((tm) => ({ id: tm.name, label: tm.display_name })),
     ...extra.map((id) => ({ id, label: choices.labels[id] ?? id })),
   ];
@@ -143,7 +144,7 @@ function TableGrants({ index, table }: { readonly index: number; readonly table:
           label={subject.label}
           checked={(right === "read" ? choices.read : choices.write).includes(subject.id)}
           disabled={readOnly}
-          onChange={(on) => { write(toggle(choices, subject.id, right, on, subject.id === OWNER ? undefined : subject.label)); }}
+          onChange={(on) => { write(toggle(choices, subject.id, right, on, subject.id === OWNER || subject.id === AUDIENCE ? undefined : subject.label)); }}
         />
       ))}
     </fieldset>

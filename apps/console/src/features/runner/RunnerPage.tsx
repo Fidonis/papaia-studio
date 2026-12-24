@@ -57,6 +57,7 @@ import { SPEECH_SCOPE, speakLocally, speechRefusal, speechSetUp, stopSpeaking, t
 import { LinkDialog } from "./LinkDialog";
 import { WriteConfirmDialog } from "./WriteConfirmDialog";
 import { type ProblemCategory, ReportProblemDialog } from "./ReportProblemDialog";
+import { isFirstAddress, useWayBack, WayBackProvider, withoutOrigin } from "./wayBack";
 
 const LEVEL_TONE: Readonly<Record<string, Tone>> = { info: "info", success: "success", warning: "warning", error: "danger" };
 
@@ -233,7 +234,10 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   // new release mounts a new iframe and a new frame).
   const frame = useFrameSource(api, launch.slug, launch.release_id, taskId);
 
-  const view = readView(location.search);
+  const wayBack = useWayBack();
+  // The reference of the module that opened the app is for the shell, not for the app.
+  const search = wayBack.kind === "module" && isFirstAddress(location) ? withoutOrigin(location.search) : location.search;
+  const view = readView(search);
   // A shared terminal keeps "Switch person", a Flow task its way back: no display view there.
   const displayable = kiosk === null && taskId === undefined;
   const display = displayable && view.display;
@@ -291,7 +295,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   };
   const showOnScreen = (onScreen: boolean): void => {
     if (!onScreen) void leaveFullscreen();
-    void navigate(addressOf(inner, onScreen));
+    void navigate(addressOf(inner, onScreen), { state: location.state as unknown });
     // The pressed button goes away with its bar.
     main.current?.focus();
   };
@@ -318,7 +322,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     },
     navigate: (innerPath) => {
       lastInner.current = withView(innerPath, false);
-      void navigate(addressOf(innerPath, display));
+      void navigate(addressOf(innerPath, display), { state: location.state as unknown });
     },
     download: ({ url, filename }) => {
       const safe = safeDownloadUrl(url, window.location.origin, config.gatewayBase);
@@ -657,6 +661,14 @@ export function RunnerPage(): ReactNode {
   // The launch answers for a slug and for an app id alike.
   const { slug, appId } = useParams();
   const ref = slug ?? appId ?? "";
+  return (
+    <WayBackProvider key={ref}>
+      <OpenedApp appRef={ref} />
+    </WayBackProvider>
+  );
+}
+
+function OpenedApp({ appRef: ref }: { readonly appRef: string }): ReactNode {
   const tr = useI18n();
   const query = useRead("launch", [ref]);
   const { search } = useLocation();

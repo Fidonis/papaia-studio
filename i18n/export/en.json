@@ -926,7 +926,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.kill.targetHint.source",
-    "text": "platform: and the add-on, optionally followed by a slash and the source, for example platform:paperless",
+    "text": "platform: and the add-on, optionally followed by a slash and the source, for example platform:paperless, or platform:core:rag for a profile of the core",
     "kind": "text"
   },
   {
@@ -1097,6 +1097,31 @@
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.provider",
     "text": "Provider",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.no_address",
+    "text": "The entry in the platform catalog names no address or no audience.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.no_person",
+    "text": "The server does not work with the rights of the signed-in person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.not_mcp",
+    "text": "Only MCP servers can be enabled as an integration. This entry offers something else.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.own_entry",
+    "text": "This entry describes Studio itself. It is not a data source for apps.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.reasons.stopped",
+    "text": "The add-on is stopped.",
     "kind": "text"
   },
   {
@@ -1557,6 +1582,11 @@
   {
     "key": "features/admin/i18n:adminArea.catalog.tabs.sources",
     "text": "Databases",
+    "kind": "tab"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.catalog.tabs.targets",
+    "text": "Outgoing targets",
     "kind": "tab"
   },
   {
@@ -4290,6 +4320,266 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.targets.address",
+    "text": "Way",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.channels.flow",
+    "text": "papaia Flow",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.channels.mail",
+    "text": "Mail",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.channels.web_search",
+    "text": "Web search",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.channels.workflow",
+    "text": "Webhook",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.decline",
+    "text": "Decline",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineFor",
+    "text": "Decline the request for “{title}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineText",
+    "text": "The request is closed and the process stays blocked for apps. Whoever needs it can ask again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declineTitle",
+    "text": "Decline the request for “{title}”?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.declined",
+    "text": "The request is declined.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.flowStates.absent",
+    "text": "papaia Flow is not set up on this platform. Enabled processes cannot be started.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.flowStates.stopped",
+    "text": "papaia Flow is stopped right now. Enabled processes can be started again after that.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.flowStates.unavailable",
+    "text": "papaia Flow does not answer right now. Enabled processes cannot be started meanwhile.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.flowTitle",
+    "text": "Processes in papaia Flow",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.formIntro",
+    "text": "Your proposal takes effect once a second administrator approves it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.formTitle",
+    "text": "Enable a process for apps",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.formTitleFor",
+    "text": "Enable “{title}” for apps",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.groups",
+    "text": "Who reads it there",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.groupsHint",
+    "text": "Groups that can read requests in papaia Flow, separated by commas. Only needed when apps send data that only certain groups may see.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.inForce",
+    "text": "Enabled",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.intro",
+    "text": "Where apps may send something. Apps only name a target, never an address.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.maxClass",
+    "text": "Highest data class",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.maxClassHint",
+    "text": "When an app has read data of a higher class, the platform does not send the request.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.mode",
+    "text": "Allowed",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.modeFixed",
+    "text": "Apps may start the process, in the name of the person who sends the request.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.modes.signal",
+    "text": "Send a signal",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.modes.start",
+    "text": "Start",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.name",
+    "text": "Name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.nameHint",
+    "text": "Apps use the process under this name. Keep the suggestion, then it fits what has been built already.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.noRequests",
+    "text": "Nobody is waiting for a process to be enabled.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.noTargets",
+    "text": "No process is enabled for apps yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.onlyPlatform",
+    "text": "Only platform administrators see and change the targets.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.open",
+    "text": "Open",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.othersIntro",
+    "text": "For viewing only. These targets are maintained as configuration.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.othersTitle",
+    "text": "Mail and other targets",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.ownAddress",
+    "text": "Own address",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.platformFlow",
+    "text": "papaia Flow of this platform",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.process",
+    "text": "Process",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.propose",
+    "text": "Propose enabling",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.proposeFor",
+    "text": "Propose enabling “{title}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.proposeNew",
+    "text": "Enable a process",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestGone",
+    "text": "This request has already been dealt with.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestedAt",
+    "text": "Requested on",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestedBy",
+    "text": "Requested by",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestsTitle",
+    "text": "Open requests",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.requestsUnavailable",
+    "text": "The requests are not available right now.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.someone",
+    "text": "Unknown",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.state",
+    "text": "State",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.toChanges",
+    "text": "See pending changes",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.waiting",
+    "text": "Waiting for a second person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.workflow",
+    "text": "Identifier of the process",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.targets.workflowHint",
+    "text": "The name of the process in papaia Flow.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.toolChanges.access",
     "text": "Access",
     "kind": "text"
@@ -6205,13 +6495,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.audience",
+    "text": "Everyone who may open the app",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.ownRows",
     "text": "Each person sees and changes only their own entries",
     "kind": "text"
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.ownRowsHint",
-    "text": "Applies to the chosen groups; the people responsible for the app keep seeing every entry.",
+    "text": "Applies to everyone else you choose; the people responsible for the app keep seeing every entry.",
     "kind": "text"
   },
   {
@@ -6527,6 +6822,11 @@
   {
     "key": "features/builder/simple/i18n:simple.blocks.page",
     "text": "Page",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.blocks.requests",
+    "text": "My requests",
     "kind": "text"
   },
   {
@@ -8370,11 +8670,6 @@
     "kind": "text"
   },
   {
-    "key": "features/builder/simple/i18n:simple.inspector.workflowNote",
-    "text": "Starts a process through the approved target “{target}”. The administration decides which process that is; it runs in your name.",
-    "kind": "text"
-  },
-  {
     "key": "features/builder/simple/i18n:simple.invalidManifest",
     "text": "The app settings in the manifest of the app are missing or cannot be read. Open the manifest in the code view to repair it.",
     "kind": "text"
@@ -8735,6 +9030,211 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.process.addRequests",
+    "text": "Add “My requests”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.button",
+    "text": "Text of the button",
+    "kind": "button"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.changed",
+    "text": "The process has changed. Its fields or its name no longer fit this building block.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.choose",
+    "text": "Process",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.chooseEmpty",
+    "text": "Choose a process",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.chooseHint",
+    "text": "Processes of papaia Flow that you may start. The fields come from the process.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.confirmation",
+    "text": "Confirmation after sending",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.confirmationHint",
+    "text": "Leave empty for the usual text. The state of the request always follows below.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.enable",
+    "text": "Request enabling",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.enableFailed",
+    "text": "The request did not work. Please try again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.enableText",
+    "text": "Apps may not start this process yet. You can go on building; a request can only be sent once the process is enabled.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldLabel",
+    "text": "Label of “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldRequired",
+    "text": "{type}, required",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.boolean",
+    "text": "Yes/No",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.choice",
+    "text": "Choice",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.date",
+    "text": "Date",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.longtext",
+    "text": "Long text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.number",
+    "text": "Number",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldTypes.text",
+    "text": "Short text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fields",
+    "text": "Fields",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.fieldsHint",
+    "text": "The process decides which fields there are. You only change the labels.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.historyChosen",
+    "text": "process chosen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.historyTaken",
+    "text": "process taken over again",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.kept",
+    "text": "What is saved stays unchanged.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.noRequests",
+    "text": "With the building block “My requests” people later see what became of their request.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.notEnabled",
+    "text": "{title} (not enabled yet)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.absent",
+    "text": "Processes cannot be started here because papaia Flow is not set up.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.loading",
+    "text": "The processes are loading.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.none",
+    "text": "There is no process in papaia Flow yet that you may start.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.stopped",
+    "text": "Processes cannot be started right now because papaia Flow is stopped.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.unavailable",
+    "text": "Processes cannot be started right now because papaia Flow does not answer.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.reasons.unfit",
+    "text": "The processes you may start need details that a building block cannot ask for.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.requested",
+    "text": "Enabling requested. The administration decides on it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.requestsNote",
+    "text": "Everyone sees only their own requests from this app, with date and state. The preview shows samples.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.requestsOf",
+    "text": "Requests to",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.takeOver",
+    "text": "Take over again",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.unfit",
+    "text": "{title} (does not fit yet)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.unknownTarget",
+    "text": "You cannot see the process behind “{target}” here. The building block stays as it is.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.unsupported",
+    "text": "“{title}” cannot be used while the process asks for these details: {names}. A building block cannot ask for them.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.warnChanged",
+    "text": "{name}: the process has changed. Take it over again in the building block.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.process.warnEnable",
+    "text": "{name}: the process is not enabled for apps yet. Requests can only be sent after that.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.redo",
     "text": "Redo",
     "kind": "text"
@@ -9028,6 +9528,26 @@
     "key": "features/builder/simple/i18n:simple.start.kinds.list.title",
     "text": "List / table",
     "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.request.defaultName",
+    "text": "My request",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.request.kicker",
+    "text": "Ask",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.request.name",
+    "text": "Request with approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.request.text",
+    "text": "Send a request to a process and see what became of it.",
+    "kind": "text"
   },
   {
     "key": "features/builder/simple/i18n:simple.start.kinds.voice.defaultName",
@@ -9715,6 +10235,31 @@
     "kind": "title"
   },
   {
+    "key": "features/home/i18n:home.apps.all",
+    "text": "Go to the catalog",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.apps.none",
+    "text": "Apps you open or mark with a star appear here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.apps.title",
+    "text": "My apps",
+    "kind": "title"
+  },
+  {
+    "key": "features/home/i18n:home.build.noRight",
+    "text": "You may not build apps in Studio yet; ask the administration for the build right with “Request build right”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.build.title",
+    "text": "Build your own apps",
+    "kind": "title"
+  },
+  {
     "key": "features/home/i18n:home.first.column.body",
     "text": "Add what your team wants to record.",
     "kind": "text"
@@ -9727,11 +10272,6 @@
   {
     "key": "features/home/i18n:home.first.intro",
     "text": "Three steps to an app your team can use:",
-    "kind": "text"
-  },
-  {
-    "key": "features/home/i18n:home.first.noRight",
-    "text": "You may not build apps in Studio yet; ask the administration for the build right with “Request build right”.",
     "kind": "text"
   },
   {
@@ -9761,13 +10301,48 @@
   },
   {
     "key": "features/home/i18n:home.intro",
-    "text": "Find apps that are shared with you, and build small apps of your own for your team.",
+    "text": "Your tasks, your apps and what is new for you.",
     "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.new.none",
+    "text": "No app was added for you in the last 14 days.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.new.title",
+    "text": "New for me",
+    "kind": "title"
+  },
+  {
+    "key": "features/home/i18n:home.retry",
+    "text": "Try again",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.all",
+    "text": "All tasks",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.none",
+    "text": "Nothing is waiting for you right now.",
+    "kind": "text"
+  },
+  {
+    "key": "features/home/i18n:home.tasks.title",
+    "text": "My tasks",
+    "kind": "title"
   },
   {
     "key": "features/home/i18n:home.title",
     "text": "Overview",
     "kind": "title"
+  },
+  {
+    "key": "features/home/i18n:home.unavailable",
+    "text": "This cannot be loaded right now.",
+    "kind": "text"
   },
   {
     "key": "features/home/i18n:home.welcome.body",
@@ -9852,6 +10427,11 @@
   {
     "key": "features/inbox/i18n:inbox.kinds.deputy_review",
     "text": "Deputy",
+    "kind": "text"
+  },
+  {
+    "key": "features/inbox/i18n:inbox.kinds.integration_request",
+    "text": "Enabling",
     "kind": "text"
   },
   {
@@ -10230,6 +10810,11 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n:sharing.everyone",
+    "text": "everyone who may open the app",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.groupSearch",
     "text": "Search for a group",
     "kind": "text"
@@ -10556,7 +11141,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.intro",
-    "text": "What the platform stores about you, and what it does not. You request copies and erasure here from the privacy coordination.",
+    "text": "What the platform stores about you, and what it does not. You request copies, corrections and erasure here from the privacy coordination.",
     "kind": "text"
   },
   {
@@ -10701,7 +11286,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.requestsIntro",
-    "text": "A copy of all data (Art. 15 GDPR) or erasure (Art. 17 GDPR). The privacy coordination handles the request and respects legal retention duties.",
+    "text": "A copy of all data (Art. 15 GDPR), a correction (Art. 16 GDPR) or erasure (Art. 17 GDPR). The privacy coordination handles the request and respects legal retention duties.",
     "kind": "text"
   },
   {
@@ -12505,6 +13090,21 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.audit.events.flow_enable_request.created",
+    "text": "Enabling of a workflow requested",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.audit.events.flow_enable_request.declined",
+    "text": "Enabling request declined",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.audit.events.flow_enable_request.fulfilled",
+    "text": "Workflow enabled for apps",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.audit.events.integration_request.created",
     "text": "Enabling of an integration for apps requested",
     "kind": "text"
@@ -12567,6 +13167,11 @@
   {
     "key": "i18n/release02:release02.audit.events.review.escalated",
     "text": "Review escalated",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.audit.events.subject.rectified",
+    "text": "Correction done",
     "kind": "text"
   },
   {
@@ -13370,6 +13975,126 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.corrections.cancel",
+    "text": "Cancel",
+    "kind": "button"
+  },
+  {
+    "key": "i18n/user:user.corrections.confirmReject",
+    "text": "Reject",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.done",
+    "text": "Close as done",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.dueBy",
+    "text": "Answer by {date}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.hint",
+    "text": "Have the entry corrected in the app, then close the request. Nothing is searched, handed out or deleted.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.kind",
+    "text": "Correction (Art. 16)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.loadError",
+    "text": "The description cannot be loaded right now.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.mine",
+    "text": "Correction",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.noNote",
+    "text": "No description. Please ask the person.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.open",
+    "text": "Open",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.person",
+    "text": "Concerns: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.personUnknown",
+    "text": "Concerns a person without a stored name.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.reason",
+    "text": "Reason for the rejection",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.reasonHint",
+    "text": "The reason is kept in the audit log. Tell the person as well.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.reasonRequired",
+    "text": "Give the reason.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.reject",
+    "text": "Reject with a reason",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.request",
+    "text": "Request a correction",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.requestIntro",
+    "text": "Describe which detail is wrong and how it should read. The privacy coordination has it corrected; nothing is deleted.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.requestNote",
+    "text": "What is wrong, and how should it read?",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.requestNoteRequired",
+    "text": "Describe what is wrong.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.requestTitle",
+    "text": "Request a correction of your data",
+    "kind": "title"
+  },
+  {
+    "key": "i18n/user:user.corrections.statuses.rectification_open",
+    "text": "In progress",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.statuses.rectification_rejected",
+    "text": "Rejected",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.corrections.statuses.rectified",
+    "text": "Done",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.desk.any",
     "text": "All",
     "kind": "text"
@@ -13770,6 +14495,16 @@
     "kind": "title"
   },
   {
+    "key": "i18n/user:user.frameUi.backTo",
+    "text": "Back to {title}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.frameUi.backToOverview",
+    "text": "Back to the overview",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.frameUi.ceiling",
     "text": "Highest data class of this session",
     "kind": "text"
@@ -13985,6 +14720,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.frameUi.taskDeputy",
+    "text": "You are deputising for someone else. This task cannot yet be decided in the app.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.frameUi.version",
     "text": "Version {version}",
     "kind": "text"
@@ -14056,7 +14796,7 @@
   },
   {
     "key": "i18n/user:user.gallery.description.form-approval",
-    "text": "A form with approval by a second person, for example for purchase requests.",
+    "text": "A form with an approval step in the app, for example for purchase requests.",
     "kind": "text"
   },
   {
@@ -15245,8 +15985,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.grantAdded",
+    "text": "{who} – rights to “{table}”: {rights}.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.grantChanged",
     "text": "Who may read or write “{table}” changes.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.grantRemoved",
+    "text": "{who} – no rights to “{table}” any more.",
     "kind": "text"
   },
   {
@@ -15462,6 +16212,136 @@
   {
     "key": "i18n/user:user.share.refusal.toSettings",
     "text": "Go to settings",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.allRows",
+    "text": "{operations} (all entries)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.all",
+    "text": "Everyone sees and edits all entries",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.keep",
+    "text": "Keep the rights already set",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.own",
+    "text": "Everyone adds entries and sees only their own",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.owner",
+    "text": "Only me",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.choice.read",
+    "text": "Everyone sees, only I edit",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.incomplete",
+    "text": "An answer about the entries is still missing.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.intro",
+    "text": "You and your deputy always keep every right. Your choice is part of the version and is reviewed with it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.open",
+    "text": "Choose rights",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.delete",
+    "text": "delete",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.insert",
+    "text": "add",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.read",
+    "text": "read",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.update",
+    "text": "change",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.ownRows",
+    "text": "{operations} (only their own entries)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.personal",
+    "text": "Yes, everyone may see the personal data in these entries",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.personalHint",
+    "text": "This table holds personal data.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.personalRequired",
+    "text": "Confirm this or choose other rights.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.required",
+    "text": "Choose who may see and edit these entries.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.suggested",
+    "text": "(suggested)",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.table",
+    "text": "Entries in “{table}”",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.title",
+    "text": "Who may do what with the entries?",
+    "kind": "title"
+  },
+  {
+    "key": "i18n/user:user.share.rights.unreadable",
+    "text": "The rights to the entries cannot be loaded right now. They stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.who.audience",
+    "text": "Everyone who may open the app",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.who.group",
+    "text": "A group",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.who.owner",
+    "text": "The people responsible for the app",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.who.team",
+    "text": "Group {team}",
     "kind": "text"
   },
   {

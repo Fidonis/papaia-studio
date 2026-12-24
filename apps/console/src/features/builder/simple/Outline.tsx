@@ -13,7 +13,7 @@ import { Button, IconButton } from "../../../components/Button";
 import { DropdownMenu } from "../../../components/DropdownMenu";
 import { Icon, type IconName } from "../../../components/Icon";
 import { useI18n } from "../../../i18n";
-import { useBlockName, useDefaultTexts, useEditor } from "./context";
+import { useBlockName, useDefaultTexts, useEditor, useProcessEntries } from "./context";
 import { addBlock, addScreen, type BlockType, findBlock, moveBlock, moveBlockToScreen, moveScreen, paletteFor, type PaletteType, removeScreen } from "./model";
 
 export const BLOCK_ICONS: Readonly<Record<BlockType, IconName>> = {
@@ -31,6 +31,7 @@ export const BLOCK_ICONS: Readonly<Record<BlockType, IconName>> = {
   workflow: "workflow",
   filter: "list-filter",
   status: "activity",
+  requests: "inbox",
 };
 
 const DRAG_NEW = "application/x-papaia-new-block";
@@ -50,7 +51,15 @@ export function Palette({ screenId, selected, announce }: PaletteProps): ReactNo
   const { t } = useI18n();
   const { screens, change, select, added } = useEditor();
   const texts = useDefaultTexts();
+  const { start, reasonFor } = useProcessEntries();
+  const types = paletteFor(screens);
+  const reasons = [...new Set(types.flatMap((type) => reasonFor(type) ?? []))];
   const add = (type: PaletteType): void => {
+    const reason = reasonFor(type);
+    if (reason !== undefined) {
+      announce(reason);
+      return;
+    }
     const present = type === "filter" ? addBlock(screens, screenId, type, texts) : undefined;
     if (present?.screens === screens) {
       // Every field of the page is filtered already: show the filter instead of adding an empty one.
@@ -64,7 +73,7 @@ export function Palette({ screenId, selected, announce }: PaletteProps): ReactNo
       step,
       (s) => {
         const after = findBlock(s, selected);
-        const r = addBlock(s, screenId, type, texts, after?.screen.id === screenId ? after.index + 1 : undefined);
+        const r = addBlock(s, screenId, type, texts, after?.screen.id === screenId ? after.index + 1 : undefined, start);
         id = r.id;
         return r.screens;
       },
@@ -81,12 +90,14 @@ export function Palette({ screenId, selected, announce }: PaletteProps): ReactNo
       </h2>
       <p className="meta">{t(screens.display === undefined ? "simple.palette.hint" : "simple.palette.displayHint")}</p>
       <ul className="simple-palette__list">
-        {paletteFor(screens).map((type) => (
+        {types.map((type) => (
           <li key={type}>
             <button
               type="button"
               className="simple-palette__item"
-              draggable
+              aria-disabled={reasonFor(type) === undefined ? undefined : true}
+              aria-describedby={reasonFor(type) === undefined ? undefined : "simple-palette-reason"}
+              draggable={reasonFor(type) === undefined}
               onDragStart={(e) => {
                 e.dataTransfer.setData(DRAG_NEW, type);
                 e.dataTransfer.effectAllowed = "copy";
@@ -102,6 +113,11 @@ export function Palette({ screenId, selected, announce }: PaletteProps): ReactNo
           </li>
         ))}
       </ul>
+      {reasons.length === 0 ? null : (
+        <p id="simple-palette-reason" className="meta simple-palette__reason">
+          {reasons.join(" ")}
+        </p>
+      )}
     </section>
   );
 }
@@ -110,6 +126,7 @@ export function Outline({ screenId, selected, onScreen, announce }: OutlineProps
   const { t } = useI18n();
   const { screens, change, select, added, fresh } = useEditor();
   const texts = useDefaultTexts();
+  const { start, reasonFor } = useProcessEntries();
   const blockName = useBlockName();
   const [dropAt, setDropAt] = useState<{ screen: string; index: number } | undefined>();
 
@@ -138,12 +155,17 @@ export function Outline({ screenId, selected, onScreen, announce }: OutlineProps
     const moving = data.getData(DRAG_MOVE);
     if (fresh !== "" && (paletteFor(screens) as readonly string[]).includes(fresh)) {
       const type = fresh as PaletteType;
+      const reason = reasonFor(type);
+      if (reason !== undefined) {
+        announce(reason);
+        return;
+      }
       let id: string | undefined;
       const step = t("simple.history.added", { name: t(`simple.blocks.${type}`) });
       change(
         step,
         (s) => {
-          const r = addBlock(s, screen, type, texts, index);
+          const r = addBlock(s, screen, type, texts, index, start);
           id = r.id;
           return r.screens;
         },

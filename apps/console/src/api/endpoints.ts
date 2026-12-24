@@ -27,6 +27,8 @@ import type {
   GatewaySimulationInput,
   GatewaySimulationResult,
   HandoverLanding,
+  FlowEnableRequest,
+  FlowProcessList,
   Items,
   LogoutResult,
   PlatformHalt,
@@ -229,6 +231,14 @@ export interface Api {
   managerRoles(): R<"/api/v1/build-requests/manager", "get">;
   /** "Freischaltung anfragen" in the builder: one request per day for the administration (STU-31-A8). */
   requestIntegration(): R<"/api/v1/integration-requests", "post">;
+  /** Processes of papaia Flow the person may start, with their fields (ADR-0092); a missing Flow is a state. */
+  flowProcesses(): Promise<FlowProcessList>;
+  /** Asks the administration to enable a process for apps; one open request per process. */
+  requestFlowEnabling(workflow: string): Promise<{ readonly state: "requested" }>;
+  /** Open enabling requests (administrators). */
+  flowEnableRequests(): Promise<Items<FlowEnableRequest>>;
+  /** Closes an enabling request without enabling the process (administrators). */
+  declineFlowEnabling(requestId: string): Promise<unknown>;
   /** The private draft of a checked handover, with the reserved id (once; again answers the same app). */
   createHandoverDraft(handoverId: string, input: BodyOf<"/api/v1/handovers/{handover_id}:draft", "post">): R<"/api/v1/handovers/{handover_id}:draft", "post">;
   /** Where an owner's draft came from in papaia Data (404 for other apps). */
@@ -315,6 +325,8 @@ export interface Api {
    */
   approveSubjectRequest(request: Pick<SubjectRequest, "id">): R<"/api/v1/subjects/requests/{request_id}:approve", "post">;
   rejectSubjectRequest(id: string, reason?: string): R<"/api/v1/subjects/requests/{request_id}:reject", "post">;
+  /** Closes a correction (Art. 16) as done, or rejects it with a reason. */
+  closeCorrection(id: string, input: BodyOf<"/api/v1/subjects/requests/{request_id}:close", "post">): R<"/api/v1/subjects/requests/{request_id}:close", "post">;
   trail(filters: TrailFilters): R<"/api/v1/trail", "get">;
   verifyTrail(): R<"/api/v1/trail/verify", "get">;
   trailExportUrl(afterSeq?: number): string;
@@ -393,7 +405,7 @@ export interface Api {
   /** S10: what the platform holds about the caller. */
   myData(): Promise<MyData>;
   myDataRequests(): Promise<readonly MyRequest[]>;
-  requestMyData(kind: "access" | "erasure", note: string): Promise<MyRequest>;
+  requestMyData(kind: MyRequest["kind"], note: string): Promise<MyRequest>;
   /** S11: forced audit-relevant flag; needs a recent sign-in. */
   setAuditRelevant(appId: string, value: boolean, reason: string): Promise<unknown>;
   /** S9: kiosk devices. */
@@ -585,6 +597,10 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     requestBuildRight: () => gateway.post("v1/build-requests"),
     managerRoles: () => cp.call("get", "/api/v1/build-requests/manager", {}),
     requestIntegration: () => cp.call("post", "/api/v1/integration-requests", { body: {} }),
+    flowProcesses: () => gateway.get("v1/flow/processes"),
+    requestFlowEnabling: (workflow) => gateway.post("v1/flow/enable-requests", { body: { workflow } }),
+    flowEnableRequests: () => gateway.get("v1/flow/enable-requests"),
+    declineFlowEnabling: (requestId) => gateway.post(path`v1/flow/enable-requests/${requestId}/decline`),
     createHandoverDraft: (handoverId, input) =>
       cp.call("post", "/api/v1/handovers/{handover_id}:draft", { path: { handover_id: handoverId }, body: input }),
     handoverOrigin: (appId) => cp.call("get", "/api/v1/apps/{app_id}/handover", { path: { app_id: appId } }),
@@ -680,6 +696,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
         path: { request_id: id },
         ...(reason === undefined ? {} : { body: { reason } }),
       }),
+    closeCorrection: (id, input) => cp.call("post", "/api/v1/subjects/requests/{request_id}:close", { path: { request_id: id }, body: input }),
     trail: (filters) => cp.call("get", "/api/v1/trail", { query: filters }),
     verifyTrail: () => cp.call("get", "/api/v1/trail/verify", {}),
     trailExportUrl: (afterSeq) => cp.url("/api/v1/trail/export", { query: { after_seq: afterSeq } }),

@@ -184,6 +184,10 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   builderStatus: (a) => a.builderStatus(),
   openHandover: (a) => a.openHandover(ARG, "data:analysis:x~1"),
   requestBuildRight: (a) => a.requestBuildRight(),
+  flowProcesses: (a) => a.flowProcesses(),
+  requestFlowEnabling: (a) => a.requestFlowEnabling("w"),
+  flowEnableRequests: (a) => a.flowEnableRequests(),
+  declineFlowEnabling: (a) => a.declineFlowEnabling(ARG),
   managerRoles: (a) => a.managerRoles(),
   requestIntegration: (a) => a.requestIntegration(),
   createHandoverDraft: (a) =>
@@ -246,6 +250,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   searchSubject: (a) => a.searchSubject({ identifiers: ["x"], reference: "r" }),
   approveSubjectRequest: (a) => a.approveSubjectRequest({ id: ARG }),
   rejectSubjectRequest: (a) => a.rejectSubjectRequest(ARG),
+  closeCorrection: (a) => a.closeCorrection(ARG, { outcome: "done" }),
   trail: (a) => a.trail({}),
   verifyTrail: (a) => a.verifyTrail(),
   metrics: (a) => a.metrics(),

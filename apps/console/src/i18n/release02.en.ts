@@ -110,7 +110,7 @@ export const release02En = {
       },
       principal: { access_revoked: "All sessions ended" },
       me: { settings_changed: "Setting changed in “My area”", data_erased: "Data deleted in “My area”" },
-      subject: { self_requested: "Request through “My data”" },
+      subject: { self_requested: "Request through “My data”", rectified: "Correction done" },
       wc: {
         item_published: "Presented to the works council",
         objection_raised: "Objection raised",
@@ -127,6 +127,11 @@ export const release02En = {
       },
       integration_request: {
         created: "Enabling of an integration for apps requested",
+      },
+      flow_enable_request: {
+        created: "Enabling of a workflow requested",
+        declined: "Enabling request declined",
+        fulfilled: "Workflow enabled for apps",
       },
       data_handover: {
         received: "Handover from Data received",

@@ -26,6 +26,7 @@ import { useI18n } from "../../../i18n";
 import { builderPath } from "../../myapps/MyAppsPage";
 import { ManifestSettings } from "../manifest/ManifestSettings";
 import { MANIFEST_PATH } from "../manifest/model";
+import { useProcesses } from "../processes/api";
 import { readMetadata, readReach } from "../manifestEdit";
 import { PublishDialog } from "../PublishDialog";
 import { type PlainLabels, saveRefusalOf } from "../shareText";
@@ -39,6 +40,7 @@ import { BlockInspector, ScreenInspector } from "./Inspector";
 import { catalogFields, findBlock, findTable, fromRuntime, removeBlock, SCREENS_PATH, type Screens, sources, toolFields, toRuntime, unknownFields } from "./model";
 import { AppKind, DisplayPanel, VoicePanel } from "./ModePanels";
 import { Outline, Palette } from "./Outline";
+import { useProcessWarnings } from "./ProcessInspectors";
 import { type Problem, screenProblems } from "./problems";
 import { ProblemList, useProblemText } from "./ProblemList";
 import { fieldId } from "./RequiredText";
@@ -115,11 +117,11 @@ function SaveFailure({ draft }: { readonly draft: BlockDraft }): ReactNode {
 
 function StartNoticeAlert({ notice, onDismiss }: { readonly notice: StartNotice; readonly onDismiss: () => void }): ReactNode {
   const { t, locale } = useI18n();
-  const kind = notice.kind === undefined ? "" : t(`simple.start.kinds.${notice.kind}.title`);
+  const kind = notice.kind === undefined ? "" : t(notice.kind === "request" ? "simple.start.kinds.request.name" : `simple.start.kinds.${notice.kind}.title`);
   let text: string;
   if (notice.source === "assistant") text = notice.summary ?? t("simple.notice.assistant");
   else if (notice.source === "starter") text = t("simple.notice.starter", { kind });
-  else if (notice.source === "template") text = t("simple.notice.template", { name: templateName(notice.kind ?? "form", locale) });
+  else if (notice.source === "template") text = t("simple.notice.template", { name: templateName(notice.kind === undefined || notice.kind === "request" ? "form" : notice.kind, locale) });
   else if (notice.source === "guided") text = t("simple.notice.guided", { kind });
   else if (notice.reason === "invalid") text = t("simple.notice.invalid", { kind });
   else text = notice.matched === true ? t("simple.notice.fallback", { kind }) : t("simple.notice.fallbackNoMatch", { kind });
@@ -435,10 +437,12 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
   );
   // A draft from papaia Data names its origin and the way back (S-15, STU-16-A2).
   const origin = useHandoverOrigin(draft.app_id, Object.values(sources(screens)).some((s) => s.kind === "data"));
+  const processes = useProcesses();
+  const processWarnings = useProcessWarnings();
   const viewFields = useMemo(() => catalogFields(options.data), [options.data]);
   const editor: Editor = useMemo(
-    () => ({ screens, change: block.change, options: options.data, viewFields, select: selectAndShow, announce: setAnnouncement, reach, added, fresh, appId: draft.app_id }),
-    [screens, block.change, options.data, viewFields, selectAndShow, reach, added, fresh, draft.app_id],
+    () => ({ screens, change: block.change, options: options.data, viewFields, select: selectAndShow, announce: setAnnouncement, reach, added, fresh, processes, appId: draft.app_id }),
+    [screens, block.change, options.data, viewFields, selectAndShow, reach, added, fresh, processes, draft.app_id],
   );
   // The preview fills functions with sample rows under the names the catalog gives.
   const sampleFields = useMemo(
@@ -633,7 +637,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
           stale={unsaved}
           shareDisabled={unsaved}
           problems={problems.map(problemText)}
-          warnings={warnings}
+          warnings={[...warnings, ...processWarnings(screens.screens.flatMap((s) => s.blocks), processes.items)]}
           onShare={() => {
             setPublishOpen(true);
           }}

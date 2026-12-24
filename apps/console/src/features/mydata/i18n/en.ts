@@ -2,7 +2,7 @@
 export const myDataEn = {
   menu: "My data",
   title: "My data",
-  intro: "What the platform stores about you, and what it does not. You request copies and erasure here from the privacy coordination.",
+  intro: "What the platform stores about you, and what it does not. You request copies, corrections and erasure here from the privacy coordination.",
   profileTitle: "Profile",
   profileIntro: "These details come from your organisation's identity provider.",
   name: "Name",
@@ -63,7 +63,7 @@ export const myDataEn = {
     screen_time: "Screen or usage times of individual people.",
   },
   requestsTitle: "Requests",
-  requestsIntro: "A copy of all data (Art. 15 GDPR) or erasure (Art. 17 GDPR). The privacy coordination handles the request and respects legal retention duties.",
+  requestsIntro: "A copy of all data (Art. 15 GDPR), a correction (Art. 16 GDPR) or erasure (Art. 17 GDPR). The privacy coordination handles the request and respects legal retention duties.",
   requestAccess: "Request a copy",
   requestErasure: "Request erasure",
   accessTitle: "Request a copy of your data",

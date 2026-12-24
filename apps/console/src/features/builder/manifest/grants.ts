@@ -1,7 +1,7 @@
 /**
  * "Who may read / who may write" of an app table as manifest grants
- * (`spec.store.tables[].grants`). The form offers choices only: the owners
- * and the directory groups. Writing a table implies reading it. Without any
+ * (`spec.store.tables[].grants`). The form offers choices only: the owners,
+ * everybody who may open the app (ADR-0093) and the directory groups. Writing a table implies reading it. Without any
  * choice the grants are removed and only the owners use the table.
  *
  * Grants written in the manifest file with finer rights (insert only, own rows
@@ -13,9 +13,11 @@ import { isRecord, items, text } from "./model";
 import type { Value } from "./yamlDoc";
 
 export const OWNER = "owner";
+/** Everybody who may open the app. A group name never starts with a space, so no group has this id. */
+export const AUDIENCE = " audience";
 
 export interface GrantChoices {
-  /** Subjects that may read: `owner` or a group id. */
+  /** Subjects that may read: {@link OWNER}, {@link AUDIENCE} or a group id. */
   readonly read: readonly string[];
   /** Subjects that may insert, update and delete (and therefore read). */
   readonly write: readonly string[];
@@ -33,6 +35,7 @@ function subjectOf(grant: Record<string, unknown>): string | undefined {
   const who = grant["who"];
   if (!isRecord(who)) return undefined;
   if (who["kind"] === "owner") return OWNER;
+  if (who["kind"] === "audience") return AUDIENCE;
   if (who["kind"] === "group" && typeof who["id"] === "string")
     return who["id"];
   return undefined;
@@ -85,6 +88,8 @@ export function grantsFor(choices: GrantChoices): Value[] | undefined {
     const who: Value =
       subject === OWNER
         ? { kind: "owner" }
+        : subject === AUDIENCE
+        ? { kind: "audience" }
         : {
             kind: "group",
             id: subject,

@@ -23,6 +23,7 @@ export const inboxDe = {
     catalog_change: "Datenkatalog",
     tool_change: "Funktionsänderung",
     build_request: "Baurecht",
+    integration_request: "Freischaltung",
     privacy_request: "Datenschutzanfrage",
     app_view: "App ansehen",
     run_approval: "Freigabe",

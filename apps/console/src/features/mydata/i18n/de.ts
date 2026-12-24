@@ -2,7 +2,7 @@
 export const myDataDe = {
   menu: "Meine Daten",
   title: "Meine Daten",
-  intro: "Was die Plattform über Sie speichert, und was nicht. Kopien und Löschung beantragen Sie hier bei der Datenschutzkoordination.",
+  intro: "Was die Plattform über Sie speichert, und was nicht. Kopien, Berichtigungen und Löschung beantragen Sie hier bei der Datenschutzkoordination.",
   profileTitle: "Profil",
   profileIntro: "Diese Angaben kommen vom Identitätsanbieter Ihrer Organisation.",
   name: "Name",
@@ -63,7 +63,7 @@ export const myDataDe = {
     screen_time: "Bildschirm- oder Nutzungszeiten einzelner Personen.",
   },
   requestsTitle: "Anträge",
-  requestsIntro: "Eine Kopie aller Daten (Art. 15 DSGVO) oder die Löschung (Art. 17 DSGVO). Die Datenschutzkoordination bearbeitet den Antrag und berücksichtigt gesetzliche Aufbewahrungspflichten.",
+  requestsIntro: "Eine Kopie aller Daten (Art. 15 DSGVO), eine Berichtigung (Art. 16 DSGVO) oder die Löschung (Art. 17 DSGVO). Die Datenschutzkoordination bearbeitet den Antrag und berücksichtigt gesetzliche Aufbewahrungspflichten.",
   requestAccess: "Kopie beantragen",
   requestErasure: "Löschung beantragen",
   accessTitle: "Kopie Ihrer Daten beantragen",

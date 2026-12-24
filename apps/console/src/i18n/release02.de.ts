@@ -110,7 +110,7 @@ export const release02De = {
       },
       principal: { access_revoked: "Alle Sitzungen beendet" },
       me: { settings_changed: "Einstellung in „Mein Bereich“ geändert", data_erased: "Daten in „Mein Bereich“ gelöscht" },
-      subject: { self_requested: "Antrag über „Meine Daten“" },
+      subject: { self_requested: "Antrag über „Meine Daten“", rectified: "Berichtigung erledigt" },
       wc: {
         item_published: "Dem Betriebsrat vorgelegt",
         objection_raised: "Einspruch erhoben",
@@ -127,6 +127,11 @@ export const release02De = {
       },
       integration_request: {
         created: "Freischaltung einer Anbindung für Apps angefragt",
+      },
+      flow_enable_request: {
+        created: "Freischaltung eines Ablaufs angefragt",
+        declined: "Anfrage zur Freischaltung abgelehnt",
+        fulfilled: "Ablauf für Apps freigeschaltet",
       },
       data_handover: {
         received: "Übergabe aus Data erhalten",

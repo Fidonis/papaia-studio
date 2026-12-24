@@ -60,6 +60,9 @@ describe("sharing texts", () => {
 
   it("writes one line per table with readers and writers", () => {
     expect(tableLine(de, present(OPTIONS.tables[0]))).toBe("Tabelle ‚notes‘: lesen: Verantwortliche der App, Accounting, Sales · schreiben: Accounting");
+    expect(tableLine(de, { table: "form", readers: [{ owner: true, audience: false, label: null }], writers: [{ owner: false, audience: true, label: null }] })).toBe(
+      "Tabelle ‚form‘: lesen: Verantwortliche der App · schreiben: alle, die die App öffnen dürfen",
+    );
     expect(tableLine(en, { table: "log", readers: [], writers: [] })).toBe("Table ‘log’: read: nobody · write: nobody");
   });
 

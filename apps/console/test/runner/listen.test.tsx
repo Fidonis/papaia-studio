@@ -130,7 +130,9 @@ describe("recording dialog", () => {
 
     await start();
     const stop = await within(dialog).findByRole("button", { name: "Stop recording" });
-    expect(stop).toHaveFocus();
+    await waitFor(() => {
+      expect(stop).toHaveFocus();
+    });
     expect(within(dialog).getByRole("status")).toHaveTextContent("Recording");
     expect(getUserMedia).toHaveBeenCalledWith(expect.objectContaining({ video: false }));
     expect(stopTrack).not.toHaveBeenCalled();

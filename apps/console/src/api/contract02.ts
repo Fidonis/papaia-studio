@@ -350,9 +350,11 @@ export type NotHeld = "access_log_identity" | "content" | "keystrokes" | "screen
 
 export interface MyRequest {
   readonly id: string;
-  readonly kind: "access" | "erasure";
+  readonly kind: "access" | "erasure" | "rectification";
   readonly status: string;
   readonly created_at: string;
+  /** One calendar month after it came in; absent on an older control plane. */
+  readonly due_at?: string;
 }
 
 export interface MyData {
@@ -440,6 +442,8 @@ export interface TaskListItem {
   readonly source: string;
   /** Name of the module the task comes from ("Studio", "Flow", "Data"). */
   readonly source_label: string;
+  /** The same name in both languages; an older gateway sends only `source_label`. */
+  readonly source_labels?: { readonly de: string; readonly en: string };
   readonly kind: string;
   readonly title: { readonly de?: string; readonly en?: string };
   readonly subject: string | null;

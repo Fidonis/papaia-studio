@@ -10,6 +10,7 @@
  * the server validate again; nothing here is trusted.
  */
 import type { ManifestOptions } from "../../../api/types";
+import type { ProcessStart } from "../processes/api";
 import { DISPLAY_REFUSED_BLOCKS, DISPLAY_REFUSED_OPTIONS, foldPhrase, type ScreensV1 } from "@papaia-studio/blocks";
 
 export const SCREENS_PATH = "app.screens.json";
@@ -65,14 +66,14 @@ export interface ToolSource {
   readonly rows?: string | undefined;
 }
 
-export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow" | "filter" | "status";
+export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow" | "filter" | "status" | "requests";
 /**
  * Block types the palette offers. `custom` needs code and comes from the code
  * view; documents, page and ask need a connector tool and come from the
  * assistant or are switched over in the inspector.
  */
-export type PaletteType = Exclude<BlockType, "custom" | "documents" | "page" | "ask" | "workflow">;
-export const PALETTE: readonly PaletteType[] = ["heading", "text", "kpi", "chart", "status", "table", "filter", "form", "checklist"];
+export type PaletteType = Exclude<BlockType, "custom" | "documents" | "page" | "ask">;
+export const PALETTE: readonly PaletteType[] = ["heading", "text", "kpi", "chart", "status", "table", "filter", "form", "checklist", "workflow", "requests"];
 
 /** Block types the palette offers for this app: a display app only shows data (ADR-0089). */
 export function paletteFor(screens: Screens): readonly PaletteType[] {
@@ -188,8 +189,9 @@ export interface AskBlock extends BlockBase {
 export interface WorkflowField {
   readonly name: string;
   readonly label?: string | undefined;
-  readonly type: "text" | "longtext" | "number" | "date";
+  readonly type: "text" | "longtext" | "number" | "date" | "boolean" | "choice";
   readonly required?: boolean | undefined;
+  readonly options?: readonly string[] | undefined;
 }
 /** Starts a papaia Flow run through a flow egress target (ADR-0071). */
 export interface WorkflowBlock extends BlockBase {
@@ -199,6 +201,12 @@ export interface WorkflowBlock extends BlockBase {
   readonly label?: string | undefined;
   readonly fields?: readonly WorkflowField[] | undefined;
   readonly successMessage?: string | undefined;
+}
+/** The person's own requests through a flow egress target, with date and state (ADR-0095). */
+export interface RequestsBlock extends BlockBase {
+  readonly type: "requests";
+  readonly target: string;
+  readonly title?: string | undefined;
 }
 export type FilterControl = "select" | "multi" | "daterange" | "search";
 export const FILTER_CONTROLS: readonly FilterControl[] = ["select", "multi", "daterange", "search"];
@@ -234,7 +242,7 @@ export interface StatusBlock extends BlockBase {
   readonly limit?: number | undefined;
 }
 export const MAX_RULES = 8;
-export type Block = FilterBlock | StatusBlock | HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock;
+export type Block = FilterBlock | StatusBlock | HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | RequestsBlock;
 
 export interface Screen {
   readonly id: string;
@@ -653,6 +661,11 @@ function anySource(screens: Screens, tableLabel: string): { screens: Screens; id
   return ensureTableSource(upsertTable(screens, table), table.name);
 }
 
+/** Targets of the processes this app starts, each once. */
+export function processTargets(screens: Screens): readonly string[] {
+  return [...new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "workflow" ? [b.target] : [])))];
+}
+
 /** Labels new blocks and tables get, in the author's language. */
 export interface DefaultTexts {
   readonly heading: string;
@@ -675,9 +688,11 @@ export interface DefaultTexts {
  * Adds a new block of `type` to `screenId` (after `afterId`, else at the end)
  * with settings that render right away. Returns the new app and block id. A
  * page is filtered by a field only once: when nothing is left to filter, the
- * app stays as it is and the id is that of the filter already there.
+ * app stays as it is and the id is that of the filter already there. A process
+ * start needs `process`, "My requests" a process the app starts or that one;
+ * without it the app stays as it is and there is no id.
  */
-export function addBlock(screens: Screens, screenId: string, type: PaletteType, texts: DefaultTexts, at?: number): { screens: Screens; id: string } {
+export function addBlock(screens: Screens, screenId: string, type: PaletteType, texts: DefaultTexts, at?: number, process?: ProcessStart): { screens: Screens; id: string | undefined } {
   const id = newBlockId(screens, type);
   let next = screens;
   let block: Block;
@@ -745,6 +760,18 @@ export function addBlock(screens: Screens, screenId: string, type: PaletteType, 
         next = upsertTable(next, table);
       }
       block = { id, type, table: table.name, title: texts.form, fields: table.columns.map((c) => ({ column: c.name })), submitLabel: texts.submit };
+      break;
+    }
+    case "workflow":
+      if (process === undefined) return { screens, id: undefined };
+      block = { id, type, ...process };
+      break;
+    case "requests": {
+      const started = processTargets(screens);
+      const shown = new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "requests" ? [b.target] : [])));
+      const target = started.find((t) => !shown.has(t)) ?? started[0] ?? process?.target;
+      if (target === undefined) return { screens, id: undefined };
+      block = { id, type, target };
       break;
     }
     case "checklist": {

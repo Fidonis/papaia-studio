@@ -35,6 +35,9 @@ vi.mock("../../src/features/builder/templateBundles/block-app", async (importOri
 const ME = { sub: "u-anna", tenant: "default", roles: [], groups: ["vertrieb"], qualification: { level: "Q2", maintenance_level: "Q2", state: "valid" } };
 const HOME_ROUTES: Record<string, unknown> = {
   "GET /api/v1/me": ME,
+  "GET /api/v1/apps": page([]),
+  "GET /api/v1/me/apps": { favourites: [], recent: [] },
+  "GET /gw/v1/me/tasks": { tasks: [], count: 0, overdue: 0, unavailable: [], hints: { de: [], en: [] } },
   "GET /api/v1/apps/catalog": { items: [], next_page_token: null },
   "GET /api/v1/apps/facets": { departments: [], data_sources: [], purposes: [], teams: [], tiers: [], data_classes: [] },
 };
@@ -67,7 +70,7 @@ describe("overview", () => {
     const newApp = screen.getByRole("link", { name: "New app" });
     expect(newApp).toHaveAttribute("href", "/build/new");
     expect(container.querySelectorAll(".page-header__actions a, .page-header__actions button")).toHaveLength(1);
-    const first = screen.getByRole("region", { name: "Your first app" });
+    const first = await screen.findByRole("region", { name: "Your first app" });
     expect(within(first).getAllByRole("listitem").map((li) => present(li.querySelector("strong")).textContent)).toEqual(["Choose a template", "Add a column", "Share and submit"]);
     expectPlain();
     expect(await axe(container)).toHaveNoViolations();
@@ -145,7 +148,8 @@ describe("overview", () => {
       routes: { ...HOME_ROUTES, "POST /gw/v1/build-requests": () => json({ state: "requested" }, 202) },
       session: sessionWith([], 0),
     });
-    const first = await screen.findByRole("region", { name: "Your first app" });
+    const first = await screen.findByRole("region", { name: "Build your own apps" });
+    expect(screen.queryByRole("region", { name: "Your first app" })).toBeNull();
     expect(screen.queryByRole("link", { name: "New app" })).toBeNull();
     expect(within(first).getByText("You may not build apps in Studio yet; ask the administration for the build right with “Request build right”.")).toBeInTheDocument();
     await user.click(within(first).getByRole("button", { name: "Request build right" }));

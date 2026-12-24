@@ -29,6 +29,31 @@ describe("TaskPage", () => {
     );
   });
 
+  it("starts the app Flow names by its id, and the way back leads to the tasks", async () => {
+    const { calls } = renderWithProviders(<TaskPage />, {
+      pattern: PATTERN,
+      path: "/tasks/7",
+      routes: { "GET /gw/v1/tasks/7": { ...TASK, app_slug: null, app_ref: LAUNCH.app_id }, [`GET /api/v1/apps/${LAUNCH.app_id}/launch`]: LAUNCH },
+    });
+    expect(await screen.findByRole("region", { name: "Purchase requests" })).toBeInTheDocument();
+    expect(calls.some((c) => c.url.endsWith(`/apps/${LAUNCH.app_id}/launch`))).toBe(true);
+    expect(screen.getByRole("link", { name: "Back to my tasks" })).toHaveAttribute("href", "/tasks");
+  });
+
+  it("tells a deputy that the app cannot decide yet, and shows nothing of the step", async () => {
+    const refusal = json({ ok: false, error: { code: "user_forbidden", reason_codes: ["flow_task_not_assigned"] } }, 403);
+    const { calls } = renderWithProviders(<TaskPage />, { pattern: PATTERN, path: "/tasks/7?deputy=1", routes: { "GET /gw/v1/tasks/7": refusal } });
+    expect(await screen.findByText("You are deputising for someone else. This task cannot yet be decided in the app.")).toBeInTheDocument();
+    expect(screen.queryByText(/not assigned to you/u)).toBeNull();
+    expect(calls.some((c) => c.url.includes("/launch"))).toBe(false);
+  });
+
+  it("starts nothing when Flow names no app", async () => {
+    const { calls } = renderWithProviders(<TaskPage />, { pattern: PATTERN, path: "/tasks/7", routes: { "GET /gw/v1/tasks/7": { ...TASK, app_slug: null } } });
+    expect(await screen.findByRole("heading", { name: "This task cannot be opened" })).toBeInTheDocument();
+    expect(calls.some((c) => c.url.includes("/launch"))).toBe(false);
+  });
+
   it("refuses a person who is not assigned without showing anything of the step", async () => {
     const refusal = json(
       { ok: false, error: { code: "user_forbidden", message_key: "gateway.flow_task_not_assigned", reason_codes: ["flow_task_not_assigned"] } },

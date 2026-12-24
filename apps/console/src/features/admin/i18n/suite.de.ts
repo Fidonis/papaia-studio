@@ -33,6 +33,13 @@ export const suiteAdminDe = {
       offered: "Angeboten",
       missing: "Nicht mehr vorhanden",
       notConnectable: "Nicht verbindbar",
+      reasons: {
+        own_entry: "Der Eintrag beschreibt Studio selbst. Er ist keine Datenquelle für Apps.",
+        not_mcp: "Verbinden lassen sich nur Anbindungen über MCP. Dieser Eintrag bietet etwas anderes an.",
+        stopped: "Das Add-on ist angehalten.",
+        no_person: "Der Server arbeitet nicht mit den Rechten der angemeldeten Person.",
+        no_address: "Im Plattformkatalog fehlt die Adresse oder der Empfänger der Anmeldung.",
+      },
       connectedAs: "Verbunden als {names}",
       connect: "Verbinden",
       connectLabel: "{title} verbinden",
@@ -51,7 +58,7 @@ export const suiteAdminDe = {
     },
     kill: {
       levelHint: { source: "Alle Verbindungen aus einer Plattformquelle, z. B. alle Verbindungen zu Paperless" },
-      targetHint: { source: "„platform:“ mit dem Namen des Add-ons, für eine einzelne Anbindung danach ein Schrägstrich und ihr Name, z. B. platform:paperless" },
+      targetHint: { source: "„platform:“ mit dem Namen des Add-ons, für eine einzelne Anbindung danach ein Schrägstrich und ihr Name, z. B. platform:paperless oder platform:core:rag für ein Profil des Kerns" },
     },
   },
   audit: {

@@ -24,3 +24,25 @@ describe("table grant changes in plain language", () => {
     ]);
   });
 });
+
+describe("rights in the change list (ADR-0093)", () => {
+  const grant = (subject: string, op: "added" | "changed" | "removed", after: string | null, before: string | null = null) => ({ kind: "store_grant", op, subject, tier: "T", before, after }) as const;
+  const labels = { tables: { requests: "Requests" }, teams: { purchasing: "Purchasing" } };
+
+  it("says who gets which right, so a wider right is visible to author and reviewer", () => {
+    const own = '{"ops":["delete","insert","read","update"],"rows":"own"}';
+    expect(plainChanges(createTranslator("en"), [grant("requests:audience", "added", own)], labels)).toEqual([
+      "Everyone who may open the app – rights to “Requests”: read, add, change, delete (only their own entries).",
+    ]);
+    expect(plainChanges(createTranslator("de"), [grant("requests:group:purchasing", "changed", '{"ops":["read"],"rows":"all"}')], labels)).toEqual([
+      "Gruppe Purchasing – Rechte an „Requests“: lesen (alle Einträge).",
+    ]);
+    expect(plainChanges(createTranslator("en"), [grant("requests:audience", "removed", null, own)], labels)).toEqual([
+      "Everyone who may open the app – no rights to “Requests” any more.",
+    ]);
+  });
+
+  it("does not list the owners' own full right", () => {
+    expect(plainChanges(createTranslator("en"), [grant("requests:owner", "added", '{"ops":["delete","insert","read","update"],"rows":"all"}')], labels)).toEqual([]);
+  });
+});

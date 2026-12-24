@@ -30,6 +30,7 @@ import { Icon } from "../../components/Icon";
 import { PageHeader } from "../../components/PageHeader";
 import { useI18n } from "../../i18n";
 import { QueryView } from "../admin/shared/ui";
+import { cameFrom } from "../runner/wayBack";
 import "./inbox.css";
 
 type Kind =
@@ -44,6 +45,7 @@ type Kind =
   | "privacy_request"
   | "app_view"
   | "build_request"
+  | "integration_request"
   | "run_approval"
   | "run_form"
   | "run_review"
@@ -64,6 +66,7 @@ const KINDS: readonly Kind[] = [
   "privacy_request",
   "app_view",
   "build_request",
+  "integration_request",
   "run_approval",
   "run_form",
   "run_review",
@@ -72,7 +75,8 @@ const KINDS: readonly Kind[] = [
   "studio_app",
 ];
 
-function kindOf(value: string): Kind {
+/** The kind the console has a word for; any other is a plain task. */
+export function kindOf(value: string): Kind {
   return (KINDS as readonly string[]).includes(value) ? (value as Kind) : "task";
 }
 
@@ -122,7 +126,8 @@ function ManagerRolesLink({ title }: { readonly title: string }): ReactNode {
   );
 }
 
-function Due({ due, created }: { readonly due: string | null; readonly created: string | null }): ReactNode {
+/** The due date, else since when the item waits. */
+export function Due({ due, created }: { readonly due: string | null; readonly created: string | null }): ReactNode {
   const { t, date } = useI18n();
   if (due !== null) return <SlaBadge state={slaStateOf(due)} due={due} />;
   return <span className="meta">{created === null ? t("inbox.noDue") : t("inbox.since", { date: date(created) })}</span>;
@@ -162,12 +167,17 @@ function TaskRow({ source, kind, title, subject, folder, tier, due, created, lin
   );
 }
 
+/** Name of the module the item comes from, in the console language. */
+export function sourceIn(item: Pick<TaskListItem, "source_label" | "source_labels">, locale: string): string {
+  return (locale === "en" ? item.source_labels?.en : item.source_labels?.de) ?? item.source_label;
+}
+
 /** Where the item opens: a console page, the Manager, another module, or only its name. */
-function TaskLink({ item, title }: { readonly item: TaskListItem; readonly title: string }): ReactNode {
-  const { t } = useI18n();
+export function TaskLink({ item, title, from = "tasks" }: { readonly item: TaskListItem; readonly title: string; readonly from?: "overview" | "tasks" }): ReactNode {
+  const { t, locale } = useI18n();
   const link = item.link;
   if (link?.kind === "studio") {
-    return <Link to={link.path} className="inbox-item__title">{title}</Link>;
+    return <Link to={link.path} state={cameFrom(from)} className="inbox-item__title">{title}</Link>;
   }
   if (link?.kind === "manager") return <ManagerRolesLink title={title} />;
   const href = link?.kind === "module" ? moduleLink(link.url) : null;
@@ -176,14 +186,14 @@ function TaskLink({ item, title }: { readonly item: TaskListItem; readonly title
     return (
       <span className="inbox-item__title">
         <span>{title}</span>
-        <span className="meta"> · {t("inbox.doneIn", { module: item.source_label })}</span>
+        <span className="meta"> · {t("inbox.doneIn", { module: sourceIn(item, locale) })}</span>
       </span>
     );
   }
   return (
     <a href={href} target="_blank" rel="noopener noreferrer" className="inbox-item__title">
       {title} <Icon name="external-link" size={14} />{" "}
-      <span className={classes.srOnly}>{t("inbox.opensIn", { module: item.source_label })}</span>
+      <span className={classes.srOnly}>{t("inbox.opensIn", { module: sourceIn(item, locale) })}</span>
     </a>
   );
 }
@@ -217,7 +227,7 @@ function TaskListView({ data }: { readonly data: TaskList }): ReactNode {
             return (
               <TaskRow
                 key={`${item.source}/${item.id}`}
-                source={item.source_label}
+                source={sourceIn(item, locale)}
                 kind={kindOf(item.kind)}
                 title={title}
                 subject={item.subject}
