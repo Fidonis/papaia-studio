@@ -101,6 +101,25 @@ export async function asModule(token: string, path: string, init: { method?: "GE
   }
 }
 
+export interface Task {
+  /** `<source>:<kind>:<n>`, for a step of Flow `flow:task:<n>`. */
+  readonly id: string;
+  readonly source: string;
+  readonly title: { readonly de: string };
+}
+
+/** The person's list "My tasks" in the console. The suite asks faster than a person, so it waits when told to. */
+export async function consoleTasks(api: Api): Promise<readonly Task[]> {
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await api.request("GET", "/gw/v1/me/tasks");
+    if (response.status() !== 429 || attempt === 20) {
+      expect(response.status(), await response.text()).toBe(200);
+      return ((await response.json()) as { tasks: readonly Task[] }).tasks;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+  }
+}
+
 // ---------------------------------------------------------------------------
 // The platform catalog of the stack
 // ---------------------------------------------------------------------------

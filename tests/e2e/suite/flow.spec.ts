@@ -6,7 +6,7 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 
 import { Api, type PublishedApp, requireStack, signIn, USERS } from "../full-stack/stack.ts";
-import { APPROVER, enableWorkflow, FOREIGN_TEXT, orderApp, pairWithFlow, run, STARTER, stepApp } from "./suite.ts";
+import { APPROVER, consoleTasks, enableWorkflow, FOREIGN_TEXT, orderApp, pairWithFlow, run, STARTER, stepApp, type Task } from "./suite.ts";
 
 test.describe.configure({ mode: "serial" });
 
@@ -21,12 +21,6 @@ interface Process {
 interface Listing {
   readonly state: string;
   readonly items: readonly Process[];
-}
-interface Task {
-  /** `flow:task:<n>`, as Flow names the item. */
-  readonly id: string;
-  readonly source: string;
-  readonly title: { readonly de: string };
 }
 
 const ITEM = `Monitor ${run}`;
@@ -54,8 +48,7 @@ async function order(frame: FrameLocator, item: string, amount: string): Promise
 
 /** The open Flow tasks of the person, as Studio lists them. */
 async function flowTasks(api: Api): Promise<readonly Task[]> {
-  const listed = await api.json<{ tasks: readonly Task[] }>("GET", "/gw/v1/me/tasks");
-  return listed.tasks.filter((task) => task.source === "flow");
+  return (await consoleTasks(api)).filter((task) => task.source === "flow");
 }
 
 /** The one task that was not there before. */

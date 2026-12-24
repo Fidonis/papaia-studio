@@ -5,7 +5,7 @@
 import { expect, test } from "@playwright/test";
 
 import { Api, BASE_URL, requireStack, signIn, USERS } from "../full-stack/stack.ts";
-import { type Answer, asModule, moduleToken, stepApp } from "./suite.ts";
+import { type Answer, asModule, consoleTasks, moduleToken, stepApp } from "./suite.ts";
 
 test.describe.configure({ mode: "serial" });
 
@@ -28,15 +28,14 @@ async function tool(token: string, name: string, args: Record<string, unknown>):
 
 const statusOf = async (token: string, path: string): Promise<number> => (await asModule(token, path)).status;
 
-/** How many Studio tasks the console shows the person; read once, the list has a limit per person. */
+/** How many Studio tasks the console shows the person. */
 let inConsole = 0;
 
 test.beforeAll(async ({ browser }) => {
   requireStack();
   await stepApp(browser);
   const page = await signIn(browser, PERSON);
-  const listed = await new Api(page).json<{ tasks: { source: string }[] }>("GET", "/gw/v1/me/tasks");
-  inConsole = listed.tasks.filter((task) => task.source === "studio").length;
+  inConsole = (await consoleTasks(new Api(page))).filter((task) => task.source === "studio").length;
   await page.context().close();
 });
 
