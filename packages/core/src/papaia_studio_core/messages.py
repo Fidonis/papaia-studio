@@ -540,9 +540,10 @@ _CHECK: dict[CheckCode, tuple[str, str]] = {
         "Gruppenraum sehen die Zusammenfassung auch Mitglieder, die die Zeilen nicht sehen dürfen.",
     ),
     CheckCode.MANIFEST_MEDIA_CLASS_MISSING: (
-        "The photo permission has no data class. State how sensitive the photos are.",
-        "Für die Foto-Berechtigung fehlt die Datenklasse. Geben Sie an, wie sensibel die Fotos "
-        "sind.",
+        "The permission for photos or speech has no data class. State how sensitive the photos or "
+        "spoken words are.",
+        "Für die Berechtigung für Fotos oder Sprache fehlt die Datenklasse. Geben Sie an, wie "
+        "sensibel die Fotos oder gesprochenen Worte sind.",
     ),
 }
 
@@ -978,12 +979,13 @@ _FIX: dict[CheckCode, tuple[tuple[str, str], tuple[str, str]]] = {
         ),
     ),
     CheckCode.MANIFEST_MEDIA_CLASS_MISSING: (
-        ("State the class of the photos", "Klasse der Fotos angeben"),
+        ("State the class of photos or speech", "Klasse der Fotos oder der Sprache angeben"),
         (
-            "Add class to the media permission, for example internal for photos of machines or "
-            "personal when people may be visible.",
+            "Add class to the media permission, for example internal for photos of machines, or "
+            "personal when people may be visible or are spoken about.",
             "Ergänzen Sie class in der Medien-Berechtigung, zum Beispiel internal für Fotos von "
-            "Maschinen oder personal, wenn Personen zu sehen sein können.",
+            "Maschinen oder personal, wenn Personen zu sehen sein können oder über sie gesprochen "
+            "wird.",
         ),
     ),
 }

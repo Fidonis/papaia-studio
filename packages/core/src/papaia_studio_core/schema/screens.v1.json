@@ -42,6 +42,12 @@
       },
       "minItems": 1,
       "maxItems": 12
+    },
+    "display": {
+      "$ref": "#/$defs/Display"
+    },
+    "voice": {
+      "$ref": "#/$defs/Voice"
     }
   },
   "$defs": {
@@ -54,6 +60,16 @@
       ],
       "default": "full",
       "description": "Share of the 12-column grid: 12, 6, 4 or 3 columns. Blocks stack on narrow screens."
+    },
+    "Period": {
+      "enum": [
+        "day",
+        "week",
+        "month",
+        "quarter",
+        "year"
+      ],
+      "description": "Calendar period."
     },
     "DataClass": {
       "enum": [
@@ -453,6 +469,12 @@
         },
         {
           "$ref": "#/$defs/WorkflowBlock"
+        },
+        {
+          "$ref": "#/$defs/FilterBlock"
+        },
+        {
+          "$ref": "#/$defs/StatusBlock"
         }
       ]
     },
@@ -568,6 +590,58 @@
         "unit": {
           "type": "string",
           "maxLength": 16
+        },
+        "target": {
+          "type": "number",
+          "description": "Target value shown next to the figure."
+        },
+        "better": {
+          "enum": [
+            "up",
+            "down"
+          ],
+          "default": "up",
+          "description": "Direction that counts as an improvement."
+        },
+        "compare": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Current calendar period against the previous one up to the same point in time.",
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Date field of the rows."
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            }
+          },
+          "required": [
+            "field",
+            "period"
+          ]
+        },
+        "spark": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Small trend line, one point per period.",
+          "properties": {
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "Date field of the rows."
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            }
+          },
+          "required": [
+            "field",
+            "period"
+          ]
         }
       },
       "required": [
@@ -605,7 +679,11 @@
           "enum": [
             "bar",
             "line",
-            "pie"
+            "pie",
+            "area",
+            "donut",
+            "stacked_bar",
+            "horizontal_bar"
           ],
           "default": "bar"
         },
@@ -628,6 +706,28 @@
             "avg"
           ],
           "default": "count"
+        },
+        "series": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field that splits the values into data sets: at most 6, the rest is summed up as other. Not for pie and donut."
+        },
+        "dateGroup": {
+          "$ref": "#/$defs/Period",
+          "description": "Groups x by calendar period; only when x is a date."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 50,
+          "default": 12,
+          "description": "Most categories shown; the rest is summed up as other. On a time axis and in line and area charts the latest ones are kept instead, and the block says so."
+        },
+        "drill": {
+          "type": "boolean",
+          "default": false,
+          "description": "Choosing a category sets the filter of the screen for the field x."
         }
       },
       "required": [
@@ -1217,6 +1317,416 @@
         "id",
         "type",
         "target"
+      ]
+    },
+    "FilterBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Filters the rows of the blocks on the same screen. The choice is kept in memory only.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "filter"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "description": "Field of the rows on this screen."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "control": {
+                "enum": [
+                  "select",
+                  "multi",
+                  "daterange",
+                  "search"
+                ]
+              },
+              "default": {
+                "$ref": "#/$defs/FilterDefault"
+              }
+            },
+            "required": [
+              "field",
+              "control"
+            ]
+          }
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "fields"
+      ]
+    },
+    "FilterDefault": {
+      "description": "Choice at the start: one value for select, a list for multi, a text for search, a named range (today, last_7_days, last_30_days, this_month, this_quarter, this_year) or {from, to} for daterange.",
+      "oneOf": [
+        {
+          "type": "string",
+          "maxLength": 200
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/DataScalar"
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "from": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+            }
+          }
+        }
+      ]
+    },
+    "StatusBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A list of entries with a state each, decided by rules.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "status"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,40}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "labelField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field with the name of the entry."
+        },
+        "valueField": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Field the rules look at."
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "The first rule that matches decides.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "op": {
+                "enum": [
+                  "eq",
+                  "gte",
+                  "lte",
+                  "gt",
+                  "lt"
+                ]
+              },
+              "value": {
+                "$ref": "#/$defs/DataScalar"
+              },
+              "tone": {
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad",
+                  "neutral"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "Always shown with the tone."
+              }
+            },
+            "required": [
+              "op",
+              "value",
+              "tone",
+              "text"
+            ]
+          }
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20,
+          "description": "Most entries shown."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "source",
+        "labelField",
+        "valueField",
+        "rules"
+      ]
+    },
+    "Display": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Marks a display app: it only shows data. Blocks and options that write, ask or export are refused.",
+      "properties": {
+        "refreshSeconds": {
+          "type": "integer",
+          "minimum": 30,
+          "maximum": 3600,
+          "default": 300
+        },
+        "rotateSeconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 600,
+          "description": "Seconds per screen; omitted means the screens do not rotate."
+        },
+        "clock": {
+          "type": "boolean",
+          "default": true
+        },
+        "theme": {
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "default": "auto"
+        }
+      },
+      "required": []
+    },
+    "Voice": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Lets people operate the app by voice or typed command. Speech is recorded by the shell, never by the app.",
+      "properties": {
+        "class": {
+          "$ref": "#/$defs/DataClass",
+          "default": "internal",
+          "description": "How sensitive the spoken words are."
+        },
+        "language": {
+          "enum": [
+            "de",
+            "en"
+          ],
+          "description": "Language that is spoken; omitted means the language of the app."
+        },
+        "commands": {
+          "type": "array",
+          "maxItems": 40,
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/VoiceCommand"
+          }
+        },
+        "dictation": {
+          "type": "boolean",
+          "default": false,
+          "description": "Offer dictation at the text fields of forms. The person still saves."
+        }
+      },
+      "required": []
+    },
+    "VoiceCommand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "phrases": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          }
+        },
+        "action": {
+          "$ref": "#/$defs/VoiceAction"
+        }
+      },
+      "required": [
+        "id",
+        "phrases",
+        "action"
+      ]
+    },
+    "VoiceAction": {
+      "description": "What a command does. No action writes data.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Opens a screen.",
+          "required": [
+            "kind",
+            "screen"
+          ],
+          "properties": {
+            "kind": {
+              "const": "screen"
+            },
+            "screen": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,40}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Sets one field of a filter block.",
+          "required": [
+            "kind",
+            "filter",
+            "field"
+          ],
+          "properties": {
+            "kind": {
+              "const": "filter"
+            },
+            "filter": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+            },
+            "field": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "value": {
+              "$ref": "#/$defs/DataScalar",
+              "description": "Omitted: the words after the phrase are matched against the values of the field."
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Resets the filters of the screen.",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "reset"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Reads the data again.",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "const": "refresh"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Reads a key figure or status block aloud.",
+          "required": [
+            "kind",
+            "block"
+          ],
+          "properties": {
+            "kind": {
+              "const": "read"
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Puts the words after the phrase into a form field. The person still saves.",
+          "required": [
+            "kind",
+            "block",
+            "column"
+          ],
+          "properties": {
+            "kind": {
+              "const": "fill"
+            },
+            "block": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+            },
+            "column": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            }
+          }
+        }
       ]
     }
   }

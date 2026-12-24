@@ -12,9 +12,11 @@ from papaia_studio_core.manifest import manifest_from_mapping
 from papaia_studio_core.screens import (
     apply_manifest_spec,
     derive_manifest_spec,
+    fold_phrase,
     is_valid,
     referenced_views,
     screens_json_schema,
+    shows_only,
     validate_screens,
 )
 
@@ -137,3 +139,86 @@ def test_apply_replaces_read_tool_permissions_and_keeps_writes() -> None:
         {"kind": "tool", "connector": "wiki", "tools": ["get_page"]},
     ]
     manifest_from_mapping(merged)
+
+
+def test_a_display_app_derives_reading_only() -> None:
+    """ADR-0089: no write tool, no sending, no export, no model, no camera or microphone."""
+    case = _case(FIXTURES / "12-display-app.json")
+    permissions = derive_manifest_spec(case["screens"])["permissions"]
+    assert {p["kind"] for p in permissions} <= {"view", "tool", "store"}
+    assert all(p.get("access", "read") == "read" for p in permissions)
+
+
+@pytest.mark.parametrize("kind", ["form", "checklist", "workflow", "ask", "custom", "filter"])
+def test_every_acting_block_is_refused_in_a_display_app(kind: str) -> None:
+    case = _case(FIXTURES / "60-invalid-display-writes.json")
+    blocks = case["screens"]["screens"][0]["blocks"]
+    index = next(i for i, b in enumerate(blocks) if b["type"] == kind)
+    codes = {(i.code, i.path) for i in validate_screens(case["screens"])}
+    assert ("display_read_only", f"/screens/0/blocks/{index}/type") in codes
+
+
+def test_voice_does_not_change_the_photo_entry() -> None:
+    case = _case(FIXTURES / "13-voice-app.json")
+    media = [
+        p for p in derive_manifest_spec(case["screens"])["permissions"] if p["kind"] == "media"
+    ]
+    without = {k: v for k, v in case["screens"].items() if k != "voice"}
+    assert [
+        p for p in derive_manifest_spec(without)["permissions"] if p["kind"] == "media"
+    ] == media[:1]
+
+
+def test_a_filter_no_block_can_apply_is_a_warning() -> None:
+    document = {
+        "version": 1,
+        "screens": [
+            {
+                "id": "a",
+                "title": "A",
+                "blocks": [
+                    {
+                        "id": "f",
+                        "type": "filter",
+                        "fields": [{"field": "region", "control": "select"}],
+                    }
+                ],
+            }
+        ],
+    }
+    issues = validate_screens(document)
+    assert [(i.code, i.severity) for i in issues] == [("filter_field_unknown", "warning")]
+
+
+def test_the_platform_id_is_a_field_of_every_table() -> None:
+    case = _case(FIXTURES / "12-display-app.json")
+    case["screens"]["screens"][0]["blocks"][2]["labelField"] = "id"
+    assert validate_screens(case["screens"]) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "folded"),
+    [
+        ("Öffne: Übersicht!", "oeffne uebersicht"),
+        ("  STRASSE, Straße ", "strasse strasse"),
+        ("Café nº 7", "cafe no 7"),
+        ("O\u0308ffne", "oeffne"),
+        ("?!", ""),
+    ],
+)
+def test_phrases_are_folded_like_in_the_block_runtime(text: str, folded: str) -> None:
+    assert fold_phrase(text) == folded
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [
+        (b'{"version": 1, "display": {}, "screens": []}', True),
+        (b'{"version": 1, "screens": []}', False),
+        (b"[]", False),
+        (b"\xff not json", False),
+        (None, False),
+    ],
+)
+def test_a_display_section_makes_an_app_show_only(content: bytes | None, expected: bool) -> None:
+    assert shows_only(content) is expected

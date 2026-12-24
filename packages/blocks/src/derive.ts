@@ -23,7 +23,12 @@
  *   class to at least `personal`;
  * - a table block with `export` adds `{kind: export, formats: [csv]}`;
  * - a photo column in a form adds `{kind: media, capture: [photo], class}`
- *   with the most sensitive class of the tables involved.
+ *   with the most sensitive class of the tables involved;
+ * - `voice` adds `{kind: media, capture: [speech], class}` with the class the
+ *   voice section names, as an entry of its own after the photo one.
+ *
+ * A display app (`display`, ADR-0089) only shows data: the validator refuses
+ * everything that writes, asks or exports, so only reading is derived from it.
  */
 import { DATA_CLASSES, type Block, type ColumnType, type DataClass, type ParamBinding, type ScreensV1, type Table } from "./types.js";
 
@@ -47,7 +52,7 @@ export interface ToolPermissionSpec { kind: "tool"; connector: string; tools: st
 export interface FlowPermissionSpec { kind: "egress"; channel: "flow"; targets: string[] }
 export interface StorePermissionSpec { kind: "store"; tables: string[] }
 export interface ExportPermissionSpec { kind: "export"; formats: ["csv"] }
-export interface MediaPermissionSpec { kind: "media"; capture: ["photo"]; class: DataClass }
+export interface MediaPermissionSpec { kind: "media"; capture: ["photo"] | ["speech"]; class: DataClass }
 export type DerivedPermission = ViewPermissionSpec | ToolPermissionSpec | FlowPermissionSpec | StorePermissionSpec | ExportPermissionSpec | MediaPermissionSpec;
 
 /** The part of the manifest `spec` that follows from the blocks. */
@@ -55,8 +60,8 @@ export interface ManifestSpecPart {
   permissions: object[];
   store?: { tables: object[] };
   /**
-   * Always undefined: the manifest has no `spec.media`. Photo capture is the
-   * `{kind: "media", capture: ["photo"], class}` entry in `permissions`.
+   * Always undefined: the manifest has no `spec.media`. Photos and speech are
+   * `{kind: "media", capture: [...], class}` entries in `permissions`.
    */
   media?: object;
 }
@@ -109,6 +114,7 @@ export function sourcesOf(block: Block): string[] {
     case "documents":
     case "page":
     case "ask":
+    case "status":
       return [block.source];
     case "custom":
       return [...(block.sources ?? [])];
@@ -218,6 +224,11 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
   if (mediaClass !== undefined) {
     const media: MediaPermissionSpec = { kind: "media", capture: ["photo"], class: mediaClass };
     permissions.push(media);
+  }
+  if (screens.voice !== undefined) {
+    // An entry of its own: photos and spoken words can differ in class.
+    const speech: MediaPermissionSpec = { kind: "media", capture: ["speech"], class: screens.voice.class ?? "internal" };
+    permissions.push(speech);
   }
 
   const part: ManifestSpecPart = { permissions };

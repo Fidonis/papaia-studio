@@ -116,6 +116,23 @@ export interface TextBlock {
 export type KpiAggregate = "count" | "sum" | "avg" | "min" | "max";
 export type KpiFormat = "number" | "currency" | "percent";
 
+/** A calendar period. */
+export type Period = "day" | "week" | "month" | "quarter" | "year";
+
+/** Current calendar period against the previous one, up to the same point in time. */
+export interface KpiCompare {
+  /** Date field of the rows. */
+  field: string;
+  period: Period;
+}
+
+/** Small trend line, one point per period. */
+export interface KpiSpark {
+  /** Date field of the rows. */
+  field: string;
+  period: Period;
+}
+
 export interface KpiBlock {
   id: string;
   type: "kpi";
@@ -127,9 +144,14 @@ export interface KpiBlock {
   field?: string;
   format?: KpiFormat;
   unit?: string;
+  target?: number;
+  /** Direction that counts as an improvement; default `up`. */
+  better?: "up" | "down";
+  compare?: KpiCompare;
+  spark?: KpiSpark;
 }
 
-export type ChartKind = "bar" | "line" | "pie";
+export type ChartKind = "bar" | "line" | "pie" | "area" | "donut" | "stacked_bar" | "horizontal_bar";
 export type ChartAggregate = "count" | "sum" | "avg";
 
 export interface ChartBlock {
@@ -142,6 +164,14 @@ export interface ChartBlock {
   x: string;
   y?: string;
   aggregate?: ChartAggregate;
+  /** Field that splits the values into at most 6 data sets, the rest is "other"; not for pie and donut. */
+  series?: string;
+  /** Groups `x` by calendar period; only when `x` is a date. */
+  dateGroup?: Period;
+  /** Most categories shown (3 to 50), default 12. */
+  limit?: number;
+  /** Choosing a category sets the screen's filter for `x`. */
+  drill?: boolean;
 }
 
 export interface TableColumnRef {
@@ -286,7 +316,63 @@ export interface WorkflowBlock {
   successMessage?: string;
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock;
+export type FilterControl = "select" | "multi" | "daterange" | "search";
+
+/** Named ranges of a `daterange` filter; they move with the calendar. */
+export type DateRangeName = "today" | "last_7_days" | "last_30_days" | "this_month" | "this_quarter" | "this_year";
+
+/** Fixed range of a `daterange` filter: ISO dates, both ends included, at least one of them. */
+export interface DateRange {
+  from?: string;
+  to?: string;
+}
+
+/** Start value: one value (select), a list (multi), a text (search), a named or fixed range (daterange). */
+export type FilterDefault = DataScalar | DataScalar[] | DateRange;
+
+export interface FilterField {
+  field: string;
+  label?: string;
+  control: FilterControl;
+  default?: FilterDefault;
+}
+
+/** Filters the rows of the blocks on the same screen; the choice is kept in memory only. */
+export interface FilterBlock {
+  id: string;
+  type: "filter";
+  width?: Width;
+  title?: string;
+  fields: FilterField[];
+}
+
+export type StatusOp = "eq" | "gte" | "lte" | "gt" | "lt";
+export type StatusTone = "good" | "warn" | "bad" | "neutral";
+
+export interface StatusRule {
+  op: StatusOp;
+  /** Every operator but `eq` needs a number. */
+  value: DataScalar;
+  tone: StatusTone;
+  /** Always shown with the tone. */
+  text: string;
+}
+
+/** A list of entries with a state each; the first rule that matches decides. */
+export interface StatusBlock {
+  id: string;
+  type: "status";
+  width?: Width;
+  source: string;
+  title?: string;
+  labelField: string;
+  valueField: string;
+  rules: StatusRule[];
+  /** Most entries shown (1 to 100), default 20. */
+  limit?: number;
+}
+
+export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock;
 
 export type BlockType = Block["type"];
 
@@ -297,12 +383,58 @@ export interface Screen {
   blocks: Block[];
 }
 
+export type DisplayTheme = "auto" | "light" | "dark";
+
+/** Marks a display app: it only shows data (ADR-0089). */
+export interface Display {
+  /** 30 to 3600, default 300. */
+  refreshSeconds?: number;
+  /** Seconds per screen, 10 to 600; omitted means no rotation. */
+  rotateSeconds?: number;
+  /** Default true. */
+  clock?: boolean;
+  theme?: DisplayTheme;
+}
+
+export type VoiceLanguage = "de" | "en";
+
+/** What a voice command does: a closed set, and no action writes data (ADR-0090). */
+export type VoiceAction =
+  | { kind: "screen"; screen: string }
+  /** Without `value`, the words after the phrase are matched against the values of the field. */
+  | { kind: "filter"; filter: string; field: string; value?: DataScalar }
+  | { kind: "reset" }
+  | { kind: "refresh" }
+  /** `block` is a key figure or a status block. */
+  | { kind: "read"; block: string }
+  /** Puts the words after the phrase into a form field; the person still saves. */
+  | { kind: "fill"; block: string; column: string };
+
+export interface VoiceCommand {
+  id: string;
+  phrases: string[];
+  action: VoiceAction;
+}
+
+/** Operating the app by voice or typed command (ADR-0090). */
+export interface Voice {
+  /** How sensitive the spoken words are; default `internal`. */
+  class?: DataClass;
+  /** Omitted means the language of the app. */
+  language?: VoiceLanguage;
+  commands?: VoiceCommand[];
+  /** Offer dictation at the text fields of forms; default false. */
+  dictation?: boolean;
+}
+
 /** The whole of `app.screens.json`. */
 export interface ScreensV1 {
   version: 1;
   sources?: Record<string, Source>;
   tables?: Table[];
   screens: Screen[];
+  display?: Display;
+  voice?: Voice;
 }
 
 /** Every data class in order of sensitivity. */
@@ -319,6 +451,10 @@ export const DATA_CLASSES: readonly DataClass[] = [
 
 export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
 
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status"];
+
+export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "year"];
+
+export const DATE_RANGE_NAMES: readonly DateRangeName[] = ["today", "last_7_days", "last_30_days", "this_month", "this_quarter", "this_year"];
 
 export const WIDTHS: readonly Width[] = ["full", "half", "third", "quarter"];
