@@ -15,10 +15,12 @@
 #   stopped.
 # - The gateway answers other modules: the task source and the module API of the
 #   personal area.
+# - The gateway reads the state folder of the core (suite-double/run/state), empty
+#   at the start. The suite puts the lock of a platform update there.
 # - The builder MCP server carries its suite name as a network alias.
 #
 # prepare.sh copies the catalog into suite-double/run (ignored by Git), because
-# the suite stops and starts Flow in it while Studio runs.
+# the suite stops and starts Flow in it while Studio runs, and empties the state folder.
 #
 # The suite is tests/e2e/suite (`make suite-test`). Test only: never a deployment.
 
@@ -32,8 +34,11 @@ services:
       # `false` would be the operator's explicit off, unset leaves the choice to
       # the catalog (ADR-0091).
       PAPAIA_STUDIO_FLOW_TASKS_ENABLED: ""
+      # Emergency halt and platform update, as the core reports them (ADR-0100).
+      PAPAIA_STUDIO_HALT_DIR: /run/papaia-halt
     volumes:
       - ./suite-double/run:/run/papaia/platform:ro
+      - ./suite-double/run/state:/run/papaia-halt:ro
     depends_on:
       suite-double: {condition: service_healthy}
 

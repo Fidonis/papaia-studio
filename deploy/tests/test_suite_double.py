@@ -68,6 +68,16 @@ def _person(person: str, **claims: Any) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}", "Idempotency-Key": "k-1"}
 
 
+def test_the_gateway_reads_the_core_state_as_in_the_add_on() -> None:
+    addon = dict(iter_services(load_yaml(ADDON_DIR / "docker-compose.yml")))[
+        "papaia-studio-gateway"
+    ]
+    gateway = _overlay()["gateway"]
+    folder = addon["environment"]["PAPAIA_STUDIO_HALT_DIR"]
+    assert gateway["environment"]["PAPAIA_STUDIO_HALT_DIR"] == folder
+    assert f"./suite-double/run/state:{folder}:ro" in gateway["volumes"]
+
+
 def test_only_the_test_overlay_knows_the_stand_in() -> None:
     chart = COMPOSE_DIR.parent / "helm"
     for path in [
