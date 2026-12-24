@@ -5,10 +5,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { neutralScreens, starterScreens, validateScreens } from "../src/index.js";
-import type { StarterKind } from "../src/index.js";
+import { foldPhrase, neutralScreens, STARTER_KINDS, starterScreens, validateScreens } from "../src/index.js";
 
-const KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list"];
+const KINDS = STARTER_KINDS;
 
 describe("neutral starting points", () => {
   it.each(KINDS.flatMap((kind) => (["de", "en"] as const).map((locale) => [kind, locale] as const)))("%s (%s) is valid without and with fields", (kind, locale) => {
@@ -28,6 +27,24 @@ describe("neutral starting points", () => {
     ]);
     const checklist = neutralScreens("checklist", { fields: [{ label: "Fenster zu" }, { label: "Licht aus" }] });
     expect(checklist.screens[0]?.blocks[1]).toMatchObject({ type: "checklist", items: ["Fenster zu", "Licht aus"] });
+  });
+
+  it("a voice app has commands for the author's fields, without a phrase twice", () => {
+    const screens = neutralScreens("voice", { locale: "de", fields: [{ label: "Gerät" }, { label: "geraet" }, { label: "alles anzeigen" }, { label: "Foto", type: "photo" }, { label: "Defekt", type: "boolean" }] });
+    const commands = screens.voice?.commands ?? [];
+    const phrases = commands.flatMap((c) => c.phrases.map(foldPhrase));
+    expect(new Set(phrases).size).toBe(phrases.length);
+    expect(commands.filter((c) => c.action.kind === "fill").map((c) => c.phrases)).toEqual([["Gerät"]]);
+    expect(commands.find((c) => c.phrases.includes("alles anzeigen"))?.action).toEqual({ kind: "reset" });
+    expect(validateScreens(screens).ok).toBe(true);
+    const many = Array.from({ length: 30 }, (_, i) => ({ label: `Feld ${String(i)}` }));
+    expect(validateScreens(neutralScreens("voice", { fields: many })).ok).toBe(true);
+  });
+
+  it("a display only shows", () => {
+    const screens = neutralScreens("display", { locale: "en" });
+    expect(screens.display).toBeDefined();
+    expect(new Set(screens.screens.flatMap((s) => s.blocks.map((b) => b.type)))).toEqual(new Set(["text", "kpi", "chart", "table"]));
   });
 
   it("carries none of the templates' example content", () => {

@@ -2,12 +2,14 @@
 import type { DataMetricResult } from "@papaia-studio/sdk";
 import { Component, type ComponentChild } from "preact";
 
-import { DataFacts } from "./data-facts.js";
-import type { Env } from "./env.js";
+import { DataFacts, formatAsOf } from "./data-facts.js";
+import type { Env, FilteredRows } from "./env.js";
 import { html } from "./env.js";
-import { errorKey, isKilled, type DataRow } from "./format.js";
-import { DATA_REFRESH } from "./hub.js";
+import { filterLabel } from "./filter.js";
+import { errorKey, formatNumber, isKilled, type DataRow } from "./format.js";
+import { REFRESH_ALL } from "./hub.js";
 import type { MessageKey } from "./i18n.js";
+import { ToneMark } from "./marks.js";
 
 export interface SourceProps<B> {
   readonly block: B;
@@ -20,6 +22,10 @@ export interface SourceState {
   readonly error: MessageKey | undefined;
   /** Data's answer for a `data` source (time, class, review status); only in memory. */
   readonly meta?: DataMetricResult | undefined;
+  /** The source has more rows than were loaded. */
+  readonly cut?: boolean | undefined;
+  /** Time of the file behind the rows, when the platform named one. */
+  readonly asOf?: string | undefined;
 }
 
 /** Failures after which trying again cannot bring figures: a decision, not an outage. */
@@ -56,8 +62,8 @@ export abstract class SourceBlock<B extends { source: string }, S = object> exte
     this.unsubscribe = this.props.env.hub.subscribe((table) => {
       const { hub } = this.props.env;
       const id = this.props.block.source;
-      if (table === DATA_REFRESH ? hub.source(id)?.kind === "data" : hub.tableOf(id) === table) {
-        this.load(false);
+      if (table === REFRESH_ALL || hub.tableOf(id) === table) {
+        this.reload();
       }
     });
     this.load(true);
@@ -84,23 +90,27 @@ export abstract class SourceBlock<B extends { source: string }, S = object> exte
     if (showLoading) {
       this.setState({ status: "loading", error: undefined } as Partial<SourceState & S>);
     }
-    const loaded: Promise<{ rows: readonly DataRow[]; meta?: DataMetricResult }> =
-      hub.source(id)?.kind === "data" ? hub.metric(id).then((meta) => ({ rows: meta.rows as DataRow[], meta })) : hub.rows(id).then((rows) => ({ rows }));
-    loaded.then(
-      ({ rows, meta }) => {
-        if (generation === this.generation) this.setState({ status: "ready", rows, error: undefined, meta } as Partial<SourceState & S>);
+    hub.load(id).then(
+      ({ rows, cut, asOf, meta }) => {
+        if (generation === this.generation) this.setState({ status: "ready", rows, error: undefined, meta, cut, asOf } as Partial<SourceState & S>);
       },
       (error: unknown) => {
         if (generation !== this.generation) return;
         if (isKilled(error)) this.props.env.killed();
         // No old figures stay visible next to a failure (STU-18-A5).
-        this.setState({ status: "error", rows: [], meta: undefined, error: errorKey(error, "error.load") } as Partial<SourceState & S>);
+        this.setState({ status: "error", rows: [], meta: undefined, cut: undefined, asOf: undefined, error: errorKey(error, "error.load") } as Partial<SourceState & S>);
       },
     );
   }
 
+  /** The rows behind the block may have changed; a block with a search of its own repeats that instead. */
+  protected reload(): void {
+    this.load(false);
+  }
+
   protected retry = (): void => {
     this.load(true);
+    this.props.env.reread();
   };
 
   /** Loading and error states; `undefined` once rows are there. */
@@ -118,5 +128,38 @@ export abstract class SourceBlock<B extends { source: string }, S = object> exte
   protected dataFacts(): ComponentChild {
     const meta = this.state.meta;
     return meta === undefined || this.state.status !== "ready" ? null : html`<${DataFacts} meta=${meta} env=${this.props.env} />`;
+  }
+
+  /** Says that rows are missing. */
+  protected cutText(): string {
+    const { env } = this.props;
+    return env.t("note.cut", { count: formatNumber(this.state.rows.length, env.locale) });
+  }
+
+  /** The loaded rows after the filters of the screen. */
+  protected filtered(): FilteredRows {
+    return this.props.env.filters.apply(this.state.rows);
+  }
+
+  /**
+   * What the reader has to know about the figures: rows are missing, a filter
+   * does not apply, the file behind them has its own time. `more` are texts of
+   * the block itself.
+   */
+  protected notes(ignored: readonly string[] = [], more: readonly string[] = []): ComponentChild {
+    if (this.state.status !== "ready") return null;
+    const { env } = this.props;
+    const plain = [
+      ...more,
+      ...(ignored.length === 0 ? [] : [env.t("note.not_filtered", { fields: ignored.map((field) => filterLabel(env, field)).join(", ") })]),
+      ...(this.state.asOf === undefined ? [] : [env.t("data.as_of", { time: formatAsOf(this.state.asOf, env) })]),
+    ];
+    if (plain.length === 0 && this.state.cut !== true) return null;
+    return html`<ul class="pb-notes">
+      ${this.state.cut === true
+        ? html`<li class="pb-note-cut" key="cut"><${ToneMark} tone="warn" />${this.cutText()}</li>`
+        : null}
+      ${plain.map((text) => html`<li key=${text}>${text}</li>`)}
+    </ul>`;
   }
 }

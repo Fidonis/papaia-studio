@@ -5,7 +5,13 @@
  */
 import type { ScreensV1 } from "./types.js";
 
-export type StarterKind = "dashboard" | "form" | "checklist" | "list";
+/**
+ * `display` is a show-only app for a screen on the wall (ADR-0089), `voice` an
+ * app for the shop floor that takes spoken or typed commands (ADR-0090).
+ */
+export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice";
+
+export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice"];
 
 export interface StarterOptions {
   /** Title of the first screen. */
@@ -20,7 +26,7 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
   de: {
     "dashboard.title": "Auftragsübersicht",
     "dashboard.table": "Aufträge",
-    "dashboard.intro": "Kennzahlen und Verlauf Ihrer Aufträge. Die Zahlen aktualisieren sich, sobald neue Aufträge erfasst werden.",
+    "dashboard.intro": "Kennzahlen und Verlauf Ihrer Aufträge. Der Filter gilt für alle Zahlen und Diagramme auf dieser Seite.",
     "dashboard.count": "Aufträge",
     "dashboard.sum": "Auftragswert gesamt",
     "dashboard.avg": "Durchschnittlicher Auftragswert",
@@ -28,6 +34,11 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "dashboard.by_region": "Auftragswert nach Region",
     "dashboard.by_status": "Aufträge nach Status",
     "dashboard.list": "Alle Aufträge",
+    "dashboard.trend": "Auftragswert je Monat",
+    "dashboard.states": "Neueste Aufträge",
+    "dashboard.open": "Noch nicht begonnen",
+    "dashboard.progress": "Wird bearbeitet",
+    "dashboard.done": "Abgeschlossen",
     "col.customer": "Kunde",
     "col.region": "Region",
     "col.amount": "Auftragswert (EUR)",
@@ -89,11 +100,74 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "loc.workshop": "Werkstatt",
     "loc.office": "Büro",
     "loc.vehicle": "Fahrzeug",
+    "display.title": "Versand im Überblick",
+    "display.lists": "Stand der Lieferungen",
+    "display.table": "Lieferungen",
+    "display.count": "Lieferungen",
+    "display.pallets": "Paletten",
+    "display.avg": "Paletten je Lieferung",
+    "display.by_week": "Paletten je Woche",
+    "display.by_gate": "Paletten nach Tor",
+    "display.by_state": "Lieferungen nach Stand",
+    "display.states": "Neueste Lieferungen",
+    "col.gate": "Tor",
+    "col.pallets": "Paletten",
+    "col.state": "Stand",
+    "col.ships_on": "Versand am",
+    "gate.1": "Tor 1",
+    "gate.2": "Tor 2",
+    "gate.3": "Tor 3",
+    "state.ready": "Bereit",
+    "state.loading": "Wird verladen",
+    "state.late": "Verspätet",
+    "tone.ready": "Kann abgeholt werden",
+    "tone.loading": "Verladung läuft",
+    "tone.late": "Bitte nachfragen",
+    "voice.title": "Maschinenrundgang",
+    "voice.table": "Rundgänge",
+    "voice.entry": "Neuer Eintrag",
+    "voice.intro": "Bedienen Sie diese App mit Sprache oder tippen Sie die Befehle. „Hilfe“ zeigt, was möglich ist. Zum Beispiel: „Maschine Presse“ oder „nur Störungen“.",
+    "voice.entry_intro": "Sagen Sie zum Beispiel „Eintrag für Presse“ oder „Bemerkung Kühlwasser nachgefüllt“. Gespeichert wird erst, wenn Sie auf „Eintrag speichern“ tippen.",
+    "voice.count": "Einträge",
+    "voice.states": "Letzter Stand",
+    "voice.list": "Alle Einträge",
+    "voice.submit": "Eintrag speichern",
+    "voice.success": "Der Eintrag ist gespeichert.",
+    "col.machine": "Maschine",
+    "col.condition": "Zustand",
+    "machine.1": "Presse",
+    "machine.2": "Fräse",
+    "machine.3": "Säge",
+    "machine.4": "Verpackung",
+    "condition.ok": "In Ordnung",
+    "condition.watch": "Beobachten",
+    "condition.fault": "Störung",
+    "tone.ok": "Läuft",
+    "tone.watch": "Im Auge behalten",
+    "tone.fault": "Bitte beheben",
+    "say.entry.1": "Eintrag anlegen",
+    "say.entry.2": "etwas eintragen",
+    "say.back.1": "zurück zur Übersicht",
+    "say.back.2": "zeige den Rundgang",
+    "say.machine.1": "Maschine",
+    "say.machine.2": "zeige Maschine",
+    "say.faults.1": "nur Störungen",
+    "say.faults.2": "was ist kaputt",
+    "say.all.1": "alles anzeigen",
+    "say.all.2": "alle Maschinen",
+    "say.reload.1": "neu laden",
+    "say.count.1": "wie viele Einträge",
+    "say.states.1": "Stand vorlesen",
+    "say.states.2": "wie ist der Stand",
+    "say.fill_machine.1": "Eintrag für",
+    "say.fill_condition.1": "Zustand",
+    "say.remark.1": "Bemerkung",
+    "say.remark.2": "notiere",
   },
   en: {
     "dashboard.title": "Order overview",
     "dashboard.table": "Orders",
-    "dashboard.intro": "Key figures and trends of your orders. The figures update as soon as new orders are recorded.",
+    "dashboard.intro": "Key figures and trends of your orders. The filter applies to all figures and charts on this page.",
     "dashboard.count": "Orders",
     "dashboard.sum": "Total order value",
     "dashboard.avg": "Average order value",
@@ -101,6 +175,11 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "dashboard.by_region": "Order value by region",
     "dashboard.by_status": "Orders by status",
     "dashboard.list": "All orders",
+    "dashboard.trend": "Order value by month",
+    "dashboard.states": "Latest orders",
+    "dashboard.open": "Not started yet",
+    "dashboard.progress": "Being worked on",
+    "dashboard.done": "Completed",
     "col.customer": "Customer",
     "col.region": "Region",
     "col.amount": "Order value (EUR)",
@@ -162,6 +241,69 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "loc.workshop": "Workshop",
     "loc.office": "Office",
     "loc.vehicle": "Vehicle",
+    "display.title": "Shipping at a glance",
+    "display.lists": "State of the deliveries",
+    "display.table": "Deliveries",
+    "display.count": "Deliveries",
+    "display.pallets": "Pallets",
+    "display.avg": "Pallets per delivery",
+    "display.by_week": "Pallets by week",
+    "display.by_gate": "Pallets by gate",
+    "display.by_state": "Deliveries by state",
+    "display.states": "Latest deliveries",
+    "col.gate": "Gate",
+    "col.pallets": "Pallets",
+    "col.state": "State",
+    "col.ships_on": "Ships on",
+    "gate.1": "Gate 1",
+    "gate.2": "Gate 2",
+    "gate.3": "Gate 3",
+    "state.ready": "Ready",
+    "state.loading": "Loading",
+    "state.late": "Late",
+    "tone.ready": "Can be collected",
+    "tone.loading": "Being loaded",
+    "tone.late": "Please follow up",
+    "voice.title": "Machine round",
+    "voice.table": "Rounds",
+    "voice.entry": "New entry",
+    "voice.intro": "Use this app by voice or type the commands. \"Help\" shows what is possible. For example: \"machine press\" or \"only faults\".",
+    "voice.entry_intro": "Say for example \"entry for press\" or \"remark cooling water topped up\". Nothing is saved until you tap \"Save entry\".",
+    "voice.count": "Entries",
+    "voice.states": "Latest state",
+    "voice.list": "All entries",
+    "voice.submit": "Save entry",
+    "voice.success": "The entry has been saved.",
+    "col.machine": "Machine",
+    "col.condition": "Condition",
+    "machine.1": "Press",
+    "machine.2": "Milling machine",
+    "machine.3": "Saw",
+    "machine.4": "Packaging",
+    "condition.ok": "All right",
+    "condition.watch": "Watch",
+    "condition.fault": "Fault",
+    "tone.ok": "Running",
+    "tone.watch": "Keep an eye on it",
+    "tone.fault": "Please repair",
+    "say.entry.1": "add an entry",
+    "say.entry.2": "record something",
+    "say.back.1": "back to the overview",
+    "say.back.2": "show the round",
+    "say.machine.1": "machine",
+    "say.machine.2": "show machine",
+    "say.faults.1": "only faults",
+    "say.faults.2": "what is broken",
+    "say.all.1": "show everything",
+    "say.all.2": "all machines",
+    "say.reload.1": "load again",
+    "say.count.1": "how many entries",
+    "say.states.1": "read the state",
+    "say.states.2": "what is the state",
+    "say.fill_machine.1": "entry for",
+    "say.fill_condition.1": "condition",
+    "say.remark.1": "remark",
+    "say.remark.2": "write down",
   },
 };
 
@@ -189,12 +331,38 @@ function dashboard(x: (key: string) => string, title: string): ScreensV1 {
         title,
         blocks: [
           { id: "intro", type: "text", text: x("dashboard.intro") },
-          { id: "kpi-count", type: "kpi", width: "quarter", source: "orders", label: x("dashboard.count"), aggregate: "count" },
-          { id: "kpi-sum", type: "kpi", width: "quarter", source: "orders", label: x("dashboard.sum"), aggregate: "sum", field: "amount", format: "currency", unit: "EUR" },
-          { id: "kpi-avg", type: "kpi", width: "quarter", source: "orders", label: x("dashboard.avg"), aggregate: "avg", field: "amount", format: "currency", unit: "EUR" },
+          {
+            id: "filter",
+            type: "filter",
+            width: "full",
+            fields: [
+              { field: "ordered_on", control: "daterange" },
+              { field: "region", control: "multi" },
+              { field: "status", control: "select" },
+            ],
+          },
+          { id: "kpi-count", type: "kpi", width: "quarter", source: "orders", label: x("dashboard.count"), aggregate: "count", compare: { field: "ordered_on", period: "month" }, spark: { field: "ordered_on", period: "week" } },
+          { id: "kpi-sum", type: "kpi", width: "quarter", source: "orders", label: x("dashboard.sum"), aggregate: "sum", field: "amount", format: "currency", unit: "EUR", compare: { field: "ordered_on", period: "month" }, spark: { field: "ordered_on", period: "week" } },
+          { id: "kpi-avg", type: "kpi", width: "quarter", source: "orders", label: x("dashboard.avg"), aggregate: "avg", field: "amount", format: "currency", unit: "EUR", target: 2500 },
           { id: "kpi-max", type: "kpi", width: "quarter", source: "orders", label: x("dashboard.max"), aggregate: "max", field: "amount", format: "currency", unit: "EUR" },
-          { id: "chart-region", type: "chart", width: "half", source: "orders", title: x("dashboard.by_region"), chart: "bar", x: "region", y: "amount", aggregate: "sum" },
-          { id: "chart-status", type: "chart", width: "half", source: "orders", title: x("dashboard.by_status"), chart: "pie", x: "status", aggregate: "count" },
+          { id: "chart-trend", type: "chart", width: "half", source: "orders", title: x("dashboard.trend"), chart: "stacked_bar", x: "ordered_on", y: "amount", aggregate: "sum", dateGroup: "month", series: "region" },
+          { id: "chart-region", type: "chart", width: "half", source: "orders", title: x("dashboard.by_region"), chart: "horizontal_bar", x: "region", y: "amount", aggregate: "sum", drill: true },
+          { id: "chart-status", type: "chart", width: "half", source: "orders", title: x("dashboard.by_status"), chart: "donut", x: "status", aggregate: "count", drill: true },
+          {
+            id: "order-states",
+            type: "status",
+            width: "half",
+            source: "orders",
+            title: x("dashboard.states"),
+            labelField: "customer",
+            valueField: "status",
+            rules: [
+              { op: "eq", value: x("status.open"), tone: "warn", text: x("dashboard.open") },
+              { op: "eq", value: x("status.progress"), tone: "neutral", text: x("dashboard.progress") },
+              { op: "eq", value: x("status.done"), tone: "good", text: x("dashboard.done") },
+            ],
+            limit: 6,
+          },
           { id: "orders-table", type: "table", source: "orders", title: x("dashboard.list"), search: true, export: true, pageSize: 10 },
         ],
       },
@@ -345,13 +513,165 @@ function list(x: (key: string) => string, title: string): ScreensV1 {
   };
 }
 
-const BUILDERS: Readonly<Record<StarterKind, (x: (key: string) => string, title: string) => ScreensV1>> = { dashboard, form, checklist, list };
-const TITLES: Readonly<Record<StarterKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title" };
+/**
+ * Shows only: no form fills the table, so an author connects the blocks to a
+ * data view or to a table that another app fills. The preview shows sample rows.
+ */
+function display(x: (key: string) => string, title: string): ScreensV1 {
+  return {
+    version: 1,
+    sources: { deliveries: { kind: "table", table: "deliveries" } },
+    tables: [
+      {
+        name: "deliveries",
+        label: x("display.table"),
+        class: "internal",
+        columns: [
+          { name: "customer", label: x("col.customer"), type: "text", required: true },
+          { name: "gate", label: x("col.gate"), type: "choice", options: [x("gate.1"), x("gate.2"), x("gate.3")] },
+          { name: "pallets", label: x("col.pallets"), type: "integer" },
+          { name: "state", label: x("col.state"), type: "choice", options: [x("state.ready"), x("state.loading"), x("state.late")] },
+          { name: "ships_on", label: x("col.ships_on"), type: "date" },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "overview",
+        title,
+        blocks: [
+          { id: "kpi-count", type: "kpi", width: "third", source: "deliveries", label: x("display.count"), aggregate: "count", compare: { field: "ships_on", period: "week" }, spark: { field: "ships_on", period: "week" } },
+          { id: "kpi-pallets", type: "kpi", width: "third", source: "deliveries", label: x("display.pallets"), aggregate: "sum", field: "pallets", compare: { field: "ships_on", period: "week" }, spark: { field: "ships_on", period: "week" } },
+          { id: "kpi-average", type: "kpi", width: "third", source: "deliveries", label: x("display.avg"), aggregate: "avg", field: "pallets", target: 20 },
+          { id: "chart-week", type: "chart", width: "half", source: "deliveries", title: x("display.by_week"), chart: "area", x: "ships_on", y: "pallets", aggregate: "sum", dateGroup: "week", limit: 20 },
+          { id: "chart-gate", type: "chart", width: "half", source: "deliveries", title: x("display.by_gate"), chart: "horizontal_bar", x: "gate", y: "pallets", aggregate: "sum" },
+        ],
+      },
+      {
+        id: "states",
+        title: x("display.lists"),
+        blocks: [
+          {
+            id: "delivery-states",
+            type: "status",
+            width: "half",
+            source: "deliveries",
+            title: x("display.states"),
+            labelField: "customer",
+            valueField: "state",
+            rules: [
+              { op: "eq", value: x("state.late"), tone: "bad", text: x("tone.late") },
+              { op: "eq", value: x("state.loading"), tone: "neutral", text: x("tone.loading") },
+              { op: "eq", value: x("state.ready"), tone: "good", text: x("tone.ready") },
+            ],
+            limit: 8,
+          },
+          { id: "chart-state", type: "chart", width: "half", source: "deliveries", title: x("display.by_state"), chart: "donut", x: "state", aggregate: "count" },
+        ],
+      },
+    ],
+    display: { refreshSeconds: 300, rotateSeconds: 30, clock: true, theme: "auto" },
+  };
+}
+
+function voice(x: (key: string) => string, title: string, language: "de" | "en"): ScreensV1 {
+  return {
+    version: 1,
+    sources: { rounds: { kind: "table", table: "rounds" } },
+    tables: [
+      {
+        name: "rounds",
+        label: x("voice.table"),
+        class: "internal",
+        columns: [
+          { name: "machine", label: x("col.machine"), type: "choice", options: [x("machine.1"), x("machine.2"), x("machine.3"), x("machine.4")], required: true },
+          { name: "condition", label: x("col.condition"), type: "choice", options: [x("condition.ok"), x("condition.watch"), x("condition.fault")], required: true },
+          { name: "remark", label: x("col.remark"), type: "longtext" },
+          { name: "checked_on", label: x("col.checked_on"), type: "date" },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "overview",
+        title,
+        mode: "floor",
+        blocks: [
+          { id: "intro", type: "text", text: x("voice.intro") },
+          {
+            id: "filter",
+            type: "filter",
+            width: "full",
+            fields: [
+              { field: "machine", control: "select" },
+              { field: "condition", control: "select" },
+            ],
+          },
+          { id: "kpi-count", type: "kpi", width: "half", source: "rounds", label: x("voice.count"), aggregate: "count" },
+          {
+            id: "machine-states",
+            type: "status",
+            width: "half",
+            source: "rounds",
+            title: x("voice.states"),
+            labelField: "machine",
+            valueField: "condition",
+            rules: [
+              { op: "eq", value: x("condition.fault"), tone: "bad", text: x("tone.fault") },
+              { op: "eq", value: x("condition.watch"), tone: "warn", text: x("tone.watch") },
+              { op: "eq", value: x("condition.ok"), tone: "good", text: x("tone.ok") },
+            ],
+            limit: 5,
+          },
+          { id: "rounds-table", type: "table", source: "rounds", title: x("voice.list"), columns: [{ field: "machine" }, { field: "condition" }, { field: "remark" }, { field: "checked_on" }], pageSize: 10 },
+        ],
+      },
+      {
+        id: "entry",
+        title: x("voice.entry"),
+        mode: "floor",
+        blocks: [
+          { id: "entry-intro", type: "text", text: x("voice.entry_intro") },
+          {
+            id: "round-form",
+            type: "form",
+            table: "rounds",
+            fields: [{ column: "machine" }, { column: "condition", default: x("condition.ok") }, { column: "remark" }, { column: "checked_on" }],
+            submitLabel: x("voice.submit"),
+            successMessage: x("voice.success"),
+            clearAfterSubmit: true,
+          },
+        ],
+      },
+    ],
+    voice: {
+      class: "internal",
+      language,
+      dictation: true,
+      commands: [
+        { id: "entry", phrases: [x("say.entry.1"), x("say.entry.2")], action: { kind: "screen", screen: "entry" } },
+        { id: "back", phrases: [x("say.back.1"), x("say.back.2")], action: { kind: "screen", screen: "overview" } },
+        { id: "machine", phrases: [x("say.machine.1"), x("say.machine.2")], action: { kind: "filter", filter: "filter", field: "machine" } },
+        { id: "faults", phrases: [x("say.faults.1"), x("say.faults.2")], action: { kind: "filter", filter: "filter", field: "condition", value: x("condition.fault") } },
+        { id: "all", phrases: [x("say.all.1"), x("say.all.2")], action: { kind: "reset" } },
+        { id: "reload", phrases: [x("say.reload.1")], action: { kind: "refresh" } },
+        { id: "count", phrases: [x("say.count.1")], action: { kind: "read", block: "kpi-count" } },
+        { id: "states", phrases: [x("say.states.1"), x("say.states.2")], action: { kind: "read", block: "machine-states" } },
+        { id: "fill-machine", phrases: [x("say.fill_machine.1")], action: { kind: "fill", block: "round-form", column: "machine" } },
+        { id: "fill-condition", phrases: [x("say.fill_condition.1")], action: { kind: "fill", block: "round-form", column: "condition" } },
+        { id: "fill-remark", phrases: [x("say.remark.1"), x("say.remark.2")], action: { kind: "fill", block: "round-form", column: "remark" } },
+      ],
+    },
+  };
+}
+
+const BUILDERS: Readonly<Record<StarterKind, (x: (key: string) => string, title: string, locale: "de" | "en") => ScreensV1>> = { dashboard, form, checklist, list, display, voice };
+const TITLES: Readonly<Record<StarterKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title" };
 
 /** A complete, valid starter app of the given kind. */
 export function starterScreens(kind: StarterKind, opts: StarterOptions = {}): ScreensV1 {
   const texts = TEXT[opts.locale ?? "de"];
   const x = (key: string): string => texts[key] ?? key;
   const title = opts.title !== undefined && opts.title.trim() !== "" ? opts.title.trim().slice(0, 120) : x(TITLES[kind]);
-  return BUILDERS[kind](x, title);
+  return BUILDERS[kind](x, title, opts.locale ?? "de");
 }

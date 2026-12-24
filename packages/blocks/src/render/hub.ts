@@ -10,7 +10,7 @@ import type { DataRow } from "./format.js";
 
 /** Rows read per `store.query` page, and the most rows a block works with. */
 const PAGE = 500;
-const MAX_ROWS = 2000;
+export const MAX_ROWS = 2000;
 
 /** Rows of a `data.view` result: `{rows}` (gateway table shape) or a plain array. */
 export function viewRows(result: unknown): DataRow[] {
@@ -46,8 +46,30 @@ export function toolRows(result: unknown, path?: string): DataRow[] {
   return typeof value === "object" && value !== null ? [value as DataRow] : [];
 }
 
-/** What listeners hear when every Data metric is read again ("Aktualisieren"). */
-export const DATA_REFRESH = "\u0000data";
+/** What listeners hear when every source is read again ("Aktualisieren"). */
+export const REFRESH_ALL = "\u0000all";
+
+/** Rows of a source and what has to be said about them. */
+export interface LoadedRows {
+  readonly rows: DataRow[];
+  /** The source has more rows than were loaded: every figure made from these is incomplete. */
+  readonly cut: boolean;
+  /** Time of the file behind the rows, when the platform named one. */
+  readonly asOf?: string | undefined;
+  /** Data's answer, for a `data` source. */
+  readonly meta?: DataMetricResult | undefined;
+}
+
+function record(value: unknown): Readonly<Record<string, unknown>> {
+  return typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+}
+
+/** Whether an answer says itself that it holds only a part of the rows. */
+function saysCut(value: unknown): boolean {
+  const answer = record(value);
+  if (answer["truncated"] === true || answer["has_more"] === true || answer["hasMore"] === true) return true;
+  return ["next_page_token", "nextPageToken", "nextCursor"].some((key) => typeof answer[key] === "string" && answer[key] !== "");
+}
 
 /** The error codes a block shows for a Data metric (S-16, codes STUDIO-DATA-001 to -003). */
 const DATA_KEYS: Readonly<Record<string, string>> = {
@@ -76,10 +98,13 @@ function selection(source: DataSource): Parameters<StudioClient["data"]["metric"
 }
 
 export class DataHub {
-  private readonly cache = new Map<string, Promise<DataRow[]>>();
+  private readonly cache = new Map<string, Promise<LoadedRows>>();
   /** Data answers of this frame only, per binding; "Aktualisieren" drops them all. */
   private readonly metrics = new Map<string, Promise<DataMetricResult>>();
   private readonly listeners = new Set<(table: string) => void>();
+  private running: Promise<boolean> | undefined;
+  /** Sources whose last load failed, by definition. */
+  private readonly failures = new Set<string>();
 
   constructor(
     readonly client: StudioClient,
@@ -101,32 +126,54 @@ export class DataHub {
     return source?.kind === "table" ? source.table : undefined;
   }
 
+  /** Rows of a source, without what `load` says about them. */
   rows(id: string): Promise<DataRow[]> {
+    return this.load(id).then((loaded) => loaded.rows);
+  }
+
+  /** Rows of a source with the marks a block has to show. Blocks with the same source share one load. */
+  load(id: string): Promise<LoadedRows> {
     const source = this.source(id);
     if (source === undefined) {
       return Promise.reject(new Error(`unknown source ${id}`));
     }
     const key = JSON.stringify(source);
-    let pending = this.cache.get(key);
-    if (pending === undefined) {
-      pending =
-        source.kind === "view"
-          ? this.client.data.view(source.view, {}).then(viewRows)
-          : source.kind === "tool"
-            ? this.callTool(id, {})
-            : source.kind === "data"
-              ? this.metric(id).then((answer) => answer.rows as DataRow[])
-              : this.tableRows(source.table);
-      // A failed load is not cached, so "try again" really tries again.
-      pending.catch(() => this.cache.delete(key));
-      this.cache.set(key, pending);
-    }
+    const cached = this.cache.get(key);
+    if (cached !== undefined) return cached;
+    const pending = this.read(id, source);
+    this.cache.set(key, pending);
+    pending.then(
+      () => {
+        this.failures.delete(key);
+      },
+      () => {
+        // A failed load is not cached, so "try again" really tries again. A newer load keeps its place.
+        if (this.cache.get(key) !== pending) return;
+        this.cache.delete(key);
+        this.failures.add(key);
+      },
+    );
     return pending;
   }
 
-  /** Whether the app shows figures of papaia Data. */
-  hasData(): boolean {
-    return Object.values(this.screens.sources ?? {}).some((source) => source.kind === "data");
+  private async read(id: string, source: Source): Promise<LoadedRows> {
+    switch (source.kind) {
+      case "view": {
+        const result: unknown = await this.client.data.view(source.view, {});
+        const asOf = record(record(result)["meta"])["as_of"];
+        return { rows: viewRows(result), cut: saysCut(result), ...(typeof asOf === "string" ? { asOf } : {}) };
+      }
+      case "tool": {
+        const result = await this.toolResult(id, {});
+        return { rows: toolRows(result, source.rows), cut: saysCut(result) };
+      }
+      case "data": {
+        const meta = await this.metric(id);
+        return { rows: meta.rows as DataRow[], cut: false, meta };
+      }
+      case "table":
+        return this.tableRows(source.table);
+    }
   }
 
   /**
@@ -139,24 +186,64 @@ export class DataHub {
     const key = JSON.stringify(selection(source));
     let pending = this.metrics.get(key);
     if (pending === undefined) {
-      pending = this.client.data.metric(selection(source)).catch((error: unknown) => {
+      const asked = this.client.data.metric(selection(source)).catch((error: unknown) => {
         throw dataError(error);
       });
-      pending.catch(() => this.metrics.delete(key));
-      this.metrics.set(key, pending);
+      asked.catch(() => {
+        if (this.metrics.get(key) === asked) this.metrics.delete(key);
+      });
+      this.metrics.set(key, asked);
+      pending = asked;
     }
     return pending;
   }
 
-  /** Read every Data metric again and tell the blocks ("Aktualisieren", automatic refresh). */
-  refreshData(): void {
-    this.metrics.clear();
-    for (const key of [...this.cache.keys()]) {
-      if ((JSON.parse(key) as Source).kind === "data") this.cache.delete(key);
+  /** Whether the last load of every source brought rows. */
+  get complete(): boolean {
+    return this.failures.size === 0;
+  }
+
+  /**
+   * Waits until every load that has begun has ended, also those begun in the
+   * meantime. Resolves to whether all of them brought rows; never rejects.
+   */
+  async settled(): Promise<boolean> {
+    const seen = new Set<Promise<LoadedRows>>();
+    let complete = true;
+    for (;;) {
+      const open = [...this.cache.values()].filter((pending) => !seen.has(pending));
+      if (open.length === 0) return complete;
+      for (const pending of open) seen.add(pending);
+      const results = await Promise.allSettled(open);
+      complete = complete && results.every((result) => result.status === "fulfilled");
     }
-    for (const listener of this.listeners) {
-      listener(DATA_REFRESH);
+  }
+
+  /**
+   * Reads every source the shown blocks use again ("Aktualisieren", automatic
+   * refresh); sources of other screens are read when their screen is opened.
+   * While a refresh runs, another call joins it instead of starting a second
+   * one. Resolves to whether everything could be read; never rejects.
+   */
+  refreshAll(): Promise<boolean> {
+    if (this.running === undefined) {
+      this.cache.clear();
+      this.metrics.clear();
+      this.failures.clear();
+      for (const listener of [...this.listeners]) {
+        listener(REFRESH_ALL);
+      }
+      this.running = this.settled().finally(() => {
+        this.running = undefined;
+      });
     }
+    return this.running;
+  }
+
+  private toolResult(id: string, input: Readonly<Record<string, string>>): Promise<unknown> {
+    const source = this.source(id);
+    if (source?.kind !== "tool") return Promise.reject(new Error(`source ${id} is not a tool source`));
+    return this.client.data.call(source.connector, source.tool, { ...input, ...(source.args ?? {}) });
   }
 
   /**
@@ -165,13 +252,13 @@ export class DataHub {
    * never overrides a fixed argument.
    */
   async callTool(id: string, input: Readonly<Record<string, string>>): Promise<DataRow[]> {
+    const result = await this.toolResult(id, input);
     const source = this.source(id);
-    if (source?.kind !== "tool") throw new Error(`source ${id} is not a tool source`);
-    const result = await this.client.data.call(source.connector, source.tool, { ...input, ...(source.args ?? {}) });
-    return toolRows(result, source.rows);
+    return toolRows(result, source?.kind === "tool" ? source.rows : undefined);
   }
 
-  async tableRows(table: string): Promise<DataRow[]> {
+  /** At most `MAX_ROWS` rows of a table; `cut` when it has more. */
+  private async tableRows(table: string): Promise<LoadedRows> {
     const rows: DataRow[] = [];
     let pageToken: string | undefined;
     do {
@@ -179,7 +266,7 @@ export class DataHub {
       rows.push(...page.rows);
       pageToken = page.nextPageToken ?? undefined;
     } while (pageToken !== undefined && rows.length < MAX_ROWS);
-    return rows.slice(0, MAX_ROWS);
+    return { rows: rows.slice(0, MAX_ROWS), cut: pageToken !== undefined || rows.length > MAX_ROWS };
   }
 
   /** Forget the cached rows of one source (after a row action wrote into its connection). */

@@ -21,6 +21,16 @@ export function toNumber(value: Value): number | undefined {
   return undefined;
 }
 
+/** Sum without the noise of binary fractions: 0.1 + 0.2 is 0.3. */
+export function tidy(sum: number): number {
+  return Number(sum.toPrecision(14));
+}
+
+/** Whether a cell holds something that should be a number but cannot be read as one. */
+export function isUnreadable(value: Value): boolean {
+  return value !== null && value !== undefined && !(typeof value === "string" && value.trim() === "") && toNumber(value) === undefined;
+}
+
 /** Aggregates one field over rows. `count` counts rows. */
 export function aggregate(rows: readonly DataRow[], kind: KpiAggregate, field: string | undefined): number | undefined {
   if (kind === "count") return rows.length;
@@ -29,13 +39,13 @@ export function aggregate(rows: readonly DataRow[], kind: KpiAggregate, field: s
   if (numbers.length === 0) return undefined;
   switch (kind) {
     case "sum":
-      return numbers.reduce((a, b) => a + b, 0);
+      return tidy(numbers.reduce((a, b) => a + b, 0));
     case "avg":
-      return numbers.reduce((a, b) => a + b, 0) / numbers.length;
+      return tidy(numbers.reduce((a, b) => a + b, 0) / numbers.length);
     case "min":
-      return Math.min(...numbers);
+      return numbers.reduce((a, b) => Math.min(a, b));
     case "max":
-      return Math.max(...numbers);
+      return numbers.reduce((a, b) => Math.max(a, b));
   }
 }
 
@@ -51,6 +61,12 @@ export function formatKpi(value: number, format: KpiFormat, unit: string | undef
   }
   const text = new Intl.NumberFormat(tag, { maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value);
   return unit === undefined || unit === "" ? text : `${text}${NBSP}${unit}`;
+}
+
+/** A change in percent with its sign; `undefined` when it rounds to nothing. */
+export function formatPercentChange(ratio: number, locale: Locale): string | undefined {
+  const rounded = Math.round(ratio * 1000) / 1000;
+  return rounded === 0 ? undefined : new Intl.NumberFormat(localeTag(locale), { style: "percent", maximumFractionDigits: 1, signDisplay: "always" }).format(rounded).replace("-", "−");
 }
 
 export function formatNumber(value: number, locale: Locale): string {

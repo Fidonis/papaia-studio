@@ -56,6 +56,9 @@ export async function bootBlockApp(options: BootOptions): Promise<AppHandle> {
   }
   document.documentElement.lang = locale;
   const screens = options.screens as ScreensV1;
+  // A display app names its colours; the page belongs to the app, so they can be set here.
+  const theme = screens.display?.theme ?? "auto";
+  if (theme === "light" || theme === "dark") document.documentElement.dataset["theme"] = theme;
   const titleOf = (id: string | undefined): string | undefined => (Array.isArray(screens.screens) ? (screens.screens.find((s) => s.id === id) ?? screens.screens[0])?.title : undefined);
   const setTitle = (id: string | undefined): void => {
     const title = titleOf(id);

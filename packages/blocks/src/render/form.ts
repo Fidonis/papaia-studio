@@ -6,6 +6,7 @@
 import { Component, createRef, type ComponentChild } from "preact";
 
 import type { Column, FormBlock, FormField } from "../types.js";
+import { draftFromWords, withoutFullStop } from "./commands.js";
 import { html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, isKilled } from "./format.js";
 import type { MessageKey } from "./i18n.js";
@@ -20,6 +21,8 @@ interface State {
   readonly drafts: Readonly<Record<string, Draft>>;
   readonly errors: Readonly<Record<string, MessageKey>>;
   readonly busy: boolean;
+  /** Column that is being dictated. */
+  readonly dictating: string | undefined;
   readonly result: { readonly kind: "success" | "error"; readonly text: string } | undefined;
 }
 
@@ -39,11 +42,20 @@ export class Form extends Component<Props, State> {
   private readonly prefix = uid("form");
   private readonly formRef = createRef<HTMLFormElement>();
   private drafts: Readonly<Record<string, Draft>>;
+  private unregister: (() => void) | undefined;
 
   constructor(props: Props) {
     super(props);
     this.drafts = this.initialDrafts();
-    this.state = { drafts: this.drafts, errors: {}, busy: false, result: undefined };
+    this.state = { drafts: this.drafts, errors: {}, busy: false, dictating: undefined, result: undefined };
+  }
+
+  override componentDidMount(): void {
+    this.unregister = this.props.env.voice.register(this.props.block.id, { fill: (column, text) => this.fill(column, text) });
+  }
+
+  override componentWillUnmount(): void {
+    this.unregister?.();
   }
 
   private fields(): BoundField[] {
@@ -71,6 +83,51 @@ export class Form extends Component<Props, State> {
       const errors = Object.fromEntries(Object.entries(state.errors).filter(([key]) => key !== column));
       return { drafts, errors };
     });
+  }
+
+  /** Words of a voice command go into the field; nothing is saved. A long text is continued, other fields are replaced. */
+  private fill(name: string, text: string): boolean {
+    const { env } = this.props;
+    const column = this.fields().find((f) => f.column.name === name)?.column;
+    if (column === undefined || this.state.busy || env.isKilled) return false;
+    const draft = draftFromWords(column, column.type === "longtext" ? this.continued(name, text) : text, env.locale);
+    if (draft === undefined) return false;
+    this.set(name, draft);
+    return true;
+  }
+
+  private continued(name: string, text: string): string {
+    const before = this.drafts[name];
+    return typeof before === "string" && before.trim() !== "" ? `${before.trimEnd()} ${text.trim()}` : text;
+  }
+
+  private async dictate({ column, label }: BoundField): Promise<void> {
+    const { env } = this.props;
+    if (this.state.dictating !== undefined) return;
+    this.setState({ dictating: column.name, result: undefined });
+    const heard = await env.voice.listen();
+    this.setState({ dictating: undefined });
+    if (heard.status === "nothing") return;
+    if (heard.status === "failed") {
+      this.setState({ result: { kind: "error", text: env.t(heard.error) } });
+      return;
+    }
+    const draft = draftFromWords(column, this.continued(column.name, column.type === "longtext" ? heard.text : withoutFullStop(heard.text)), env.locale);
+    if (draft === undefined) {
+      this.setState({ result: { kind: "error", text: env.t("form.dictate_too_long", { field: label }) } });
+      return;
+    }
+    this.set(column.name, draft);
+    env.announce(env.t("form.dictated", { field: label }));
+    this.formRef.current?.querySelector<HTMLElement>(`#${this.fieldId(column.name)}`)?.focus();
+  }
+
+  private dictateButton(bound: BoundField): ComponentChild {
+    const { env } = this.props;
+    if (env.screens.voice?.dictation !== true || !env.voice.canListen || (bound.column.type !== "text" && bound.column.type !== "longtext")) return null;
+    const { dictating } = this.state;
+    return html`<button type="button" class="pb-button pb-dictate" aria-label=${env.t("form.dictate_field", { field: bound.label })} disabled=${this.state.busy || env.isKilled || dictating !== undefined}
+      onClick=${() => void this.dictate(bound)}>${env.t("form.dictate")}</button>`;
   }
 
   private async capture(column: string): Promise<void> {
@@ -195,7 +252,7 @@ export class Form extends Component<Props, State> {
       ${columnInput({ id, column, value: this.state.drafts[column.name] ?? "", invalid: error !== undefined, describedBy, t: env.t, disabled: this.state.busy, onChange: (v) => {
         this.set(column.name, v);
       } })}
-      ${help} ${errorText}
+      ${this.dictateButton(bound)} ${help} ${errorText}
     </div>`;
   }
 

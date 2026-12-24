@@ -9,7 +9,7 @@ import type { ComponentChild } from "preact";
 
 import type { Column, TableAction, TableBlock } from "../types.js";
 import { html, tableOfSource, uid } from "./env.js";
-import { compareValues, errorKey, formatCell, isKilled, type DataRow } from "./format.js";
+import { compareValues, errorKey, formatCell, formatNumber, isKilled, type DataRow } from "./format.js";
 import type { MessageKey } from "./i18n.js";
 import { columnInput, draftsOf, rowFromDrafts, type Draft } from "./inputs.js";
 import { Empty, SourceBlock, type SourceState } from "./source-block.js";
@@ -105,10 +105,11 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     return formatCell(row[c.field], c.column?.type, env.locale, env.t);
   }
 
-  private visibleRows(columns: readonly ShownColumn[]): DataRow[] {
+  /** `all` are the rows after the filters of the screen; the search and the order of the table come on top. */
+  private visibleRows(all: readonly DataRow[], columns: readonly ShownColumn[]): DataRow[] {
     const { env } = this.props;
     const needle = this.state.query.trim().toLocaleLowerCase();
-    let rows = needle === "" ? [...this.state.rows] : this.state.rows.filter((row) => columns.some((c) => this.text(row, c).toLocaleLowerCase().includes(needle)));
+    let rows = needle === "" ? [...all] : all.filter((row) => columns.some((c) => this.text(row, c).toLocaleLowerCase().includes(needle)));
     const sort = this.state.sort;
     if (sort !== undefined) {
       rows = rows.sort((a, b) => compareValues(a[sort.field], b[sort.field], env.locale) * (sort.desc ? -1 : 1));
@@ -319,18 +320,22 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     const title = block.title ?? tableOfSource(env.screens, block.source)?.label ?? block.source;
     const pending = this.stateView();
     const editable = this.editable();
-    const rows = this.visibleRows(columns);
+    const { rows: filtered, ignored } = this.filtered();
+    const rows = this.visibleRows(filtered, columns);
     const pageSize = block.pageSize ?? 25;
     const pages = Math.max(1, Math.ceil(rows.length / pageSize));
     const page = Math.min(this.state.page, pages - 1);
     const shown = rows.slice(page * pageSize, (page + 1) * pageSize);
     const searching = this.state.query.trim() !== "";
 
+    // The platform writes the file of an app table itself, with every row of the table.
+    const exportsAll = block.export === true && tableOfSource(env.screens, block.source) !== undefined && filtered.length < this.state.rows.length;
+
     let body: ComponentChild;
     if (pending !== undefined) {
       body = pending;
     } else if (rows.length === 0) {
-      body = html`<${Empty} text=${env.t(searching ? "empty.search" : "empty.rows")} />`;
+      body = html`<${Empty} text=${env.t(searching && filtered.length > 0 ? "empty.search" : filtered.length < this.state.rows.length ? "empty.filter" : searching ? "empty.search" : "empty.rows")} />`;
     } else {
       body = html`<div class="pb-table-wrap">
           <table class="pb-table">
@@ -362,7 +367,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
       <div class="pb-card-head">
         <${env.heading(1)} class="pb-card-title" id=${this.ids.title}>${title}<//>
         ${this.state.status === "ready"
-          ? html`<span class="pb-count">${rows.length === 1 ? env.t("table.count_one") : env.t("table.count", { count: rows.length })}</span>`
+          ? html`<span class="pb-count">${rows.length === 1 ? env.t("table.count_one") : env.t("table.count", { count: rows.length > 999 ? formatNumber(rows.length, env.locale) : rows.length })}</span>`
           : null}
       </div>
       ${(block.search ?? true) || block.export === true
@@ -383,6 +388,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
       ${body}
       <p class="pb-status" id=${this.ids.status} role="status" aria-live="polite">${this.state.message}</p>
       ${this.state.failure === undefined ? null : html`<p class="pb-state pb-state-error" role="alert">${env.t(this.state.failure)}</p>`}
+      ${this.notes(ignored, exportsAll ? [env.t("note.export_all")] : [])}
       ${this.dataFacts()}
     </section>`;
   }
