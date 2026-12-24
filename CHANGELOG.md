@@ -127,7 +127,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `STUDIO-HALT-003`) and the console says so; reading, signing in, model calls and setting an emergency
   stop go on (ADR-0100).
 - Copy and erasure by the privacy coordinators cover started and requested workflows, favourites and
-  recently used apps (migration `0036`).
+  recently used apps (migration `0036`). When the identifiers match no account, the request says that these
+  lists are not covered (`matched_accounts`); without SCIM only the principal id and the person id match.
 - The person reads the reason of a rejected copy, erasure or correction in "My data" and in the export.
 
 ### Changed

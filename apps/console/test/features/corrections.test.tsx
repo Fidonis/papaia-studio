@@ -1,7 +1,7 @@
 /** Corrections (Art. 16): asked for under "My data", closed on the privacy page, never a deletion. */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { PLATFORM_ROLES } from "../../src/features/admin/permissions";
 import { axe, json, renderApp, sessionWith } from "../utils";
@@ -93,6 +93,43 @@ describe("copies and erasures on the privacy page", () => {
     expect(screen.queryByText("No data about this person was found.")).toBeNull();
     expect(screen.getByRole("button", { name: "Confirm erasure" })).toBeEnabled();
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("says that nobody was recognised instead of that nothing was found", async () => {
+    const { container } = renderApp("/compliance/privacy", { routes: { [LIST]: [WAITING], [DETAIL_9]: { ...LISTED, own_lists: [], matched_accounts: 0 } }, session: COORDINATOR });
+    expect(await screen.findByText("Person not recognised")).toBeInTheDocument();
+    expect(screen.getByText(/favourites and recently used apps of the person are therefore not covered/u)).toBeInTheDocument();
+    expect(screen.getByText("No entries were found in apps.")).toBeInTheDocument();
+    expect(screen.queryByText("No data about this person was found.")).toBeNull();
+    expect(screen.getByRole("textbox", { name: /Identifier/u })).toHaveAccessibleDescription(/\(sub\)/u);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("says that there is nothing when the account is known and has no entries", async () => {
+    renderApp("/compliance/privacy", { routes: { [LIST]: [WAITING], [DETAIL_9]: { ...LISTED, own_lists: [], matched_accounts: 1 } }, session: COORDINATOR });
+    expect(await screen.findByText("No data about this person was found.")).toBeInTheDocument();
+    expect(screen.queryByText("Person not recognised")).toBeNull();
+  });
+
+  it.each([["completed", "Confirm erasure"], ["rejected", "Reject with a reason"]] as const)("a request that is %s no longer names the entries as stored", async (state, button) => {
+    let current: typeof WAITING = WAITING;
+    const decide = (): Response => {
+      current = { ...WAITING, state };
+      return json(current);
+    };
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    renderApp("/compliance/privacy", { routes: { [LIST]: () => json([current]), [DETAIL_9]: LISTED, [REJECT]: decide, "POST /api/v1/subjects/requests/s-9:approve": decide }, session: COORDINATOR });
+    expect(await screen.findByText("Started workflows: 3")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: button }));
+    if (state === "rejected") {
+      await userEvent.type(screen.getByRole("textbox", { name: /Reason for the rejection/u }), "Kept for the audit.");
+      await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+    }
+    await waitFor(() => {
+      expect(screen.queryByText("Started workflows: 3")).toBeNull();
+    });
+    expect(screen.queryByText(/Confirming deletes these entries/u)).toBeNull();
+    expect(screen.queryByText("No data about this person was found.")).toBeNull();
   });
 
   it("does not let anybody approve before the numbers are there", async () => {

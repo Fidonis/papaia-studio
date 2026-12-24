@@ -948,7 +948,7 @@ const base = {
     kind: "Kind of request",
     kinds: { access: "Access (Art. 15)", erasure: "Erasure (Art. 17)" },
     identifier: "Identifier of the data subject",
-    identifierHint: "For example e-mail address or personnel number.",
+    identifierHint: "The id of the person from the identity provider (sub) is the safest choice. An e-mail address or personnel number finds entries in apps, but the account of the person only if your directory sends it to the platform.",
     identifierRequired: "Please enter an identifier.",
     justification: "Occasion",
     justificationHint: "For example the reference number of the request.",
@@ -959,6 +959,7 @@ const base = {
     requestedBy: "Started by {who} on {date}",
     referenceLine: "Case reference {reference}, created on {date}",
     noMatches: "No data about this person was found.",
+    noAppMatches: "No entries were found in apps.",
     matches: "{rows} entries found in {apps} apps:",
     states: {
       searching: "Searching",

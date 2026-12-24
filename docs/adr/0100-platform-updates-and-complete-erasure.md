@@ -59,7 +59,11 @@ that was refused for this reason stays on the device under the id of the first a
 once afterwards.
 
 **Lists.** A search resolves the identifiers to subjects by exact match on subject, person id, user name
-and external id. A display name resolves to nobody, because two people may share it. The request keeps the
+and external id. A display name resolves to nobody, because two people may share it. The
+platform knows user name and external id only from a directory (SCIM); a sign-in gives subject and person id. The
+request therefore keeps how many accounts were recognised, and with none the console says that the lists are not
+covered instead of "nothing found". The user name is not recorded at sign-in: it would be one more
+personal attribute, kept for this search only. The request keeps the
 row ids; coordinators see a number per list before they approve. Each row gets a line
 `list:<tenant>:<table>:<uuid>` in the erasure journal before it is deleted. The three tables are a closed set;
 lines written earlier stay valid. Restore and "re-apply the journal" delete by id, so an entry the person

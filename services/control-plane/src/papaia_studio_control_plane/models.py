@@ -1006,6 +1006,9 @@ class SubjectRequest(Base):
     #: Rows of the platform's own lists of the person the search found, as
     #: ``[{"table": ..., "ids": [...]}]`` (references only, ``erasure.OWN_LISTS``).
     own_lists: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
+    #: Accounts the identifiers named. 0 means that ``own_lists`` is empty because nobody
+    #: was recognised; ``None`` for corrections and for requests from before ADR-0100.
+    matched_accounts: Mapped[int | None]
     created_at: Mapped[datetime] = _created()
 
 

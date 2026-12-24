@@ -428,6 +428,7 @@ async def open_self_request(
         identifiers_ciphertext=ciphertext,
         results=results,
         own_lists=own_lists,
+        matched_accounts=None if rectification else 1,
         created_by=actor.sub,
         origin="self",
         subject_sub=actor.sub,

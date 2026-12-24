@@ -1193,6 +1193,9 @@ class SubjectRequestOut(Output):
     #: The person's lists on the platform the request covers, as numbers (ADR-0100):
     #: what an approval copies or deletes beside the app stores.
     own_lists: list[SubjectListOut] = []
+    #: How many accounts the identifiers named. With 0 the lists were not covered: only
+    #: the principal id finds an account for certain. ``None``: not known.
+    matched_accounts: int | None = None
     created_at: datetime
     completed_at: datetime | None
     #: The person's own words (self-service requests).

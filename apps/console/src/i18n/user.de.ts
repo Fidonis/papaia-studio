@@ -765,6 +765,8 @@ export const userDe = {
     flow_run_starts: "Gestartete Abläufe",
     flow_enable_requests: "Angefragte Freischaltungen",
     personal_apps: "Favoriten und zuletzt genutzte Apps",
+    unknownTitle: "Person nicht erkannt",
+    unknown: "Zu dieser Kennung kennt die Plattform kein Konto. Gestartete Abläufe, angefragte Freischaltungen, Favoriten und zuletzt genutzte Apps der Person sind deshalb nicht erfasst. Legen Sie eine neue Anfrage mit der Kennung der Person aus dem Identitätsanbieter (sub) an.",
     flowKeeps: "Die Bestätigung löscht auch diese Einträge. Die Abläufe selbst bleiben in Flow.",
   },
   /** Quiet notice while the platform is updated (ADR-0100); same text as the gateway's. */

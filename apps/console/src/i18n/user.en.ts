@@ -765,6 +765,8 @@ export const userEn: Shape<typeof userDe> = {
     flow_run_starts: "Started workflows",
     flow_enable_requests: "Requests to enable a workflow",
     personal_apps: "Favourites and recently used apps",
+    unknownTitle: "Person not recognised",
+    unknown: "The platform knows no account for this identifier. Started workflows, requests to enable a workflow, favourites and recently used apps of the person are therefore not covered. Open a new request with the id of the person from the identity provider (sub).",
     flowKeeps: "Confirming deletes these entries as well. The workflow runs themselves stay in Flow.",
   },
   /** Quiet notice while the platform is updated (ADR-0100); same text as the gateway's. */

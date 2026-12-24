@@ -107,7 +107,7 @@ with the same keys. Hence:
   *Administration › Settings › External programs* after the update and switch off what should not
   connect. With several tenants, an id must also be registered in the default tenant
   (`PAPAIA_STUDIO_TENANT_DEFAULT`), or its sign-in does not start (ADR-0099).
-- **Migration 0036** adds two columns to `subject_requests`; no setting changes. Erasure requests opened
+- **Migration 0036** adds three columns to `subject_requests`; no setting changes. Erasure requests opened
   before the upgrade do not name the person's started and requested workflows, favourites and recent
   apps: open a new request to cover them.
 - **Updates from now on.** With the papaia add-on, saving is refused while `papaia-ctl upgrade` holds the

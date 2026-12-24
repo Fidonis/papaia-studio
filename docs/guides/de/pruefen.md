@@ -99,7 +99,10 @@ Die Datenschutzkoordination findet Anfragen unter **Datenschutz**. Jede offene A
 die Person eine Antwort haben muss: einen Kalendermonat nach dem Eingang. Danach gilt sie als
 überfällig, auch in den Aufgabenlisten der anderen Module.
 
-- **Auskunft und Löschung** brauchen wie bisher zwei Personen.
+- **Auskunft und Löschung** brauchen wie bisher zwei Personen. Suchen Sie am besten mit der Kennung der Person
+  aus dem Identitätsanbieter (sub). Steht an der Anfrage **Person nicht erkannt**, sind gestartete Abläufe,
+  Favoriten und zuletzt genutzte Apps nicht erfasst: Legen Sie eine neue Anfrage mit dieser Kennung an, bevor
+  jemand bestätigt.
 - **Berichtigung**: Die Seite nennt die Person und zeigt ihre Beschreibung. Lassen Sie den Eintrag in
   der App berichtigen und wählen Sie dann **Als erledigt schließen** oder **Mit Grund ablehnen**. Der
   Grund steht im Audit-Log; teilen Sie ihn auch der Person mit. Eine Berichtigung startet keine Suche

@@ -19,8 +19,12 @@ which Flow processes they started and asked for, their favourites and recent
 apps. These lists hold subjects only, so the identifiers are resolved to
 subjects by exact match on what the sign-in and the directory name (subject,
 person id, user name, external id). A display name resolves to nobody: two
-people may share it. The search records the row ids; copy and erasure cover
-exactly those rows. The Flow processes themselves stay in Flow.
+people may share it. User name and external id are known only where a
+directory sends them (SCIM); a sign-in alone gives subject and person id. The
+request therefore says how many accounts were recognised: with none, the lists
+are not covered, and the coordinators read that before they decide. The search
+records the row ids; copy and erasure cover exactly those rows. The Flow
+processes themselves stay in Flow.
 
 The reason a coordinator gives with a decision is stored in ``answer`` for the
 person and shown to nobody else; the trail records only that there is one.
@@ -433,9 +437,9 @@ async def search(  # noqa: PLR0913 - request facts
     if exists is not None:
         raise conflict("reference_exists", "A request with this reference already exists.")
     results = await scan_stores(session, actor.tenant, clean)
-    own_lists = await scan_lists(
-        session, actor.tenant, await resolve_subjects(session, actor.tenant, clean)
-    )
+    accounts = await resolve_subjects(session, actor.tenant, clean)
+    # The lists hold subjects themselves: one the platform no longer has an account for counts.
+    own_lists = await scan_lists(session, actor.tenant, sorted({*accounts, *clean}))
     nonce, ciphertext = ctx.data_sealer.seal(
         json.dumps(clean).encode("utf-8"), tenant=actor.tenant, purpose=_PURPOSE
     )
@@ -452,6 +456,7 @@ async def search(  # noqa: PLR0913 - request facts
         identifiers_ciphertext=ciphertext,
         results=results,
         own_lists=own_lists,
+        matched_accounts=len(accounts) or int(bool(own_lists)),
         created_by=actor.sub,
     )
     session.add(request)
@@ -468,6 +473,7 @@ async def search(  # noqa: PLR0913 - request facts
             "kind": kind,
             "matches": sum(len(r["row_keys"]) for r in results),
             "list_entries": _list_count(request),
+            "accounts": request.matched_accounts,
         },
     )
     await notify_role(

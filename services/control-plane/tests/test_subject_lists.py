@@ -146,6 +146,7 @@ async def test_a_search_finds_the_lists_by_every_exact_identifier(
 
     found = await _search(flow, "DSR-1", identifier)
     assert _numbers(found.json()) == COUNTS
+    assert found.json()["matched_accounts"] == 1
     # The coordinators read how many, never which rows or whose.
     detail = await flow.api.request(
         "GET", f"/api/v1/subjects/requests/{found.json()['id']}", "u-priv2", claims=PRIVACY
@@ -169,8 +170,40 @@ async def test_a_display_name_and_an_unknown_identifier_find_no_list(
     for n, identifier in enumerate(("Anna Meier", "nobody@example.test", "anna@example", "u-ann")):
         found = await _search(flow, f"DSR-{n}", identifier)
         assert found.json()["own_lists"] == []
+        # The coordinators learn that nobody was recognised, before one of them decides.
+        assert found.json()["matched_accounts"] == 0
         assert (await _act(flow, found.json()["id"], "approve-erasure")).status_code == 200
     assert await _left(ctx, "u-anna") == COUNTS
+
+
+async def test_without_a_directory_only_the_principal_id_finds_the_lists(
+    flow: Any, ctx: AppContext
+) -> None:
+    """A sign-in records no e-mail address: the search says so instead of "nothing found"."""
+    app = await flow.create_app()
+    signed_in = await flow.api.request(
+        "GET", "/api/v1/me/data", "u-anna", claims=_fresh({"person_id": "idp-1"})
+    )
+    assert signed_in.status_code == 200, signed_in.text
+    await _lists(ctx, app["id"], "u-anna")
+    by_mail = await _search(flow, "DSR-1", "anna@example.test")
+    detail = await flow.api.request(
+        "GET", f"/api/v1/subjects/requests/{by_mail.json()['id']}", "u-priv2", claims=PRIVACY
+    )
+    assert (detail.json()["own_lists"], detail.json()["matched_accounts"]) == ([], 0)
+    by_id = await _search(flow, "DSR-2", "anna@example.test", "u-anna")
+    assert _numbers(by_id.json()) == COUNTS
+    assert by_id.json()["matched_accounts"] == 1
+
+
+async def test_lists_without_an_account_are_found_by_the_principal_id(
+    flow: Any, ctx: AppContext
+) -> None:
+    app = await flow.create_app()
+    await _lists(ctx, app["id"], "u-gone")
+    found = await _search(flow, "DSR-1", "u-gone")
+    assert _numbers(found.json()) == COUNTS
+    assert found.json()["matched_accounts"] == 1
 
 
 async def test_another_tenants_person_is_not_found(flow: Any, ctx: AppContext) -> None:
@@ -446,6 +479,7 @@ async def test_the_migration_keeps_old_requests_and_goes_back(
         await asyncio.to_thread(upgrade_head, settings)
         (after,) = await rows()
         assert (after.pop("answer"), after.pop("own_lists")) == (None, [])
+        assert after.pop("matched_accounts") is None
         assert [after] == before
         mine = await flow.api.request("GET", MINE, "u-anna")
         assert [(r["status"], r["answer"]) for r in mine.json()] == [("rejected", None)]

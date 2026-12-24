@@ -111,7 +111,11 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
   // What the platform itself keeps for the person: read before deciding, so nobody
   // approves a copy or an erasure without having seen how much it covers.
   const detail = useRead("subjectRequest", [request.id], { enabled: writer && waiting });
-  const lists = detail.isSuccess ? listEntries(detail.data) : [];
+  // Only while the request waits: afterwards the entries are gone, and what was read is out of date.
+  const read = waiting && detail.isSuccess ? detail.data : undefined;
+  const lists = read === undefined ? [] : listEntries(read);
+  // "No data" is said only where the platform's own lists were looked at as well.
+  const nothing = (read?.matched_accounts ?? 0) > 0 ? "privacy.noMatches" : "privacy.noAppMatches";
   const total = request.matches.reduce((n, m) => n + m.rows, 0);
   return (
     <article className="card">
@@ -121,7 +125,7 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
       <p className="meta">{t("privacy.referenceLine", { reference: request.reference, date: dateTime(request.created_at) })}</p>
       {request.state === "awaiting_second_person" || request.state === "searching" ? <DueLine request={request} /> : null}
       {request.matches.length === 0 ? (
-        lists.length === 0 ? <p>{t("privacy.noMatches")}</p> : null
+        lists.length === 0 ? <p>{t(nothing)}</p> : null
       ) : (
         <>
           <p>{t("privacy.matches", { rows: total, apps: request.matches.length })}</p>
@@ -134,7 +138,7 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
           </ul>
         </>
       )}
-      {detail.isSuccess ? <OwnLists detail={detail.data} erasure={request.kind === "erasure"} /> : null}
+      {read !== undefined ? <OwnLists detail={read} erasure={request.kind === "erasure"} /> : null}
       {waiting && detail.isError ? <ErrorState error={detail.error} onRetry={() => void detail.refetch()} /> : null}
       {waiting ? (
         <>

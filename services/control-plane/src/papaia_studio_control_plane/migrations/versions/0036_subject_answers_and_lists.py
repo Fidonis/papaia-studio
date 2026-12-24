@@ -3,7 +3,9 @@
 ``answer`` is the reason a coordinator gave when closing or rejecting a request;
 the person reads it in "My data". ``own_lists`` names the rows of the platform's
 own lists the search found (``[{"table", "ids"}]``), so an erasure removes exactly
-those. Additive: requests from before have no answer and name no lists.
+those. ``matched_accounts`` counts the accounts the identifiers of a search named:
+with none, the lists were not covered. Additive: requests from before have no answer,
+name no lists and do not know the number of accounts.
 
 Revision ID: 0036
 Revises: 0035
@@ -34,8 +36,10 @@ def upgrade() -> None:
             nullable=False,
         ),
     )
+    op.add_column("subject_requests", sa.Column("matched_accounts", sa.Integer(), nullable=True))
 
 
 def downgrade() -> None:
+    op.drop_column("subject_requests", "matched_accounts")
     op.drop_column("subject_requests", "own_lists")
     op.drop_column("subject_requests", "answer")

@@ -10150,6 +10150,8 @@ export interface components {
             readonly id: string;
             /** Kind */
             readonly kind: string;
+            /** Matched Accounts */
+            readonly matched_accounts?: number | null;
             /** Note */
             readonly note?: string | null;
             /**

@@ -6,6 +6,7 @@
 import type { ReactNode } from "react";
 
 import type { SubjectRequestDetail } from "../../api/types";
+import { Alert } from "../../components/Feedback";
 import { useI18n } from "../../i18n";
 
 const LISTS = ["flow_run_starts", "flow_enable_requests", "personal_apps"] as const;
@@ -22,6 +23,14 @@ export function listEntries(detail: SubjectRequestDetail): readonly { readonly t
 export function OwnLists({ detail, erasure }: { readonly detail: SubjectRequestDetail; readonly erasure: boolean }): ReactNode {
   const { t, number } = useI18n();
   const lists = listEntries(detail);
+  // The search recognised nobody, so the lists are not covered; an older request does not say.
+  if (detail.matched_accounts === 0) {
+    return (
+      <Alert tone="warning" title={t("subjectLists.unknownTitle")}>
+        <p>{t("subjectLists.unknown")}</p>
+      </Alert>
+    );
+  }
   if (lists.length === 0) return null;
   return (
     <>

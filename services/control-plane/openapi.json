@@ -13751,6 +13751,17 @@
             "title": "Kind",
             "type": "string"
           },
+          "matched_accounts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched Accounts"
+          },
           "note": {
             "anyOf": [
               {

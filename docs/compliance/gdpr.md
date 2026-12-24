@@ -84,7 +84,13 @@ The search also covers the lists the platform itself keeps for a person
 enable a process, favourites and recently used apps.
 
 - These lists hold principal ids only. The identifiers must match the principal id, person id, user name
-  or external id of the sign-in exactly. **A display name finds no list**, because two people may share it.
+  or external id of the account exactly. **A display name finds no list**, because two people may share it.
+- Studio knows user names (often the e-mail address) and external ids only if your directory sends them by
+  SCIM. A sign-in alone gives the principal id and the person id, and both are ids of the identity provider.
+  Without SCIM, search with the principal id as well; e-mail address and personnel number then find
+  entries in apps only.
+- **"Person not recognised"** on the request means that these lists were not covered. Search again with the
+  principal id before anybody approves.
 - Coordinators see the number of entries per list before they approve. The copy contains the entries; an
   approved erasure deletes exactly those the search found and records each one in the erasure journal.
 - The processes themselves are records of papaia Flow and stay there. Ask for access or erasure in Flow
