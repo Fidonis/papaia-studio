@@ -121,6 +121,8 @@ den Eintrag sehen dürfen. Brechen Sie ab, wird nichts gespeichert.
 
 ## Sprechen statt tippen
 
+![App mit Sprachbefehlen](../../screenshots/de/app-voice-light-desktop.png)
+
 Manche Apps lassen sich per Sprache bedienen. **Sprechen** öffnet ein Fenster der Plattform, nicht
 der App. Es nimmt erst auf, wenn Sie **Aufnahme starten** drücken, zeigt die Aufnahme an und endet
 mit **Aufnahme beenden** oder nach kurzer Zeit (15 Sekunden, wenn die App nichts anderes verlangt,

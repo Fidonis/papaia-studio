@@ -10,7 +10,7 @@ administrators who run that screen. The decision behind it is
 
 | | Display app | Display view |
 |---|---|---|
-| What it is | A property of the app: the section `display` in `app.screens.json` | A way to open any app: **Show on screen** above the app, or the address `/run/<app>?view=display` |
+| What it is | A property of the app: the section `display` in `app.screens.json` | A way to open any app: **Show on screen** above the app, or the address `/a/<short name>?view=display` |
 | What it promises | The app contains nothing that writes, sends, exports, records or asks a model | Nothing beyond the look: the console's frame is hidden |
 | Use it for | Screens nobody watches over | A presentation, or a display app on its screen |
 
@@ -18,6 +18,8 @@ Put only **display apps** on a screen that stands unattended. An ordinary app ke
 the display view, and they work with the rights of the person who signed in.
 
 ## What a display app shows
+
+![Display app in the display view](../screenshots/en/app-display-dark-desktop.png)
 
 - Key figures, charts, tables, status lists, documents and texts in large type.
 - The time of the data ("as of"). The app reads its data again every 5 minutes, or as often as the

@@ -145,6 +145,8 @@ Personen oder ihren Arbeitsplätzen sind mindestens `personal`; das bedeutet ein
 Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Seite „Neue App“ mit
 **Dashboard** oder mit der Vorlage dazu.
 
+![Dashboard mit Filtern, Kennzahlen und Diagrammen](../../screenshots/de/app-dashboard-light-desktop.png)
+
 | Baustein | Was er tut | Gut zu wissen |
 |---|---|---|
 | **Kennzahl** | Anzahl, Summe, Durchschnitt, kleinster oder größter Wert | Auf Wunsch mit Zielwert, Vergleich mit dem Zeitraum davor und kleiner Verlaufslinie |

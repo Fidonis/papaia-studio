@@ -54,7 +54,7 @@ Option 1.
   Rotation can be paused by button and controlled with the arrow keys, and it does not start by
   itself for people who prefer reduced motion. The time of the data is always visible, and a
   failed refresh is shown as such.
-- **The shell** opens the app with `/run/<app>?view=display` without the console's frame. Full
+- **The shell** opens the app with `/a/<short name>?view=display` (or `/run/<app id>?view=display`) without the console's frame. Full
   screen and the wake lock belong to the shell document. The app frame's permissions do not
   change. An exit is always reachable by keyboard and pointer.
 - **The end of the session is a visible state.** The shell then shows a clear request to sign in

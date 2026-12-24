@@ -18,7 +18,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   lists and drill-down from chart or table. A part whose source was cut at 2000 rows says so, and so
   does a part that a filter does not apply to. The refresh button, the automatic refresh and the
   time of the data now appear in every app with a readable source, not only with papaia Data.
-- Display view: "Show on screen" above an app or `/run/<app>?view=display` hides the console, offers
+- Display view: "Show on screen" above an app or `/a/<short name>?view=display` hides the console, offers
   full screen, keeps the screen on where the browser can, and always shows the exit. Not on kiosk
   devices and not for tasks of papaia Flow. An ended session leads to the sign-in, not to old figures.
 - Voice input through the shell: a recording dialog with visible state, level and time limit, and
@@ -101,6 +101,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A person removed from a group kept its rights in a running session** when the session had used a
+  connector with token exchange: Keycloak then refreshes without a new ID token, and the gateway kept
+  the groups of the sign-in. It now reads them from userinfo; a provider that names no rights there
+  is reported in the log.
+- Shared terminals: `/kiosk` and `/kiosk/enrol` open again without a sign-in. The gateway sent the
+  browser to the identity provider first, so a terminal could not be enrolled or show its start page
+  (ADR-0084).
+- Signing out through the console frame's menu discards the entries that wait on the device, as the
+  offline guide says. The form left the page without emptying the queue.
+- The Python-based images upgrade `login` and `passwd` from bookworm-security (CVE-2026-150246).
+- Development realm: the identity probe's audience is `mcp-identity-probe`, a name the exchange
+  accepts. Token exchange with it was refused.
 - "Dark mode", "Collapse side bar" and the language choice of the console frame no longer end on a
   bare "405 Not Allowed" page.
 - The builder and the server check agree on duplicate form columns, the reserved column `id`, the

@@ -4,7 +4,7 @@ A display for a screen in the office (ADR-0089): the number of open and overdue 
 development, and a list of the invoices since July with the most urgent ones first. It reads the data again every five minutes and
 changes between its two pages every 30 seconds.
 
-Open it with `/run/<app>?view=display` to hide the console around it.
+Open it with `/a/<short name>?view=display` to hide the console around it.
 
 | | |
 |---|---|

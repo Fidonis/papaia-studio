@@ -109,6 +109,8 @@ cancel, nothing is stored.
 
 ## Speaking instead of typing
 
+![App with voice commands](../screenshots/en/app-voice-light-desktop.png)
+
 Some apps can be operated by voice. **Speak** opens a window of the platform, not of the app. It
 records only after you press **Start recording**, shows that it records, and ends with **Stop
 recording** or after a short time (15 seconds unless the app asks for another time, at most 60). If

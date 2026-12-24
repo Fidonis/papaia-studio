@@ -17,14 +17,14 @@ publish it through the normal review.
 | [shift-checklist](shift-checklist/) | Shift handover for kiosk terminals and offline phones, no names, form clears after each handover (0.2) | `store`, `offline` | G (T when shared) |
 | [christmas-bingo](christmas-bingo/) | Two roles in one app (host on the projector, players on phones), shared state polled from four app store tables, fair draws with `crypto.getRandomValues`, game rules unit tested in `bingo.js`, nicknames only, 30-day retention | `store` | G (T when shared) |
 | [block-app](block-app/) | Defect report built from blocks (`app.screens.json`) instead of code, rendered by the vetted block runtime; permissions derived from the screens (0.2) | `store`, `media` | G |
+| [management-dashboard](management-dashboard/) | Block app: key figures with comparison and target, trends, filters and drill-down, states of overdue invoices | `tool` (read) | G with internal tools |
+| [wall-display](wall-display/) | Block app that only shows: large figures for a screen, two pages in turn, refresh every five minutes | `tool` (read) | G with internal tools |
+| [voice-app](voice-app/) | Block app operated by voice or typed commands, with dictated notes | `tool` (read), `store`, `media` | G with internal tools |
 
 Next to the templates:
 
 | Directory | What it holds |
 |---|---|
-| [management-dashboard](management-dashboard/) | Block app: key figures with comparison and target, trends, filters and drill-down, states of overdue invoices | `tool` (read) | G with internal tools |
-| [wall-display](wall-display/) | Block app that only shows: large figures for a screen, two pages in turn, refresh every five minutes | `tool` (read) | G with internal tools |
-| [voice-app](voice-app/) | Block app operated by voice or typed commands, with dictated notes | `tool` (read), `store`, `media` | G with internal tools |
 | [prompt-pack](prompt-pack/) | Build rules and a short system prompt for chat assistants (German and English), plus two example apps that pass the checks |
 | [vendor-libs](vendor-libs/) | Vetted third-party libraries (Chart.js, uPlot, Preact, htm, Pico CSS), unmodified and pinned by SHA-384, with the sandbox probe used by `tests/e2e/vetted-libs.spec.ts` |
 

@@ -126,6 +126,8 @@ Everything here works without code, with building blocks in the builder. Start w
 the new-app page, or with the dashboard template. In the repository the templates are called
 `management-dashboard`, `wall-display` and `voice-app` (`templates/README.md`).
 
+![Dashboard with filters, key figures and charts](../screenshots/en/app-dashboard-light-desktop.png)
+
 | Building block | What it does | Good to know |
 |---|---|---|
 | **Key figure** | Count, sum, average, smallest or largest value | Optional: a target, a comparison with the period before, a small trend line |

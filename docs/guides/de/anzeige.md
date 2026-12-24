@@ -10,7 +10,7 @@ Verwaltung, die diesen Bildschirm betreibt. Die Entscheidung dahinter steht in
 
 | | Anzeige-App | Anzeigeansicht |
 |---|---|---|
-| Was es ist | Eine Eigenschaft der App: der Abschnitt `display` in `app.screens.json` | Eine Art, jede App zu öffnen: **Auf Bildschirm zeigen** über der App oder die Adresse `/run/<app>?view=display` |
+| Was es ist | Eine Eigenschaft der App: der Abschnitt `display` in `app.screens.json` | Eine Art, jede App zu öffnen: **Auf Bildschirm zeigen** über der App oder die Adresse `/a/<Kurzname>?view=display` |
 | Was sie zusagt | Die App enthält nichts, was schreibt, sendet, exportiert, aufnimmt oder ein Modell fragt | Nur das Aussehen: Der Rahmen der Konsole ist ausgeblendet |
 | Wofür | Bildschirme ohne Aufsicht | Eine Vorführung oder eine Anzeige-App auf ihrem Bildschirm |
 
@@ -18,6 +18,8 @@ Auf einen unbeaufsichtigten Bildschirm gehören nur **Anzeige-Apps**. Eine gewö
 der Anzeigeansicht ihre Schaltflächen, und die wirken mit den Rechten der angemeldeten Person.
 
 ## Was eine Anzeige-App zeigt
+
+![Anzeige-App in der Anzeigeansicht](../../screenshots/de/app-display-dark-desktop.png)
 
 - Kennzahlen, Diagramme, Tabellen, Statuslisten, Dokumente und Texte in großer Schrift.
 - Den Stand der Daten. Die App liest ihre Daten alle 5 Minuten neu oder so oft, wie es beim Bauen

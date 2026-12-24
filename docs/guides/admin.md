@@ -140,7 +140,7 @@ Settings, checklist and causes of errors: [voice.md](voice.md).
 
 ## Screens in halls and offices
 
-Apps marked as display apps only show data; the address `/run/<app>?view=display` hides the console.
+Apps marked as display apps only show data; the address `/a/<short name>?view=display` hides the console.
 Decide which account signs in there: everyone in front of the screen sees what that person may see.
 See [display.md](display.md).
 
