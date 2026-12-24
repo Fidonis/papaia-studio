@@ -128,7 +128,8 @@ const { rows, nextPageToken } = await studio.store.query("requests", { newestFir
 - The person gets figures over exactly the entries they may read: with `rows: own` over their own. Two
   people can therefore see different totals; say what a figure covers.
 - `newestFirst` sorts by the order of entry and excludes `orderBy`. The time of entry is not
-  available; add a `datetime` column when the app needs it.
+  available; add a `datetime` column when the app needs it. When entries are deleted while you page, an
+  entry may come twice; tell them apart by `id`.
 - A calculation that takes too long answers `unavailable`; use a narrower filter.
 
 Name the column types under `columns` in the mock fixtures, so that a sum over text already fails in your

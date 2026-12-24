@@ -141,6 +141,23 @@ describe("store.query newest first", () => {
     expect(names((await store.query("t", { newestFirst: true, pageToken })).rows)).toEqual(["c", "b", "a"]);
   });
 
+  it("leaves nothing out when several entries of the page were deleted", async () => {
+    const all = Array.from({ length: 20 }, (_, i) => `r${String(i + 1)}`);
+    const later = async (limit: number, gone: (page: readonly string[]) => readonly string[]): Promise<unknown[]> => {
+      h = harness({ fixtures: { store: { t: [] } } });
+      const { store } = h.client;
+      await store.insert("t", all.map((name) => ({ name })));
+      const first = await store.query("t", { newestFirst: true, limit });
+      await store.delete("t", { name: { in: gone(names(first.rows) as string[]) } });
+      return names((await store.query("t", { newestFirst: true, limit, pageToken: first.nextPageToken ?? "" })).rows);
+    };
+    const next = ["r15", "r14", "r13", "r12", "r11"];
+    expect(await later(5, () => ["r16", "r17", "r18"])).toEqual(next);
+    expect(await later(5, (page) => page)).toEqual(next);
+    // More than a token names: the page starts again at the newest entry, r20 comes twice.
+    expect(await later(10, (page) => page.slice(1))).toEqual(["r20", ...all.slice(1, 10).reverse()]);
+  });
+
   it("is not combined with an order of its own", async () => {
     h = harness({ fixtures: { store: { t: [] } } });
     await expect(h.client.store.query("t", { newestFirst: true, orderBy: [{ column: "a" }] })).rejects.toBeInstanceOf(ValidationError);

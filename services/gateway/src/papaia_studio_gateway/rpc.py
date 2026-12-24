@@ -3207,6 +3207,7 @@ class RpcService:
                 queries=queries,
                 time_zone=params.time_zone,
                 access=access,
+                person=f"{call.principal.tenant}/{call.principal.sub}",
             )
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc

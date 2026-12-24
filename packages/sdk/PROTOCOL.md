@@ -373,14 +373,16 @@ every visible entry, also when nothing matches.
   key, `null` last. Without `group_by`, `groups` is empty. `total` covers every matching entry;
   `truncated` says that groups beyond `limit` are missing.
 - All queries of a call read the same state of the table. Together they have 10 seconds; a longer
-  calculation answers `unavailable` with `retry_after`. Every group counts as one row against the
+  calculation answers `unavailable` with `retry_after`. A gateway process calculates 3 calls at a time, 2 of
+  one person; the others wait up to 10 seconds for their turn, then they answer `unavailable`, too. Every group counts as one row against the
   volume budget, and figures without `group_by` as one.
 - The set of keys is closed: the bridge refuses unknown ones at every level (`invalid_params`).
 
 `store.query` with `newest_first: true` starts with the entry added last. Its page token names the last
-entry of the page, never a time: an app learns which entry came later, not when. Entries added
-meanwhile neither repeat nor hide another one. When the last entry of the page was deleted, paging
-goes on by the number of entries shown.
+entries of the page (at most 8), never a time: an app learns which entry came later, not when. Entries
+added meanwhile neither repeat nor hide another one. The next page starts behind the last of these
+entries that still exists. When all of them were deleted, paging starts again at the newest entry:
+entries may then come twice, none is left out. An app that collects pages tells them apart by `id`.
 
 ## 5. Gateway binding (`POST /gw/v1/rpc`)
 

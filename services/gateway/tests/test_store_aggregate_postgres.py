@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import copy
 import json
@@ -251,6 +252,33 @@ async def test_a_statement_over_the_limit_is_unavailable_and_the_connection_goes
         assert await limit() == usual
 
 
+async def test_the_figures_of_one_person_hold_two_connections(
+    store_harness: Harness,  # noqa: F811
+    pool: AsyncConnectionPool[Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Sessions and sign-in use the same pool."""
+    h = store_harness
+    await h.login()
+    await _insert(h, [{"title": "x", "count": 1}])
+    monkeypatch.setattr(store_module, "FIGURES_TIMEOUT", 8.0)
+    async with pool.connection() as blocker:
+        async with blocker.transaction():
+            await blocker.execute(
+                f'LOCK TABLE "{schema_name(APP_ID)}".requests IN ACCESS EXCLUSIVE MODE'
+            )
+            calls = [asyncio.create_task(_figures(h, {"column": "count"})) for _ in range(6)]
+            await asyncio.sleep(1)
+            waiting = await blocker.execute(
+                "SELECT count(*) FROM pg_locks WHERE NOT granted AND relation = %s::regclass",
+                (f'"{schema_name(APP_ID)}".requests',),
+            )
+            assert await waiting.fetchone() == (2,)
+        # The others had to wait for their turn and still get their figures.
+        for [result] in await asyncio.gather(*calls):
+            assert result["total"]["sum"] == 1
+
+
 async def _newest(h: Harness, limit: int, token: str | None) -> dict[str, Any]:
     params: dict[str, Any] = {"table": "requests", "newest_first": True, "limit": limit}
     if token is not None:
@@ -275,7 +303,13 @@ async def test_newest_first_pages_every_entry_once(store_harness: Harness) -> No
         if token is None:
             break
         content = json.loads(base64.urlsafe_b64decode(token + "=" * (-len(token) % 4)))
-        assert content == {"o": content["o"], "f": content["f"], "a": page["rows"][-1]["id"]}
+        ids = [row["id"] for row in page["rows"]]
+        assert content == {
+            "o": content["o"],
+            "f": content["f"],
+            "a": ids[-1],
+            "b": ids[-8:-1],
+        }
         await _insert(h, [{"title": "late", "count": 1000}])
     assert len(seen) == 2500
     assert {r["title"] for r in seen} == {r["title"] for r in rows}
@@ -299,6 +333,50 @@ async def test_newest_first_goes_on_after_the_last_row_was_deleted(
     third = await _newest(h, 4, second["next_page_token"])
     assert [r["title"] for r in third["rows"]] == ["t1", "t0"]
     assert third["next_page_token"] is None
+
+
+@pytest.mark.parametrize(
+    ("gone", "second"),
+    [
+        (["t18", "t17", "t16"], ["t15", "t14", "t13", "t12", "t11"]),
+        (["t19", "t16"], ["t15", "t14", "t13", "t12", "t11"]),
+        (["t20", "t19", "t18", "t17", "t16"], ["t15", "t14", "t13", "t12", "t11"]),
+    ],
+)
+async def test_newest_first_leaves_nothing_out_when_several_shown_rows_were_deleted(
+    store_harness: Harness,  # noqa: F811
+    gone: list[str],
+    second: list[str],
+) -> None:
+    h = store_harness
+    await h.login()
+    for i in range(1, 21):
+        await _insert(h, [{"title": f"t{i}"}])
+    first = await _newest(h, 5, None)
+    assert [r["title"] for r in first["rows"]] == ["t20", "t19", "t18", "t17", "t16"]
+    await _ok(h, "store.delete", {"table": "requests", "where": {"title": {"in": gone}}})
+    page = await _newest(h, 5, first["next_page_token"])
+    assert [r["title"] for r in page["rows"]] == second
+
+
+async def test_reading_a_page_and_deleting_it_reaches_every_entry(
+    store_harness: Harness,  # noqa: F811
+) -> None:
+    h = store_harness
+    await h.login()
+    # A long page: more rows go than a token names.
+    await _insert(h, [{"title": f"t{i}"} for i in range(50)])
+    seen: list[str] = []
+    token: str | None = None
+    while True:
+        page = await _newest(h, 20, token)
+        titles = [r["title"] for r in page["rows"]]
+        seen += titles
+        token = page["next_page_token"]
+        if token is None:
+            break
+        await _ok(h, "store.delete", {"table": "requests", "where": {"title": {"in": titles}}})
+    assert sorted(seen) == sorted(f"t{i}" for i in range(50))
 
 
 async def test_newest_first_excludes_an_order_and_foreign_tokens(

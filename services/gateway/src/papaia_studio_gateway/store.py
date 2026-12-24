@@ -76,10 +76,12 @@ manifest's ``retention_days``; the gateway runs it periodically.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import contextlib
 import datetime as dt
+import functools
 import hashlib
 import json
 import math
@@ -131,6 +133,13 @@ MAX_GROUPINGS = 2
 MAX_GROUPS = 1_000
 #: All statements of one :meth:`AppStore.aggregate` call together (seconds).
 FIGURES_TIMEOUT = 10.0
+#: Calculations at a time, in this process and for one person. Each holds a
+#: connection of the pool that sessions and sign-in use as well; the others wait
+#: without one, at most :data:`FIGURES_TIMEOUT` seconds.
+FIGURE_SLOTS = 3
+FIGURE_SLOTS_PER_PERSON = 2
+#: Calls of one person that run or wait; as many as an app may have open at a time.
+FIGURE_CALLS_PER_PERSON = 32
 RESERVED_COLUMNS = frozenset({"id"})
 _INT64 = 2**63
 
@@ -423,17 +432,26 @@ def _fingerprint(table: str, where: Any, order_by: Any) -> str:
 
 
 def encode_page_token(
-    offset: int, table: str, where: Any, order_by: Any, *, after: str | None = None
+    offset: int,
+    table: str,
+    where: Any,
+    order_by: Any,
+    *,
+    after: str | None = None,
+    before: Sequence[str] = (),
 ) -> str:
     """Opaque token for the next page, bound to the query it belongs to.
 
     ``after`` is the id of the last row of a page in the order of the ids. The
     next page then starts behind that row, so that entries added or removed in
-    the meantime neither repeat nor hide another row.
+    the meantime neither repeat nor hide another row. ``before`` names the rows
+    right before it, which take its place when it is gone (``newest_first``).
     """
     data: dict[str, Any] = {"o": offset, "f": _fingerprint(table, where, order_by)}
     if after is not None:
         data["a"] = after
+    if before:
+        data["b"] = list(before)
     raw = json.dumps(data).encode("utf-8")
     return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
@@ -446,10 +464,20 @@ def decode_page_token(token: str | None, table: str, where: Any, order_by: Any) 
 def page_after(token: str | None, table: str, where: Any, order_by: Any) -> uuid.UUID | None:
     """Id of the row the page starts behind; ``None`` when the token counts rows instead."""
     last = None if token is None else _page(token, table, where, order_by).get("a")
-    if last is None:
-        return None
+    return None if last is None else _row_id(last)
+
+
+def page_before(token: str | None, table: str, where: Any, order_by: Any) -> list[uuid.UUID]:
+    """Ids of the rows shown right before the one of :func:`page_after`."""
+    ids = [] if token is None else _page(token, table, where, order_by).get("b", [])
+    if not isinstance(ids, list) or len(ids) >= _ANCHORS:
+        raise StoreParamError("invalid page token")
+    return [_row_id(value) for value in ids]
+
+
+def _row_id(value: Any) -> uuid.UUID:
     try:
-        return uuid.UUID(last)
+        return uuid.UUID(value)
     except (ValueError, AttributeError, TypeError) as exc:
         raise StoreParamError("invalid page token") from exc
 
@@ -471,6 +499,8 @@ def _page(token: str, table: str, where: Any, order_by: Any) -> dict[str, Any]:
 
 #: What a page token of ``newest_first`` is bound to in place of ``order_by``.
 _NEWEST_FIRST: Final = "newest_first"
+#: Rows at the end of a page that a token of ``newest_first`` names.
+_ANCHORS: Final = 8
 
 
 # ---------------------------------------------------------------------------
@@ -517,8 +547,14 @@ class LabelledFigures:
         return sum(len(result["groups"]) or 1 for result in self.results)
 
 
+@functools.cache
+def _zones() -> frozenset[str]:
+    """Names of the time zones; Python reads the whole directory for each question."""
+    return frozenset(zoneinfo.available_timezones())
+
+
 def _known_zone(name: str) -> bool:
-    return name == _UTC or name in zoneinfo.available_timezones()
+    return name == _UTC or name in _zones()
 
 
 def _manifest_column(table: StoreTable, name: str) -> StoreColumn:
@@ -761,6 +797,37 @@ async def _time_left(conn: Any, deadline: float) -> None:
     await conn.execute("SELECT set_config('statement_timeout', %s, true)", (str(left),))
 
 
+class _FigureSlots:
+    """Limits calculations in this process and per person; whoever waits holds no connection."""
+
+    def __init__(self) -> None:
+        self._all = asyncio.Semaphore(FIGURE_SLOTS)
+        self._people: dict[str, tuple[asyncio.Semaphore, int]] = {}
+
+    @contextlib.asynccontextmanager
+    async def take(self, person: str) -> AsyncIterator[None]:
+        own, users = self._people.get(person, (asyncio.Semaphore(FIGURE_SLOTS_PER_PERSON), 0))
+        if users >= FIGURE_CALLS_PER_PERSON:
+            raise StoreBusyError("too many calculations")
+        self._people[person] = (own, users + 1)
+        try:
+            async with contextlib.AsyncExitStack() as held:
+                try:
+                    async with asyncio.timeout(FIGURES_TIMEOUT):
+                        # The person's place first: their other calls do not take a common one.
+                        await held.enter_async_context(own)
+                        await held.enter_async_context(self._all)
+                except TimeoutError as exc:
+                    raise StoreBusyError("too many calculations") from exc
+                yield
+        finally:
+            own, users = self._people[person]
+            if users == 1:
+                del self._people[person]
+            else:
+                self._people[person] = (own, users - 1)
+
+
 class LabelledRows:
     """Rows returned to an app plus the label the answer depends on."""
 
@@ -817,6 +884,9 @@ class AppStore:
         self._pool = pool
         self._erasure_role = erasure_role
         self._migrated: set[tuple[str, str, str]] = set()
+        self._figure_slots = _FigureSlots()
+        # Read at start-up: the first look at the directory takes about a tenth of a second.
+        _zones()
 
     async def _erasure_grantee(self, conn: Any) -> str | None:
         """The erasure role if it exists and is not the gateway's own role."""
@@ -1182,26 +1252,31 @@ class AppStore:
         tenant: str,
         source: sql.Composable,
         access: RowAccess,
-        after: uuid.UUID,
+        shown: Sequence[uuid.UUID],
         params: list[Any],
     ) -> sql.Composable | None:
-        """Condition "entered before the row ``after``"; ``None`` when that row is gone.
+        """Condition "entered before the last of ``shown`` that is left"; ``None`` if none is.
+
+        ``shown`` are the rows at the end of the page before, without a gap. Those
+        behind the one that is left are gone, so nothing repeats and nothing is
+        left out.
 
         The position is read from the database and not from the token, because a
         token is readable for the app. A row the caller may not see counts as gone.
         """
-        lookup: list[Any] = [tenant, after]
+        lookup: list[Any] = [tenant, list(shown)]
         visible = access.predicate(lookup)
         result = await conn.execute(
-            sql.SQL("SELECT _created_at FROM {} WHERE _tenant = %s AND id = %s AND {}").format(
-                source, visible
-            ),
+            sql.SQL(
+                "SELECT _created_at, id FROM {} WHERE _tenant = %s AND id = ANY(%s) AND {} "
+                "ORDER BY _created_at, id LIMIT 1"
+            ).format(source, visible),
             lookup,
         )
         row = await result.fetchone()
         if row is None:
             return None
-        params.extend([row[0], after])
+        params.extend([row[0], row[1]])
         return sql.SQL("(_created_at, {}.id) < (%s, %s)").format(source)
 
     async def query(
@@ -1247,9 +1322,10 @@ class AppStore:
     ) -> LabelledRows:
         """As :meth:`query`, starting with the row entered last (``newest_first``).
 
-        The next page starts behind the last row of this one. When that row is
-        gone, the number of rows shown counts, less the missing one: a row may
-        then come twice after new entries, but none is left out.
+        The next page starts behind the last row of this one that still exists.
+        When the last :data:`_ANCHORS` rows are all gone, paging starts again at
+        the newest row: rows may then come twice, but none is left out. How many
+        of the rows shown are left is not known, so counting could skip some.
         """
         return await self._page_of(
             tenant=tenant,
@@ -1280,6 +1356,7 @@ class AppStore:
         bound_to = _NEWEST_FIRST if newest_first else order_by
         offset = decode_page_token(page_token, table.name, where, bound_to)
         after = page_after(page_token, table.name, where, bound_to)
+        before = page_before(page_token, table.name, where, bound_to)
         source = sql.Identifier(schema_name(app_id), table.name)
         params: list[Any] = [tenant]
         condition = compile_where(table, where, params)
@@ -1298,10 +1375,15 @@ class AppStore:
             behind: sql.Composable | None = sql.SQL("TRUE")
             if after is not None and newest_first:
                 behind = await self._behind(
-                    conn, tenant=tenant, source=source, access=access, after=after, params=params
+                    conn,
+                    tenant=tenant,
+                    source=source,
+                    access=access,
+                    shown=[*before, after],
+                    params=params,
                 )
                 if behind is None:
-                    behind, after, offset = sql.SQL("TRUE"), None, max(offset - 1, 0)
+                    behind, after, offset = sql.SQL("TRUE"), None, 0
             elif after is not None:
                 behind = sql.SQL("id > %s")
                 params.append(after)
@@ -1327,6 +1409,7 @@ class AppStore:
                 where,
                 bound_to,
                 after=None if order_by else str(rows[-1]["id"]),
+                before=[str(row["id"]) for row in rows[-_ANCHORS:-1]] if newest_first else (),
             )
             if len(raw) > limit and offset + limit <= MAX_OFFSET
             else None
@@ -1342,6 +1425,7 @@ class AppStore:
         queries: Sequence[FigureQuery],
         time_zone: str,
         access: RowAccess,
+        person: str,
     ) -> LabelledFigures:
         """Counts, sums, extremes and groups over every row the reader may see.
 
@@ -1349,7 +1433,8 @@ class AppStore:
         is the one :meth:`query` reports: the join of every visible row's label,
         also when nothing matches. Together the statements have
         :data:`FIGURES_TIMEOUT` seconds; one that is cut off raises
-        :class:`StoreBusyError`.
+        :class:`StoreBusyError`, and so does one that waits as long for its turn
+        (:data:`FIGURE_SLOTS`, for ``person`` :data:`FIGURE_SLOTS_PER_PERSON`).
         """
         if not 1 <= len(queries) <= MAX_FIGURE_QUERIES:
             raise StoreParamError("1 to 8 queries")
@@ -1361,11 +1446,15 @@ class AppStore:
             for query in queries
         ]
         filters = {json.dumps(q.where, sort_keys=True): q.where for q in queries}
-        deadline = time.monotonic() + FIGURES_TIMEOUT
         results: list[dict[str, Any]] = []
         withheld = 0
         try:
-            async with self._pool.connection() as conn, conn.transaction():
+            async with (
+                self._figure_slots.take(person),
+                self._pool.connection() as conn,
+                conn.transaction(),
+            ):
+                deadline = time.monotonic() + FIGURES_TIMEOUT
                 await conn.execute(_SNAPSHOT)
                 await access.bind(conn)
                 for query, (statement, params) in zip(queries, statements, strict=True):

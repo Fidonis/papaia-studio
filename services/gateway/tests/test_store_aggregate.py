@@ -7,10 +7,12 @@ PostgreSQL in ``test_store_aggregate_postgres.py``.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import copy
 import json
 import uuid
+from collections import defaultdict
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -27,6 +29,7 @@ from psycopg import sql
 
 from papaia_studio_core.classes import DataClass
 from papaia_studio_core.manifest import StoreTable
+from papaia_studio_gateway import store as store_module
 from papaia_studio_gateway.ifc import MODEL_OUTPUT, Label
 from papaia_studio_gateway.rpc import _READ_METHODS
 from papaia_studio_gateway.store import (
@@ -42,6 +45,7 @@ from papaia_studio_gateway.store import (
     decode_page_token,
     encode_page_token,
     page_after,
+    page_before,
 )
 from papaia_studio_gateway.volume import VolumeSettings
 
@@ -136,10 +140,86 @@ def test_a_newest_first_token_holds_an_id_and_no_time() -> None:
     assert set(content) == {"o", "f", "a"}
     assert content["o"] == 100 and content["a"] == last
     assert page_after(token, "sales", None, "newest_first") == uuid.UUID(last)
+    assert page_before(token, "sales", None, "newest_first") == []
+    ids = [str(uuid.uuid4()) for _ in range(8)]
+    longest = encode_page_token(10**6, "sales", None, "newest_first", after=last, before=ids[:7])
+    assert page_before(longest, "sales", None, "newest_first") == [uuid.UUID(i) for i in ids[:7]]
+    assert len(longest) <= 1024
+    malformed: list[Any] = [ids, ["x"], [1]]
+    for wrong in malformed:
+        forged = encode_page_token(1, "sales", None, "newest_first", after=last, before=wrong)
+        with pytest.raises(StoreParamError):
+            page_before(forged, "sales", None, "newest_first")
     # It belongs to its order: neither the default order nor another filter takes it.
     for where, order in ((None, None), (None, []), ({"region": "x"}, "newest_first")):
         with pytest.raises(StoreParamError):
             decode_page_token(token, "sales", where, order)
+
+
+def test_the_time_zones_are_read_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    reads: list[int] = []
+
+    def available() -> set[str]:
+        reads.append(1)
+        return {"Europe/Berlin"}
+
+    monkeypatch.setattr("zoneinfo.available_timezones", available)
+    store_module._zones.cache_clear()
+    try:
+        assert store_module._known_zone("Europe/Berlin")
+        assert store_module._known_zone("UTC")
+        assert not store_module._known_zone("Europe/Nowhere")
+        assert len(reads) == 1
+    finally:
+        store_module._zones.cache_clear()
+
+
+async def test_calculations_wait_for_a_place_per_person_and_in_total() -> None:
+    slots = store_module._FigureSlots()
+    running: list[str] = []
+    most: dict[str, int] = defaultdict(int)
+    go = asyncio.Event()
+
+    async def calculate(person: str) -> None:
+        async with slots.take(person):
+            running.append(person)
+            most[person] = max(most[person], running.count(person))
+            most["all"] = max(most["all"], len(running))
+            await go.wait()
+            await asyncio.sleep(0)
+            running.remove(person)
+
+    calls = [asyncio.create_task(calculate("anna")) for _ in range(6)]
+    await asyncio.sleep(0.01)
+    # One person with a full dashboard leaves room for somebody else.
+    assert running == ["anna", "anna"]
+    calls += [asyncio.create_task(calculate(p)) for p in ("ben", "carla")]
+    await asyncio.sleep(0.01)
+    assert running == ["anna", "anna", "ben"]
+    go.set()
+    await asyncio.gather(*calls)
+    assert most["anna"] == 2 and most["all"] == 3
+    assert slots._people == {}
+
+
+async def test_waiting_too_long_or_too_often_is_busy_and_frees_the_place(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(store_module, "FIGURES_TIMEOUT", 0.05)
+    slots = store_module._FigureSlots()
+    async with slots.take("anna"), slots.take("anna"):
+        with pytest.raises(StoreBusyError):
+            async with slots.take("anna"):
+                raise AssertionError("no place was free")
+        monkeypatch.setattr(store_module, "FIGURE_CALLS_PER_PERSON", 2)
+        with pytest.raises(StoreBusyError):
+            async with slots.take("anna"):
+                raise AssertionError("too many calls")
+        async with slots.take("ben"):
+            pass
+    assert slots._people == {}
+    async with slots.take("anna"):
+        pass
 
 
 class FakeStore(AppStore):
@@ -191,6 +271,7 @@ async def test_the_call_reads_and_is_recorded_like_a_query(
     assert body["ok"] is True, body
     assert store.asked[0]["queries"] == [FigureQuery(group_by=(Grouping("title"),), limit=200)]
     assert store.asked[0]["time_zone"] == "UTC"
+    assert store.asked[0]["person"].count("/") == 1
     assert (await h.label()).data_class is DataClass.INTERNAL
     record = h.decisions()[-1]
     assert record.scope == "store:requests"

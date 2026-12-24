@@ -65,16 +65,20 @@ figures fit each other. `total` is added up before the limit cuts the groups.
 **Bounded time.** The statements of a call have 10 seconds together, set per transaction. A limit per
 statement alone would let one call hold a database connection for minutes. A calculation that is cut
 off answers `unavailable` with a time to wait, and the block falls back to the loaded rows with its note.
+Sessions and sign-in use the same connections, and a dashboard asks several questions at once. A gateway process
+therefore calculates three calls at a time and two of one person. The others wait without a connection, at most
+10 seconds, so that a page with many figures still gets them all.
 
 **Averages are left to the caller.** The answer has `sum` and `n`; averages of groups cannot be combined,
 sums and counts can (ADR-0095). Decimals travel as text, so that no digit is lost.
 
 **The order of entry becomes visible, the time does not.** `newest_first` sorts by the time of entry and
-does not return it. The page token is readable for the app; it names the last row of the page, and the
-gateway looks its position up. What an app can learn is which of two entries came later. Knowing when a
+does not return it. The page token is readable for the app; it names the last rows of the page, and the
+gateway looks their position up. What an app can learn is which of two entries came later. Knowing when a
 colleague entered something would be a control of behaviour that nobody asked for; an app that needs a
-time has a column for it, visible to the reviewer. When the last row of a page was deleted, the number
-of rows shown counts, less the missing one: after new entries a row may then come twice, none is left out.
+time has a column for it, visible to the reviewer. The next page starts behind the
+last of these rows that still exists. When all eight are gone, paging starts again at the newest row: rows may
+then come twice, none is left out. Counting the rows shown instead would skip as many as were deleted meanwhile.
 
 **Ranges.** A condition may hold one lower and one upper bound. A period needs both on one column, and a
 filter has one condition per column.

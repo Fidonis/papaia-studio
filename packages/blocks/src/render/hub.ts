@@ -384,6 +384,8 @@ export class DataHub {
   /** At most `MAX_ROWS` rows of a table, the newest first; `cut` when it has more. */
   private async tableRows(table: string, where?: Where): Promise<LoadedRows> {
     const rows: DataRow[] = [];
+    // Entries deleted while the pages are read can bring one a second time (ADR-0096).
+    const seen = new Set<unknown>();
     const options = { limit: PAGE, ...(where === undefined ? {} : { where }) };
     let newestFirst = true;
     let pageToken: string | undefined;
@@ -395,7 +397,9 @@ export class DataHub {
         newestFirst = false;
         return read();
       });
-      rows.push(...page.rows);
+      const fresh = page.rows.filter((row) => row["id"] === undefined || !seen.has(row["id"]));
+      for (const row of fresh) seen.add(row["id"]);
+      rows.push(...fresh);
       pageToken = page.nextPageToken ?? undefined;
     } while (pageToken !== undefined && rows.length < MAX_ROWS);
     return { rows: rows.slice(0, MAX_ROWS), cut: pageToken !== undefined || rows.length > MAX_ROWS };

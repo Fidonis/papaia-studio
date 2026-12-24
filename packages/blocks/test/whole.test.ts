@@ -431,6 +431,15 @@ describe("blocks over a long table", () => {
     expect(block("k").querySelector(".pb-kpi-value")?.textContent).toBe("10");
   });
 
+  it("counts an entry once that comes a second time because others were deleted while the pages were read", async () => {
+    const screens = app(BOARD.slice(4));
+    const client = await filled(screens, 10);
+    const { rows } = await client.store.query("orders", { newestFirst: true });
+    vi.spyOn(client.store, "query").mockImplementation((_, options) => Promise.resolve((options?.pageToken === undefined ? { rows: rows.slice(0, 6), nextPageToken: "n" } : { rows: [...rows.slice(0, 1), ...rows.slice(6)], nextPageToken: null }) as never));
+    await mount(screens, client);
+    expect(texts(block("t"), ".pb-count")).toEqual(["10 entries"]);
+  });
+
   it("an older platform without the order by entry still gives the entries", async () => {
     const screens = app(BOARD.slice(4));
     const client = await filled(screens, 10);

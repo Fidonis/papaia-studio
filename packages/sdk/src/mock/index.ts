@@ -236,21 +236,32 @@ function lastUserMessage(params: Readonly<Record<string, unknown>>): string {
   return "";
 }
 
+/** Rows at the end of a page that a token of `newest_first` names, as in the gateway. */
+const ANCHORS = 8;
+
+/** The count of rows shown and the ids at the end of the page, the last one last; no token shows the first page. */
+function newestToken(token: unknown): { readonly count: number; readonly ids: readonly unknown[] } {
+  const [, count = "0", ids = "[]"] = typeof token === "string" ? (/^n(\d+):(\[.*\])$/su.exec(token) ?? []) : [];
+  return { count: Number(count), ids: JSON.parse(ids) as unknown[] };
+}
+
 /**
  * A page of `newest_first`: the row added last comes first. As in the gateway
- * the token names the last row of the page, so that rows added in between
- * neither repeat nor hide another one; when that row is gone, the count goes on.
+ * the token names the rows at the end of the page, so that rows added in
+ * between neither repeat nor hide another one. The page starts behind the last
+ * of them that is left; when none is, paging starts again at the newest row.
  */
 function newestPage(rows: readonly Row[], where: Where, limit: number, token: unknown): { rows: Row[]; next_page_token: string | null } {
   const newest = [...rows].reverse();
-  const [, count = "0", after = ""] = typeof token === "string" ? (/^n(\d+):(.*)$/su.exec(token) ?? []) : [];
+  const { count, ids } = newestToken(token);
   const matches = (r: Row): boolean => matchesWhere(r, where);
-  const last = after === "" ? -1 : newest.findIndex((r) => r["id"] === after);
-  const shown = after !== "" && last < 0 ? Math.max(Number(count) - 1, 0) : Number(count);
+  const last = newest.findLastIndex((r) => ids.includes(r["id"]));
+  // Rows without an id cannot be named: only the count is left.
+  const shown = ids.length > 0 ? 0 : count;
   const rest = last < 0 ? newest.filter(matches).slice(shown) : newest.slice(last + 1).filter(matches);
   const page = rest.slice(0, limit);
-  const id = page.at(-1)?.["id"];
-  return { rows: page, next_page_token: rest.length > limit ? `n${String(shown + limit)}:${typeof id === "string" ? id : ""}` : null };
+  const named = page.slice(-ANCHORS).flatMap((r) => (typeof r["id"] === "string" ? [r["id"]] : []));
+  return { rows: page, next_page_token: rest.length > limit ? `n${String((last < 0 ? shown : count) + limit)}:${JSON.stringify(named)}` : null };
 }
 
 /**
