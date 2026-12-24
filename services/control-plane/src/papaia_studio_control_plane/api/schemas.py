@@ -20,6 +20,7 @@ from pydantic import (
     ConfigDict,
     Field,
     computed_field,
+    field_validator,
     model_validator,
 )
 
@@ -1174,6 +1175,13 @@ class SubjectRequestCloseIn(Input):
         return self
 
 
+class SubjectListOut(Output):
+    """How many entries of one of the platform's own lists a request covers."""
+
+    table: Literal["flow_run_starts", "flow_enable_requests", "personal_apps"]
+    entries: int
+
+
 class SubjectRequestOut(Output):
     """A data subject request (no identifiers)."""
 
@@ -1182,12 +1190,24 @@ class SubjectRequestOut(Output):
     kind: str
     status: str
     results: list[dict[str, Any]]
+    #: The person's lists on the platform the request covers, as numbers (ADR-0100):
+    #: what an approval copies or deletes beside the app stores.
+    own_lists: list[SubjectListOut] = []
     created_at: datetime
     completed_at: datetime | None
     #: The person's own words (self-service requests).
     note: str | None = None
     #: Whose entry a correction is about; ``None`` for every other kind.
     person_name: str | None = None
+
+    @field_validator("own_lists", mode="before")
+    @classmethod
+    def _numbers_only(cls, stored: Any) -> Any:
+        """The database keeps row ids; nobody needs them to decide."""
+        return [
+            {"table": entry["table"], "entries": len(entry["ids"])} if "ids" in entry else entry
+            for entry in stored
+        ]
 
     @computed_field  # type: ignore[prop-decorator]
     @property

@@ -63,9 +63,7 @@ from papaia_studio_gateway.builder_screens import ScreensInvalidError, build_scr
 from papaia_studio_gateway.controlplane import AssistantApp, ControlPlaneError
 from papaia_studio_gateway.crypto import CryptoError, SealedBox, b64url_decode, b64url_encode
 from papaia_studio_gateway.errors import ErrorCode, RpcError
-from papaia_studio_gateway.halt import MODULE_CODE as HALT_MODULE_CODE
-from papaia_studio_gateway.halt import REASON as HALT_REASON
-from papaia_studio_gateway.messages import message as fixed_message
+from papaia_studio_gateway.halt import Effect
 from papaia_studio_gateway.oidc import TokenResponse
 from papaia_studio_gateway.ratelimit import BucketSpec
 from papaia_studio_gateway.rpc import (
@@ -79,6 +77,7 @@ from papaia_studio_gateway.web import (
     parse_strict_json,
     read_body,
 )
+from papaia_studio_gateway.write_lock import stopped_problem
 
 if TYPE_CHECKING:
     from papaia_studio_gateway.app import Gateway
@@ -898,16 +897,11 @@ def register_assistant_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: 
         builder = gateway.builder
         if builder is None or not builder.settings.enabled:
             return problem(503, "Builder unavailable", code="builder_unavailable")
-        if gateway.halt.halted():
-            # Preparing a draft asks the builder model: the halt stops it (spec S-06 no. 3).
-            return problem(
-                503,
-                "Platform halted",
-                code=HALT_REASON,
-                module_code=HALT_MODULE_CODE,
-                message_key=f"gateway.{HALT_REASON}",
-                detail=fixed_message(f"gateway.{HALT_REASON}", identity.locale or "de"),
-            )
+        # Preparing a draft asks the builder model and offers a new app: the halt
+        # stops it (spec S-06 no. 3), and an update as well (ADR-0100).
+        stopped = gateway.halt.stops(Effect.WRITE)
+        if stopped is not None:
+            return stopped_problem(stopped, identity.locale or "de")
         if not await qualified(session):
             gateway.security.emit(
                 "assistant_draft_refused",

@@ -745,7 +745,7 @@ export const userEn: Shape<typeof userDe> = {
     done: "Close as done",
     reject: "Reject with a reason",
     reason: "Reason for the rejection",
-    reasonHint: "The reason is kept in the audit log. Tell the person as well.",
+    reasonHint: "If the person made the request themselves, they read this text under “My data”. Otherwise tell them the reason.",
     reasonRequired: "Give the reason.",
     confirmReject: "Reject",
     cancel: "Cancel",
@@ -758,6 +758,18 @@ export const userEn: Shape<typeof userDe> = {
     requestNoteRequired: "Describe what is wrong.",
     mine: "Correction",
     statuses: { rectification_open: "In progress", rectified: "Done", rectification_rejected: "Rejected" },
+  },
+  /** The platform's own lists a request of a data subject covers (ADR-0100). */
+  subjectLists: {
+    intro: "The platform itself also stores about this person:",
+    flow_run_starts: "Started workflows",
+    flow_enable_requests: "Requests to enable a workflow",
+    personal_apps: "Favourites and recently used apps",
+    flowKeeps: "Confirming deletes these entries as well. The workflow runs themselves stay in Flow.",
+  },
+  /** Quiet notice while the platform is updated (ADR-0100); same text as the gateway's. */
+  platformUpdate: {
+    text: "The platform is being updated. You can go on reading; saving will be possible again shortly.",
   },
   share: {
     /** One term for submitting for approval: button, dialog and status say the same (ADR-0062). */

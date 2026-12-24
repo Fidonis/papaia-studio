@@ -29,6 +29,8 @@ from test_components import _env
 from papaia_studio_gateway.allowlist import TokenEndpointAllowlist
 from papaia_studio_gateway.config import ConfigError, load_settings
 from papaia_studio_gateway.controlplane import ControlPlaneClient
+from papaia_studio_gateway.halt import REASON as HALT_REASON
+from papaia_studio_gateway.halt import UPDATE_REASON, Effect
 from papaia_studio_gateway.share_notices import (
     GROUP_LIMIT,
     AddressBook,
@@ -227,14 +229,32 @@ def _notifier(
     return notifier, mailer, addresses
 
 
-class _Halted:
-    def halted(self) -> bool:
-        return True
+class _Stopped:
+    """A guard that stops deliveries from the ``after``-th question on."""
+
+    def __init__(self, reason: str, after: int = 0) -> None:
+        self.reason = reason
+        self.after = after
+
+    def stops(self, effect: Effect) -> str | None:
+        assert effect is Effect.DELIVERY
+        self.after -= 1
+        return self.reason if self.after < 0 else None
 
 
-async def test_nothing_is_claimed_during_a_platform_halt() -> None:
+async def test_an_update_during_a_batch_leaves_the_rest_to_the_lease() -> None:
     world = _World([_shared()], members=["u-ben"])
-    notifier, mailer, _ = _notifier(world, halt=_Halted())
+    notifier, mailer, _ = _notifier(world, halt=_Stopped(UPDATE_REASON, after=1))
+    await notifier.run_once(person_token="person-token", requested_by="u-carol")
+    # Claimed, but neither sent nor reported: the lease runs out and it comes again.
+    assert len(world.claims) == 1
+    assert mailer.sent == [] and world.reports == []
+
+
+@pytest.mark.parametrize("reason", [HALT_REASON, UPDATE_REASON])
+async def test_nothing_is_claimed_while_the_platform_stops_deliveries(reason: str) -> None:
+    world = _World([_shared()], members=["u-ben"])
+    notifier, mailer, _ = _notifier(world, halt=_Stopped(reason))
     result = await notifier.run_once(person_token="person-token", requested_by="u-carol")
     assert result.claimed == 0 and result.notified == 0
     # The notice stays queued in the control plane: no claim, no mail, no report.

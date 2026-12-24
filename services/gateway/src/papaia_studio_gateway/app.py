@@ -95,7 +95,7 @@ from papaia_studio_gateway.errors import ErrorCode, RpcError
 from papaia_studio_gateway.flow_steps import TASK_ID_PATTERN
 from papaia_studio_gateway.halt import POLL_SECONDS as HALT_POLL_SECONDS
 from papaia_studio_gateway.halt import REASON as HALT_REASON
-from papaia_studio_gateway.halt import HaltGuard
+from papaia_studio_gateway.halt import UPDATE_REASON, HaltGuard
 from papaia_studio_gateway.keys import KeyRing
 from papaia_studio_gateway.kiosk import (
     DEVICE_COOKIE,
@@ -154,6 +154,7 @@ from papaia_studio_gateway.web import (
     safe_return_path,
     set_cookie,
 )
+from papaia_studio_gateway.write_lock import WriteLock
 
 __all__ = ["Gateway", "GatewayConfig", "create_app"]
 
@@ -895,6 +896,9 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         lifespan=gateway.lifespan,
     )
     app.state.gateway = gateway
+    # Innermost: a write from an app origin is refused as such, also during an
+    # update, and the answer carries request and correlation id (ADR-0100).
+    app.add_middleware(WriteLock, halt=gateway.halt)
     # Writes from an app origin never reach a route (security §4.1 (3)).
     # Added before the request id so it runs inside it: the 403 and the
     # event carry the gateway's request id.
@@ -1118,15 +1122,21 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
 
     @app.get("/gw/v1/halt")
     async def platform_halt(request: Request) -> Response:
-        """Whether the platform halt is active, for the fixed notice on every page.
+        """Whether halt or update is on, for the fixed notice on every page.
 
-        Only the flag: reason and author of the halt stay in the platform's file.
+        Only the flags: reason and author of the halt and everything about the
+        update stay in the platform's files.
         """
         session = await gateway.load_session(request)
         if session is None:
             return _problem(401, "Unauthorized")
         return JSONResponse(
-            {"active": gateway.halt.halted(), "message_key": f"gateway.{HALT_REASON}"},
+            {
+                "active": gateway.halt.halted(),
+                "message_key": f"gateway.{HALT_REASON}",
+                "update": gateway.halt.updating(),
+                "update_message_key": f"gateway.{UPDATE_REASON}",
+            },
             headers=_NO_STORE,
         )
 

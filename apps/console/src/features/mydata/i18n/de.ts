@@ -77,5 +77,6 @@ export const myDataDe = {
   note: "Anmerkung (optional)",
   send: "Antrag senden",
   requested: "Antrag gesendet.",
+  answer: "Grund der Datenschutzkoordination:",
   kinds: { access: "Kopie", erasure: "Löschung" },
 };

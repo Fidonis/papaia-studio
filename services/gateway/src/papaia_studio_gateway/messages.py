@@ -224,6 +224,12 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "Die tägliche Datenmenge für diese App ist aufgebraucht. Bitte versuchen Sie es morgen "
         "erneut oder wenden Sie sich an die verantwortliche Person der App.",
     ),
+    "platform_update": (
+        "The platform is being updated. You can go on reading; saving will be possible again "
+        "shortly.",
+        "Die Plattform wird gerade aktualisiert. Lesen geht weiter; Speichern ist in Kürze "
+        "wieder möglich.",
+    ),
     "platform_halt": (
         "The platform is stopped by an emergency halt. Nothing can be saved, sent or deleted "
         "and no model is asked; you can still read your data. The administrators will lift the "

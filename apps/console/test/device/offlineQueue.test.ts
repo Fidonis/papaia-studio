@@ -4,10 +4,15 @@
  * what may be queued at all.
  */
 import type { BridgeTransport, GatewayCall, GatewayMethod, RpcResponse } from "@papaia-studio/sdk/bridge";
+import { act, waitFor } from "@testing-library/react";
+import { createElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import type { Session } from "../../src/api/types";
+import { OfflineProvider, type OfflineState, useOffline } from "../../src/features/offline/OfflineProvider";
+import { type EntryMeta, MAX_AGE_MS, MAX_ENTRIES, MemoryQueueStore, OfflineQueue } from "../../src/features/offline/queue";
 import { withOfflineQueue } from "../../src/features/offline/transport";
-import { MAX_AGE_MS, MAX_ENTRIES, MemoryQueueStore, OfflineQueue } from "../../src/features/offline/queue";
+import { renderWithProviders, SESSION } from "../utils";
 
 const ROW = { title: "Leak in hall 2", note: "secret-marker-42" };
 const BASE = { appId: "app-1", appSlug: "checks", releaseId: "rel-1", table: "checks", rows: [ROW], label: "internal" as const };
@@ -118,6 +123,29 @@ describe("offline transport", () => {
     expect(enqueue).toHaveBeenCalledWith(expect.not.objectContaining({ rows: [expect.objectContaining({ idempotency_key: ENTRY })] }));
   });
 
+  const UPDATE: RpcResponse = { ok: false, error: { code: "unavailable", message_key: "gateway.platform_update", retry_after: 60 } };
+
+  it("keeps an insert that a platform update refused, under the id of the attempt", async () => {
+    const { transport, innerCall, enqueue } = setup({ online: true, inner: UPDATE });
+    expect(await transport.call(call("store.insert", { table: "checks", rows: [ROW] }), signal)).toEqual({ ok: true, result: { ids: [], queued: true } });
+    expect((innerCall.mock.calls[0] as unknown as [GatewayCall])[0].params["idempotency_key"]).toBe(ENTRY);
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: ENTRY, rows: [ROW] }));
+  });
+
+  it("does not keep what an update refused elsewhere, nor another outage", async () => {
+    const outage: RpcResponse = { ok: false, error: { code: "unavailable", message_key: "gateway.unavailable" } };
+    for (const [options, table, answer] of [
+      [{ online: true, inner: UPDATE }, "other", UPDATE],
+      [{ online: true, inner: UPDATE, bound: "personal" }, "checks", UPDATE],
+      [{ online: true, inner: outage }, "checks", outage],
+    ] as const) {
+      const { transport, enqueue } = setup(options);
+      expect(await transport.call(call("store.insert", { table, rows: [ROW] }), signal)).toEqual(answer);
+      expect(enqueue).not.toHaveBeenCalled();
+    }
+  });
+
   it("sends inserts into other tables without a key", async () => {
     const { transport, innerCall } = setup({ online: true });
     await transport.call(call("store.insert", { table: "other", rows: [ROW] }), signal);
@@ -144,5 +172,46 @@ describe("offline transport", () => {
     const { transport, enqueue } = setup({ online: true, inner: refusal });
     expect(await transport.call(call("store.insert", { table: "checks", rows: [ROW] }), signal)).toEqual(refusal);
     expect(enqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe("an entry refused during a platform update", () => {
+  const PERSON = "ab".repeat(16);
+  const REFUSED: RpcResponse = { ok: false, error: { code: "unavailable", message_key: "gateway.platform_update", retry_after: 60 } };
+
+  it("stays on the device and is stored exactly once afterwards", async () => {
+    let updating = true;
+    const stored: { id: string; rows: unknown }[] = [];
+    const sender = vi.fn((entry: EntryMeta, rows: Record<string, unknown>[]): Promise<RpcResponse> => {
+      if (updating) return Promise.resolve(REFUSED);
+      stored.push({ id: entry.id, rows });
+      return Promise.resolve({ ok: true, result: { ids: ["row-1"] } });
+    });
+    const store = new MemoryQueueStore();
+    const kept = await new OfflineQueue(store).enqueue({ ...BASE, person: PERSON });
+    let state: OfflineState | undefined;
+    function Probe(): null {
+      state = useOffline();
+      return null;
+    }
+    renderWithProviders(createElement(OfflineProvider, { store, sender, children: createElement(Probe) }), { session: { ...SESSION, person_tag: PERSON } as Session });
+
+    await waitFor(() => {
+      expect(sender).toHaveBeenCalledTimes(1);
+      expect(state).toMatchObject({ pending: 1, sending: false });
+    });
+    expect(await store.all()).toHaveLength(1);
+
+    updating = false;
+    await act(async () => {
+      await state?.flush();
+    });
+    await act(async () => {
+      await state?.flush();
+    });
+    expect(stored).toEqual([{ id: kept.id, rows: [ROW] }]);
+    expect(sender).toHaveBeenCalledTimes(2);
+    expect(await store.all()).toEqual([]);
+    expect(state?.pending).toBe(0);
   });
 });

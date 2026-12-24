@@ -77,5 +77,6 @@ export const myDataEn = {
   note: "Note (optional)",
   send: "Send request",
   requested: "Request sent.",
+  answer: "Reason given by the privacy coordination:",
   kinds: { access: "Copy", erasure: "Erasure" },
 };

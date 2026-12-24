@@ -1000,6 +1000,12 @@ class SubjectRequest(Base):
     subject_sub: Mapped[str | None] = mapped_column(String(SUB_LEN))
     #: Optional note of a self-service request (the person's own words).
     note: Mapped[str | None] = mapped_column(Text)
+    #: The reason a coordinator gave with the decision (ADR-0100). Written for the
+    #: person: only their own "My data" and export show it.
+    answer: Mapped[str | None] = mapped_column(Text)
+    #: Rows of the platform's own lists of the person the search found, as
+    #: ``[{"table": ..., "ids": [...]}]`` (references only, ``erasure.OWN_LISTS``).
+    own_lists: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
     created_at: Mapped[datetime] = _created()
 
 

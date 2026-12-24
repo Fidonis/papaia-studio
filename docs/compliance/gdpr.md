@@ -23,8 +23,8 @@ responsibility of the operating organisation. This is guidance, not legal advice
 | Storage limitation (Art. 5(1)(e)) | `retention_days` required for personal data in store; enforcement job; access log 90 days (in 0.1 configured in the operator's SIEM, ADR-0019) | PRIV-05 |
 | Records of processing (Art. 30) | Export of record entries per app and per template family | PRIV-03 |
 | DPIA (Art. 35) | Triggers per mandatory list block publishing until reference or negative assessment | PRIV-04 (0.3) |
-| Right of access (Art. 15) | Subject search across app stores | PRIV-06 (0.2) |
-| Right to erasure (Art. 17) | Subject erasure across app stores, deletion journal | PRIV-06, PRIV-07 (0.2) |
+| Right of access (Art. 15) | Subject search across app stores and the platform's own lists | PRIV-06 (0.2) |
+| Right to erasure (Art. 17) | Subject erasure across app stores and the platform's own lists, deletion journal | PRIV-06, PRIV-07 (0.2) |
 | Information (Art. 13/14) | Generated data sheet per app; data-subject view | PRIV-01, PRIV-10 |
 | Security (Art. 32) | See [toms-template.md](toms-template.md) | — |
 | Breach notification (Art. 33/34) | Incident report "which data did app X read/write in period Y" | LOG-06 |
@@ -79,6 +79,23 @@ Role `privacy_coordinator`, available from 0.2:
    request reference, apps, tables and row keys — not the deleted content.
 5. Every step is a trail event; the DPO is notified.
 
+The search also covers the lists the platform itself keeps for a person
+([ADR-0100](../adr/0100-platform-updates-and-complete-erasure.md)): processes started from apps, requests to
+enable a process, favourites and recently used apps.
+
+- These lists hold principal ids only. The identifiers must match the principal id, person id, user name
+  or external id of the sign-in exactly. **A display name finds no list**, because two people may share it.
+- Coordinators see the number of entries per list before they approve. The copy contains the entries; an
+  approved erasure deletes exactly those the search found and records each one in the erasure journal.
+- The processes themselves are records of papaia Flow and stay there. Ask for access or erasure in Flow
+  separately.
+- A request opened before this version names no lists. Open a new one to cover them.
+
+**Reason of a decision.** Whoever rejects a copy, an erasure or a correction gives a reason. If the
+person made the request themselves, they read the text in "My data" and in the export of the personal area;
+nobody else is shown it. The trail records only that a reason was given. The reason is part of the request
+and is deleted with it. Requests closed before this version show no reason.
+
 Why erasure works despite immutable versioning (resolves RF-08): app repositories must not contain
 personal data (VER-09). The check pipeline scans fixtures, expectation tables, prompt examples and
 commit messages and blocks findings. Personal data lives only in app stores, which are mutable.
@@ -96,7 +113,7 @@ without a ticket, what the platform holds about them:
 | Apps | Apps the person owns or co-owns, with the role; number of legacy tools registered by them |
 | Data in apps | Per app and table: the **number** of rows that refer to the person (the same subject search the privacy coordinator uses, limited to the person's own identifier; counts only, no content) |
 | Works-council mail reminder | Only for holders of a works-council role with a subscription (M8, ADR-0056): masked address of the sign-in (stored sealed), on/off, overview cadence, immediate announcements, language, stored since, last mail, number of composed mails still waiting and of periods already served (those rows keep no address or text) |
-| Requests | The person's own access and erasure requests with their status |
+| Requests | The person's own access, correction and erasure requests with their status and, once decided, the reason the privacy coordinator gave |
 | What is not stored about you | No access log with your identity (logs are pseudonymised), no content of your work in apps, no keystrokes, no screen time |
 
 Two buttons create requests: **Request a copy** (Art. 15) and **Request erasure** (Art. 17). Both

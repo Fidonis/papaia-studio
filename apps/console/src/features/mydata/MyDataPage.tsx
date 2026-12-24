@@ -16,7 +16,7 @@ import { classes } from "@papaia/kit";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 
-import type { MyData, MyDigest } from "../../api/contract02";
+import type { MyData, MyDigest, MyRequest } from "../../api/contract02";
 import { useRead, useWrite } from "../../api/queries";
 import { Button } from "../../components/Button";
 import { Card, DescriptionList } from "../../components/Card";
@@ -284,6 +284,11 @@ function isCorrection(request: { readonly kind: string }): boolean {
   return request.kind === CORRECTION;
 }
 
+/** What the coordinators wrote with their decision; absent on an older control plane. */
+function answerOf(request: MyRequest): string {
+  return request.answer ?? "";
+}
+
 function requestTone(status: string): "danger" | "success" | "neutral" {
   if (status === "rejected" || status === "rectification_rejected") return "danger";
   return status === "erased" || status === "export_approved" || status === "rectified" ? "success" : "neutral";
@@ -312,6 +317,12 @@ function Requests({ requests }: { readonly requests: MyData["requests"] }): Reac
               <li key={r.id}>
                 {isCorrection(r) ? t("corrections.mine") : label("myData.kinds", r.kind)} · {dateTime(r.created_at)} · <Badge tone={requestTone(r.status)}>{label(isCorrection(r) ? "corrections.statuses" : "myData.statuses", r.status)}</Badge>
                 {OPEN_STATUSES.has(r.status) ? <DueLine request={r} /> : null}
+                {answerOf(r) === "" ? null : (
+                  <div className="request-answer">
+                    <p className="meta">{t("myData.answer")}</p>
+                    <blockquote>{answerOf(r)}</blockquote>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { PLATFORM_ROLES } from "../../src/features/admin/permissions";
-import { axe, renderApp, sessionWith } from "../utils";
+import { axe, json, renderApp, sessionWith } from "../utils";
 
 const REQUEST = {
   id: "s-1",
@@ -47,6 +47,8 @@ describe("corrections on the privacy page", () => {
     const ask = await screen.findByRole("button", { name: "Reject with a reason" });
     ask.focus();
     await userEvent.keyboard("{Enter}");
+    // Said before it is written: the person reads this text.
+    expect(screen.getByText(/they read this text under “My data”/u)).toBeInTheDocument();
     // The focus goes to the reason, not to "Cancel", and back when it is cancelled.
     expect(screen.getByRole("textbox", { name: /Reason for the rejection/u })).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
@@ -65,6 +67,50 @@ describe("corrections on the privacy page", () => {
   it("does not offer closing one's own request", async () => {
     renderApp("/compliance/privacy", { routes: { [LIST]: [{ ...REQUEST, is_own: true }], [ONE]: DETAIL }, session: COORDINATOR });
     expect(await screen.findByRole("button", { name: "Close as done" })).toBeDisabled();
+  });
+});
+
+describe("copies and erasures on the privacy page", () => {
+  const WAITING = { ...REQUEST, id: "s-9", kind: "erasure", status: "erasure_pending", state: "awaiting_second_person" };
+  const LISTED = {
+    ...WAITING,
+    results: [],
+    own_lists: [
+      { table: "flow_run_starts", entries: 3 },
+      { table: "flow_enable_requests", entries: 1 },
+      { table: "personal_apps", entries: 12 },
+    ],
+  };
+  const DETAIL_9 = "GET /api/v1/subjects/requests/s-9";
+  const REJECT = "POST /api/v1/subjects/requests/s-9:reject";
+
+  it("shows how many entries of the platform's own lists an erasure covers", async () => {
+    const { container } = renderApp("/compliance/privacy", { routes: { [LIST]: [WAITING], [DETAIL_9]: LISTED }, session: COORDINATOR });
+    expect(await screen.findByText("Started workflows: 3")).toBeInTheDocument();
+    expect(screen.getByText("Requests to enable a workflow: 1")).toBeInTheDocument();
+    expect(screen.getByText("Favourites and recently used apps: 12")).toBeInTheDocument();
+    expect(screen.getByText(/The workflow runs themselves stay in Flow/u)).toBeInTheDocument();
+    expect(screen.queryByText("No data about this person was found.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Confirm erasure" })).toBeEnabled();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("does not let anybody approve before the numbers are there", async () => {
+    renderApp("/compliance/privacy", { routes: { [LIST]: [WAITING], [DETAIL_9]: () => json({ status: 503 }, 503) }, session: COORDINATOR });
+    expect(await screen.findByRole("button", { name: "Confirm erasure" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Reject with a reason" })).toBeEnabled();
+  });
+
+  it("rejects with the reason the person reads", async () => {
+    const { calls } = renderApp("/compliance/privacy", { routes: { [LIST]: [WAITING], [DETAIL_9]: LISTED, [REJECT]: { ...WAITING, state: "rejected" } }, session: COORDINATOR });
+    await userEvent.click(await screen.findByRole("button", { name: "Reject with a reason" }));
+    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    await userEvent.type(screen.getByRole("textbox", { name: /Reason for the rejection/u }), "Kept for the audit.");
+    await userEvent.click(screen.getByRole("button", { name: "Reject" }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.method === "POST")?.body).toEqual({ reason: "Kept for the audit." });
+    });
   });
 });
 
@@ -95,5 +141,18 @@ describe("corrections in my data", () => {
     await waitFor(() => {
       expect(calls.find((c) => c.method === "POST")?.body).toEqual({ kind: "rectification", note: "Wrong name" });
     });
+  });
+
+  it("shows the reason of a decision, and nothing where there is none", async () => {
+    const requests = [
+      { ...REQUEST, id: "a", status: "rectification_rejected", answer: "The name is right." },
+      { ...REQUEST, id: "b", kind: "erasure", status: "rejected", answer: null },
+      { ...REQUEST, id: "c", kind: "access", status: "rejected" },
+    ];
+    const { container } = renderApp("/me/data", { routes: { "GET /api/v1/me/data": { ...MY_DATA, requests } } });
+    expect(await screen.findByText("The name is right.")).toBeInTheDocument();
+    expect(screen.getAllByText("Reason given by the privacy coordination:")).toHaveLength(1);
+    expect(screen.getAllByText("Rejected")).toHaveLength(3);
+    expect(await axe(container)).toHaveNoViolations();
   });
 });

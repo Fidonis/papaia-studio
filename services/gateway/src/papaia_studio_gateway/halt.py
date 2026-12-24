@@ -24,6 +24,13 @@ stack) the guard never halts.
 Reading own data stays possible during a halt; the gateway refuses only
 effects (``STUDIO-HALT-002``). Setting and lifting are the platform's command;
 the gateway never writes the folder.
+
+The same folder holds the write lock of a staged platform update
+(``write-lock.json``, ADR-0100). It is read through the contract package only
+(:func:`papaia_kit.halt.write_lock_active`), which fails closed as the core
+demands. The lock stops everything that changes or sends something
+(``STUDIO-HALT-003``); reading, signing in and asking a model go on. The halt
+wins where both are set.
 """
 
 from __future__ import annotations
@@ -39,12 +46,16 @@ from enum import StrEnum
 from pathlib import Path
 from typing import Any, Final
 
+from papaia_kit.halt import write_lock_active
+
 __all__ = [
     "HALT_FILE",
     "MAX_FILE_BYTES",
     "MODULE_CODE",
     "POLL_SECONDS",
     "REASON",
+    "UPDATE_MODULE_CODE",
+    "UPDATE_REASON",
     "Effect",
     "HaltGuard",
     "HaltState",
@@ -62,6 +73,10 @@ MAX_FILE_BYTES: Final = 4096
 REASON: Final = "platform_halt"
 #: Module code of the platform error table (spec S-06 no. 3).
 MODULE_CODE: Final = "STUDIO-HALT-002"
+#: Reason code while a platform update runs; message key ``gateway.platform_update``.
+UPDATE_REASON: Final = "platform_update"
+#: Module code of that refusal in the platform error table.
+UPDATE_MODULE_CODE: Final = "STUDIO-HALT-003"
 
 _FIELDS: Final = frozenset({"active", "since", "reason", "by"})
 _MAX_REASON: Final = 500
@@ -140,7 +155,7 @@ def read(path: Path) -> HaltState:
 
 
 class HaltGuard:
-    """Reader of the platform halt; ``directory=None`` switches it off (stand-alone)."""
+    """Reader of halt and write lock; ``directory=None`` switches both off (stand-alone)."""
 
     def __init__(
         self,
@@ -149,7 +164,9 @@ class HaltGuard:
         on_change: Callable[[HaltState], None] | None = None,
         clock: Callable[[], float] = time.monotonic,
     ) -> None:
+        self._folder = directory
         self._path = None if directory is None else directory / HALT_FILE
+        self._updating = False
         self._key: tuple[object, ...] | None = None
         self._state = _NO_HALT
         self._on_change = on_change
@@ -192,9 +209,36 @@ class HaltGuard:
         """True while the platform halt is active (or the file is unusable)."""
         return self.check().active
 
+    def updating(self) -> bool:
+        """True while a platform update holds the write lock (or its file is unusable).
+
+        Read on every call and never cached: the file is small, and the first
+        request after the lock is gone must work.
+        """
+        if self._folder is None:
+            return False
+        locked = write_lock_active(self._folder)
+        if locked != self._updating:
+            self._updating = locked
+            _LOG.warning("platform update: writes %s", "refused" if locked else "possible again")
+        return locked
+
+    def stops(self, effect: Effect) -> str | None:
+        """Why ``effect`` must not happen now: :data:`REASON`, :data:`UPDATE_REASON` or ``None``.
+
+        The halt stops every effect and wins. An update stops every effect
+        except a model call, which changes nothing.
+        """
+        if self.halted():
+            return REASON
+        if effect is not Effect.MODEL and self.updating():
+            return UPDATE_REASON
+        return None
+
     async def poll(self) -> None:
         """Timer step (every :data:`POLL_SECONDS`)."""
         self.check()
+        self.updating()
 
     def _changed(self, old: HaltState, new: HaltState) -> None:
         if new.active and not old.active:

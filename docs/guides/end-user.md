@@ -77,6 +77,10 @@ You may see a short message instead of the app. It always says what happened and
 Each message shows a **support code**. Give it to the helpdesk if you call them. It contains no
 personal data.
 
+Now and then a line says "The platform is being updated." You can go on reading, and your app stays open.
+Saving, sending and uploading are refused for a few minutes; try again when the line is gone. An app
+with offline entry keeps a new entry on your device in the meantime and saves it once afterwards.
+
 ## Downloads and copying
 
 Downloads (Excel, CSV, PDF) are created by the platform, not by the app. They have a cover sheet
@@ -99,8 +103,8 @@ your profile, your qualification, the apps you own, and in which apps how many e
 you (only the number, never the content); members of the works council also see their mail
 reminder settings and the (masked) address it uses. From there you can **request a copy**, **request
 a correction** or **request erasure**; the privacy coordinator handles the request, and you see its
-status and the date until which you get an answer on the same page. For a correction, describe what
-is wrong and how it should read; nothing is deleted.
+status and the date until which you get an answer on the same page. If a request is rejected, you read
+the reason there. For a correction, describe what is wrong and how it should read; nothing is deleted.
 
 What you see of other people's entries in an app was decided when the app was shared: in some apps
 everyone sees all entries, in others only their own. The person responsible for the app can tell you.

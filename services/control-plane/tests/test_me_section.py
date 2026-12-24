@@ -972,3 +972,29 @@ async def test_a_later_star_of_an_erased_app_survives_a_reapply(flow: Any, ctx: 
     assert [(row.kind, str(row.app_id)) for row in kept] == [("favourite", board_id)]
     # the receipt keeps how many were deleted; the journal no longer names the app
     assert journal.deleted == 1 and journal.app_ids == []
+
+
+async def test_the_export_names_the_reason_of_a_rejected_correction(api: Any) -> None:
+    """Written for the person, so their copy holds it; requests without one say so."""
+    path = "/data/app_rows/erasure-request"
+    note = {"kind": "rectification", "note": "Wrong date"}
+    asked = await call(api, "POST", path, idempotency=key(), body=note)
+    assert asked.status_code == 202, asked.text  # noqa: PLR2004
+    (before,) = (await call(api, "GET", "/data/export")).json()["requests"]
+    assert before["answer"] is None
+
+    coordinator = {"roles": ("privacy_coordinator",), "auth_time": int(time.time())}
+    listed = await api.request("GET", "/api/v1/subjects/requests", "u-priv", claims=coordinator)
+    (request,) = listed.json()
+    closed = await api.request(
+        "POST",
+        f"/api/v1/subjects/requests/{request['id']}:close",
+        "u-priv",
+        claims=coordinator,
+        json={"outcome": "rejected", "reason": "The date is right."},
+    )
+    assert closed.status_code == 200, closed.text  # noqa: PLR2004
+    (after,) = (await call(api, "GET", "/data/export")).json()["requests"]
+    assert (after["status"], after["answer"]) == ("rectification_rejected", "The date is right.")
+    other = await call(api, "GET", "/data/export", sub="u-other")
+    assert other.json()["requests"] == []

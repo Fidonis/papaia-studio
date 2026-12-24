@@ -25,6 +25,8 @@ import { RequireCapability } from "../admin/shared/ui";
 import { CorrectionCard } from "./CorrectionCard";
 import { CORRECTION } from "./corrections";
 import { DueLine } from "./DueLine";
+import { listEntries, OwnLists } from "./OwnLists";
+import { RejectWithReason } from "./RejectWithReason";
 
 function SearchForm(): ReactNode {
   const { t } = useI18n();
@@ -95,7 +97,7 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
     await client.invalidateQueries({ queryKey: ["subjectRequests"] });
   };
   const approve = useMutation({ mutationFn: () => api.approveSubjectRequest(request), onSuccess: refresh });
-  const reject = useMutation({ mutationFn: () => api.rejectSubjectRequest(request.id), onSuccess: refresh });
+  const reject = useMutation({ mutationFn: (reason: string) => api.rejectSubjectRequest(request.id, reason), onSuccess: refresh });
   const download = useMutation({
     mutationFn: () => api.subjectExport(request.id),
     onSuccess: (tables) => {
@@ -105,6 +107,11 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
   // Approvals and exports are for privacy coordinators; DPO readers only read.
   const writer = useCan()("subjectsWrite");
   const exportReady = writer && request.kind === "access" && (request.state === "approved" || request.state === "completed");
+  const waiting = request.state === "awaiting_second_person";
+  // What the platform itself keeps for the person: read before deciding, so nobody
+  // approves a copy or an erasure without having seen how much it covers.
+  const detail = useRead("subjectRequest", [request.id], { enabled: writer && waiting });
+  const lists = detail.isSuccess ? listEntries(detail.data) : [];
   const total = request.matches.reduce((n, m) => n + m.rows, 0);
   return (
     <article className="card">
@@ -114,7 +121,7 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
       <p className="meta">{t("privacy.referenceLine", { reference: request.reference, date: dateTime(request.created_at) })}</p>
       {request.state === "awaiting_second_person" || request.state === "searching" ? <DueLine request={request} /> : null}
       {request.matches.length === 0 ? (
-        <p>{t("privacy.noMatches")}</p>
+        lists.length === 0 ? <p>{t("privacy.noMatches")}</p> : null
       ) : (
         <>
           <p>{t("privacy.matches", { rows: total, apps: request.matches.length })}</p>
@@ -127,7 +134,9 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
           </ul>
         </>
       )}
-      {request.state === "awaiting_second_person" ? (
+      {detail.isSuccess ? <OwnLists detail={detail.data} erasure={request.kind === "erasure"} /> : null}
+      {waiting && detail.isError ? <ErrorState error={detail.error} onRetry={() => void detail.refetch()} /> : null}
+      {waiting ? (
         <>
           {request.kind === "erasure" ? (
             <Alert tone="warning">
@@ -136,10 +145,16 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
           ) : null}
           {request.is_own ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
           {writer ? (
-            <div className="btn-row">
+            <RejectWithReason
+              disabled={request.is_own}
+              busy={reject.isPending}
+              onReject={(reason) => {
+                reject.mutate(reason);
+              }}
+            >
               <Button
                 variant={request.kind === "erasure" ? "danger" : "primary"}
-                disabled={request.is_own}
+                disabled={request.is_own || !detail.isSuccess}
                 busy={approve.isPending}
                 onClick={() => {
                   if (request.kind !== "erasure" || window.confirm(t("privacy.erasureConfirm"))) approve.mutate();
@@ -147,12 +162,7 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
               >
                 {request.kind === "erasure" ? t("privacy.approveErasure") : t("privacy.approveExport")}
               </Button>
-              <Button busy={reject.isPending} onClick={() => {
-                reject.mutate();
-              }}>
-                {t("fourEyes.reject")}
-              </Button>
-            </div>
+            </RejectWithReason>
           ) : null}
         </>
       ) : null}

@@ -40,7 +40,8 @@
 .link-dialog__url { display: block; font-family: var(--font-mono); font-size: var(--text-sm); overflow-wrap: anywhere; padding: var(--space-2); border-radius: var(--radius-md); background: var(--color-surface-sunken); color: var(--color-text); }
 .link-dialog__url--requested { color: var(--color-text-muted); }
 .link-dialog__reason { margin: var(--space-3) 0 0; padding-left: var(--space-3); border-left: 3px solid var(--color-border-subtle); }
-.link-dialog__reason blockquote { margin: 0; overflow-wrap: anywhere; }
+.link-dialog__reason blockquote, .request-answer blockquote { margin: 0; overflow-wrap: anywhere; }
+.request-answer blockquote { white-space: pre-wrap; }
 .link-dialog__reason figcaption { color: var(--color-text-muted); font-size: var(--text-sm); margin-top: var(--space-1); }
 
 /* Builder ----------------------------------------------------------------- */
@@ -88,6 +89,8 @@
 .halt-surface--active > :not(.platform-halt) { flex: 1; min-height: 0; overflow: auto; }
 .halt-surface--active > .runner { height: auto; overflow: hidden; }
 .halt-surface--active > .kiosk { min-height: 0; }
+/* The notice of an update is a quiet line, not the framed box of a halt. */
+.platform-update { padding-block: var(--space-2); }
 .platform-halt--surface { flex: none; margin: 0; border-radius: 0; border-width: 0 0 1px; }
 
 /* Overview: the first app in three steps (S-28 Nr. 1) ---------------------- */
