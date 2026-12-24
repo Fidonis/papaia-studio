@@ -41,7 +41,7 @@ export interface Table {
 export type ParamBinding = { readonly from_claim: string } | { readonly value: string | number | boolean };
 
 export type Source =
-  | { readonly kind: "view"; readonly view: string; readonly params?: Readonly<Record<string, ParamBinding>> }
+  | { readonly kind: "view"; readonly view: string; readonly params?: Readonly<Record<string, ParamBinding>> | undefined }
   | { readonly kind: "table"; readonly table: string }
   | ToolSource
   | DataMetricSource;
@@ -277,6 +277,11 @@ export interface Voice {
 export const MAX_COMMANDS = 40;
 export const MAX_PHRASES = 8;
 
+/** How the numbers of a field are written. Nothing about the data changes. */
+export type FieldFormatKind = "number" | "integer" | "currency" | "percent" | "text";
+export const FORMAT_KINDS: readonly FieldFormatKind[] = ["number", "integer", "currency", "percent", "text"];
+export interface FieldFormat { readonly kind: FieldFormatKind; readonly unit?: string | undefined; readonly decimals?: number | undefined }
+
 export interface Screens {
   readonly version: 1;
   readonly sources?: Readonly<Record<string, Source>> | undefined;
@@ -284,6 +289,8 @@ export interface Screens {
   readonly screens: readonly Screen[];
   /** What people read instead of a stored value, by field and value. */
   readonly labels?: Readonly<Record<string, Readonly<Record<string, string>>>> | undefined;
+  /** How numbers are written, by field name. */
+  readonly formats?: Readonly<Record<string, FieldFormat>> | undefined;
   readonly display?: Display | undefined;
   readonly voice?: Voice | undefined;
 }
@@ -399,7 +406,8 @@ export function answerLists(options: ManifestOptions | undefined, connector: str
   const found = options?.connectors.find((c) => c.name === connector)?.tools.find((x) => x.name === tool);
   // A platform of an older version does not send the lists yet.
   const lists = (found as Partial<NonNullable<typeof found>> | undefined)?.output_lists ?? [];
-  return lists.map(({ path, fields }) => ({
+  // A list under a name the file cannot hold is not offered.
+  return lists.filter(({ path }) => path === "" || /^[A-Za-z_]\w{0,63}(?:\.[A-Za-z_]\w{0,63}){0,4}$/u.test(path)).map(({ path, fields }) => ({
     path,
     fields: fields.map((f): KnownField => {
       const options = f.options ?? undefined;
@@ -417,10 +425,15 @@ export function toolFields(options: ManifestOptions | undefined, source: Source)
   return (named ?? (source.rows === undefined && lists.length === 1 ? lists[0] : undefined))?.fields ?? [];
 }
 
+/** Type names administrators use for the columns of a view, next to those of functions. */
+const VIEW_TYPES: Readonly<Record<string, ColumnType>> = {
+  ...FIELD_TYPES, string: "text", varchar: "text", integer: "integer", int: "integer", bigint: "integer", decimal: "decimal", numeric: "decimal", float: "decimal", double: "decimal", bool: "boolean", timestamp: "datetime", "date-time": "datetime",
+};
+
 /** Fields of a company view as the catalog declares them. */
 function viewColumns(options: ManifestOptions | undefined, view: string): readonly KnownField[] {
   return (options?.views.find((v) => v.name === view)?.columns ?? []).map((c): KnownField => {
-    const type = c.type == null ? undefined : FIELD_TYPES[c.type];
+    const type = c.type == null ? undefined : VIEW_TYPES[c.type.toLowerCase()];
     return { name: c.name, label: c.name, ...(type === undefined ? {} : { type }) };
   });
 }
@@ -464,6 +477,28 @@ export function setLabel(screens: Screens, field: string, value: string, text: s
   const mine = Object.fromEntries(text === undefined ? others : [...others, [value, text]]);
   const labels = Object.fromEntries([...Object.entries(screens.labels ?? {}).filter(([name]) => name !== field), ...(Object.keys(mine).length === 0 ? [] : [[field, mine] as const])]);
   return compact({ ...screens, labels: Object.keys(labels).length === 0 ? undefined : labels });
+}
+
+/** Sets or (without `format`) removes how the numbers of a field are written. */
+export function setFormat(screens: Screens, field: string, format: FieldFormat | undefined): Screens {
+  const next = new Map(Object.entries(screens.formats ?? {}));
+  if (format === undefined) next.delete(field);
+  else next.set(field, compact(format));
+  return compact({ ...screens, formats: next.size === 0 ? undefined : Object.fromEntries(next) });
+}
+
+/** Removes the formats of fields that no table, view or function of the app has. Kept while a source does not say what it returns. */
+export function tidyFormats(screens: Screens, fieldsOf: FieldsOf): Screens {
+  if (screens.formats === undefined) return screens;
+  const known = new Set(tables(screens).flatMap((t) => t.columns.map((c) => c.name)));
+  for (const [id, source] of Object.entries(sources(screens))) {
+    if (source.kind === "table") continue;
+    const fields = sourceFields(screens, id, fieldsOf);
+    if (fields.length === 0) return screens;
+    for (const field of fields) known.add(field.name);
+  }
+  const kept = Object.entries(screens.formats).filter(([name]) => known.has(name));
+  return kept.length === Object.keys(screens.formats).length ? screens : compact({ ...screens, formats: kept.length === 0 ? undefined : Object.fromEntries(kept) });
 }
 
 /** A field blocks can read, with its type and choices when they are known (own tables). */
@@ -582,9 +617,9 @@ export function upsertTable(screens: Screens, table: Table): Screens {
 }
 
 /** Removes a table and its table sources; callers check {@link usages} first. */
-export function removeTable(screens: Screens, name: string): Screens {
+export function removeTable(screens: Screens, name: string, fieldsOf: FieldsOf = () => []): Screens {
   const kept = Object.fromEntries(Object.entries(sources(screens)).filter(([, s]) => !(s.kind === "table" && s.table === name)));
-  return { ...screens, tables: tables(screens).filter((t) => t.name !== name), sources: kept };
+  return tidyFormats({ ...screens, tables: tables(screens).filter((t) => t.name !== name), sources: kept }, fieldsOf);
 }
 
 export function newTable(screens: Screens, label: string, columns: readonly Column[] = [{ name: "title", label, type: "text", required: true }]): Table {
@@ -647,8 +682,9 @@ export function setSource(screens: Screens, id: string, source: Source): Screens
   return { ...screens, sources: { ...sources(screens), [id]: source } };
 }
 
-export function removeSource(screens: Screens, id: string): Screens {
-  return { ...screens, sources: Object.fromEntries(Object.entries(sources(screens)).filter(([key]) => key !== id)) };
+/** Removes a source and the number formats of fields no other source has; callers check {@link usages} first. */
+export function removeSource(screens: Screens, id: string, fieldsOf: FieldsOf = () => []): Screens {
+  return tidyFormats({ ...screens, sources: Object.fromEntries(Object.entries(sources(screens)).filter(([key]) => key !== id)) }, fieldsOf);
 }
 
 /** Any source to bind a new data block to; creates a table when the app has no data yet. */
@@ -880,6 +916,32 @@ export function setDisplay(screens: Screens, patch: Partial<Display>): Screens {
 /** Back to an ordinary app: every block is available again. */
 export function endDisplay(screens: Screens): Screens {
   return compact({ ...screens, display: undefined });
+}
+
+/** Texts of the entry page that an app with its own tables gets instead of the display section. */
+export interface EntryTexts { readonly page: string; readonly form: string }
+
+/**
+ * The app as it can be filled: a display over tables of the app itself would
+ * stay empty for good, because a display takes no input and no other app writes
+ * into them. It becomes an ordinary app with a form per such table instead.
+ * Anything else is returned as it is.
+ */
+export function fillable(screens: Screens, texts: EntryTexts): { readonly screens: Screens; readonly changed: boolean } {
+  const empty = displayedTables(screens);
+  if (screens.display === undefined || empty.length === 0) return { screens, changed: false };
+  let next = endDisplay(screens);
+  let blocks: readonly Block[] = [];
+  for (const table of empty) {
+    const id = unique("entry_form", [...blockIds(next), ...blocks.map((b) => b.id)]);
+    const title = empty.length === 1 ? texts.form : `${texts.form}: ${table.label ?? table.name}`.slice(0, 120);
+    blocks = [...blocks, { id, type: "form", table: table.name, title, fields: table.columns.slice(0, 40).map((c) => ({ column: c.name })) }];
+  }
+  const last = next.screens[next.screens.length - 1];
+  // A file holds at most twelve pages: with all of them in use the forms go below the last one.
+  if (next.screens.length >= 12 && last !== undefined) next = updateScreen(next, { ...last, blocks: [...last.blocks, ...blocks] });
+  else next = { ...next, screens: [...next.screens, { id: unique("new", next.screens.map((s) => s.id)), title: texts.page, blocks }] };
+  return { screens: next, changed: true };
 }
 
 /** Tables of the app a display reads. Nobody can enter anything there through the display itself. */

@@ -17,6 +17,12 @@ Verwaltung, die diesen Bildschirm betreibt. Die Entscheidung dahinter steht in
 Auf einen unbeaufsichtigten Bildschirm gehören nur **Anzeige-Apps**. Eine gewöhnliche App behält in
 der Anzeigeansicht ihre Schaltflächen, und die wirken mit den Rechten der angemeldeten Person.
 
+**Zahlen, die Sie selbst erfassen**, brauchen eine gewöhnliche App: Eine Anzeige-App nimmt nichts entgegen, eine
+eigene Tabelle bliebe darin leer. Der Baukasten legt eine solche App mit einer Seite zum Eintragen an, wenn Sie mit
+*Anzeige* beginnen und die eigene Tabelle wählen. Tragen Sie die Zahlen an einem Arbeitsplatz ein und öffnen
+Sie dieselbe App am Bildschirm mit **Auf Bildschirm zeigen**. An einem unbeaufsichtigten Bildschirm melden Sie ein
+Konto an, das die Einträge nur lesen darf.
+
 ## Was eine Anzeige-App zeigt
 
 ![Anzeige-App in der Anzeigeansicht](../../screenshots/de/app-display-dark-desktop.png)

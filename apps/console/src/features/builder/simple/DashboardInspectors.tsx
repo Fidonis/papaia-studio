@@ -9,6 +9,7 @@ import { SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
 import { focusEntry, useBlockName, useDefaultTexts, useEditor } from "./context";
 import { FieldPicker, NumberText, SourceField, usePatch } from "./fields";
+import { FieldFormatChoice } from "./FormatFields";
 import {
   type ColumnType,
   controlFor,
@@ -241,6 +242,7 @@ export function StatusInspector({ block }: { readonly block: StatusBlock }): Rea
           if (v !== undefined) patch(t("simple.inspector.statusField"), { valueField: v, rules: rulesFor(fields.find((f) => f.name === v), block.rules, texts) });
         }}
       />
+      <FieldFormatChoice name={block.valueField} />
       <fieldset className="simple-fieldset">
         <legend>{what}</legend>
         <p className="meta">{t("simple.inspector.rulesHint")}</p>

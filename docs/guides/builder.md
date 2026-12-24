@@ -26,7 +26,8 @@ You can build an app **for yourself** right away — no course, no ticket, no re
    *Voice app*, *Form / capture*, *Checklist*, *List / table*. *Request with approval* appears when
    papaia Flow offers a process that apps may start ([below](#request-with-approval)). Ready-made
    templates with example content are further down the page; the templates that contain code, among
-   them *Form with approval*, are under **For developers**.
+   them *Form with approval*, are under **For developers**. *Dashboard* and *Display* first ask
+   [where the figures come from](#where-the-figures-come-from).
 3. Change the app with building blocks, or tell the build helper what you need, e.g. "Add a field
    for the cost centre". The preview shows the result with **sample data**.
 4. Use it. Private apps are listed in the inventory automatically so they do not get lost.
@@ -122,10 +123,46 @@ read before, whichever is higher. The app gets an attachment id; `studio.media.r
 the picture, and `export.create({format: "pdf", layout: "form", ...})` puts it into the PDF.
 Everything in the dialog works with the keyboard and in German and English.
 
+## Where the figures come from
+
+After **Dashboard** or **Display** the builder asks for the source. Nothing is created until you choose
+**Create app**.
+
+| Source | What you choose |
+|---|---|
+| **Function of a connected system** | A function that reads, for example a list of invoices. When its answer holds several lists, choose one. Required inputs, for example a year, are asked as fixed values. |
+| **Company data source** | A data view your administration provides. A required filter takes a fixed value or an attribute from your sign-in, for example your department. |
+| **Own table with a form** | What is recorded, separated by commas. You and others enter the figures in the app. |
+
+- An entry you may not use is in the list with the reason and cannot be chosen, for example "needs
+  qualification Q3". A function that requires a more complex input cannot be used here.
+- Without an enabled integration you can request one here, and your own table still works.
+- **The first page uses the fields of the source**: the number of entries, a sum of the first number, a chart by the
+  first choice or short text, the entries per month and a list with up to six fields; a dashboard also gets
+  a filter. Change everything afterwards with building blocks.
+- **When the source does not say which fields it returns**, the app starts with the number of entries and the list.
+  Further building blocks then ask for the name of the field.
+- You can change the list, the inputs and the filter values later on the **Data** tab.
+
+## Number formats
+
+Under **Number formats** on the **Data** tab you say how the numbers of a field look: number, whole number,
+amount with currency, percent or unchanged, with decimal places and a unit where they fit. The same choice, without
+places and unit, stands next to the field in the settings of key figures, charts, tables and states. A format
+applies wherever the app shows the field; the data itself stays as it is.
+
+- **Suggestions** come from the type and the name of a field, for example an amount for `grand_total`. They show an
+  example and only apply after **Use suggestion**. Numbers that name something, such as a postcode, a customer
+  number or a year, get none; choose **Unchanged** when they should look exactly as stored.
+- **Percent** expects shares: 0.25 becomes 25%. When your data hold 25 for 25 percent, choose **Number** with
+  the unit %.
+- A key figure with a **Display** of its own keeps it; with "As set for the field" the format of the field applies.
+- When you remove a data source, the formats of its fields go too, unless another source has them.
+
 ## Building a dashboard
 
 Everything here works without code, with building blocks in the builder. Start with **Dashboard** on
-the new-app page, or with the dashboard template. In the repository the templates are called
+the new-app page and [choose the source](#where-the-figures-come-from), or start with the dashboard template. In the repository the templates are called
 `management-dashboard`, `wall-display` and `voice-app` (`templates/README.md`).
 
 ![Dashboard with filters, key figures and charts](../screenshots/en/app-dashboard-light-desktop.png)
@@ -158,9 +195,10 @@ the new-app page, or with the dashboard template. In the repository the template
   different values cannot be calculated from groups: the building block then shows "This figure
   cannot be calculated from groups. Query it in Data without this split." instead of a wrong number.
   Pie, ring and stacked bars need figures that add up; the table below them always shows each group.
-- **At most 2000 entries** of an app table are loaded. When there are more, or a source reports that
-  its answer is incomplete, the building block says so, and its sum covers only the loaded entries. Ask the data owner for a view that already adds
-  up, or use a metric of papaia Data.
+- **Lists show at most the latest 2000 entries** of an app table. Key figures, charts and counts cover
+  all entries. If that is not possible, or a source reports that its answer is incomplete, the
+  building block says so. For large sources outside the app, ask the data owner for a view that already
+  adds up, or use a metric of papaia Data.
 - **A filter is not a protection.** The browser has already received all entries, and an export
   contains all of them. What someone must not see has to be kept back by the view, the table's
   rights or the integration.
@@ -208,10 +246,12 @@ turn an app into one with **Show only**; the builder first says what will be rem
 contain forms, checklists, workflows, own requests, question boxes, filters, own code, editable tables, row
 buttons, exports or voice; the builder and the check refuse them.
 
-**A display needs company data as its source**: a data view or a function of a connected system,
-added on the **Data** tab. A table of the display app itself stays empty: nobody can enter anything in
-a display, and no other app writes into it. The start point shows sample rows in the preview; as long
-as it reads its own table, the builder says that the display stays empty.
+**A display needs company data as its source**: a data view or a function of a connected system. The
+start point asks for it. A table of the display app itself would stay empty: nobody can enter anything in
+a display, and no other app writes into it. When you choose **Own table with a form**, or start from the template
+or a description, you therefore get an ordinary app with a page for entries. After the approval, put it on the
+screen with **Show on screen**; its buttons stay usable there. When you turn an app with its own table into a
+display yourself, the builder says that the display stays empty.
 
 You choose how often the data is read again, whether pages take turns, whether a clock is shown,
 and light or dark. **Everyone in front of the screen sees the data with the rights of the person

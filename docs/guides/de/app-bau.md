@@ -33,7 +33,8 @@ Eine App **für sich selbst** können Sie sofort bauen: ohne Kurs, ohne Ticket, 
    Bauhilfe eingerichtet, steht das gleich über dem Feld. Nennen Sie dann unter **Was wird
    erfasst?** die Felder, durch Kommas getrennt (zum Beispiel *Gerät, Ausgeliehen von, Rückgabe
    am*); daraus entsteht der erste Entwurf. Startpunkte beginnen neutral mit Ihrer Beschreibung;
-   nur Vorlagen bringen Beispielinhalte mit.
+   nur Vorlagen bringen Beispielinhalte mit. *Dashboard* und *Anzeige* fragen zuerst,
+   [woher die Zahlen kommen](#woher-die-zahlen-kommen).
 3. Passen Sie die App im Baukasten mit Bausteinen an. Die Vorschau zeigt das Ergebnis mit
    **Beispieldaten**. Vorlagen mit Code, darunter *Formular mit Freigabe*, und die
    Kommandozeile finden Sie unter **Für Entwickler**.
@@ -142,10 +143,46 @@ Lieber direkt in LibreChat bauen: siehe [builder-chat-clients.md](../builder-cha
 Personen oder ihren Arbeitsplätzen sind mindestens `personal`; das bedeutet eine Prüfung auf Stufe H.
 **Offline-Eingabe** braucht `spec.offline.tables` und geht nur für Tabellen bis `internal`.
 
+## Woher die Zahlen kommen
+
+Nach **Dashboard** oder **Anzeige** fragt der Baukasten nach der Quelle. Angelegt wird erst etwas, wenn
+Sie **App erstellen** wählen.
+
+| Quelle | Was Sie wählen |
+|---|---|
+| **Funktion eines verbundenen Systems** | Eine lesende Funktion, zum Beispiel eine Liste von Rechnungen. Enthält ihre Antwort mehrere Listen, wählen Sie eine. Pflichtangaben, zum Beispiel ein Jahr, geben Sie als festen Wert an. |
+| **Freigegebene Datenquelle** | Eine Datensicht, die Ihre Verwaltung bereitstellt. Ein Pflichtfilter bekommt einen festen Wert oder ein Merkmal aus Ihrer Anmeldung, zum Beispiel Ihre Abteilung. |
+| **Eigene Tabelle mit Formular** | Was erfasst wird, durch Kommas getrennt. Sie und andere tragen die Zahlen in der App ein. |
+
+- Was Sie nicht nutzen dürfen, steht mit dem Grund in der Liste und lässt sich nicht wählen, zum Beispiel
+  „benötigt Qualifikation Q3“. Eine Funktion, die eine umfangreichere Angabe verlangt, geht hier nicht.
+- Ist noch keine Anbindung freigeschaltet, können Sie das hier anfragen; die eigene Tabelle geht trotzdem.
+- **Die erste Seite nutzt die Felder der Quelle**: Anzahl der Einträge, Summe der ersten Zahl, ein Diagramm nach der
+  ersten Auswahl oder dem ersten kurzen Text, die Einträge je Monat und eine Liste mit höchstens sechs Feldern; ein
+  Dashboard bekommt auch einen Filter. Mit Bausteinen ändern Sie danach alles.
+- **Sagt die Quelle nicht, welche Felder sie liefert**, beginnt die App mit der Anzahl der Einträge und der Liste.
+  Weitere Bausteine fragen dann nach dem Namen des Feldes.
+- Liste, Angaben und Filterwerte ändern Sie später im Reiter **Daten**.
+
+## Zahlenformate
+
+Unter **Zahlenformate** im Reiter **Daten** legen Sie fest, wie die Zahlen eines Feldes aussehen: Zahl, ganze Zahl,
+Betrag mit Währung, Prozent oder unverändert, wo es passt mit Nachkommastellen und Einheit. Dieselbe Wahl ohne Stellen
+und Einheit steht in den Einstellungen von Kennzahl, Diagramm, Tabelle und Zuständen neben dem Feld. Ein Format gilt
+überall, wo die App das Feld zeigt; die Daten selbst bleiben unverändert.
+
+- **Vorschläge** kommen aus Art und Name des Feldes, zum Beispiel ein Betrag für `grand_total`. Sie zeigen ein
+  Beispiel und gelten erst nach **Vorschlag übernehmen**. Zahlen, die etwas benennen, etwa Postleitzahl,
+  Kundennummer oder Jahr, bekommen keinen; mit **Unverändert** sehen sie genau so aus, wie sie gespeichert sind.
+- **Prozent** erwartet Anteile: Aus 0,25 wird 25 %. Steht in Ihren Daten 25 für 25 Prozent, wählen Sie **Zahl** mit
+  der Einheit %.
+- Eine Kennzahl mit eigener **Darstellung** behält sie; bei „Wie beim Feld festgelegt“ gilt das Format des Feldes.
+- Entfernen Sie eine Datenquelle, gehen die Formate ihrer Felder mit, außer eine andere Quelle hat sie auch.
+
 ## Ein Dashboard bauen
 
 Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Seite „Neue App“ mit
-**Dashboard** oder mit der Vorlage dazu.
+**Dashboard** und [wählen Sie die Quelle](#woher-die-zahlen-kommen), oder nehmen Sie die Vorlage dazu.
 
 ![Dashboard mit Filtern, Kennzahlen und Diagrammen](../../screenshots/de/app-dashboard-light-desktop.png)
 
@@ -180,10 +217,11 @@ Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Sei
   lässt sich nicht aus Gruppen zusammenrechnen. Bitte in Data ohne diese Aufteilung abfragen.“ statt
   einer falschen Zahl. Kreis, Ring und gestapelte Säulen brauchen Zahlen, die sich zusammenzählen
   lassen; die Tabelle darunter zeigt immer jede Gruppe.
-- **Höchstens 2000 Einträge** einer App-Tabelle werden geladen. Sind es mehr oder meldet eine Quelle,
-  dass ihre Antwort unvollständig ist, sagt der Baustein das, und seine Summe umfasst nur die
-  geladenen Einträge. Bitten Sie dann den Dateneigentümer um eine Datensicht, die schon
-  zusammenzählt, oder nutzen Sie eine Kennzahl aus papaia Data.
+- **Listen zeigen höchstens die neuesten 2000 Einträge** einer App-Tabelle. Kennzahlen, Diagramme und
+  Anzahlen gelten für alle Einträge. Ist das nicht möglich oder meldet eine Quelle, dass ihre Antwort
+  unvollständig ist, sagt der Baustein das. Bitten Sie bei großen Quellen außerhalb der App den
+  Dateneigentümer um eine Datensicht, die schon zusammenzählt, oder nutzen Sie eine Kennzahl aus
+  papaia Data.
 - **Ein Filter ist kein Schutz.** Der Browser hat alle Einträge schon erhalten, und ein Export
   enthält sie alle. Was jemand nicht sehen darf, müssen die Datensicht, die Rechte der Tabelle oder
   die Anbindung zurückhalten.
@@ -197,10 +235,12 @@ bearbeitbare Tabellen, Schaltflächen in Zeilen, Export und Sprache sind darin n
 Baukasten und Prüfung lehnen sie ab.
 
 **Eine Anzeige braucht Firmendaten als Quelle**: eine Datensicht oder eine Funktion eines verbundenen
-Systems, hinzugefügt im Reiter **Daten**. Eine eigene Tabelle der Anzeige bleibt leer: In einer
-Anzeige kann niemand etwas eintragen, und keine andere App schreibt hinein. Der Startpunkt zeigt in
-der Vorschau Beispielzeilen; solange er die eigene Tabelle liest, sagt der Baukasten, dass die
-Anzeige leer bleibt.
+Systems. Der Startpunkt fragt danach. Eine eigene Tabelle der Anzeige bliebe leer: In einer Anzeige kann
+niemand etwas eintragen, und keine andere App schreibt hinein. Wählen Sie **Eigene Tabelle mit Formular** oder
+beginnen Sie mit der Vorlage oder einer Beschreibung, bekommen Sie deshalb eine gewöhnliche App mit einer Seite zum
+Eintragen. Nach der Freigabe bringen Sie sie mit **Auf Bildschirm zeigen** auf den Bildschirm; ihre
+Schaltflächen bleiben dort benutzbar. Wandeln Sie eine App mit eigener Tabelle selbst in eine Anzeige um, sagt der
+Baukasten, dass die Anzeige leer bleibt.
 
 Sie wählen, wie oft die Daten neu gelesen werden, ob die Seiten wechseln, ob eine Uhr zu sehen ist
 und ob die Anzeige hell oder dunkel ist. **Alle vor dem Bildschirm sehen die Daten mit den Rechten

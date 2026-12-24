@@ -135,7 +135,10 @@ function StartNoticeAlert({ notice, onDismiss }: { readonly notice: StartNotice;
         </Button>
       }
     >
-      <p>{text}</p>
+      {/* "Starts as a display" would not be true for an app that got an entry page instead. */}
+      {notice.source === "starter" && notice.entryPage === true ? null : <p>{text}</p>}
+      {notice.entryPage === true ? <p>{t("simple.notice.entryPage")}</p> : null}
+      {notice.unknownFields === true ? <p>{t("simple.notice.unknownFields")}</p> : null}
       {notice.governance === undefined ? null : <p>{notice.governance}</p>}
     </Alert>
   );

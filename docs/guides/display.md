@@ -17,6 +17,11 @@ administrators who run that screen. The decision behind it is
 Put only **display apps** on a screen that stands unattended. An ordinary app keeps its buttons in
 the display view, and they work with the rights of the person who signed in.
 
+**Figures you record yourselves** need an ordinary app: a display app takes no input, so a table of its own
+would stay empty. The builder creates such an app with a page for entries when you start with *Display* and choose
+your own table. Enter the figures at a workplace and open the same app on the screen with **Show on
+screen**. On a screen nobody watches over, sign in with an account that may only read the entries.
+
 ## What a display app shows
 
 ![Display app in the display view](../screenshots/en/app-display-dark-desktop.png)
