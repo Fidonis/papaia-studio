@@ -19,7 +19,10 @@ FROM ${UV_IMAGE} AS uv
 # only its Vite manifest and its route table go into this image. They name the
 # entry script and stylesheets the gateway puts into every console document,
 # and the title and breadcrumb of every console page (ADR-0084, UXB-P11).
-FROM ${NODE_IMAGE} AS console
+# The console is JavaScript and CSS, the same on every platform. The stage runs on
+# the machine that builds, never under emulation: node crashes there now and then
+# ("Illegal instruction"), and the build takes many times as long.
+FROM --platform=$BUILDPLATFORM ${NODE_IMAGE} AS console
 # The release build sets the commit time (scripts/release_images.py); installers read it.
 ARG SOURCE_DATE_EPOCH
 WORKDIR /src

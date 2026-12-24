@@ -179,6 +179,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The release build no longer builds the console under emulation. Node crashed there now and then with "Illegal
+  instruction", and the whole image build failed.
 - The release build of the Python images is reproducible again. The parallel compiler of uv now and then wrote
   another bytecode file for the same source, so the pin check could fail without a change.
 - Signing out of Studio in the papaia stack ends the platform session. Keycloak refused the way back and the

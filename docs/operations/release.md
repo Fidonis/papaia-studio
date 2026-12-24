@@ -121,6 +121,9 @@ emulation and does not give the digest of the CI runner (the arm64 half
 does); the release digest is the one of the CI build. Pins for a release are
 therefore taken from the CI build of the commit and checked there with
 `image-verify-pin`; a pin from a workstation is only a provisional one.
+The console (JavaScript and CSS) is the exception: its stage runs on the
+building machine (`--platform=$BUILDPLATFORM`) for both platforms, because its
+output is the same everywhere and node is not reliable under emulation.
 
 ### Pin check on release branches
 
