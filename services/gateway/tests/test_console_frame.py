@@ -349,6 +349,18 @@ async def test_main_carries_the_entry_of_the_manifest_and_no_inline_script(
     assert "form-action 'self' https://idp.example.com;" in policy
     assert "frame-ancestors 'none'" in policy
     assert response.headers["x-frame-options"] == "DENY"
+    # The shell's own photo and recording dialogs (ADR-0042, ADR-0090).
+    allowed = response.headers["permissions-policy"]
+    assert "camera=(self)" in allowed and "microphone=(self)" in allowed
+    assert "geolocation=()" in allowed and "display-capture=()" in allowed
+
+
+async def test_the_signed_out_page_gets_no_device(console: Harness) -> None:
+    response = await console.client.get("/_kit/signed-out", headers=HTML)
+    assert response.status_code == 200
+    allowed = response.headers["permissions-policy"]
+    assert "camera=()" in allowed and "microphone=()" in allowed
+    assert "(self)" not in allowed
 
 
 async def test_frame_shows_the_session_person_and_its_csrf_token(console: Harness) -> None:

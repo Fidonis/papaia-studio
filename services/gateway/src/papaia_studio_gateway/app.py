@@ -880,6 +880,11 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
             "Requests waiting for a pooled database connection.",
             lambda: float(pool.get_stats().get("requests_waiting", 0)),
         )
+    speech_requests = registry.counter(
+        "papaia_studio_speech_requests_total",
+        "Recordings sent for recognition, by outcome (recognised, refused, failed).",
+        ("outcome",),
+    )
     app.state.metrics = registry
     app.add_middleware(HttpMetrics, registry=registry)
     config = gateway.config
@@ -1101,6 +1106,9 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                 "contact": contact_of(
                     gateway.console.current_catalog() if gateway.console is not None else None
                 ),
+                # Whether speech recognition is set up (ADR-0090): the shell hides
+                # the microphone otherwise and keeps the text field.
+                "speech": gateway.rpc.speech_available,
                 # Kiosk terminal (S9): the console shows "switch person" and
                 # the idle countdown; the server enforces both regardless.
                 "kiosk": (
@@ -1416,7 +1424,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         return Response(content, status_code=upstream.status_code, headers=out_headers)
 
     register_oauth_routes(app, gateway)
-    register_device_routes(app, gateway)
+    register_device_routes(app, gateway, speech_requests)
     register_admin_routes(app, gateway)
     register_builder_routes(app, gateway)
     register_assistant_routes(app, gateway)

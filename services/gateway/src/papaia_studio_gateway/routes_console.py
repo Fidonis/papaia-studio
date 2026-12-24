@@ -136,10 +136,11 @@ _DOCUMENT_HEADERS: Final = {
     "Referrer-Policy": "same-origin",
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",
-    # camera=(self): the shell's photo dialog (contract S6); no frame may.
+    # camera and microphone=(self): the shell's own photo and recording dialogs
+    # (contract S6, ADR-0090); no frame may.
     "Permissions-Policy": (
         "accelerometer=(), camera=(self), display-capture=(), geolocation=(), gyroscope=(), "
-        "magnetometer=(), microphone=(), midi=(), payment=(), usb=(), serial=(), hid=(), "
+        "magnetometer=(), microphone=(self), midi=(), payment=(), usb=(), serial=(), hid=(), "
         "bluetooth=(), clipboard-read=()"
     ),
     "Vary": "Cookie, Accept, Accept-Language",
@@ -643,6 +644,10 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             media_type="text/html; charset=utf-8",
             headers={
                 **_DOCUMENT_HEADERS,
+                # Nobody is signed in here: neither camera nor microphone.
+                "Permissions-Policy": _DOCUMENT_HEADERS["Permissions-Policy"].replace(
+                    "=(self)", "=()"
+                ),
                 "Content-Security-Policy": (
                     f"default-src 'none'; style-src {csp_style_source(page)}; img-src data:; "
                     "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"

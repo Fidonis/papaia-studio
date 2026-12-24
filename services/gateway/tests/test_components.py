@@ -611,7 +611,10 @@ def test_tool_hash_and_truncation() -> None:
     assert tool_schema_hash(tool) == tool_schema_hash({**tool, "title": "other"})
     assert tool_schema_hash(tool) != tool_schema_hash({**tool, "description": "changed"})
     assert tool_schema_hash(tool).startswith("sha256:")
-    assert truncate_rows({"rows": [1, 2, 3], "x": 1}, 2) == {"rows": [1, 2], "x": 1}
+    cut = truncate_rows({"rows": [1, 2, 3], "x": 1, "truncated": False}, 2)
+    assert cut == {"rows": [1, 2], "x": 1, "truncated": True}
+    # Exactly the limit is complete: nothing is claimed to be missing.
+    assert truncate_rows({"rows": [1, 2], "x": 1}, 2) == {"rows": [1, 2], "x": 1}
     assert truncate_rows([1, 2, 3], 1) == [1]
     assert truncate_rows("s", 1) == "s"
 

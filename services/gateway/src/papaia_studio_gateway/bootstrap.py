@@ -136,6 +136,7 @@ from papaia_studio_gateway.share_notices import (
     StudioHint,
     StudioNotifier,
 )
+from papaia_studio_gateway.speech import SpeechSettings
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.store import AppStore
 from papaia_studio_gateway.sts import TokenService
@@ -755,6 +756,11 @@ async def build_gateway(  # noqa: PLR0915 - composition root
                 implicit_frame_ttl=settings.ifc_implicit_frame_ttl,
             ),
             own_hosts=(urlsplit(settings.public_url).hostname or "",),
+            speech=SpeechSettings(
+                model=settings.speech_model,
+                max_bytes=settings.speech_max_bytes,
+                timeout=settings.speech_timeout,
+            ),
         ),
         state=state,
         control_plane=control_plane,

@@ -18,7 +18,8 @@ size and class accounting. A ``max_rows`` obligation truncates top-level lists;
 it fails closed for text results: each text block must be JSON (a list or an
 object) so it can be truncated, otherwise the call is refused with
 :class:`RowLimitError` (deny ``constraint``) rather than passing an unbounded
-result set to the app.
+result set to the app. A result that lost rows carries ``truncated: true``, so
+that an app does not present a total of the remaining rows as the whole.
 """
 
 from __future__ import annotations
@@ -167,23 +168,38 @@ def observed_definition(tool: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def truncate_rows(value: Any, max_rows: int) -> Any:
-    """Apply a ``max_rows`` obligation to a structured result."""
+    """Apply a ``max_rows`` obligation to a structured result.
+
+    An object that lost rows says so with ``truncated: true``. A bare list has no
+    place for that; :meth:`McpConnectorClient.call` marks the answer around it.
+    """
     if isinstance(value, list):
         return value[:max_rows]
     if isinstance(value, dict):
-        return {k: (v[:max_rows] if isinstance(v, list) else v) for k, v in value.items()}
+        kept = {k: (v[:max_rows] if isinstance(v, list) else v) for k, v in value.items()}
+        return {**kept, "truncated": True} if _exceeds(value, max_rows) else kept
     return value
 
 
-def _truncate_text(text: str, max_rows: int) -> str:
-    """Apply ``max_rows`` to a JSON text block or raise :class:`RowLimitError`."""
+def _exceeds(value: Any, max_rows: int) -> bool:
+    """Whether :func:`truncate_rows` removes rows from ``value``."""
+    lists = value.values() if isinstance(value, dict) else (value,)
+    return any(isinstance(item, list) and len(item) > max_rows for item in lists)
+
+
+def _truncate_text(text: str, max_rows: int) -> tuple[str, bool]:
+    """Apply ``max_rows`` to a JSON text block or raise :class:`RowLimitError`.
+
+    Returns the text and whether rows were removed.
+    """
     try:
         value = json.loads(text)
     except ValueError as exc:
         raise RowLimitError("row limit cannot be applied to a non-JSON result") from exc
     if not isinstance(value, list | dict):
         raise RowLimitError("row limit cannot be applied to a scalar result")
-    return json.dumps(truncate_rows(value, max_rows), separators=(",", ":"), ensure_ascii=False)
+    kept = json.dumps(truncate_rows(value, max_rows), separators=(",", ":"), ensure_ascii=False)
+    return kept, _exceeds(value, max_rows)
 
 
 @dataclass(frozen=True, slots=True)
@@ -298,8 +314,13 @@ class McpConnectorClient:
                 payload = truncate_rows(payload, max_rows)
         else:
             texts = [b.text for b in result.content if isinstance(b, mcp_types.TextContent)]
+            truncated = False
             if max_rows is not None:
-                texts = [_truncate_text(text, max_rows) for text in texts]
+                limited = [_truncate_text(text, max_rows) for text in texts]
+                texts = [text for text, _ in limited]
+                truncated = any(cut for _, cut in limited)
             payload = {"content": [{"type": "text", "text": text} for text in texts]}
+            if truncated:
+                payload["truncated"] = True
         size = len(json.dumps(payload, separators=(",", ":"), default=str).encode("utf-8"))
         return McpCallResult(payload, size)

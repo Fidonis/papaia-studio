@@ -327,6 +327,8 @@ async def test_max_rows_applies_to_json_text_and_fails_closed_otherwise(
     truncated = await call("search_text", {"query": "q"}, 3)
     rows = json.loads(truncated.payload["content"][0]["text"])
     assert [r["id"] for r in rows] == [0, 1, 2]
+    assert truncated.payload["truncated"] is True
+    assert "truncated" not in (await call("search_text", {"query": "q"}, 10)).payload
     unlimited = await call("search_text", {"query": "q"}, None)
     assert len(json.loads(unlimited.payload["content"][0]["text"])) == 10
     with pytest.raises(RowLimitError):

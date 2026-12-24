@@ -188,6 +188,12 @@ class Settings(BaseModel):
     proxy_max_body_bytes: Annotated[int, Field(ge=1024, le=64 * 1024 * 1024)] = 10_485_760
     llm_max_tokens: Annotated[int, Field(ge=1)] = 4_096
     llm_timeout: Annotated[float, Field(gt=0)] = 120.0
+    #: Speech recognition (ADR-0090): alias of the tenant's model catalog whose
+    #: backends serve ``/audio/transcriptions``. Unset: speech is not set up.
+    speech_model: Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")] | None = None
+    #: Largest recording and longest recognition, in bytes and seconds.
+    speech_max_bytes: Annotated[int, Field(ge=65_536, le=10_485_760)] = 6_291_456
+    speech_timeout: Annotated[float, Field(gt=0, le=300)] = 60.0
     #: TLS towards the language-model backends and the builder model
     #: (ADR-0068): a private CA bundle, a client certificate with key, and the
     #: lowest TLS version (``kritis`` always uses 1.3).
