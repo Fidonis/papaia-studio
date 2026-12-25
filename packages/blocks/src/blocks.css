@@ -719,6 +719,11 @@
   gap: 0.5rem;
 }
 
+.pb-requests > .pb-entry-actions,
+.pb-requests > .pb-status-success {
+  margin-bottom: 0.75rem;
+}
+
 .pb-entry-actions .pb-button[aria-pressed="true"] {
   border-color: var(--pb-accent);
   box-shadow: inset 0 -3px 0 var(--pb-accent);

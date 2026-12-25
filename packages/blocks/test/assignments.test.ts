@@ -137,6 +137,22 @@ describe("assigning", () => {
     expect(root.textContent).toContain("“Example Ltd” is assigned to Ben.");
   });
 
+  it("a filter chosen while the list is still being read counts", async () => {
+    const waiting: ((rows: readonly Row[]) => void)[] = [];
+    const query = ((_table: string, options?: StoreQueryOptions) =>
+      new Promise<{ rows: readonly Row[]; nextPageToken: null }>((resolve) => {
+        waiting.push((rows) => {
+          resolve({ rows: options?.where?.["_assigned"] === "nobody" ? [] : rows, nextPageToken: null });
+        });
+      })) as unknown as StudioClient["store"]["query"];
+    mount("assign", [], { assignee: { me: false, ...ANNA } }, { query });
+    await flush();
+    await press("Assigned");
+    for (const answer of waiting.reverse()) answer([order()]);
+    await flush();
+    expect(root.textContent).toContain("Assigned to Anna");
+  });
+
   it("asks before a given confirmation is lost", async () => {
     const { assign } = mount("assign", [order({ accepted_at: AT })], { assignee: { me: false, ...ANNA } });
     await flush();

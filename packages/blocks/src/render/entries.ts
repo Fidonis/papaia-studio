@@ -127,7 +127,7 @@ export class Photo extends Component<{ readonly id: string; readonly name: strin
       </button>
       ${status === "loading" ? html`<${Loading} env=${env} />` : null}
       ${status === "shown" ? html`<img class="pb-entry-image" src=${url} alt=${alt} />` : null}
-      <p class="pb-field-error" role="alert">${status === "failed" ? env.t("entry.photo_failed") : ""}</p>
+      <p class=${status === "failed" ? "pb-field-error" : undefined} role="alert">${status === "failed" ? env.t("entry.photo_failed") : ""}</p>
     </div>`;
   }
 }

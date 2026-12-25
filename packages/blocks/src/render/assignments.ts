@@ -423,7 +423,8 @@ export class Assignments extends Component<Props, State> {
         ? null
         : html`<div class="pb-entry-actions" role="group" aria-label=${env.t("assign.show")}>
             ${filters.map(([name, key]) => html`<button key=${name} type="button" class="pb-button" aria-pressed=${filter === name ? "true" : "false"} onClick=${() => {
-              if (this.state.busy === undefined && filter !== name) void this.load(false, name);
+              // A choice made while the list is still being read counts; the older answer is dropped.
+              if ((this.state.busy === undefined || this.state.busy === "list") && filter !== name) void this.load(false, name);
             }}>${env.t(key)}</button>`)}
           </div>`}
       ${refused ? html`<p class="pb-help">${env.t("assign.no_right")}</p>` : null}
