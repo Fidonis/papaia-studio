@@ -1,13 +1,13 @@
 {
   "0.3.0": {
-    "vendor/papaia-studio-blocks/blocks.js": "c892d6786a6d0398c0083e0d0929b5f2f5306ded1034dfb0e9d36110f31ce1020a12b6ce85d388f7e24dec4c930571e4",
-    "vendor/papaia-studio-sdk/client.js": "25b780169f513f8e40ecffb012cc46a3bb113dc75c8d335f39f3fd7262936b53ac052fc62f2b3340311714af1789a3d4",
+    "vendor/papaia-studio-blocks/blocks.js": "f5df86c835d2188a2c2132c93266fcf4914b7865434782b391895042d95c83313d3e6b1cc165d7dfa39727d9fd2e47dc",
+    "vendor/papaia-studio-sdk/client.js": "5cc4fd15f16a77c4df8dd6e034747238fc257857eacdb493dc1b4b77032d06a4f53ab94808e6e0c8c09b7cea792604e0",
     "vendor/papaia-studio-sdk/connection.js": "e288991dfb8c5931aa56a8c3966a24fce4789cdf6419b17df4ef6d3b2ab00d2cbb4295f40001a64235e88c237e7d21d6",
     "vendor/papaia-studio-sdk/errors.js": "472f079e56efa621656aeacaaf62949a6e9b059b1adc4c5a121960108f645f0dd1c0b43adf30ec94a56711ef78fe24af",
     "vendor/papaia-studio-sdk/index.js": "b76e09636d022c0dbd51f9255c85d185798ca2419c169dd36f2a6d3dd0849aee2524fb10253504ea79e03e4f56591ca8",
-    "vendor/papaia-studio-sdk/protocol.js": "165f6ff4dcdc9de7bd1cb287207794f2a678ee24bcd405c2c09406a2ac8dfd2ca955b1bc863d5d4585e5acdca5d6dc1d",
+    "vendor/papaia-studio-sdk/protocol.js": "dc6d5c0354d536a134cce36d24013ef0ccaefaa96bc86929d53947000abc945699afab81e4e21a04fd1e00a54c5ec325",
     "vendor/papaia-studio-sdk/stream.js": "2bb0c55ea53c7d0617d4262cf4598e898c79c678d7c28bc5b9c7d9a3cacd9dade226db6796706642700bbd40838c1514",
-    "vendor/papaia-studio-sdk/types.js": "a530ba6dc14385730ade494a60cd54f5d2a12c0388c35bc1b3df9dd553ef2caa5db93f148a63c1b7f4b38aaa67c832ec",
+    "vendor/papaia-studio-sdk/types.js": "cf475066e4e9561949851a730558d04c281dabe0544a1f3d0cc0f873c79ae609f85d317ee35ea378b54a3d64a5d8ef2a",
     "vendor/papaia-studio-sdk/version.js": "393264b5d3fca03a67c7dee17fb1c0b346dc910815662f7225d532176681d9944fe0a761e7afbdc697265938891da2ae",
     "vendor/papaia-studio-sdk/where.js": "b22691a664a8ce870dc09c632cf983de420f9fb595842546143ff40a554e0e02b921c0073226560a68334a066ec2e0b8"
   }

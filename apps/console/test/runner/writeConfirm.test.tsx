@@ -65,6 +65,45 @@ describe("WriteConfirmDialog", () => {
     expect(dialog).toHaveTextContent("Affected: Team Finance and Monthly report.");
   });
 
+  const FLOW: WriteConfirmRequest = {
+    connection: "papaia Flow",
+    function: "flow.submit",
+    object: "driver-orders",
+    writeClass: "affects_others",
+    affects: [],
+    operation: "flow.submit",
+    details: [{ name: "customer", value: "Example Ltd" }, { name: "goods", value: "<b>Paint</b>" }],
+    detailsMore: 2,
+  };
+
+  it("shows after a model answer what is sent where, as text (ADR-0104)", async () => {
+    const { onDone, container } = open(FLOW);
+    const dialog = await screen.findByRole("dialog", { name: "Please confirm: Start a workflow" });
+    expect(dialog).toHaveTextContent("The app Belege has used an answer of a model.");
+    expect(dialog.querySelector('[data-pk-confirm="integration"]')).toHaveTextContent("papaia Flow");
+    expect(dialog.querySelector('[data-pk-confirm="object"]')).toHaveTextContent("driver-orders");
+    expect(dialog).toHaveTextContent("Example Ltd");
+    expect(dialog).toHaveTextContent("<b>Paint</b>");
+    expect(dialog).toHaveTextContent("2 more fields are not shown here.");
+    expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(screen.getByRole("button", { name: "Carry out" }));
+    expect(onDone).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it.each([
+    ["egress.mail", "Send an email"],
+    ["egress.workflow", "Send data to a webhook"],
+    ["egress.flow", "Start a workflow"],
+    ["task.complete", "Complete a task"],
+    ["store.update/orders", "Change entries"],
+    ["store.delete/orders", "Delete entries"],
+    ["toString", "Carry out an action"],
+  ])("names %s in words", async (operation, action) => {
+    open({ ...FLOW, operation });
+    expect(await screen.findByRole("dialog", { name: `Please confirm: ${action}` })).toBeInTheDocument();
+  });
+
   it("has no axe violations", async () => {
     const { container } = open(DELETE);
     await screen.findByRole("dialog");

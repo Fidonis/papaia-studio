@@ -17,7 +17,7 @@ const allowed = { allowed: true, reason_code: "ok", required_level: "Q1", tier: 
 const model = (alias: string, images: boolean) => ({ alias, images, location: "local", max_class: "internal", decision: allowed, with_data: allowed });
 const options = (...models: readonly ReturnType<typeof model>[]): ManifestOptions => ({ llm_models: models, views: [], connectors: [], teams: [] }) as unknown as ManifestOptions;
 
-const TEXTS: DefaultTexts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "T", form: "F", checklist: "L", item: "I", entries: "Entries", submit: "S", status: "S", statusGood: "G", statusOther: "O", statusHigh: "H", document: "Read a document", imageModel: "vision" };
+const TEXTS: DefaultTexts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "T", form: "F", checklist: "L", item: "I", entries: "Entries", submit: "S", status: "S", statusGood: "G", statusOther: "O", statusHigh: "H", accepted: "Accepted", done: "Done", document: "Read a document", imageModel: "vision" };
 const START: Screens = {
   version: 1,
   tables: [

@@ -146,3 +146,10 @@ twice") is closed:
 Confirmation: gateway `test_release02_postgres.py` (online attempt then replay, five concurrent
 deliveries, key reuse refused, retention), console `test/device/offlineQueue.test.ts`, SDK
 `test/bridge.security.test.ts`.
+
+## Amendment 2026-12-25: entries with a process, and who reads a photo
+
+[ADR-0104](0104-entries-handed-over-to-a-process.md): an insert may carry a `process` with a key of its own. The
+shell uses that key as the entry id and queues the process, encrypted, with the row. An attempt without an answer for
+20 seconds is queued as well. A photo is readable for the person who took it and for whoever may read a row that
+holds it, no longer for every user of the app who knows its id.

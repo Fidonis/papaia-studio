@@ -62,7 +62,7 @@ import { withOfflineQueue } from "../offline/transport";
 import type { PreparedPhoto } from "./photo";
 import { SPEECH_SCOPE, speakLocally, speechRefusal, speechSetUp, stopSpeaking, transcribe } from "./speech";
 import { LinkDialog } from "./LinkDialog";
-import { WriteConfirmDialog } from "./WriteConfirmDialog";
+import { actionOf, WriteConfirmDialog } from "./WriteConfirmDialog";
 import { type ProblemCategory, ReportProblemDialog } from "./ReportProblemDialog";
 import { isFirstAddress, useWayBack, WayBackProvider, withoutOrigin } from "./wayBack";
 
@@ -490,7 +490,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
       const receipt = tr.t("runner.write.receipt", { time: tr.dateTime(done.executedAt), id: done.id });
       const undo = done.undo;
       toast.show(receipt, "success", {
-        title: `${done.connection}: ${done.function}`,
+        title: `${done.connection}: ${done.operation === undefined ? done.function : tr.t(actionOf(done.operation))}`,
         // The kit's undo window (at least 10 s), as long as the gateway's undo token lives.
         ...(undo === undefined
           ? {}

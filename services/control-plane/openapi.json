@@ -606,6 +606,62 @@
         "title": "AppPatch",
         "type": "object"
       },
+      "AppPeopleIn": {
+        "additionalProperties": false,
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search"
+          },
+          "subs": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subs"
+          }
+        },
+        "required": [
+          "app_id"
+        ],
+        "title": "AppPeopleIn",
+        "type": "object"
+      },
       "ApplyFixesIn": {
         "additionalProperties": false,
         "description": "Fix ids from the report of the upload.",
@@ -27838,6 +27894,62 @@
         "summary": "Healthz",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/internal/v1/apps/people": {
+      "post": {
+        "description": "People who may open an app, for assigning its entries (ADR-0104).\n\nThe gateway decides with the grants of the table who may assign and who can\ntake an entry; it needs subject, name and groups of the accounts for that.\nOnly active personal accounts that may open the app are listed. With\n``subs`` the answer holds the names of exactly these accounts, so an entry\nstill shows whom it was assigned to after that person has left. The caller\nmust be able to open the app; otherwise the answer is ``404``.",
+        "operationId": "app_people_internal_v1_apps_people_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppPeopleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response App People Internal V1 Apps People Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "App People",
+        "tags": [
+          "internal"
         ]
       }
     },

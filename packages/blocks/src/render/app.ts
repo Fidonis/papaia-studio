@@ -16,6 +16,8 @@ import { html, type CustomBlockFunction, type Env, type FilterValue, type Filter
 import { applyFilters, Filter, startValues } from "./filter.js";
 import { Form } from "./form.js";
 import { Ask, Documents, Page } from "./knowledge.js";
+import { Assignments } from "./assignments.js";
+import { Entries } from "./entries.js";
 import { Requests } from "./requests.js";
 import { Workflow } from "./workflow.js";
 import { DataHub } from "./hub.js";
@@ -69,6 +71,8 @@ export interface RenderOptions {
   client: StudioClient;
   /** Screen to show; default the first one. */
   screenId?: string;
+  /** Entry to open in the list of entries of that screen (a link to one entry, ADR-0104). */
+  entryId?: string | undefined;
   /** Language of the runtime's own texts; default from the browser. */
   locale?: "de" | "en";
   /** Called when the person switches to another screen. */
@@ -143,9 +147,9 @@ function words(title: string): ComponentChild {
   return html`<span class="pb-tab-words">${title.trim().split(/\s+/u).map((word, i) => html`${i === 0 ? "" : " "}<span class="pb-tab-word">${word}</span>`)}</span>`;
 }
 
-/** Whether some block of the screen shows figures of a source that can be read again. */
+/** Whether some block of the screen shows figures of a source, or a list of its own, that can be read again. */
 function showsSources(screen: Screen): boolean {
-  return screen.blocks.some((b) => b.type !== "ask" && sourcesOf(b).length > 0);
+  return screen.blocks.some((b) => b.type === "requests" || b.type === "assignments" || (b.type !== "ask" && sourcesOf(b).length > 0));
 }
 
 function blockBody(block: Block, env: Env): ComponentChild {
@@ -174,8 +178,10 @@ function blockBody(block: Block, env: Env): ComponentChild {
       return html`<${Ask} block=${block} env=${env} />`;
     case "workflow":
       return html`<${Workflow} block=${block} env=${env} />`;
+    case "assignments":
+      return html`<${Assignments} block=${block} env=${env} />`;
     case "requests":
-      return html`<${Requests} block=${block} env=${env} />`;
+      return block.table === undefined ? html`<${Requests} block=${block} env=${env} />` : html`<${Entries} block=${block} env=${env} />`;
     case "document":
       return html`<${DocumentReader} block=${block} env=${env} />`;
     case "filter":
@@ -402,6 +408,7 @@ class App extends Component<AppProps, AppState> {
     const values = this.state.filters[screen.id] ?? startValues(screen);
     return {
       screenId: screen.id,
+      ...(options.entryId !== undefined && screen.id === (options.screenId ?? screens.screens[0]?.id) ? { entryId: options.entryId } : {}),
       filters: {
         values,
         set: (field, value) => {

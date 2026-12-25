@@ -8,8 +8,10 @@ Flow's released contract (``contract/relay-routes.yaml``, docs/contracts/studio-
   from the client ``papaia-studio-gateway``, else 401 or 403;
 * problem documents with a code. Their text is a marker no person may ever
   read in Studio (:data:`FOREIGN_TEXT`);
-* two workflows: an order with an approval step that a Studio app serves, and
-  a travel request nobody has enabled for apps yet.
+* three workflows: an order and a driver's order, each with an approval step that
+  a Studio app serves, and a travel request nobody has enabled for apps yet;
+* a start with a known key and the same request answers with the first run, with
+  another request it is refused.
 
 Unlike Flow it checks the signature itself, keeps everything in memory and
 knows one approver. Whoever starts a run may not decide it. Test use only.
@@ -79,6 +81,29 @@ FORM: dict[str, Any] = {
     "type": "object",
     "properties": {"item": {"type": "string"}, "amount": {"type": "number"}},
 }
+#: An entry of an app that is handed over (ADR-0104): it carries the way back to the entry.
+DRIVER_ORDER: dict[str, Any] = {
+    "workflow": "suite-driver-order",
+    "title": "Fahrauftrag freigeben",
+    "description": None,
+    "input_schema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["customer", "pickup", "delivery", "due_on", "goods", "dangerous_goods"],
+        "properties": {
+            "customer": {"type": "string", "title": "Kunde"},
+            "pickup": {"type": "string", "title": "Abholung"},
+            "delivery": {"type": "string", "title": "Lieferung"},
+            "due_on": {"type": "string", "format": "date", "title": "Termin"},
+            "goods": {"type": "string", "title": "Ware"},
+            "pallets": {"type": "integer", "minimum": 0, "maximum": 66, "title": "Paletten"},
+            "dangerous_goods": {"type": "string", "enum": ["Ja", "Nein"], "title": "Gefahrgut"},
+            "order_link": {"type": "string", "title": "Link zum Auftrag"},
+        },
+    },
+    "digest": "sha256:" + "c" * 64,
+    "version": 1,
+}
 TRAVEL: dict[str, Any] = {
     "workflow": "suite-travel",
     "title": "Dienstreise beantragen",
@@ -91,12 +116,15 @@ TRAVEL: dict[str, Any] = {
     "digest": "sha256:" + "b" * 64,
     "version": 1,
 }
-WORKFLOWS = {w["workflow"]: w for w in (ORDER, TRAVEL)}
+WORKFLOWS = {w["workflow"]: w for w in (ORDER, DRIVER_ORDER, TRAVEL)}
+#: Workflows with an approval step, and the entry its app shows as the item.
+APPROVALS = {"suite-order": "item", "suite-driver-order": "customer"}
 
 _keys: dict[str, Any] = {}
 _fetched = 0.0
 _runs: dict[int, dict[str, Any]] = {}
-_by_key: dict[tuple[str, str], int] = {}
+#: Run and request of each key a person used.
+_by_key: dict[tuple[str, str], tuple[int, str]] = {}
 
 
 class Refused(Exception):  # noqa: N818 - an answer, not a failure
@@ -187,7 +215,7 @@ def _field_errors(schema: dict[str, Any], data: dict[str, Any]) -> list[dict[str
         rule = properties.get(name)
         if rule is None:
             errors.append({"field": name, "rule": "unknown", "message": FOREIGN_TEXT})
-        elif rule["type"] == "number":
+        elif rule["type"] in ("number", "integer"):
             if isinstance(value, bool) or not isinstance(value, int | float):
                 errors.append({"field": name, "rule": "type", "message": FOREIGN_TEXT})
             elif not rule["minimum"] <= value <= rule["maximum"]:
@@ -216,13 +244,17 @@ async def start(request: Request) -> Response:
     workflow = WORKFLOWS.get(str(body.get("workflow")))
     if workflow is None:
         raise Refused(404, "FLOW-API-NOT-FOUND")
-    if (person, key) not in _by_key:
+    request_text = json.dumps(body, sort_keys=True)
+    known = _by_key.get((person, key))
+    if known is not None and known[1] != request_text:
+        raise Refused(409, "FLOW-API-IDEMPOTENCY-KEY-REUSED")
+    if known is None:
         errors = _field_errors(workflow["input_schema"], body.get("input", {}))
         if errors:
             raise Refused(422, "FLOW-RUN-INPUT-INVALID", errors)
         # Run ids stay unique over a restart, as those of a database do.
         run_id = max(_runs, default=int(time.time())) + 1
-        _by_key[person, key] = run_id
+        _by_key[person, key] = (run_id, request_text)
         _runs[run_id] = {
             "run_id": run_id,
             "workflow": workflow["workflow"],
@@ -242,7 +274,7 @@ async def start(request: Request) -> Response:
                 }
             )
         )
-    run = _runs[_by_key[person, key]]
+    run = _runs[_by_key[person, key][0]]
     return JSONResponse({"run_id": run["run_id"], "state": "running"}, status_code=201)
 
 
@@ -261,7 +293,7 @@ async def run_state(request: Request) -> Response:
 
 def _served_by_app(run: dict[str, Any], person: str) -> dict[str, Any]:
     """The approval step of an order, for the one person it is assigned to."""
-    if person != APPROVER or run["workflow"] != ORDER["workflow"]:
+    if person != APPROVER or run["workflow"] not in APPROVALS:
         raise Refused(403, "FLOW-APPROVAL-NOT-ASSIGNED")
     return run
 
@@ -269,6 +301,11 @@ def _served_by_app(run: dict[str, Any], person: str) -> dict[str, Any]:
 def _hash(run: dict[str, Any]) -> str:
     text = json.dumps(run["input"], sort_keys=True)
     return "sha256:" + hashlib.sha256(text.encode()).hexdigest()
+
+
+def _shown(run: dict[str, Any]) -> dict[str, Any]:
+    """What the step hands to its app; the app shows ``item``."""
+    return run["input"] | {"item": run["input"][APPROVALS[run["workflow"]]]}
 
 
 async def task(request: Request) -> Response:
@@ -281,7 +318,7 @@ async def task(request: Request) -> Response:
             # A step with a form is one of the kind `form`, also when it only shows values.
             "kind": "form",
             "state": "open" if run["decision"] is None else "decided",
-            "title": ORDER["title"],
+            "title": WORKFLOWS[run["workflow"]]["title"],
             "outcomes": ["approved", "rejected"],
             "form": FORM,
             # The whole configuration of the step, as Flow hands it out.
@@ -289,7 +326,7 @@ async def task(request: Request) -> Response:
                 "assignees": {"persons": [APPROVER]},
                 "outcomes": ["approved", "rejected"],
                 "studio_app": {"app_ref": STEP_APP},
-                "form": {"schema": FORM, "initial": run["input"]},
+                "form": {"schema": FORM, "initial": _shown(run)},
             },
             "parameter_hash": _hash(run),
             "due_at": None,
@@ -344,7 +381,7 @@ def _open_tasks(person: str) -> list[dict[str, Any]]:
             },
         }
         for run in _runs.values()
-        if run["decision"] is None and run["workflow"] == ORDER["workflow"]
+        if run["decision"] is None and run["workflow"] in APPROVALS
     ]
 
 

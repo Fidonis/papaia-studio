@@ -18,6 +18,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Chart:** the backup job runs `papaia-studio-postgres` as `70:70` and uses `global.imagePullSecrets`.
   `backup.image.repository` and `tag` are empty by default; a repository of your own needs a tag.
 
+- **Photos** are readable only for the person who took them and for whoever may read an entry that holds them
+  (ADR-0104). Until now every user of an app could read a photo of that app whose id they knew. An app that
+  shows photos to others without keeping their id in a table column of the type `attachment` has to do so.
+
 ### Added
 
 - Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
@@ -28,7 +32,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Block apps are made for phones: the screens are a bar at the lower edge, the rows of a table are cards
   with a list for sorting, fields do not make Safari zoom, and an open app takes the whole page. Published
   apps get this with their next version.
-
+- Entries that go on to a workflow (ADR-0104): a form saves an entry and hands it over to papaia Flow in one
+  step. An entry starts at most one workflow, also after a lost answer, a second try or a time without a
+  connection. "My requests" can list the entries of a table with their state and a button to hand over later;
+  a link in the workflow opens the entry with its photo for people who may see it. The template "Driver orders" is
+  usable before the workflow is enabled. SDK: `store.insert` with `process`, `flow.submit`, `flow.entries`. App tables get
+  the system column `_flow` when a release is first used.
+- Entries assigned to a person (ADR-0104): whoever has the new right `assign` gives an entry to somebody of the
+  directory. That person sees it next to their own entries, confirms it step by step with time and optionally a
+  photo, and can change nothing else about it. The building block "Assigned entries" shows both sides, and the
+  template "Driver orders" has "My orders today" and "Assign orders". Who assigned, changed and confirmed an entry
+  and when is kept with it, and privacy requests cover it. Manifest: `assignment` of a table, `rows: involved` and
+  `assign` of a grant; an app with such a table needs a retention period. SDK: `store.assign`, `store.assignees`,
+  `store.assignments`, filter `_assigned`. App tables get the system columns `_assignee_sub` and `_trail`.
+- Forms have the switch "Record without a connection too".
+- After an answer of a language model, Studio asks before a mail, a webhook, a start or a decision in papaia Flow and
+  before changing or deleting entries, and shows target and content (ADR-0104, amends ADR-0082). Until now
+  these were refused.
 - Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
   papaia Flow and papaia Data in the platform catalog and follows it without a restart, offers its tasks
   to Mein Bereich and Flow and the person's apps to Flow, and translates the roles

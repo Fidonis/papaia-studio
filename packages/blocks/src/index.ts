@@ -52,6 +52,8 @@ export type {
   PageBlock,
   ParamBinding,
   Period,
+  AssignmentsBlock,
+  AssignmentStepDef,
   RequestsBlock,
   Screen,
   ScreenMode,
@@ -93,8 +95,8 @@ export type { AppHandle, EditorOptions, RenderOptions } from "./render/app.js";
 export type { CustomBlockContext, CustomBlockFunction, CustomTableAccess } from "./render/env.js";
 export { STARTER_KINDS, starterScreens, TEMPLATE_KINDS } from "./starters.js";
 export type { StarterKind, TemplateKind, StarterOptions } from "./starters.js";
-export { neutralScreens } from "./neutral.js";
-export type { NeutralField, NeutralOptions } from "./neutral.js";
+export { NEUTRAL_KINDS, neutralScreens } from "./neutral.js";
+export type { NeutralField, NeutralKind, NeutralOptions } from "./neutral.js";
 export { sampleClient } from "./sample.js";
 export type { SampleClientOptions } from "./sample.js";
 export { bootBlockApp, screensModule, SCREENS_MODULE } from "./boot.js";

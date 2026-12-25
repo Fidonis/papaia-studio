@@ -314,6 +314,8 @@ export const manifestFormDe = {
       review: "Wer lesen und schreiben darf, ist Teil der Version: mehr Rechte brauchen eine neue Prüfung.",
       read: "Wer darf lesen",
       write: "Wer darf schreiben",
+      assign: "Wer Einträge einer Person zuweisen darf",
+      involvedRows: "Jede Person sieht nur ihre eigenen und die ihr zugewiesenen Einträge",
       ownRows: "Jede Person sieht und ändert nur ihre eigenen Einträge",
       ownRowsHint: "Gilt für alle außer den Verantwortlichen; die Verantwortlichen der App sehen weiter alle Einträge.",
     },

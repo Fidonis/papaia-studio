@@ -5,6 +5,7 @@
  * uses snake_case. The mapping happens in exactly one place, `client.ts`, so the
  * two vocabularies never mix inside app code.
  */
+import type { FieldError } from "./protocol.js";
 
 /** A JSON scalar. */
 export type Scalar = string | number | boolean | null;
@@ -193,6 +194,105 @@ export interface StoreInsertResult {
    * signed in; until then they are not in the store, so do not query for them.
    */
   readonly queued?: boolean;
+  /**
+   * What became of the hand-over to a process (only with `process`, ADR-0104).
+   * Absent when the insert was queued: the shell hands the row over with it.
+   */
+  readonly process?: SubmitResult;
+}
+
+/**
+ * Hands a saved row over to a papaia Flow process, a declared `flow` start
+ * target. The platform builds the input from the stored row, so what runs in
+ * Flow is what was saved.
+ */
+export interface ProcessRequest {
+  /** Name of the `flow` egress target. */
+  readonly target: string;
+  /** Names of the process mapped to columns of the table. Photos cannot be handed over; use `link`. */
+  readonly fields: Readonly<Record<string, string>>;
+  /** Field of the process that gets the address of the row in this app, and the screen it opens. */
+  readonly link?: { readonly field: string; readonly screen: string };
+}
+
+/** `process` of `store.insert`. */
+export interface InsertProcess extends ProcessRequest {
+  /**
+   * A random UUID for this one entry. Keep it until the outcome is known and send
+   * it again after an error: the row is then found instead of entered twice.
+   */
+  readonly key: string;
+}
+
+/**
+ * Outcome of a hand-over:
+ *
+ * - `started`: the process runs, `runId` names it;
+ * - `open`: the row is saved, nothing was started. `code`, `messageKey` and
+ *   `fields` say why; try again with `flow.submit`;
+ * - `unclear`: the row is saved, the answer of Flow never came. With
+ *   `repeatable`, `flow.submit` finds out without starting a second process;
+ *   without, only Flow itself can tell.
+ */
+export type SubmitResult =
+  | { readonly status: "started"; readonly runId: string }
+  | { readonly status: "open"; readonly code: string; readonly messageKey: string; readonly fields?: readonly FieldError[] }
+  | { readonly status: "unclear"; readonly repeatable: boolean };
+
+/** The hand-over state of one stored row (`studio.flow.entries`). */
+export interface EntryState {
+  /** Id of the row. */
+  readonly id: string;
+  /** Whether the signed-in person entered it; only they can hand it over. */
+  readonly own: boolean;
+  /**
+   * `open` and `unclear` as in {@link SubmitResult}; `submitted`: handed over by
+   * somebody else, whose run Flow shows only to them; otherwise the state of the
+   * person's own run now.
+   */
+  readonly status: FlowRunItem["status"] | "open" | "unclear" | "submitted";
+  /** Only with `unclear`. */
+  readonly repeatable?: boolean;
+  readonly runId?: string;
+  readonly decision?: string;
+  /** Time of the last attempt (RFC 3339). */
+  readonly at?: string;
+}
+
+/** Somebody an entry can be assigned to (`studio.store.assignees`). */
+export interface Assignee {
+  /** What names the person in this app; not their account. */
+  readonly ref: string;
+  readonly name: string;
+}
+
+/** A person in the history of an entry. Only whoever may assign gets `ref` and `name`. */
+export interface PersonMark {
+  /** Whether it is the signed-in person. */
+  readonly me: boolean;
+  readonly ref?: string;
+  /** Empty when the directory no longer knows the person. */
+  readonly name?: string;
+}
+
+/** One step in the history of an entry, recorded by the platform. */
+export interface AssignmentStep {
+  readonly kind: "assigned" | "withdrawn" | "changed" | "confirmed";
+  /** Time of the platform (RFC 3339). */
+  readonly at: string;
+  readonly by: PersonMark;
+  /** Only with `assigned`. */
+  readonly to?: PersonMark;
+  /** Columns written by `changed` and `confirmed`. */
+  readonly columns?: readonly string[];
+}
+
+/** Whom an entry is assigned to and what happened to it (`studio.store.assignments`). */
+export interface AssignmentState {
+  readonly id: string;
+  readonly assignee?: PersonMark;
+  readonly createdBy?: PersonMark;
+  readonly steps: readonly AssignmentStep[];
 }
 
 /** Result of `store.update` and `store.delete`. */

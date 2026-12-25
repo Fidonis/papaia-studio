@@ -245,13 +245,17 @@ MODEL_OUTPUT_EFFECT = "model_output_effect"
 MODEL_OUTPUT_MODULE_CODE = "STUDIO-SAFE-001"
 
 
-def model_effect_error(kind: str, operation: str, target: str) -> RpcError:
+def model_effect_error(
+    kind: str, operation: str, target: str, dialog: Mapping[str, object] | None = None
+) -> RpcError:
     """A write, send or delete after a model answer, refused until the person confirms it.
 
     Model output is data, never an instruction (PLT-60): an app that received
     an answer of a language model cannot write, send or delete on its own.
     The envelope carries what the effect would do, taken from the call by the
     gateway (never from the model's text), so the shell can show it.
+    ``dialog`` adds what the shell's confirmation needs, with its single-use
+    token (ADR-0104); without it nobody can confirm (a channel without a shell).
     """
     return RpcError(
         ErrorCode.CONFIRMATION_REQUIRED,
@@ -261,7 +265,12 @@ def model_effect_error(kind: str, operation: str, target: str) -> RpcError:
         None,
         (MODEL_OUTPUT_EFFECT,),
         module_code=MODEL_OUTPUT_MODULE_CODE,
-        confirmation={"kind": kind, "operation": operation, "target": target[:256]},
+        confirmation={
+            "kind": kind,
+            "operation": operation,
+            "target": target[:256],
+            **(dialog or {}),
+        },
     )
 
 

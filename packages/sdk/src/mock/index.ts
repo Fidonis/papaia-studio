@@ -10,7 +10,7 @@
 import { errorPayload } from "../errors.js";
 import { ERROR_CODES, NO_IMAGE_MODEL_KEY, isPlainObject, isRpcErrorPayload, type RpcErrorPayload, type RpcResponse } from "../protocol.js";
 import type { BridgeHost, BridgeTransport, GatewayCall, ListenOutcome, SpeakRequest } from "../bridge/types.js";
-import type { JsonValue, Row, Where } from "../types.js";
+import type { Assignee, JsonValue, Row, Where } from "../types.js";
 import { matchesWhere } from "../where.js";
 import { aggregateRows, InvalidQuery, MOCK_COLUMN_TYPES, type MockColumnType } from "./aggregate.js";
 
@@ -66,6 +66,8 @@ export interface MockFixtures {
    * these scopes fail with `undeclared`, mirroring the gateway's rule 2.
    */
   readonly scopes?: readonly string[];
+  /** People of `store.assignees`; the first one is the mock's own person. */
+  readonly people?: readonly Assignee[];
   /** Artificial latency per call in milliseconds. */
   readonly latencyMs?: number;
   /**
@@ -112,6 +114,11 @@ export interface MockPhotoStore {
   addPhoto(photo: MockPhoto): string;
 }
 
+/** The mock's own person and a colleague. */
+const MOCK_PEOPLE: readonly Assignee[] = [
+  { ref: "00000000-0000-4000-9000-000000000001", name: "Demo User" },
+  { ref: "00000000-0000-4000-9000-000000000002", name: "Alex Example" },
+];
 const DEFAULT_USER = { display_name: "Demo User", locale: "en" } as const;
 const DEFAULT_APP = { slug: "demo-app", name: "Demo app", version: "dev", status: "draft" } as const;
 const DEFAULT_QUERY_LIMIT = 100;
@@ -180,6 +187,9 @@ function requiredScope(call: GatewayCall): string | undefined {
     case "store.insert":
     case "store.update":
     case "store.delete":
+    case "store.assign":
+    case "store.assignees":
+    case "store.assignments":
       return `store:${String(p["table"])}`;
     case "export.create":
       return `export:${String(p["format"])}`;
@@ -189,6 +199,8 @@ function requiredScope(call: GatewayCall): string | undefined {
       return `egress:${String(p["channel"])}/${String(p["target"])}`;
     case "flow.run":
     case "flow.runs":
+    case "flow.submit":
+    case "flow.entries":
       return `egress:flow/${String(p["target"])}`;
     default:
       return undefined;
@@ -254,10 +266,9 @@ function newestToken(token: unknown): { readonly count: number; readonly ids: re
  * between neither repeat nor hide another one. The page starts behind the last
  * of them that is left; when none is, paging starts again at the newest row.
  */
-function newestPage(rows: readonly Row[], where: Where, limit: number, token: unknown): { rows: Row[]; next_page_token: string | null } {
+function newestPage(rows: readonly Row[], matches: (row: Row) => boolean, limit: number, token: unknown): { rows: Row[]; next_page_token: string | null } {
   const newest = [...rows].reverse();
   const { count, ids } = newestToken(token);
-  const matches = (r: Row): boolean => matchesWhere(r, where);
   const last = newest.findLastIndex((r) => ids.includes(r["id"]));
   // Rows without an id cannot be named: only the count is left.
   const shown = ids.length > 0 ? 0 : count;
@@ -280,8 +291,37 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
   let nextId = 1;
   /** Runs started through a flow target, newest first. */
   const flowRuns = new Map<string, { readonly run_id: string; readonly started_at: string; readonly status: string; readonly decision: null }[]>();
+  /** Run of each row handed over with `process` or `flow.submit`. */
+  const entryRuns = new Map<string, { readonly run_id: string; readonly at: string }>();
+  const startRun = (target: string): string => {
+    const runId = String((flowRuns.get(target)?.length ?? 0) + 1);
+    flowRuns.set(target, [{ run_id: runId, started_at: new Date().toISOString(), status: "waiting", decision: null }, ...(flowRuns.get(target) ?? [])]);
+    return runId;
+  };
+  /** One row, one run: a second hand-over names the first one. */
+  const handOver = (id: string, target: string): { status: "started"; run_id: string } => {
+    const known = entryRuns.get(id) ?? { run_id: startRun(target), at: new Date().toISOString() };
+    entryRuns.set(id, known);
+    return { status: "started", run_id: known.run_id };
+  };
+  const insertKeys = new Map<string, string>();
   const photos = new Map<string, MockPhoto>(Object.entries(fixtures.media ?? {}));
   let exportCount = 0;
+  const people = fixtures.people ?? MOCK_PEOPLE;
+  /** Person of each assigned row, and what happened to it. The mock's own person is the first one. */
+  const assigned = new Map<string, string>();
+  const history = new Map<string, Record<string, unknown>[]>();
+  const mark = (ref: string): Record<string, unknown> => ({ me: ref === people[0]?.ref, ref, name: people.find((x) => x.ref === ref)?.name ?? "" });
+  const record = (id: string, step: Record<string, unknown>): void => {
+    history.set(id, [...(history.get(id) ?? []), { at: new Date().toISOString(), by: mark(people[0]?.ref ?? ""), ...step }]);
+  };
+  const idOf = (row: Row): string => (typeof row["id"] === "string" ? row["id"] : "");
+  const matches = (row: Row, where: Where): boolean => {
+    const { _assigned: whom, ...rest } = where;
+    const holder = assigned.get(idOf(row));
+    const fits = whom === undefined || (whom === "me" ? holder !== undefined && holder === people[0]?.ref : (whom === "nobody") === (holder === undefined));
+    return fits && matchesWhere(row, rest);
+  };
 
   const withTable = (name: unknown, fn: (rows: Row[]) => RpcResponse): RpcResponse => {
     const rows = typeof name === "string" ? tables.get(name) : undefined;
@@ -323,9 +363,9 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
           if (p["newest_first"] === true) {
             return order.length > 0 || p["order_by"] !== undefined
               ? fail(ERROR_CODES.invalidParams)
-              : ok(newestPage(rows, where, limit, p["page_token"]));
+              : ok(newestPage(rows, (r) => matches(r, where), limit, p["page_token"]));
           }
-          const matched = rows.filter((r) => matchesWhere(r, where));
+          const matched = rows.filter((r) => matches(r, where));
           matched.sort((a, b) => {
             for (const o of order) {
               const x = a[o.column];
@@ -355,6 +395,14 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         });
       case "store.insert":
         return withTable(p["table"], (rows) => {
+          const process = p["process"] as { readonly target: string; readonly key: string } | undefined;
+          if (process !== undefined) {
+            // Row ids are UUIDs on the platform, and `flow.submit` takes nothing else.
+            const id = insertKeys.get(process.key) ?? `00000000-0000-4000-8000-${String(nextId++).padStart(12, "0")}`;
+            if (!insertKeys.has(process.key)) rows.push({ ...(p["rows"] as Row[])[0], id });
+            insertKeys.set(process.key, id);
+            return ok({ ids: [id], process: handOver(id, process.target) });
+          }
           const ids: string[] = [];
           for (const row of p["rows"] as Row[]) {
             const id = typeof row["id"] === "string" ? row["id"] : `mock-${String(nextId++)}`;
@@ -367,8 +415,9 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         return withTable(p["table"], (rows) => {
           let count = 0;
           rows.forEach((row, i) => {
-            if (matchesWhere(row, p["where"] as Where)) {
+            if (matches(row, p["where"] as Where)) {
               rows[i] = { ...row, ...(p["set"] as Row) };
+              if (assigned.has(idOf(row))) record(idOf(row), { kind: "confirmed", columns: Object.keys(p["set"] as Row) });
               count += 1;
             }
           });
@@ -376,26 +425,64 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         });
       case "store.delete":
         return withTable(p["table"], (rows) => {
-          const keep = rows.filter((r) => !matchesWhere(r, p["where"] as Where));
+          const keep = rows.filter((r) => !matches(r, p["where"] as Where));
           const count = rows.length - keep.length;
           rows.splice(0, rows.length, ...keep);
           return ok({ count });
         });
+      case "store.assignees": {
+        const search = (typeof p["search"] === "string" ? p["search"] : "").toLowerCase();
+        return ok({ people: people.filter((x) => x.name.toLowerCase().includes(search)), more: false });
+      }
+      case "store.assign":
+        return withTable(p["table"], (rows) => {
+          const id = String(p["id"]);
+          const ref = typeof p["assignee"] === "string" ? p["assignee"] : null;
+          if (!rows.some((r) => r["id"] === id)) return ok({ count: 0 });
+          if (ref === null) {
+            assigned.delete(id);
+            record(id, { kind: "withdrawn" });
+          } else if (people.some((x) => x.ref === ref)) {
+            assigned.set(id, ref);
+            record(id, { kind: "assigned", to: mark(ref) });
+          } else return fail(ERROR_CODES.invalidParams);
+          return ok({ count: 1 });
+        });
+      case "store.assignments":
+        return withTable(p["table"], (rows) =>
+          ok({
+            items: (p["ids"] as string[])
+              .filter((id) => rows.some((r) => r["id"] === id))
+              .map((id) => {
+                const ref = assigned.get(id);
+                return { id, assignee: ref === undefined ? null : mark(ref), created_by: mark(people[0]?.ref ?? ""), steps: history.get(id) ?? [] };
+              }),
+          }),
+        );
       case "egress.send":
         // The mock never sends anything; it answers like a delivered send.
         if (p["channel"] === "flow") {
           const signal = typeof (p["payload"] as Record<string, unknown> | undefined)?.["correlation"] === "string";
           if (signal) return ok({ delivered: true, woken: 1 });
-          const target = String(p["target"]);
-          const runId = String((flowRuns.get(target)?.length ?? 0) + 1);
-          flowRuns.set(target, [{ run_id: runId, started_at: new Date().toISOString(), status: "waiting", decision: null }, ...(flowRuns.get(target) ?? [])]);
-          return ok({ delivered: true, run_id: runId, state: "running" });
+          return ok({ delivered: true, run_id: startRun(String(p["target"])), state: "running" });
         }
         return ok(p["channel"] === "mail" ? { delivered: true, recipients: 1 } : { delivered: true, status: 204 });
       case "flow.run":
         return ok({ run_id: String(p["run_id"]), state: "waiting", status: "waiting" });
       case "flow.runs":
         return ok({ items: (flowRuns.get(String(p["target"])) ?? []).slice(0, 20) });
+      case "flow.submit":
+        return withTable(p["table"], (rows) => (rows.some((r) => r["id"] === p["id"]) ? ok(handOver(String(p["id"]), String(p["target"]))) : fail(ERROR_CODES.notFound)));
+      case "flow.entries":
+        return withTable(p["table"], (rows) => {
+          const items = (p["ids"] as string[]).filter((id) => rows.some((r) => r["id"] === id));
+          return ok({
+            items: items.map((id) => {
+              const run = entryRuns.get(id);
+              return run === undefined ? { id, own: true, status: "open" } : { id, own: true, status: "waiting", decision: null, ...run };
+            }),
+          });
+        });
       case "task.context":
         // A mock approval step; the shell binds a real frame to one Flow task.
         return ok({
@@ -432,7 +519,7 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         const source =
           p["table"] === undefined
             ? ok(p["rows"])
-            : withTable(p["table"], (rows) => ok(rows.filter((r) => matchesWhere(r, (p["where"] ?? {}) as Where))));
+            : withTable(p["table"], (rows) => ok(rows.filter((r) => matches(r, (p["where"] ?? {}) as Where))));
         if (!source.ok) {
           return source;
         }

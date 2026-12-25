@@ -14,7 +14,8 @@
  * - row actions of table blocks: one tool permission per connector and
  *   access (`write` or `delete`) listing the action tools and their undo
  *   tools, after the read ones (S-04: writes are confirmed in the shell);
- * - workflow and requests blocks: one `{kind: egress, channel: flow, targets}`;
+ * - workflow and requests blocks and forms with a process: one
+ *   `{kind: egress, channel: flow, targets}`;
  * - `spec.store.tables` holds every declared table, so that removing a block
  *   for a moment never drops a table definition; the `store` permission names
  *   only the tables a block uses;
@@ -22,8 +23,12 @@
  *   attachment; personal columns stay `personal: true` and raise the table
  *   class to at least `personal`;
  * - a table block with `export` adds `{kind: export, formats: [csv]}`;
- * - a photo column in a form adds `{kind: media, capture: [photo], class}`
- *   with the most sensitive class of the tables involved;
+ * - a photo column in a form, a list of entries or a step adds
+ *   `{kind: media, capture: [photo], class}` with the most sensitive class of
+ *   the tables involved;
+ * - a table with `assignment` names the columns of its steps as
+ *   `assignment.confirm`; who may assign is a grant, which the author chooses;
+ * - forms with `offline: true` name their tables in `spec.offline`;
  * - a document block adds its table (and the customer's article list) to the
  *   store permission, the photo permission like a photo column, and at the end
  *   one `{kind: llm, models, with_data: true}` with every model it names;
@@ -48,6 +53,7 @@ export interface StoreTableSpec {
   name: string;
   class: DataClass;
   columns: StoreColumnSpec[];
+  assignment?: { confirm: string[] };
 }
 
 export interface ViewPermissionSpec { kind: "view"; view: string; params?: Record<string, ParamBinding> }
@@ -63,6 +69,8 @@ export type DerivedPermission = LlmPermissionSpec | ViewPermissionSpec | ToolPer
 export interface ManifestSpecPart {
   permissions: object[];
   store?: { tables: object[] };
+  /** Tables whose new entries may wait on a device; only when a form asks for it. */
+  offline?: { tables: string[] };
   /**
    * Always undefined: the manifest has no `spec.media`. Photos and speech are
    * `{kind: "media", capture: [...], class}` entries in `permissions`.
@@ -101,6 +109,11 @@ export function effectiveTableClass(table: Table): DataClass {
   return table.columns.some((c) => c.personal === true) ? maxClass(declared, "personal") : declared;
 }
 
+/** Columns only the person an entry is assigned to fills, in the order of the steps (ADR-0104). */
+export function confirmColumns(table: Table): string[] {
+  return (table.assignment?.steps ?? []).flatMap((step) => (step.photo === undefined ? [step.column] : [step.column, step.photo]));
+}
+
 function sortedParams(params: Record<string, ParamBinding>): Record<string, ParamBinding> {
   return Object.fromEntries(
     Object.entries(params)
@@ -127,14 +140,38 @@ export function sourcesOf(block: Block): string[] {
   }
 }
 
-/** Table names a block uses directly (forms, checklists, documents, custom blocks). */
+/** Flow targets a block names. */
+export function targetsOf(block: Block): string[] {
+  switch (block.type) {
+    case "workflow":
+    case "requests":
+      return [block.target];
+    case "form":
+      return block.process === undefined ? [] : [block.process.target];
+    default:
+      return [];
+  }
+}
+
+/** Columns whose photos a block takes or shows, with their table. */
+function photoColumns(block: Block): { readonly table: string; readonly columns: readonly string[] | undefined } | undefined {
+  if (block.type === "form" || block.type === "document") return { table: block.table, columns: block.fields.map((f) => f.column) };
+  if (block.type === "requests" && block.table !== undefined) return { table: block.table, columns: block.columns };
+  if (block.type === "assignments") return { table: block.table, columns: block.columns };
+  return undefined;
+}
+
+/** Table names a block uses directly (forms, checklists, lists of entries, documents, custom blocks). */
 export function tablesOf(block: Block): string[] {
   switch (block.type) {
     case "form":
     case "checklist":
+    case "assignments":
       return [block.table];
     case "document":
       return [block.table, ...(block.checks ?? []).flatMap((c) => c.articles?.table ?? [])];
+    case "requests":
+      return block.table === undefined ? [] : [block.table];
     case "custom":
       return [...(block.tables ?? [])];
     default:
@@ -200,7 +237,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     const [connector, access] = JSON.parse(key) as [string, "write" | "delete"];
     permissions.push({ kind: "tool", connector, tools: [...(writes.get(key) ?? [])].sort(), access });
   }
-  const flows = [...new Set(blocks.flatMap((b) => (b.type === "workflow" || b.type === "requests" ? [b.target] : [])))].sort();
+  const flows = [...new Set(blocks.flatMap(targetsOf))].sort();
   if (flows.length > 0) {
     permissions.push({ kind: "egress", channel: "flow", targets: flows });
   }
@@ -218,11 +255,13 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
 
   let mediaClass: DataClass | undefined;
   for (const block of blocks) {
-    if (block.type !== "form" && block.type !== "document") continue;
-    const table = declared.get(block.table);
-    if (table === undefined) continue;
+    const shown = photoColumns(block);
+    const table = shown === undefined ? undefined : declared.get(shown.table);
+    if (shown === undefined || table === undefined) continue;
+    const confirmed = block.type === "assignments" ? confirmColumns(table) : [];
     // The pages of a document are photos, whether a column keeps one or not; a text has none.
-    const photo = (block.type === "document" && block.input !== "text") || block.fields.some((f) => table.columns.find((c) => c.name === f.column)?.type === "photo");
+    const pages = block.type === "document" && block.input !== "text";
+    const photo = pages || table.columns.some((c) => c.type === "photo" && ((shown.columns?.includes(c.name) ?? true) || confirmed.includes(c.name)));
     if (photo) {
       const tableClass = effectiveTableClass(table);
       mediaClass = mediaClass === undefined ? tableClass : maxClass(mediaClass, tableClass);
@@ -256,10 +295,13 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
             if (column.personal === true) spec.personal = true;
             return spec;
           }),
+          ...(table.assignment === undefined ? {} : { assignment: { confirm: confirmColumns(table) } }),
         }),
       ),
     };
   }
+  const offline = [...new Set(blocks.flatMap((b) => (b.type === "form" && b.offline === true && declared.has(b.table) ? [b.table] : [])))].sort();
+  if (offline.length > 0) part.offline = { tables: offline };
   return part;
 }
 

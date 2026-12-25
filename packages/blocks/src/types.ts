@@ -88,11 +88,22 @@ export interface Column {
   personal?: boolean;
 }
 
+/** One thing the person an entry is assigned to confirms (ADR-0104). */
+export interface AssignmentStepDef {
+  label: string;
+  /** Column of type `datetime` that takes the time. */
+  column: string;
+  /** Column of type `photo`; the person may add one. */
+  photo?: string;
+}
+
 export interface Table {
   name: string;
   label?: string;
   class?: DataClass;
   columns: Column[];
+  /** Entries are given to a person who confirms them step by step (ADR-0104). */
+  assignment?: { steps: AssignmentStepDef[] };
 }
 
 export type ScreenMode = "normal" | "floor";
@@ -229,6 +240,24 @@ export interface FormBlock {
   submitLabel?: string;
   successMessage?: string;
   clearAfterSubmit?: boolean;
+  /** Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). */
+  process?: FormProcess;
+  /** Keep new entries on the device while there is no connection; left out: as the manifest says. */
+  offline?: boolean;
+}
+
+export interface FormProcess {
+  /** Name of a flow egress target; it fixes the process. */
+  target: string;
+  fields: FormProcessField[];
+  /** Text field of the process that gets the address of the entry in this app. */
+  link?: string;
+}
+
+/** A field of the process and the column it gets. */
+export interface FormProcessField {
+  name: string;
+  column: string;
 }
 
 export type ChecklistPeriod = "day" | "shift" | "none";
@@ -326,6 +355,28 @@ export interface RequestsBlock {
   /** Name of the flow egress target the requests were sent through. */
   target: string;
   title?: string;
+  /** Lists the entries of this app table with the state of their hand-over (ADR-0104). */
+  table?: string;
+  /** Column that names an entry; default the first one. */
+  labelColumn?: string;
+  /** Columns shown with an entry; default all. */
+  columns?: string[];
+}
+
+/** Entries of a table with `assignment`: the person's own to confirm, or all of them to assign (ADR-0104). */
+export interface AssignmentsBlock {
+  id: string;
+  type: "assignments";
+  width?: Width;
+  table: string;
+  view: "mine" | "all";
+  title?: string;
+  /** Column that names an entry; default the first one. */
+  labelColumn?: string;
+  /** Columns shown with an entry; default all. */
+  columns?: string[];
+  /** Date the entry is due; the person's list then starts with today and what is still open. */
+  dateColumn?: string;
 }
 
 /** A field read from a document; type, options and required come from the column. */
@@ -468,7 +519,7 @@ export interface StatusBlock {
   limit?: number;
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock | DocumentBlock;
+export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock | DocumentBlock | AssignmentsBlock;
 
 export type BlockType = Block["type"];
 
@@ -562,7 +613,7 @@ export const DATA_CLASSES: readonly DataClass[] = [
 
 export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
 
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests", "document"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests", "document", "assignments"];
 
 /** Results of a check of a document as they are stored (ADR-0103). */
 export const CHECK_STATES = ["found", "possible", "none", "unreadable"] as const;

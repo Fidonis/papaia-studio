@@ -32,7 +32,9 @@ export interface GrantFacts {
   /** Display name stored with the grant. */
   readonly label?: string;
   readonly operations: readonly Operation[];
-  readonly rows: "all" | "own";
+  readonly rows: "all" | "involved" | "own";
+  /** May say whom an entry is assigned to (ADR-0104). */
+  readonly assign?: boolean;
 }
 
 /** One own table the app uses. */
@@ -43,6 +45,8 @@ export interface OwnTable {
   /** A column holds personal data, or the table's class says so. */
   readonly personal: boolean;
   readonly grants: readonly GrantFacts[];
+  /** Its entries are assigned to people: "own" then covers what is assigned to them. */
+  readonly assigned?: boolean;
 }
 
 const PERSONAL = new Set(["personal", "employee", "special", "professional_secret"]);
@@ -54,6 +58,10 @@ const WHAT: Readonly<Record<Exclude<Rights, "owner">, { readonly operations: rea
   read: { operations: ["read"], rows: "all" },
 };
 
+function rowsOf(value: unknown): GrantFacts["rows"] {
+  return value === "own" || value === "involved" ? value : "all";
+}
+
 function factsOf(grant: unknown): GrantFacts | undefined {
   const kind = text(grant, ["who", "kind"]);
   if (kind !== "owner" && kind !== "audience" && kind !== "group") return undefined;
@@ -64,7 +72,8 @@ function factsOf(grant: unknown): GrantFacts | undefined {
     ...(kind === "group" ? { group } : {}),
     ...(label === "" ? {} : { label }),
     operations: OPERATIONS.filter((op) => get(grant, [op]) === true),
-    rows: get(grant, ["rows"]) === "own" ? "own" : "all",
+    rows: rowsOf(get(grant, ["rows"])),
+    ...(get(grant, ["assign"]) === true ? { assign: true } : {}),
   };
 }
 
@@ -111,6 +120,7 @@ export function ownTables(manifest: string, screensFile: string | null | undefin
         use: forms.has(name) && !shown.has(name) ? "entry" : "shared",
         personal: PERSONAL.has(text(table, ["class"])) || items(table, ["columns"]).some((c) => get(c, ["personal"]) === true || PERSONAL.has(text(c, ["class"]))),
         grants: items(table, ["grants"]).map(factsOf).filter((g) => g !== undefined),
+        ...(isRecord(get(table, ["assignment"])) ? { assigned: true } : {}),
       };
     });
 }
@@ -123,15 +133,20 @@ export function sharedWith(reach: Reach, groups: readonly string[], label?: stri
   return groups.map((group) => ({ who: "group", group, ...(label === undefined || label === "" || groups.length > 1 ? {} : { label: label.slice(0, 120) }), ...nothing }));
 }
 
-/** The grants of a choice: the owners first with every right, then the others. */
-export function grantsOf(rights: Rights, people: readonly GrantFacts[]): readonly GrantFacts[] {
-  const owner: GrantFacts = { who: "owner", operations: EVERYTHING, rows: "all" };
-  return rights === "owner" ? [owner] : [owner, ...people.map((p) => ({ ...p, ...WHAT[rights] }))];
+/**
+ * The grants of a choice: the owners first with every right, then the others.
+ * With `assigned`, the owners assign, and "own" covers what is assigned to a person.
+ */
+export function grantsOf(rights: Rights, people: readonly GrantFacts[], assigned = false): readonly GrantFacts[] {
+  const owner: GrantFacts = { who: "owner", operations: EVERYTHING, rows: "all", ...(assigned ? { assign: true } : {}) };
+  if (rights === "owner") return [owner];
+  const what = WHAT[rights];
+  return [owner, ...people.map((p) => ({ ...p, ...what, rows: assigned && what.rows === "own" ? ("involved" as const) : what.rows }))];
 }
 
 function fingerprint(grants: readonly GrantFacts[]): string {
   return grants
-    .map((g) => `${g.who}\u0000${g.group ?? ""}\u0000${g.operations.join(",")}\u0000${g.rows}`)
+    .map((g) => `${g.who}\u0000${g.group ?? ""}\u0000${g.operations.join(",")}\u0000${g.rows}\u0000${g.assign === true ? "assign" : ""}`)
     .sort()
     .join("\u0001");
 }
@@ -140,7 +155,7 @@ function fingerprint(grants: readonly GrantFacts[]): string {
 export function rightsOf(table: OwnTable, people: readonly GrantFacts[]): RightsChoice | undefined {
   if (table.grants.length === 0) return undefined;
   const written = fingerprint(table.grants);
-  return RIGHTS.find((rights) => fingerprint(grantsOf(rights, people)) === written) ?? "keep";
+  return RIGHTS.find((rights) => fingerprint(grantsOf(rights, people, table.assigned)) === written) ?? "keep";
 }
 
 /** Whether the grants say what the dialog writes, for whichever people they name. */
@@ -164,7 +179,8 @@ export function initialRights(table: OwnTable, people: readonly GrantFacts[], be
   if (now === "keep" && before.length === 0 && isChoice(table)) return undefined;
   const chosenForOthers = now === "keep" && rightsOf(table, before) !== "keep";
   if (now !== undefined && !chosenForOthers) return now;
-  return table.use === "entry" ? "own" : undefined;
+  // Assigned entries are made for the narrow answer: everybody sees what is theirs to do.
+  return table.use === "entry" || table.assigned === true ? "own" : undefined;
 }
 
 /** Whether the choice shows every entry to the others and the table holds personal data. */
@@ -174,13 +190,13 @@ export function needsPersonalConsent(table: OwnTable, rights: RightsChoice | und
 
 function toValue(grant: GrantFacts): Value {
   const who: Value = grant.who === "group" ? { kind: "group", id: grant.group ?? "", ...(grant.label === undefined ? {} : { label: grant.label }) } : { kind: grant.who };
-  return { who, ...Object.fromEntries(grant.operations.map((op) => [op, true])), ...(grant.rows === "own" ? { rows: "own" } : {}) };
+  return { who, ...Object.fromEntries(grant.operations.map((op) => [op, true])), ...(grant.assign === true ? { assign: true } : {}), ...(grant.rows === "all" ? {} : { rows: grant.rows }) };
 }
 
 /** Whether writing `rights` for the table would change its grants. */
 export function changesGrants(table: OwnTable, rights: RightsChoice | undefined, people: readonly GrantFacts[]): boolean {
   if (rights === undefined || rights === "keep") return false;
-  return table.grants.length === 0 || fingerprint(grantsOf(rights, people)) !== fingerprint(table.grants);
+  return table.grants.length === 0 || fingerprint(grantsOf(rights, people, table.assigned)) !== fingerprint(table.grants);
 }
 
 /**
@@ -196,7 +212,7 @@ export function setTableRights(source: string, chosen: Readonly<Record<string, R
     tables.forEach((table, index) => {
       const rights = chosen[text(table, ["name"])];
       if (rights === undefined || rights === "keep") return;
-      editor.set(["spec", "store", "tables", index, "grants"], grantsOf(rights, people).map(toValue), { flowMaps: true });
+      editor.set(["spec", "store", "tables", index, "grants"], grantsOf(rights, people, isRecord(get(table, ["assignment"]))).map(toValue), { flowMaps: true });
     });
   })?.text;
 }

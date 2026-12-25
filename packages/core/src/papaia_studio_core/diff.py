@@ -37,7 +37,6 @@ from papaia_studio_core.manifest import (
     LlmPermission,
     Manifest,
     Reach,
-    RowScope,
     StoreColumn,
     StoreGrant,
     StoreTable,
@@ -287,7 +286,8 @@ def _store_changes(old: Manifest, new: Manifest) -> list[Change]:
 
 def _grant_signature(grant: StoreGrant) -> str:
     """What a grant allows (its display label is not a capability)."""
-    return _canonical({"ops": sorted(grant.operations), "rows": grant.rows.value})
+    assign = {"assign": True} if grant.assign else {}
+    return _canonical({"ops": sorted(grant.operations), "rows": grant.rows.value, **assign})
 
 
 def _widens(before: StoreGrant | None, after: StoreGrant) -> bool:
@@ -296,7 +296,7 @@ def _widens(before: StoreGrant | None, after: StoreGrant) -> bool:
         return True
     if after.operations - before.operations:
         return True
-    return before.rows is RowScope.OWN and after.rows is RowScope.ALL
+    return after.rows.rank > before.rows.rank or (after.assign and not before.assign)
 
 
 def _grant_changes(name: str, before: StoreTable | None, after: StoreTable) -> list[Change]:

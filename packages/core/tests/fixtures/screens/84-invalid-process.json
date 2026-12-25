@@ -1,0 +1,143 @@
+{
+  "description": "A hand-over that fills a field twice, names a photo and an unknown column, entries with personal data on a device, and columns without a table.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      },
+      {
+        "name": "people",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text",
+            "required": true,
+            "personal": true
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "form",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              }
+            ],
+            "process": {
+              "target": "driver-orders",
+              "fields": [
+                {
+                  "name": "customer",
+                  "column": "customer"
+                },
+                {
+                  "name": "customer",
+                  "column": "due"
+                },
+                {
+                  "name": "picture",
+                  "column": "photo"
+                },
+                {
+                  "name": "other",
+                  "column": "missing"
+                }
+              ],
+              "link": "customer"
+            }
+          },
+          {
+            "id": "private",
+            "type": "form",
+            "table": "people",
+            "fields": [
+              {
+                "column": "customer"
+              }
+            ],
+            "offline": true
+          },
+          {
+            "id": "bare",
+            "type": "requests",
+            "target": "driver-orders",
+            "labelColumn": "customer"
+          },
+          {
+            "id": "list",
+            "type": "requests",
+            "target": "driver-orders",
+            "table": "orders",
+            "columns": [
+              "missing"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "duplicate_process_field",
+      "path": "/screens/0/blocks/0/process/fields/1/name"
+    },
+    {
+      "code": "process_photo",
+      "path": "/screens/0/blocks/0/process/fields/2/column"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/0/process/fields/3/column"
+    },
+    {
+      "code": "duplicate_process_field",
+      "path": "/screens/0/blocks/0/process/link"
+    },
+    {
+      "code": "offline_class",
+      "path": "/screens/0/blocks/1/offline"
+    },
+    {
+      "code": "columns_without_table",
+      "path": "/screens/0/blocks/2/labelColumn"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/3/columns/0"
+    }
+  ]
+}

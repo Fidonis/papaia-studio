@@ -310,6 +310,8 @@ export const manifestFormEn: Widen<typeof manifestFormDe> = {
       review: "Who may read and write is part of the version: more rights need a new review.",
       read: "Who may read",
       write: "Who may write",
+      assign: "Who may assign entries to a person",
+      involvedRows: "Each person sees only their own entries and those assigned to them",
       ownRows: "Each person sees and changes only their own entries",
       ownRowsHint: "Applies to everyone else you choose; the people responsible for the app keep seeing every entry.",
     },

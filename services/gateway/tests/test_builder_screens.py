@@ -567,6 +567,26 @@ def test_documents_only_with_a_model_that_reads_images() -> None:
         assert len(notes) == 1 and "does not read images" in notes[0]
 
 
+def test_a_form_keeps_saving_when_its_process_is_not_available() -> None:
+    form = {
+        "id": "form",
+        "type": "form",
+        "table": "orders",
+        "fields": [{"column": "customer"}],
+        "process": {"target": "driver-orders", "fields": [{"name": "c", "column": "customer"}]},
+    }
+    document = {
+        "version": 1,
+        "tables": [{"name": "orders", "columns": [{"name": "customer", "type": "text"}]}],
+        "screens": [{"id": "main", "title": "Orders", "blocks": [form]}],
+    }
+    allowed = Grounding(allowed_processes=["driver-orders"])
+    assert check_sources(document, allowed, "en") == (document, [])
+    checked, notes = check_sources(document, Grounding(), "en")
+    assert checked["screens"][0]["blocks"] == [{k: v for k, v in form.items() if k != "process"}]
+    assert len(notes) == 1 and "'driver-orders'" in notes[0]
+
+
 def test_summary_names_the_request_blocks() -> None:
     assert "1× process start" in summarize(None, _request_app("leave"), "en")
     assert "1× Liste der eigenen Anträge" in summarize(None, _request_app("leave"), "de")

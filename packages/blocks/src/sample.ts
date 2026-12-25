@@ -5,11 +5,14 @@
  * preview does not jump between renders.
  */
 import type {
+  Assignee,
+  AssignmentState,
   CapturedDocument,
   CapturedPhoto,
   DocumentFieldRequest,
   DocumentReading,
   DocumentReadRequest,
+  EntryState,
   ExportRequest,
   ExportResult,
   FlowRunItem,
@@ -20,6 +23,7 @@ import type {
   StoreAggregateResult,
   StoreCountResult,
   StoreFigures,
+  PersonMark,
   StoreInsertResult,
   StoreQueryOptions,
   StoreQueryResult,
@@ -27,7 +31,7 @@ import type {
   Where,
 } from "@papaia-studio/sdk";
 
-import { tidy, toNumber } from "./render/format.js";
+import { localDate, tidy, toNumber } from "./render/format.js";
 import { cellDate, isoDay as dayOf, periodStart } from "./render/periods.js";
 import type { Block, Column, ScreensV1, Source, StatusRule, ToolSource } from "./types.js";
 
@@ -302,7 +306,7 @@ function sourceUses(screens: ScreensV1): Map<string, SourceUse> {
   return uses;
 }
 
-function matches(row: Row, where: Where | undefined): boolean {
+function meetsAll(row: Row, where: Where | undefined): boolean {
   if (where === undefined) return true;
   return Object.entries(where).every(([column, condition]) => {
     const value = row[column] ?? null;
@@ -346,7 +350,7 @@ function sampleFigures(rows: readonly Row[], column: string | undefined): StoreF
 
 /** The platform's answer to one question about a table, made from the sample rows (ADR-0096). */
 function sampleAggregate(all: readonly Row[], { where, column, groupBy = [], limit = 200 }: StoreAggregateQuery): StoreAggregateResult {
-  const rows = all.filter((row) => matches(row, where));
+  const rows = all.filter((row) => meetsAll(row, where));
   const found = new Map<string, { readonly keys: Scalar[]; readonly rows: Row[] }>();
   for (const row of groupBy.length === 0 ? [] : rows) {
     const keys = groupBy.map(({ column: name, period }): Scalar => {
@@ -421,6 +425,20 @@ function sampleRuns(): FlowRunItem[] {
   });
 }
 
+const PEOPLE: readonly [Assignee, Assignee] = [
+  { ref: "00000000-0000-4000-9000-000000000001", name: "Anna Beispiel" },
+  { ref: "00000000-0000-4000-9000-000000000002", name: "Ben Beispiel" },
+];
+
+/** Hand-over states for the preview: every state people ask about, the first entry waits. */
+function sampleStates(ids: readonly string[]): EntryState[] {
+  const runs = sampleRuns();
+  return ids.map((id, i): EntryState => {
+    const run = runs[i % (runs.length + 1)];
+    return run === undefined ? { id, own: true, status: "open" } : { id, own: true, status: run.status, runId: String(i + 1), at: run.startedAt };
+  });
+}
+
 /**
  * Creates the preview client. Tables used by checklists start empty (a
  * checklist is filled by ticking); every other table gets sample rows.
@@ -432,6 +450,13 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
   const tables = new Map<string, Row[]>();
   /** Order in which the rows of a table were added; the first sample row is the newest. */
   const added = new Map<string, number>();
+  /** Who holds an entry; the first person is the viewer. */
+  const holders = new Map<string, Assignee>();
+  const matches = (row: Row, where: Where | undefined): boolean => {
+    const { _assigned: whom, ...rest } = where ?? {};
+    const holder = holders.get(JSON.stringify(row["id"]));
+    return (whom === undefined || (whom === "me" ? holder === PEOPLE[0] : (whom === "nobody") === (holder === undefined))) && meetsAll(row, rest);
+  };
   for (const table of screens.tables ?? []) {
     const rnd = random(seedOf(table.name));
     const use = uses.get(`table:${table.name}`);
@@ -442,6 +467,21 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
           id: `sample-${table.name}-${String(i + 1)}`,
           ...Object.fromEntries(table.columns.map((c) => [c.name, columnValue(c, i, rnd, words, periods, use?.fields.get(c.name) ?? {})])),
         }));
+    // The entries people ask about first: due today and mine, one step further each, some with nobody.
+    const steps = table.assignment?.steps ?? [];
+    if (steps.length > 0) {
+      const due = screens.screens.flatMap((x) => x.blocks).flatMap((b) => (b.type === "assignments" && b.table === table.name && b.dateColumn !== undefined ? [b.dateColumn] : []));
+      rows.forEach((row, i) => {
+        const set: Record<string, JsonValue> = { ...row };
+        steps.forEach((step, n) => {
+          if (n >= i % (steps.length + 1)) set[step.column] = null;
+          if (step.photo !== undefined) set[step.photo] = null;
+        });
+        for (const name of due) if (i < 3) set[name] = table.columns.find((c) => c.name === name)?.type === "date" ? localDate(new Date()) : new Date().toISOString();
+        rows[i] = set;
+        if (i % 4 !== 3) holders.set(JSON.stringify(row["id"]), i < 3 ? PEOPLE[0] : PEOPLE[1]);
+      });
+    }
     rows.forEach((row, i) => added.set(JSON.stringify(row["id"]), -i));
     tables.set(table.name, rows);
   }
@@ -534,7 +574,7 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
           return Promise.reject(error instanceof Error ? error : new Error(String(error)));
         }
       },
-      insert: (table: string, input: Row | readonly Row[]): Promise<StoreInsertResult> => {
+      insert: (table: string, input: Row | readonly Row[], options): Promise<StoreInsertResult> => {
         try {
           const rows = tableRows(table);
           const list: readonly Row[] = Array.isArray(input) ? input : [input as Row];
@@ -545,7 +585,7 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
             rows.push({ ...row, id });
             return id;
           });
-          return Promise.resolve({ ids });
+          return Promise.resolve(options?.process === undefined ? { ids } : { ids, process: { status: "started", runId: "1" } });
         } catch (error) {
           return Promise.reject(error instanceof Error ? error : new Error(String(error)));
         }
@@ -576,6 +616,17 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
           return Promise.reject(error instanceof Error ? error : new Error(String(error)));
         }
       },
+      assign: () => Promise.reject(unsupported("Assigning")),
+      assignees: () => Promise.resolve({ people: PEOPLE, more: false }),
+      assignments: (_table: string, ids: readonly string[]) =>
+        Promise.resolve(
+          ids.map((id): AssignmentState => {
+            const holder = holders.get(JSON.stringify(id));
+            const at = new Date(Date.now() - 3_600_000).toISOString();
+            const mark = (p: Assignee): PersonMark => ({ me: p === PEOPLE[0], ...p });
+            return holder === undefined ? { id, steps: [] } : { id, assignee: mark(holder), steps: [{ kind: "assigned", at, by: mark(PEOPLE[1]), to: mark(holder) }] };
+          }),
+        ),
     },
     export: {
       create: ((request: ExportRequest): Promise<ExportResult> => {
@@ -591,6 +642,8 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
       signal: () => Promise.reject(unsupported("Starting a workflow")),
       run: () => Promise.reject(unsupported("Starting a workflow")),
       runs: () => Promise.resolve(sampleRuns()),
+      submit: () => Promise.reject(unsupported("Starting a workflow")),
+      entries: (_table: string, ids: readonly string[]) => Promise.resolve(sampleStates(ids)),
     },
     task: {
       context: () => Promise.reject(unsupported("Working on a task")),
