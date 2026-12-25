@@ -168,8 +168,8 @@ class DocumentReading:
 _TYPES: Final[dict[str, str]] = {
     "text": "a short text, exactly as written",
     "longtext": "a text, exactly as written",
-    "integer": "a whole number as a JSON number, without unit",
-    "decimal": "a JSON number with a decimal point, without unit",
+    "integer": "a whole number as a JSON number, without unit; a German 2.350 is 2350",
+    "decimal": "a JSON number with a decimal point, without unit; a German 2.350 is 2350",
     "boolean": "true or false",
     "date": 'a date as "YYYY-MM-DD"',
     "datetime": 'a date with time as "YYYY-MM-DDTHH:MM"',
@@ -223,6 +223,8 @@ def document_messages(
     order = "\n".join(
         [
             f"The document has {len(pages)} page(s). Keys of the answer: {', '.join(keys)}.",
+            f'"pages" has exactly {len(pages)} string(s), not one per line: lines are separated '
+            "by \\n inside the string.",
             "Declared fields:",
             *(_field_line(f) for f in fields),
         ]
@@ -345,7 +347,11 @@ def parse_answer(
     raw_pages, complete, values = data["pages"], data["complete"], data["fields"]
     if not isinstance(raw_pages, list) or not all(isinstance(p, str) for p in raw_pages):
         raise DocumentAnswerError("pages is not a list of texts")
-    if len(raw_pages) > page_count or any(len(p) > _MAX_PAGE_CHARS for p in raw_pages):
+    if len(raw_pages) > page_count:
+        # Some models give one string per line. Nothing is lost, only where a page
+        # ends: with several pages the rest stays empty, so the copy is not complete.
+        raw_pages = ["\n".join(raw_pages)]
+    if any(len(p) > _MAX_PAGE_CHARS for p in raw_pages):
         raise DocumentAnswerError("more text than the document can hold")
     if not isinstance(complete, bool) or not isinstance(values, dict):
         raise DocumentAnswerError("complete or fields has the wrong type")
@@ -463,7 +469,8 @@ def _in_text(spec: DocumentField, value: str | float | bool, text: str) -> bool 
     if isinstance(value, bool):
         return None
     if isinstance(value, int | float):
-        return any(value in _numbers(token) for token in _TOKEN.findall(text))
+        mark = _decimal_mark(text)
+        return any(value in _numbers(token, mark) for token in _TOKEN.findall(text))
     if spec.type in {"date", "datetime"}:
         return _date_in(date.fromisoformat(value[:10]), text)
     if spec.type == "choice":
@@ -473,19 +480,47 @@ def _in_text(spec: DocumentField, value: str | float | bool, text: str) -> bool 
     return bool(letters) and letters in _letters(text)
 
 
-def _numbers(token: str) -> set[float]:
-    """What a printed number can mean: ``1.250`` is 1250 in German and 1.25 in English."""
-    compact = re.sub(r"['\s  ]", "", token)
-    found: set[float] = set()
+_PRINTED: Final = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*(?![.,]?\d)")
+_DOTTED_DATE: Final = re.compile(r"(?<![\d.])\d{1,2}\.\s?\d{1,2}\.\s?(?:\d{4}|\d{2})(?![\d.])")
+
+
+def _decimal_mark(text: str) -> Literal[",", "."] | None:
+    """How this document writes decimals, or ``None`` when it does not show it.
+
+    ``2.350`` is 2350 in one document and 2.35 in another; only the other numbers tell.
+    """
+    printed = _PRINTED.findall(text)
+
+    def some(pattern: str) -> bool:
+        return any(re.fullmatch(pattern, p) for p in printed)
+
+    comma = some(r"0,\d+|\d+,(?:\d{1,2}|\d{4,})|\d{1,3}(?:\.\d{3})+,\d+")
+    point = some(r"0\.\d+|\d{1,3}(?:,\d{3})+\.\d+")
+    if comma or point:
+        return None if comma and point else "," if comma else "."
+    # Weak signs: "4.1" may be a class or a section, a dotted date is no number.
+    dotted, german = some(r"\d+\.(?:\d{1,2}|\d{4,})"), _DOTTED_DATE.search(text) is not None
+    return None if dotted == german else "," if german else "."
+
+
+def _numbers(token: str, mark: Literal[",", "."] | None) -> set[float]:
+    """What a printed number means where decimals are written with ``mark``.
+
+    A number that can be read in two ways means nothing as long as ``mark`` is unknown.
+    """
+    compact = re.sub(r"['\s\u00a0\u202f]", "", token)
+    read: dict[str, float] = {}
     for thousands, decimal in ((".", ","), (",", ".")):
-        try:
-            found.add(abs(float(compact.replace(thousands, "").replace(decimal, "."))))
-        except ValueError:
-            continue
+        t, d = re.escape(thousands), re.escape(decimal)
+        if re.fullmatch(rf"(?:\d+|[1-9]\d{{0,2}}(?:{t}\d{{3}})+)(?:{d}\d+)?", compact):
+            read[decimal] = float(compact.replace(thousands, "").replace(decimal, "."))
+    found = set(read.values())
+    if len(found) > 1:
+        found = {read[mark]} if mark is not None else set()
     # Two numbers next to each other ("4 250") may also stand for themselves.
     if " " in token:
         for part in token.split():
-            found |= _numbers(part.strip(".,"))
+            found |= _numbers(part.strip(".,"), mark)
     return found | {-n for n in found}
 
 

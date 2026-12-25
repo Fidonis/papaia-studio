@@ -127,6 +127,21 @@ def test_a_value_fits_its_field_or_counts_as_not_read(
         (1250.5, {"type": "decimal"}, "1 250,5 kg", True),
         (1250.0, {"type": "decimal"}, "12500 kg", False),
         (4, {"type": "integer"}, "4 250", True),
+        # The other numbers and dates tell whether 2.350 is 2350 or 2.35.
+        (2350, {"type": "decimal"}, "Blei 2.350 mg/kg, pH-Wert 8,0", True),
+        (2.35, {"type": "decimal"}, "Blei 2.350 mg/kg, pH-Wert 8,0", False),
+        (2.35, {"type": "decimal"}, "04.12.2026 Blei 2.350 mg/kg", False),
+        (2.35, {"type": "decimal"}, "Lead 2.350 mg/kg, zinc 0.4 mg/kg", True),
+        (2350, {"type": "decimal"}, "Lead 2.350 mg/kg, zinc 0.4 mg/kg", False),
+        (2350, {"type": "decimal"}, "Lead 2,350 mg/kg, pH 8.0", True),
+        (2.35, {"type": "decimal"}, "Blei 2,350 mg/kg, Klasse 4.1, 8,0", True),
+        # Nothing tells: neither reading is confirmed.
+        (2350, {"type": "decimal"}, "Blei 2.350 mg/kg", False),
+        (2.35, {"type": "decimal"}, "Blei 2.350 mg/kg", False),
+        (2350, {"type": "decimal"}, "2.350 mg/kg, 0,4 and 0.4", False),
+        # A lost decimal mark is no thousands separator.
+        (80, {"type": "decimal"}, "pH-Wert 8,0", False),
+        (350, {"type": "decimal"}, "0,350 mg/kg", False),
         ("2026-12-03", {"type": "date"}, "am 3.12.26", True),
         ("2026-12-03", {"type": "date"}, "Dec 3, 2026", True),
         ("2026-12-03", {"type": "date"}, "3. Dezember 2026", True),
@@ -150,7 +165,6 @@ def test_a_value_the_copied_text_does_not_hold_is_marked(
         json.dumps(_answer(comment="x")),
         json.dumps(_answer(pages="text")),
         json.dumps(_answer(pages=[1])),
-        json.dumps(_answer(pages=["a", "b"])),
         json.dumps(_answer(pages=["x" * 12_001])),
         json.dumps(_answer(complete="yes")),
         json.dumps(_answer(fields=[])),
@@ -624,3 +638,23 @@ async def test_a_text_needs_no_photo_permission_but_a_declared_model(eyes: Any) 
         assert (await _said(h)).json()["ok"]
         _refused(await _said(h, model="other"), "undeclared", "undeclared")
     await _stop(h)
+
+
+def test_a_model_that_gives_one_string_per_line_is_understood() -> None:
+    lines = ["Lieferschein 4711", "Gewicht 1.250,5 kg", "Datum 03.12.2026"]
+    fields = [_spec(name="weight", type="decimal")]
+    answer = json.dumps({"pages": lines, "complete": True, "fields": {"weight": 1250.5}})
+    one = parse_answer(answer, fields, page_count=1)
+    assert one.pages == ("\n".join(lines),)
+    assert one.complete
+    assert one.fields["weight"].in_text is True
+    # Where a page ends is unknown, and so is whether every page was copied.
+    two = parse_answer(answer, fields, page_count=2)
+    assert two.pages == ("\n".join(lines), "")
+    assert not two.complete
+
+
+def test_joined_lines_have_the_limit_of_a_page() -> None:
+    answer = json.dumps({"pages": ["x" * 7000] * 2, "complete": True, "fields": {}})
+    with pytest.raises(DocumentAnswerError, match="more text"):
+        parse_answer(answer, [_spec()], page_count=1)

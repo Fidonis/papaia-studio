@@ -418,7 +418,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     const values: Record<string, LimitValue> = {};
     for (const { field, column } of this.fields()) {
       const unit = field.unitColumn === undefined ? undefined : row[field.unitColumn];
-      values[column.name] = { value: column.name in errors ? null : row[column.name], ...(typeof unit === "string" ? { unit } : {}) };
+      const unsure = [column.name, field.unitColumn].some((name) => name !== undefined && this.noteOf(name) === "document.not_in_text");
+      values[column.name] = { value: column.name in errors ? null : row[column.name], ...(typeof unit === "string" ? { unit } : {}), ...(unsure ? { unsure } : {}) };
     }
     return judge(limits.rules, values);
   }
@@ -430,6 +431,12 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
       errors: Object.fromEntries(Object.entries(state.errors).filter(([key]) => key !== column)),
       problems: Object.fromEntries(Object.entries(state.problems).filter(([key]) => key !== column)),
     }));
+  }
+
+  /** The person has compared the value with the page. The button goes away, so the focus moves to the field. */
+  private confirmValue(column: string): void {
+    this.setState((state) => ({ touched: { ...state.touched, [column]: true } }));
+    document.getElementById(this.fieldId(column))?.focus();
   }
 
   /** What the fields say as a row, or what is wrong with them. */
@@ -729,6 +736,11 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
         this.set(column.name, v);
       } })}
       ${ids.note === undefined || note === undefined ? null : html`<p class="pb-field-note" id=${ids.note}><${ToneMark} tone="warn" />${env.t(note)}</p>`}
+      ${note === "document.not_in_text"
+        ? html`<button type="button" class="pb-button pb-button-quiet" aria-label=${env.t("document.confirm_value_of", { field: label })} disabled=${this.state.saving || this.state.unknown !== undefined} onClick=${() => {
+            this.confirmValue(column.name);
+          }}>${env.t("document.confirm_value")}</button>`
+        : null}
       ${ids.help === undefined ? null : html`<p class="pb-help" id=${ids.help}>${field.hint}</p>`}
       ${ids.error === undefined || error === undefined ? null : html`<p class="pb-field-error" id=${ids.error}>${error}</p>`}
     </div>`;
@@ -768,8 +780,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   /** Every result on what stands in the fields right now, worked out once for all places that show it. */
   private findings(): readonly Finding[] {
     const { block, env } = this.props;
-    const { reading, articles, drafts } = this.state;
-    const from = [block, env.locale, reading, articles, drafts] as const;
+    const { reading, articles, drafts, touched } = this.state;
+    const from = [block, env.locale, reading, articles, drafts, touched] as const;
     if (this.found === undefined || from.some((x, i) => x !== this.found?.from[i])) {
       const judged = this.judged();
       this.found = { from, all: [...(block.checks ?? []).map((check) => this.checkFinding(check)), ...(judged === undefined ? [] : [this.limitFinding(judged)])] };

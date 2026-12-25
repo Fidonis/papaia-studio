@@ -135,7 +135,9 @@ Sie jede Seite auf, glatt und bei gutem Licht. Das Auslesen kann ein bis zwei Mi
 danach **jedes** Feld mit der Seite daneben:
 
 - Ein leeres Feld mit einem Hinweis wurde nicht gelesen. Füllen Sie es aus, falls es im Dokument steht.
-- „Dieser Wert steht nicht im gelesenen Text“ heißt: Sehen Sie genau hin, der Wert kann erfunden sein.
+- „Dieser Wert steht nicht eindeutig im gelesenen Text“ heißt: Sehen Sie genau hin. Der Wert kann erfunden oder
+  ein Trennzeichen falsch gelesen sein (2.350 kann 2350 oder 2,35 sein). Berichtigen Sie ihn oder drücken Sie
+  „Wert stimmt“. So lange bleibt die Ampel offen.
 - Gespeichert wird erst, wenn Sie den Knopf drücken.
 
 Manche Apps achten auf Hinweise auf Gefahrgut oder gefährlichen Abfall. Das Ergebnis steht über dem ersten Feld;
