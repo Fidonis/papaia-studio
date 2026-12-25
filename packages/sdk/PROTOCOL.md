@@ -337,12 +337,12 @@ administration did not release for apps are refused with `user_forbidden`
 (`write_not_enabled`).
 
 After model output in the frame (ADR-0082) the same holds for every other effect: `store.update`,
-`store.delete`, `egress.send` on every channel, `flow.submit`, `store.insert` with a `process`, and
+`store.delete`, `store.assign`, `egress.send` on every channel, `flow.submit`, `store.insert` with a `process`, and
 `task.complete`. The first answer carries the reason `model_output_effect` (module code
 `STUDIO-SAFE-001`), and its `confirmation` has besides the members above `kind`, `operation` (for example
 `egress.mail`, `store.update/<table>`), `target`, `details` (at most 20 entries `{name, value}` of what is
 written or sent, long values end with `…`) and `details_more` (how many entries the list leaves out).
-Everything comes from the call. The token fits exactly that call of that session and release, lives 60
+Everything comes from the call. The token fits exactly that call of that session, frame and release, lives 60
 seconds and works once. When the person took longer, the bridge asks again and uses the new token only for
 the same content. The time in the dialog does not count towards the limit of a request.
 

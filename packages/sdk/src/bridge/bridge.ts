@@ -85,8 +85,8 @@ const DEFAULT_TRANSPORT_TIMEOUT_MS = 130_000;
 const EFFECT_TIMEOUT_MS = 30_000;
 /** A token this close to its end is renewed before it is used (seconds). */
 const TOKEN_MARGIN_S = 5;
-/** Calls the gateway may answer with a request for the person's confirmation. */
-const EFFECT_METHODS: ReadonlySet<string> = new Set<GatewayMethod>(["data.call", "store.insert", "store.update", "store.delete", "egress.send", "flow.submit", "task.complete"]);
+/** Calls the gateway may answer with a request for the person's confirmation; the same list as its `EFFECT_METHODS`. */
+const EFFECT_METHODS: ReadonlySet<string> = new Set<GatewayMethod>(["data.call", "store.insert", "store.update", "store.delete", "store.assign", "egress.send", "flow.submit", "task.complete"]);
 const DEFAULT_RATE = { perSecond: 20, burst: 60 } as const;
 const DEFAULT_REPLAY_WINDOW = 4096;
 const MAX_PRELUDE_REPORTS = 64;

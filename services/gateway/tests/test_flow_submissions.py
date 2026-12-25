@@ -668,3 +668,115 @@ async def test_a_table_from_before_gets_the_column(
     rig.h.gateway.rpc._store = AppStore(pool)  # noqa: SLF001 - a restarted gateway
     rows = (await rig.ok("store.query", {"table": "orders"}))["rows"]
     assert [i["status"] for i in await _entries(rig, rows[0]["id"])] == ["open"]
+
+
+# ------------------------------------------------- what the person agreed to is what is sent
+
+
+async def _changed_after_a_model_answer(rig: Rig) -> dict[str, Any]:
+    """An entry stored in a clean frame, not started; then changed after a model answer."""
+    params = order(key=str(uuid.uuid4()))
+    rig.flow.mode = "down"
+    (row,) = (await rig.ok("store.insert", params))["ids"]
+    rig.flow.mode = "ok"
+    await _model_answer(rig)
+    change = {"table": "orders", "where": {"id": row}, "set": {"customer": "Said by a model"}}
+    refusal = (await rig.h.rpc("store.update", change)).json()["error"]
+    await rig.ok("store.update", change, confirm=refusal["confirmation"]["token"])
+    return params
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_a_repeated_insert_never_sends_a_changed_entry_without_asking(rig: Rig) -> None:
+    params = await _changed_after_a_model_answer(rig)
+    # A page that knows nothing of the model answer.
+    clean = (await rig.h.open_frame()).json()["frame"]
+    answer = await rig.ok("store.insert", params, frame=clean)
+    assert answer["duplicate"] is True
+    assert (answer["process"]["status"], answer["process"]["code"]) == (
+        "open",
+        "confirmation_required",
+    )
+    assert rig.flow.runs == {}
+    # The way on is the direct one, whose dialog shows the entry as it is now.
+    submit = process(table="orders", id=answer["ids"][0])
+    card = (await rig.h.rpc("flow.submit", submit)).json()["error"]["confirmation"]
+    assert {"name": "customer", "value": "Said by a model"} in card["details"]
+    await rig.ok("flow.submit", submit, confirm=card["token"])
+    assert rig.flow.runs["1"]["input"]["customer"] == "Said by a model"
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_a_yes_to_the_typed_values_does_not_send_others(rig: Rig) -> None:
+    params = await _changed_after_a_model_answer(rig)
+    card = (await rig.h.rpc("store.insert", params)).json()["error"]["confirmation"]
+    answer = await rig.ok("store.insert", params, confirm=card["token"])
+    assert answer["process"]["code"] == "confirmation_required"
+    assert rig.flow.runs == {}
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_the_dialog_names_the_fields_of_the_process_not_the_columns(rig: Rig) -> None:
+    await _model_answer(rig)
+    params = order(customer="Muster GmbH")
+    params["process"]["fields"] = {"approved_amount": "pallets", "customer": "customer"}
+    card = (await rig.h.rpc("store.insert", params)).json()["error"]["confirmation"]
+    shown = {d["name"]: d["value"] for d in card["details"]}
+    assert shown["approved_amount"] == "3"
+    assert shown["customer"] == "Muster GmbH"
+    assert "pallets" not in shown
+    assert shown["order"].startswith("https://tools.example.com/a/")
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_a_yes_counts_in_the_frame_it_was_given_in(rig: Rig) -> None:
+    frames = [(await rig.h.open_frame()).json()["frame"] for _ in range(2)]
+    rig.flow.mode = "down"
+    (row,) = (await rig.ok("store.insert", order(), frame=frames[0]))["ids"]
+    rig.flow.mode = "ok"
+    submit = process(table="orders", id=row)
+    refusal = (await rig.h.rpc("flow.submit", submit, frame=frames[0])).json()["error"]
+    token = refusal["confirmation"]["token"]
+    other = (await rig.h.rpc("flow.submit", submit, frame=frames[1], confirm=token)).json()
+    assert other["error"]["reason_codes"] == ["confirmation_invalid"]
+    assert rig.flow.runs == {}
+
+
+async def test_the_key_of_an_entry_belongs_to_the_person(rig: Rig) -> None:
+    params = order(key=str(uuid.uuid4()))
+    first = await rig.ok("store.insert", params)
+    assert (await rig.ok("store.insert", params))["ids"] == first["ids"]
+    await rig.h.login(DRIVER_B)
+    other = await rig.ok("store.insert", params)
+    assert other["ids"] != first["ids"]
+    assert "duplicate" not in other
+
+
+async def test_a_receipt_from_before_still_finds_the_entry(rig: Rig) -> None:
+    """Entries that waited on a device while the gateway was updated are not entered twice."""
+    key = uuid.uuid4()
+    params = order(key=str(key))
+    first = await rig.ok("store.insert", params)
+    async with rig.pool.connection() as conn:
+        await conn.execute("UPDATE gateway.offline_receipts SET entry_id = %s", (key,))
+    assert (await rig.ok("store.insert", params))["ids"] == first["ids"]
+    await rig.h.login(DRIVER_B)
+    assert (await rig.ok("store.insert", params))["ids"] != first["ids"]
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_the_dialog_counts_the_conditions_it_leaves_out(rig: Rig) -> None:
+    await _model_answer(rig)
+    where = {
+        "customer": {"in": ["x" * 170]},
+        "due": "2027-01-04",
+        "pallets": 3,
+        "weight": {"gt": 1},
+    }
+    where |= {"dangerous": True}
+    card = (await rig.h.rpc("store.delete", {"table": "orders", "where": where})).json()["error"][
+        "confirmation"
+    ]
+    named = sum(f"{name}=" in card["object"] for name in where)
+    assert named < len(where)
+    assert card["object_more"] == len(where) - named

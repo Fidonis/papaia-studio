@@ -848,7 +848,7 @@ _ASSIGNEE_RULE = sql.SQL(
     "AND _assignee_sub = current_setting('papaia.assignee_sub', true)"
 )
 
-#: Changes kept per row; the first ones give way, the decision log keeps them all.
+#: Changes and confirmations kept per row; the first ones give way, the decision log keeps them all.
 MAX_TRAIL = 200
 
 #: Every statement of one store operation sees the same snapshot, so the probe
@@ -964,10 +964,17 @@ class Assignment:
     trail: tuple[TrailStep, ...]
 
 
+#: Adds a step. Only the oldest changes and confirmations give way: whoever may
+#: confirm must not be able to push out who gave them the entry.
 _TRAIL_ADD = sql.SQL(
-    "_trail = jsonb_path_query_array(COALESCE(_trail, '[]'::jsonb), '$[last - {} to last]')"
-    " || %s::jsonb"
-).format(sql.Literal(MAX_TRAIL - 2))
+    "_trail = (SELECT COALESCE(jsonb_agg(ty_s.e ORDER BY ty_s.n), '[]'::jsonb) FROM ("
+    "SELECT ty_t.e, ty_t.n, {given} AS given, "
+    "count(*) FILTER (WHERE NOT {given}) OVER (ORDER BY ty_t.n DESC) AS place "
+    "FROM jsonb_array_elements(COALESCE(_trail, '[]'::jsonb)) WITH ORDINALITY AS ty_t(e, n)"
+    ") AS ty_s WHERE ty_s.given OR ty_s.place < {most}) || %s::jsonb"
+).format(
+    given=sql.SQL("(ty_t.e->>'kind' IN ('assigned', 'withdrawn'))"), most=sql.Literal(MAX_TRAIL)
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1725,6 +1732,28 @@ class AppStore:
                 owner_sub=owner_sub,
             )
 
+    async def _own_receipt(  # noqa: PLR0913 - the parts of one receipt
+        self,
+        conn: Any,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        key: uuid.UUID,
+        owner_sub: str,
+    ) -> bool:
+        """Whether a receipt under the bare key, as written before keys counted per
+        person, is about this person's entry: it may still wait on their device."""
+        result = await conn.execute(
+            sql.SQL(
+                "SELECT 1 FROM gateway.offline_receipts r JOIN {} t ON r.ids ? t.id::text "
+                "WHERE r.tenant_id = %s AND r.app_id = %s AND r.entry_id = %s "
+                "AND t._owner_sub = %s LIMIT 1"
+            ).format(sql.Identifier(schema_name(app_id), table.name)),
+            (tenant, app_id, key, owner_sub),
+        )
+        return await result.fetchone() is not None
+
     async def insert_once(  # noqa: PLR0913 - one argument per insert fact
         self,
         *,
@@ -1738,7 +1767,7 @@ class AppStore:
         key: uuid.UUID,
         now: dt.datetime,
     ) -> tuple[list[str], bool]:
-        """Insert at most once per ``(tenant, app, key)``; returns ``(ids, duplicate)``.
+        """Insert at most once per ``(tenant, app, person, key)``; ``(ids, duplicate)``.
 
         The shell sends the same key for the first (online) attempt and for a
         replay from its offline queue (C2). The receipt in
@@ -1746,11 +1775,16 @@ class AppStore:
         rows, so a crash between the two leaves neither, and a concurrent
         second request with the same key waits on the receipt's primary key
         and then answers with the first request's ids instead of inserting.
-        A key reused for different rows is refused (``StoreParamError``).
+        A key reused for different rows is refused (``StoreParamError``). The
+        key counts for one person: whoever learns it finds nobody else's entry.
         """
         prepared = [_row_values(table, row) for row in rows]
         digest = _rows_digest(table.name, rows)
         async with self._pool.connection() as conn, conn.transaction():
+            if not await self._own_receipt(
+                conn, tenant=tenant, app_id=app_id, table=table, key=key, owner_sub=owner_sub
+            ):
+                key = uuid.uuid5(key, owner_sub)
             claimed = await conn.execute(
                 """
                 INSERT INTO gateway.offline_receipts

@@ -63,7 +63,7 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 7. Writes into connections (ADR-0079): a `data.call` of a writing function needs the person's
    confirmation in the shell. Without the envelope field `confirm` the call ends with
    `confirmation_required` plus a `confirmation` (dialog content and a sealed token bound to
-   session, release and the exact arguments, 60 s, single use); nothing reaches the source. A
+   session, frame, release and the exact arguments, 60 s, single use); nothing reaches the source. A
    function whose declared effect needs more access than pinned is `write_not_enabled`. A
    confirmed write answers with a `receipt` (time, decision id, undo token for 15 s when the
    function declares a reversing one); a refusal by the source is `downstream_denied`

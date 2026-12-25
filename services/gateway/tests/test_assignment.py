@@ -423,15 +423,19 @@ async def test_a_table_from_before_gets_columns_and_policy(rig: Rig) -> None:
     assert await rig.customers() == ["Muster GmbH"]
 
 
-async def test_the_trail_keeps_the_last_steps(rig: Rig) -> None:
+async def test_the_trail_keeps_the_last_steps_and_every_assignment(rig: Rig) -> None:
     await rig.h.login(DISPATCHER)
     row = await rig.order()
+    await rig.give(row, "u-anna")
     await rig.give(row, "u-ben")
-    for number in range(MAX_TRAIL + 1):
-        await rig.update(row, pallets=number)
+    await rig.h.login(DRIVER_B)
+    for _ in range(MAX_TRAIL + 1):
+        await rig.update(row, accepted_at="2027-01-04T07:10:00Z")
+    await rig.h.login(DISPATCHER)
     steps = (await rig.entry(row))["steps"]
-    assert len(steps) == MAX_TRAIL
-    assert {s["kind"] for s in steps} == {"changed"}
+    assert [s["kind"] for s in steps[:2]] == ["assigned", "assigned"]
+    assert [s["to"]["name"] for s in steps[:2]] == ["Anna", "Ben"]
+    assert len([s for s in steps if s["kind"] == "confirmed"]) == MAX_TRAIL
 
 
 async def test_a_choice_never_tells_the_driver_what_the_dispatcher_saw(rig: Rig) -> None:

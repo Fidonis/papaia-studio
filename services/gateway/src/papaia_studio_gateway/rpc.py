@@ -951,10 +951,26 @@ def _app_killed(switches: KillSwitchSet, release: ReleaseDocument) -> bool:
 #: RPC methods that act (security spec 4.11): refused while the platform halt
 #: is active. ``data.call`` is decided per tool (write and delete tools only);
 #: reading, exporting for the person and ``task.context`` stay possible.
+#: Methods that may answer ``confirmation_required``. The bridge of the shell has
+#: the same list (``bridge.ts``): without it an app could never finish the call.
+EFFECT_METHODS: Final = frozenset(
+    {
+        "data.call",
+        "store.insert",
+        "store.update",
+        "store.delete",
+        "store.assign",
+        "egress.send",
+        "flow.submit",
+        "task.complete",
+    }
+)
+
 _HALTED_METHODS: Final[Mapping[str, HaltEffect]] = {
     "store.insert": HaltEffect.WRITE,
     "store.update": HaltEffect.WRITE,
     "store.delete": HaltEffect.DELETE,
+    "store.assign": HaltEffect.WRITE,
     "media.capture": HaltEffect.WRITE,
     "egress.send": HaltEffect.SEND,
     "flow.run": HaltEffect.FLOW_START,
@@ -2464,10 +2480,10 @@ class RpcService:
         call: _Call,
         kind: str,
         operation: str,
-        target: str,
+        target: str | Mapping[str, Any],
         *,
         request: Mapping[str, Any],
-        connection: str,
+        connection: str | Sequence[str],
         content: Mapping[str, Any] | None = None,
         stored: bool = False,
     ) -> None:
@@ -2479,7 +2495,11 @@ class RpcService:
         (ADR-0104): the refusal carries what it would do, taken from the call,
         and a token bound to exactly this ``request``. ``stored`` says that the
         effect sends stored rows, which may hold an answer from another frame.
+        ``target`` is a name or the conditions of a filter, ``connection`` a
+        name or the recipients; what does not fit is counted, never dropped silently.
         """
+        if call.method not in EFFECT_METHODS:  # pragma: no cover - a mistake in this file
+            raise RuntimeError(f"{call.method} has no dialog in the shell")
         if not call.label.model and not stored:
             return
         binding = self._confirm_binding(call, "papaia-studio", operation, request)
@@ -2487,17 +2507,23 @@ class RpcService:
             await self._redeem_confirmation(call, binding)
             call.receipt = {"executed_at": call.now.isoformat(), "id": call.decision_id}
             return
+        text, text_more = (_cut(target, 200), 0) if isinstance(target, str) else _conditions(target)
+        whom, whom_more = (
+            (_cut(connection, 128), 0) if isinstance(connection, str) else _listed(connection, 128)
+        )
         if call.channel != "shell":
-            raise model_effect_error(kind, operation, target)
+            raise model_effect_error(kind, operation, text)
         details, more = _shown_content(content or {})
         raise model_effect_error(
             kind,
             operation,
-            target,
+            text,
             {
-                "connection": connection[:128] or operation,
+                "connection": whom or operation,
+                "connection_more": whom_more,
                 "function": operation[:120],
-                "object": target[:200] or None,
+                "object": text or None,
+                "object_more": text_more,
                 "class": "final" if kind == "delete" else "affects_others",
                 "affects": [],
                 "details": details,
@@ -2917,6 +2943,7 @@ class RpcService:
     ) -> ConfirmBinding:
         return ConfirmBinding(
             session_hash=call.session.id_hash.hex(),
+            frame="" if call.frame is None else call.frame.key.hex(),
             app_id=call.release.app_id,
             release_id=call.release.release_id,
             request=request_hash(connector, tool, args),
@@ -3774,7 +3801,8 @@ class RpcService:
         call.table_access(table, TableOperation.INSERT)
         if process is not None:
             # Asked before anything is stored: whoever declines has neither an
-            # entry nor a start.
+            # entry nor a start. The dialog shows what the process will get, by
+            # its own names, so that a misleading mapping is visible.
             await self._require_person_after_model(
                 call,
                 "send",
@@ -3782,7 +3810,7 @@ class RpcService:
                 process.target,
                 request={"table": params.table, "rows": params.rows, "process": raw["process"]},
                 connection=FLOW_NAME,
-                content=params.rows[0],
+                content=self._insert_preview(call, table, params.rows[0], process),
             )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, params.rows)
@@ -3825,7 +3853,9 @@ class RpcService:
                     call.result_size = len(ids)
                     answer: dict[str, Any] = {"ids": ids, "duplicate": True}
                     if process is not None and ids:
-                        answer["process"] = await self._hand_over(call, params, process, ids[0])
+                        answer["process"] = await self._hand_over(
+                            call, params, process, ids[0], fresh=False
+                        )
                     return answer
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
@@ -3833,7 +3863,32 @@ class RpcService:
         call.result_size = len(ids)
         if process is None:
             return {"ids": ids}
-        return {"ids": ids, "process": await self._hand_over(call, params, process, ids[0])}
+        return {
+            "ids": ids,
+            "process": await self._hand_over(call, params, process, ids[0], fresh=True),
+        }
+
+    def _insert_preview(
+        self, call: _Call, table: StoreTable | None, row: dict[str, Any], process: _InsertProcess
+    ) -> Mapping[str, Any]:
+        """The input of the process for a row that is not stored yet."""
+        if not call.label.model or call.confirm is not None:
+            return {}  # nobody is asked, or has been already
+        if table is None:  # pragma: no cover - undeclared tables are denied by policy
+            raise error_for_reason(ReasonCode.UNDECLARED)
+        link = process.link
+        entry = (
+            None
+            if link is None
+            else (
+                link.field,
+                entry_link(self._settings.public_url, call.release.slug, link.screen, "…"),
+            )
+        )
+        try:
+            return flow_input(table, row, process.fields, link=entry)
+        except SubmissionInputError as exc:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
 
     @staticmethod
     def _insert_key(params: _StoreInsert, entry: uuid.UUID | None) -> uuid.UUID | None:
@@ -3956,7 +4011,7 @@ class RpcService:
             call,
             "write",
             f"store.update/{params.table}",
-            _target_text(params.where),
+            params.where,
             request=raw,
             connection=params.table,
             content=params.set,
@@ -4003,7 +4058,7 @@ class RpcService:
             call,
             "delete",
             f"store.delete/{params.table}",
-            _target_text(params.where),
+            params.where,
             request=raw,
             connection=params.table,
         )
@@ -4607,10 +4662,17 @@ class RpcService:
             await self._record(sub, error, started)
 
     async def _hand_over(
-        self, call: _Call, params: _StoreInsert, process: _InsertProcess, row_id: str
+        self,
+        call: _Call,
+        params: _StoreInsert,
+        process: _InsertProcess,
+        row_id: str,
+        *,
+        fresh: bool,
     ) -> dict[str, Any]:
         """The second half of an insert with a process. The entry is stored by now, so
         nothing here fails the call: the answer says what became of the start.
+        ``fresh``: this very call stored the row.
         """
         submit = _FlowSubmit(
             table=params.table,
@@ -4621,14 +4683,16 @@ class RpcService:
         )
         # Values the person just typed into this frame need no dialog: a frame
         # with a model answer was asked before the insert. An entry that waited on
-        # the device comes in a fresh frame, which cannot know what the first one held.
-        fresh = params.offline is None
+        # the device comes in a fresh frame, which cannot know what the first one held,
+        # and the row of an earlier call may have changed since: neither is what the
+        # person has just typed or agreed to.
+        typed = fresh and params.offline is None
         try:
             answer: dict[str, Any] = await self._nested(
                 call,
                 "flow.submit",
                 {"target": process.target},
-                lambda sub: self._submit(sub, submit, confirmed=fresh),
+                lambda sub: self._submit(sub, submit, confirmed=typed),
             )
         except RpcError as exc:
             answer = {"status": "open", "code": exc.code.value, "message_key": exc.message_key}
@@ -4714,12 +4778,10 @@ class RpcService:
                 raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
 
         # What goes out: a repeat sends what was sent before, whatever the row says now.
-        content = (
-            dict(mark.input)
-            if mark is not None and mark.state == "sent" and mark.input is not None
-            else build(seen[0])
-        )
-        if not confirmed:
+        sent = mark.input if mark is not None and mark.state == "sent" else None
+        content = build(seen[0]) if sent is None else dict(sent)
+        # The same input has left before, with the person's yes where one was needed.
+        if not confirmed and sent is None:
             await self._require_person_after_model(
                 call,
                 "send",
@@ -5109,10 +5171,10 @@ class RpcService:
         call.result_size = total + len(payload.text)
         return {"delivered": True, "recipients": len(target.recipients)}
 
-    def _mail_recipients(self, call: _Call, scope: Scope) -> str:
+    def _mail_recipients(self, call: _Call, scope: Scope) -> Sequence[str]:
         """Who gets the mail, from the administrators' target; empty when it is not allowlisted."""
         try:
-            return ", ".join(self._egress.target(call.bundle, scope).recipients)
+            return tuple(self._egress.target(call.bundle, scope).recipients)
         except EgressNotAllowedError:
             return ""
 
@@ -5196,13 +5258,26 @@ def _value_text(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 
 
-def _target_text(values: Mapping[str, Any]) -> str:
+def _conditions(values: Mapping[str, Any]) -> tuple[str, int]:
     """The arguments of an effect as ``name=value`` text for its confirmation.
 
-    Every condition is named, also ``{"ne": ...}`` and lists: a filter that is
+    Every condition counts, also ``{"ne": ...}`` and lists: a filter that is
     left out would make "all entries" look like nothing.
     """
-    return _cut(", ".join(f"{k}={_value_text(v)}" for k, v in sorted(values.items())), 200)
+    return _listed([f"{k}={_value_text(v)}" for k, v in sorted(values.items())], 200)
+
+
+def _listed(parts: Sequence[str], limit: int) -> tuple[str, int]:
+    """As many whole ``parts`` as fit, and how many are left out. One alone is cut visibly."""
+    text = ""
+    for index, part in enumerate(parts):
+        longer = part if index == 0 else f"{text}, {part}"
+        if len(longer) > limit:
+            if index == 0:
+                return _cut(part, limit), len(parts) - 1
+            return text, len(parts) - index
+        text = longer
+    return text, 0
 
 
 def _cut(text: str, limit: int) -> str:

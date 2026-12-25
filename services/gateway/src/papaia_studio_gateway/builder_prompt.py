@@ -146,7 +146,8 @@ platform; never edit them by hand in a block app.
 - `process: {target, fields: [{name, column}], link?}` of a form or a `document` hands every
   saved entry over to a process: `name` is a field of the process, `column` one of the table (never
   a photo), `link` a text field of the process that gets the address of the entry.
-  `requests {target, table, labelColumn?, columns?}` then lists the entries of that table with their state. Use both when the
+  `requests {target, table, labelColumn?, columns?}` then lists the entries of that table with their
+  state. Use both when the
   entries must also stay in the app; with `offline: true` the form works without a connection
   (class up to `internal`, no personal columns).
 - `assignment: {steps: [{label, column, photo?}]}` of a table gives its entries to a person who

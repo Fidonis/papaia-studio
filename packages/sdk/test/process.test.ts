@@ -91,6 +91,8 @@ const SHOWN: WriteConfirmRequest = {
   operation: "egress.flow",
   details: [{ name: "customer", value: "A" }],
   detailsMore: 0,
+  objectMore: 2,
+  connectionMore: 1,
 };
 
 /** Asks once for every call without a token, like the gateway after a model answer. */
@@ -112,6 +114,7 @@ describe("effects after a model answer", () => {
   const effects: [string, (x: Harness) => Promise<unknown>][] = [
     ["store.update", (x) => x.client.store.update("orders", { id: ROW }, { customer: "B" })],
     ["store.delete", (x) => x.client.store.delete("orders", { id: ROW })],
+    ["store.assign", (x) => x.client.store.assign("orders", ROW, null)],
     ["store.insert", (x) => x.client.store.insert("orders", { customer: "A" }, { process: { ...PROCESS, key: KEY } })],
     ["egress.send", (x) => x.client.flow.start("driver-orders", { customer: "A" })],
     ["flow.submit", (x) => x.client.flow.submit("orders", ROW, PROCESS)],
@@ -157,9 +160,9 @@ describe("effects after a model answer", () => {
   it("reads the gateway's request strictly", () => {
     const wire = { connection: "papaia Flow", function: "egress.flow", object: "x", class: "affects_others", affects: [], token: TOKEN, expires_in: 60, kind: "send", target: "x" };
     expect(parseConfirmation(wire)).toMatchObject({ connection: "papaia Flow" });
-    const effect = { ...wire, operation: "store.update/orders", details: [{ name: "a", value: "b" }], details_more: 2 };
-    expect(parseConfirmation(effect)).toMatchObject({ operation: "store.update/orders", details: [{ name: "a", value: "b" }], detailsMore: 2 });
-    for (const broken of [{ operation: "<b>" }, { details: undefined }, { details: [{ name: "a" }] }, { details_more: -1 }, { details: [{ name: "a", value: "x".repeat(301) }] }]) {
+    const effect = { ...wire, operation: "store.update/orders", details: [{ name: "a", value: "b" }], details_more: 2, object_more: 3, connection_more: 1 };
+    expect(parseConfirmation(effect)).toMatchObject({ operation: "store.update/orders", details: [{ name: "a", value: "b" }], detailsMore: 2, objectMore: 3, connectionMore: 1 });
+    for (const broken of [{ operation: "<b>" }, { details: undefined }, { details: [{ name: "a" }] }, { details_more: -1 }, { object_more: -1 }, { connection_more: "1" }, { details: [{ name: "a", value: "x".repeat(301) }] }]) {
       expect(parseConfirmation({ ...effect, ...broken })).toBeUndefined();
     }
   });

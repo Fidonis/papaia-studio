@@ -34,6 +34,10 @@ export interface WriteConfirmRequest {
   readonly details?: readonly WriteDetail[];
   /** Entries of the content the list leaves out. */
   readonly detailsMore?: number;
+  /** Conditions that `object` leaves out. */
+  readonly objectMore?: number;
+  /** Recipients that `connection` leaves out. */
+  readonly connectionMore?: number;
 }
 
 /** One entry of what is written or sent. */
@@ -92,7 +96,7 @@ function seconds(value: unknown): number | undefined {
 const OPERATION = /^[a-z]+\.[a-z]+(?:\/[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127})?$/u;
 
 /** The parts of an effect of the platform itself; `null` when they are malformed. */
-function parseEffect(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "operation" | "details" | "detailsMore"> | null {
+function parseEffect(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "operation" | "details" | "detailsMore" | "objectMore" | "connectionMore"> | null {
   const { operation, details, details_more: more } = raw;
   if (operation === undefined) return {};
   if (typeof operation !== "string" || !OPERATION.test(operation) || !Array.isArray(details) || details.length > 20) return null;
@@ -102,7 +106,14 @@ function parseEffect(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "o
     if (!isPlainObject(item) || typeof item["name"] !== "string" || typeof item["value"] !== "string" || item["name"].length > 64 || item["value"].length > 300) return null;
     list.push({ name: item["name"], value: item["value"] });
   }
-  return { operation, details: list, detailsMore: more };
+  // An older gateway does not count these; then nothing is claimed about them.
+  const counted: Partial<Record<"objectMore" | "connectionMore", number>> = {};
+  for (const [key, value] of [["objectMore", raw["object_more"]], ["connectionMore", raw["connection_more"]]] as const) {
+    if (value === undefined) continue;
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 0) return null;
+    counted[key] = value;
+  }
+  return { operation, details: list, detailsMore: more, ...counted };
 }
 
 /** Validates the `confirmation` member of a `confirmation_required` error. */
@@ -155,7 +166,7 @@ export function parseReceipt(raw: unknown): WriteReceipt | undefined {
 
 /** The dialog's content without the token (the token never leaves the bridge). */
 export function shownPart(confirmation: WriteConfirmation): WriteConfirmRequest {
-  const { connection, function: name, object, writeClass, affects, operation, details, detailsMore } = confirmation;
+  const { connection, function: name, object, writeClass, affects, operation, details, detailsMore, objectMore, connectionMore } = confirmation;
   return {
     connection,
     function: name,
@@ -165,5 +176,7 @@ export function shownPart(confirmation: WriteConfirmation): WriteConfirmRequest 
     ...(operation === undefined ? {} : { operation }),
     ...(details === undefined ? {} : { details }),
     ...(detailsMore === undefined ? {} : { detailsMore }),
+    ...(objectMore === undefined ? {} : { objectMore }),
+    ...(connectionMore === undefined ? {} : { connectionMore }),
   };
 }

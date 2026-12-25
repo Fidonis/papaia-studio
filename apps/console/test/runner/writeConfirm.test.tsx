@@ -74,14 +74,16 @@ describe("WriteConfirmDialog", () => {
     operation: "flow.submit",
     details: [{ name: "customer", value: "Example Ltd" }, { name: "goods", value: "<b>Paint</b>" }],
     detailsMore: 2,
+    objectMore: 3,
+    connectionMore: 1,
   };
 
   it("shows after a model answer what is sent where, as text (ADR-0104)", async () => {
     const { onDone, container } = open(FLOW);
     const dialog = await screen.findByRole("dialog", { name: "Please confirm: Start a workflow" });
     expect(dialog).toHaveTextContent("The app Belege has used an answer of a model.");
-    expect(dialog.querySelector('[data-pk-confirm="integration"]')).toHaveTextContent("papaia Flow");
-    expect(dialog.querySelector('[data-pk-confirm="object"]')).toHaveTextContent("driver-orders");
+    expect(dialog.querySelector('[data-pk-confirm="integration"]')).toHaveTextContent("papaia Flow and one more recipient not shown here");
+    expect(dialog.querySelector('[data-pk-confirm="object"]')).toHaveTextContent("driver-orders and 3 more conditions not shown here");
     expect(dialog).toHaveTextContent("Example Ltd");
     expect(dialog).toHaveTextContent("<b>Paint</b>");
     expect(dialog).toHaveTextContent("2 more fields are not shown here.");
@@ -98,6 +100,7 @@ describe("WriteConfirmDialog", () => {
     ["task.complete", "Complete a task"],
     ["store.update/orders", "Change entries"],
     ["store.delete/orders", "Delete entries"],
+    ["store.assign/orders", "Assign an entry to a person"],
     ["toString", "Carry out an action"],
   ])("names %s in words", async (operation, action) => {
     open({ ...FLOW, operation });

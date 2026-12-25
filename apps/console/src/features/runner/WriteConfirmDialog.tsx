@@ -97,11 +97,17 @@ export function WriteConfirmDialog({ request, appName, onDone }: WriteConfirmDia
         <>
           <dl className="dl write-confirm pk-confirm">
             <dt>{t(action === undefined ? "runner.write.connection" : "runner.write.target")}</dt>
-            <dd data-pk-confirm="integration">{request.connection}</dd>
+            <dd data-pk-confirm="integration">
+              {request.connection}
+              {(request.connectionMore ?? 0) > 0 ? <strong className="write-confirm__more"> {tp("runner.write.recipientsMore", request.connectionMore ?? 0)}</strong> : null}
+            </dd>
             <dt>{t(action === undefined ? "runner.write.function" : "runner.write.action")}</dt>
             <dd data-pk-confirm="function">{action ?? request.function}</dd>
             <dt>{t("runner.write.object")}</dt>
-            <dd data-pk-confirm="object">{object ?? t("runner.write.noObject")}</dd>
+            <dd data-pk-confirm="object">
+              {object ?? t("runner.write.noObject")}
+              {(request.objectMore ?? 0) > 0 ? <strong className="write-confirm__more"> {tp("runner.write.conditionsMore", request.objectMore ?? 0)}</strong> : null}
+            </dd>
           </dl>
           {request.details === undefined || request.details.length === 0 ? null : (
             <section className="write-confirm__content" aria-label={t("runner.write.content")}>
