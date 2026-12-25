@@ -110,7 +110,9 @@ export const FIELD_LABELS: Readonly<Record<string, MessageKey>> = {
   rules: "simple.inspector.rules",
   pageColumn: "simple.document.keepPage",
   textColumn: "simple.document.keepText",
-  check: "simple.document.check",
+  checks: "simple.document.checks",
+  limits: "simple.document.limits",
+  input: "simple.document.input",
   model: "simple.document.model",
 };
 

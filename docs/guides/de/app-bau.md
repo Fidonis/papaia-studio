@@ -293,9 +293,20 @@ ihn und speichert erst dann. Am schnellsten beginnen Sie mit der Vorlage **Liefe
 5. **Auf Gefahrgut prüfen.** Feste Regeln achten auf UN-Nummern, Klassen, Verpackungsgruppen, Tunnelcodes,
    begrenzte Mengen und andere Hinweise, im Text und in den Feldern. Mit einer Tabelle Ihrer Artikel und
    deren UN-Nummern weist die App auch auf Ware hin, deren Papiere nichts sagen.
+6. **Auf gefährlichen Abfall prüfen.** Achtet auf Abfallschlüssel mit Stern („17 06 05*“) und auf Wörter wie
+   Asbest oder Teer. Hat ein Schlüssel immer einen Stern und wurde keiner gelesen, sagt die App das. Das ist
+   eine andere Frage als Gefahrgut; schalten Sie beides ein, wenn Sie beide Antworten brauchen.
+7. **Ampel nach eigenen Grenzwerten.** Tragen Sie Regeln ein, zum Beispiel „Blei ist größer als 700: Schlecht,
+   zu viel Blei“. Die erste zutreffende Regel entscheidet. Ordnen Sie also von streng nach locker und enden Sie
+   mit einer Regel, die „Gut“ bedeutet. Nennen Sie das Feld, in dem die Einheit steht: Einheiten werden genau
+   verglichen und nie umgerechnet. Ein fehlender Wert oder eine andere Einheit ergibt *nicht entscheidbar*, nie
+   ein gutes Ergebnis. Die Grenzwerte sind Ihre; papaia Studio liefert keine.
+8. **Was ausgelesen wird.** Statt einer Seite kann man einen Satz tippen, etwa „Bauschutt für die Baustelle
+   Nord, Kennzeichen …“, und erhält einen Entwurf der Felder. Diktieren geht, wenn es in den Einstellungen zur
+   Sprache eingeschaltet ist.
 
-Die Prüfung kennt vier Ergebnisse: *Hinweise gefunden*, *möglich*, *keine Hinweise gefunden* und *nicht
-lesbar*. **Sie sagt nie, dass kein Gefahrgut dabei ist.** Ein Modell kann eine Zeile übersehen, und die
+Jede Prüfung kennt vier Ergebnisse: *Hinweise gefunden*, *möglich*, *keine Hinweise gefunden* und *nicht
+lesbar*. **Sie sagt nie, dass kein Gefahrgut dabei oder dass Abfall ungefährlich ist.** Ein Modell kann eine Zeile übersehen, und die
 Regeln sehen nur, was es abgeschrieben hat. Es entscheidet eine dafür ausgebildete Person; bauen Sie keinen
 Ablauf, der diese Person auslässt.
 

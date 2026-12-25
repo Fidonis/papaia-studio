@@ -7780,6 +7780,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.document.checkWaste",
+    "text": "Auf gefährlichen Abfall prüfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checkWasteHint",
+    "text": "Achtet auf Abfallschlüssel mit Stern und auf Wörter wie Asbest oder Teer. Fehlt einem Schlüssel sein Stern, weist die App darauf hin. Sie sagt nie, dass Abfall ungefährlich ist; das entscheidet eine dafür ausgebildete Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checks",
+    "text": "Prüfungen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.document.fields",
     "text": "Felder zum Auslesen",
     "kind": "text"
@@ -7792,6 +7807,31 @@
   {
     "key": "features/builder/simple/i18n:simple.document.hintFor",
     "text": "Wo „{field}“ steht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.input",
+    "text": "Was ausgelesen wird",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputHint",
+    "text": "Ein Text lässt sich tippen. Der Knopf zum Diktieren erscheint, wenn für die App die Spracheingabe mit Diktieren eingeschaltet ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.both",
+    "text": "Foto, PDF oder Text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.document",
+    "text": "Foto oder PDF",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.text",
+    "text": "Diktierter oder getippter Text",
     "kind": "text"
   },
   {
@@ -7808,6 +7848,71 @@
     "key": "features/builder/simple/i18n:simple.document.keepTextHint",
     "text": "Hilft, wenn jemand später etwas nachsehen möchte.",
     "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitDefault",
+    "text": "Grenzwert überschritten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitField",
+    "text": "Feld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitReason",
+    "text": "Angezeigter Grund",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitReasonLabel",
+    "text": "Gründe für das Ergebnis",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResultLabel",
+    "text": "Ergebnis der Grenzwerte",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.bad",
+    "text": "Nicht eingehalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.good",
+    "text": "Eingehalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.undecided",
+    "text": "Nicht entscheidbar",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.warn",
+    "text": "Achtung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limits",
+    "text": "Ampel nach eigenen Grenzwerten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsHint",
+    "text": "Vergleicht die geprüften Werte mit Grenzwerten, die Sie eintragen. Ein fehlender Wert oder eine andere Einheit ist nie gut.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsOrder",
+    "text": "Die Regeln werden von oben nach unten angesehen, die erste zutreffende entscheidet. Für ein gutes Ergebnis fügen Sie als letzte eine Regel mit der Bedeutung „Gut“ hinzu.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsTitle",
+    "text": "Name der Bewertung",
+    "kind": "title"
   },
   {
     "key": "features/builder/simple/i18n:simple.document.maxPages",
@@ -7832,6 +7937,11 @@
   {
     "key": "features/builder/simple/i18n:simple.document.modelHint",
     "text": "Nur Modelle, die Bilder lesen. Die Verwaltung kennzeichnet sie im Modellkatalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelTextHint",
+    "text": "Einen Text kann jedes Modell lesen, das Sie verwenden dürfen.",
     "kind": "text"
   },
   {
@@ -7892,6 +8002,41 @@
   {
     "key": "features/builder/simple/i18n:simple.document.unColumn",
     "text": "Spalte mit der UN-Nummer",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitFor",
+    "text": "Einheit von „{field}“ steht im Feld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitHint",
+    "text": "Ohne diese Angabe wird die Einheit nicht geprüft.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitNone",
+    "text": "Nirgends, nicht prüfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitOf",
+    "text": "Einheit der Grenzwerte für „{field}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitOfHint",
+    "text": "Wird genau verglichen und nie umgerechnet, zum Beispiel mg/kg.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.wasteResultLabel",
+    "text": "Prüfung auf gefährlichen Abfall",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.wasteSignsLabel",
+    "text": "Hinweise auf gefährlichen Abfall",
     "kind": "text"
   },
   {

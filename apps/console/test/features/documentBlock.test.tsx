@@ -80,17 +80,74 @@ describe("document block in the builder", () => {
   it("sets up everything for the check with one switch, and keeps the columns when it goes off", async () => {
     const block = await open();
     await flip("Check for dangerous goods");
-    expect(block().check).toEqual({ kind: "dangerous_goods", resultColumn: "dangerous_goods_check", signsColumn: "signs_of_dangerous_goods" });
+    expect(block().checks).toEqual([{ kind: "dangerous_goods", resultColumn: "dangerous_goods_check", signsColumn: "signs_of_dangerous_goods" }]);
     expect(current.labels?.["dangerous_goods_check"]).toEqual({ found: "Signs found", possible: "Possible", none: "No indication found", unreadable: "Not readable" });
     expect(errorsOf(current)).toEqual([]);
     // What the block fills in itself is no field to read.
     expect(screen.queryByRole("checkbox", { name: "Dangerous goods check" })).not.toBeInTheDocument();
     await flip("Check for dangerous goods");
-    expect(block().check).toBeUndefined();
+    expect(block().checks).toBeUndefined();
     const columns = findTable(current, "notes")?.columns.length;
     await flip("Check for dangerous goods");
     expect(findTable(current, "notes")?.columns).toHaveLength(columns ?? 0);
     expect(errorsOf(current)).toEqual([]);
+  });
+
+  it("adds a second check without touching the first", async () => {
+    const block = await open();
+    await flip("Check for dangerous goods");
+    await flip("Check for hazardous waste");
+    expect(block().checks?.map((c) => [c.kind, c.resultColumn])).toEqual([["dangerous_goods", "dangerous_goods_check"], ["hazardous_waste", "hazardous_waste_check"]]);
+    expect(errorsOf(current)).toEqual([]);
+    await flip("Check for dangerous goods");
+    expect(block().checks?.map((c) => c.kind)).toEqual(["hazardous_waste"]);
+    expect(errorsOf(current)).toEqual([]);
+  });
+
+  it("builds limits with an order and a unit, valid after every step", async () => {
+    const lab: Screens = { ...START, tables: [{ name: "notes", label: "Notes", columns: [{ name: "lead", label: "Lead", type: "decimal" }, { name: "unit", label: "Unit", type: "text" }, { name: "kind", label: "Kind", type: "choice", options: ["soil", "rubble"] }] }] };
+    const { screens, id = "" } = addBlock(lab, "main", "document", TEXTS);
+    renderWithProviders(<Workspace start={screens} id={id} catalog={options(model("vision", true))} />);
+    const block = (): DocumentBlock => findBlock(current, id)?.block as DocumentBlock;
+    await screen.findByRole("group", { name: /Settings/u });
+    const valid = (): void => { expect(errorsOf(current)).toEqual([]); };
+    await flip("Traffic light from your own limits");
+    expect(block().limits).toEqual({ rules: [{ field: "lead", op: "gt", value: 0, tone: "bad", text: "Limit exceeded" }], resultColumn: "result_of_the_limits", reasonColumn: "reasons_for_the_result" });
+    valid();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Unit of “Lead” is in the field/u }), "Unit");
+    expect(block().limits?.rules[0]?.unit).toBe("?");
+    valid();
+    const unit = screen.getByRole("textbox", { name: /Unit of the limits for “Lead”/u });
+    await userEvent.clear(unit);
+    await userEvent.type(unit, "mg/kg{Tab}");
+    await userEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    expect(block().limits?.rules.map((r) => r.unit)).toEqual(["mg/kg", "mg/kg"]);
+    valid();
+    const second = within(screen.getAllByRole("listitem")[1] ?? document.body);
+    await userEvent.selectOptions(second.getByRole("combobox", { name: "Field" }), "Kind");
+    await userEvent.selectOptions(second.getByRole("combobox", { name: "Meaning" }), "Good");
+    expect(block().limits?.rules[1]).toEqual({ field: "kind", op: "eq", value: "soil", tone: "good", text: "Limit exceeded" });
+    valid();
+    expect(await axe(document.body)).toHaveNoViolations();
+    // A field that is no longer read takes its limits and its unit with it.
+    await userEvent.click(screen.getByRole("checkbox", { name: "Unit" }));
+    expect(block().fields).toEqual([{ column: "lead" }, { column: "kind" }]);
+    expect(block().limits?.rules[0]).not.toHaveProperty("unit");
+    valid();
+    await userEvent.click(screen.getByRole("checkbox", { name: "Lead" }));
+    expect(block().limits?.rules.map((r) => r.field)).toEqual(["kind"]);
+    valid();
+  });
+
+  it("reads a text with any model and then keeps no page", async () => {
+    const block = await open(options(model("plain", false), model("vision", true)));
+    await flip("Keep the picture of the first page");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /What is read/u }), "Dictated or typed text");
+    expect(block()).toMatchObject({ input: "text" });
+    expect(block().pageColumn).toBeUndefined();
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Model/u }), "plain");
+    expect(errorsOf(current)).toEqual([]);
+    expect(derivedSpec(current).permissions).toEqual([{ kind: "store", tables: ["notes"] }, { kind: "llm", models: ["plain"], with_data: true }]);
   });
 
   it("keeps page and text in columns of the right kind", async () => {
@@ -105,7 +162,7 @@ describe("document block in the builder", () => {
     const block = await open();
     await flip("Check for dangerous goods");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: /Your list of dangerous goods articles/u }), "Goods");
-    expect(block().check?.articles).toEqual({ table: "goods", articleColumn: "name", unColumn: "un_no" });
+    expect(block().checks?.[0]?.articles).toEqual({ table: "goods", articleColumn: "name", unColumn: "un_no" });
     expect(errorsOf(current)).toEqual([]);
     expect(usages(current, { table: "goods" }).map((b: Block) => b.type)).toEqual(["document"]);
   });

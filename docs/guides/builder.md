@@ -300,9 +300,18 @@ and only then save. The quickest start is the template **Check a delivery note**
 5. **Check for dangerous goods.** Fixed rules look for UN numbers, classes, packing groups, tunnel codes,
    limited quantities and other signs, in the text and in the fields. With a table of your own articles
    and their UN numbers the app also points out goods whose papers say nothing.
+6. **Check for hazardous waste.** Looks for waste codes with an asterisk ("17 06 05*") and words such as
+   asbestos or tar. When a code always has an asterisk and none was read, the app says so. This is another
+   question than dangerous goods; switch on both if you need both answers.
+7. **Traffic light from your own limits.** Enter rules, for example "Lead is greater than 700: Bad, too much
+   lead". The first rule that fits decides, so order them from strict to loose, and end with a rule that means
+   "Good". Name the field that holds the unit: units are compared exactly and never converted. A missing value
+   or another unit gives *not decidable*, never a good result. The limits are yours; papaia Studio delivers none.
+8. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
+   plate …" and get a draft of the fields. They can dictate it when dictation is switched on in the voice settings.
 
-The check has four results: *signs found*, *possible*, *no indication found* and *not readable*. **It never
-says that a consignment is free of dangerous goods.** A model can overlook a line, and the rules only see
+Each check has four results: *signs found*, *possible*, *no indication found* and *not readable*. **It never
+says that a consignment is free of dangerous goods or that waste is harmless.** A model can overlook a line, and the rules only see
 what it copied. A qualified person decides; do not build a process that skips this person.
 
 An app with this building block uses a model. After reading its tables, changing entries, ticking off a checklist

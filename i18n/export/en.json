@@ -7780,6 +7780,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.document.checkWaste",
+    "text": "Check for hazardous waste",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checkWasteHint",
+    "text": "Looks for waste codes with an asterisk and words such as asbestos or tar. A code without its asterisk is pointed out. The app never says that waste is harmless; a qualified person decides.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checks",
+    "text": "Checks",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.document.fields",
     "text": "Fields to read",
     "kind": "text"
@@ -7792,6 +7807,31 @@
   {
     "key": "features/builder/simple/i18n:simple.document.hintFor",
     "text": "Where to find “{field}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.input",
+    "text": "What is read",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputHint",
+    "text": "A text can be typed. The button for dictation appears when voice input with dictation is switched on for the app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.both",
+    "text": "Photo, PDF or text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.document",
+    "text": "Photo or PDF",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.text",
+    "text": "Dictated or typed text",
     "kind": "text"
   },
   {
@@ -7808,6 +7848,71 @@
     "key": "features/builder/simple/i18n:simple.document.keepTextHint",
     "text": "Helps when somebody wants to look something up later.",
     "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitDefault",
+    "text": "Limit exceeded",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitField",
+    "text": "Field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitReason",
+    "text": "Reason shown",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitReasonLabel",
+    "text": "Reasons for the result",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResultLabel",
+    "text": "Result of the limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.bad",
+    "text": "Not within the limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.good",
+    "text": "Within the limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.undecided",
+    "text": "Not decidable",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.warn",
+    "text": "Attention",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limits",
+    "text": "Traffic light from your own limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsHint",
+    "text": "Compares the checked values with limits you enter. A missing value or another unit is never good.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsOrder",
+    "text": "The rules are looked at from top to bottom, and the first one that fits decides. For a good result add a last rule with the meaning “Good”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsTitle",
+    "text": "Name of the assessment",
+    "kind": "title"
   },
   {
     "key": "features/builder/simple/i18n:simple.document.maxPages",
@@ -7832,6 +7937,11 @@
   {
     "key": "features/builder/simple/i18n:simple.document.modelHint",
     "text": "Only models that read images. The administration marks them in the model catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelTextHint",
+    "text": "A text can be read by every model you may use.",
     "kind": "text"
   },
   {
@@ -7892,6 +8002,41 @@
   {
     "key": "features/builder/simple/i18n:simple.document.unColumn",
     "text": "Column with the UN number",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitFor",
+    "text": "Unit of “{field}” is in the field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitHint",
+    "text": "Without this the unit is not checked.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitNone",
+    "text": "Nowhere, do not check it",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitOf",
+    "text": "Unit of the limits for “{field}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitOfHint",
+    "text": "Compared exactly and never converted, for example mg/kg.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.wasteResultLabel",
+    "text": "Hazardous waste check",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.wasteSignsLabel",
+    "text": "Signs of hazardous waste",
     "kind": "text"
   },
   {

@@ -131,8 +131,11 @@ and in good light. Reading can take a minute or two. Then compare **every** fiel
 - "This value is not in the text that was read" means: look closely, the value may be made up.
 - Nothing is saved before you press the button.
 
-Some apps look for signs of dangerous goods. "No indication found" does not mean that there are none. A
-qualified person decides.
+Some apps look for signs of dangerous goods or hazardous waste. "No indication found" does not mean that there
+are none. A qualified person decides. Others compare the values with limits of your company: "not decidable"
+means that a value or its unit is missing.
+
+Some apps also take a sentence you dictate or type. Check the fields in the same way.
 
 ## Dashboards: filtering and comparing
 

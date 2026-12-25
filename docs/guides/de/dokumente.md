@@ -81,8 +81,19 @@ neu, wenn sich das Modell ändert.
   sowie Artikel aus einer Liste der App.
 - **Sie findet nicht, was das Modell ausgelassen hat**, und keine Ware, deren Papiere nichts sagen und die nicht
   auf der Liste steht.
+- Die Prüfung auf gefährlichen Abfall arbeitet ebenso mit Abfallschlüsseln und Wörtern wie Asbest oder Teer. Sie
+  kennt die Nummern des Europäischen Abfallverzeichnisses, damit ein verlorener Stern auffällt. **Wie oft Ihr
+  Modell einen verliert, misst die Sammlung oben nicht**: Probieren Sie es mit eigenen Papieren aus.
+- Eine falsch gelesene Ziffer kann aus einem gültigen Schlüssel einen anderen machen. Das bemerkt keine Regel,
+  sondern nur der Vergleich durch eine Person.
 - Sie sagt nie, dass kein Gefahrgut dabei ist. Sie ersetzt weder die vorgeschriebenen Kontrollen noch die dafür
   ausgebildete Person.
+
+## Diktierter oder getippter Text
+
+Apps können Felder auch aus einem Satz ausfüllen. Dafür braucht es kein Modell, das Bilder liest. Der Text geht an
+ein Backend, das für die höchste Klasse der Tabellen der App zugelassen ist. Diktieren braucht die
+Spracherkennung ([sprache.md](sprache.md)).
 
 ## Wenn etwas nicht geht
 

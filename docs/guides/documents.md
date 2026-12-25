@@ -76,8 +76,18 @@ model changes.
 - It finds signs in the text the model copied and in the fields: UN numbers, transport entries, class, packing
   group, tunnel code, limited quantities, hazard statements and words, and articles of a list the app keeps.
 - **It cannot find what the model left out**, or goods whose papers say nothing and that are not on the list.
+- The check for hazardous waste works the same way with waste codes and words such as asbestos or tar. It carries
+  the numbers of the European list of waste, so that a lost asterisk is noticed. **How often your model loses
+  one is not measured by the set above**: try it with your own papers.
+- A misread digit can turn one valid waste code into another. No rule notices that; the comparison by a person does.
 - It never says that a consignment is free of dangerous goods. It does not replace the checks and the
   qualified person that the transport rules ask for.
+
+## Dictated or typed text
+
+Apps can also fill in fields from a sentence. That needs no model that reads images. The text goes to a backend
+that is allowed for the highest class of the app's tables. Dictation needs speech recognition
+([voice.md](voice.md)).
 
 ## When something does not work
 

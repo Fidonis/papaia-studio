@@ -63,7 +63,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   images copies the pages and fills in the fields, and the person compares and corrects before a new entry
   is saved. Values that were not read or are not in the text are marked. With the option "Check for dangerous
   goods", fixed rules look for UN numbers and other signs in the text and the fields; the app never says that
-  goods are free of danger. Template "Check a delivery note". SDK: `studio.media.captureDocument`,
+  goods are free of danger. "Check for hazardous waste" does the same for codes of the European list of waste
+  (also when the asterisk was lost in reading), asbestos and tar. "Traffic light from your own limits" compares
+  the checked values with rules of the author; a missing value or another unit is never good. The block also
+  takes a dictated or typed text instead of pages. Template "Check a delivery note". SDK: `studio.media.captureDocument`,
   `studio.documents.read` and `imageModels` of `studio.app.info`; new bridge host hook `captureDocument`.
 - Model catalog: a backend has the field `images`. **Pages go only to backends marked with it**; without one
   apps say what the administration has to do. Settings `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` and

@@ -138,8 +138,11 @@ danach **jedes** Feld mit der Seite daneben:
 - „Dieser Wert steht nicht im gelesenen Text“ heißt: Sehen Sie genau hin, der Wert kann erfunden sein.
 - Gespeichert wird erst, wenn Sie den Knopf drücken.
 
-Manche Apps achten auf Hinweise auf Gefahrgut. „Keine Hinweise gefunden“ heißt nicht, dass keines dabei ist.
-Es entscheidet eine dafür ausgebildete Person.
+Manche Apps achten auf Hinweise auf Gefahrgut oder gefährlichen Abfall. „Keine Hinweise gefunden“ heißt nicht,
+dass nichts davon dabei ist. Es entscheidet eine dafür ausgebildete Person. Andere vergleichen die Werte mit
+Grenzwerten Ihres Unternehmens: „Nicht entscheidbar“ heißt, dass ein Wert oder seine Einheit fehlt.
+
+Manche Apps nehmen auch einen Satz an, den Sie diktieren oder tippen. Prüfen Sie die Felder genauso.
 
 ## Dashboards: filtern und vergleichen
 

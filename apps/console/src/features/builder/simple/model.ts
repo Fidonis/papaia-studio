@@ -213,16 +213,36 @@ export interface RequestsBlock extends BlockBase {
   readonly target: string;
   readonly title?: string | undefined;
 }
-export interface DocumentField { readonly column: string; readonly label?: string | undefined; readonly hint?: string | undefined }
+export interface DocumentField {
+  readonly column: string;
+  readonly label?: string | undefined;
+  readonly hint?: string | undefined;
+  /** Another field that holds the unit of this number. */
+  readonly unitColumn?: string | undefined;
+}
 /** The customer's own list: articles and their UN numbers. */
 export interface DocumentArticles { readonly table: string; readonly articleColumn: string; readonly unColumn: string }
+export type DocumentCheckKind = "dangerous_goods" | "hazardous_waste";
 export interface DocumentCheck {
-  readonly kind: "dangerous_goods";
+  readonly kind: DocumentCheckKind;
   readonly resultColumn?: string | undefined;
   readonly signsColumn?: string | undefined;
   readonly articles?: DocumentArticles | undefined;
 }
-/** Reads a photographed document or a PDF into the columns of a table (ADR-0103). */
+export type LimitTone = "good" | "warn" | "bad";
+export const LIMIT_TONES: readonly LimitTone[] = ["good", "warn", "bad"];
+/** A limit of the customer; the first rule that matches decides. */
+export interface LimitRule { readonly field: string; readonly op: StatusOp; readonly value: Scalar; readonly unit?: string | undefined; readonly tone: LimitTone; readonly text: string }
+export interface DocumentLimits {
+  readonly title?: string | undefined;
+  readonly rules: readonly LimitRule[];
+  readonly resultColumn?: string | undefined;
+  readonly reasonColumn?: string | undefined;
+}
+export const MAX_LIMITS = 40;
+export type DocumentInput = "document" | "text" | "both";
+export const DOCUMENT_INPUTS: readonly DocumentInput[] = ["document", "text", "both"];
+/** Reads a photographed document, a PDF or a dictated text into the columns of a table (ADR-0103). */
 export interface DocumentBlock extends BlockBase {
   readonly type: "document";
   readonly title?: string | undefined;
@@ -232,7 +252,9 @@ export interface DocumentBlock extends BlockBase {
   readonly maxPages?: number | undefined;
   readonly pageColumn?: string | undefined;
   readonly textColumn?: string | undefined;
-  readonly check?: DocumentCheck | undefined;
+  readonly input?: DocumentInput | undefined;
+  readonly checks?: readonly DocumentCheck[] | undefined;
+  readonly limits?: DocumentLimits | undefined;
   readonly submitLabel?: string | undefined;
   readonly successMessage?: string | undefined;
 }
@@ -561,7 +583,7 @@ export function usages(screens: Screens, ref: { readonly source?: string | undef
       if (ref.source !== undefined && "source" in b && b.source === ref.source) return true;
       if (ref.table === undefined) return false;
       if ((b.type === "form" || b.type === "checklist") && b.table === ref.table) return true;
-      if (b.type === "document" && (b.table === ref.table || b.check?.articles?.table === ref.table)) return true;
+      if (b.type === "document" && (b.table === ref.table || (b.checks ?? []).some((c) => c.articles?.table === ref.table))) return true;
       if ("source" in b && tableSources.has(b.source)) return true;
       return b.type === "custom" && ((b.tables ?? []).includes(ref.table) || (b.sources ?? []).some((x) => tableSources.has(x)));
     }),
@@ -764,21 +786,24 @@ export function imageModel(options: ManifestOptions | undefined): string | undef
   return (reading.find((m) => m.with_data.allowed) ?? reading[0])?.alias;
 }
 
-/** Results of the dangerous goods check as the app stores them. */
+/** Results of a check as the app stores them. */
 export const CHECK_RESULTS = ["found", "possible", "none", "unreadable"] as const;
+/** Results of the customer's limits as the app stores them. */
+export const LIMIT_RESULTS = ["good", "warn", "bad", "undecided"] as const;
 
 /** Columns of a document block that are filled by the block itself, not read from the document. */
 export function ownColumns(block: DocumentBlock): ReadonlySet<string> {
-  return new Set([block.pageColumn, block.textColumn, block.check?.resultColumn, block.check?.signsColumn].flatMap((c) => c ?? []));
+  return new Set([block.pageColumn, block.textColumn, block.limits?.resultColumn, block.limits?.reasonColumn, ...(block.checks ?? []).flatMap((c) => [c.resultColumn, c.signsColumn])].flatMap((c) => c ?? []));
 }
 
 /** Names and labels of what the switches of a document block add to its table. */
 export interface DocumentTexts {
   readonly page: string;
   readonly text: string;
-  readonly result: string;
-  readonly signs: string;
+  readonly checks: Readonly<Record<DocumentCheckKind, { readonly result: string; readonly signs: string }>>;
   readonly results: Readonly<Record<(typeof CHECK_RESULTS)[number], string>>;
+  readonly limit: { readonly result: string; readonly reason: string; readonly rule: string };
+  readonly limitResults: Readonly<Record<(typeof LIMIT_RESULTS)[number], string>>;
 }
 
 /** A free column of `type` in the table of `block`, or a new one. A field of the document gives its place up only when others remain. */
@@ -802,18 +827,59 @@ export function keepOfDocument(screens: Screens, blockId: string, what: "pageCol
   return made === undefined ? screens : updateBlock(made.screens, { ...block, [what]: made.name });
 }
 
-/** Switches the dangerous goods check on (with its columns and readable results) or off. */
-export function checkDocument(screens: Screens, blockId: string, on: boolean, texts: DocumentTexts): Screens {
+/** A choice column for a result, with readable names for its values, and a long text for what led to it. */
+function resultColumns(screens: Screens, block: DocumentBlock, labels: { readonly result: string; readonly why: string }, results: Readonly<Record<string, string>>): { readonly screens: Screens; readonly result: string; readonly why: string } | undefined {
+  const result = columnFor(screens, block, labels.result, { type: "choice", options: Object.keys(results) });
+  if (result === undefined) return undefined;
+  const why = columnFor(result.screens, block, labels.why, { type: "longtext" });
+  if (why === undefined) return undefined;
+  return { screens: Object.entries(results).reduce((s, [value, text]) => setLabel(s, result.name, value, text), why.screens), result: result.name, why: why.name };
+}
+
+/** Switches a check on (with its columns and readable results) or off. */
+export function checkDocument(screens: Screens, blockId: string, kind: DocumentCheckKind, on: boolean, texts: DocumentTexts): Screens {
   const block = findBlock(screens, blockId)?.block;
   if (block?.type !== "document") return screens;
-  if (!on) return updateBlock(screens, { ...block, check: undefined });
-  const result = columnFor(screens, block, texts.result, { type: "choice", options: CHECK_RESULTS });
-  if (result === undefined) return screens;
-  const withResult: DocumentBlock = { ...block, check: { kind: "dangerous_goods", resultColumn: result.name } };
-  const signs = columnFor(result.screens, withResult, texts.signs, { type: "longtext" });
-  if (signs === undefined) return screens;
-  const labelled = CHECK_RESULTS.reduce((s, value) => setLabel(s, result.name, value, texts.results[value]), signs.screens);
-  return updateBlock(labelled, { ...withResult, check: { kind: "dangerous_goods", resultColumn: result.name, signsColumn: signs.name } });
+  const others = (block.checks ?? []).filter((c) => c.kind !== kind);
+  if (!on) return updateBlock(screens, { ...block, checks: others.length === 0 ? undefined : others });
+  const own = resultColumns(screens, { ...block, checks: others }, { result: texts.checks[kind].result, why: texts.checks[kind].signs }, texts.results);
+  if (own === undefined) return screens;
+  return updateBlock(own.screens, { ...block, checks: [...others, { kind, resultColumn: own.result, signsColumn: own.why }] });
+}
+
+/** A rule for `field` that matches as little as possible until the author sets its value. */
+export function newLimit(column: Column, text: string): LimitRule {
+  if (isNumberType(column.type)) return { field: column.name, op: "gt", value: 0, tone: "bad", text };
+  return { field: column.name, op: "eq", value: column.type === "boolean" ? true : (column.options?.[0] ?? "?"), tone: "warn", text };
+}
+
+/** Switches the customer's limits on (with one rule to start from) or off. */
+export function limitDocument(screens: Screens, blockId: string, on: boolean, texts: DocumentTexts): Screens {
+  const block = findBlock(screens, blockId)?.block;
+  if (block?.type !== "document") return screens;
+  if (!on) return updateBlock(screens, { ...block, limits: undefined, fields: block.fields.map((f) => compact({ ...f, unitColumn: undefined })) });
+  const columns = (findTable(screens, block.table)?.columns ?? []).filter((c) => block.fields.some((f) => f.column === c.name));
+  const first = columns.find((c) => isNumberType(c.type)) ?? columns[0];
+  const own = resultColumns(screens, block, { result: texts.limit.result, why: texts.limit.reason }, texts.limitResults);
+  if (first === undefined || own === undefined) return screens;
+  return updateBlock(own.screens, { ...block, limits: { rules: [newLimit(first, texts.limit.rule)], resultColumn: own.result, reasonColumn: own.why } });
+}
+
+/** The fields a document block reads; limits and units of fields that are gone go too. */
+export function withFields(block: DocumentBlock, fields: readonly DocumentField[]): Partial<DocumentBlock> {
+  const names = new Set(fields.map((f) => f.column));
+  const kept = fields.map((f) => (f.unitColumn === undefined || names.has(f.unitColumn) ? f : compact({ ...f, unitColumn: undefined })));
+  if (block.limits === undefined) return { fields: kept };
+  const units = new Set(kept.filter((f) => f.unitColumn !== undefined).map((f) => f.column));
+  const rules = block.limits.rules.filter((r) => names.has(r.field)).map((r) => (units.has(r.field) ? r : compact({ ...r, unit: undefined })));
+  return { fields: kept, limits: rules.length === 0 ? undefined : { ...block.limits, rules } };
+}
+
+/** Names the field that holds the unit of `column`, or none; its limits then carry a unit or lose it. */
+export function withUnit(block: DocumentBlock, column: string, unitColumn: string | undefined, unit: string): Partial<DocumentBlock> {
+  const fields = block.fields.map((f) => (f.column === column ? compact({ ...f, unitColumn }) : f));
+  if (block.limits === undefined) return { fields };
+  return { fields, limits: { ...block.limits, rules: block.limits.rules.map((r) => (r.field === column ? compact({ ...r, unit: unitColumn === undefined ? undefined : unit }) : r)) } };
 }
 
 /**

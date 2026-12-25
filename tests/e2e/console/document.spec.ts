@@ -192,9 +192,9 @@ for (const locale of ["de", "en"] as const) {
       await expect(app.locator(".pb-document-page img")).toBeVisible();
       await expect(app.getByText("UN 1133", { exact: false }).first()).toBeVisible();
       await expect(app.locator(".pb-field-note").filter({ hasText: t.notRead })).toHaveCount(1);
-      await expect(app.locator(".pb-dangerous")).toContainText(t.decides);
+      await expect(app.locator(".pb-finding")).toContainText(t.decides);
       await shot(page, `document-2-compare-${locale}`);
-      await app.locator(".pb-dangerous").scrollIntoViewIfNeeded();
+      await app.locator(".pb-finding").scrollIntoViewIfNeeded();
       await shot(page, `document-3-check-${locale}`);
 
       // Nothing was saved yet; the person fills in what was not read.
@@ -225,9 +225,9 @@ test("a photo and a scanned PDF go together; a PDF that is too long is refused a
   await page.getByRole("button", { name: "Seite 3 entfernen" }).click();
   await page.getByRole("button", { name: "2 Seiten verwenden" }).click();
   await expect(app.getByText("Gefahrgut: keine Hinweise gefunden")).toBeVisible();
-  await expect(app.locator(".pb-dangerous")).toContainText("Das heißt nicht, dass kein Gefahrgut dabei ist.");
+  await expect(app.locator(".pb-finding")).toContainText("Das heißt nicht, dass kein Gefahrgut dabei ist.");
   expect(uploads).toHaveLength(2);
-  await app.locator(".pb-dangerous").scrollIntoViewIfNeeded();
+  await app.locator(".pb-finding").scrollIntoViewIfNeeded();
   await shot(page, "document-4-none-de");
 });
 
