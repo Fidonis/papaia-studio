@@ -128,7 +128,9 @@ In some apps you photograph a paper or choose a PDF, and a model fills in the fi
 and in good light. Reading can take a minute or two. Then compare **every** field with the page next to it:
 
 - An empty field with a note was not read. Fill it in if the document says it.
-- "This value is not in the text that was read" means: look closely, the value may be made up.
+- "The text that was read does not clearly show this value" means: look closely, the value may be made up or a
+  separator misread (2.350 can be 2350 or 2.35). Correct it, or press "Value is right". Until then the
+  traffic light stays undecided.
 - Nothing is saved before you press the button.
 
 Some apps look for signs of dangerous goods or hazardous waste. The result stands above the first field; press it to

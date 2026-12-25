@@ -74,6 +74,17 @@ describe("limits", () => {
     expect(judge(rules, { smell: { value: null }, kind: { value: "soil" } }).state).toBe("undecided");
   });
 
+  it("does not decide on a value nobody confirmed, good or bad", () => {
+    const rules: LimitRule[] = [
+      { field: "lead", op: "gt", value: 1000, unit: "mg/kg", tone: "bad", text: "Too much" },
+      { field: "lead", op: "lte", value: 1000, unit: "mg/kg", tone: "good", text: "Fine" },
+    ];
+    for (const value of [2.35, 2350]) {
+      expect(judge(rules, { lead: { value, unit: "mg/kg", unsure: true } })).toMatchObject({ state: "undecided", open: [{ gap: "unsure" }, { gap: "unsure" }] });
+    }
+    expect(judge(rules, { lead: { value: 2350, unit: "mg/kg" } }).state).toBe("bad");
+  });
+
   it("knows two ways to write a unit, and no conversion", () => {
     expect(sameUnit("µg / l", "μg/l")).toBe(true);
     expect(sameUnit("m³", "m3")).toBe(true);

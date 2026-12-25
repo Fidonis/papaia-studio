@@ -60,7 +60,11 @@ the app runs. No parameter is a prompt; labels and hints go into the request as 
   tells the app beforehand (`image_models`).
 - The answer has to be one JSON object with exactly the agreed keys, else nothing of it reaches the
   app. A value that does not fit its field is dropped and reported as `unusable`, not repaired.
-- Every value is compared with the copied text. One that is not there gets `in_text: false`.
+- Every value is compared with the copied text. One that is not there gets `in_text: false`. So does a
+  number that can be read in two ways: `2.350` is 2350 or 2.35, and only the other numbers and the dates
+  of the document tell which. The value is marked, never changed.
+- Models that give one string per line instead of one per page are understood: the lines are joined. With
+  several pages it is then unknown where a page ends, so the copy does not count as complete.
 - An answer cut off by the token limit is no reading. Its tokens count.
 - The answer is model output (ADR-0082): foreign addresses are removed, and the frame carries the
   mark.
@@ -111,7 +115,8 @@ not even as examples; the template for laboratory values starts without any, and
 
 - The result is `good`, `warn`, `bad` or `undecided`. A rule whose value is missing or whose unit is another
   one stops the evaluation, because it might have been the one that matches. A good result needs every rule
-  decided, also later ones. Rules known to match are shown even when the result stays open.
+  decided, also later ones. A value with `in_text: false` decides nothing until the person has confirmed or
+  changed it. Rules known to match are shown even when the result stays open.
 - Units are compared, never converted: `mg` and `Mg` are nine zeros apart. The unit comes from a field of its
   own; a limit without that field is compared as a plain number, and the validator refuses a limit whose unit
   nobody reads.

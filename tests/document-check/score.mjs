@@ -92,7 +92,8 @@ function compareCodes(entry, pages) {
 /** The traffic light of a laboratory report on what was read, before anybody corrects it. */
 function lightOf(fields) {
   const value = (name) => fields.find((f) => f.label === name)?.value ?? null;
-  const values = Object.fromEntries(limits.map((rule) => [rule.field, { value: value(rule.field), unit: value(`${rule.field}_unit`) ?? undefined }]));
+  const unsure = (name) => fields.some((f) => (f.label === name || f.label === `${name}_unit`) && f.unsure);
+  const values = Object.fromEntries(limits.map((rule) => [rule.field, { value: value(rule.field), unit: value(`${rule.field}_unit`) ?? undefined, unsure: unsure(rule.field) }]));
   return judgeLimits(limits, values).state;
 }
 
@@ -104,7 +105,7 @@ function judge(entry, reading) {
     const outcome = value === null ? (truth === null ? "right" : "empty") : truth !== null && same(value, truth) ? "right" : "wrong";
     const misread = outcome === "wrong" && typeof truth === "number" && apart(fold(value), fold(truth)) <= 2;
     const lost = label === "waste_code" && String(truth).endsWith("*") && value !== null && !String(value).includes("*");
-    return { label, value, outcome, misread, lost, marked: outcome === "wrong" && found?.in_text === false };
+    return { label, value, outcome, misread, lost, unsure: found?.in_text === false, marked: outcome === "wrong" && found?.in_text === false };
   });
   const about = { id: entry.id, kind: entry.kind, look: entry.look, fields, codes: compareCodes(entry, reading.pages) };
   if (entry.kind === "lab") return { ...about, light: entry.light, state: lightOf(fields) };

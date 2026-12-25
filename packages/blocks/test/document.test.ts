@@ -182,7 +182,7 @@ describe("document block", () => {
     // A yes/no nobody read is no "no".
     expect(input("Sealed").value).toBe("");
     const notes = [...root.querySelectorAll(".pb-field-note")].map((n) => n.textContent);
-    expect(notes).toEqual(["This value is not in the text that was read. Please compare it closely.", "What was read does not fit this field. Please fill it in.", "Not read. Please fill in if the document says it."]);
+    expect(notes).toEqual(["The text that was read does not clearly show this value. Please compare it closely.", "What was read does not fit this field. Please fill it in.", "Not read. Please fill in if the document says it."]);
     await type("Arrived", "2026-12-04");
     expect(root.querySelectorAll(".pb-field-note")).toHaveLength(2);
   });
@@ -579,5 +579,19 @@ describe("two checks and the customer's limits", () => {
     expect((await axe.run(root)).violations).toEqual([]);
     await submit();
     expect(fakes.insert.mock.calls[0]?.[1]).toMatchObject({ result: "found", light: "bad", reasons: "Too much (Weight greater than 10.125 mg/kg)" });
+  });
+
+  it("waits for a person when the text does not confirm a value", async () => {
+    const fields = { weight: { status: "read" as const, value: 2.35, inText: false }, unit: { status: "read" as const, value: "mg/kg", inText: true } };
+    const fakes = fakeClient({ reading: { ...READING, pages: ["Lead 2.350 mg/kg, pH 8,0"], fields } });
+    handle = renderApp(root, screens(), { client: fakes.client, locale: "en" });
+    await click("Read document");
+    expect(titles()[2]).toBe("Acceptance: not decidable");
+    expect(root.textContent).toContain("Value not confirmed yet: Weight greater than 10.125 mg/kg");
+    expect((await axe.run(root)).violations).toEqual([]);
+    await click("Value is right");
+    expect(titles()[2]).toBe("Acceptance: within the limits");
+    expect(document.activeElement?.id).toBe([...root.querySelectorAll("label")].find((l) => l.textContent.startsWith("Weight"))?.htmlFor);
+    expect(root.textContent).not.toContain("Value is right");
   });
 });
