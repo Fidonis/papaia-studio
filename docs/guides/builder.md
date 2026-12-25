@@ -276,7 +276,8 @@ commands. You need three decisions:
 
 **No command saves, sends or deletes anything.** After dictating, the person reads the text and
 presses save. Commands are compared word for word (case, umlauts and punctuation do not matter);
-the longest phrase wins, and nothing is guessed. Choose phrases that sound different from each
+the longest phrase wins, and nothing is guessed. When a question for a figure holds more than the
+phrase, for example a town, the app gives no figure and says which words it did not understand. Choose phrases that sound different from each
 other, and try them by typing.
 
 Speech recognition needs a model that your administration sets up ([voice.md](voice.md)). Without

@@ -178,7 +178,7 @@ describe("periods of a Data metric", () => {
     await mount([compared], answer("avg", ["day"], months));
     // No figure over all months, but May against April is right.
     expect(text("k")).toContain(TEXT);
-    expect(text("k")).toContain("This month: +50% higher");
+    expect(text("k")).toContain("This month: 50% higher");
     expect(root.querySelector(".pb-spark")).not.toBeNull();
   });
 
@@ -188,7 +188,7 @@ describe("periods of a Data metric", () => {
     expect(text("k")).not.toContain("higher");
     await mount([compared], answer("sum", ["day"], days));
     expect(figure()).toBe("10");
-    expect(text("k")).toContain("This month: +50% higher");
+    expect(text("k")).toContain("This month: 50% higher");
   });
 
   it("a chart by month counts missing months as 0 only for sums and counts", async () => {

@@ -164,6 +164,28 @@ describe("voice bar", () => {
     expect(filters()).toEqual({});
   });
 
+  it("gives no figure and resets nothing when a condition of the sentence is left over", async () => {
+    await mount();
+    await command("only south");
+    await command("how is it in Atlantis");
+    expect(answer()).toBe("Text: “how is it in Atlantis” | “in Atlantis” was not understood, so nothing was run. Please choose a command, or set the filter first and then ask.");
+    expect(choices()).toEqual(["how is it"]);
+    await command("reset filters for north");
+    expect(answer()).toContain("“for north” was not understood");
+    expect(filters()).toEqual({ region: { kind: "one", value: "South" } });
+    await command("how is it now, please");
+    expect(answer()).toContain("3 orders are fine");
+    // A command that says what it did runs and names what it left out.
+    await command("only south since May");
+    expect(answer()).toContain("Filter set: Region: South. Not taken into account: “since May”.");
+  });
+
+  it("names a fixed value as the filter block shows it", async () => {
+    await mount(undefined, {}, { ...APP, labels: { region: { South: "Southern branch" } } });
+    await command("only south");
+    expect(answer()).toContain("Filter set: Region: Southern branch.");
+  });
+
   it("offers numbers as the filter block shows them and understands both forms", async () => {
     const app: ScreensV1 = {
       ...APP,
@@ -274,6 +296,18 @@ describe("voice bar", () => {
     await command("new order");
     expect(title()).toBe("New order");
     expect(root.querySelector(".pb-dictate")).toBeNull();
+  });
+
+  it("says from the start that speech is not set up, and does not speak of speaking", async () => {
+    client = sampleClient(APP);
+    vi.spyOn(client.app, "info").mockResolvedValue({ speech: false } as Awaited<ReturnType<StudioClient["app"]["info"]>>);
+    handle = renderApp(root, APP, { client, locale: "en" });
+    await flush();
+    expect(() => button("Speak")).toThrow();
+    expect(bar().querySelector(".pb-voice-typed")?.textContent).toBe("Speech recognition is not set up here. You can type instead.");
+    button("What can I say?").click();
+    await flush();
+    expect(answer()).toBe("Type a command. No command saves or deletes anything.");
   });
 
   it.each([

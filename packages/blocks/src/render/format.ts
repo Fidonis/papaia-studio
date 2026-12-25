@@ -109,10 +109,10 @@ export function formatKpi(value: number, format: KpiFormat, unit: string | undef
   return unit === undefined || unit === "" ? text : `${text}${NBSP}${unit}`;
 }
 
-/** A change in percent with its sign; `undefined` when it rounds to nothing. */
+/** How much something changed in percent, without a sign: the words around it say the direction. `undefined` when it rounds to nothing. */
 export function formatPercentChange(ratio: number, locale: Locale): string | undefined {
-  const rounded = Math.round(ratio * 1000) / 1000;
-  return rounded === 0 ? undefined : new Intl.NumberFormat(localeTag(locale), { style: "percent", maximumFractionDigits: 1, signDisplay: "always" }).format(rounded).replace("-", "−");
+  const rounded = Math.round(Math.abs(ratio) * 1000) / 1000;
+  return rounded === 0 ? undefined : new Intl.NumberFormat(localeTag(locale), { style: "percent", maximumFractionDigits: 1 }).format(rounded);
 }
 
 export function formatNumber(value: number, locale: Locale): string {

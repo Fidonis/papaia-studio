@@ -46,6 +46,14 @@ export interface Entry {
   readonly text: string;
 }
 
+/** What comes first within a state: large values where the rules look for large ones, small ones where they look for small ones. */
+export type OrderWithin = "high" | "low" | "source";
+
+export function orderWithin(block: StatusBlock): OrderWithin {
+  const worst = [...block.rules].sort(byUrgency).find((rule) => rule.op !== "eq");
+  return worst === undefined ? "source" : worst.op === "gte" || worst.op === "gt" ? "high" : "low";
+}
+
 /** The state of a value: the first rule that matches, else that there is none. */
 function stateOf(block: StatusBlock, value: Value, t: Env["t"]): { rule: StatusRule | undefined; tone: StatusTone; text: string } {
   const rule = block.rules.find((r) => matches(value, r));
@@ -55,21 +63,32 @@ function stateOf(block: StatusBlock, value: Value, t: Env["t"]): { rule: StatusR
 
 const byUrgency = (a: { readonly tone: StatusTone }, b: { readonly tone: StatusTone }): number => ORDER.indexOf(a.tone) - ORDER.indexOf(b.tone);
 
-/** Every entry with its state, the most urgent first, else in the order of the source. */
+/** Every entry with its state, the most urgent state first, within a state by `orderWithin`; entries without a number come last. */
 export function statusEntries(block: StatusBlock, rows: readonly DataRow[], env: Pick<Env, "screens" | "locale" | "t">): Entry[] {
   const columns = tableOfSource(env.screens, block.source)?.columns;
   const text = (row: DataRow, field: string): string => cellText(env, field, row[field], columns?.find((c) => c.name === field)?.type);
+  const order = orderWithin(block);
+  const byValue = (a: number | undefined, b: number | undefined): number => {
+    if (order === "source" || a === b) return 0;
+    if (a === undefined || b === undefined) return a === undefined ? 1 : -1;
+    return order === "high" ? b - a : a - b;
+  };
   return rows
     .map((row) => {
       const { rule, tone, text: state } = stateOf(block, row[block.valueField], env.t);
       return {
-        label: text(row, block.labelField) || env.t("chart.empty_label"),
-        value: rule?.op === "eq" ? "" : text(row, block.valueField),
+        number: toNumber(row[block.valueField]),
         tone,
-        text: state,
+        entry: {
+          label: text(row, block.labelField) || env.t("chart.empty_label"),
+          value: rule?.op === "eq" ? "" : text(row, block.valueField),
+          tone,
+          text: state,
+        },
       };
     })
-    .sort(byUrgency);
+    .sort((a, b) => byUrgency(a, b) || byValue(a.number, b.number))
+    .map(({ entry }) => entry);
 }
 
 interface Count {
@@ -143,13 +162,14 @@ export class Status extends SourceBlock<StatusBlock> {
     const entries = statusEntries(block, rows, env);
     const shown = entries.slice(0, block.limit ?? DEFAULT_LIMIT);
     const states = this.states();
+    const order = env.t(`status.order.${orderWithin(block)}`);
     const whole = states !== undefined && states.total > entries.length ? states : undefined;
     const number = (n: number): string => (n > 999 ? formatNumber(n, env.locale) : String(n));
     const more =
       whole !== undefined
-        ? [env.t("status.part", { shown: shown.length, count: number(entries.length), total: number(whole.total) })]
+        ? [env.t("status.part", { shown: shown.length, count: number(entries.length), total: number(whole.total), order })]
         : shown.length < entries.length
-          ? [env.t("status.shown", { shown: shown.length, total: entries.length })]
+          ? [env.t("status.shown", { shown: shown.length, total: entries.length, order })]
           : [];
     const body =
       this.stateView() ??

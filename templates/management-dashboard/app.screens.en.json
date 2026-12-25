@@ -39,7 +39,7 @@
         {
           "id": "intro",
           "type": "text",
-          "text": "Invoices since July 2026, overdue ones of all years. The filter applies to all figures and charts on this page."
+          "text": "Invoices since July 2026, overdue ones of all years. The filter applies to all figures and charts on this page. To look for a customer, use the customer number, for example C-0036. It is on the page “Customers”."
         },
         {
           "id": "filter",
@@ -58,7 +58,7 @@
             },
             {
               "field": "customer_id",
-              "label": "Customer",
+              "label": "Customer number",
               "control": "search"
             }
           ]
@@ -150,7 +150,7 @@
         {
           "id": "overdue-list",
           "type": "status",
-          "width": "half",
+          "width": "full",
           "source": "overdue",
           "title": "Overdue invoices, all years",
           "labelField": "invoice_id",
@@ -180,7 +180,7 @@
         {
           "id": "list",
           "type": "table",
-          "width": "half",
+          "width": "full",
           "source": "invoices",
           "title": "Invoices since July 2026",
           "columns": [
@@ -190,7 +190,7 @@
             },
             {
               "field": "customer_id",
-              "label": "Customer"
+              "label": "Customer number"
             },
             {
               "field": "issue_date",
@@ -273,6 +273,10 @@
             {
               "field": "name",
               "label": "Name"
+            },
+            {
+              "field": "customer_id",
+              "label": "Customer number"
             },
             {
               "field": "industry",

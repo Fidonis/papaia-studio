@@ -264,7 +264,8 @@ export class Form extends Component<Props, State> {
     const { block, env } = this.props;
     const table = tableByName(env.screens, block.table);
     const title = block.title ?? table?.label ?? block.table;
-    const titleId = `${this.prefix}-title`;
+    // No column name has a capital letter or two dashes, so no field can get this id.
+    const titleId = `${this.prefix}--Heading`;
     const result = this.state.result;
     return html`<section class="pb-card pb-form-block" aria-labelledby=${titleId}>
       <${env.heading(1)} class="pb-card-title" id=${titleId}>${title}<//>

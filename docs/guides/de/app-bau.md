@@ -265,7 +265,9 @@ bedienen** ein; der Baukasten kann passende Befehle vorschlagen. Sie treffen dre
 
 **Kein Befehl speichert, sendet oder löscht etwas.** Nach dem Diktieren liest die Person den Text
 und drückt selbst auf Speichern. Befehle werden Wort für Wort verglichen (Groß- und Kleinschreibung,
-Umlaute und Satzzeichen zählen nicht); die längste Formulierung gewinnt, geraten wird nicht. Wählen
+Umlaute und Satzzeichen zählen nicht); die längste Formulierung gewinnt, geraten wird nicht. Enthält
+eine Frage nach einer Zahl mehr als die Formulierung, zum Beispiel einen Ort, nennt die App keine
+Zahl, sondern die Wörter, die sie nicht verstanden hat. Wählen
 Sie Formulierungen, die verschieden klingen, und probieren Sie sie durch Tippen aus.
 
 Die Spracherkennung braucht ein Modell, das Ihre Verwaltung einrichtet

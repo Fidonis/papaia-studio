@@ -27,7 +27,14 @@ export interface Command {
 }
 
 export type CommandMatch =
-  | { readonly kind: "command"; readonly command: Command; /** Words after the phrase, as they were written. */ readonly rest: string }
+  | {
+      readonly kind: "command";
+      readonly command: Command;
+      /** Words after the phrase, as they were written. */
+      readonly rest: string;
+      /** Words around the phrase that may carry a condition and that the command does not use; empty when there are none. */
+      readonly ignored: string;
+    }
   | { readonly kind: "ambiguous"; readonly commands: readonly Command[] }
   | { readonly kind: "unknown" };
 
@@ -42,6 +49,18 @@ const OPEN_WORDS: Readonly<Record<Locale, string>> = { de: "Öffne", en: "Open" 
 
 /** Polite words around a command that mean nothing. */
 const POLITE: ReadonlySet<string> = new Set(["bitte", "please"]);
+
+/**
+ * Words around a phrase that change nothing about what it means, folded. Every
+ * other word may be a condition ("in Musterstadt", "today", "not") and is reported.
+ */
+const FILLER: ReadonlySet<string> = new Set(
+  (
+    "ach also bitte danke der die das den dem denn doch du dir einmal es eigentlich gern gerne gerade gibt haben hab habe hallo ich ihr insgesamt ist jetzt kann kannst koennen koennte koenntest " +
+    "koennten mach mache mal mich mir moechte nochmal nun oeffne oeffnen sag sage sagen schnell sie sind uns unser unsere wir will wuerde wuerdest zeig zeige zeigen anzeigen bitteschoen " +
+    "a an are can could do does have hello hey i is it just me my now of our please show tell thanks the there to us want we would you open"
+  ).split(" "),
+);
 
 const DATE_RANGE_WORDS: Readonly<Record<DateRangeName, Readonly<Record<Locale, readonly string[]>>>> = {
   today: { de: ["Heute"], en: ["Today"] },
@@ -92,6 +111,8 @@ export function examplesOf(screens: ScreensV1, locale: Locale): Command[] {
 
 interface Word {
   readonly folded: string;
+  /** Position of the word in the original text. */
+  readonly start: number;
   /** Position after the word in the original text. */
   readonly end: number;
 }
@@ -102,7 +123,7 @@ function wordsOf(text: string): Word[] {
     foldPhrase(match[0])
       .split(" ")
       .filter((part) => part !== "")
-      .map((folded) => ({ folded, end: match.index + match[0].length })),
+      .map((folded) => ({ folded, start: match.index, end: match.index + match[0].length })),
   );
 }
 
@@ -119,7 +140,20 @@ function sameAction(a: CommandAction, b: CommandAction): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-function decide(hits: readonly { command: Command; rest: string }[]): CommandMatch | undefined {
+interface Hit {
+  readonly command: Command;
+  readonly rest: string;
+  readonly ignored: string;
+}
+
+/** The words of a part of the sentence from the first to the last one that is not filler, as written. */
+function meaningful(text: string, words: readonly Word[]): string {
+  const counts = words.filter((w) => !FILLER.has(w.folded));
+  const [first, last] = [counts[0], counts.at(-1)];
+  return first === undefined || last === undefined ? "" : text.slice(first.start, last.end);
+}
+
+function decide(hits: readonly Hit[]): CommandMatch | undefined {
   const longest = Math.max(0, ...hits.map((h) => h.command.folded.length));
   const best = hits.filter((h) => h.command.folded.length === longest);
   const first = best[0];
@@ -134,6 +168,7 @@ function decide(hits: readonly { command: Command; rest: string }[]): CommandMat
  *    dictated words never runs another command.
  * 2. Phrases inside a longer sentence ("could you open the orders"). Commands
  *    that fill a form field do not take part: only the start marks their text.
+ *    What the command does not use of the sentence is reported as `ignored`.
  */
 export function matchCommand(text: string, commands: readonly Command[]): CommandMatch {
   const all = wordsOf(text);
@@ -146,18 +181,27 @@ export function matchCommand(text: string, commands: readonly Command[]): Comman
     for (const from of new Set([0, Math.max(0, start)])) {
       const end = from + phrase.length;
       if (find(words.slice(0, end), phrase, from) !== from) continue;
-      if (takesWords(command.action) || words.slice(end).every((w) => POLITE.has(w))) return [{ command, rest: takesWords(command.action) ? restAt(end) : "" }];
+      if (takesWords(command.action) || words.slice(end).every((w) => POLITE.has(w))) return [{ command, rest: takesWords(command.action) ? restAt(end) : "", ignored: "" }];
     }
     return [];
   });
-  const inside = (): { command: Command; rest: string }[] =>
+  const inside = (): Hit[] =>
     commands.flatMap((command) => {
       if (command.action.kind === "fill") return [];
       const phrase = command.folded.split(" ");
       const at = find(words, phrase);
-      return at < 0 ? [] : [{ command, rest: takesWords(command.action) ? restAt(at + phrase.length) : "" }];
+      if (at < 0) return [];
+      const end = at + phrase.length;
+      if (takesWords(command.action)) return [{ command, rest: restAt(end), ignored: "" }];
+      return [{ command, rest: "", ignored: [meaningful(text, all.slice(0, at)), meaningful(text, all.slice(end))].filter((part) => part !== "").join(" … ") }];
     });
   return decide(starting) ?? decide(inside()) ?? { kind: "unknown" };
+}
+
+/** Every command whose phrase is somewhere in the sentence, the longest phrase first. */
+export function commandsIn(text: string, commands: readonly Command[]): Command[] {
+  const words = wordsOf(text).map((w) => w.folded);
+  return commands.filter((c) => find(words, c.folded.split(" ")) >= 0).sort((a, b) => b.folded.length - a.folded.length);
 }
 
 export type OptionMatch = { readonly kind: "one"; readonly option: FilterOption } | { readonly kind: "many"; readonly options: readonly FilterOption[] } | { readonly kind: "none" };

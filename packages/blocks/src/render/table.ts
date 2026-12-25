@@ -343,7 +343,9 @@ export class Table extends SourceBlock<TableBlock, TableState> {
       ${columns.map((c, i) => {
         const numeric = this.numeric(c);
         const text = this.text(row, c);
-        return i === 0 ? html`<th scope="row" class=${numeric ? "pb-num" : undefined}>${text}</th>` : html`<td class=${numeric ? "pb-num" : undefined}>${text}</td>`;
+        // "INV-00251" and "C-0036" stay on one line.
+        const kind = numeric ? "pb-num" : /^(?=.*\d)[\p{L}\d]+(?:[-/.][\p{L}\d]+)+$/u.test(text) && text.length <= 20 ? "pb-code" : undefined;
+        return i === 0 ? html`<th scope="row" class=${kind}>${text}</th>` : html`<td class=${kind}>${text}</td>`;
       })}
       ${actions}
     </tr>`;
@@ -377,7 +379,8 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     } else if (rows.length === 0) {
       body = html`<${Empty} text=${env.t(searching && filtered.length > 0 ? "empty.search" : filtered.length < this.state.rows.length ? "empty.filter" : searching ? "empty.search" : "empty.rows")} />`;
     } else {
-      body = html`<div class="pb-table-wrap">
+      // Wider than its card at times: reachable and named, so that it can be scrolled with the keyboard.
+      body = html`<div class="pb-table-wrap" tabindex="0" role="region" aria-label=${env.t("table.region", { title })}>
           <table class="pb-table">
             <thead>
               <tr>
