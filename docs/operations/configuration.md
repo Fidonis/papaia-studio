@@ -22,7 +22,7 @@ value. Durations are in seconds unless stated. Booleans are `true`/`false`.
 | `PAPAIA_STUDIO_DOCTOR_CONSOLE_ORIGIN` | `papaia-studio-doctor` (papAIa add-on action `doctor`) | `http://papaia-studio-console:8080` | Console the doctor asks for `HEAD /assets/<entry>` of the gateway's console manifest (`studio_console_manifest`, ADR-0084); any answer but `200` means gateway and console images come from different builds |
 | `PAPAIA_STUDIO_CORE_APP_DOMAIN` | console, gateway, doctor (papAIa add-on) | the core's `INGRESS_APP_DOMAIN`, else empty | The core's second domain for apps; when set, the app origin is `https://<domain>` with the port of the studio URL |
 | `PAPAIA_STUDIO_DATABASE_URL` | gateway | — (required) | PostgreSQL DSN of the gateway role. The gateway keeps everything in memory without it (development only, logged as a warning). Several hosts (`postgresql://u:p@db-a:5432,db-b:5432/db`) prefer the writable one (`target_session_attrs=read-write` unless set). The control plane uses `PAPAIA_STUDIO_CP_DATABASE_URL`. Under `kritis` it must carry `sslmode=verify-full` (with `sslrootcert=` naming the CA bundle) (ADR-0073) |
-| `PAPAIA_STUDIO_METRICS_TOKEN` | gateway, app-host, builder-mcp | — | Bearer token that reads `/metrics` ([ADR-0069](../adr/0069-metrics-slo-and-tracing.md)); without it these services answer `404` on `/metrics` (control plane: `PAPAIA_STUDIO_CP_METRICS_TOKEN`) |
+| `PAPAIA_STUDIO_METRICS_TOKEN` | gateway, app-host, builder-mcp | — | Bearer token that reads `/metrics` ([ADR-0069](../adr/0069-metrics-slo-and-tracing.md)); without it these services answer `404` on `/metrics` (control plane: `PAPAIA_STUDIO_CP_METRICS_TOKEN`, which Compose and the add-on fill from this variable) |
 | `PAPAIA_STUDIO_SECURITY_PROFILE` | gateway, app-host, builder-mcp | `PAPAIA_SECURITY_PROFILE`, else `standard` | `standard` or `kritis` ([ADR-0068](../adr/0068-security-profile-kritis.md)). Under `kritis` a service refuses to start while a setting weakens it and names every such setting; never weaker than the platform-wide `PAPAIA_SECURITY_PROFILE` (control plane: `PAPAIA_STUDIO_CP_SECURITY_PROFILE`) |
 | `PAPAIA_STUDIO_LOG_LEVEL` | gateway, app-host, demo-connector | `info` | `debug`, `info`, `warning`, `error` (control plane: `PAPAIA_STUDIO_CP_LOG_LEVEL`) |
 | `PAPAIA_STUDIO_LOG_FORMAT` | gateway, app-host, demo-connector | `json` | `json` or `text` (text only for development) |
@@ -353,15 +353,16 @@ empty list and `link_allow_unlisted: false` every link is refused (ADR-0025, ADR
 |---|---|---|
 | `Preset` | Governance settings | [presets.md](../governance/presets.md) |
 | `Connector` | URL, `auth_mode`, tools with access and class, processor-agreement and location | [admin.md](../guides/admin.md#integrations) |
-| `View` | Data view: query, parameters, result schema, class, owner, purpose, k | [admin.md](../guides/admin.md#data-views) |
-| `LlmBackend` | Endpoint, model aliases, `location`, `max_class`, budgets | [admin.md](../guides/admin.md#model-catalog) |
-| `RoleMapping` | IdP groups/claims → papaia Studio roles | [admin.md](../guides/admin.md#role-mapping) |
+| `DataSource` | Database, web service or file behind data views, by secret reference | [admin.md](../guides/admin.md#data-views) |
+| `View` | Data view: source, query, parameters, columns, class, owner, purpose, k | [admin.md](../guides/admin.md#data-views) |
+| `LlmBackend` | Endpoint, model aliases, key reference, `location`, `max_class` | [admin.md](../guides/admin.md#model-catalog) |
+| `RoleMapping` | Documents which roles the realm sends; the gateway reads the claims (`PAPAIA_STUDIO_CLAIM_*`), not sent by `admin apply` | [admin.md](../guides/admin.md#role-mapping) |
 | `BuilderClient` | External MCP client registration with class ceiling and switch; registered in the console, not sent by `admin apply` | [ADR-0008](../adr/0008-builder-clients-data-ceiling.md), [ADR-0099](../adr/0099-registered-chat-clients.md) |
 
-`papaia-studio admin apply --dry-run` shows the diff; applying policy-relevant kinds requires a second
-administrator's confirmation (GOV-18). The control plane does not read these files at start-up,
-and in release 0.1 the endpoints behind `admin apply` are an open gap
-([ADR-0018](../adr/0018-integration-contract-alignment.md)).
+`papaia-studio admin apply --dry-run` shows the diff. New entries and changes that weaken protection wait
+for a second administrator (GOV-18); the command names them as `waiting for a second administrator` and
+exits with an error when a document was refused. The control plane does not read these files at
+start-up. Starting point: [deploy/config-examples](../../deploy/config-examples/).
 
 ## Control plane
 

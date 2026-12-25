@@ -44,8 +44,21 @@ Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.14.0). A German
 with the same steps is [docs/guides/de/betrieb-installation-aktualisierung.md](../guides/de/betrieb-installation-aktualisierung.md).
 
 **Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon`
-asks for the values listed in `papaia-app.yaml` (`env_prompts`), generates the secrets, creates
-the realm clients and the two proxy hosts (`studio`, `apps`) and starts the add-on. The one-shot
+asks for the values listed in `papaia-app.yaml` (`env_prompts`), generates passwords and tokens and
+creates the realm clients and the two proxy hosts (`studio`, `apps`). It does **not** generate the six
+encryption keys and does not start the add-on. Three steps are yours; the commands are in the
+[add-on README](../../deploy/papaia-addon/README.md#installation-via-papaia-ctl):
+
+1. **Six keys.** Fill every `*_KEY` that is `CHANGE_ME` or empty in the add-on's `.env` with
+   `openssl rand -base64 32`, each with a value of its own, and keep them in your secret store:
+   without them stored data, pseudonyms and the trail cannot be read again. The install asks for
+   them on a terminal; do not skip the question with an empty answer.
+2. **Core 1.14.0 only:** `addon install` and every `addon start` need `--insecure-images`, and the three
+   certificate folders have to be handed over once
+   ([why](../../deploy/papaia-addon/README.md#images-and-certificates-on-core-1140)).
+3. **Start:** `papaia-ctl addon start papaia-studio`.
+
+The one-shot
 service `papaia-studio-migrate` creates the schema before the control plane starts; the gateway
 creates its own schema when it starts. Running the install again changes nothing: values already
 in the add-on's `.env` are kept, no secret is generated anew, and both schemas are already at

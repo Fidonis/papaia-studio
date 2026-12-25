@@ -100,7 +100,7 @@ creates a new feed item).
 ## Information feed and objection period (release 0.2)
 
 *(Implements WC-02 and WC-05; contract §4 M8, [ADR-0040](../adr/0040-works-council-feed-and-objection-workflow.md).)*
-Compliance → Works council in the console, for the roles `works_council` (may object) and
+*Works council* in the menu (group *Review*) of the console, for the roles `works_council` (may object) and
 `works_council_reader` (read only).
 
 | Purpose category of the release | What happens |
@@ -121,7 +121,14 @@ display names), whether only aggregated data with at least k people is used, and
 | `live_during_period` | The release may go live at once. | The live app is **frozen** (reason `works_council_objection`). |
 
 **Deadline passes without objection:** the item becomes "deemed consented", and a held release
-continues to go live automatically (trail `wc.deemed_consent`).
+whose review is finished goes live automatically (trail `wc.deemed_consent`).
+
+**The review is a step of its own.** Where the review of a version also needs the role `works_council` (in the
+preset `codetermined`: every release of tier K, so every release with employee data), neither silence nor a
+recorded agreement replaces that approval. The item says so and links to the open review.
+
+**A version that was rejected, returned or withdrawn** leaves the open items. Silence on it is no consent, and
+a later version does not inherit one.
 
 **Objection** (with a reason, before the deadline): the item becomes "objected"; only two actions
 lift the hold or freeze, both by the works council:
@@ -133,8 +140,9 @@ lift the hold or freeze, both by the works council:
 - **Record agreement**: with a reference to the agreement or minutes (for example "Minutes
   2026-11-20, item 4"); the item becomes "agreed".
 
-Objections after the deadline are refused (`objection_period_over`). The app owners are told that
-an objection was raised, never by whom.
+Objections after the deadline are refused (`objection_period_over`). The app owners read with the version
+(*My apps* → app → *Versions*) until when it waits, that an objection was raised and the reason, never by
+whom.
 
 **New releases** of the same app create a new item only when the change touches the classes
 `employee` or `personal`, the reach, or the purpose category; otherwise the previous consent
@@ -150,7 +158,7 @@ period and keep holding releases until the works council decides, and the feed s
 of works-council members until none is left.
 
 **Notifications** to the works council: item published, deadline in two days, deemed consent;
-to the owners: objection raised. These notifications appear in the console.
+to the owners: objection raised (`GET /api/v1/notifications`). What the owners need stands with the version.
 
 **Mail reminder** ([ADR-0056](../adr/0056-works-council-mail-digest-through-the-gateway.md)): when
 the operator switches it on (`PAPAIA_STUDIO_WC_DIGEST_ENABLED`, Helm

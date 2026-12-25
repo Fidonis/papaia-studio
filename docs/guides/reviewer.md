@@ -35,8 +35,8 @@ for you appear in a second list and open in Flow (ADR-0066).
 | Check report | Traffic light; `block` findings already prevent approval; read `warn` findings |
 | Expectation tests | For calculators: pass/fail and the table itself — are the cases realistic? |
 | Accessibility | axe results |
-| Earlier decisions | Role, outcome and the name of the person who decided |
-| Code changes | The commit under review; visible while the review is open and you can decide it |
+| Earlier decisions | Role, outcome, the name of the person who decided and the reason they gave |
+| Code changes | Everything that changed since the last version a review approved, named above the list; for an app that was never approved in a review, its whole content. Versions that went live without a review in between are included. Visible while the review is open and you can decide it |
 | Preview | For post-release and sample reviews, "Open the app" runs the live version. Before approval there is no preview |
 
 The role picker offers only roles you hold or were delegated for this review; the claim button

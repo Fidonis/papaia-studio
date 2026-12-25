@@ -115,7 +115,7 @@ certificates from its own local CA; trust it or accept the browser warning (see
 listed there (for example `q2-builder`) and the password `PAPAIA_STUDIO_DEV_USER_PASSWORD` from
 `deploy/compose/.env`. `make compose-down` stops the stack and keeps the data volumes.
 
-Release 0.2 status: sign-in, the console (user, author, reviewer, compliance and administration
+Status: sign-in, the console (user, author, reviewer, compliance and administration
 areas), the builder, reviews with four eyes, the sandboxed runner, connector calls under policy,
 labelled app storage, kill switches and the CLI device login work end to end against this stack.
 `make smoke` and the full-stack Playwright suite (`tests/e2e/full-stack/`, Chromium, Firefox and
@@ -169,7 +169,7 @@ Toolchain: Python ≥ 3.12 with [uv](https://docs.astral.sh/uv/), Node.js ≥ 22
 - [Technical specification](docs/architecture/spec.md)
 - [Architecture decision records](docs/adr/)
 - [Roadmap](docs/roadmap.md) · [Release 0.2 contract](docs/architecture/backlog-0.2-contract.md)
-  What release 0.2 leaves out (the two-hour rights proof against a real stack, a test against a
+  What is left out (the two-hour rights proof against a real stack, a test against a
   real Entra tenant, measured sizing, offline reads and changes, approved write actions) is listed
   in the roadmap's deferred register; changes per release are in the [changelog](CHANGELOG.md).
 - Guides: [using apps](docs/guides/end-user.md) · [building apps](docs/guides/builder.md) ·

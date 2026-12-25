@@ -65,7 +65,10 @@ in Worten, der technische Name daneben), die automatischen Prüfungen (Hinweise 
 Warnungen und Blocker sichtbar), die bisherigen Entscheidungen mit Namen und die
 **Code-Änderungen**.
 
-Die Code-Änderungen sehen Sie, solange die Prüfung offen ist und Sie sie entscheiden können. Eine
+Die Code-Änderungen zeigen **alles, was sich seit der letzten Version geändert hat, die eine Prüfung
+freigegeben hat**; die Seite nennt diese Version. Versionen, die dazwischen ohne Prüfung live gingen, sind
+enthalten. Wurde noch keine Version der App in einer Prüfung freigegeben, sehen Sie den ganzen Inhalt.
+Sie sehen sie, solange die Prüfung offen ist und Sie sie entscheiden können. Eine
 Vorschau der App gibt es bei nachträglichen Prüfungen und Stichproben („App öffnen“); vor der
 Freigabe läuft die Version noch nicht.
 
@@ -82,7 +85,9 @@ noch wartet. Der Knopf zum Übernehmen nennt die Rolle, zum Beispiel „Als Date
 | **Änderungen anfordern** | Nur vor der Freigabe. Die Version geht mit Ihrem Kommentar zurück und wird nicht freigegeben. Das ist keine Ablehnung: Eine neue Version wird neu geprüft |
 | **Ablehnen** | Die Version wird nicht freigegeben. Bei einer nachträglichen Prüfung wird die laufende App eingefroren |
 
-Jede Entscheidung braucht eine Begründung und steht im Audit-Log. Ob Sie freigeben dürfen, was
+Jede Entscheidung braucht eine Begründung. Sie steht bei der Prüfung; das Audit-Log hält nur die
+Entscheidung fest. Lehnen Sie ab oder fordern Sie Änderungen an, lesen die Verantwortlichen der App Ihre
+Begründung bei der Version, ohne Ihren Namen. Ob Sie freigeben dürfen, was
 Sie selbst beantragt oder geschrieben haben, regelt das Vier-Augen-Prinzip der Plattform (nächster
 Abschnitt).
 

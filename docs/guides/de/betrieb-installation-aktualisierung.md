@@ -10,8 +10,21 @@ Schritten steht in [docs/operations/upgrades.md](../../operations/upgrades.md).
 tools/papaia-ctl addon install papaia-studio --path=<Studio-Checkout>/deploy/papaia-addon
 ```
 
-Der Befehl fragt die Werte aus `papaia-app.yaml` ab, erzeugt die Geheimnisse, legt die
-Realm-Clients und die beiden Proxy-Hosts `studio` und `apps` an und startet Studio. Vor dem
+Der Befehl fragt die Werte aus `papaia-app.yaml` ab, erzeugt Passwörter und Tokens und legt die
+Realm-Clients und die beiden Proxy-Hosts `studio` und `apps` an. Die sechs Schlüssel erzeugt er
+**nicht**, und er startet Studio nicht. Drei Schritte bleiben; die Befehle dazu stehen in der
+[README der Erweiterung](../../../deploy/papaia-addon/README.md#installation-via-papaia-ctl) (englisch):
+
+1. **Sechs Schlüssel.** Tragen Sie in der `.env` der Erweiterung für jeden Eintrag `*_KEY`, der
+   `CHANGE_ME` enthält oder leer ist, einen eigenen Wert aus `openssl rand -base64 32` ein. Bewahren
+   Sie die Werte sicher auf: Ohne sie sind gespeicherte Daten, Pseudonyme und Audit-Log nicht mehr
+   lesbar. An einem Terminal fragt die Installation danach; bestätigen Sie die Frage nicht leer.
+2. **Nur Kern 1.14.0:** `addon install` und jeder `addon start` brauchen `--insecure-images`, und drei
+   Zertifikatsordner müssen einmal übergeben werden
+   ([Gründe und Befehle](../../../deploy/papaia-addon/README.md#images-and-certificates-on-core-1140)).
+3. **Starten:** `tools/papaia-ctl addon start papaia-studio`.
+
+Vor dem
 ersten Start der Steuerung legt der Einmal-Dienst `papaia-studio-migrate` das
 Datenbankschema an; das Gateway legt sein Schema beim eigenen Start an.
 

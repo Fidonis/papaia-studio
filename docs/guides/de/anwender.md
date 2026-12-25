@@ -15,7 +15,7 @@ Die Startseite zeigt, was heute wichtig ist:
   dieselbe wie in den anderen papaia-Modulen.
 - **Meine Apps**: Ihre Favoriten, danach die zuletzt genutzten Apps.
 - **Neu für mich**: Apps, die in den letzten 14 Tagen mit Ihnen geteilt wurden und die Sie noch nicht
-  geöffnet haben.
+  geöffnet haben, danach neue und geänderte Apps aus dem Katalog, die Sie noch nicht genutzt haben.
 
 Lässt sich ein Teil nicht laden, steht dort ein kurzer Satz; der Rest funktioniert weiter.
 

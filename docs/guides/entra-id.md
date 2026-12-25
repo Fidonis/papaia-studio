@@ -95,7 +95,7 @@ guide for papaia stacks.
   provisioning from Entra to the control plane ([deprovisioning.md](../operations/deprovisioning.md)).
 - Entra does not send OIDC back-channel sign-out to arbitrary applications; for immediate effect use
   SCIM (Entra enterprise application → Provisioning → the control plane's SCIM endpoint `/scim/v2`
-  as published by your reverse proxy, token from `PAPAIA_STUDIO_CP_SCIM_TOKENS`) or the administration action "End all sessions and sign-ins".
+  as published by your reverse proxy, token from `PAPAIA_STUDIO_CP_SCIM_TOKENS`) or end the access in *Administration > Overview* ([deprovisioning.md](../operations/deprovisioning.md#end-access-at-once)).
 - In the provisioning attribute mapping, map `objectId` to `externalId`. Entra's default maps
   `mailNickname` to `externalId` and the UPN to `userName`; neither is the `oid` the gateway uses
   as `sub`, so a deactivation would mark the person inactive in the control plane but end no

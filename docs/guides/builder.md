@@ -130,7 +130,7 @@ After **Dashboard** or **Display** the builder asks for the source. Nothing is c
 
 | Source | What you choose |
 |---|---|
-| **Function of a connected system** | A function that reads, for example a list of invoices. When its answer holds several lists, choose one. Required inputs, for example a year, are asked as fixed values. |
+| **Function of a connected system** | A function that reads, for example a list of invoices. When its answer holds several lists, choose one. Required inputs, for example a year, are asked as fixed values. The app asks for as many entries as the function gives in one answer, mostly 100; you can change the number on the **Data** tab. Has the system more, counts, sums and charts cover only these and are marked as incomplete: narrow the entries down or use a data view. |
 | **Company data source** | A data view your administration provides. A required filter takes a fixed value or an attribute from your sign-in, for example your department. |
 | **Own table with a form** | What is recorded, separated by commas. You and others enter the figures in the app. Below it you read which fields were recognised as numbers, for example "Revenue" or "Hours"; only those can be added up. You can change the type of a field later on the **Data** tab. |
 
