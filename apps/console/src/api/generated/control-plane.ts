@@ -10009,6 +10009,8 @@ export interface components {
             readonly label: components["schemas"]["ShareLabel"];
             /** Mine */
             readonly mine: boolean;
+            /** Path */
+            readonly path: string;
         };
         /**
          * ShareIn

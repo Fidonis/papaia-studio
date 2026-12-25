@@ -84,6 +84,8 @@ class ShareGroupOut(BaseModel):
     """A directory group offered for sharing."""
 
     id: str
+    #: What sign-ins carry in ``groups`` and a table right therefore names.
+    path: str
     label: ShareLabel
     mine: bool
 

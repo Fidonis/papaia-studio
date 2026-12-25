@@ -6895,6 +6895,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.addGroup",
+    "text": "Weitere Gruppe",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.addGroupChoose",
+    "text": "Gruppe wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.addGroupHint",
+    "text": "Gruppen aus dem Verzeichnis, denen Sie nicht angehören, zum Beispiel die Disposition. Nach der Auswahl stehen sie unten zum Ankreuzen.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.assign",
     "text": "Wer Einträge einer Person zuweisen darf",
     "kind": "text"

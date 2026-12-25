@@ -490,6 +490,7 @@ function BuilderWorkspace({ draft }: { readonly draft: Draft }): ReactNode {
                     <ErrorState error={manifestFile.error} onRetry={() => void manifestFile.refetch()} />
                   ) : (
                     <ManifestSettings
+                      appId={draft.app_id}
                       text={manifestText ?? manifestFile.data?.content ?? undefined}
                       saved={manifestFile.data?.content ?? undefined}
                       onChange={(text) => {

@@ -29,8 +29,8 @@ const OPTIONS = {
   directory: "ok",
   audiences: ["only_me", "persons", "idp_group", "organisation"],
   groups: [
-    { id: BUCHHALTUNG, label: { de: "Buchhaltung", en: "Accounting" }, mine: true },
-    { id: VERTRIEB, label: { de: "Vertrieb", en: "Sales" }, mine: false },
+    { id: BUCHHALTUNG, path: "/buchhaltung", label: { de: "Buchhaltung", en: "Accounting" }, mine: true },
+    { id: VERTRIEB, path: "/vertrieb", label: { de: "Vertrieb", en: "Sales" }, mine: false },
   ],
   connections: ["Archive"],
   tables: [{ table: "notes", readers: [{ owner: true, label: null }, { owner: false, label: "Accounting" }, { owner: false, label: "Sales" }], writers: [{ owner: false, label: "Accounting" }] }],

@@ -6895,6 +6895,21 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.addGroup",
+    "text": "Another group",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.addGroupChoose",
+    "text": "Choose a group",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.addGroupHint",
+    "text": "Groups of the directory you do not belong to, for example dispatch. Once chosen, they stand below to be ticked.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.assign",
     "text": "Who may assign entries to a person",
     "kind": "text"

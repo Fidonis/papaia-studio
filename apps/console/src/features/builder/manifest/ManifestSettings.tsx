@@ -41,6 +41,8 @@ import { editManifest, manifestData, openManifest, type Path, pathAtLine } from 
 import "./manifest.css";
 
 export interface ManifestSettingsProps {
+  /** With it, table rights also offer the directory groups the author is not in. */
+  readonly appId?: string;
   /** Current (possibly unsaved) manifest text; `undefined` when the draft has no manifest. */
   readonly text: string | undefined;
   /** The saved text, to show what changed. */
@@ -143,13 +145,14 @@ export function saveValidationText(tr: Translator, error: unknown): string | und
   return (error.problem.invalid_fields ?? []).includes("note") ? tr.t("manifestForm.save.noteInvalid") : tr.t("manifestForm.save.invalid");
 }
 
-export function ManifestSettings({ text, saved, onChange, onSave, onDiscard, saving, saveError, files, preview, onEditAsFile, sections, embedded = false }: ManifestSettingsProps): ReactNode {
+export function ManifestSettings({ appId, text, saved, onChange, onSave, onDiscard, saving, saveError, files, preview, onEditAsFile, sections, embedded = false }: ManifestSettingsProps): ReactNode {
   const tr = useI18n();
   const { t } = tr;
   const id = useId();
   const [note, setNote] = useState("");
   const [root, setRoot] = useState<HTMLElement | null>(null);
   const options = useRead("manifestOptions", []);
+  const directory = useRead("shareOptions", [appId ?? ""], { enabled: appId !== undefined && (sections === undefined || sections.includes("storage")) });
 
   const manifest = useMemo(() => (text === undefined ? undefined : openManifest(text)), [text]);
   const data = useMemo(() => (manifest === undefined ? undefined : manifestData(manifest)), [manifest]);
@@ -212,6 +215,7 @@ export function ManifestSettings({ text, saved, onChange, onSave, onDiscard, sav
     },
     issue: (path) => byPath.get(pathKey(path)),
     options: options.data,
+    otherGroups: (directory.data?.groups ?? []).filter((group) => !group.mine).map((group) => ({ id: group.path, label: group.label[tr.locale] })),
     files,
     readOnly: saving,
     plain: embedded,

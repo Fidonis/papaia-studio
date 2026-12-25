@@ -210,6 +210,8 @@ async def test_options_list_directory_groups_by_display_name_without_technical_o
         (BUCHHALTUNG, {"de": "Buchhaltung", "en": "Accounting"}, True),
         (VERTRIEB, {"de": "Vertrieb", "en": "Sales"}, False),
     ]
+    # Table rights name the path, which sign-ins carry.
+    assert [g["path"] for g in body["groups"]] == ["/buchhaltung", "/vertrieb"]
     assert body["audiences"] == ["only_me", "persons", "idp_group", "organisation"]
 
 
