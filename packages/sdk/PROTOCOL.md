@@ -350,6 +350,8 @@ calls itself, read by the gateway as this person; a detail may have `label` and 
 A receiver MUST show `name` beside `label`, because a label alone could mislead. The conditions of a filter name
 columns, never labels, and a text that could be taken for another condition stands in quotation marks. Characters
 nobody would see are shown as `U+FFFD` in a value and are left out of a title.
+A `flow.submit` also waits, in an app without a model too, when the stored entry was no longer what its creator typed
+as they sent it once more: reason `entry_changed`, and `reason: "changed"` in the `confirmation`.
 Labels come from the reviewed release and the title from the stored row, everything else from the call. The token fits exactly that call of that session, frame and release, lives 60
 seconds and works once. When the person took longer, the bridge asks again and uses the new token only for
 the same content. The time in the dialog does not count towards the limit of a request.

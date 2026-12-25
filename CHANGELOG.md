@@ -27,6 +27,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   changes only one of these waits for a review (ADR-0104).
 - **Reviews** also see other labels of tables, fields, values and steps that existed before, and other values for a
   connection or a workflow: the arguments of a row action, fixed arguments of a source, the inputs of a start button.
+- **Hand-over:** an entry that somebody changed between the first and the second try no longer goes to papaia Flow
+  unseen in an app without a model; the person sees it first. An entry sent once more after it was deleted is not
+  stored again (ADR-0104).
 - **Confirmation** of a write into a connection shows every argument that is sent. All confirmations show the names of
   table and fields below their labels, name the conditions of a filter by columns, make invisible characters visible and
   say how many characters of a long value are left out. A text full of emoji can be confirmed (ADR-0079, ADR-0104).

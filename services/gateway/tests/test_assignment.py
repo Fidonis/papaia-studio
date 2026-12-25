@@ -626,3 +626,62 @@ def test_a_column_above_the_clearance_is_never_part_of_a_title() -> None:
     row = {"driver": "D", "margin": "M", "number": 1, "customer": " ", "place": "P", "goods": "G"}
     assert entry_title(table, row, DataClass.INTERNAL) == "P · G"
     assert entry_title(table, {"driver": "D", "margin": "M"}, DataClass.INTERNAL) is None
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_two_people_with_one_name_can_be_told_apart(rig: Rig) -> None:
+    """With nothing but what an app may see anyway: a part of the reference."""
+    twins = {"u-anna", "u-ben", "u-eve"}  # Eve may not take an entry
+    rig.cp.people = [{**p, "name": "Kim Muster"} if p["sub"] in twins else p for p in PEOPLE]
+    await rig.h.login(DISPATCHER)
+    row = await rig.order()
+    listed = (await rig.ok("store.assignees", {"table": "orders"}))["people"]
+    names = {p["ref"]: p["name"] for p in listed}
+    assert names == {
+        ref("u-anna"): f"Kim Muster ({ref('u-anna')[:6]})",
+        ref("u-ben"): f"Kim Muster ({ref('u-ben')[:6]})",
+        ref("u-dora"): "Dora",
+    }
+    await _after_a_model_answer(rig)
+    for sub in ("u-anna", "u-ben"):
+        params = {"table": "orders", "id": row, "assignee": ref(sub)}
+        card = await _card(rig, "store.assign", params)
+        assert [d["value"] for d in card["details"]] == [names[ref(sub)]]
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_one_name_among_people_who_can_take_the_entry_stays_as_it_is(rig: Rig) -> None:
+    rig.cp.people = [{**p, "name": "Kim"} if p["sub"] in {"u-anna", "u-eve"} else p for p in PEOPLE]
+    await rig.h.login(DISPATCHER)
+    row = await rig.order()
+    await _after_a_model_answer(rig)
+    card = await _card(
+        rig, "store.assign", {"table": "orders", "id": row, "assignee": ref("u-anna")}
+    )
+    assert [d["value"] for d in card["details"]] == ["Kim"]
+
+
+async def test_an_entry_can_be_assigned_often_but_not_without_end(
+    rig: Rig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Assignments are never dropped from the trail, so there is an end to them."""
+    monkeypatch.setattr("papaia_studio_gateway.store.MAX_ASSIGNMENT_STEPS", 4)
+    await rig.h.login(DISPATCHER)
+    row = await rig.order()
+    for sub in ("u-anna", "u-ben", None, "u-anna"):
+        assert (await rig.give(row, sub))["count"] == 1
+    params = {"table": "orders", "id": row, "assignee": ref("u-ben")}
+    error = await rig.refused("store.assign", params)
+    assert error["message_key"] == "gateway.assignment_limit"
+    # Nothing of the history is lost, the entry stays with its person ...
+    entry = await rig.entry(row)
+    assert (len(entry["steps"]), entry["assignee"]["ref"]) == (4, ref("u-anna"))
+    # ... who still confirms it, and it can always be taken back.
+    assert (await rig.give(row, None))["count"] == 1
+    assert (await rig.refused("store.assign", params))["message_key"] == "gateway.assignment_limit"
+    other = await rig.order()
+    assert (await rig.give(other, "u-ben"))["count"] == 1
+
+
+def test_the_limit_of_assignments_is_far_above_daily_use() -> None:
+    assert MAX_ASSIGNMENT_STEPS >= 500

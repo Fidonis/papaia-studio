@@ -9,7 +9,8 @@ States of a row:
 
 * no mark: never handed over;
 * ``open``: the last attempt ended before anything reached Flow, or Flow
-  refused it for certain. It may be tried again with the entry as it is now;
+  refused it for certain. It may be tried again with the entry as it is now,
+  after a look of its creator when it is not what they typed (``ask``);
 * ``sent``: a start is on its way, or its answer never came. Only a repeat of
   *exactly* that start is allowed: same key, same input;
 * ``started``: Flow named the run. Final; nothing starts a second one.
@@ -70,6 +71,8 @@ class FlowMark:
     run_id: str | None = None
     #: What was sent; kept while the outcome is unknown, because a repeat must be equal.
     input: Mapping[str, Any] | None = None
+    #: The entry was no longer what its creator typed: they see it before it goes out.
+    ask: bool = False
 
     @classmethod
     def from_json(cls, value: Any) -> FlowMark | None:
@@ -87,6 +90,7 @@ class FlowMark:
             first_at=None if first is None else datetime.fromisoformat(first),
             run_id=value.get("run_id"),
             input=value.get("input"),
+            ask=value.get("ask") is True,
         )
 
     def to_json(self) -> dict[str, Any]:
@@ -102,6 +106,8 @@ class FlowMark:
             out["run_id"] = self.run_id
         if self.input is not None:
             out["input"] = dict(self.input)
+        if self.ask:
+            out["ask"] = True
         return out
 
     def under_way(self, now: datetime) -> bool:

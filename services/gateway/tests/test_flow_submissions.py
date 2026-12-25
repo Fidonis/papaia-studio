@@ -706,6 +706,68 @@ async def test_a_repeated_insert_never_sends_a_changed_entry_without_asking(rig:
     assert rig.flow.runs["1"]["input"]["customer"] == "Said by a model"
 
 
+async def _set(rig: Rig, **values: Any) -> None:
+    """Somebody else changes the stored entry."""
+    names = ", ".join(f"{name} = %s" for name in values)
+    async with rig.pool.connection() as conn:
+        await conn.execute(
+            f'UPDATE "{schema_name(APP_ID)}".orders SET {names}',  # noqa: S608 - test
+            list(values.values()),
+        )
+
+
+async def test_without_a_model_a_repeat_does_not_send_what_somebody_else_wrote(rig: Rig) -> None:
+    params = order(key=str(uuid.uuid4()), customer="Typed")
+    rig.flow.mode = "down"
+    await rig.ok("store.insert", params)
+    await _set(rig, customer="Changed by somebody")
+    rig.flow.mode = "ok"
+    answer = await rig.ok("store.insert", params)
+    assert answer["duplicate"] is True
+    assert (answer["process"]["status"], answer["process"]["code"]) == (
+        "open",
+        "confirmation_required",
+    )
+    assert answer["process"]["message_key"] == "gateway.entry_changed"
+    assert rig.flow.runs == {}
+    # The button hands it over: now, and only now, the person sees what it holds.
+    submit = process(table="orders", id=answer["ids"][0])
+    error = (await rig.h.rpc("flow.submit", submit)).json()["error"]
+    assert (error["code"], error["reason_codes"]) == ("confirmation_required", ["entry_changed"])
+    card = error["confirmation"]
+    assert card["reason"] == "changed"
+    assert {"name": "customer", "value": "Changed by somebody"} in card["details"]
+    # A refused start keeps the question open: the entry may change again.
+    rig.flow.mode = "down"
+    assert (await rig.h.rpc("flow.submit", submit, confirm=card["token"])).json()["ok"] is False
+    rig.flow.mode = "ok"
+    card = (await rig.h.rpc("flow.submit", submit)).json()["error"]["confirmation"]
+    assert (await rig.ok("flow.submit", submit, confirm=card["token"]))["status"] == "started"
+    assert [r["input"]["customer"] for r in rig.flow.runs.values()] == ["Changed by somebody"]
+
+
+async def test_a_repeat_of_an_unchanged_entry_asks_nobody(rig: Rig) -> None:
+    """Also when the database writes a value in another way, or another column has changed."""
+    params = order(key=str(uuid.uuid4()), weight="12.50")
+    params["process"]["fields"] = {"customer": "customer", "weight": "weight", "due_on": "due"}
+    rig.flow.mode = "down"
+    await rig.ok("store.insert", params)
+    await _set(rig, weight="12.5", dangerous=False)
+    rig.flow.mode = "ok"
+    assert (await rig.ok("store.insert", params))["process"]["status"] == "started"
+
+
+async def test_a_sent_entry_is_repeated_as_it_was_whatever_changed_since(rig: Rig) -> None:
+    params = order(key=str(uuid.uuid4()), customer="Typed")
+    rig.flow.mode = "lost"
+    await rig.ok("store.insert", params)
+    await _set(rig, customer="Changed")
+    await rig.rewrite_mark(at=(datetime.now(UTC) - timedelta(minutes=2)).isoformat())
+    rig.flow.mode = "ok"
+    assert (await rig.ok("store.insert", params))["process"]["status"] == "started"
+    assert [r["input"]["customer"] for r in rig.flow.runs.values()] == ["Typed"]
+
+
 @pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
 async def test_a_yes_to_the_typed_values_does_not_send_others(rig: Rig) -> None:
     params = await _changed_after_a_model_answer(rig)
@@ -762,6 +824,25 @@ async def test_a_receipt_from_before_still_finds_the_entry(rig: Rig) -> None:
     assert (await rig.ok("store.insert", params))["ids"] == first["ids"]
     await rig.h.login(DRIVER_B)
     assert (await rig.ok("store.insert", params))["ids"] != first["ids"]
+
+
+async def test_a_receipt_from_before_counts_after_its_entry_was_deleted(rig: Rig) -> None:
+    """Whoever deletes an entry does not want it back when the device sends it once more."""
+    keys = [uuid.uuid4(), uuid.uuid4()]
+    for index, key in enumerate(keys):
+        params = order(key=str(key))
+        first = await rig.ok("store.insert", params)
+        async with rig.pool.connection() as conn:
+            if index == 0:  # written before keys counted per person
+                await conn.execute("UPDATE gateway.offline_receipts SET entry_id = %s", (key,))
+            await conn.execute(f'DELETE FROM "{schema_name(APP_ID)}".orders')  # noqa: S608
+        again = await rig.ok("store.insert", params)
+        assert (again["duplicate"], again["ids"]) == (True, first["ids"])
+        assert again["process"]["code"] == "not_found"
+    assert await rig.marks() == []
+    # The same key for another content is a new entry of whoever sends it.
+    other = await rig.ok("store.insert", order(key=str(keys[0]), customer="Other"))
+    assert "duplicate" not in other
 
 
 @pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)

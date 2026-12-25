@@ -236,6 +236,7 @@ const FLOW_REASONS: Readonly<Record<string, MessageKey>> = {
   "gateway.flow_input_invalid": "error.flow_input",
   "gateway.flow_sign_in_again": "error.flow_sign_in",
   "gateway.assignee_unknown": "assign.unknown",
+  "gateway.entry_changed": "entry.changed",
   "gateway.flow_not_connected": "entry.no_process",
   "gateway.flow_target_missing": "entry.no_process",
 };

@@ -97,7 +97,7 @@ import re
 import time
 import uuid
 import zoneinfo
-from collections.abc import AsyncIterator, Callable, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Final, Literal
@@ -130,6 +130,7 @@ __all__ = [
     "compile_where",
     "decode_page_token",
     "encode_page_token",
+    "same_values",
     "schema_name",
 ]
 
@@ -757,6 +758,18 @@ def _row_values(table: StoreTable, row: Any) -> dict[str, Any]:
             raise StoreParamError("value does not match the column type")
         values[name] = coerced
     return values
+
+
+def same_values(
+    table: StoreTable, typed: Mapping[str, Any], stored: Mapping[str, Any], columns: Iterable[str]
+) -> bool:
+    """Whether ``columns`` of a stored row still hold what somebody typed.
+
+    Compared as values, not as text: the database writes a number or a time in its
+    own way.
+    """
+    given = _row_values(table, dict(typed))
+    return all(given.get(name) == stored.get(name) for name in columns)
 
 
 # ---------------------------------------------------------------------------
@@ -1740,17 +1753,22 @@ class AppStore:
         app_id: str,
         table: StoreTable,
         key: uuid.UUID,
+        digest: bytes,
         owner_sub: str,
     ) -> bool:
         """Whether a receipt under the bare key, as written before keys counted per
-        person, is about this person's entry: it may still wait on their device."""
+        person, is about this person's entry: it may still wait on their device.
+
+        An entry deleted since names nobody any more. Then the same key for exactly
+        the same content is the same entry sent once more, and it stays deleted.
+        """
         result = await conn.execute(
             sql.SQL(
-                "SELECT 1 FROM gateway.offline_receipts r JOIN {} t ON r.ids ? t.id::text "
+                "SELECT 1 FROM gateway.offline_receipts r LEFT JOIN {} t ON r.ids ? t.id::text "
                 "WHERE r.tenant_id = %s AND r.app_id = %s AND r.entry_id = %s "
-                "AND t._owner_sub = %s LIMIT 1"
+                "AND (t._owner_sub = %s OR (t.id IS NULL AND r.rows_digest = %s)) LIMIT 1"
             ).format(sql.Identifier(schema_name(app_id), table.name)),
-            (tenant, app_id, key, owner_sub),
+            (tenant, app_id, key, owner_sub, digest),
         )
         return await result.fetchone() is not None
 
@@ -1782,7 +1800,13 @@ class AppStore:
         digest = _rows_digest(table.name, rows)
         async with self._pool.connection() as conn, conn.transaction():
             if not await self._own_receipt(
-                conn, tenant=tenant, app_id=app_id, table=table, key=key, owner_sub=owner_sub
+                conn,
+                tenant=tenant,
+                app_id=app_id,
+                table=table,
+                key=key,
+                digest=digest,
+                owner_sub=owner_sub,
             ):
                 key = uuid.uuid5(key, owner_sub)
             claimed = await conn.execute(

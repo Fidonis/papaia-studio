@@ -37,6 +37,7 @@ __all__ = [
     "flow_error",
     "halt_error",
     "ifc_error",
+    "entry_changed_error",
     "model_effect_error",
     "store_grant_error",
     "update_error",
@@ -272,6 +273,16 @@ def model_effect_error(
             **(dialog or {}),
         },
     )
+
+
+def entry_changed_error(confirmation: Mapping[str, object] | None = None) -> RpcError:
+    """A stored entry is no longer what its creator typed, so they see it before it goes out.
+
+    ``confirmation`` is the shell's dialog as for :func:`model_effect_error`.
+    """
+    error = reason_error("entry_changed", ErrorCode.CONFIRMATION_REQUIRED)
+    error.confirmation = None if confirmation is None else {**confirmation, "reason": "changed"}
+    return error
 
 
 def halt_error() -> RpcError:

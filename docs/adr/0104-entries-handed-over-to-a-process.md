@@ -69,7 +69,11 @@ second record of who sent what, with its own retention, export and erasure.
   finds nobody's.
 - A repeated insert finds a row that may have changed since. It is not what the person has just typed, so the repeat
   hands over without asking only what has already left with the same content. Otherwise the entry stays open
-  (`confirmation_required`) and the button for it asks, showing the row as it is now.
+  (`confirmation_required`) and the button for it asks, showing the row as it is now. An app without a model
+  asks as well when the stored values differ from the typed ones in a field of the process: the row remembers that
+  (`ask` in `_flow`) until the start, because the call of the button cannot know it. If they are equal, nobody is asked.
+- An entry that was deleted stays deleted: a repeat of its key says `duplicate`, also under a receipt from before keys
+  counted per person, which is recognised by its content when no row names its author any more.
 
 ### What the form does
 

@@ -184,6 +184,7 @@ from papaia_studio_gateway.errors import (
     MODEL_OUTPUT_MODULE_CODE,
     ErrorCode,
     RpcError,
+    entry_changed_error,
     error_for_reason,
     flow_error,
     halt_error,
@@ -302,6 +303,7 @@ from papaia_studio_gateway.store import (
     StoreWriteDownError,
     TrailStep,
     WriteResult,
+    same_values,
 )
 from papaia_studio_gateway.sts import CONTEXT_HEADER, TokenService
 from papaia_studio_gateway.submissions import (
@@ -2497,6 +2499,7 @@ class RpcService:
         stored: bool = False,
         words: DialogWords | None = None,
         title: str | None = None,
+        changed: bool = False,
     ) -> None:
         """Model output is data, never an instruction (PLT-60 (1), L-10).
 
@@ -2510,11 +2513,13 @@ class RpcService:
         name or the recipients; what does not fit is counted, never dropped silently.
         ``words`` are the labels of the content and ``title`` what the stored entry
         calls itself. The token covers the title: another entry behind the same
-        id needs another "yes".
+        id needs another "yes". ``changed``: the stored entry is no longer what this
+        person typed, which needs a look without any model too.
         """
         if call.method not in EFFECT_METHODS:  # pragma: no cover - a mistake in this file
             raise RuntimeError(f"{call.method} has no dialog in the shell")
-        if not call.label.model and not stored:
+        by_model = call.label.model or stored
+        if not by_model and not changed:
             return
         shown = dict(request) if title is None else {**request, "dialog_title": title}
         binding = self._confirm_binding(call, "papaia-studio", operation, shown)
@@ -2527,26 +2532,26 @@ class RpcService:
             (_cut(connection, 128), 0) if isinstance(connection, str) else _listed(connection, 128)
         )
         if call.channel != "shell":
-            raise model_effect_error(kind, operation, text)
+            raise model_effect_error(kind, operation, text) if by_model else entry_changed_error()
         details, more = _shown_content(content or {}, words or DialogWords())
-        raise model_effect_error(
-            kind,
-            operation,
-            text,
-            {
-                "connection": readable(whom) or operation,
-                "connection_more": whom_more,
-                "function": operation[:120],
-                "object": readable(text) or None,
-                "object_more": text_more,
-                "object_title": title,
-                "class": "final" if kind == "delete" else "affects_others",
-                "affects": [],
-                "details": details,
-                "details_more": more,
-                "token": self._confirmations.issue(binding),
-                "expires_in": CONFIRM_TTL,
-            },
+        dialog = {
+            "connection": readable(whom) or operation,
+            "connection_more": whom_more,
+            "function": operation[:120],
+            "object": readable(text) or None,
+            "object_more": text_more,
+            "object_title": title,
+            "class": "final" if kind == "delete" else "affects_others",
+            "affects": [],
+            "details": details,
+            "details_more": more,
+            "token": self._confirmations.issue(binding),
+            "expires_in": CONFIRM_TTL,
+        }
+        if by_model:
+            raise model_effect_error(kind, operation, text, dialog)
+        raise entry_changed_error(
+            {"kind": kind, "operation": operation, "target": text[:256], **dialog}
         )
 
     async def _entry_title(self, call: _Call, table: StoreTable | None, row_id: str) -> str | None:
@@ -4798,7 +4803,9 @@ class RpcService:
                 call,
                 "flow.submit",
                 {"target": process.target},
-                lambda sub: self._submit(sub, submit, confirmed=typed),
+                lambda sub: self._submit(
+                    sub, submit, confirmed=typed, typed=None if fresh else params.rows[0]
+                ),
             )
         except RpcError as exc:
             answer = {"status": "open", "code": exc.code.value, "message_key": exc.message_key}
@@ -4850,7 +4857,31 @@ class RpcService:
             return None
         return entry_title(table, row, call.clearance)
 
-    async def _submit(self, call: _Call, params: _FlowSubmit, *, confirmed: bool) -> dict[str, Any]:
+    async def _changed_since(
+        self, row: _OwnRow, seen: RowClaim, params: _FlowSubmit, typed: Mapping[str, Any] | None
+    ) -> bool:
+        """Whether an open entry says something else than its creator typed; marks it then."""
+        if seen.mark is not None and seen.mark.ask:
+            return True
+        if typed is None or same_values(row.table, typed, seen.row, params.fields.values()):
+            return False
+
+        def ask(claim: RowClaim) -> FlowMark | None:
+            if claim.mark is not None and claim.mark.state != "open":
+                return None
+            return FlowMark("open", params.target, self._clock(), ask=True)
+
+        await row.claim(ask)
+        return True
+
+    async def _submit(
+        self,
+        call: _Call,
+        params: _FlowSubmit,
+        *,
+        confirmed: bool,
+        typed: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Start the process of one stored row, at most once (ADR-0104).
 
         Only the person who entered the row may hand it over: the run belongs
@@ -4858,6 +4889,9 @@ class RpcService:
         from the row, not taken from the app, so what runs in Flow is what was
         saved. Everything that can fail without Flow comes before the row is
         marked; from the mark on, only a definite refusal opens it again.
+        ``typed`` is what the person entered when an earlier call stored the row.
+        If the row says something else by now, they have not seen what would go
+        out: the mark remembers that, so every later attempt asks first.
         """
         scope, row = await self._own_row(call, params)
         table = row.table
@@ -4895,6 +4929,7 @@ class RpcService:
         # What goes out: a repeat sends what was sent before, whatever the row says now.
         sent = mark.input if mark is not None and mark.state == "sent" else None
         content = build(seen[0]) if sent is None else dict(sent)
+        changed = sent is None and await self._changed_since(row, seen[0], params, typed)
         # The same input has left before, with the person's yes where one was needed.
         if not confirmed and sent is None:
             await self._require_person_after_model(
@@ -4910,6 +4945,7 @@ class RpcService:
                 title=self._own_title(call, table, seen[0].row),
                 # The row may hold a model answer that another frame stored.
                 stored=bool(call.manifest.permissions_of(LlmPermission)),
+                changed=changed,
             )
         try:
             target = self._egress.target(call.bundle, scope)
@@ -4931,7 +4967,9 @@ class RpcService:
             if before is None or before.state == "open":
                 if build(claim) != content:
                     raise RpcError.gateway(ErrorCode.CONFLICT, "entry changed, retry")
-                return FlowMark("sent", params.target, now, first_at=now, input=content)
+                return FlowMark(
+                    "sent", params.target, now, first_at=now, input=content, ask=changed
+                )
             if (
                 before.state == "started"
                 or before.target != params.target
@@ -4969,6 +5007,7 @@ class RpcService:
         key, so the first start may well have run. Only its check of the input,
         which comes after the key, tells.
         """
+        refused = FlowMark("open", mark.target, mark.at, ask=mark.ask)
         try:
             result = await self._egress.deliver_flow(
                 target,
@@ -4991,19 +5030,19 @@ class RpcService:
             if not certain:
                 call.notes.append("flow_start_unclear")
                 return _unclear(mark, mark.at, mark.target)
-            await row.settle(FlowMark("open", mark.target, mark.at))
+            await row.settle(refused)
             raise error from exc
         except EgressNotAllowedError as exc:
-            await row.settle(FlowMark("open", mark.target, mark.at))
+            await row.settle(refused)
             raise _egress_refused(exc) from exc
         except EgressPayloadError as exc:
-            await row.settle(FlowMark("open", mark.target, mark.at))
+            await row.settle(refused)
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
         except EgressDeliveryError as exc:
             if exc.sent or repeat:
                 call.notes.append("flow_start_unclear")
                 return _unclear(mark, mark.at, mark.target)
-            await row.settle(FlowMark("open", mark.target, mark.at))
+            await row.settle(refused)
             raise RpcError.gateway(ErrorCode.UNAVAILABLE, str(exc), retry_after=30) from exc
         if result.run_id is None:
             call.notes.append("flow_start_unclear")

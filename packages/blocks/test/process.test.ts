@@ -165,6 +165,15 @@ describe("saved, but not started", () => {
     expect(said()).toContain("no longer fits this form");
   });
 
+  it("offers the button when the saved entry is no longer what was typed", async () => {
+    const { submit } = mount({ insert: () => Promise.resolve(stored({ status: "open", code: "confirmation_required", messageKey: "gateway.entry_changed" })) });
+    await fill();
+    await send();
+    expect(said()).toContain("It is no longer what you entered.");
+    await press("Hand over now");
+    expect(submit).toHaveBeenCalledOnce();
+  });
+
   it("says that nothing happened when the person declined in the shell", async () => {
     mount({ insert: () => Promise.reject(refusal("confirmation_required")) });
     await fill();

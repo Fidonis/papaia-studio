@@ -166,6 +166,12 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "wenn Sie ihn bestätigt haben, und diese App kann die Bestätigung noch nicht einholen. "
         "Es wurde nichts geändert.",
     ),
+    "entry_changed": (
+        "The entry is saved, but it is no longer what you entered. Hand it over once more: you "
+        "will then see what is sent.",
+        "Der Eintrag ist gespeichert, entspricht aber nicht mehr Ihrer Eingabe. Übergeben Sie ihn "
+        "noch einmal: Dann sehen Sie, was gesendet wird.",
+    ),
     # Dashboard figures from papaia Data (S-16; codes STUDIO-DATA-001 to -005).
     "data_metric_unbound": (
         "This app does not show this figure from Data. Ask the person responsible for the app.",
