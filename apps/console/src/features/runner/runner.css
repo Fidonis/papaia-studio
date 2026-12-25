@@ -12,6 +12,8 @@
 /* Phones (FrameBar COMPACT_QUERY, ADR-0063): one line of about 48 px; the
    rest opens in a bottom sheet. */
 .frame-bar--compact { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: var(--space-1); padding: var(--space-0-5, 0.125rem) var(--space-2); min-height: 3rem; }
+/* The app has its pages at the lower edge (ADR-0105): notices come below the frame bar instead of over them. */
+body:has(.frame-bar--compact) .toasts { top: calc(3.5rem + env(safe-area-inset-top, 0px)); bottom: auto; }
 .frame-bar__line { display: flex; align-items: center; gap: var(--space-1); min-width: 0; flex: 1 1 auto; }
 .frame-bar--compact .frame-bar__back { flex: none; min-width: var(--target-touch); min-height: var(--target-touch); justify-content: center; }
 .frame-bar--compact .frame-bar__title { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-base); }

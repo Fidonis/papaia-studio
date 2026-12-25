@@ -106,6 +106,7 @@ All of it follows the width of the app's root (container queries), so the phone 
 - **Navigation:** a bar at the lower edge with at most five places. With more than five screens four
   stay and "More" lists the others. It is the same list in the document at every width. A label breaks
   between words; a word is hyphenated only when it is wider than its place.
+  Notices of the shell, such as the receipt of a confirmed action, stand below the frame bar, not over the navigation.
 - **Refresh:** one line with a symbol, the age of the figures and a button behind which the automatic
   refresh is. A screen without figures, such as an entry form, has no such line. Wider screens keep the words.
 - **Tables:** each row is a card with the label of the column in front of each value; a list replaces
