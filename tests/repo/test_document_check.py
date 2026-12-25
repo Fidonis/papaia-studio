@@ -12,7 +12,9 @@ FOLDER = ROOT / "tests" / "document-check"
 
 
 def _run(*command: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(command, capture_output=True, text=True, check=False, cwd=ROOT)
+    return subprocess.run(  # noqa: S603 - fixed commands of this repository
+        command, capture_output=True, text=True, check=False, cwd=ROOT
+    )
 
 
 def test_cases_and_files_belong_together() -> None:

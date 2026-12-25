@@ -354,3 +354,47 @@ def test_seed_expands_only_the_issuer_in_the_token_endpoint() -> None:
         expand_issuer({"token_exchange": {"token_endpoint": "https://x${OIDC_ISSUER}"}}, "h")
     with pytest.raises(ValueError, match="outside"):
         expand_issuer({"url": "${OIDC_ISSUER}/mcp"}, "https://auth.example.test")
+
+
+async def test_marking_a_model_for_images_waits_for_a_second_person(api: Any) -> None:
+    """From the mark on, apps send documents there (ADR-0103)."""
+    backend = {
+        "id": "b1",
+        "base_url": "https://llm.example.test/v1",
+        "model": "m",
+        "location": "eu",
+        "max_class": "internal",
+    }
+    model = {"alias": "assist", "backends": [backend]}
+    await api.create_catalog_entry("/api/v1/llm-models/assist", "u-padm", PADMIN, model)
+    (stored,) = (await _bundle(api))["llm_models"]
+    # An entry without the mark stays as it was written.
+    assert "images" not in stored["backends"][0]
+    marked = {"alias": "assist", "backends": [{**backend, "images": True}]}
+    changed = await api.request(
+        "PUT", "/api/v1/llm-models/assist", "u-padm", claims=PADMIN, json=marked
+    )
+    assert changed.status_code == 202, changed.text
+    (waiting,) = (await _bundle(api))["llm_models"]
+    assert "images" not in waiting["backends"][0]
+    unchanged = await api.request(
+        "PUT",
+        "/api/v1/llm-models/assist",
+        "u-padm",
+        claims=PADMIN,
+        json={"alias": "assist", "backends": [{**backend, "images": False}]},
+    )
+    assert unchanged.status_code == 200, unchanged.text
+
+
+async def test_a_seeded_mark_reaches_the_gateway(api: Any, ctx: AppContext, tmp_path: Path) -> None:
+    folder = tmp_path / "seed" / "acme" / "llm-models"
+    folder.mkdir(parents=True)
+    (folder / "documents.yaml").write_text(
+        "backends:\n  - {id: gw, base_url: 'https://llm.example.test/v1', model: m, "
+        "location: local, max_class: internal, images: true}\n",
+        encoding="utf-8",
+    )
+    assert (await apply_seed_dir(ctx, tmp_path / "seed")).failed == []
+    (stored,) = (await _bundle(api))["llm_models"]
+    assert stored["backends"][0]["images"] is True

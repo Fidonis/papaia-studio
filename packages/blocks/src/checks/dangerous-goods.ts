@@ -129,9 +129,9 @@ function excerpt(line: string, from: number): string {
 function linesOf(page: string): string[] {
   return page
     .normalize("NFC")
-    .replace(/(\p{Ll})[-\u00ad]\n\s*(?=\p{Ll})/gu, "$1")
-    .replace(/[\u00a0\u2007\u202f]/gu, " ")
-    .replace(/[\u2010-\u2015]/gu, "-")
+    .replace(/(\p{Ll})[-\p{Cf}]\n\s*(?=\p{Ll})/gu, "$1")
+    .replace(/\p{Zs}/gu, " ")
+    .replace(/\p{Pd}/gu, "-")
     .split("\n");
 }
 
@@ -154,7 +154,7 @@ const CONTEXT = /\b(?:adr|rid|imdg|iata|ggvseb?|gefahr\s?gut\w*|gefahrzettel|gef
 
 /** A question with a box for the answer: "Gefahrgut: ja [ ] nein [x]". */
 const QUESTION = "\\b(?:gefahr\\s?gut|gefaehrliche\\s+gueter|adr|dangerous\\s+goods|hazardous(?:\\s+(?:goods|materials?))?)\\b[^|\\n]{0,24}?";
-const BOX = { empty: "(?:\\[\\s*\\]|[\\u2610\\u25a1]|\\(\\s*\\))", ticked: "(?:\\[\\s*[x\\u2713\\u2714]\\s*\\]|[\\u2611\\u2612\\u2327]|\\(\\s*x\\s*\\))" };
+const BOX = { empty: "(?:\\[\\s*\\]|[☐□]|\\(\\s*\\))", ticked: "(?:\\[\\s*[x✓✔]\\s*\\]|[☑☒⌧]|\\(\\s*x\\s*\\))" };
 const YES = "(?:ja|yes)";
 const NO = "(?:nein|no)";
 const SEP = "\\s*[/,;]?\\s*";
@@ -173,7 +173,7 @@ const DENIALS: readonly RegExp[] = [
   ANSWERED_NO,
   /\b(?:kein(?:e|en|er|erlei)?|nicht\s+als|ohne)\s+(?:(?:adr|rid)[- ]?)?(?:gefahr\s?gut|gefaehrliche\w*\s+(?:gueter\w*|stoffe?n?|ladung))\b/gu,
   /\bkein(?:e|en)?\s+(?:adr|rid)(?:[- ](?:gut|ware|transport))?\b/gu,
-  /\b(?:gefahr\s?gut|gefaehrliche\s+gueter|adr|dangerous\s+goods|hazardous(?:\s+(?:goods|materials?))?)\s*(?:\([^)]{0,20}\))?\s*[:=?]\s*(?:nein|none|keine?s?|n\/a|entfaellt|no(?!\w|\.?\s*\d)|-\s*(?=$|\|))(?!\w|\s*(?:\[\s*\]|\u2610|\u25a1|\(\s*\)))/gu,
+  /\b(?:gefahr\s?gut|gefaehrliche\s+gueter|adr|dangerous\s+goods|hazardous(?:\s+(?:goods|materials?))?)\s*(?:\([^)]{0,20}\))?\s*[:=?]\s*(?:nein|none|keine?s?|n\/a|entfaellt|no(?!\w|\.?\s*\d)|-\s*(?=$|\|))(?!\w|\s*(?:\[\s*\]|☐|□|\(\s*\)))/gu,
   /\bunterlieg\w*\s+nicht\b[^.|]{0,60}?\b(?:adr|rid|gefahrgut\w*|ggvseb?)\b/gu,
   /\b(?:non|not)[- ]?(?:dangerous|hazardous)(?:\s+(?:goods|materials?|cargo))?\b/gu,
   /\bnot\s+(?:classified\s+as|considered|subject\s+to|regulated(?:\s+(?:as|under|by))?|restricted(?:\s+(?:as\s+per|under|by))?|a)\s+(?:the\s+)?(?:dangerous|hazardous|adr|rid|iata|imdg)(?:\s+(?:goods|materials?|cargo|regulations?|rules?))?\b/gu,
@@ -239,7 +239,7 @@ function unHits(line: string): Hit[] {
   for (const pattern of [UN, UN_LOWER]) {
     for (const match of line.matchAll(pattern)) {
       const [whole, before = "", word, raw = ""] = match;
-      const digits = [...raw].map((c) => LOOKALIKE[c] ?? c).join("");
+      const digits = raw.replace(/\D/gu, (c) => LOOKALIKE[c] ?? c);
       if ((raw.match(/\d/gu) ?? []).length < 2) continue;
       const number = Number(digits);
       const after = line.slice(match.index + whole.length);

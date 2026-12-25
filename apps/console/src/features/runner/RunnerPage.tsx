@@ -522,8 +522,6 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
 
   const discardApp = offline.discardApp;
   const upload = async (photo: PreparedPhoto): Promise<CapturedAttachment> => {
-    // Raised first, like every gateway call: the upload is decided in the frame.
-    bound.raise();
     const receipt = await api.uploadAttachment(photo.blob, { appSlug: launch.slug, releaseId: launch.release_id, frame: await frame() });
     return { attachmentId: receipt.id, width: receipt.width, height: receipt.height, bytes: receipt.bytes };
   };
@@ -535,6 +533,8 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
       const stored: CapturedAttachment[] = [];
       for (const [i, page] of pages.entries()) {
         onPage(i + 1);
+        // Raised first, like every gateway call: the upload is decided in the frame.
+        bound.raise();
         const receipt = pending.stored.get(page) ?? (await upload(page));
         pending.stored.set(page, receipt);
         stored.push(receipt);
@@ -552,10 +552,12 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     if (pending === null) return;
     let outcome: CaptureOutcome;
     try {
+      // Raised first, like every gateway call: the upload is decided in the frame.
+      bound.raise();
       outcome = { status: "captured", photo: await upload(photo) };
     } catch (error) {
       outcome = uploadRefusal(error);
-      if (outcome.status === "refused" && outcome.code === "session_expired") markExpired();
+      if (outcome.code === "session_expired") markExpired();
     }
     pending.resolve(outcome);
     setPendingCapture(null);

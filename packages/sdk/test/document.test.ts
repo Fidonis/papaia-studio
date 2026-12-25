@@ -18,7 +18,7 @@ const ID = "0b4c3a5e-6d7f-4a1b-9c2d-3e4f5a6b7c8d";
 const PAGE = { attachmentId: ID, width: 1448, height: 2048, bytes: 181_000 };
 
 function documentHost(outcome: DocumentOutcome) {
-  return { captureDocument: vi.fn((_: DocumentRequest) => Promise.resolve(outcome)) };
+  return { captureDocument: vi.fn<(request: DocumentRequest) => Promise<DocumentOutcome>>(() => Promise.resolve(outcome)) };
 }
 
 const REQUEST: DocumentReadRequest = {

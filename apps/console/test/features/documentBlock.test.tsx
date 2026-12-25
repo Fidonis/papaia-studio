@@ -2,7 +2,7 @@
 import { starterScreens, validateScreens } from "@papaia-studio/blocks";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { describe, expect, it } from "vitest";
 
 import type { ManifestOptions } from "../../src/api/types";
@@ -34,10 +34,14 @@ const errorsOf = (screens: Screens): unknown => {
 let current: Screens = START;
 function Workspace({ start, id, catalog }: { readonly start: Screens; readonly id: string; readonly catalog: ManifestOptions | undefined }): ReactNode {
   const [screens, setScreens] = useState(start);
-  current = screens;
+  useEffect(() => {
+    current = screens;
+  }, [screens]);
   return (
     <EditorContext value={{ screens, change: (_, fn) => { setScreens(fn); }, options: catalog, viewFields: () => [], select: () => undefined, reach: { reach: "private" } as never }}>
-      <BlockInspector blockId={id} onOpenCode={() => undefined} />
+      <main>
+        <BlockInspector blockId={id} onOpenCode={() => undefined} />
+      </main>
     </EditorContext>
   );
 }

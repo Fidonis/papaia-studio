@@ -44,7 +44,7 @@ retention stay as they are. The limit is shown in the block and in the dialog. A
 refused as a whole: a part of it would look like all of it, and the missing page may be the one with
 the UN number.
 
-**PDF reader.** pdf.js (`pdfjs-dist`, Apache-2.0) is loaded when somebody chooses a PDF, never with
+**PDF reader.** pdf.js (`pdfjs-dist`, see `THIRD_PARTY_LICENSES.md`) is loaded when somebody chooses a PDF, never with
 the console. It runs in a worker of the shell's origin. The shell's CSP stays unchanged: no
 WebAssembly (the plain script decoders for JBIG2 and JPEG 2000 are delivered with it), no generated
 code, no fonts from memory. Fonts for PDFs that carry none are delivered with the console. Scripts,

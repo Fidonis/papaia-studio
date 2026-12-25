@@ -41,7 +41,7 @@ function judge(entry, reading) {
   return { id: entry.id, look: entry.look, dangerous: entry.dangerous, state: result.state, fields };
 }
 
-export function score(readings) {
+function score(readings) {
   const judged = [];
   const failed = [];
   for (const entry of cases) {

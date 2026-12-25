@@ -121,13 +121,19 @@ async function shot(page: Page, name: string): Promise<void> {
   if (SHOTS !== undefined) await page.screenshot({ path: join(SHOTS, `${name}-${test.info().project.name}.png`) });
 }
 
-/** Width and height of a JPEG. */
-function sizeOf(jpeg: Buffer): readonly [number, number] {
-  for (let i = 2; i + 9 < jpeg.length; i += 2 + jpeg.readUInt16BE(i + 2)) {
-    const marker = jpeg[i + 1] ?? 0;
-    if (marker >= 0xc0 && marker <= 0xc2) return [jpeg.readUInt16BE(i + 7), jpeg.readUInt16BE(i + 5)];
-  }
-  throw new Error("no JPEG");
+/** Size of a JPEG and how many of its pixels are dark: a white sheet has none. */
+function look(page: Page, jpeg: Buffer): Promise<{ width: number; height: number; dark: number }> {
+  return page.evaluate(async (data) => {
+    const bitmap = await createImageBitmap(new Blob([Uint8Array.from(atob(data), (c) => c.charCodeAt(0))], { type: "image/jpeg" }));
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const context = canvas.getContext("2d");
+    if (context === null) throw new Error("no canvas");
+    context.drawImage(bitmap, 0, 0);
+    const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+    let dark = 0;
+    for (let i = 0; i < pixels.length; i += 4) if ((pixels[i] ?? 255) < 128) dark += 1;
+    return { width: bitmap.width, height: bitmap.height, dark };
+  }, jpeg.toString("base64"));
 }
 
 const TEXT = {
@@ -152,12 +158,12 @@ for (const locale of ["de", "en"] as const) {
     // Pictures only, drawn by this browser: A4 at 2048 pixels.
     await expect(app.getByText(t.found)).toBeVisible();
     expect(uploads).toHaveLength(3);
-    for (const page_ of uploads) {
-      const [width, height] = sizeOf(page_);
+    for (const upload of uploads) {
+      const { width, height, dark } = await look(page, upload);
       expect(height).toBe(2048);
       expect(width).toBeGreaterThan(1440);
-      // A white sheet would be far smaller: the text was drawn, with fonts the PDF does not carry.
-      expect(page_.length).toBeGreaterThan(40_000);
+      // The text was drawn, with fonts the PDF does not carry.
+      expect(dark).toBeGreaterThan(3_000);
     }
     expect(calls.find((c) => c.method === "document.read")?.params["attachments"]).toHaveLength(3);
     await expect(app.locator(".pb-document-page img")).toBeVisible();

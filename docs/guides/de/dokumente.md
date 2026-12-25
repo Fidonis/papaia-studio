@@ -17,7 +17,7 @@ Foto oder PDF ─► Dialog der Plattform macht Bilder ─► Gateway speichert 
 - **Die ganze Seite geht an das gekennzeichnete Backend**, mit jedem Namen und jeder Unterschrift darauf. Ist es
   Ihr eigenes, bleibt sie bei Ihnen. Betreibt es ein Anbieter, geht die Seite an ihn.
 - Was das Backend protokolliert oder aufbewahrt, liegt außerhalb von papaia Studio. Prüfen Sie es vorher.
-- papaia Studio speichert jede Seite als Foto der App. Weder Seite noch Text stehen in einem Protokoll.
+- papaia Studio speichert jede Seite als Foto der App. Weder Seite noch Text werden mitgeschrieben.
 
 ## Was Sie brauchen
 
@@ -91,5 +91,5 @@ neu, wenn sich das Modell ändert.
 | „Das Modell dieser App kann keine Bilder lesen“ | Kein Backend des Alias hat `images: true`, oder der Alias fehlt |
 | „Diese App darf das nicht“ | Die Klasse der Seite liegt über der des Backends oder des Plattformkatalogs |
 | „Mehr Text, als auf einmal gelesen werden kann“ | Die Antwort hat die Tokengrenze erreicht: Grenze anheben oder weniger Seiten |
-| „Das Dokument konnte nicht gelesen werden“ | Das Backend ist ausgefallen, war zu langsam oder hat nicht in der vereinbarten Form geantwortet; das Protokoll des Gateways nennt die Art des Fehlers ohne Inhalt |
+| „Das Dokument konnte nicht gelesen werden“ | Das Backend ist ausgefallen, war zu langsam oder hat nicht in der vereinbarten Form geantwortet; die Logzeilen des Gateways nennen die Art des Fehlers ohne Inhalt |
 | „Dieses PDF ist mit einem Passwort geschützt“ | Kopie ohne Passwort verwenden oder die Seiten fotografieren |

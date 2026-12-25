@@ -165,13 +165,13 @@ def main() -> int:
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
-        subprocess.run(["node", str(HERE / "render.mjs"), name], check=True)  # noqa: S607
+        subprocess.run(["node", str(HERE / "render.mjs"), name], check=True)  # noqa: S603, S607 - own scripts
         readings = asyncio.run(measure(args, folder, os.environ.get(args.key_env)))
     args.out.write_text(
         json.dumps({"model": args.model, "readings": readings}, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
-    return subprocess.run(["node", str(HERE / "score.mjs"), str(args.out)], check=False).returncode  # noqa: S607
+    return subprocess.run(["node", str(HERE / "score.mjs"), str(args.out)], check=False).returncode  # noqa: S603, S607 - own scripts
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ Writes ``files/`` (photos and PDFs) and ``cases.json`` (the same cases for the
 browser tests and the scoring script). The results are committed, so nobody
 needs the fonts to run the tests. To draw them again:
 
-    uv run --no-project --with pillow==13.0.0 --with reportlab==5.1.0 \
+    uv run --no-project --with pillow==13.0.0 --with reportlab==5.1.2 \
         python tests/document-check/make.py --font Arial.ttf --hand "Bradley Hand Bold.ttf"
 
 ``--check`` only compares ``cases.json`` with ``cases.py`` and needs no package.
@@ -58,7 +58,7 @@ def _columns(cells: list[str]) -> list[float]:
 
 
 def _draw(page: str, font_path: str, *, hand: bool, rnd: random.Random) -> Image:
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw, ImageFont  # noqa: PLC0415 - only for drawing
 
     image = Image.new("L", (WIDTH, HEIGHT), 255)
     draw = ImageDraw.Draw(image)
@@ -92,7 +92,7 @@ def _draw(page: str, font_path: str, *, hand: bool, rnd: random.Random) -> Image
 
 
 def _look(image: Image, look: str, rnd: random.Random) -> Image:
-    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+    from PIL import Image, ImageDraw, ImageEnhance, ImageFilter  # noqa: PLC0415 - only for drawing
 
     if look == "skewed":
         turned = image.rotate(rnd.choice([-1, 1]) * rnd.uniform(4, 7), expand=True, fillcolor=120)
@@ -123,8 +123,8 @@ def _look(image: Image, look: str, rnd: random.Random) -> Image:
 
 
 def _vector_pdf(pages: tuple[str, ...], target: Path) -> None:
-    from reportlab.lib.pagesizes import A4
-    from reportlab.pdfgen.canvas import Canvas
+    from reportlab.lib.pagesizes import A4  # noqa: PLC0415 - only for drawing
+    from reportlab.pdfgen.canvas import Canvas  # noqa: PLC0415 - only for drawing
 
     width, height = A4
     # Helvetica without embedding it: business programs do the same.

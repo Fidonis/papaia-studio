@@ -625,6 +625,29 @@ def test_admin_apply_dry_run_then_apply(
     assert not any(m == "PUT" for m, _, _ in cp.calls), again
 
 
+@pytest.mark.parametrize(
+    ("line", "stored"), [("", None), ("images: false", None), ("images: true", True)]
+)
+def test_admin_apply_marks_models_that_read_images(  # noqa: PLR0917 - fixtures and cases
+    runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path, line: str, stored: bool | None
+) -> None:
+    config = tmp_path / "models.yaml"
+    config.write_text(
+        "apiVersion: papaia-studio/v1\nkind: LlmBackend\nmetadata: {name: eyes}\nspec:\n"
+        "  base_url: http://llm.internal/v1\n  models: {documents: some-model}\n"
+        f"  location: local\n  max_class: internal\n  {line}\n---\n"
+        "apiVersion: papaia-studio/v1\nkind: LlmModel\nmetadata: {name: direct}\nspec:\n"
+        "  backends:\n    - {id: b, base_url: 'http://llm.internal/v1', model: m, location: local, "
+        f"max_class: internal{', ' + line if line else ''}}}\n",
+        "utf-8",
+    )
+    assert invoke(runner, "admin", "apply", "-f", str(config)).exit_code == 0
+    models = {m["alias"]: m["backends"][0] for m in cp.collections["llm-models"]}
+    assert [models[name].get("images") for name in ("documents", "direct")] == [stored, stored]
+    again = json.loads(invoke(runner, "admin", "apply", "-f", str(config), "--json").stdout)
+    assert {op["action"] for op in again["operations"]} == {"unchanged"}
+
+
 def test_admin_apply_refusals(runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path) -> None:
     bad = tmp_path / "bad.yaml"
     bad.write_text(

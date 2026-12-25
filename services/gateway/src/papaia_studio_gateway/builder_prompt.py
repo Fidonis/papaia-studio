@@ -56,8 +56,8 @@ All calls return promises and reject with an error that has `code` (`undeclared`
 - `studio.media.captureDocument({maxPages?})` -> `{pages: [{attachmentId}]}` (photos or a PDF) and
   `studio.documents.read({model, pages: [<attachmentId>], fields: [{name, label, type, options?,
   hint?}]})` -> `{pages: [<text>], complete, fields: {<name>: {status, value, inText}}}`. Show the
-  values for checking before you save. Needs the photo permission and `{kind: llm, models, with_data: true}`
-  for a model that reads images.
+  values for checking before you save. Needs the photo permission and
+  `{kind: llm, models, with_data: true}` for a model that reads images.
 - `studio.llm.chat({model, messages, temperature?, maxTokens?, responseFormat?: "json"})`
   -> `{message: {role, content}, finishReason, usage}`; `studio.llm.stream(...)` is an async
   iterator with `final()`. Needs `{kind: llm, models: [...]}`.
@@ -119,8 +119,8 @@ platform; never edit them by hand in a block app.
   into the columns of an app table; the person compares and corrects before it is saved. `model` is
   one of the "image models" of the request. `pageColumn` (photo) keeps the first page, `textColumn`
   (longtext) the copied text; none of these columns is also a field. The check looks for signs of
-  dangerous goods: `resultColumn` is a `choice` with exactly the options `found`, `possible`, `none`,
-  `unreadable` (give them readable names in `labels`), `signsColumn` a `longtext`, `articles` an own
+  dangerous goods: `resultColumn` is a `choice` with exactly the options `found`, `possible`,
+  `none`, `unreadable` (give them readable names in `labels`), `signsColumn` a `longtext`, `articles` an own
   table of the customer with article and UN number. Never call a document free of dangerous goods.
 - `filter {title?, fields: [{field, label?, control: select|multi|daterange|search, default?}]}`
   filters the rows of every block on the same screen that has the field. A field appears in one
@@ -142,8 +142,8 @@ platform; never edit them by hand in a block app.
   (0 to 6) not for integer and text. A `format` or `unit` of a kpi block goes before it.
 - `display: {refreshSeconds?, rotateSeconds?, clock?, theme?: auto|light|dark}` at the top level
   makes an app that only shows, for a screen on the wall. It allows no `form`, `checklist`,
-  `document`, `workflow`, `requests`, `ask`, `custom` or `filter` block, no `editable`, `action`, `export`,
-  `drill` or `searchArg`, and no `voice`.
+  `document`, `workflow`, `requests`, `ask`, `custom` or `filter` block, no `editable`, `action`,
+  `export`, `drill` or `searchArg`, and no `voice`.
 - `voice: {class?, language?: de|en, dictation?, commands?: [{id, phrases, action}]}` at the top
   level lets people speak or type commands. `action` is one of `{kind: "screen", screen}`,
   `{kind: "filter", filter: <block id>, field, value?}` (without `value` the words after the phrase

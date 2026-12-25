@@ -964,15 +964,32 @@ def _store_table(table: Mapping[str, Any]) -> dict[str, Any]:
     return {"name": table["name"], "class": _table_class(table).value, "columns": columns}
 
 
+def _photo_class(document: Mapping[str, Any]) -> DataClass | None:
+    """Highest class of the tables whose forms take photos or whose rows come from documents."""
+    by_name = {str(t["name"]): t for t in document.get("tables") or []}
+    classes: list[DataClass] = []
+    for block in _blocks(document):
+        table = by_name.get(str(block.get("table")))
+        if table is None or block.get("type") not in {"form", "document"}:
+            continue
+        types = {str(c["name"]): c["type"] for c in table["columns"]}
+        # The pages of a document are photos, whether a column keeps one or not.
+        if block["type"] == "document" or any(
+            types.get(str(f["column"])) == "photo" for f in block.get("fields") or []
+        ):
+            classes.append(_table_class(table))
+    return max(classes, default=None)
+
+
 def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
     """``{"permissions": [...], "store": {"tables": [...]}}`` derived from a valid document.
 
     Order is fixed (views by name, tools by connector, flow targets, then store,
-    export, photo, speech, models of documents) so that the same screens always yield byte-identical manifests.
+    export, photo, speech, models of documents) so that the same screens always yield
+    byte-identical manifests.
     """
     sources: Mapping[str, Any] = document.get("sources") or {}
     tables = list(document.get("tables") or [])
-    by_name = {str(t["name"]): t for t in tables}
     permissions: list[dict[str, Any]] = []
     for view, keys in sorted(referenced_views(document).items()):
         params = dict(sources[keys[0]].get("params") or {})
@@ -993,23 +1010,9 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append({"kind": "store", "tables": [str(t["name"]) for t in tables]})
     if any(b.get("type") == "table" and b.get("export") for b in _blocks(document)):
         permissions.append({"kind": "export", "formats": ["csv"]})
-    photo_classes: list[DataClass] = []
-    for block in _blocks(document):
-        if block.get("table") not in by_name:
-            continue
-        table = by_name[str(block["table"])]
-        if block.get("type") == "document":
-            # The pages of a document are photos, whether a column keeps one or not.
-            photo_classes.append(_table_class(table))
-        if block.get("type") != "form":
-            continue
-        types = {str(c["name"]): c["type"] for c in table["columns"]}
-        if any(types.get(str(f["column"])) == "photo" for f in block.get("fields") or []):
-            photo_classes.append(_table_class(table))
-    if photo_classes:
-        permissions.append(
-            {"kind": "media", "capture": ["photo"], "class": max(photo_classes).value}
-        )
+    photos = _photo_class(document)
+    if photos is not None:
+        permissions.append({"kind": "media", "capture": ["photo"], "class": photos.value})
     voice = document.get("voice")
     if isinstance(voice, Mapping):
         # An entry of its own: photos and spoken words can differ in class.

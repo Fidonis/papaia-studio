@@ -80,6 +80,11 @@ function askedAs(column: Column, t: Translate): Column {
   return column.type === "boolean" ? { ...column, type: "choice", options: [t("value.yes"), t("value.no")] } : column;
 }
 
+/** A list cell as text; a list holds texts and numbers. */
+function cell(value: unknown): string {
+  return typeof value === "string" || typeof value === "number" ? String(value) : "";
+}
+
 export function signText(sign: DangerousGoodsSign, t: Translate): string {
   const what = sign.un !== undefined && sign.rule !== "un_number" ? `${t(`dangerous.rule.${sign.rule}`)} (UN ${sign.un})` : t(`dangerous.rule.${sign.rule}`);
   if (sign.rule === "model") return t(sign.text === "yes" ? "dangerous.model_yes" : "dangerous.model_unclear");
@@ -255,7 +260,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
       let pageToken: string | undefined;
       for (let page = 0; page < LIST_PAGES; page += 1) {
         const found = await env.hub.client.store.query(list.table, { limit: LIST_PAGE, ...(pageToken === undefined ? {} : { pageToken }) });
-        for (const row of found.rows as readonly Row[]) rows.push({ article: String(row[list.articleColumn] ?? ""), un: String(row[list.unColumn] ?? "") });
+        for (const row of found.rows) rows.push({ article: cell(row[list.articleColumn]), un: cell(row[list.unColumn]) });
         if (found.nextPageToken === null) return { rows, missing: false };
         pageToken = found.nextPageToken;
       }

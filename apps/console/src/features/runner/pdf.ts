@@ -8,6 +8,8 @@
  * without WebAssembly and generated code, as the CSP demands. Forms, links and
  * scripts of a PDF are not carried out: only pixels leave this file.
  */
+import type { PDFDocumentLoadingTask } from "pdfjs-dist";
+
 import { encodeDrawable, MAX_SOURCE_BYTES, type PhotoDeps, PhotoPrepareError, type PreparedPhoto } from "./photo";
 
 /** Why a PDF was not taken over; each has a message in `device.document.errors`. */
@@ -38,7 +40,7 @@ export interface PdfCanvas {
 
 export interface PdfDeps extends PhotoDeps {
   /** Opens a PDF; `verbosity` and addresses are the caller's. */
-  load(data: Uint8Array): Promise<import("pdfjs-dist").PDFDocumentLoadingTask>;
+  load(data: Uint8Array): Promise<PDFDocumentLoadingTask>;
   canvas(width: number, height: number): PdfCanvas;
 }
 
@@ -60,7 +62,7 @@ export const SAFE_OPTIONS = {
   verbosity: 0,
 } as const;
 
-async function loadInBrowser(data: Uint8Array): Promise<import("pdfjs-dist").PDFDocumentLoadingTask> {
+async function loadInBrowser(data: Uint8Array): Promise<PDFDocumentLoadingTask> {
   const [pdfjs, { default: worker }] = await Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdfjs-dist/legacy/build/pdf.worker.mjs?worker&url")]);
   pdfjs.GlobalWorkerOptions.workerSrc = worker;
   const base = `/assets/pdf-${pdfjs.version}/`;

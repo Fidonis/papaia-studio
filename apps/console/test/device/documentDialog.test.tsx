@@ -31,7 +31,7 @@ function deps(pdfPages: number | Error = 2): PdfDeps {
 }
 
 function open(props: Partial<DocumentDialogProps> = {}) {
-  const onUse = vi.fn((_pages: readonly PreparedPhoto[], _onPage: (page: number) => void) => Promise.resolve());
+  const onUse = vi.fn<DocumentDialogProps["onUse"]>(() => Promise.resolve());
   const onCancel = vi.fn();
   renderWithProviders(<DocumentDialog request={{ maxEdge: 2048, maxPages: 3 }} appName="Notes" className="Internal" onUse={onUse} onCancel={onCancel} deps={deps()} {...props} />);
   return { onUse, onCancel };

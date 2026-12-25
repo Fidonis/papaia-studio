@@ -1,5 +1,5 @@
 /** Document block (ADR-0103): read, compare, correct, save. The model is a stand-in; the rules are not. */
-import type { DocumentReading, DocumentReadRequest, Row, StudioClient } from "@papaia-studio/sdk";
+import type { CapturedDocument, DocumentReading, DocumentReadRequest, Row, StudioClient } from "@papaia-studio/sdk";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -76,12 +76,12 @@ function failure(code: string, messageKey = `gateway.${code}`): Error {
 
 function fakeClient(fakes: Fakes = {}) {
   const base = sampleClient(app());
-  const read = vi.fn((_request: DocumentReadRequest, _options?: { signal?: AbortSignal }): Promise<DocumentReading> => {
+  const read = vi.fn<(request: DocumentReadRequest, options?: { signal?: AbortSignal }) => Promise<DocumentReading>>(() => {
     const result = fakes.reading ?? READING;
     return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
   });
-  const insert = vi.fn((_table: string, _row: Row | readonly Row[]) => (fakes.insert === undefined ? Promise.resolve({ ids: ["1"] }) : Promise.reject(fakes.insert)));
-  const captureDocument = vi.fn((_options?: { maxPages?: number }) => Promise.resolve({ pages: IDS.slice(0, fakes.pages ?? 2).map((attachmentId) => ({ attachmentId, width: 10, height: 10, bytes: 3, mime: "image/jpeg" as const })) }));
+  const insert = vi.fn<(table: string, row: Row | readonly Row[]) => Promise<{ ids: string[] }>>(() => (fakes.insert === undefined ? Promise.resolve({ ids: ["1"] }) : Promise.reject(fakes.insert)));
+  const captureDocument = vi.fn<(options?: { maxPages?: number }) => Promise<CapturedDocument>>(() => Promise.resolve({ pages: IDS.slice(0, fakes.pages ?? 2).map((attachmentId) => ({ attachmentId, width: 10, height: 10, bytes: 3, mime: "image/jpeg" as const })) }));
   const client = {
     ...base,
     app: { info: () => Promise.resolve({ slug: "a", name: "A", version: "1", status: "draft" as const, ...(fakes.imageModels === undefined ? {} : { imageModels: fakes.imageModels }) }) },
@@ -276,7 +276,7 @@ describe("the check in the block", () => {
   });
 
   it("is only there when the app asks for it", async () => {
-    const { check: _, ...rest } = BLOCK;
+    const rest = Object.fromEntries(Object.entries(BLOCK).filter(([key]) => key !== "check")) as unknown as DocumentBlock;
     const fakes = fakeClient();
     const screens: ScreensV1 = { ...app(), screens: [{ id: "main", title: "N", blocks: [rest] }] };
     handle = renderApp(root, screens, { client: fakes.client, locale: "en" });

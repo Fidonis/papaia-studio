@@ -305,7 +305,7 @@ The check has four results: *signs found*, *possible*, *no indication found* and
 says that a consignment is free of dangerous goods.** A model can overlook a line, and the rules only see
 what it copied. A qualified person decides; do not build a process that skips this person.
 
-An app with this block uses a model. After reading its tables, changing entries, ticking off a checklist
+An app with this building block uses a model. After reading its tables, changing entries, ticking off a checklist
 and sending wait for a confirmation. Put such parts into an app of their own when that gets in the way.
 
 ## Sharing

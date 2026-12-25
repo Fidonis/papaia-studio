@@ -20,7 +20,7 @@ interface NodeCanvas {
 }
 
 const require = createRequire(join(import.meta.dirname, "pdf.test.ts"));
-const { createCanvas } = require("@napi-rs/canvas") as { createCanvas(width: number, height: number): NodeCanvas };
+const { createCanvas } = require("@napi-rs/canvas") as { createCanvas: (width: number, height: number) => NodeCanvas };
 const reader = dirname(require.resolve("pdfjs-dist/package.json"));
 const FILES = join(import.meta.dirname, "..", "..", "..", "..", "tests", "document-check", "files");
 
