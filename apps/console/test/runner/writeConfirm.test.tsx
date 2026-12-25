@@ -170,6 +170,44 @@ describe("WriteConfirmDialog", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it.each([
+    ["de", "Ihrer Eingabe"],
+    ["en", "what you entered"],
+  ] as const)("says in %s that the entry has changed since, and names no model", async (locale, words) => {
+    open({ ...FLOW, reason: "changed" }, locale);
+    const dialog = await screen.findByRole("dialog", { name: TITLES[locale].flow });
+    expect(dialog).toHaveTextContent(words);
+    expect(dialog).not.toHaveTextContent(/model/iu);
+  });
+
+  it("shows the names below the labels of an entry, so that a label cannot mislead", async () => {
+    const { container } = open({
+      ...ASSIGN,
+      connection: "Notes",
+      function: "store.update/orders",
+      operation: "store.update/orders",
+      details: [
+        { name: "accepted_at", value: "2027-01-04T07:00:00Z", label: "Refused on", kind: "datetime" },
+        { name: "done_at", value: "2027-01-04T08:00:00Z", label: "Refused on", kind: "datetime" },
+        { name: "pallets", value: "3" },
+      ],
+    });
+    const dialog = await screen.findByRole("dialog");
+    const small = [...dialog.querySelectorAll(".write-confirm__name")].map((e) => e.textContent);
+    expect(small).toEqual(["orders", "4db71e26-0000-4000-8000-000000000000", "accepted_at", "done_at"]);
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it.each([
+    ["de", "101 weitere Zeichen werden hier nicht gezeigt", "2 weitere Felder werden hier nicht gezeigt"],
+    ["en", "101 more characters are not shown here", "2 more fields are not shown here"],
+  ] as const)("shows in %s what a connection gets and says what is left out", async (locale, characters, fields) => {
+    const details = [{ name: "amount", value: "12" }, { name: "note", value: "yyy…", more: 101 }];
+    open({ ...ENTRY, details, detailsMore: 2 }, locale);
+    const dialog = await screen.findByRole("dialog");
+    for (const words of ["amount", "12", "note", "yyy…", characters, fields]) expect(dialog).toHaveTextContent(words);
+  });
+
   it("has no axe violations", async () => {
     const { container } = open(DELETE);
     await screen.findByRole("dialog");

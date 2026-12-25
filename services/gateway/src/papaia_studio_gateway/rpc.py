@@ -144,7 +144,14 @@ from papaia_studio_gateway.decisions import (
     MemoryDecisionLog,
     new_decision_id,
 )
-from papaia_studio_gateway.dialog_text import DialogWords, Kind, entry_title, plain, readable
+from papaia_studio_gateway.dialog_text import (
+    TITLE_LIMIT,
+    DialogWords,
+    Kind,
+    entry_title,
+    plain,
+    readable,
+)
 from papaia_studio_gateway.docclass import apply_document_classes
 from papaia_studio_gateway.documents import (
     MAX_DOCUMENT_BYTES,
@@ -2585,16 +2592,20 @@ class RpcService:
     def _table_label(call: _Call, name: str) -> str:
         return plain(call.release.labels.table(name)) or name
 
+    @staticmethod
+    def _new_entry_title(call: _Call, name: str) -> str | None:
+        """What stands for an entry that is not stored yet: its table, with the name beside it."""
+        label = plain(call.release.labels.table(name), TITLE_LIMIT - len(name) - 3)
+        return f"{label} ({name})" if label else None
+
     async def _entries(
         self, call: _Call, table: StoreTable | None, where: Mapping[str, Any]
     ) -> tuple[str | Mapping[str, Any], str | None]:
         """What an update or a delete reaches: one entry with its title, or the conditions."""
         if set(where) == {"id"} and isinstance(where["id"], str):
             return where["id"], await self._entry_title(call, table, where["id"])
-        words = self._words(call, table, {name: name for name in where})
-        named = {words.label(name) or name: value for name, value in where.items()}
-        # Two columns with one label: the names say which is which.
-        return (named if len(named) == len(where) else where), None
+        # By the names of the columns: a label could imitate another condition.
+        return where, None
 
     async def _redeem_confirmation(self, call: _Call, binding: ConfirmBinding) -> str:
         """Accept the shell's token once for exactly this call; returns its kind."""
@@ -3041,14 +3052,18 @@ class RpcService:
         language = call.language or call.session.identity.locale
         resource = action.resource if action is not None else None
         target = params.args.get(resource) if resource is not None else None
+        # Every argument, not only the object: an amount or an account may stand in any.
+        details, more = _shown_content(params.args, DialogWords())
         error.confirmation = {
             "connection": connector,
             "function": action.display_title(language, params.tool)
             if action is not None
             else params.tool,
-            "object": None if target is None else str(target)[:200],
+            "object": None if target is None else _cut(readable(_value_text(target)), 200),
             "class": (action.write_class.value if action is not None else _default_class(access)),
             "affects": list(action.affects) if action is not None else [],
+            "details": details,
+            "details_more": more,
             "token": self._confirmations.issue(binding),
             "expires_in": CONFIRM_TTL,
         }
@@ -3885,7 +3900,7 @@ class RpcService:
                 content=self._insert_preview(call, table, params.rows[0], process),
                 words=self._flow_words(call, table, process.fields, process.link),
                 # Not stored yet, so it has no title: the dialog says where it will be.
-                title=plain(call.release.labels.table(params.table)) or None,
+                title=self._new_entry_title(call, params.table),
             )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, params.rows)
@@ -5364,9 +5379,16 @@ def _conditions(values: Mapping[str, Any]) -> tuple[str, int]:
     """The arguments of an effect as ``name=value`` text for its confirmation.
 
     Every condition counts, also ``{"ne": ...}`` and lists: a filter that is
-    left out would make "all entries" look like nothing.
+    left out would make "all entries" look like nothing. A text that could be
+    taken for another condition stands in quotation marks.
     """
-    return _listed([f"{k}={_value_text(v)}" for k, v in sorted(values.items())], 200)
+
+    def said(value: Any) -> str:
+        if isinstance(value, str) and re.search(r'[,="]', value):
+            return json.dumps(value, ensure_ascii=False)
+        return _value_text(value)
+
+    return _listed([f"{k}={said(v)}" for k, v in sorted(values.items())], 200)
 
 
 def _listed(parts: Sequence[str], limit: int) -> tuple[str, int]:
@@ -5387,7 +5409,8 @@ def _cut(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
-#: Entries and characters per entry the dialog shows of what is written or sent.
+#: Entries and characters per entry the dialog shows of what is written or sent. Characters
+#: are code points here and in the bridge of the shell (``write.ts``), which refuses longer ones.
 _DIALOG_ENTRIES: Final = 20
 _DIALOG_TEXT: Final = 300
 
@@ -5398,16 +5421,19 @@ def _content_of(payload: Any) -> Mapping[str, Any]:
 
 def _shown_content(
     content: Mapping[str, Any], words: DialogWords
-) -> tuple[list[dict[str, str]], int]:
-    """What the dialog lists of the content, and how many entries it leaves out."""
-    shown = [
-        {
-            "name": _cut(readable(str(name)), 64),
-            "value": _cut(readable(_value_text(value)), _DIALOG_TEXT),
-            **words.describe(name, value),
-        }
-        for name, value in list(content.items())[:_DIALOG_ENTRIES]
-    ]
+) -> tuple[list[dict[str, Any]], int]:
+    """What the dialog lists of the content, and how many entries it leaves out.
+
+    ``more`` of an entry counts the characters its value leaves out: a value may
+    itself end with "…".
+    """
+    shown: list[dict[str, Any]] = []
+    for name, value in list(content.items())[:_DIALOG_ENTRIES]:
+        text = readable(_value_text(value))
+        cut = _cut(text, _DIALOG_TEXT)
+        left = {} if cut == text else {"more": len(text) - len(cut) + 1}
+        name_text = _cut(readable(str(name)), 64)
+        shown.append({"name": name_text, "value": cut, **left, **words.describe(name, value)})
     return shown, max(0, len(content) - _DIALOG_ENTRIES)
 
 

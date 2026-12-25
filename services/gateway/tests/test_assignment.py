@@ -605,7 +605,8 @@ async def test_the_dialog_of_a_confirmation_uses_the_labels(rig: Rig) -> None:
         {"name": "accepted_at", "value": at, "label": "Angenommen am", "kind": "datetime"}
     ]
     several = await _card(rig, "store.delete", {"table": "orders", "where": {"pallets": 3}})
-    assert several["object"] == "Paletten=3"
+    # A label could imitate a condition ("id=42, customer"); the name of a column cannot.
+    assert several["object"] == "pallets=3"
 
 
 def test_a_column_above_the_clearance_is_never_part_of_a_title() -> None:

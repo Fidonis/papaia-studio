@@ -799,7 +799,7 @@ async def test_the_dialog_of_a_hand_over_has_labels_beside_the_names_of_the_proc
     await _model_answer(rig)
     params = order()
     card = (await rig.h.rpc("store.insert", params)).json()["error"]["confirmation"]
-    assert (card["object_title"], card["object"]) == ("Aufträge", TARGET)
+    assert (card["object_title"], card["object"]) == ("Aufträge (orders)", TARGET)
     by_name = {d["name"]: d for d in card["details"]}
     assert by_name["customer"] == {"name": "customer", "value": "Muster GmbH", "label": "Kunde"}
     due = next(d for d in card["details"] if d.get("kind") == "date")

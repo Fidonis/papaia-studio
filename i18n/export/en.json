@@ -24165,6 +24165,11 @@
     "kind": "button"
   },
   {
+    "key": "i18n:base.runner.write.changed",
+    "text": "The stored entry in {app} is no longer what you entered. So please check what is about to be sent. Nothing happens without your confirmation.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.conditionsMore.one",
     "text": "and one more condition not shown here",
     "kind": "text"
@@ -24317,6 +24322,16 @@
   {
     "key": "i18n:base.runner.write.undone",
     "text": "Undone.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.valueMore.one",
+    "text": "One more character is not shown here.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.valueMore.other",
+    "text": "{count} more characters are not shown here.",
     "kind": "text"
   },
   {

@@ -24165,6 +24165,11 @@
     "kind": "button"
   },
   {
+    "key": "i18n:base.runner.write.changed",
+    "text": "Der gespeicherte Eintrag in {app} entspricht nicht mehr Ihrer Eingabe. Sehen Sie deshalb nach, was jetzt gesendet werden soll. Ohne Ihre Bestätigung geschieht nichts.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.conditionsMore.one",
     "text": "und eine weitere Bedingung, die hier nicht steht",
     "kind": "text"
@@ -24317,6 +24322,16 @@
   {
     "key": "i18n:base.runner.write.undone",
     "text": "Rückgängig gemacht.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.valueMore.one",
+    "text": "Ein weiteres Zeichen wird hier nicht gezeigt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.valueMore.other",
+    "text": "{count} weitere Zeichen werden hier nicht gezeigt.",
     "kind": "text"
   },
   {

@@ -30,7 +30,7 @@ export interface WriteConfirmRequest {
   readonly affects: readonly string[];
   /** The platform's own effect behind the dialog (`egress.mail`, `store.delete/<table>`, ...); absent for connections. */
   readonly operation?: string;
-  /** What is written or sent, as text; long values end with "…". */
+  /** What is written or sent, as text; also the arguments of a connection's function. Long values end with "…". */
   readonly details?: readonly WriteDetail[];
   /** Entries of the content the list leaves out. */
   readonly detailsMore?: number;
@@ -40,12 +40,16 @@ export interface WriteConfirmRequest {
   readonly connectionMore?: number;
   /** What the stored entry calls itself, read by the gateway; `object` is then its id or the target. */
   readonly objectTitle?: string;
+  /** Why the platform asks without a model answer: the stored entry is no longer what this person typed. */
+  readonly reason?: "changed";
 }
 
 /** One entry of what is written or sent. */
 export interface WriteDetail {
   readonly name: string;
   readonly value: string;
+  /** Characters of the value that are left out. */
+  readonly more?: number;
   /** What the app's screens call this field. */
   readonly label?: string;
   /** What the app's screens call this value. */
@@ -96,8 +100,17 @@ const TOKEN = /^[A-Za-z0-9_-]{40,1024}$/u;
 const NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/u;
 const CLASSES: readonly string[] = ["reversible", "final", "affects_others"];
 
+/** Whether a text is at most `max` characters long, counted in code points as the gateway cuts it: an emoji is one. */
+function fits(value: string, max: number): boolean {
+  return value.length <= max || (value.length <= 2 * max && Array.from(value).length <= max);
+}
+
 function text(value: unknown, max: number): string | undefined {
-  return typeof value === "string" && value.length > 0 && value.length <= max ? value : undefined;
+  return typeof value === "string" && value.length > 0 && fits(value, max) ? value : undefined;
+}
+
+function count(value: unknown, least: number): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= least;
 }
 
 function seconds(value: unknown): number | undefined {
@@ -106,38 +119,47 @@ function seconds(value: unknown): number | undefined {
 
 const OPERATION = /^[a-z]+\.[a-z]+(?:\/[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127})?$/u;
 
-/** The parts of an effect of the platform itself; `null` when they are malformed. */
-function parseEffect(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "operation" | "details" | "detailsMore" | "objectMore" | "connectionMore" | "objectTitle"> | null {
+/** What is written or sent; `null` when it is malformed, `{}` from an older gateway that does not say it for connections. */
+function parseContent(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "details" | "detailsMore"> | null {
   const { operation, details, details_more: more } = raw;
-  if (operation === undefined) return {};
-  if (typeof operation !== "string" || !OPERATION.test(operation) || !Array.isArray(details) || details.length > 20) return null;
-  if (typeof more !== "number" || !Number.isInteger(more) || more < 0) return null;
+  if (operation === undefined && details === undefined) return {};
+  if (!Array.isArray(details) || details.length > 20 || !count(more, 0)) return null;
   const list: WriteDetail[] = [];
   for (const item of details as unknown[]) {
-    if (!isPlainObject(item) || typeof item["name"] !== "string" || typeof item["value"] !== "string" || item["name"].length > 64 || item["value"].length > 300) return null;
-    const { label, text: worded, kind } = item;
-    const names = [label, worded].filter((x) => x !== undefined);
-    if (!names.every((x) => typeof x === "string" && x.length > 0 && x.length <= 120)) return null;
+    if (!isPlainObject(item)) return null;
+    const { name, value, more: left, label, text: worded, kind } = item;
+    if (typeof name !== "string" || typeof value !== "string" || !fits(name, 64) || !fits(value, 300)) return null;
+    if (left !== undefined && !count(left, 1)) return null;
+    if (![label, worded].every((x) => x === undefined || text(x, 120) !== undefined)) return null;
     // A kind this shell does not know yet: name and value still say everything.
     const known = DETAIL_KINDS.find((k) => k === kind);
     list.push({
-      name: item["name"],
-      value: item["value"],
+      name,
+      value,
+      ...(left === undefined ? {} : { more: left }),
       ...(typeof label === "string" ? { label } : {}),
       ...(typeof worded === "string" ? { text: worded } : {}),
       ...(known === undefined ? {} : { kind: known }),
     });
   }
+  return { details: list, detailsMore: more };
+}
+
+/** The parts of an effect of the platform itself; `null` when they are malformed. */
+function parseEffect(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "operation" | "objectMore" | "connectionMore" | "objectTitle" | "reason"> | null {
+  const { operation, reason } = raw;
+  if (operation === undefined) return {};
+  if (typeof operation !== "string" || !OPERATION.test(operation)) return null;
   // An older gateway does not count these; then nothing is claimed about them.
   const counted: Partial<Record<"objectMore" | "connectionMore", number>> = {};
   for (const [key, value] of [["objectMore", raw["object_more"]], ["connectionMore", raw["connection_more"]]] as const) {
     if (value === undefined) continue;
-    if (typeof value !== "number" || !Number.isInteger(value) || value < 0) return null;
+    if (!count(value, 0)) return null;
     counted[key] = value;
   }
   const title = raw["object_title"] ?? undefined;
-  if (title !== undefined && (typeof title !== "string" || title === "" || title.length > 120)) return null;
-  return { operation, details: list, detailsMore: more, ...counted, ...(title === undefined ? {} : { objectTitle: title }) };
+  if (title !== undefined && text(title, 120) === undefined) return null;
+  return { operation, ...counted, ...(typeof title === "string" ? { objectTitle: title } : {}), ...(reason === "changed" ? { reason } : {}) };
 }
 
 /** Validates the `confirmation` member of a `confirmation_required` error. */
@@ -151,8 +173,10 @@ export function parseConfirmation(raw: unknown): WriteConfirmation | undefined {
   const token = raw["token"];
   const expiresIn = seconds(raw["expires_in"]);
   const effect = parseEffect(raw);
+  const content = parseContent(raw);
   if (
     effect === null ||
+    content === null ||
     connection === undefined ||
     fn === undefined ||
     object === undefined ||
@@ -167,7 +191,7 @@ export function parseConfirmation(raw: unknown): WriteConfirmation | undefined {
   ) {
     return undefined;
   }
-  return { connection, function: fn, object, writeClass: writeClass as WriteClass, affects: affects as string[], ...effect, token, expiresIn };
+  return { connection, function: fn, object, writeClass: writeClass as WriteClass, affects: affects as string[], ...effect, ...content, token, expiresIn };
 }
 
 /** Validates the `receipt` member of a successful write. */
@@ -190,7 +214,7 @@ export function parseReceipt(raw: unknown): WriteReceipt | undefined {
 
 /** The dialog's content without the token (the token never leaves the bridge). */
 export function shownPart(confirmation: WriteConfirmation): WriteConfirmRequest {
-  const { connection, function: name, object, writeClass, affects, operation, details, detailsMore, objectMore, connectionMore, objectTitle } = confirmation;
+  const { connection, function: name, object, writeClass, affects, operation, details, detailsMore, objectMore, connectionMore, objectTitle, reason } = confirmation;
   return {
     connection,
     function: name,
@@ -203,5 +227,6 @@ export function shownPart(confirmation: WriteConfirmation): WriteConfirmRequest 
     ...(objectMore === undefined ? {} : { objectMore }),
     ...(connectionMore === undefined ? {} : { connectionMore }),
     ...(objectTitle === undefined ? {} : { objectTitle }),
+    ...(reason === undefined ? {} : { reason }),
   };
 }

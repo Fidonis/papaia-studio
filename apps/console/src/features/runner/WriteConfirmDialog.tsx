@@ -78,7 +78,8 @@ export function WriteConfirmDialog({ request, appName, onDone }: WriteConfirmDia
   const final = request?.writeClass === "final";
   const object = request?.object ?? null;
   const entryTitle = request?.objectTitle;
-  const sends = request?.operation?.startsWith("store.") === false;
+  // The table an effect of the platform writes into; its label stands above.
+  const table = request?.operation?.startsWith("store.") === true ? request.operation.split("/")[1] : undefined;
   const action = request?.operation === undefined ? undefined : t(actionOf(request.operation));
   const title =
     request === null
@@ -93,7 +94,7 @@ export function WriteConfirmDialog({ request, appName, onDone }: WriteConfirmDia
     <Dialog
       open={request !== null}
       title={title}
-      description={t(action === undefined ? "runner.write.intro" : "runner.write.model", { app: appName })}
+      description={t(action === undefined ? "runner.write.intro" : request?.reason === "changed" ? "runner.write.changed" : "runner.write.model", { app: appName })}
       onClose={() => {
         onDone(false);
       }}
@@ -128,7 +129,12 @@ export function WriteConfirmDialog({ request, appName, onDone }: WriteConfirmDia
           <dl className="dl write-confirm pk-confirm">
             <dt>{t(action === undefined ? "runner.write.connection" : "runner.write.target")}</dt>
             <dd data-pk-confirm="integration">
-              {request.connection}
+              {table === undefined || table === request.connection ? request.connection : (
+                <>
+                  <bdi>{request.connection}</bdi>
+                  <span className="write-confirm__name">{table}</span>
+                </>
+              )}
               {(request.connectionMore ?? 0) > 0 ? <strong className="write-confirm__more"> {tp("runner.write.recipientsMore", request.connectionMore ?? 0)}</strong> : null}
             </dd>
             <dt>{t(action === undefined ? "runner.write.function" : "runner.write.action")}</dt>
@@ -148,19 +154,20 @@ export function WriteConfirmDialog({ request, appName, onDone }: WriteConfirmDia
             <section className="write-confirm__content" aria-label={t("runner.write.content")}>
               <h3 className="eyebrow">{t("runner.write.content")}</h3>
               <dl className="dl">
-                {request.details.map((detail) => {
+                {request.details.map((detail, index) => {
                   const value = valueOf(detail, { t, date, dateTime });
                   const name = nameOf(detail, t);
                   return (
-                    <Fragment key={detail.name}>
+                    <Fragment key={index}>
                       <dt>
                         <bdi>{name}</bdi>
-                        {/* What goes to another system keeps its name there: a label must not hide where a value lands. */}
-                        {sends && name !== detail.name ? <span className="write-confirm__name">{detail.name}</span> : null}
+                        {/* The name stays: a label alone could hide where a value lands. Whom an entry goes to is no column. */}
+                        {name !== detail.name && detail.kind !== "assignee" && detail.kind !== "unassigned" ? <span className="write-confirm__name">{detail.name}</span> : null}
                       </dt>
                       <dd>
                         <bdi>{value.text}</bdi>
                         {value.raw === undefined ? null : <span className="write-confirm__name">{value.raw}</span>}
+                        {detail.more === undefined ? null : <strong className="write-confirm__more"> {tp("runner.write.valueMore", detail.more)}</strong>}
                       </dd>
                     </Fragment>
                   );

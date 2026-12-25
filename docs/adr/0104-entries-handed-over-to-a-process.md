@@ -170,15 +170,20 @@ plans thirty orders does not send thirty mails. That is worth a decision of its 
 
 After a model answer `store.update`, `store.delete`, `egress.send` on every channel, `flow.submit`, `store.insert` with
 a process and `task.complete` go through the dialog of ADR-0079. The gateway builds it from the call: target (for
-a mail its recipients), action, object, and up to 20 entries of the content. A shortened value ends with "…",
-and entries, conditions and recipients left out are counted. For a hand-over the dialog shows the fields of the process
+a mail its recipients), action, object, and up to 20 entries of the content. A shortened value ends with "…" and says how many
+characters are missing; entries, conditions and recipients left out are counted. Gateway and bridge count code points:
+with two measures a text full of emoji was cut by one and refused by the other, and nobody could confirm it. For a hand-over the dialog shows the fields of the process
 with their values and the link, not the columns of the row, so a misleading mapping is visible.
 The dialog speaks the words of the app: labels of tables, columns and values from the screens of the release in force,
-dates and yes or no in the language of the person. What goes to another system keeps its name there in small type, because
-a label alone could hide where a value lands. A stored entry is named by its first two filled text columns, which the
+dates and yes or no in the language of the person. The name of the table, the column or the field of the process stands
+below in small type, because a label alone could hide where a value lands: two columns may share one, and a label may
+say anything. The conditions of a filter use only the names of columns, so no label reads like a condition ("id=42,
+customer"), and a text with a comma, an equals sign or a quotation mark stands in quotation marks. A stored entry is named by its first two filled text columns, which the
 gateway reads as this person, without columns above their clearance, and never takes from the call; the id stands below.
 Without the right to read the entry only the id appears. The token covers the title, so another content behind the same id
-needs another "yes". Titles and labels are data: one line of at most 120 characters, without control or direction characters. The token fits
+needs another "yes". Titles and labels are data: one line of at most 120 characters, without control, direction or invisible characters; a title
+of nothing else counts as none. In a value such a character is replaced by a visible mark, except where emoji and
+joining scripts need it. The token fits
 this session, frame, release and exact call, for 60 seconds, once. The gateway keeps the list of methods that
 may ask (`EFFECT_METHODS`), and a test compares it with the list of the bridge.
 Channels without a shell have no dialog and stay refused. An insert with a process asks before anything is

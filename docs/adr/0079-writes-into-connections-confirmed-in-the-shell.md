@@ -63,3 +63,11 @@ source as the person, never as the app's author (STU-02, ISB-B24).
 - Bad: every write costs one more round trip to the gateway.
 - Neutral: the audit row of each write with the correlation id follows in STUDIO-008; the decision
   log already records both calls.
+
+## Amendment 2026-12-25: the dialog shows what is sent
+
+The dialog named connection, function and object. An amount, an account or a text stands in another argument, and the
+row action that fills it is chosen by the app. The answer now carries every argument of the call (`details`), up to 20
+of them with up to 300 characters each. What does not fit is counted, per value and for the whole list, and the dialog
+says so. The capability diff compares the arguments of a row action as well
+([ADR-0104](0104-entries-handed-over-to-a-process.md)).

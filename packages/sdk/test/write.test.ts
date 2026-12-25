@@ -6,6 +6,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { buildRpcBody, createFetchTransport, type BridgeTransport, type GatewayCall, type TransportResponse, type WriteConfirmRequest, type WriteDone } from "../src/bridge/index.js";
+import { parseConfirmation } from "../src/bridge/write.js";
 import type { BridgeError } from "../src/index.js";
 import { flush, harness, type Harness } from "./helpers.js";
 
@@ -172,5 +173,34 @@ describe("fetch transport and the write parts", () => {
     expect(done.ok ? done.receipt : undefined).toEqual({ executedAt: "2026-11-23T10:05:00+00:00", id: "dec-1" });
     const malformed = await transport.call(call, signal);
     expect(malformed.ok ? "ok" : malformed.confirmation).toBeUndefined();
+  });
+
+  const RAW = { connection: "erp", function: "Book", object: null, class: "affects_others", affects: [], token: TOKEN, expires_in: 60 };
+
+  it("passes on what is sent to a connection and what the list leaves out", () => {
+    const details = [{ name: "amount", value: "12" }, { name: "note", value: `${"y".repeat(299)}…`, more: 101 }];
+    expect(parseConfirmation({ ...RAW, details, details_more: 2 })).toMatchObject({ details, detailsMore: 2 });
+    expect(parseConfirmation({ ...RAW, details, details_more: 2 })).not.toHaveProperty("operation");
+    // Half an answer must not look like a whole one.
+    expect(parseConfirmation({ ...RAW, details })).toBeUndefined();
+    expect(parseConfirmation({ ...RAW, details: [{ name: "a", value: "b", more: 0 }], details_more: 0 })).toBeUndefined();
+    expect(parseConfirmation({ ...RAW, details: [{ name: "a", value: "b", more: "1" }], details_more: 0 })).toBeUndefined();
+  });
+
+  it("measures texts in characters, as the gateway does", () => {
+    const emoji = (count: number): string => "😀".repeat(count);
+    const effect = { ...RAW, operation: "store.update/orders", details_more: 0 };
+    const full = { ...effect, object: emoji(200), object_title: emoji(120), details: [{ name: "note", value: emoji(300), label: emoji(120) }] };
+    expect(parseConfirmation(full)?.details?.[0]?.value).toBe(emoji(300));
+    expect(parseConfirmation({ ...full, details: [{ name: "note", value: emoji(301) }] })).toBeUndefined();
+    expect(parseConfirmation({ ...full, object: emoji(201) })).toBeUndefined();
+    expect(parseConfirmation({ ...full, object_title: emoji(121) })).toBeUndefined();
+  });
+
+  it("says why it asks when the entry is not what the person typed", () => {
+    const effect = { ...RAW, operation: "flow.submit", details: [], details_more: 0 };
+    expect(parseConfirmation({ ...effect, reason: "changed" })).toMatchObject({ reason: "changed" });
+    // A reason of a newer gateway: the dialog still shows target and content.
+    expect(parseConfirmation({ ...effect, reason: "other" })).not.toHaveProperty("reason");
   });
 });

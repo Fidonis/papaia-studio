@@ -326,8 +326,11 @@ A `data.call` of a writing function (pinned with `write` or `delete` access, or 
 write action of its connector) is sent to the connection only after the person confirmed the
 shell's own dialog. The gateway's first answer is `confirmation_required` with a
 `confirmation` member beside the error (`connection`, `function`, `object`, `class` of
-`reversible`, `final` or `affects_others`, `affects`, `token`, `expires_in`). The bridge keeps
-it, asks `host.confirmWrite` and, only when the person confirmed, repeats the call with the
+`reversible`, `final` or `affects_others`, `affects`, `details`, `details_more`, `token`,
+`expires_in`). `details` are the arguments that are sent, at most 20 entries `{name, value}`;
+`details_more` counts the ones left out. A value longer than 300 characters ends with `…`, and `more` of the entry counts
+the characters it leaves out. Lengths are counted in code points on both sides, so an emoji is one.
+The bridge keeps it, asks `host.confirmWrite` and, only when the person confirmed, repeats the call with the
 token in the envelope field `confirm`. A confirmed write answers with a `receipt` member beside
 `result` (`executed_at`, `id` and, for a reversible action, `undo` with the reversing `tool`, a
 token and `expires_in`). Neither `confirmation`, `receipt` nor any token reaches the app: the
@@ -340,11 +343,13 @@ After model output in the frame (ADR-0082) the same holds for every other effect
 `store.delete`, `store.assign`, `egress.send` on every channel, `flow.submit`, `store.insert` with a `process`, and
 `task.complete`. The first answer carries the reason `model_output_effect` (module code
 `STUDIO-SAFE-001`), and its `confirmation` has besides the members above `kind`, `operation` (for example
-`egress.mail`, `store.update/<table>`), `target`, `details` (at most 20 entries `{name, value}` of what is
-written or sent, long values end with `…`) and `details_more` (how many entries the list leaves out),
-`object_more` and `connection_more` (conditions and recipients left out). `object_title` is what the stored entry
+`egress.mail`, `store.update/<table>`), `target`, `details` and `details_more` as above for what is
+written or sent, `object_more` and `connection_more` (conditions and recipients left out). `object_title` is what the stored entry
 calls itself, read by the gateway as this person; a detail may have `label` and `text` from the app's screens and a
 `kind` the shell words itself (`assignee`, `unassigned`, `link`, `yes`, `no`, `date`, `datetime`, `photo`).
+A receiver MUST show `name` beside `label`, because a label alone could mislead. The conditions of a filter name
+columns, never labels, and a text that could be taken for another condition stands in quotation marks. Characters
+nobody would see are shown as `U+FFFD` in a value and are left out of a title.
 Labels come from the reviewed release and the title from the stored row, everything else from the call. The token fits exactly that call of that session, frame and release, lives 60
 seconds and works once. When the person took longer, the bridge asks again and uses the new token only for
 the same content. The time in the dialog does not count towards the limit of a request.

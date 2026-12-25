@@ -365,6 +365,26 @@ async def test_the_dialog_names_function_object_and_class(
     assert (dialog["function"], dialog["object"], dialog["class"], dialog["affects"]) == expected
 
 
+async def test_the_dialog_shows_everything_that_is_sent(paperless: McpFixture) -> None:
+    """Not only the object: an amount or an account may stand in any argument."""
+    harness = await _app(paperless)
+    long = {f"x{i:02}": i for i in range(19)}
+    args = {"document_id": "D" * 250, "tag": "t" * 350, "lines": [{"a": 1}], **long}
+    try:
+        await harness.login(ANNA)
+        dialog = (await _call(harness, "set_tag", args))["error"]["confirmation"]
+    finally:
+        await _close(harness)
+    assert dialog["object"] == "D" * 199 + "…"
+    shown = {d["name"]: d for d in dialog["details"]}
+    assert shown["document_id"] == {"name": "document_id", "value": "D" * 250}
+    assert shown["tag"] == {"name": "tag", "value": "t" * 299 + "…", "more": 51}
+    assert shown["lines"]["value"] == '[{"a":1}]'
+    # What does not fit is counted.
+    assert (len(dialog["details"]), dialog["details_more"]) == (20, 2)
+    assert "operation" not in dialog
+
+
 async def test_a_token_is_bound_to_the_request_and_used_once(
     paperless: McpFixture, source: Source
 ) -> None:
