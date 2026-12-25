@@ -21,10 +21,12 @@ from __future__ import annotations
 import base64
 import csv
 import io
+import json
 import time
 from datetime import timedelta
 from typing import Any
 
+import pytest
 import yaml
 
 from papaia_studio_control_plane.context import AppContext
@@ -656,3 +658,104 @@ async def test_more_table_rights_need_a_new_review(flow: Flow, ctx: AppContext) 
     assert scope_events[-1].body["subject"]["release_id"] == widened.json()["id"]
     changes = scope_events[-1].body["data"]["changes"]
     assert {"op": "changed", "subject": "vermerke:group:vertrieb"} in changes
+
+
+# ------------------------------------------- what the screens file changes (ADR-0103, ADR-0104)
+
+
+def _orders_files(
+    *, confirm: list[str], process: dict[str, str] | None = None, check: bool = True
+) -> dict[str, str]:
+    """A block app with assigned orders, a hand-over and a checked document."""
+    columns = [
+        {"name": "customer", "type": "text"},
+        {"name": "price", "type": "decimal"},
+        {"name": "done_at", "type": "datetime"},
+        {"name": "ok", "type": "datetime"},
+    ]
+    everybody = {"who": {"kind": "group", "id": "buchhaltung"}, "read": True, "insert": True}
+    manifest = yaml.safe_load(_notes_manifest({"read": True}))
+    manifest["metadata"]["retention_days"] = 90
+    manifest["spec"]["permissions"] = [
+        {"kind": "store", "tables": ["orders"]},
+        {"kind": "egress", "channel": "flow", "targets": ["approval"]},
+    ]
+    manifest["spec"]["store"]["tables"] = [
+        {
+            "name": "orders",
+            "columns": columns,
+            "assignment": {"confirm": confirm},
+            "grants": [
+                {"who": {"kind": "owner"}, "read": True, "assign": True},
+                {**everybody, "update": True, "rows": "involved"},
+            ],
+        }
+    ]
+    fields = [
+        {"name": name, "column": column}
+        for name, column in (process or {"customer": "customer"}).items()
+    ]
+    document = {
+        "id": "read",
+        "type": "document",
+        "model": "vision",
+        "table": "orders",
+        "fields": [{"column": "customer"}],
+        **({"checks": [{"kind": "dangerous_goods"}]} if check else {}),
+        "process": {"target": "approval", "fields": fields},
+    }
+    screens = {
+        "version": 1,
+        "tables": [{"name": "orders", "columns": columns}],
+        "screens": [{"id": "main", "title": "Main", "blocks": [document]}],
+    }
+    return {
+        "papaia-studio.yaml": yaml.safe_dump(manifest, sort_keys=False),
+        "app.screens.json": json.dumps(screens),
+    }
+
+
+@pytest.mark.parametrize(
+    ("change", "kind", "subject"),
+    [
+        ({"confirm": ["done_at", "customer"]}, "store_grant", "orders:assignee"),
+        (
+            {"process": {"customer": "customer", "amount": "price"}},
+            "handover",
+            "approval:amount",
+        ),
+        ({"process": {"customer": "price"}}, "handover", "approval:customer"),
+        ({"check": False}, "screen_rule", "read:dangerous_goods"),
+    ],
+)
+async def test_a_release_that_only_widens_the_screens_waits_for_a_review(
+    flow: Flow, change: dict[str, Any], kind: str, subject: str
+) -> None:
+    app_id, _ = await flow.shared_app_in_review()
+    base: dict[str, Any] = {"confirm": ["done_at"]}
+    await flow.commit(app_id, _orders_files(**base))
+    first = await flow.request_release(app_id)
+    assert first.status_code == 201, first.text
+    for index, role in enumerate(first.json()["risk"]["required_approver_roles"]):
+        claims = {"roles": (role,), "qual": "Q4", "person": f"p-approver-{index}"}
+        await flow.touch(f"u-approver-{index}", **claims)
+        review = await flow.review_of(first.json()["id"], f"u-approver-{index}", **claims)
+        done = await flow.api.request(
+            "POST",
+            f"/api/v1/reviews/{review['id']}:approve",
+            f"u-approver-{index}",
+            claims=claims,
+            json={"role": role},
+        )
+        assert done.status_code == 200, done.text
+
+    # The same again asks nobody: the diff is what makes the difference.
+    await flow.commit(app_id, {"notes.txt": "x"})
+    same = await flow.request_release(app_id)
+    assert same.json()["diff"] == []
+
+    await flow.commit(app_id, _orders_files(**{**base, **change}))
+    widened = await flow.request_release(app_id)
+    assert widened.status_code == 201, widened.text
+    assert (kind, subject) in [(c["kind"], c["subject"]) for c in widened.json()["diff"]]
+    assert widened.json()["status"] == "pending_review"

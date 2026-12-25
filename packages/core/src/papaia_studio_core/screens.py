@@ -66,6 +66,7 @@ __all__ = [
     "derive_manifest_spec",
     "fold_phrase",
     "is_valid",
+    "reviewed_screen_facts",
     "referenced_tools",
     "referenced_views",
     "screens_json_schema",
@@ -1252,6 +1253,68 @@ def _flow_targets(block: Mapping[str, Any]) -> list[str]:
         return [str(block["target"])]
     process = block.get("process")
     return [str(process["target"])] if isinstance(process, Mapping) else []
+
+
+def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
+    """What a screens file decides beyond the looks, for the capability diff.
+
+    ``handover``: ``<target>:<field of the process>`` and the columns it gets.
+    ``rule``: ``<block>:<check>`` and ``<block>:limits`` with their settings.
+    ``reading``: ``<block>`` and what a model reads there and where it is kept.
+    None of this is in the manifest, so the manifest alone would let such a
+    change go live without a review. A file that is not well formed has no facts;
+    the checks refuse it on their own.
+    """
+    facts: dict[str, dict[str, str]] = {"handover": {}, "rule": {}, "reading": {}}
+    if not screens:
+        return facts
+    try:
+        document = json.loads(screens.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        return facts
+    if not isinstance(document, dict) or _schema_issues(document):
+        return facts
+    handed: dict[str, set[str]] = {}
+    for block in _blocks(document):
+        process = block.get("process")
+        if isinstance(process, Mapping):
+            name = f"{process['target']}:"
+            for item in process["fields"]:
+                handed.setdefault(name + item["name"], set()).add(
+                    f"{block['table']}.{item['column']}"
+                )
+            if link := process.get("link"):
+                handed.setdefault(name + link, set()).add(f"{block['table']}: link")
+        if block.get("type") != "document":
+            continue
+        for check in block.get("checks") or []:
+            facts["rule"][f"{block['id']}:{check['kind']}"] = _fact(check)
+        if limits := block.get("limits"):
+            facts["rule"][f"{block['id']}:limits"] = _fact(
+                {key: value for key, value in limits.items() if key != "title"}
+            )
+        facts["reading"][str(block["id"])] = _fact(
+            {key: block[key] for key in _READING if key in block}
+        )
+    facts["handover"] = {name: ", ".join(sorted(columns)) for name, columns in handed.items()}
+    return facts
+
+
+#: What a document block sends to the model and where it keeps what came of it.
+_READING: Final = (
+    "model",
+    "input",
+    "table",
+    "fields",
+    "maxPages",
+    "pageColumn",
+    "morePageColumns",
+    "textColumn",
+)
+
+
+def _fact(value: Mapping[str, Any]) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
 def _photo_class(

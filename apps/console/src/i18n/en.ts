@@ -350,6 +350,8 @@ const base = {
       },
       content: "Content",
       contentMore: { one: "One more field is not shown here.", other: "{count} more fields are not shown here." },
+      recipientsMore: { one: "and one more recipient not shown here", other: "and {count} more recipients not shown here" },
+      conditionsMore: { one: "and one more condition not shown here", other: "and {count} more conditions not shown here" },
       connection: "Connection",
       function: "Function",
       object: "Object",
@@ -586,6 +588,9 @@ const base = {
       visibility: "Visibility and reach",
       governance: "Purpose and retention details",
       assistant_query: "Question for assistants",
+      handover: "Hand-over to a process",
+      screen_rule: "Check or limit for read documents",
+      document_reading: "Reading of documents by a model",
     },
   },
   codeDiff: {

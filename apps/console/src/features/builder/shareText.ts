@@ -194,6 +194,13 @@ function grantSentence(tr: Translator, labels: PlainLabels, change: CapabilityCh
   return tr.t("share.plain.grantAdded", { who, table: name, rights: rightsWords(tr, after.ops, after.rows, after.assign) });
 }
 
+/** Which value a process gets, or no longer gets (ADR-0104): `<target>:<field>` and `<table>.<column>`. */
+function handoverSentence(tr: Translator, change: CapabilityChange): string {
+  const cut = change.subject.lastIndexOf(":");
+  const values = { process: change.subject.slice(0, cut), field: change.subject.slice(cut + 1) };
+  return change.op === "removed" ? tr.t("share.plain.handoverRemoved", values) : tr.t("share.plain.handover", { ...values, value: change.after ?? "" });
+}
+
 function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityChange): string | null {
   const added = change.op === "added";
   const fallback = tr.t("share.plain.other", { kind: tr.label("diff.kind", change.kind) });
@@ -207,6 +214,12 @@ function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityC
     }
     case "store_grant":
       return grantSentence(tr, labels, change);
+    case "handover":
+      return handoverSentence(tr, change);
+    case "screen_rule":
+      return tr.t(`share.plain.rule.${change.op}`, { rule: tr.label("share.plain.ruleName", change.subject.slice(change.subject.lastIndexOf(":") + 1)) });
+    case "document_reading":
+      return tr.t(change.op === "removed" ? "share.plain.readingRemoved" : "share.plain.reading");
     case "store_column":
     case "form_field": {
       const dot = change.subject.indexOf(".");

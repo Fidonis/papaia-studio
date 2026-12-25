@@ -318,7 +318,7 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
             preset=preset,
             catalog=catalog,
             author=actor.principal,
-            previous=app_service._snapshot(previous) if previous is not None else None,  # noqa: SLF001
+            previous=await app_service.previous_snapshot(ctx, previous),
             app_version="preview",
         ),
     )

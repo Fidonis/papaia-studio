@@ -353,6 +353,8 @@ const base = {
       },
       content: "Inhalt",
       contentMore: { one: "Ein weiteres Feld wird hier nicht gezeigt.", other: "{count} weitere Felder werden hier nicht gezeigt." },
+      recipientsMore: { one: "und ein weiterer Empfänger, der hier nicht steht", other: "und {count} weitere Empfänger, die hier nicht stehen" },
+      conditionsMore: { one: "und eine weitere Bedingung, die hier nicht steht", other: "und {count} weitere Bedingungen, die hier nicht stehen" },
       connection: "Anbindung",
       function: "Funktion",
       object: "Objekt",
@@ -589,6 +591,9 @@ const base = {
       visibility: "Sichtbarkeit und Reichweite",
       governance: "Angaben zu Zweck und Aufbewahrung",
       assistant_query: "Frage aus Assistant",
+      handover: "Übergabe an einen Prozess",
+      screen_rule: "Prüfung oder Grenzwert für gelesene Dokumente",
+      document_reading: "Lesen von Dokumenten durch ein Modell",
     },
   },
   codeDiff: {

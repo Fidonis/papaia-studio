@@ -343,5 +343,7 @@ def test_what_the_assignee_may_write_is_reviewed() -> None:
     ((_, op, tier),) = changes(["done_at"], ["done_at", "note"])
     assert op is ChangeOp.CHANGED
     assert tier >= RiskTier.T
-    assert changes(["done_at", "note"], ["done_at"])[0][2] is RiskTier.G
+    # Fewer columns take a confirmation away on which others rely.
+    assert changes(["done_at", "note"], ["done_at"])[0][1:] == (ChangeOp.CHANGED, tier)
+    assert changes(["done_at"], [])[0][1:] == (ChangeOp.REMOVED, tier)
     assert changes(["done_at", "note"], ["note", "done_at"]) == []

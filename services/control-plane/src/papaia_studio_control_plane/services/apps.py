@@ -110,6 +110,7 @@ from papaia_studio_core.qualification import (
 )
 from papaia_studio_core.risk import RiskTier, WorksCouncilRoute, classify
 from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
+from papaia_studio_core.screens import SCREENS_FILE, reviewed_screen_facts
 
 __all__ = [
     "AppState",
@@ -640,12 +641,28 @@ def _rewrite_slug(files: dict[str, bytes], slug: str, name: str, team: str) -> d
 # ---------------------------------------------------------------------------
 
 
-def _snapshot(release: Release) -> ReleaseSnapshot:
+def _snapshot(release: Release, files: Mapping[str, bytes] | None) -> ReleaseSnapshot:
     return ReleaseSnapshot(
         manifest=manifest_from_mapping(release.manifest),
         prompt_digests={str(k): str(v) for k, v in release.prompt_digests.items()},
         dependencies={str(k): str(v) for k, v in release.dependencies.items()},
+        screen_facts=reviewed_screen_facts(None if files is None else files.get(SCREENS_FILE)),
     )
+
+
+async def previous_snapshot(ctx: AppContext, release: Release | None) -> ReleaseSnapshot | None:
+    """The release in force as the diff compares it; its screens come from its bundle.
+
+    When the files are gone, everything the new screens hand over or check counts
+    as new and is reviewed.
+    """
+    if release is None:
+        return None
+    try:
+        files = await asyncio.to_thread(_verified_bundle, ctx, release.tenant_id, release.digest)
+    except ProblemError:
+        files = None
+    return _snapshot(release, files)
 
 
 def author_snapshot(principal: Principal) -> dict[str, Any]:
@@ -880,7 +897,7 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
             preset=preset,
             catalog=catalog,
             author=actor.principal,
-            previous=_snapshot(previous) if previous is not None else None,
+            previous=await previous_snapshot(ctx, previous),
             app_version=str(number),
             # S11: the administration's forced flag makes every change reviewable.
             force_review=app.audit_relevant_forced,
@@ -1413,9 +1430,9 @@ async def compare_releases(
     base = await get_release(session, app, base_id)
     other = await get_release(session, app, other_id)
     catalog = await load_catalog(session, app.tenant_id)
-    diff = capability_diff(_snapshot(base), _snapshot(other), catalog=catalog)
     old_files = await asyncio.to_thread(_verified_bundle, ctx, app.tenant_id, base.digest)
     new_files = await asyncio.to_thread(_verified_bundle, ctx, app.tenant_id, other.digest)
+    diff = capability_diff(_snapshot(base, old_files), _snapshot(other, new_files), catalog=catalog)
     return ReleaseComparison(
         base=base,
         other=other,

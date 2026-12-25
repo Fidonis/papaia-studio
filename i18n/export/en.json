@@ -17860,6 +17860,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.handover",
+    "text": "The process “{process}” gets in the field “{field}”: {value}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.handoverRemoved",
+    "text": "The process “{process}” no longer gets the field “{field}”.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.intro",
     "text": "What changes with this version:",
     "kind": "text"
@@ -17907,6 +17917,46 @@
   {
     "key": "i18n/user:user.share.plain.reach",
     "text": "Visible to: {after} (before: {before}).",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.reading",
+    "text": "What a model reads from documents, or what of it is stored, changes.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.readingRemoved",
+    "text": "A model no longer reads documents here.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.added",
+    "text": "New check of read documents: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.changed",
+    "text": "The check of read documents changes: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.removed",
+    "text": "This check of read documents is dropped: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.dangerous_goods",
+    "text": "dangerous goods",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.hazardous_waste",
+    "text": "hazardous waste",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.limits",
+    "text": "own limits",
     "kind": "text"
   },
   {
@@ -20990,6 +21040,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.document_reading",
+    "text": "Reading of documents by a model",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.egress_target",
     "text": "Target for outgoing data",
     "kind": "text"
@@ -21005,6 +21060,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.handover",
+    "text": "Hand-over to a process",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.llm_tool_use",
     "text": "Function use by a language model",
     "kind": "text"
@@ -21012,6 +21072,11 @@
   {
     "key": "i18n:base.diff.kind.permission",
     "text": "Permission",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.screen_rule",
+    "text": "Check or limit for read documents",
     "kind": "text"
   },
   {
@@ -24065,6 +24130,16 @@
     "kind": "button"
   },
   {
+    "key": "i18n:base.runner.write.conditionsMore.one",
+    "text": "and one more condition not shown here",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.conditionsMore.other",
+    "text": "and {count} more conditions not shown here",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.connection",
     "text": "Connection",
     "kind": "text"
@@ -24147,6 +24222,16 @@
   {
     "key": "i18n:base.runner.write.receipt",
     "text": "Carried out on {time}. Reference: {id}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.recipientsMore.one",
+    "text": "and one more recipient not shown here",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.recipientsMore.other",
+    "text": "and {count} more recipients not shown here",
     "kind": "text"
   },
   {

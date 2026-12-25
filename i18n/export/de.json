@@ -17860,6 +17860,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.handover",
+    "text": "Der Prozess „{process}“ bekommt im Feld „{field}“: {value}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.handoverRemoved",
+    "text": "Der Prozess „{process}“ bekommt das Feld „{field}“ nicht mehr.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.intro",
     "text": "Das ändert sich mit dieser Version:",
     "kind": "text"
@@ -17907,6 +17917,46 @@
   {
     "key": "i18n/user:user.share.plain.reach",
     "text": "Sichtbar für: {after} (bisher: {before}).",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.reading",
+    "text": "Was ein Modell aus Dokumenten liest oder was davon gespeichert wird, ändert sich.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.readingRemoved",
+    "text": "Ein Modell liest hier keine Dokumente mehr.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.added",
+    "text": "Neue Prüfung gelesener Dokumente: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.changed",
+    "text": "Die Prüfung gelesener Dokumente ändert sich: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.removed",
+    "text": "Diese Prüfung gelesener Dokumente entfällt: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.dangerous_goods",
+    "text": "Gefahrgut",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.hazardous_waste",
+    "text": "gefährlicher Abfall",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.limits",
+    "text": "eigene Grenzwerte",
     "kind": "text"
   },
   {
@@ -20990,6 +21040,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.document_reading",
+    "text": "Lesen von Dokumenten durch ein Modell",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.egress_target",
     "text": "Ziel für ausgehende Daten",
     "kind": "text"
@@ -21005,6 +21060,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.handover",
+    "text": "Übergabe an einen Prozess",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.llm_tool_use",
     "text": "Funktionsnutzung durch ein Modell",
     "kind": "text"
@@ -21012,6 +21072,11 @@
   {
     "key": "i18n:base.diff.kind.permission",
     "text": "Berechtigung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.screen_rule",
+    "text": "Prüfung oder Grenzwert für gelesene Dokumente",
     "kind": "text"
   },
   {
@@ -24065,6 +24130,16 @@
     "kind": "button"
   },
   {
+    "key": "i18n:base.runner.write.conditionsMore.one",
+    "text": "und eine weitere Bedingung, die hier nicht steht",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.conditionsMore.other",
+    "text": "und {count} weitere Bedingungen, die hier nicht stehen",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.connection",
     "text": "Anbindung",
     "kind": "text"
@@ -24147,6 +24222,16 @@
   {
     "key": "i18n:base.runner.write.receipt",
     "text": "Ausgeführt am {time}. Kennung: {id}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.recipientsMore.one",
+    "text": "und ein weiterer Empfänger, der hier nicht steht",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.recipientsMore.other",
+    "text": "und {count} weitere Empfänger, die hier nicht stehen",
     "kind": "text"
   },
   {
