@@ -390,12 +390,12 @@ class TenantSettingsOut(Output):
     active_preset_version: int | None
     builtin_presets: list[str]
     #: Set (HTTP 202) when the change weakened link, budget or anomaly settings
-    #: and waits for a second administrator; ``settings`` shows what is in force.
+    #: and waits for an approval; ``settings`` shows what is in force.
     pending_change_id: uuid.UUID | None = None
 
 
 class PresetSelectIn(Input):
-    """Propose switching to a built-in preset (a second administrator approves)."""
+    """Propose switching to a built-in preset (an administrator approves)."""
 
     preset: Annotated[str, Field(min_length=1, max_length=64)]
 
@@ -475,7 +475,7 @@ class ConfigDocumentOut(Output):
 
 
 class ConfigChangeOut(Output):
-    """A change waiting for (or decided by) a second administrator."""
+    """A change waiting for (or decided by) an administrator."""
 
     id: uuid.UUID
     collection: str

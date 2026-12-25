@@ -1,6 +1,6 @@
 """Catalog entries from the operator's read-only seed directory (B-4EYES, ADR-0035).
 
-Creating a connector, data source or model alias needs a second person. A
+Creating a connector, data source or model alias needs an approval. A
 small installation may have only one administrator; the operator who controls
 the host (and therefore the secrets) can instead place documents in
 ``PAPAIA_STUDIO_CP_CATALOG_SEED_DIR``. They are applied at start-up with the

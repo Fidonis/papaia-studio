@@ -1,7 +1,8 @@
 /**
  * Data protection: records-of-processing export (Art. 30) and data-subject
- * requests (Art. 15 access, Art. 17 erasure) with four-eyes: a second person
- * must approve before an export is released or data is erased (spec §8).
+ * requests (Art. 15 access, Art. 17 erasure) with an approval
+ * before an export is released or data is erased (spec §8), by a second person
+ * while four eyes are on.
  * Corrections (Art. 16) have a card of their own (`CorrectionCard`).
  *
  * Each part shows only to roles the server lets use it (F14): the export to
@@ -12,6 +13,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useState } from "react";
 
 import { useApi } from "../../api/context";
+import { useFourEyesOn } from "../../api/fourEyes";
 import { useRead } from "../../api/queries";
 import type { SubjectRequest, SubjectSearchInput } from "../../api/types";
 import { Button } from "../../components/Button";
@@ -106,6 +108,9 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
   });
   // Approvals and exports are for privacy coordinators; DPO readers only read.
   const writer = useCan()("subjectsWrite");
+  // The requester decides herself only while four eyes are off (Fidonis/papaia#808).
+  const fourEyes = useFourEyesOn();
+  const locked = request.is_own && fourEyes;
   const exportReady = writer && request.kind === "access" && (request.state === "approved" || request.state === "completed");
   const waiting = request.state === "awaiting_second_person";
   // What the platform itself keeps for the person: read before deciding, so nobody
@@ -175,10 +180,10 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
               <p>{t("privacy.erasureWarning")}</p>
             </Alert>
           ) : null}
-          {request.is_own ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
+          {locked ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
           {writer ? (
             <RejectWithReason
-              disabled={request.is_own}
+              disabled={locked}
               busy={reject.isPending}
               onReject={(reason) => {
                 reject.mutate(reason);
@@ -186,7 +191,7 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
             >
               <Button
                 variant={request.kind === "erasure" ? "danger" : "primary"}
-                disabled={request.is_own || !detail.isSuccess}
+                disabled={locked || !detail.isSuccess}
                 busy={approve.isPending}
                 onClick={() => {
                   if (request.kind !== "erasure" || window.confirm(t("privacy.erasureConfirm"))) approve.mutate();

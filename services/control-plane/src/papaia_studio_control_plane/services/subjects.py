@@ -8,8 +8,12 @@ Workflow (docs/compliance/gdpr.md):
    columns of type ``principal`` of *every* release of every app (archived
    apps and columns dropped from later manifests included, because store
    migrations are forward-only).
-3. Exporting the rows needs a second person (four eyes).
-4. Erasure is requested by one and executed on approval by a second person.
+3. Exporting the rows needs an approval.
+4. Erasure is requested by one and executed on approval.
+   Whether the person who opened the request (export) or asked for erasure
+   may approve or reject it herself follows the platform four-eyes setting
+   (Fidonis/papaia#808): on, a second person must; off, she may, flagged
+   ``selbstfreigabe: true``.
    The deletion journal records request, app, table and row keys - never
    the deleted content - and can be re-applied after a backup restore.
 
@@ -75,7 +79,7 @@ import json
 import logging
 import re
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime
 from typing import Any, Literal
 
@@ -111,7 +115,6 @@ from papaia_studio_control_plane.crypto import DecryptionError
 from papaia_studio_control_plane.errors import (
     ProblemError,
     conflict,
-    forbidden,
     not_found,
     unprocessable,
 )
@@ -129,7 +132,7 @@ from papaia_studio_control_plane.models import (
     SubjectRequest,
 )
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services import flow_requests
+from papaia_studio_control_plane.services import flow_requests, four_eyes
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.notifications import notify_role
 from papaia_studio_control_plane.services.principals import identity_links
@@ -631,24 +634,29 @@ async def _searched_request(
     return row
 
 
-async def _require_other_person(session: AsyncSession, actor: Actor, other_sub: str | None) -> None:
-    if other_sub is None:
-        return
-    links = await identity_links(session, actor.tenant, [other_sub])
-    other = links.get(other_sub)
-    other_key = f"person:{other}" if other else f"sub:{other_sub}"
-    if other_sub == actor.sub or other_key == actor.principal.identity_key:
-        raise forbidden("four_eyes_required", "A second person must approve this step.")
+async def _require_other_person(
+    ctx: AppContext, session: AsyncSession, actor: Actor, other_sub: str | None
+) -> Mapping[str, bool]:
+    """Trail detail of the decision; ``other_sub`` herself only while four eyes are off."""
+    own = False
+    if other_sub is not None:
+        links = await identity_links(session, actor.tenant, [other_sub])
+        other = links.get(other_sub)
+        other_key = f"person:{other}" if other else f"sub:{other_sub}"
+        own = other_sub == actor.sub or other_key == actor.principal.identity_key
+    return four_eyes.decide_own(
+        ctx.settings, own=own, detail="A second person must approve this step."
+    )
 
 
 async def approve_export(
     ctx: AppContext, session: AsyncSession, actor: Actor, request_id: uuid.UUID
 ) -> SubjectRequest:
-    """Second person approves the export (four eyes)."""
+    """Approve the export (second person, or the requester while four eyes are off)."""
     row = await _searched_request(session, actor, request_id)
     if row.status != "searched":
         raise conflict("invalid_state", "The export cannot be approved in this state.")
-    await _require_other_person(session, actor, row.created_by)
+    flag = await _require_other_person(ctx, session, actor, row.created_by)
     row.status = "export_approved"
     row.export_approved_by = actor.sub
     row.export_approved_at = ctx.clock()
@@ -659,6 +667,7 @@ async def approve_export(
         actor_sub=actor.sub,
         now=ctx.clock(),
         subject={"request_id": str(row.id)},
+        data=dict(flag),
     )
     return row
 
@@ -669,7 +678,7 @@ async def export_rows(
     """Rows of an approved request, per app and table, and the person's lists (Art. 15 copy)."""
     row = await _searched_request(session, actor, request_id)
     if row.status != "export_approved":
-        raise conflict("export_not_approved", "The export needs a second person's approval.")
+        raise conflict("export_not_approved", "The export needs an approval first.")
     output: list[dict[str, Any]] = []
     people = set(await _people_of(ctx, session, row))
     for result in row.results:
@@ -908,11 +917,11 @@ def _is_permission_error(exc: DBAPIError) -> bool:
 async def approve_erasure(
     ctx: AppContext, session: AsyncSession, actor: Actor, request_id: uuid.UUID
 ) -> SubjectRequest:
-    """Second person approves; rows are deleted and journaled."""
+    """Approve the erasure; rows are deleted and journaled (see :func:`approve_export`)."""
     row = await _searched_request(session, actor, request_id)
     if row.status != "erasure_pending":
         raise conflict("invalid_state", "No erasure is pending for this request.")
-    await _require_other_person(session, actor, row.erasure_requested_by)
+    flag = await _require_other_person(ctx, session, actor, row.erasure_requested_by)
     now = ctx.clock()
     executed_by = await ctx.trail.pseudonymize(session, actor.tenant, actor.sub)
     # Journal first (sicherheit §4.9): the lines survive a restore of this
@@ -972,7 +981,7 @@ async def approve_erasure(
         actor_sub=actor.sub,
         now=now,
         subject={"request_id": str(row.id)},
-        data={"rows": deleted, "tables": len(covered), "list_entries": listed},
+        data={"rows": deleted, "tables": len(covered), "list_entries": listed, **flag},
     )
     await notify_role(
         session, actor.tenant, Role.DPO_READER, "subject.erased", data={"request_id": str(row.id)}
@@ -1011,7 +1020,7 @@ async def list_requests(session: AsyncSession, actor: Actor) -> list[SubjectRequ
 async def approve(
     ctx: AppContext, session: AsyncSession, actor: Actor, request_id: uuid.UUID
 ) -> SubjectRequest:
-    """Second-person approval of whatever the request waits for (export or erasure)."""
+    """Approval of whatever the request waits for (export or erasure)."""
     row = await _searched_request(session, actor, request_id)
     if row.status == "searched":
         return await approve_export(ctx, session, actor, request_id)
@@ -1027,8 +1036,9 @@ async def reject(
     request_id: uuid.UUID,
     reason: str | None,
 ) -> SubjectRequest:
-    """A second person rejects a pending export or erasure; nothing is read or deleted.
+    """Reject a pending export or erasure; nothing is read or deleted.
 
+    Same person rule as the approval (platform four-eyes setting).
     ``reason`` is the answer to the person who asked. It stays out of the trail,
     which cannot be erased and which others read.
     """
@@ -1036,7 +1046,7 @@ async def reject(
     if row.status not in {"searched", "erasure_pending"}:
         raise conflict("invalid_state", "Nothing is waiting for a decision on this request.")
     pending_by = row.erasure_requested_by if row.status == "erasure_pending" else row.created_by
-    await _require_other_person(session, actor, pending_by)
+    flag = await _require_other_person(ctx, session, actor, pending_by)
     now = ctx.clock()
     row.status = "rejected"
     row.answer = _answer(reason)
@@ -1050,7 +1060,7 @@ async def reject(
         actor_sub=actor.sub,
         now=now,
         subject={"request_id": str(row.id)},
-        data={"reason_given": row.answer is not None},
+        data={"reason_given": row.answer is not None, **flag},
     )
     return row
 
@@ -1070,14 +1080,14 @@ async def close_rectification(  # noqa: PLR0913 - one decision with its facts
 ) -> SubjectRequest:
     """A coordinator closes a correction; nothing is read, exported or deleted.
 
-    The person who asked cannot close their own request. The correction itself
-    is made in the app by whoever may change the entry. ``reason`` is the answer to
-    the person, as in :func:`reject`.
+    The person who asked closes their own request only while the platform
+    four-eyes setting is off. The correction itself is made in the app by
+    whoever may change the entry. ``reason`` is the answer to the person, as in :func:`reject`.
     """
     row = await get_request(session, actor, request_id)
     if row.kind != RECTIFICATION or row.status != RECTIFICATION_OPEN:
         raise conflict("invalid_state", "No correction is waiting on this request.")
-    await _require_other_person(session, actor, row.created_by)
+    flag = await _require_other_person(ctx, session, actor, row.created_by)
     if outcome == "rejected" and not (reason or "").strip():
         raise unprocessable("reason_required", "Give the reason for the rejection.")
     now = ctx.clock()
@@ -1102,6 +1112,7 @@ async def close_rectification(  # noqa: PLR0913 - one decision with its facts
             "kind": RECTIFICATION,
             "outcome": outcome,
             "reason_given": row.answer is not None,
+            **flag,
         },
     )
     return row

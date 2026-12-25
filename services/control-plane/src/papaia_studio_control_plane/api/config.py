@@ -12,13 +12,14 @@ YAML diff:
   same trail event) or, for document collections, stored and trailed as
   ``config.applied``;
 * ``pending_confirmation`` (HTTP 202): collections that grant power wait for
-  a second administrator (``POST /config-changes/{id}:approve``); presets
-  become a proposed policy version approved under ``/policies``.
+  an approval (``POST /config-changes/{id}:approve``); presets become a
+  proposed policy version approved under ``/policies``. Whether the proposer
+  may approve follows the platform four-eyes setting (ADR-0106).
 
 Collections and who may apply them:
 
 ====================  =====================  ===========================================
-collection            stored in              four eyes
+collection            stored in              approval
 ====================  =====================  ===========================================
 connectors            connectors table       yes, for protection-relevant fields (ADR-0030)
 data-sources          data_sources table     yes, for protection-relevant fields
@@ -80,7 +81,6 @@ from papaia_studio_control_plane.services import (
     branding_changes,
     configdocs,
     flow_requests,
-    four_eyes,
     platform_sources,
     policies,
 )
@@ -292,7 +292,7 @@ _TYPED: dict[str, _Typed] = {
 
 BUILDER_CLIENTS = "builder-clients"
 
-#: Document collections: spec model and whether a second administrator must approve.
+#: Document collections: spec model and whether a change must be approved.
 _DOCUMENTS: dict[str, tuple[type[BaseModel], bool]] = {
     "role-mappings": (RoleMappingSpec, True),
     BUILDER_CLIENTS: (BuilderClientSpec, True),
@@ -361,7 +361,7 @@ def _check_document_name(collection: str, name: str) -> None:
 def _needs_second_person(
     collection: str, name: str, stored: Mapping[str, Any] | None, new: Mapping[str, Any]
 ) -> bool:
-    """Whether this change of a document waits for a second administrator."""
+    """Whether this change of a document waits for an approval."""
     if collection == SETTINGS_COLLECTION:
         return weakens_protection(
             TenantSettings.model_validate(stored or {}), TenantSettings.model_validate(new)
@@ -399,7 +399,7 @@ async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913 - one outcome per b
         applied = await typed.apply(name, typed.model.model_validate(spec), ctx, session, actor)
         pending = getattr(applied, "pending_change_id", None)
         if pending is not None:
-            # Protection-relevant change: waits for a second person (ADR-0030).
+            # Protection-relevant change: waits for an approval (ADR-0030).
             return _result(response, collection, name, "pending_confirmation", diff, pending)
         return _result(response, collection, name, "applied", diff)
     if collection == "presets":
@@ -534,8 +534,6 @@ def _change_out(row: ConfigChange, actor: Actor) -> ConfigChangeOut:
 #: Who sees pending changes: platform administrators, plus data owners and
 #: connector administrators for the catalog changes they approve or propose.
 _CHANGE_READERS = (Role.PLATFORM_ADMIN, *catalog_api.CATALOG_APPROVERS, Role.CONNECTOR_ADMIN)
-#: The only configuration collection that follows the platform four-eyes setting.
-CONNECTION_COLLECTION = "connectors"
 
 
 @changes_router.get("", response_model=Page[ConfigChangeOut])
@@ -545,7 +543,7 @@ async def list_changes(
     page: PageDep,
     pending: bool = Query(True, description="Only changes waiting for a decision"),
 ) -> Page[ConfigChangeOut]:
-    """Configuration changes that wait for (or received) a second administrator's decision."""
+    """Configuration changes that wait for (or received) a decision."""
     actor.require_role(*_CHANGE_READERS)
     query = select(ConfigChange).where(ConfigChange.tenant_id == actor.tenant)
     if not actor.has_role(Role.PLATFORM_ADMIN):
@@ -620,16 +618,17 @@ async def approve_change(
     response: Response,
     body: ConfigDecisionIn | None = None,
 ) -> ConfigChangeOut:
-    """A second person applies the change (catalog changes: platform admin or data owner).
+    """Apply the change (catalog changes: platform admin or data owner).
 
     A connector change that names a data owner needs two approvals (ADR-0070):
-    a catalog approver and that data owner, two people other than the proposer.
-    The first one is recorded (HTTP 202); the second applies the change.
+    a catalog approver and that data owner. The first one is recorded (HTTP
+    202); the second applies the change.
 
-    Connections follow the platform four-eyes setting (E-18): while it is off
-    (never in ``kritis``) the proposer may approve her own connection and one
-    person may give both approvals; the trail flags it ``selbstfreigabe``.
-    Every other configuration keeps its second person.
+    Every change follows the platform four-eyes setting (Fidonis/papaia#808):
+    while it is on (always in ``kritis``) the approvers are people other than
+    the proposer and two approvals come from two people; while it is off the
+    proposer may approve her own change and one person may give both
+    approvals; the trail flags it ``selbstfreigabe``.
     """
     reason = body.reason if body is not None else None
     waiting = (
@@ -643,13 +642,10 @@ async def approve_change(
     if waiting is not None and collection == BUILDER_CLIENTS:
         # Release 0.2 took proposals under names that are reserved now (ADR-0099).
         _check_document_name(collection, waiting.name)
-    self_allowed = (
-        collection == CONNECTION_COLLECTION and not four_eyes.current(ctx.settings).required
-    )
     owner = await _data_owner_of(session, actor, change_id)
     if owner is not None:
         change, complete = await platform_sources.record_approval(
-            ctx, session, actor, change_id, owner, self_approval_allowed=self_allowed
+            ctx, session, actor, change_id, owner
         )
         if not complete:
             response.status_code = 202
@@ -664,7 +660,6 @@ async def approve_change(
         approve=True,
         reason=reason,
         apply=_applier(ctx, session, actor, collection),
-        self_approval_allowed=self_allowed,
     )
     if row.collection == "egress-targets":
         # The target is in force now: requests to enable its workflow are answered.
@@ -680,9 +675,10 @@ async def reject_change(
     actor: ActorDep,
     body: ConfigDecisionIn | None = None,
 ) -> ConfigChangeOut:
-    """A second person rejects the change; a rejected creation removes its placeholder.
+    """Reject the change; a rejected creation removes its placeholder.
 
-    The data owner a connector change waits for may reject it too.
+    The data owner a connector change waits for may reject it too. Same
+    person rule as the approval (platform four-eyes setting).
     """
     owner = await _data_owner_of(session, actor, change_id)
     if owner is None or not platform_sources.owner_matches(owner, actor):

@@ -6,7 +6,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.addIntro",
-    "text": "Das Programm muss die Geräte-Anmeldung beherrschen (RFC 8628). Es kann sich anmelden, sobald eine zweite Person zugestimmt hat.",
+    "text": "Das Programm muss die Geräte-Anmeldung beherrschen (RFC 8628). Es kann sich anmelden, sobald die Anmeldung des Programms freigegeben ist.",
     "kind": "text"
   },
   {
@@ -46,7 +46,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.editIntro",
-    "text": "Eine niedrigere Datenklasse und ein neuer Name gelten sofort, auch für bestehende Verbindungen. Eine höhere Datenklasse wartet auf eine zweite Person.",
+    "text": "Eine niedrigere Datenklasse und ein neuer Name gelten sofort, auch für bestehende Verbindungen. Eine höhere Datenklasse wartet auf eine Freigabe.",
     "kind": "text"
   },
   {
@@ -56,7 +56,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.fourEyes",
-    "text": "Ausschalten, Herabsetzen und Umbenennen gelten sofort. Hinzufügen, Einschalten und Heraufsetzen brauchen eine zweite Person.",
+    "text": "Ausschalten, Herabsetzen und Umbenennen gelten sofort. Hinzufügen, Einschalten und Heraufsetzen brauchen eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
     "kind": "text"
   },
   {
@@ -146,12 +146,12 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.switchOffText",
-    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Das Einschalten braucht danach eine zweite Person.",
+    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Das Einschalten braucht danach eine Freigabe.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/clients:clients.switchOffTextWaiting",
-    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Die wartende Änderung wird zurückgezogen, und das Einschalten braucht danach eine zweite Person.",
+    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Die wartende Änderung wird zurückgezogen, und das Einschalten braucht danach eine Freigabe.",
     "kind": "text"
   },
   {
@@ -181,7 +181,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.waiting",
-    "text": "Wartet auf zweite Person",
+    "text": "Wartet auf Freigabe",
     "kind": "text"
   },
   {
@@ -276,7 +276,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.fourEyes",
-    "text": "Ein Vorschlag ändert noch nichts. Eine weitere Person aus der Plattformverwaltung stimmt zu; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
+    "text": "Ein Vorschlag ändert noch nichts. Jemand aus der Plattformverwaltung stimmt zu, bei eingeschaltetem Vier-Augen-Prinzip eine weitere Person; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
     "kind": "text"
   },
   {
@@ -321,7 +321,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.openIntro",
-    "text": "Vom aktiven oder einem mitgelieferten Regelwerk ausgehen, das Nötige ändern, die Änderungen gegen das aktive Regelwerk prüfen und vorschlagen. Wirksam wird nichts, bevor eine zweite Person zustimmt.",
+    "text": "Vom aktiven oder einem mitgelieferten Regelwerk ausgehen, das Nötige ändern, die Änderungen gegen das aktive Regelwerk prüfen und vorschlagen. Wirksam wird nichts, bevor der Vorschlag freigegeben ist.",
     "kind": "text"
   },
   {
@@ -356,7 +356,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.proposed",
-    "text": "Vorschlag gespeichert. Eine weitere Administratorin oder ein weiterer Administrator muss zustimmen, bevor er wirkt.",
+    "text": "Vorschlag gespeichert. Er muss freigegeben werden, bevor er wirkt.",
     "kind": "text"
   },
   {
@@ -401,12 +401,12 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.weakenSummary.one",
-    "text": "{count} Änderung schwächt den Schutz. Die zweite Person sieht diese Markierung ebenfalls.",
+    "text": "{count} Änderung schwächt den Schutz. Wer freigibt, sieht diese Markierung ebenfalls.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.weakenSummary.other",
-    "text": "{count} Änderungen schwächen den Schutz. Die zweite Person sieht diese Markierung ebenfalls.",
+    "text": "{count} Änderungen schwächen den Schutz. Wer freigibt, sieht diese Markierung ebenfalls.",
     "kind": "text"
   },
   {
@@ -476,7 +476,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.catalog.pendingCreationHint",
-    "text": "Neu angelegt. Bis eine zweite Person bestätigt, kann der Eintrag nicht verwendet werden.",
+    "text": "Neu angelegt. Bis er freigegeben ist, kann der Eintrag nicht verwendet werden.",
     "kind": "text"
   },
   {
@@ -806,7 +806,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.fourEyes",
-    "text": "Die Änderung wird als Vorschlag gespeichert. Eine zweite Person aus der Plattformverwaltung bestätigt sie unter Regelwerk.",
+    "text": "Die Änderung wird als Vorschlag gespeichert und unter Regelwerk bestätigt. Ist das Vier-Augen-Prinzip an, bestätigt eine zweite Person aus der Plattformverwaltung.",
     "kind": "text"
   },
   {
@@ -921,7 +921,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.proposed",
-    "text": "Vorschlag gespeichert. Er wirkt, sobald eine zweite Person ihn bestätigt.",
+    "text": "Vorschlag gespeichert. Er wirkt, sobald er bestätigt ist.",
     "kind": "text"
   },
   {
@@ -951,12 +951,12 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.singleAdmin.activateNowHint",
-    "text": "Nur einmal möglich. Ohne diese Auswahl wartet die Änderung auf eine zweite Person.",
+    "text": "Nur einmal möglich. Ohne diese Auswahl wartet die Änderung auf eine Freigabe.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.singleAdmin.bootstrap",
-    "text": "Es wurde noch kein Profil aktiviert. Ein Profil, das nur eine Person in der Plattformverwaltung verlangt (klein oder Kanzlei/Praxis), können Sie einmalig selbst aktivieren. Das wird im Audit-Log festgehalten und jeder späteren Person in der Plattformverwaltung sowie dem Betriebsrat angezeigt. Jede spätere Änderung braucht eine zweite Person.",
+    "text": "Es wurde noch kein Profil aktiviert. Ein Profil, das nur eine Person in der Plattformverwaltung verlangt (klein oder Kanzlei/Praxis), können Sie einmalig selbst aktivieren. Das wird im Audit-Log festgehalten und jeder späteren Person in der Plattformverwaltung sowie dem Betriebsrat angezeigt. Jede spätere Änderung braucht eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
     "kind": "text"
   },
   {
@@ -1116,7 +1116,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.connectIntro",
-    "text": "Legt einen Vorschlag an. Eine zweite Person aus der Verwaltung und die Datenverantwortung müssen zustimmen.",
+    "text": "Legt einen Vorschlag an. Jemand aus der Verwaltung und die Datenverantwortung müssen zustimmen; ist das Vier-Augen-Prinzip an, nicht Sie selbst.",
     "kind": "text"
   },
   {
@@ -1186,7 +1186,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.intro",
-    "text": "Alles, was die papaia-Plattform anbietet, erscheint hier ohne Handarbeit, sobald ein Add-on installiert ist. Ein Angebot erlaubt noch nichts: „Verbinden“ legt einen Vorschlag an. Nutzbar wird die Anbindung erst, wenn eine zweite Person aus der Verwaltung und die Datenverantwortung zugestimmt haben. Danach werden die Funktionen wie bei jeder Anbindung festgeschrieben.",
+    "text": "Alles, was die papaia-Plattform anbietet, erscheint hier ohne Handarbeit, sobald ein Add-on installiert ist. Ein Angebot erlaubt noch nichts: „Verbinden“ legt einen Vorschlag an. Nutzbar wird die Anbindung erst, wenn jemand aus der Verwaltung und die Datenverantwortung zugestimmt haben. Danach werden die Funktionen wie bei jeder Anbindung festgeschrieben.",
     "kind": "text"
   },
   {
@@ -1266,7 +1266,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.proposed",
-    "text": "Vorschlag angelegt. Er wartet auf eine zweite Person und die Datenverantwortung.",
+    "text": "Vorschlag angelegt. Er wartet auf die Verwaltung und die Datenverantwortung.",
     "kind": "text"
   },
   {
@@ -1901,7 +1901,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.fourEyesHint",
-    "text": "Diese Änderung vergibt Rechte. Sie wird erst wirksam, wenn eine zweite Administratorin oder ein zweiter Administrator sie freigibt.",
+    "text": "Diese Änderung vergibt Rechte. Sie wird erst wirksam, wenn sie freigegeben ist. Ist das Vier-Augen-Prinzip an, gibt eine zweite Person aus der Plattformverwaltung sie frei.",
     "kind": "text"
   },
   {
@@ -1921,7 +1921,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.outcome.pending",
-    "text": "Die Änderung wartet auf die Freigabe durch eine zweite Person.",
+    "text": "Die Änderung wartet auf eine Freigabe.",
     "kind": "text"
   },
   {
@@ -2276,7 +2276,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.confirmSecondText",
-    "text": "Sie bestätigen als zweite Person, dass diese Abschaltung bestehen bleibt. Prüfen Sie Ziel und Grund.",
+    "text": "Sie bestätigen, dass diese Abschaltung bestehen bleibt. Prüfen Sie Ziel und Grund.",
     "kind": "text"
   },
   {
@@ -2346,7 +2346,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.liftRequested",
-    "text": "Aufheben ist beantragt. Eine zweite Person muss zustimmen.",
+    "text": "Aufheben ist beantragt. Die Zustimmung fehlt noch.",
     "kind": "text"
   },
   {
@@ -2841,7 +2841,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.policies.changesIntro",
-    "text": "Änderungen, die Rechte vergeben, werden erst wirksam, wenn eine zweite Person sie freigibt. Eigene Vorschläge können Sie nicht selbst freigeben.",
+    "text": "Änderungen, die Rechte vergeben, werden erst wirksam, wenn sie freigegeben sind. Ist das Vier-Augen-Prinzip an, können Sie eigene Vorschläge nicht selbst freigeben.",
     "kind": "text"
   },
   {
@@ -3996,7 +3996,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.settings.branding.fourEyesIntro",
-    "text": "Änderungen wirken erst, wenn eine zweite Plattform-Administratorin oder ein zweiter Plattform-Administrator sie freigibt (Vier-Augen-Prinzip). Das gilt auch für Logo und Zurücksetzen.",
+    "text": "Änderungen wirken erst, wenn jemand aus der Plattformverwaltung sie freigibt. Ist das Vier-Augen-Prinzip an, muss das eine zweite Person sein. Das gilt auch für Logo und Zurücksetzen.",
     "kind": "text"
   },
   {
@@ -4101,7 +4101,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.settings.branding.pendingOwn",
-    "text": "Sie haben diese Änderung vorgeschlagen. Eine zweite Person aus der Plattformverwaltung muss sie freigeben, bevor alle sie sehen. Ein neuer Vorschlag ersetzt diesen.",
+    "text": "Sie haben diese Änderung vorgeschlagen. Sie muss freigegeben werden, bevor alle sie sehen. Ein neuer Vorschlag ersetzt diesen.",
     "kind": "text"
   },
   {
@@ -4401,7 +4401,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.offHint",
-    "text": "Wer die Rolle Studio-Prüfer hat, darf auch die eigene Version freigeben. Das Audit-Log kennzeichnet das als Selbstfreigabe.",
+    "text": "Wer die nötige Rolle hat, darf auch eigene Versionen, Vorschläge und Anträge freigeben. Das Audit-Log kennzeichnet das als Selbstfreigabe.",
     "kind": "text"
   },
   {
@@ -4411,7 +4411,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.onHint",
-    "text": "Eine zweite Person prüft. Die eigene Version kann niemand selbst freigeben.",
+    "text": "Eine zweite Person gibt frei. Eigene Versionen, Vorschläge und Anträge kann niemand selbst freigeben.",
     "kind": "text"
   },
   {
@@ -4586,7 +4586,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.formIntro",
-    "text": "Ihr Vorschlag wird wirksam, wenn eine zweite Person aus der Verwaltung ihn freigibt.",
+    "text": "Ihr Vorschlag wird wirksam, wenn jemand aus der Verwaltung ihn freigibt. Ist das Vier-Augen-Prinzip an, muss das eine zweite Person sein.",
     "kind": "text"
   },
   {
@@ -4761,7 +4761,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.waiting",
-    "text": "Wartet auf zweite Person",
+    "text": "Wartet auf Freigabe",
     "kind": "text"
   },
   {
@@ -5141,7 +5141,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.users.mappingIntro",
-    "text": "Änderungen an Rollen werden erst nach Freigabe durch eine zweite Person wirksam.",
+    "text": "Änderungen an Rollen werden erst nach einer Freigabe wirksam, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
     "kind": "text"
   },
   {
@@ -11711,7 +11711,7 @@
   },
   {
     "key": "features/home/i18n:home.first.share.body",
-    "text": "Wählen Sie Ihre Gruppe. Eine zweite Person prüft die App, bevor andere sie nutzen.",
+    "text": "Wählen Sie Ihre Gruppe. Die App wird geprüft, bevor andere sie nutzen.",
     "kind": "text"
   },
   {
@@ -13521,7 +13521,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.builderSubmit.body",
-    "text": "Hier legen Sie fest, wer die App nutzen soll. Braucht sie neue Datenzugriffe oder mehr Reichweite, prüft eine zweite Person, bevor sie im Katalog erscheint.",
+    "text": "Hier legen Sie fest, wer die App nutzen soll. Braucht sie neue Datenzugriffe oder mehr Reichweite, wird sie geprüft, bevor sie im Katalog erscheint.",
     "kind": "text"
   },
   {
@@ -13561,7 +13561,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.fourEyes.body",
-    "text": "Sie entscheiden nur über Apps anderer, nie über eigene. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
+    "text": "Ist das Vier-Augen-Prinzip der Plattform an, entscheiden Sie nur über Apps anderer. Ist es aus, dürfen Sie auch eigene freigeben; das Audit-Log kennzeichnet das als Selbstfreigabe. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
     "kind": "text"
   },
   {
@@ -13591,7 +13591,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.inbox.body",
-    "text": "Alles, was auf Sie als zweite Person wartet, in einer Liste: Prüfungen, Bestätigungen eines Not-Aus, Vorschläge und Anfragen. Entschieden wird auf der verlinkten Seite, nie in der Liste.",
+    "text": "Alles, was auf Ihre Entscheidung wartet, in einer Liste: Prüfungen, Bestätigungen eines Not-Aus, Vorschläge und Anfragen. Entschieden wird auf der verlinkten Seite, nie in der Liste.",
     "kind": "text"
   },
   {
@@ -15191,7 +15191,7 @@
   },
   {
     "key": "i18n/release02:release02.errors.codes.pending_creation",
-    "text": "Dieser Eintrag wartet noch auf die Bestätigung durch eine zweite Person und kann so lange nicht verwendet werden.",
+    "text": "Dieser Eintrag wartet noch auf die Freigabe und kann so lange nicht verwendet werden.",
     "kind": "text"
   },
   {
@@ -15246,7 +15246,7 @@
   },
   {
     "key": "i18n/release02:release02.myApps.auditRelevant.forceHint",
-    "text": "Erzwungen gilt die Prüfpflicht unabhängig von der App. Aufheben muss eine andere Person als die, die es gesetzt hat.",
+    "text": "Erzwungen gilt die Prüfpflicht unabhängig von der App. Ist das Vier-Augen-Prinzip an, muss sie eine andere Person aufheben als die, die sie gesetzt hat.",
     "kind": "text"
   },
   {
@@ -15276,7 +15276,7 @@
   },
   {
     "key": "i18n/release02:release02.myApps.auditRelevant.liftIntro",
-    "text": "Das muss eine andere Person bestätigen als die, die die Prüfpflicht gesetzt hat. Die Einstellung der App selbst bleibt bestehen.",
+    "text": "Ist das Vier-Augen-Prinzip an, muss das eine andere Person bestätigen als die, die die Prüfpflicht gesetzt hat. Die Einstellung der App selbst bleibt bestehen.",
     "kind": "text"
   },
   {
@@ -19616,7 +19616,7 @@
   },
   {
     "key": "i18n:base.admin.policy.fourEyes",
-    "text": "Änderungen an Richtlinien werden erst wirksam, wenn eine zweite Person sie bestätigt.",
+    "text": "Änderungen an Richtlinien werden erst wirksam, wenn sie bestätigt sind. Ist das Vier-Augen-Prinzip an, bestätigt eine zweite Person.",
     "kind": "text"
   },
   {
@@ -19666,7 +19666,7 @@
   },
   {
     "key": "i18n:base.admin.policy.proposed",
-    "text": "Änderung vorgeschlagen; eine zweite Person muss bestätigen.",
+    "text": "Änderung vorgeschlagen; sie wartet auf die Bestätigung.",
     "kind": "text"
   },
   {
@@ -20126,7 +20126,7 @@
   },
   {
     "key": "i18n:base.audit.events.kill.confirmed",
-    "text": "Not-Aus durch zweite Person bestätigt",
+    "text": "Not-Aus bestätigt",
     "kind": "text"
   },
   {
@@ -21321,7 +21321,7 @@
   },
   {
     "key": "i18n:base.errors.codes.export_not_approved",
-    "text": "Der Export ist noch nicht von einer zweiten Person freigegeben.",
+    "text": "Der Export ist noch nicht freigegeben.",
     "kind": "text"
   },
   {
@@ -22061,7 +22061,7 @@
   },
   {
     "key": "i18n:base.kill.intro",
-    "text": "Das Not-Aus wirkt innerhalb von zwei Sekunden. Eine zweite Person muss es innerhalb von 48 Stunden bestätigen.",
+    "text": "Das Not-Aus wirkt innerhalb von zwei Sekunden. Es muss innerhalb von 48 Stunden bestätigt werden, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
     "kind": "text"
   },
   {
@@ -22131,7 +22131,7 @@
   },
   {
     "key": "i18n:base.kill.liftRequestConfirm",
-    "text": "Aufheben braucht eine zweite Person. Ihr Antrag hebt noch nichts auf: Die Abschaltung bleibt aktiv, bis eine andere Person mit der Rolle für das Not-Aus zustimmt.",
+    "text": "Aufheben braucht zwei Schritte. Ihr Antrag hebt noch nichts auf: Die Abschaltung bleibt aktiv, bis jemand mit der Rolle für das Not-Aus zustimmt. Ist das Vier-Augen-Prinzip an, muss das eine andere Person sein.",
     "kind": "text"
   },
   {
@@ -22716,7 +22716,7 @@
   },
   {
     "key": "i18n:base.privacy.approvedLine",
-    "text": "Als zweite Person bestätigt von {name}.",
+    "text": "Bestätigt von {name}.",
     "kind": "text"
   },
   {
@@ -22756,7 +22756,7 @@
   },
   {
     "key": "i18n:base.privacy.fourEyes",
-    "text": "Vier-Augen-Prinzip: Eine zweite Person muss bestätigen, bevor eine Auskunft herausgegeben oder Daten gelöscht werden.",
+    "text": "Eine Auskunft wird erst herausgegeben und Daten werden erst gelöscht, wenn jemand freigibt. Ist das Vier-Augen-Prinzip an, muss das eine zweite Person sein.",
     "kind": "text"
   },
   {
@@ -22876,7 +22876,7 @@
   },
   {
     "key": "i18n:base.privacy.states.awaiting_second_person",
-    "text": "Wartet auf zweite Person",
+    "text": "Wartet auf Freigabe",
     "kind": "text"
   },
   {

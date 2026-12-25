@@ -42,9 +42,9 @@ from papaia_studio_control_plane.errors import conflict, forbidden, not_found, u
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import ConfigChange, Connector, OfferedSource
 from papaia_studio_control_plane.roles import Role
+from papaia_studio_control_plane.services import four_eyes
 from papaia_studio_control_plane.services.notifications import notify_role
 from papaia_studio_core.classes import strict_data_class
-from papaia_studio_core.four_eyes import SELF_APPROVAL_FLAG
 from papaia_studio_core.model_routes import PlatformRoutes, RouteProblem
 from papaia_studio_core.platform_services import (
     MAX_BYTES,
@@ -349,18 +349,16 @@ async def record_approval(
     actor: Actor,
     change_id: uuid.UUID,
     owner: str,
-    *,
-    self_approval_allowed: bool = False,
 ) -> tuple[ConfigChange, bool]:
     """Record one of the two approvals; ``True`` when the change is now complete.
 
     The caller applies a complete change (``decide_change``). Refuses the
-    proposer, a second approval by the same person and people who are
-    neither catalog approver nor data owner.
+    proposer (while four eyes are on), a second approval by the same person
+    and people who are neither catalog approver nor data owner.
 
-    ``self_approval_allowed`` (platform four-eyes setting off, E-18): one
-    person may give every approval she qualifies for in one call, the
-    proposer included; her approvals are flagged ``selbstfreigabe: true``.
+    While the platform four-eyes setting is off (ADR-0106), one person may
+    give every approval she qualifies for in one call, the proposer included;
+    the proposer's approvals are flagged ``selbstfreigabe: true``.
     """
     from papaia_studio_control_plane.services import configdocs  # noqa: PLC0415 - cycle
 
@@ -378,8 +376,9 @@ async def record_approval(
     key = actor.principal.identity_key
     proposer = await configdocs.identity_key(session, actor.tenant, change.proposed_by)
     own = change.proposed_by == actor.sub or proposer == key
-    if own and not self_approval_allowed:
-        raise forbidden("four_eyes_required", "A second person must decide this change.")
+    flag = four_eyes.decide_own(
+        ctx.settings, own=own, detail="A second person must decide this change."
+    )
     if any(a.get("key") == key for a in change.approvals or []):
         raise conflict("already_approved", "You approved this change already.")
     waiting = approval_state(change)
@@ -395,10 +394,9 @@ async def record_approval(
             + (" and ".join(waiting) if waiting else "nobody")
             + "; you cannot give that approval.",
         )
-    if not self_approval_allowed:
+    if four_eyes.current(ctx.settings).required:
         # With four eyes, one person gives one approval (data owner first).
         capacities = capacities[:1]
-    flag = {SELF_APPROVAL_FLAG: True} if own else {}
     now = ctx.clock()
     for capacity in capacities:
         change.approvals = [

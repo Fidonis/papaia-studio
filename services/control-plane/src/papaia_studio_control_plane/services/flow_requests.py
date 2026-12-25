@@ -3,7 +3,7 @@
 **Requests.** An author asks to enable a process for apps; the gateway checks
 with Flow that the person may start it and takes the title from Flow. There is
 one open request per workflow and tenant, whoever asks again. It closes when a
-start target for the workflow is in force, which needs the second person every
+start target for the workflow is in force, which needs the approval every
 target needs, when an administrator declines it, or after 90 days without an
 answer. The person who asked reads the last answer at the building block.
 

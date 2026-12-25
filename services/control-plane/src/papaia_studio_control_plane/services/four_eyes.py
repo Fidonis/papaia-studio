@@ -9,16 +9,30 @@ standalone installation keeps its second person.
 The file is small and read only when an approval is decided or the setup
 page asks, so a change the operator makes in the core takes effect at the
 next request without a restart.
+
+The setting is the one switch for every approval (Fidonis/papaia#808):
+reviews, connections and every other configuration change, policies, kill
+switches, data-subject requests and the audit-relevant flag. Each decision
+point calls :func:`decide_own` with whether the caller is the person who
+submitted what she decides on; role, step-up, deadline and reason checks stay
+with the route.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 
+from papaia_studio_control_plane.errors import forbidden
 from papaia_studio_control_plane.settings import Settings
-from papaia_studio_core.four_eyes import MAX_BYTES, FourEyesSetting, read_four_eyes
+from papaia_studio_core.four_eyes import (
+    MAX_BYTES,
+    FourEyesSetting,
+    read_four_eyes,
+    self_approval_detail,
+)
 
-__all__ = ["current"]
+__all__ = ["current", "decide_own"]
 
 
 def _read(path: Path) -> bytes | None:
@@ -35,3 +49,20 @@ def current(settings: Settings) -> FourEyesSetting:
     path = settings.platform_services_file
     data = _read(path) if path is not None else None
     return read_four_eyes(data, settings.security_profile)
+
+
+def decide_own(settings: Settings, *, own: bool, detail: str) -> Mapping[str, bool]:
+    """Trail detail of a decision; refuses the submitter while four eyes are on.
+
+    ``own`` says whether the caller submitted what she decides on (under any
+    of her accounts). Not own: ``{}``. Own while the setting is on (always in
+    ``kritis``, and when the catalogue cannot be read): ``403
+    four_eyes_required`` with ``detail``. Own while it is off:
+    ``{"selbstfreigabe": True}`` for the trail event of the decision.
+    """
+    if not own:
+        return {}
+    setting = current(settings)
+    if setting.required:
+        raise forbidden("four_eyes_required", detail)
+    return self_approval_detail(setting, self_approval=True)

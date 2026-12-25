@@ -100,7 +100,7 @@ mapper per server on the client `papaia-studio-gateway` (the add-on template con
 session times that outlive the platform session (SSO session idle ≥ 1 hour, SSO session max ≥ 8
 hours). How to prove the chain on a real stack, including that the *source* refuses what a person
 may not see: [rights-proof-acceptance.md](rights-proof-acceptance.md). New connectors, data sources
-and LLM models need a second administrator's approval; the add-on registers its own connectors
+and LLM models need an administrator's approval (four eyes: of a second one); the add-on registers its own connectors
 from a read-only seed directory, so a one-administrator installation works
 ([catalog-changes.md](catalog-changes.md)).
 

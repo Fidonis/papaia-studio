@@ -20,11 +20,13 @@ Ein Angebot erlaubt noch nichts. Keine App erreicht eine Anbindung, nur weil sie
 1. **Verbinden** wählen. Name der Verbindung und Datenverantwortung prüfen
    (`group:<Gruppe>` oder `person:<Kennung>`). Die Datenverantwortung tragen Sie selbst ein.
 2. **Vorschlag anlegen.** Die Verbindung entsteht als Vorschlag und ist ausgeschaltet.
-3. **Zwei Zustimmungen.** Eine zweite Person aus der Verwaltung (Plattformverwaltung oder Rolle
+3. **Zwei Zustimmungen.** Jemand aus der Verwaltung (Plattformverwaltung oder Rolle
    Datenverantwortung) und die genannte Datenverantwortung stimmen unter
-   **Änderungen** zu. Das müssen zwei verschiedene Personen sein, und keine davon hat den
-   Vorschlag angelegt. Die Liste zeigt, welche Zustimmung noch fehlt. Lehnt eine der beiden ab,
-   ist der Vorschlag erledigt.
+   **Änderungen** zu. Ist das Vier-Augen-Prinzip der Plattform an, müssen das zwei verschiedene
+   Personen sein, und keine davon hat den Vorschlag angelegt. Ist es aus, darf die Person, die
+   den Vorschlag angelegt hat, zustimmen und, wenn sie beide Rollen hat, beide Zustimmungen auf
+   einmal geben; das Audit-Log kennzeichnet das als Selbstfreigabe. Die Liste zeigt, welche
+   Zustimmung noch fehlt. Lehnt eine der beiden ab, ist der Vorschlag erledigt.
 4. **Funktionen festschreiben.** Danach werden die Funktionen mit ihren Datenklassen
    festgeschrieben, wie bei jeder Verbindung. Die Angaben aus dem Katalog sind dafür nur ein Hinweis.
 
@@ -68,7 +70,8 @@ ihre Rechte.
   Objekt nennt, eine Gegenoperation für „Rückgängig“ (15 Sekunden, mit denselben Argumenten)
   und wer außer der Person betroffen ist. Bei Anbindungen aus dem Plattformkatalog kommen
   Anzeigename und Objekt aus dem Katalog; Gegenoperation und Betroffene tragen Sie nach. Eine
-  Änderung dieser Angaben braucht eine zweite Person.
+  Änderung dieser Angaben braucht eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip durch eine
+  zweite Person.
 - **Ablehnung durch die Quelle.** Darf die Person das nicht, lehnt die Quelle ab, und die App
   zeigt „Dafür fehlt Ihnen das Recht in <Anbindung>.“ (`STUDIO-RIGHT-001`). Die Quelle bleibt
   unverändert.
@@ -112,8 +115,8 @@ Die Vorschau zeigt vorher, welche Apps betroffen sind.
 
 Sperren wirkt sofort und braucht keine zweite Person. Aufrufe an die gesperrte Anbindung werden mit
 `STUDIO-SOURCE-004` abgelehnt; andere Anbindungen und die Tabellen der App laufen weiter. Aufheben
-braucht zwei Personen: Eine Person beantragt es mit Begründung, eine andere Person mit derselben
-Rolle stimmt zu. Bis dahin bleibt die Sperre aktiv.
+braucht zwei Schritte: Eine Person beantragt es mit Begründung, dann stimmt jemand mit derselben
+Rolle zu. Ist das Vier-Augen-Prinzip an, muss das eine andere Person sein. Bis dahin bleibt die Sperre aktiv.
 
 ## Not-Halt der Plattform
 
@@ -186,8 +189,9 @@ denselben Grenzen. Einrichten: [sprache.md](sprache.md).
   hat, damit Apps zeigen können, was aus einem Antrag wurde. Die Person sieht, exportiert und löscht
   diese Liste in „Mein Bereich“. Das Löschen beendet keinen Ablauf in Flow. Es hat einen Beleg und
   wird nach einer Wiederherstellung mit dem Löschjournal erneut angewendet.
-- **Berichtigungen** (Art. 16 DSGVO) erreichen die Datenschutzkoordination als Aufgabe. Vergeben Sie
-  diese Rolle an mindestens zwei Personen, denn niemand schließt den eigenen Antrag.
+- **Berichtigungen** (Art. 16 DSGVO) erreichen die Datenschutzkoordination als Aufgabe. Ist das
+  Vier-Augen-Prinzip an, vergeben Sie diese Rolle an mindestens zwei Personen, denn niemand schließt dann
+  den eigenen Antrag.
 - **Anfragen, einen Ablauf für Apps freizuschalten**, stehen in der Aufgabenliste der
   Plattformverwaltung und öffnen die Verwaltung der Ziele im Datenkatalog. Die Anbindungsverwaltung sieht
   sie dort. Bei einer Ablehnung liest die Person den Grund; ohne Antwort endet eine Anfrage nach 90 Tagen.
@@ -203,7 +207,8 @@ Die Entscheidung steht in ADR-0070.
 
 Meist fragt jemand im Baukasten an; die Anfrage steht unter **Meine Aufgaben** und öffnet **Datenkatalog ›
 Ausgehende Ziele** mit ausgefülltem Formular. Sonst wählen Sie dort **Ablauf freischalten**. Sie prüfen Name,
-Kennung des Ablaufs und höchste Datenklasse; Adresse und Verbindung kommen von der Plattform. Eine zweite Person aus
-der Verwaltung gibt das Ziel unter **Richtlinien › Offene Änderungen** frei. Beide Schritte brauchen eine frische
+Kennung des Ablaufs und höchste Datenklasse; Adresse und Verbindung kommen von der Plattform. Jemand aus
+der Verwaltung gibt das Ziel unter **Richtlinien › Offene Änderungen** frei, bei eingeschaltetem
+Vier-Augen-Prinzip eine zweite Person. Beide Schritte brauchen eine frische
 Anmeldung. Der Ablauf läuft im Namen der angemeldeten Person; Flow sieht keine App- oder Nutzerkennungen aus Studio.
 Signale und ein Flow außerhalb der Plattform: `docs/contracts/studio-flow.md`.

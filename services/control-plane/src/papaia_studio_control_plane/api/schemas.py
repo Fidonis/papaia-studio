@@ -90,6 +90,11 @@ class MeOut(Output):
     #: Longest deputy period in days the server accepts (ADR-0074): the console
     #: shows it as the bound of the date picker.
     deputy_max_days: int
+    #: Platform four-eyes setting in effect (Fidonis/papaia#808): ``on`` means a
+    #: second person decides what the caller submitted; ``off`` lets her decide
+    #: it herself. The console enables its decision buttons by it; the server
+    #: checks every decision again.
+    four_eyes: Literal["on", "off"] = "on"
 
 
 class NotificationOut(Output):
@@ -704,14 +709,14 @@ class ConnectorOut(Output):
     processor_agreement: bool
     config: dict[str, Any]
     enabled: bool
-    #: ``active`` or ``pending_creation`` (a new entry waiting for a second person).
+    #: ``active`` or ``pending_creation`` (a new entry waiting for an approval).
     state: Literal["active", "pending_creation"] = "active"
     knowledge_source: str | None = None
     origin: str | None = None
     data_owner: str | None = None
     created_at: datetime
     #: Set when the request changed protection-relevant fields: the change
-    #: waits for a second person (``POST /config-changes/{id}:approve``) and
+    #: waits for an approval (``POST /config-changes/{id}:approve``) and
     #: the body shows what is still in force (HTTP 202, ADR-0030).
     pending_change_id: uuid.UUID | None = None
 
@@ -863,11 +868,11 @@ class DataSourceOut(Output):
     identity: str = "service"
     #: Kind-specific settings (no secrets): see :data:`SOURCE_OPTION_KEYS`.
     options: dict[str, Any] = Field(default_factory=dict)
-    #: ``active`` or ``pending_creation`` (a new entry waiting for a second person).
+    #: ``active`` or ``pending_creation`` (a new entry waiting for an approval).
     state: Literal["active", "pending_creation"] = "active"
     created_at: datetime
     #: Set when the request changed protection-relevant fields: the change
-    #: waits for a second person (``POST /config-changes/{id}:approve``) and
+    #: waits for an approval (``POST /config-changes/{id}:approve``) and
     #: the body shows what is still in force (HTTP 202, ADR-0030).
     pending_change_id: uuid.UUID | None = None
 
@@ -965,7 +970,7 @@ class ViewOut(Output):
     #: ``service`` is the platform's own login ("runs with platform rights").
     identity_mode: Literal["service", "user_context", "user_token"] = "service"
     #: Set when the request changed protection-relevant fields: the change
-    #: waits for a second person (``POST /config-changes/{id}:approve``) and
+    #: waits for an approval (``POST /config-changes/{id}:approve``) and
     #: the body shows what is still in force (HTTP 202, ADR-0030).
     pending_change_id: uuid.UUID | None = None
 
@@ -1002,11 +1007,11 @@ class LlmModelOut(Output):
     max_class: str
     required_groups: list[str]
     enabled: bool
-    #: ``active`` or ``pending_creation`` (a new entry waiting for a second person).
+    #: ``active`` or ``pending_creation`` (a new entry waiting for an approval).
     state: Literal["active", "pending_creation"] = "active"
     created_at: datetime
     #: Set when the request changed protection-relevant fields: the change
-    #: waits for a second person (``POST /config-changes/{id}:approve``) and
+    #: waits for an approval (``POST /config-changes/{id}:approve``) and
     #: the body shows what is still in force (HTTP 202, ADR-0030).
     pending_change_id: uuid.UUID | None = None
     #: How the platform catalog bounds the first backend (STU-04-A3): ``none``
@@ -1240,7 +1245,7 @@ class SubjectRequestOut(Output):
     note: str | None = None
     #: Who asked, for a request from "My data"; ``None`` for one a coordinator opened.
     person_name: str | None = None
-    #: The second person who approved the copy or the erasure.
+    #: Who approved the copy or the erasure.
     approved_by_name: str | None = None
 
     @field_validator("own_lists", mode="before")

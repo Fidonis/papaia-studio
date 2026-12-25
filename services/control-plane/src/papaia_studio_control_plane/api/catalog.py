@@ -16,19 +16,20 @@ config-as-code (``papaia-studio admin apply``) is idempotent.
 approved app at once: a new connector URL or LLM backend receives the next
 prompt or the next user token. Such a change is therefore stored as a
 pending configuration change (``config_changes``) and answered with HTTP 202;
-what is in force stays in force until a second person approves it under
-``POST /config-changes/{id}:approve``. Only fields that cannot redirect or
+what is in force stays in force until it is approved under
+``POST /config-changes/{id}:approve``, by a second person while the platform
+four-eyes setting is on (ADR-0106; so for everything below). Only fields that cannot redirect or
 widen a data flow apply directly (``_DIRECT`` below).
 
 **Four eyes for creation (B-4EYES, ADR-0035).** Creating a connector, data
-source or model alias also waits for a second person: a new entry contacts a
+source or model alias also waits for an approval: a new entry contacts a
 new address and may use a stored secret, so one administrator alone could
 otherwise send the gateway's client secret or a person's token to a host they
 control. The request stores a disabled placeholder (``state =
 pending_creation``) and a pending change and answers 202; the placeholder is
 left out of the policy bundle and of catalog listings for non-readers until
 approved, and is deleted on rejection. Documents from the operator's read-only seed
-directory create missing entries without a second person (``seed=True``),
+directory create missing entries without an approval (``seed=True``),
 because the host operator controls that directory as they control secrets.
 
 **Four eyes for new views and new tool pins (RT-04, third review round).** A
@@ -100,7 +101,6 @@ from papaia_studio_control_plane.services.sql_guard import SqlGuardError
 from papaia_studio_control_plane.services.sql_guard import check as guard_sql
 from papaia_studio_core.catalog import passthrough_target_refused
 from papaia_studio_core.classes import DataClass, parse_data_class
-from papaia_studio_core.four_eyes import SELF_APPROVAL_FLAG
 from papaia_studio_core.platform_services import platform_auth_problem
 from papaia_studio_core.security_profile import insecure_url
 
@@ -284,7 +284,7 @@ async def current_model(session: AsyncSession, tenant: str, name: str) -> dict[s
     }
 
 
-#: Fields that apply without a second person: they cannot redirect a data flow,
+#: Fields that apply without an approval: they cannot redirect a data flow,
 #: widen who receives data or lower a class. Everything else (URLs, audiences,
 #: auth modes, token exchange, locations, backends, queries, classes, groups,
 #: aggregation, parameters) waits for approval.
@@ -324,7 +324,7 @@ def _canonical(model: type[Input], spec: dict[str, Any]) -> dict[str, Any]:
         return model.model_validate(spec).model_dump(mode="json", exclude_none=True)
     except ValidationError:
         # Stored before a validation rule existed: compare raw, which counts
-        # as a change and therefore needs a second person.
+        # as a change and therefore needs an approval.
         return {k: v for k, v in spec.items() if v is not None}
 
 
@@ -337,7 +337,7 @@ async def _propose_if_protected(  # noqa: PLR0913 - change facts
     current: dict[str, Any] | None,
     body: Input,
 ) -> uuid.UUID | None:
-    """Queue ``body`` for a second person when it changes a protection-relevant field."""
+    """Queue ``body`` for approval when it changes a protection-relevant field."""
     if current is None:
         return None
     model = type(body)
@@ -367,7 +367,7 @@ async def _propose_creation(  # noqa: PLR0913 - change facts
     name: str,
     body: Input,
 ) -> uuid.UUID:
-    """Queue the creation of an entry with an endpoint for a second person (ADR-0035)."""
+    """Queue the creation of an entry with an endpoint for approval (ADR-0035)."""
     new = body.model_dump(mode="json", exclude_none=True)
     diff = configdocs.unified_diff(collection, name, None, new)
     change = await configdocs.propose_change(ctx, session, actor, collection, name, new, diff)
@@ -522,7 +522,7 @@ async def apply_connector(  # noqa: PLR0913 - path, body and dependencies plus f
 ) -> ConnectorOut:
     """Validate and write a connector.
 
-    ``approved`` applies a change or creation a second person accepted;
+    ``approved`` applies a change or creation that was approved;
     ``seed`` creates a missing entry from the operator's seed directory.
     """
     if not (approved or seed):
@@ -669,9 +669,7 @@ async def _active_connector(session: AsyncSession, tenant: str, name: str) -> Co
     """A connector whose creation was approved (``409 pending_creation`` otherwise)."""
     connector = await _connector(session, tenant, name)
     if connector.state == PENDING:
-        raise conflict(
-            "pending_creation", "This entry waits for a second person to approve its creation."
-        )
+        raise conflict("pending_creation", "This entry waits for its creation to be approved.")
     return connector
 
 
@@ -753,7 +751,7 @@ async def pin_tools(
         row.missing = False
         if _weakens(row, proposed):
             # Effective immediately for every approved release, so it needs a
-            # data owner as second person; the current values stay in force.
+            # data owner's approval; the current values stay in force.
             row.pending_change = proposed
             row.pending_by = actor.sub
             row.pending_at = now
@@ -832,11 +830,11 @@ async def list_tool_changes(session: SessionDep, actor: ActorDep) -> list[ToolCh
 async def approve_tool_change(
     name: str, tool: str, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> ToolOut:
-    """A data owner (not the proposer) applies a pending weakening of a tool's protection.
+    """A data owner applies a pending weakening of a tool's protection.
 
-    Part of a connection's approval, so it follows the platform four-eyes
-    setting (E-18): while it is off, a data owner may approve her own
-    proposal, flagged ``selbstfreigabe: true`` in the trail.
+    It follows the platform four-eyes setting (ADR-0106): while it is on, the
+    proposer cannot approve; while it is off, a data owner may approve her
+    own proposal, flagged ``selbstfreigabe: true`` in the trail.
     """
     actor.require_role(Role.DATA_OWNER)
     connector = await _connector(session, actor.tenant, name)
@@ -859,9 +857,9 @@ async def approve_tool_change(
     # a data-owner account must not approve their own proposal (RT-12).
     proposer = await configdocs.identity_key(session, actor.tenant, row.pending_by or "")
     own = row.pending_by == actor.sub or proposer == actor.principal.identity_key
-    if own and four_eyes.current(ctx.settings).required:
-        raise forbidden("four_eyes_required", "A second person must approve this change.")
-    flag = {SELF_APPROVAL_FLAG: True} if own else {}
+    flag = four_eyes.decide_own(
+        ctx.settings, own=own, detail="A second person must approve this change."
+    )
     previous = _protection(row)
     change = dict(row.pending_change)
     _apply_protection(row, change)
@@ -1208,7 +1206,7 @@ async def apply_view(  # noqa: PLR0913 - path, body and dependencies plus flags
     identities = {source.name: source.identity}
     if row is None and not (approved or seed):
         # RT-04: a new view declares the class of data from an approved source;
-        # nothing is stored until a second person approves it.
+        # nothing is stored until it is approved.
         created = await _propose_creation(ctx, session, actor, "views", name, body)
         _pending(response)
         return _proposed_view_out(body, identities, created, ctx.clock())

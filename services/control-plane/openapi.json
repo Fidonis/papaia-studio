@@ -1121,7 +1121,7 @@
         "type": "object"
       },
       "BrandingPendingOut": {
-        "description": "A branding change that waits for a second platform administrator.",
+        "description": "A branding change that waits for an approval.",
         "properties": {
           "accent": {
             "enum": [
@@ -1163,7 +1163,7 @@
             "type": "string"
           },
           "is_own": {
-            "description": "The caller proposed it, so someone else must decide.",
+            "description": "The caller proposed it; someone else decides while four eyes are on.",
             "title": "Is Own",
             "type": "boolean"
           },
@@ -2061,7 +2061,7 @@
         "type": "object"
       },
       "ConfigChangeOut": {
-        "description": "A change waiting for (or decided by) a second administrator.",
+        "description": "A change waiting for (or decided by) an administrator.",
         "properties": {
           "collection": {
             "title": "Collection",
@@ -7674,6 +7674,15 @@
             "title": "Deputy Max Days",
             "type": "integer"
           },
+          "four_eyes": {
+            "default": "on",
+            "enum": [
+              "on",
+              "off"
+            ],
+            "title": "Four Eyes",
+            "type": "string"
+          },
           "groups": {
             "items": {
               "type": "string"
@@ -9769,7 +9778,7 @@
       },
       "PresetSelectIn": {
         "additionalProperties": false,
-        "description": "Propose switching to a built-in preset (a second administrator approves).",
+        "description": "Propose switching to a built-in preset (an administrator approves).",
         "properties": {
           "preset": {
             "maxLength": 64,
@@ -14185,7 +14194,7 @@
       },
       "SubjectRequestRejectIn": {
         "additionalProperties": false,
-        "description": "Reject a request (second person).",
+        "description": "Reject a request (another person while the platform four-eyes setting is on).",
         "properties": {
           "reason": {
             "anyOf": [
@@ -17557,7 +17566,7 @@
     },
     "/api/v1/admin/branding/pending-logo": {
       "get": {
-        "description": "The logo that waits for approval, so the second administrator sees what they approve.",
+        "description": "The logo that waits for approval, so administrators see what they approve.",
         "operationId": "get_pending_logo_api_v1_admin_branding_pending_logo_get",
         "responses": {
           "200": {
@@ -18349,7 +18358,7 @@
     },
     "/api/v1/admin/settings/preset": {
       "post": {
-        "description": "Propose a built-in preset; a second administrator approves it under ``/policies``.",
+        "description": "Propose a built-in preset; an administrator approves it under ``/policies``.",
         "operationId": "select_preset_api_v1_admin_settings_preset_post",
         "requestBody": {
           "content": {
@@ -22160,7 +22169,7 @@
     },
     "/api/v1/apps/{app_id}:set-audit-relevant": {
       "post": {
-        "description": "Force review of every change of an app (platform administrators, ISO).\n\nClearing the forced flag weakens protection, so a different person than\nthe one who set it must do it (``403 four_eyes_required``).",
+        "description": "Force review of every change of an app (platform administrators, ISO).\n\nClearing the forced flag weakens protection, so it follows the platform\nfour-eyes setting (Fidonis/papaia#808): while it is on, a different person\nthan the one who set it must do it (``403 four_eyes_required``); while it\nis off, she may clear it herself, flagged ``selbstfreigabe: true``.",
         "operationId": "set_audit_relevant_api_v1_apps__app_id__set_audit_relevant_post",
         "parameters": [
           {
@@ -22552,7 +22561,7 @@
     },
     "/api/v1/config-changes": {
       "get": {
-        "description": "Configuration changes that wait for (or received) a second administrator's decision.",
+        "description": "Configuration changes that wait for (or received) a decision.",
         "operationId": "list_changes_api_v1_config_changes_get",
         "parameters": [
           {
@@ -22642,7 +22651,7 @@
     },
     "/api/v1/config-changes/{change_id}:approve": {
       "post": {
-        "description": "A second person applies the change (catalog changes: platform admin or data owner).\n\nA connector change that names a data owner needs two approvals (ADR-0070):\na catalog approver and that data owner, two people other than the proposer.\nThe first one is recorded (HTTP 202); the second applies the change.\n\nConnections follow the platform four-eyes setting (E-18): while it is off\n(never in ``kritis``) the proposer may approve her own connection and one\nperson may give both approvals; the trail flags it ``selbstfreigabe``.\nEvery other configuration keeps its second person.",
+        "description": "Apply the change (catalog changes: platform admin or data owner).\n\nA connector change that names a data owner needs two approvals (ADR-0070):\na catalog approver and that data owner. The first one is recorded (HTTP\n202); the second applies the change.\n\nEvery change follows the platform four-eyes setting (Fidonis/papaia#808):\nwhile it is on (always in ``kritis``) the approvers are people other than\nthe proposer and two approvals come from two people; while it is off the\nproposer may approve her own change and one person may give both\napprovals; the trail flags it ``selbstfreigabe``.",
         "operationId": "approve_change_api_v1_config_changes__change_id__approve_post",
         "parameters": [
           {
@@ -22703,7 +22712,7 @@
     },
     "/api/v1/config-changes/{change_id}:reject": {
       "post": {
-        "description": "A second person rejects the change; a rejected creation removes its placeholder.\n\nThe data owner a connector change waits for may reject it too.",
+        "description": "Reject the change; a rejected creation removes its placeholder.\n\nThe data owner a connector change waits for may reject it too. Same\nperson rule as the approval (platform four-eyes setting).",
         "operationId": "reject_change_api_v1_config_changes__change_id__reject_post",
         "parameters": [
           {
@@ -23134,7 +23143,7 @@
     },
     "/api/v1/connectors/{name}/tools/{tool}:approve-change": {
       "post": {
-        "description": "A data owner (not the proposer) applies a pending weakening of a tool's protection.\n\nPart of a connection's approval, so it follows the platform four-eyes\nsetting (E-18): while it is off, a data owner may approve her own\nproposal, flagged ``selbstfreigabe: true`` in the trail.",
+        "description": "A data owner applies a pending weakening of a tool's protection.\n\nIt follows the platform four-eyes setting (ADR-0106): while it is on, the\nproposer cannot approve; while it is off, a data owner may approve her\nown proposal, flagged ``selbstfreigabe: true`` in the trail.",
         "operationId": "approve_tool_change_api_v1_connectors__name__tools__tool__approve_change_post",
         "parameters": [
           {
@@ -23931,7 +23940,7 @@
     },
     "/api/v1/killswitches/{switch_id}:confirm": {
       "post": {
-        "description": "Second-person confirmation.",
+        "description": "Confirm a kill switch (another person while the platform four-eyes setting is on).",
         "operationId": "confirm_killswitch_api_v1_killswitches__switch_id__confirm_post",
         "parameters": [
           {
@@ -23975,7 +23984,7 @@
     },
     "/api/v1/killswitches/{switch_id}:lift": {
       "post": {
-        "description": "Request lifting a kill switch, or complete a request of another person (KE-15).\n\nThe answer shows the switch still ``active`` with ``lift_requested_at`` set\nafter a request, and ``active: false`` once a second person completed it.",
+        "description": "Request lifting a kill switch, or complete a request (KE-15).\n\nThe answer shows the switch still ``active`` with ``lift_requested_at`` set\nafter a request, and ``active: false`` once the second call completed it.\nWhile the platform four-eyes setting is on, that call comes from another\nperson than the requester and the one who set the switch.",
         "operationId": "lift_killswitch_api_v1_killswitches__switch_id__lift_post",
         "parameters": [
           {
@@ -25004,7 +25013,7 @@
     },
     "/api/v1/platform-sources/{source_id}:connect": {
       "post": {
-        "description": "Propose a connector for the source; a second administrator and the data owner approve.",
+        "description": "Propose a connector for the source; an administrator and the data owner approve.",
         "operationId": "connect_source_api_v1_platform_sources__source_id__connect_post",
         "parameters": [
           {
@@ -25299,7 +25308,7 @@
     },
     "/api/v1/policies/{policy_id}:approve": {
       "post": {
-        "description": "Activate a proposal (second person).",
+        "description": "Activate a proposal (another person while the platform four-eyes setting is on).",
         "operationId": "approve_policy_api_v1_policies__policy_id__approve_post",
         "parameters": [
           {
@@ -25343,7 +25352,7 @@
     },
     "/api/v1/policies/{policy_id}:reject": {
       "post": {
-        "description": "Reject a proposal (second person).",
+        "description": "Reject a proposal (another person while the platform four-eyes setting is on).",
         "operationId": "reject_policy_api_v1_policies__policy_id__reject_post",
         "parameters": [
           {
@@ -26749,7 +26758,7 @@
     },
     "/api/v1/subjects/requests/{request_id}:approve": {
       "post": {
-        "description": "Second person approves the pending export or erasure.",
+        "description": "Approve the pending export or erasure (platform four-eyes setting decides who).",
         "operationId": "approve_subject_request_api_v1_subjects_requests__request_id__approve_post",
         "parameters": [
           {
@@ -26793,7 +26802,7 @@
     },
     "/api/v1/subjects/requests/{request_id}:approve-erasure": {
       "post": {
-        "description": "Second person approves; rows are deleted and journaled.",
+        "description": "Approve the erasure; rows are deleted and journaled (four-eyes setting as for export).",
         "operationId": "subject_approve_erasure_api_v1_subjects_requests__request_id__approve_erasure_post",
         "parameters": [
           {
@@ -26837,7 +26846,7 @@
     },
     "/api/v1/subjects/requests/{request_id}:approve-export": {
       "post": {
-        "description": "Second person approves the export.",
+        "description": "Approve the export (another person while the platform four-eyes setting is on).",
         "operationId": "subject_approve_export_api_v1_subjects_requests__request_id__approve_export_post",
         "parameters": [
           {
@@ -26935,7 +26944,7 @@
     },
     "/api/v1/subjects/requests/{request_id}:reject": {
       "post": {
-        "description": "Second person rejects; nothing is read or deleted.",
+        "description": "Reject; nothing is read or deleted (platform four-eyes setting decides who).",
         "operationId": "reject_subject_request_api_v1_subjects_requests__request_id__reject_post",
         "parameters": [
           {

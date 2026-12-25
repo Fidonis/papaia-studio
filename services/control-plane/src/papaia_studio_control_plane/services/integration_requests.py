@@ -15,7 +15,7 @@ import uuid
 from datetime import date
 from typing import Final
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -80,8 +80,12 @@ async def _for_day(session: AsyncSession, actor: Actor, day: date) -> Integratio
     ).scalar_one_or_none()
 
 
-async def open_requests(session: AsyncSession, actor: Actor) -> list[OpenRequest]:
-    """Open requests of other people with their display name, the newest per person.
+async def open_requests(
+    session: AsyncSession, actor: Actor, *, others_only: bool = True
+) -> list[OpenRequest]:
+    """Open requests with their display name, the newest per person.
+
+    ``others_only`` leaves out the caller's own (platform four-eyes setting on, ADR-0106).
 
     A request is open while no enabled, active connection of the tenant was
     created or changed after it.
@@ -102,7 +106,7 @@ async def open_requests(session: AsyncSession, actor: Actor) -> list[OpenRequest
             )
             .where(
                 IntegrationRequest.tenant_id == actor.tenant,
-                IntegrationRequest.sub != actor.sub,
+                IntegrationRequest.sub != actor.sub if others_only else true(),
                 ~answered,
             )
             .order_by(IntegrationRequest.day.desc())

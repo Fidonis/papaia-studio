@@ -874,7 +874,7 @@ class KillSwitchState(Base):
 
 
 class PolicyVersion(Base):
-    """A versioned policy document (preset); activation needs a second person."""
+    """A versioned policy document (preset); activation needs an approval."""
 
     __tablename__ = "policy_versions"
     __table_args__ = (UniqueConstraint("tenant_id", "kind", "version"),)
@@ -1157,7 +1157,7 @@ class ConfigDocument(Base):
 
 
 class ConfigChange(Base):
-    """A configuration change waiting for a second administrator (four eyes)."""
+    """A configuration change waiting for an approval (four eyes)."""
 
     __tablename__ = "config_changes"
     __table_args__ = (Index("ix_config_changes_tenant_status", "tenant_id", "status"),)
@@ -1448,7 +1448,7 @@ class TenantBranding(Base):
     ``tagline`` ``None`` means the default line, an empty string hides it. The
     logo is stored inline: it is at most 512 KiB and read rarely (its URL
     carries the content hash, so browsers cache it). A proposed logo waits in
-    ``pending_logo*`` until a second administrator approves it (ADR-0030).
+    ``pending_logo*`` until it is approved (ADR-0030).
     """
 
     __tablename__ = "tenant_branding"

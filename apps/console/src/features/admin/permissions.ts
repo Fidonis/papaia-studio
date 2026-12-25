@@ -93,13 +93,13 @@ export const CAPABILITIES = {
    */
   reviewsRead: [R.teamReviewer, R.dataOwner, R.iso, R.dpo, R.worksCouncil, ...COMPLIANCE_READERS],
   /**
-   * Roles that can be the second person for something (`GET /me/tasks`,
+   * Roles that can approve something (`GET /me/tasks`,
    * ADR-0066): approvers, kill-switch holders, platform administrators,
    * data owners and privacy coordinators. The list itself is open to
    * everyone; the menu entry only shows where work can arrive.
    */
   tasksRead: [R.teamReviewer, R.dataOwner, R.iso, R.dpo, R.worksCouncil, R.killswitch, R.platformAdmin, R.privacyCoordinator],
-  /** `POST /connectors/{c}/tools/{t}:approve-change` (second person, data owner). */
+  /** `POST /connectors/{c}/tools/{t}:approve-change` (data owner). */
   toolChangeApprove: [R.dataOwner],
   /** `GET /tool-changes` (F2): data owners decide, catalog readers look. */
   toolChangesRead: [R.dataOwner, R.connectorAdmin, R.platformAdmin, R.inventoryAdmin, ...COMPLIANCE_READERS],

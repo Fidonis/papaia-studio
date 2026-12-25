@@ -24,8 +24,8 @@ Foto oder PDF ─► Dialog der Plattform macht Bilder ─► Gateway speichert 
 1. **Ein Modell, das Bilder liest**, hinter einer Adresse, die `POST {base_url}/chat/completions` mit
    Nachrichten der Art `image_url` (JPEG als `data:`-Adresse) und mit `response_format: json_object`
    beantwortet. papaia Studio liefert kein Modell mit.
-2. **Die Kennzeichnung im Modellkatalog**: `images: true` am Backend. Eine zweite Person der Verwaltung gibt sie
-   frei.
+2. **Die Kennzeichnung im Modellkatalog**: `images: true` am Backend. Jemand aus der Verwaltung gibt sie
+   frei, bei eingeschaltetem Vier-Augen-Prinzip eine zweite Person.
 
    ```yaml
    apiVersion: papaia-studio/v1

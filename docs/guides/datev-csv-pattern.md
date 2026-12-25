@@ -82,7 +82,7 @@ spec:
 - In the app's manifest, bind the parameter to the person:
   `params: {staff: {from_claim: preferred_username}}`. The app cannot choose another value.
 
-A new data source needs a second administrator's approval
+A new data source needs an administrator's approval, of a second one while four eyes are on
 ([catalog-changes.md](../operations/catalog-changes.md)).
 
 ## 4. Classes and review
@@ -95,7 +95,7 @@ preset's `service_view_max_class`, and a floor that no preset can lower keeps th
 | Organisation | Content of the export | Class of the view | Possible? |
 |---|---|---|---|
 | Tax advisers, auditors, lawyers (§ 203 StGB) | Client names, amounts, engagement details | `professional_secret` | **No.** Never in a file view (floor). |
-| Tax advisers, auditors, lawyers | Deadline type and date per client **number**, responsible staff member, no names or amounts | `internal` or `confidential`, as the data protection officer judges it | Yes. The `professional` profile caps platform-identity views at `internal`; `confidential` needs a reviewed preset change (four eyes) that raises the cap. |
+| Tax advisers, auditors, lawyers | Deadline type and date per client **number**, responsible staff member, no names or amounts | `internal` or `confidential`, as the data protection officer judges it | Yes. The `professional` profile caps platform-identity views at `internal`; `confidential` needs an approved preset change that raises the cap. |
 | Other companies | Open items, bookkeeping extracts | `confidential` | Yes, up to the preset cap (`confidential` in `midsize` and `large`); review tier H. |
 | Any | Payroll data | `employee` | Only aggregating views (k ≥ 5), works council; usually better left in DATEV. |
 
@@ -108,7 +108,7 @@ approach instead.
 - Check the freshness line after the first nights; the gateway log records the file time on each
   read.
 - Rotate nothing by hand: the export overwrites the file; the platform reads the newest version.
-- When the export changes its columns, adjust the view (a protection-relevant change, four eyes).
+- When the export changes its columns, adjust the view (a protection-relevant change, which needs an approval).
 - Retention: the file is DATEV's copy, outside the platform's store; delete old exports in the
   drop folder according to the firm's retention rules.
 
