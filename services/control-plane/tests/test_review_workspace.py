@@ -262,6 +262,33 @@ async def test_the_reviewer_sees_every_change_since_the_last_approved_version(
     assert (await _code(flow, str(row.id), "u-sam", {"qual": "Q3"})).status_code == 404
 
 
+async def test_nobody_approves_code_they_put_live_without_a_review(flow: Any) -> None:
+    """Authors count since the last approved version, like the changes the reviewer sees."""
+    second = flow.author_claims(flow.DEPUTY) | {"roles": ("team_reviewer",), "qual": "Q4"}
+    await flow.touch(flow.AUTHOR, **flow.author_claims())
+    await flow.touch(flow.DEPUTY, **second)
+    await flow.register_view()
+    app = await flow.create_app("kpi-board")
+    await flow.set_owners(app["id"])
+    await flow.commit(app["id"], {"papaia-studio.yaml": MANIFEST.replace("REACH", "private")})
+    await flow.commit(app["id"], {"texts.json": '{"text": "mine"}\n'}, sub=flow.DEPUTY)
+    live = (await flow.request_release(app["id"])).json()
+    assert live["status"] == "approved", live
+    await flow.commit(app["id"], {"papaia-studio.yaml": MANIFEST.replace("REACH", "team")})
+    wider = (await flow.request_release(app["id"])).json()
+    assert wider["status"] == "pending_review", wider
+    review = await flow.review_of(wider["id"], sub=flow.DEPUTY, **second)
+    response = await flow.api.request(
+        "POST",
+        f"/api/v1/reviews/{review['id']}:approve",
+        flow.DEPUTY,
+        claims=second,
+        json={"role": "team_reviewer"},
+    )
+    assert response.status_code == 403, response.text
+    assert response.json()["reason_code"] == "separation_of_duties"
+
+
 async def test_the_author_reads_who_must_approve_and_why_it_was_refused(flow: Any) -> None:
     app_id, release, review = await _setup(flow)
 

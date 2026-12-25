@@ -139,6 +139,7 @@ is recorded in ADR-0066.
   (`GET /api/v1/reviews/{id}/code-diff`). The submit dialog saves the audience as a commit of its own, so the
   parent hid everything before it. Versions that went live without a review do not count as a base, because
   nobody looked at them. Without an approved version every file is shown. Who may read it does not change.
+* Separation of duties counts commit authors over the same range: since the last version a review approved.
 * The reason of a decision is part of the review for everyone who may read the review. The people responsible
   for the app read the reason of a rejection and of requested changes with the version (`review` of
   a release), by role and without a name; a comment on an approval stays with the review. The trail

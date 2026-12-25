@@ -384,12 +384,13 @@ async def _sod(
     release: Release,
     delegated_from: str | None,
 ) -> dict[str, bool]:
-    """Separation of duties for one decision; returns the audit detail of a self-approval."""
-    previous = (
-        await session.get(Release, release.previous_release_id)
-        if release.previous_release_id
-        else None
-    )
+    """Separation of duties for one decision; returns the audit detail of a self-approval.
+
+    Authors count since the last version a review approved, the same changes the
+    reviewer is shown. The version before may have gone live without a review, and
+    whoever wrote it must not be the one who approves it now.
+    """
+    previous = await last_approved_release(session, release)
     shas = await asyncio.to_thread(
         ctx.git.commits_between,
         app.tenant_id,
