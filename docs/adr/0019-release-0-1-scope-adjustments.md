@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-14
 decision-makers: papaia Studio maintainers
 consulted: specification §7, §11, §13, §14; requirements catalog; ADR-0017, ADR-0018; internal security review 2026-11

@@ -378,8 +378,7 @@ Before the cut, on the milestone branch:
 3. **Decisions.** Set every ADR whose feature ships to the status that matches the
    code (`accepted`, `rejected`, `deprecated` or `superseded by ADR-NNNN`):
    `grep -il "status.*proposed" docs/adr/*.md` lists the open ones. The check of step 7
-   covers only ADR-0070 to ADR-0074. For 0.3.0, at least ADR-0067, 0068, 0069
-   and 0077 describe delivered features and are still `proposed`.
+   covers only ADR-0070 to ADR-0074. For 0.3.0 this is done.
 4. **Supported versions.** Update the table in `SECURITY.md` and the status in
    `README.md`.
 5. **Version.** If it changes, change it in every place listed above; `make

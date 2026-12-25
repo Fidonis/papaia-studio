@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-14
 decision-makers: papaia Studio maintainers
 consulted: specification §5, §6, §7, §8, §11, §14; ADR-0008, ADR-0013, ADR-0018, ADR-0019, ADR-0020, ADR-0022
