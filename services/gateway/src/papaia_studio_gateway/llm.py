@@ -41,7 +41,7 @@ from __future__ import annotations
 
 import asyncio
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, Final, Protocol
 
@@ -95,6 +95,18 @@ GATEWAY_REFUSAL_CODES: Final = frozenset({CLASS_EXCEEDED, INVALID_DATA_CLASS, RO
 
 class LlmBackendError(RuntimeError):
     """The backend failed or answered outside the chat-completions contract."""
+
+
+class BackendStatusError(LlmBackendError):
+    """The backend answered with a failure status."""
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"backend answered {status}")
+        self.status = status
+
+
+#: Status codes with which backends refuse an unsupported ``response_format``.
+_FORMAT_REFUSED: Final = frozenset({400, 415, 422, 501})
 
 
 class GatewayRefusalError(LlmBackendError):
@@ -230,7 +242,7 @@ def _raise_for_status(response: httpx.Response) -> None:
     code = gateway_refusal_code(response)
     if code is not None:
         raise GatewayRefusalError(code)
-    raise LlmBackendError(f"backend answered {response.status_code}")
+    raise BackendStatusError(response.status_code)
 
 
 def _estimate_tokens(messages: Sequence[dict[str, str]], completion: str) -> int:
@@ -285,6 +297,8 @@ class LlmProxy:
         self._max_tokens = max_tokens
         self._timeout = timeout
         self._clock = clock
+        #: Backends (address, model) that refused a JSON Schema for documents.
+        self._no_schema: set[tuple[str, str]] = set()
 
     def period(self) -> str:
         """Budget period key (calendar month, UTC)."""
@@ -378,6 +392,7 @@ class LlmProxy:
         *,
         data_class: DataClass,
         messages: Sequence[dict[str, Any]],
+        schema: Mapping[str, Any],
         image_tokens: int,
         max_tokens: int,
         max_seconds: float,
@@ -386,21 +401,34 @@ class LlmProxy:
 
         ``None`` stands for an answer cut off by the token limit: half a
         document is no reading, but its tokens count. ``image_tokens`` stands
-        in for the images when the backend reports no usage.
+        in for the images when the backend reports no usage. A backend that
+        refuses ``schema`` is asked for a JSON object, also the next time.
         """
+        strict = {"name": "document", "schema": dict(schema), "strict": True}
+        constrained = {"type": "json_schema", "json_schema": strict}
+        plain = {"type": "json_object"}
+        place = (str(backend.base_url), backend.model)
         body: dict[str, Any] = {
             "model": backend.model,
             "messages": list(messages),
             "stream": False,
             "max_tokens": max_tokens,
             "temperature": 0,
-            "response_format": {"type": "json_object"},
+            "response_format": plain if place in self._no_schema else constrained,
         }
         try:
             async with asyncio.timeout(max_seconds):
-                content, finish, usage = await self._complete(
-                    backend, data_class, body, wait=max_seconds
-                )
+                try:
+                    content, finish, usage = await self._complete(
+                        backend, data_class, body, wait=max_seconds
+                    )
+                except BackendStatusError as exc:
+                    if place in self._no_schema or exc.status not in _FORMAT_REFUSED:
+                        raise
+                    content, finish, usage = await self._complete(
+                        backend, data_class, {**body, "response_format": plain}, wait=max_seconds
+                    )
+                    self._no_schema.add(place)
         except TimeoutError:
             raise LlmBackendError("reading the document took too long") from None
         tokens = (
