@@ -123,7 +123,8 @@ _MAX_TEXT = 300
 
 
 def _compact_input_schema(schema: dict[str, Any] | None) -> dict[str, Any]:
-    """Top-level arguments of a pinned input schema: type, enum, description, required.
+    """Top-level arguments of a pinned input schema: type, enum, description,
+    largest value, required.
 
     Only what a builder needs to call the tool correctly; nested schemas,
     defaults and examples are dropped (examples may hold real values).
@@ -144,6 +145,9 @@ def _compact_input_schema(schema: dict[str, Any] | None) -> dict[str, Any]:
         description = spec.get("description")
         if isinstance(description, str) and description:
             entry["description"] = description[:_MAX_TEXT]
+        maximum = spec.get("maximum")
+        if isinstance(maximum, int | float) and not isinstance(maximum, bool):
+            entry["maximum"] = maximum
         out[str(name)] = entry
     required = (schema or {}).get("required")
     names = [str(r) for r in required if str(r) in out] if isinstance(required, list) else []

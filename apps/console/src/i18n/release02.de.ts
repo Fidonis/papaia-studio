@@ -46,6 +46,7 @@ export const release02De = {
     },
     access: {
       media: "Bittet Sie um Fotos (aufgenommen in einem Dialog der Plattform, ohne Standortdaten)",
+      speech: "Darf Gesprochenes aufnehmen und in Text umwandeln lassen (Mikrofon, erst nach einem Druck auf „Sprechen“)",
       offline: "Kann neue Einträge ohne Verbindung auf diesem Gerät zwischenspeichern",
     },
     dataAccess: {

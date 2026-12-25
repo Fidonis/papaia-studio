@@ -237,7 +237,7 @@ reminders at 30 and 7 days; grace period (default 30 days).
 | H high | personal/confidential, write, egress, LLM with data, org-wide, reach > 25, view beyond author rights | data owner (+ ISO for egress) | 5 working days |
 | K critical | employee, special, professional_secret, write-capable LLM tools, report-relevant | data owner + DPO (+ ISO) ; works council per framework agreement | 10 working days |
 
-Separation of duties: approver ≠ any commit author in the diff range ≠ release requester (checked by `sub`).
+Separation of duties: approver ≠ any commit author since the last version a review approved ≠ release requester (checked by `sub`).
 Preset `small` allows post-review within N days for T/H (never K).
 
 Works-council channel (preset-driven): categories `allowed` (info feed with objection period, deemed

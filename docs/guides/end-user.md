@@ -11,7 +11,8 @@ The start page shows what matters today:
 - **My tasks**: how many tasks wait for you and the three most urgent. The number is the same as in
   the other papaia modules.
 - **My apps**: your favourites, then the apps you used last.
-- **New for me**: apps that were shared with you in the last 14 days and that you have not opened yet.
+- **New for me**: apps that were shared with you in the last 14 days and that you have not opened yet, then apps
+  that are new or changed in the catalog and that you have not used.
 
 If one part cannot be loaded, it says so in one sentence; the rest goes on working.
 

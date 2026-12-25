@@ -223,6 +223,37 @@ class ReleaseCreate(Input):
     promote_on_approval: bool = True
 
 
+class ReleaseDecisionOut(Output):
+    """One approver decision as the people responsible for the app see it: no name.
+
+    ``reason`` is set for a rejection and for requested changes.
+    """
+
+    role: str
+    decision: str
+    created_at: datetime
+    reason: str | None = None
+
+
+class ReleaseReviewOut(Output):
+    """Where the review of a release stands: who has to approve, who has, until when."""
+
+    status: str
+    required_roles: list[str]
+    due_at: datetime
+    decisions: list[ReleaseDecisionOut]
+
+
+class ReleaseWorksCouncilOut(Output):
+    """The works council's state of a release; reasons without the name of who objected."""
+
+    status: str
+    objection_deadline: datetime | None = None
+    #: The release cannot go live now, whatever the review says.
+    holds: bool
+    reasons: list[str]
+
+
 class ReleaseOut(Output):
     """An immutable release."""
 
@@ -243,6 +274,9 @@ class ReleaseOut(Output):
     created_at: datetime
     #: The earlier release this one restores (spec S-12); ``None`` otherwise.
     restored_from_release_id: uuid.UUID | None = None
+    #: Only for the app's owners and internal readers, on the release list and the release.
+    review: ReleaseReviewOut | None = None
+    works_council: ReleaseWorksCouncilOut | None = None
 
 
 class ReleaseDetailOut(ReleaseOut):
@@ -317,12 +351,14 @@ class ReviewDecisionOut(Output):
 
     ``decided_by_name`` is the display name of the person who decided (never
     the subject id): the next approver must know whom to ask (ADR-0065).
+    ``reason`` is what the person wrote; everybody who may read the review reads it.
     """
 
     role: str
     decision: str
     created_at: datetime
     decided_by_name: str | None = None
+    reason: str | None = None
 
 
 class ReviewOut(Output):
@@ -1200,8 +1236,10 @@ class SubjectRequestOut(Output):
     completed_at: datetime | None
     #: The person's own words (self-service requests).
     note: str | None = None
-    #: Whose entry a correction is about; ``None`` for every other kind.
+    #: Who asked, for a request from "My data"; ``None`` for one a coordinator opened.
     person_name: str | None = None
+    #: The second person who approved the copy or the erasure.
+    approved_by_name: str | None = None
 
     @field_validator("own_lists", mode="before")
     @classmethod

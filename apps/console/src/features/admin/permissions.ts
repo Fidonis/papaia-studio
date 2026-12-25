@@ -111,8 +111,10 @@ export const CAPABILITIES = {
   trailRead: [...COMPLIANCE_READERS, R.platformAdmin, R.isoBreakglass],
   /** `GET /trail/verify`. */
   trailVerify: [R.auditor, R.dpoReader, R.isoBreakglass, R.platformAdmin],
-  /** `GET /reports/metrics`, `GET /exports/vvt|inventory`. */
+  /** `GET /reports/metrics`, `GET /exports/inventory`. */
   reportsRead: [...COMPLIANCE_READERS, R.platformAdmin, R.inventoryAdmin],
+  /** `GET /exports/vvt`: also the data protection officer, who completes the records. */
+  vvtRead: [...COMPLIANCE_READERS, R.platformAdmin, R.inventoryAdmin, R.dpo],
   /** `GET /compliance/works-council`. */
   worksCouncilRead: [R.worksCouncilReader, R.worksCouncil, R.dpoReader],
   /** `GET /subjects/requests`. */

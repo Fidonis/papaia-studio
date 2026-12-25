@@ -1050,19 +1050,9 @@
     "kind": "text"
   },
   {
-    "key": "features/admin/i18n/release02:adminArea02.users.revokeAccessIntro",
-    "text": "Beendet sofort alle Sitzungen in Konsole und Apps und entzieht allen Apps den Zugriff im Namen der Person. Das Konto beim Identitätsanbieter bleibt unverändert; sperren Sie es dort, wenn die Person nicht mehr anmelden darf.",
-    "kind": "text"
-  },
-  {
     "key": "features/admin/i18n/release02:adminArea02.users.revokeAccessStepUp",
     "text": "Für diese Aktion ist eine frische Anmeldung nötig.",
     "kind": "text"
-  },
-  {
-    "key": "features/admin/i18n/release02:adminArea02.users.revokeAccessTitle",
-    "text": "Zugang von {name} beenden",
-    "kind": "title"
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.admin.connectors.dataOwner",
@@ -4450,6 +4440,11 @@
     "kind": "title"
   },
   {
+    "key": "features/admin/i18n:adminArea.setup.rolesAtProvider",
+    "text": "Rollen und Gruppen vergeben Sie beim Identitätsanbieter Ihrer Organisation.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.setup.sources.action",
     "text": "Anbindungen öffnen",
     "kind": "button"
@@ -7410,6 +7405,16 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.toolLimit",
+    "text": "Einträge je Aufruf (höchstens {max})",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolLimitHint",
+    "text": "Die Funktion liefert höchstens {max} Einträge. Hat das System mehr, zählen Anzahl, Summen und Diagramme nur diese; die App kennzeichnet sie dann als unvollständig. Für vollständige Zahlen grenzen Sie die Einträge ein oder bitten die Verwaltung um eine Datensicht.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.toolList",
     "text": "Liste mit den Einträgen",
     "kind": "text"
@@ -8210,6 +8215,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.columnHeading",
+    "text": "Überschrift der Spalte „{name}“",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.columns",
     "text": "Angezeigte Spalten",
     "kind": "text"
@@ -8382,6 +8392,11 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.filterHint",
     "text": "Ein Filter gilt für alles auf dieser Seite, das dieses Feld kennt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterLabel",
+    "text": "Bezeichnung in der App",
     "kind": "text"
   },
   {
@@ -10865,8 +10880,13 @@
     "kind": "text"
   },
   {
+    "key": "features/home/i18n:home.new.catalog",
+    "text": "Neu oder geändert im Katalog:",
+    "kind": "text"
+  },
+  {
     "key": "features/home/i18n:home.new.none",
-    "text": "In den letzten 14 Tagen kam keine App für Sie dazu.",
+    "text": "In den letzten 14 Tagen kam nichts dazu, was Sie noch nicht geöffnet haben.",
     "kind": "text"
   },
   {
@@ -11385,8 +11405,28 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n:sharing.endAll",
+    "text": "Zugriff beenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.endAllText",
+    "text": "Danach öffnen nur noch die Verantwortlichen die App. Es wirkt binnen einer Minute, die Daten bleiben erhalten. Um wieder zu teilen, wählen Sie hier Empfänger und reichen eine Version ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.endAllTitle",
+    "text": "Zugriff für alle beenden?",
+    "kind": "title"
+  },
+  {
     "key": "features/myapps/i18n:sharing.everyone",
     "text": "alle, die die App öffnen dürfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.fromRelease",
+    "text": "Über den Nutzerkreis, den Sie beim Einreichen gewählt haben. Solange Sie hier nichts teilen, gilt er.",
     "kind": "text"
   },
   {
@@ -11407,6 +11447,11 @@
   {
     "key": "features/myapps/i18n:sharing.history",
     "text": "Früher geteilt",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.listDecides",
+    "text": "nach der Liste unter „Teilen“",
     "kind": "text"
   },
   {
@@ -11486,7 +11531,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.reviewNote",
-    "text": "Die Erweiterung wird mit der nächsten Prüfung wirksam. Reichen Sie dazu eine Version der App ein.",
+    "text": "Die Erweiterung wird mit der nächsten Prüfung wirksam. Reichen Sie dazu eine Version der App mit einem anderen Nutzerkreis als „Nur ich“ ein.",
     "kind": "text"
   },
   {
@@ -11555,13 +11600,18 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n:sharing.waitingNote",
+    "text": "Mindestens ein Eintrag wartet auf eine Prüfung. Reichen Sie dazu im Baukasten eine Version ein und wählen Sie einen anderen Nutzerkreis als „Nur ich“, denn eine App nur für Sie wird nicht geprüft.",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.wholeOrganisation",
     "text": "Ganze Organisation",
     "kind": "text"
   },
   {
     "key": "features/mydata/i18n:myData.accessIntro",
-    "text": "Sie erhalten eine Kopie aller Daten, die die Plattform über Sie speichert.",
+    "text": "Sie erhalten eine Kopie: Ihr Profil, Nachweise und Apps, Ihre Listen in Studio und die Einträge in Apps, die Sie nennen oder die Sie geschrieben haben.",
     "kind": "text"
   },
   {
@@ -11706,7 +11756,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.erasureIntro",
-    "text": "Gelöscht wird, was keine Aufbewahrungspflicht hat. Nachweise, auf die sich andere verlassen (etwa Freigaben), werden anonymisiert.",
+    "text": "Gelöscht wird, was keine Aufbewahrungspflicht hat. Nachweise, auf die sich andere verlassen (etwa Freigaben), werden anonymisiert. Einträge, die Sie geschrieben haben, ohne darin genannt zu sein, gehören zur App und bleiben. Soll davon etwas weg, schreiben Sie es in die Anmerkung.",
     "kind": "text"
   },
   {
@@ -11891,7 +11941,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.statuses.erased",
-    "text": "Gelöscht",
+    "text": "Einträge, die Sie nennen, sind gelöscht",
     "kind": "text"
   },
   {
@@ -11916,7 +11966,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.storeIntro",
-    "text": "Anzahl der Zeilen, die Apps unter Ihrem Namen gespeichert haben. Den Inhalt sehen Sie in der jeweiligen App.",
+    "text": "Anzahl der Zeilen, die Sie nennen oder die Sie geschrieben haben. Den Inhalt sehen Sie in der jeweiligen App. Eine Löschung umfasst die Zeilen, die Sie nennen; was Sie nur geschrieben haben, gehört zur App und bleibt dort.",
     "kind": "text"
   },
   {
@@ -13010,6 +13060,16 @@
     "kind": "text"
   },
   {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectDecision",
+    "text": "Diese Zweckkategorie braucht Ihre ausdrückliche Zustimmung. Ohne sie geht die Version nicht live; Schweigen genügt nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectEnded",
+    "text": "Diese Version wurde abgelehnt, zurückgegeben oder zurückgezogen. Sie geht nicht live, und Sie müssen nichts entscheiden.",
+    "kind": "text"
+  },
+  {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectObjected",
     "text": "Die Version bleibt angehalten, eine bereits laufende App ist eingefroren. Nur das Zurücknehmen aller Einsprüche oder „Vereinbarung festhalten“ hebt das auf.",
     "kind": "text"
@@ -13025,6 +13085,11 @@
     "kind": "text"
   },
   {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectOpenReview",
+    "text": "Solange die Frist läuft, wird die Version nicht freigeschaltet. Auch danach geht sie erst live, wenn die Prüfung abgeschlossen ist.",
+    "kind": "text"
+  },
+  {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectOther",
     "text": "Diese Vorlage ist entschieden.",
     "kind": "text"
@@ -13033,6 +13098,11 @@
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.emptyTitle",
     "text": "Nichts vorzulegen",
     "kind": "title"
+  },
+  {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.ended",
+    "text": "Version nicht mehr im Verfahren",
+    "kind": "text"
   },
   {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.intro",
@@ -13097,6 +13167,11 @@
   {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.release",
     "text": "Version",
+    "kind": "text"
+  },
+  {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.reviewWaiting",
+    "text": "Die Prüfung dieser Version braucht zusätzlich die Freigabe des Betriebsrats. Weder der Fristablauf noch eine Vereinbarung ersetzt sie.",
     "kind": "text"
   },
   {
@@ -13170,6 +13245,11 @@
     "kind": "tab"
   },
   {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.toReview",
+    "text": "Zur Prüfung",
+    "kind": "text"
+  },
+  {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.object.agreementButton",
     "text": "Vereinbarung festhalten",
     "kind": "button"
@@ -13181,7 +13261,7 @@
   },
   {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.object.agreementIntro",
-    "text": "Halten Sie fest, unter welcher Vereinbarung die App genutzt werden darf. Damit ist die Vorlage entschieden.",
+    "text": "Halten Sie fest, unter welcher Vereinbarung die App genutzt werden darf. Damit ist die Vorlage entschieden. Eine Freigabe in der Prüfung der Version ersetzt das nicht.",
     "kind": "text"
   },
   {
@@ -14225,6 +14305,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.access.speech",
+    "text": "Darf Gesprochenes aufnehmen und in Text umwandeln lassen (Mikrofon, erst nach einem Druck auf „Sprechen“)",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.dataAccess.platformIdentity",
     "text": "Ein Teil der Daten wird mit den Rechten der Plattform gelesen, nicht mit Ihren eigenen. Sie sehen nur, was die Sicht für Ihre Gruppen freigibt.",
     "kind": "text"
@@ -14706,7 +14791,7 @@
   },
   {
     "key": "i18n/user:user.desk.approveReasonHint",
-    "text": "Warum sind Zweck, Datenzugriffe und Darstellung angemessen? Die Begründung steht im Audit-Log.",
+    "text": "Warum sind Zweck, Datenzugriffe und Darstellung angemessen? Die Begründung steht bei dieser Prüfung.",
     "kind": "text"
   },
   {
@@ -14901,7 +14986,7 @@
   },
   {
     "key": "i18n/user:user.desk.trailNote",
-    "text": "Ihre Entscheidung und Begründung werden mit Ihrer Rolle im Audit-Log gespeichert.",
+    "text": "Ihre Entscheidung steht mit Ihrer Rolle im Audit-Log, die Begründung bei dieser Prüfung.",
     "kind": "text"
   },
   {
@@ -15095,6 +15180,31 @@
     "kind": "title"
   },
   {
+    "key": "i18n/user:user.endAccess.intro",
+    "text": "Beendet binnen Sekunden alle Sitzungen in Konsole, Apps und Kommandozeile. Sperren Sie das Konto vorher beim Identitätsanbieter, sonst meldet sich die Person wieder an.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.endAccess.missing",
+    "text": "Wählen Sie eine Person und nennen Sie einen Grund mit mindestens 10 Zeichen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.endAccess.reason",
+    "text": "Grund",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.endAccess.reasonHint",
+    "text": "Mindestens 10 Zeichen. Der Grund steht im Audit-Log.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.endAccess.title",
+    "text": "Zugang einer Person beenden",
+    "kind": "title"
+  },
+  {
     "key": "i18n/user:user.frameUi.accessTitle",
     "text": "Datenzugriffe",
     "kind": "title"
@@ -15177,6 +15287,16 @@
   {
     "key": "i18n/user:user.frameUi.kind.llm",
     "text": "Modell: {label}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.frameUi.kind.media",
+    "text": "Aufnahme: {label}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.frameUi.kind.offline",
+    "text": "Offline-Nutzung",
     "kind": "text"
   },
   {
@@ -15303,6 +15423,16 @@
     "key": "i18n/user:user.frameUi.protectionTitle",
     "text": "So schützt die Plattform Ihre Daten",
     "kind": "title"
+  },
+  {
+    "key": "i18n/user:user.frameUi.recordings.photo",
+    "text": "Fotos",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.frameUi.recordings.speech",
+    "text": "Gesprochenes",
+    "kind": "text"
   },
   {
     "key": "i18n/user:user.frameUi.requestAccess",
@@ -16045,6 +16175,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.manage.releaseState.held",
+    "text": "Freigegeben, angehalten",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.manage.releaseState.live",
     "text": "Aktiv",
     "kind": "text"
@@ -16330,6 +16465,36 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.releaseProgress.changes",
+    "text": "Änderungen gewünscht ({role}): {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.councilReason",
+    "text": "Begründung des Betriebsrats: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.done",
+    "text": "Freigegeben: {roles}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.due",
+    "text": "Ziel: {date}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.rejected",
+    "text": "Abgelehnt ({role}): {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.waiting",
+    "text": "Es fehlt noch: {roles}",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.audience.department.text",
     "text": "Alle in Ihrer Abteilung. Die App wird vorher geprüft.",
     "kind": "text"
@@ -16352,6 +16517,11 @@
   {
     "key": "i18n/user:user.share.audience.intro",
     "text": "Sie können das später jederzeit ändern. Jede Erweiterung wird erneut geprüft.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.listDecides",
+    "text": "Sie haben diese App unter „Teilen“ freigegeben oder eingeschränkt. Seitdem entscheidet diese Liste, wer die App öffnen darf. Ihre Wahl hier ändert daran nichts; sie bestimmt, wie die Version geprüft wird.",
     "kind": "text"
   },
   {
@@ -16386,7 +16556,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.team.text",
-    "text": "Alle in Ihrem Team. Eine Person aus dem Team prüft die App vorher.",
+    "text": "Alle in Ihrem Team. Die App wird vorher geprüft; wer prüft, steht im letzten Schritt.",
     "kind": "text"
   },
   {
@@ -16975,6 +17145,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.success.listDecidesLive",
+    "text": "Die Version ist freigeschaltet. Wer die App öffnen darf, entscheidet weiter die Liste unter „Teilen“, nicht der eben gewählte Nutzerkreis.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.success.listDecidesWaiting",
+    "text": "Die App wartet auf die Freigabe. Wer sie danach öffnen darf, entscheidet weiter die Liste unter „Teilen“, nicht der eben gewählte Nutzerkreis.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.success.live",
     "text": "Eingereicht und freigeschaltet",
     "kind": "text"
@@ -16987,6 +17167,11 @@
   {
     "key": "i18n/user:user.share.success.open",
     "text": "App öffnen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.success.toSharing",
+    "text": "Zu „Teilen“",
     "kind": "text"
   },
   {
@@ -20815,6 +21000,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.lifecycle.approved",
+    "text": "Freigegeben, nicht aktiv",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.lifecycle.archived",
     "text": "Archiviert",
     "kind": "text"
@@ -20840,8 +21030,28 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.lifecycle.pending_review",
+    "text": "In Prüfung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.lifecycle.rejected",
+    "text": "Abgelehnt",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.lifecycle.released",
     "text": "Freigegeben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.lifecycle.returned",
+    "text": "Änderungen angefordert",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.lifecycle.withdrawn",
+    "text": "Zurückgezogen",
     "kind": "text"
   },
   {
@@ -21305,8 +21515,33 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.privacy.approvedLine",
+    "text": "Als zweite Person bestätigt von {name}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.completedLine",
+    "text": "Abgeschlossen am {date}.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.privacy.downloadExport",
     "text": "Auskunft herunterladen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.erasedLists",
+    "text": "Dazu aus den Listen der Plattform gelöscht:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.erasedMatches",
+    "text": "{rows} Einträge in {apps} Apps gelöscht:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.erasedNothing",
+    "text": "Es gab keine Einträge, die die Person nennen; gelöscht wurde deshalb nichts.",
     "kind": "text"
   },
   {
@@ -21325,13 +21560,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.privacy.fromPerson",
+    "text": "Beantragt von {name} über „Meine Daten“.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.fromPersonUnknown",
+    "text": "Beantragt über „Meine Daten“ von einer Person ohne gespeicherten Namen.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.privacy.identifier",
     "text": "Kennung der betroffenen Person",
     "kind": "text"
   },
   {
     "key": "i18n:base.privacy.identifierHint",
-    "text": "Am sichersten ist die Kennung der Person aus dem Identitätsanbieter (sub). E-Mail-Adresse oder Personalnummer finden Einträge in Apps, das Konto der Person aber nur, wenn Ihr Verzeichnis sie an die Plattform übermittelt.",
+    "text": "Am sichersten ist die Kennung der Person aus dem Identitätsanbieter (sub). E-Mail-Adresse (Groß- und Kleinschreibung zählt nicht) oder Personalnummer (genau wie gespeichert) finden Einträge in Apps, das Konto der Person aber nur, wenn Ihr Verzeichnis sie an die Plattform übermittelt.",
     "kind": "text"
   },
   {
@@ -21397,6 +21642,11 @@
   {
     "key": "i18n:base.privacy.noRequests",
     "text": "Keine offenen Anfragen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.noteLabel",
+    "text": "Anmerkung der Person:",
     "kind": "text"
   },
   {
@@ -21468,6 +21718,16 @@
     "key": "i18n:base.privacy.vvtTitle",
     "text": "Verzeichnis der Verarbeitungstätigkeiten",
     "kind": "title"
+  },
+  {
+    "key": "i18n:base.privacy.written",
+    "text": "{app} / {table}: {rows} Einträge, die die Person geschrieben hat, ohne darin genannt zu sein",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.writtenErasure",
+    "text": "Diese Einträge gehören zur App. Die Löschung lässt sie stehen; Personenbezug darin löschen die Verantwortlichen der App.",
+    "kind": "text"
   },
   {
     "key": "i18n:base.publish.approvers",
@@ -22016,7 +22276,7 @@
   },
   {
     "key": "i18n:base.review.changesHint",
-    "text": "Was soll geändert werden? Der Kommentar geht an die anfragende Person und ins Audit-Log.",
+    "text": "Was soll geändert werden? Den Kommentar lesen die Verantwortlichen der App bei der Version und alle, die diese Prüfung lesen dürfen.",
     "kind": "text"
   },
   {
@@ -22075,8 +22335,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.codeDiffFirst",
+    "text": "Noch keine Version dieser App wurde in einer Prüfung freigegeben. Sie sehen deshalb den ganzen Inhalt.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.codeDiffLoading",
     "text": "Codeänderungen werden geladen …",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.codeDiffSince",
+    "text": "Alle Änderungen seit Version {base}, der letzten Version, die eine Prüfung freigegeben hat.",
     "kind": "text"
   },
   {
@@ -22176,7 +22446,7 @@
   },
   {
     "key": "i18n:base.review.rejectIntro",
-    "text": "Die Begründung geht an die anfragende Person und wird im Audit-Log gespeichert.",
+    "text": "Die Begründung lesen die Verantwortlichen der App bei der Version und alle, die diese Prüfung lesen dürfen. Das Audit-Log hält nur die Entscheidung fest.",
     "kind": "text"
   },
   {

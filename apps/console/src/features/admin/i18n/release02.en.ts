@@ -120,8 +120,6 @@ export const adminArea02En = {
   },
   users: {
     revokeAccess: "End all sessions and sign-ins",
-    revokeAccessTitle: "End access of {name}",
-    revokeAccessIntro: "Immediately ends every console and app session and invalidates every sign-in of the apps. The account at the identity provider stays unchanged; disable it there if the person may no longer sign in.",
     revokeAccessStepUp: "This action needs a fresh sign-in.",
     revokeAccessDone: "All sessions of {name} have been ended.",
   },

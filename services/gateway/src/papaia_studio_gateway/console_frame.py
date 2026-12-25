@@ -38,7 +38,7 @@ from papaia_kit.ui.prefs import language_from_accept, parse_ui_cookie
 from papaia_kit.ui.shell import INPUT_FORMAT
 
 from papaia_studio_gateway import __version__
-from papaia_studio_gateway.console_nav import navigation
+from papaia_studio_gateway.console_nav import manager_link, navigation
 from papaia_studio_gateway.console_paths import takes_way_back
 from papaia_studio_gateway.console_routes import Match, RouteTable
 
@@ -46,6 +46,7 @@ __all__ = [
     "KIT_VERSION",
     "DEFAULT_INSTALLATION",
     "DEFAULT_MANIFEST",
+    "PEOPLE_META",
     "PROFILE_META",
     "SIGNED_OUT_PATH",
     "WAY_BACK_META",
@@ -81,6 +82,9 @@ SIGNED_OUT_PATH: Final = "/_kit/signed-out"
 #: (``standalone``): in the platform, name and logo are the frame's and the
 #: console's own tenant branding is off (PLT-28, STU-30-A3).
 PROFILE_META: Final = "papaia-studio-profile"
+#: Present while the catalog names a manager with a user page: only then does the old address
+#: of the page "Personen" lead somewhere, and the console links to it.
+PEOPLE_META: Final = "papaia-studio-people"
 #: The module the person came from, as JSON ``{"title", "url"}``: title and address are
 #: the catalog's; the element is missing when there is no way back.
 WAY_BACK_META: Final = "papaia-way-back"
@@ -472,6 +476,8 @@ class ConsoleFrame:
         ]
         parts.append(Markup('<meta name="papaia-csp-nonce" content="{}">').format(nonce))
         parts.append(Markup('<meta name="{}" content="{}">').format(PROFILE_META, self.profile))
+        if manager_link(self.current_catalog(), "users") is not None:
+            parts.append(Markup('<meta name="{}" content="manager">').format(PEOPLE_META))
         if back:
             parts.append(back)
         parts.append(Markup('<script type="module" src="{}"></script>').format(self.assets.script))

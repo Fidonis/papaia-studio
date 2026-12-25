@@ -140,6 +140,10 @@ export interface WcFeedItem {
   readonly decided_at: string | null;
   readonly agreement_ref: string | null;
   readonly can_object: boolean;
+  /** Status of the version; a rejected, returned or withdrawn one asks for nothing any more. */
+  readonly release_status?: string;
+  /** The open review that still needs the works council's own approval. */
+  readonly review_waiting?: string | null;
   readonly objections?: readonly WcObjection[];
 }
 
@@ -178,6 +182,10 @@ export interface WcDigestInput {
 export interface ReleaseWorksCouncil {
   readonly status: WcFeedStatus;
   readonly objection_deadline: string | null;
+  /** The version cannot go live now, whatever the review says. */
+  readonly holds: boolean;
+  /** Why the works council objected; it never says who. */
+  readonly reasons: readonly string[];
 }
 
 // --- M9: size profiles (contract §4 M9) --------------------------------------------
@@ -586,7 +594,7 @@ export function releaseWorksCouncilOf(release: unknown): ReleaseWorksCouncil | n
   const status = field(raw, "status");
   if (!(WC_FEED_STATUSES as readonly unknown[]).includes(status)) return null;
   const deadline = field(raw, "objection_deadline");
-  return { status: status as WcFeedStatus, objection_deadline: typeof deadline === "string" ? deadline : null };
+  return { status: status as WcFeedStatus, objection_deadline: typeof deadline === "string" ? deadline : null, holds: field(raw, "holds") === true, reasons: strings(field(raw, "reasons")) };
 }
 
 /** `GET /gw/v1/session` → `kiosk` (S9). */

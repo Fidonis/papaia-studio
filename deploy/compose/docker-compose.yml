@@ -199,6 +199,7 @@ services:
         postgresql://papaia_studio_gateway:${PAPAIA_STUDIO_GATEWAY_DB_PASSWORD:?required}@postgres:5432/${POSTGRES_DB:-papaia_studio}
       PAPAIA_STUDIO_CONTROL_PLANE_URL: http://control-plane:8080
       PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET:?required}
+      PAPAIA_STUDIO_METRICS_TOKEN: ${PAPAIA_STUDIO_METRICS_TOKEN:-}
       # Secret of the builder MCP server (profile `builder`), the same value as in
       # its own service; empty: its introspection and token exchange are off.
       PAPAIA_STUDIO_BUILDER_MCP_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:-}
@@ -352,6 +353,7 @@ services:
       PAPAIA_STUDIO_CP_SECURITY_PROFILE: ${PAPAIA_SECURITY_PROFILE:-standard}
       PAPAIA_STUDIO_CP_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
       PAPAIA_STUDIO_CP_LOG_FORMAT: ${PAPAIA_STUDIO_LOG_FORMAT:-json}
+      PAPAIA_STUDIO_CP_METRICS_TOKEN: ${PAPAIA_STUDIO_METRICS_TOKEN:-}
       PAPAIA_STUDIO_CP_DATABASE_URL: >-
         postgresql+asyncpg://papaia_studio_control_plane:${PAPAIA_STUDIO_CONTROL_PLANE_DB_PASSWORD:?required}@postgres:5432/${POSTGRES_DB:-papaia_studio}
       PAPAIA_STUDIO_CP_DEFAULT_TENANT: ${PAPAIA_STUDIO_TENANT_DEFAULT:-default}
@@ -447,6 +449,7 @@ services:
       PAPAIA_STUDIO_CONTROL_PLANE_URL: http://control-plane:8080
       # Own credential: it opens only the kill list, not the gateway's routes.
       PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_APP_HOST_INTERNAL_SECRET:?required}
+      PAPAIA_STUDIO_METRICS_TOKEN: ${PAPAIA_STUDIO_METRICS_TOKEN:-}
       PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL: ${PAPAIA_STUDIO_KILLSWITCH_POLL_INTERVAL:-1}
       PAPAIA_STUDIO_APP_HOST_KILLLIST_MAX_STALENESS: ${PAPAIA_STUDIO_APP_HOST_KILLLIST_MAX_STALENESS:-30}
     volumes:
@@ -546,6 +549,7 @@ services:
       PAPAIA_STUDIO_BUILDER_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:-}
       PAPAIA_STUDIO_BUILDER_HOST: 0.0.0.0
       PAPAIA_STUDIO_BUILDER_PORT: "8090"
+      PAPAIA_STUDIO_METRICS_TOKEN: ${PAPAIA_STUDIO_METRICS_TOKEN:-}
       # Only the proxy can reach this service on the shell network.
       PAPAIA_STUDIO_BUILDER_FORWARDED_ALLOW_IPS: "*"
       # CA bundle for the proxy certificate. Local stack (PAPAIA_STUDIO_TLS=internal):

@@ -19,8 +19,16 @@ import { Alert, Badge } from "../../../components/Feedback";
 import { PageHeader } from "../../../components/PageHeader";
 import { Stepper } from "../../../components/Stepper";
 import { useI18n } from "../../../i18n";
-import { PEOPLE_PATH } from "../../../lib/documentLinks";
+import { peoplePath } from "../../../lib/documentLinks";
 import { QueryView, RequireCapability } from "../shared/ui";
+
+/** The manager's user page; stand-alone, roles are assigned at the identity provider. */
+function PeopleLink({ className }: { readonly className?: string }): ReactNode {
+  const { t } = useI18n();
+  const people = peoplePath();
+  if (people === undefined) return t("adminArea.setup.rolesAtProvider");
+  return <Link className={className} to={people} reloadDocument>{t("adminArea.setup.userManagement")}</Link>;
+}
 
 /** Index of the first step that still needs work (3 = all done). */
 export function currentStep(setup: Pick<AdminSetup, "active_connections" | "second_reviewer_missing">): number {
@@ -50,7 +58,7 @@ function Steps({ setup }: { readonly setup: AdminSetup }): ReactNode {
       </Card>
       <Card title={t("adminArea.setup.builders.title")} description={t("adminArea.setup.builders.intro")} icon="users" level={2}>
         <p>
-          <Link className="btn btn--secondary btn--sm" to={PEOPLE_PATH} reloadDocument>{t("adminArea.setup.userManagement")}</Link>
+          <PeopleLink className="btn btn--secondary btn--sm" />
         </p>
       </Card>
       <Card title={t("adminArea.setup.reviewers.title")} description={t("adminArea.setup.reviewers.intro")} icon="shield-check" level={2}>
@@ -64,7 +72,7 @@ function Steps({ setup }: { readonly setup: AdminSetup }): ReactNode {
         {setup.second_reviewer_missing ? (
           <Alert tone="warning" title={t("adminArea.setup.reviewers.missing")} live="polite">
             <p>
-              <Link to={PEOPLE_PATH} reloadDocument>{t("adminArea.setup.userManagement")}</Link>
+              <PeopleLink />
             </p>
           </Alert>
         ) : null}

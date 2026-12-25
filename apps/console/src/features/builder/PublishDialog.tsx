@@ -134,12 +134,17 @@ const SIMPLE_STEPS = ["audience", ...STEPS] as const;
 type StepId = (typeof SIMPLE_STEPS)[number];
 
 /** "Who should use the app?": one card per audience with its consequence. */
-function AudienceStep({ value, onChange, level, team }: { readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string }): ReactNode {
+function AudienceStep({ value, onChange, level, team, listDecides }: { readonly listDecides: boolean; readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string }): ReactNode {
   const { t } = useI18n();
   return (
     <fieldset className="share-audience">
       <legend className="share-audience__legend">{t("share.audience.question")}</legend>
       <p className="meta">{t("share.audience.intro")}</p>
+      {listDecides ? (
+        <Alert tone="info">
+          <p>{t("share.audience.listDecides")}</p>
+        </Alert>
+      ) : null}
       <div className="share-audience__cards">
         {AUDIENCES.map((reach) => {
           const needed = AUDIENCE_LEVEL[reach];
@@ -311,6 +316,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
     };
   });
   const options = useRead("manifestOptions", [], { enabled: simple });
+  const listDecides = useRead("shares", [appId], { enabled: simple }).data?.list_decides === true;
   const level = options.data === undefined ? undefined : Number(/^Q([0-4])$/u.exec(options.data.author.level)?.[1] ?? "0");
   const [purpose, setPurpose] = useState(preview.data_sheet.purpose ?? "");
   const [retention, setRetention] = useState(preview.data_sheet.retention_days === null ? "" : String(preview.data_sheet.retention_days));
@@ -434,6 +440,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
             }}
             level={level}
             team={teamLabel}
+            listDecides={listDecides}
           />
           <ShareRights
             questions={questions}
@@ -582,6 +589,12 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
           {refusal === undefined ? (
             <Alert tone={blocked ? "danger" : preview.review_required ? "info" : "success"} title={t(`submit.outcomeTitle.${preview.outcome}`)}>
               <p>{t(`submit.outcome.${preview.outcome}`)}</p>
+              {preview.review_required && preview.approvers.length > 0 ? (
+                <p>
+                  {t("simple.light.reviewBy", { who: tr.list(preview.approvers.map((a) => tr.label("approver", a))) })}
+                  {preview.sla_working_days > 0 ? ` · ${tr.tp("simple.light.days", preview.sla_working_days)}` : ""}
+                </p>
+              ) : null}
             </Alert>
           ) : (
             <RefusalNote refusal={refusal} appId={appId} onOpenSettings={onOpenSettings} />
@@ -688,9 +701,16 @@ function SuccessStep({ result, reach, appId, appSlug, simple }: { readonly resul
   const [copied, setCopied] = useState<"yes" | "no" | undefined>();
   const link = appSlug === undefined ? undefined : `${window.location.origin}/a/${encodeURIComponent(appSlug)}`;
   const audience = label("share.audience.who", reach);
+  // Shares made by hand decide who may open the app, whatever audience the version names.
+  const listDecides = useRead("shares", [appId]).data?.list_decides === true;
+  const text = listDecides
+    ? t(live ? "share.success.listDecidesLive" : "share.success.listDecidesWaiting")
+    : simple
+      ? t(live ? "share.success.liveText" : "share.success.waitingText", { audience })
+      : label("publish.outcomeText", outcome);
   return (
     <Alert tone="success" title={simple ? t(`share.success.${live ? "live" : "waiting"}`) : label("publish.outcome", outcome)} live="polite">
-      <p>{simple ? t(live ? "share.success.liveText" : "share.success.waitingText", { audience }) : label("publish.outcomeText", outcome)}</p>
+      <p>{text}</p>
       <div className="btn-row">
         {live && appSlug !== undefined ? (
           <LinkButton to={`/a/${encodeURIComponent(appSlug)}`} size="sm" variant="primary" icon="play">
@@ -715,6 +735,11 @@ function SuccessStep({ result, reach, appId, appSlug, simple }: { readonly resul
             {t("share.success.copy")}
           </Button>
         )}
+        {listDecides ? (
+          <LinkButton to={`/apps/${encodeURIComponent(appId)}?tab=sharing`} size="sm">
+            {t("share.success.toSharing")}
+          </LinkButton>
+        ) : null}
         <LinkButton to={`/apps/${encodeURIComponent(appId)}?tab=releases`} size="sm">
           {t("submit.toReleases")}
         </LinkButton>

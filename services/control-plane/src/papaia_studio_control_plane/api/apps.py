@@ -6,6 +6,7 @@ import asyncio
 import base64
 import binascii
 import uuid
+from collections.abc import Sequence
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, Response, status
@@ -53,7 +54,13 @@ from papaia_studio_control_plane.models import App, AppOwner, Commit, Draft, Rel
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
 from papaia_studio_control_plane.roles import COMPLIANCE_READERS, Role
 from papaia_studio_control_plane.services import apps as service
-from papaia_studio_control_plane.services import deputy_picker, lifecycle, reviews, runner
+from papaia_studio_control_plane.services import (
+    deputy_picker,
+    lifecycle,
+    release_status,
+    reviews,
+    runner,
+)
 from papaia_studio_control_plane.services.common import get_app, owner_subs
 from papaia_studio_control_plane.services.works_council import FREEZE_REASON as WC_FREEZE_REASON
 from papaia_studio_core.manifest import SLUG_PATTERN
@@ -327,6 +334,17 @@ async def read_file(
     return FileOut(path=path, content_base64=base64.b64encode(files[path]).decode("ascii"))
 
 
+async def _progress(
+    session: SessionDep, tenant: str, releases: Sequence[Release]
+) -> dict[uuid.UUID, dict[str, object]]:
+    """Review and works-council state per release, for owners and internal readers only."""
+    reviewed = await release_status.review_states(session, tenant, releases)
+    council = await release_status.works_council_states(session, tenant, releases)
+    return {
+        r.id: {"review": reviewed.get(r.id), "works_council": council.get(r.id)} for r in releases
+    }
+
+
 @router.get("/{app_id}/releases", response_model=Page[ReleaseOut])
 async def list_releases(
     app_id: uuid.UUID,
@@ -338,9 +356,11 @@ async def list_releases(
     app = await _readable_app(session, actor, app_id)
     query = select(Release).where(Release.tenant_id == actor.tenant, Release.app_id == app.id)
     rows, token = await paginate(session, query, Release.created_at, Release.id, page)
-    return Page[ReleaseOut](
-        items=[ReleaseOut.model_validate(r) for r in rows], next_page_token=token
-    )
+    items = [ReleaseOut.model_validate(r) for r in rows]
+    if await _may_read_internals(session, actor, app):
+        progress = await _progress(session, actor.tenant, rows)
+        items = [item.model_copy(update=progress[item.id]) for item in items]
+    return Page[ReleaseOut](items=items, next_page_token=token)
 
 
 @router.post("/{app_id}/releases", response_model=ReleaseOut, status_code=status.HTTP_201_CREATED)
@@ -373,9 +393,11 @@ async def get_release(
     # the release under review and nothing else (ADR-0060). Everyone else gets
     # the 404 of an unknown app, whether or not the release exists.
     app = await get_app(session, actor.tenant, app_id)
-    if await _may_read_internals(session, actor, app) or (
-        await service.visible_release(session, actor, app) is not None
-    ):
+    if await _may_read_internals(session, actor, app):
+        release = await service.get_release(session, app, release_id)
+        progress = await _progress(session, actor.tenant, [release])
+        return ReleaseDetailOut.model_validate(release).model_copy(update=progress[release.id])
+    if await service.visible_release(session, actor, app) is not None:
         return ReleaseDetailOut.model_validate(await service.get_release(session, app, release_id))
     try:
         release = await service.get_release(session, app, release_id)

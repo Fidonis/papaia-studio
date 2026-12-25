@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from typing import Any, Literal
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -50,6 +50,7 @@ from papaia_studio_control_plane.models import (
 )
 from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services.tenant_settings import load_tenant_settings
+from papaia_studio_control_plane.services.works_council import waits_for_nobody
 
 __all__ = [
     "CLAIM_LEASE",
@@ -552,7 +553,10 @@ async def _items(session: AsyncSession, tenant: str) -> list[_Item]:
         await session.execute(
             select(WcFeedItem, App.name)
             .join(App, App.id == WcFeedItem.app_id)
-            .where(WcFeedItem.tenant_id == tenant)
+            .where(
+                WcFeedItem.tenant_id == tenant,
+                or_(WcFeedItem.status.not_in(("open", "awaiting_decision")), ~waits_for_nobody()),
+            )
         )
     ).all()
     return [

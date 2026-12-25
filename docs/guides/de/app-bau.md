@@ -150,7 +150,7 @@ Sie **App erstellen** wählen.
 
 | Quelle | Was Sie wählen |
 |---|---|
-| **Funktion eines verbundenen Systems** | Eine lesende Funktion, zum Beispiel eine Liste von Rechnungen. Enthält ihre Antwort mehrere Listen, wählen Sie eine. Pflichtangaben, zum Beispiel ein Jahr, geben Sie als festen Wert an. |
+| **Funktion eines verbundenen Systems** | Eine lesende Funktion, zum Beispiel eine Liste von Rechnungen. Enthält ihre Antwort mehrere Listen, wählen Sie eine. Pflichtangaben, zum Beispiel ein Jahr, geben Sie als festen Wert an. Die App fragt so viele Einträge an, wie die Funktion in einer Antwort liefert, meist 100; die Zahl ändern Sie im Reiter **Daten**. Hat das System mehr, zählen Anzahl, Summen und Diagramme nur diese und sind als unvollständig gekennzeichnet: Grenzen Sie die Einträge ein oder nehmen Sie eine Datensicht. |
 | **Freigegebene Datenquelle** | Eine Datensicht, die Ihre Verwaltung bereitstellt. Ein Pflichtfilter bekommt einen festen Wert oder ein Merkmal aus Ihrer Anmeldung, zum Beispiel Ihre Abteilung. |
 | **Eigene Tabelle mit Formular** | Was erfasst wird, durch Kommas getrennt. Sie und andere tragen die Zahlen in der App ein. Darunter steht, welche Felder als Zahl erkannt wurden, zum Beispiel „Umsatz“ oder „Stunden“; nur sie lassen sich zusammenzählen. Die Art eines Feldes ändern Sie später im Reiter **Daten**. |
 
@@ -265,7 +265,9 @@ bedienen** ein; der Baukasten kann passende Befehle vorschlagen. Sie treffen dre
 
 **Kein Befehl speichert, sendet oder löscht etwas.** Nach dem Diktieren liest die Person den Text
 und drückt selbst auf Speichern. Befehle werden Wort für Wort verglichen (Groß- und Kleinschreibung,
-Umlaute und Satzzeichen zählen nicht); die längste Formulierung gewinnt, geraten wird nicht. Wählen
+Umlaute und Satzzeichen zählen nicht); die längste Formulierung gewinnt, geraten wird nicht. Enthält
+eine Frage nach einer Zahl mehr als die Formulierung, zum Beispiel einen Ort, nennt die App keine
+Zahl, sondern die Wörter, die sie nicht verstanden hat. Wählen
 Sie Formulierungen, die verschieden klingen, und probieren Sie sie durch Tippen aus.
 
 Die Spracherkennung braucht ein Modell, das Ihre Verwaltung einrichtet
@@ -301,7 +303,9 @@ Daten, die sie in … selbst sehen darf. Ihre Daten werden nicht weitergegeben.�
 eine Zeile, wer lesen und wer schreiben darf.
 
 - Eine **Erweiterung** (neue Gruppe, Person oder die ganze Organisation) wird mit der nächsten
-  Prüfung wirksam. Reichen Sie dazu eine Version ein.
+  Prüfung wirksam. Reichen Sie dazu eine Version ein, mit einem anderen Nutzerkreis als *Nur ich*:
+  Eine App nur für Sie wird nicht geprüft. Solange ein Eintrag wartet, wird jede andere Version geprüft,
+  auch wenn sich nichts geändert hat.
 - **Nur ich** und **Teilen zurücknehmen** wirken sofort, ohne Prüfung. Wer nur über das
   zurückgenommene Teilen Zugriff hatte, verliert ihn binnen einer Minute. Die Daten der App
   bleiben erhalten.
@@ -310,11 +314,15 @@ eine Zeile, wer lesen und wer schreiben darf.
 - Verlässt die verantwortliche Person das Unternehmen, bleibt die App für die Empfänger nutzbar und
   ist als „Eigentümer nicht mehr aktiv“ gekennzeichnet. Teilen *an* deaktivierte Konten wirkt
   nicht mehr.
-- Bis zum ersten wirksamen Teilen gilt die Reichweite aus dem Manifest. Danach entscheidet nur noch
-  die Liste unter **Teilen**; die Reichweite im Manifest wird beim ersten Teilen übernommen.
+- Bis zum ersten wirksamen Teilen gilt der Nutzerkreis, den Sie beim Einreichen gewählt haben. Die Seite
+  **Teilen** nennt ihn; **Zugriff beenden** nimmt ihn sofort zurück. Danach entscheidet nur noch die
+  Liste unter **Teilen**, auch wenn Sie beim Einreichen wieder einen Nutzerkreis wählen. Der Dialog
+  sagt Ihnen das.
 
 Wartet die Einreichung auf eine Freigabe, zeigt die Ampel im Baukasten *Eingereicht am …, wartet auf
-Freigabe* und für wen die App danach nutzbar ist. Mit **Einreichung zurückziehen** nehmen Sie die
+Freigabe*, für wen die App danach nutzbar ist, welche Freigaben noch fehlen und bis wann. Dasselbe steht
+unter **Meine Apps** › App › **Versionen**, bei einer Ablehnung mit der Begründung und bei einem Einspruch
+des Betriebsrats mit dessen Begründung. Mit **Einreichung zurückziehen** nehmen Sie die
 Anfrage selbst zurück, etwa weil Sie noch etwas ändern wollen; sie verschwindet aus der Liste der
 Prüfenden, und Sie können später neu einreichen. Unter *Meine Apps* sehen Sie, ob eine freigegebene
 Version weiterläuft, während eine neue Version wartet. Bei einer Ablehnung sehen Sie den Grund.

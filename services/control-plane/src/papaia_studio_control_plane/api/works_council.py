@@ -23,6 +23,8 @@ from papaia_studio_control_plane.models import (
     Connector,
     DataView,
     Release,
+    Review,
+    ReviewDecision,
     WcFeedItem,
     WcObjection,
 )
@@ -30,6 +32,8 @@ from papaia_studio_control_plane.pagination import Page, PageDep, paginate
 from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services import works_council_digest as digest
 from papaia_studio_control_plane.services import works_council_flow as flow
+from papaia_studio_control_plane.services.works_council import ENDED_RELEASE, waits_for_nobody
+from papaia_studio_core.risk import ApproverRole
 
 __all__ = ["router"]
 
@@ -90,6 +94,11 @@ class WcFeedItemOut(BaseModel):
     agreement_ref: str | None
     carried_from: uuid.UUID | None = None
     can_object: bool
+    #: Status of the version (``rejected``, ``returned`` and ``withdrawn`` never go live).
+    release_status: str
+    #: The open review of the version that still needs the works council's own approval.
+    #: Neither silence nor an agreement replaces it.
+    review_waiting: uuid.UUID | None = None
     objections: list[WcObjectionOut] | None = None
 
 
@@ -204,6 +213,25 @@ async def _sources(session: SessionDep, tenant: str, names: list[str]) -> list[W
     return out
 
 
+async def _review_waiting(session: SessionDep, item: WcFeedItem) -> uuid.UUID | None:
+    """The version's open review that lacks the approval of the works council."""
+    role = ApproverRole.WORKS_COUNCIL.value
+    review: uuid.UUID | None = await session.scalar(
+        select(Review.id)
+        .where(
+            Review.tenant_id == item.tenant_id,
+            Review.release_id == item.release_id,
+            Review.status == "open",
+            Review.required_roles.contains([role]),
+            ~select(ReviewDecision.id)
+            .where(ReviewDecision.review_id == Review.id, ReviewDecision.role == role)
+            .exists(),
+        )
+        .limit(1)
+    )
+    return review
+
+
 async def _out(
     ctx: ContextDep,
     session: SessionDep,
@@ -216,9 +244,17 @@ async def _out(
     number = (
         await session.execute(select(Release.number).where(Release.id == item.release_id))
     ).scalar_one()
+    release_status = (
+        await session.execute(select(Release.status).where(Release.id == item.release_id))
+    ).scalar_one()
     now = ctx.clock()
     deadline = item.objection_deadline
-    open_now = item.status in {"open", "objected"} and deadline is not None and now <= deadline
+    open_now = (
+        item.status in {"open", "objected"}
+        and deadline is not None
+        and now <= deadline
+        and release_status not in ENDED_RELEASE
+    )
     objections = None
     if detail:
         rows = (
@@ -259,6 +295,8 @@ async def _out(
         agreement_ref=item.agreement_ref,
         carried_from=item.carried_from,
         can_object=open_now and actor.has_role(Role.WORKS_COUNCIL),
+        release_status=release_status,
+        review_waiting=await _review_waiting(session, item),
         objections=objections,
     )
 
@@ -277,6 +315,9 @@ async def feed(
     query = select(WcFeedItem).where(WcFeedItem.tenant_id == actor.tenant)
     if status is not None:
         query = query.where(WcFeedItem.status == status)
+        if status in {"open", "awaiting_decision"}:
+            # A version that was rejected, returned or withdrawn asks for nothing any more.
+            query = query.where(~waits_for_nobody())
     # Keyed by publication time; ``created_at`` is a read-only alias on the model.
     rows, token = await paginate(  # type: ignore[type-var]
         session, query, WcFeedItem.published_at, WcFeedItem.id, page

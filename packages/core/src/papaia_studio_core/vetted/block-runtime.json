@@ -1,6 +1,6 @@
 {
   "0.3.0": {
-    "vendor/papaia-studio-blocks/blocks.js": "f15e596219103e38ceda70cdde0524f4c82391fdb7a4665eea31a49467d2e1cee5b8fdb274b53abcd43bd1951cdc85b7",
+    "vendor/papaia-studio-blocks/blocks.js": "b3f34e244d7453da7a481ad2ee3e36f8cca4b599505f84774634f7810b278dc8128b1724162964431850710ff932d95c",
     "vendor/papaia-studio-sdk/client.js": "9420111a4467538094b18bd4cdb1532c05f154ad39467bdefee19b095be1b2aa3f6aa63b3e8a97495de2d72cea5928b2",
     "vendor/papaia-studio-sdk/connection.js": "e288991dfb8c5931aa56a8c3966a24fce4789cdf6419b17df4ef6d3b2ab00d2cbb4295f40001a64235e88c237e7d21d6",
     "vendor/papaia-studio-sdk/errors.js": "472f079e56efa621656aeacaaf62949a6e9b059b1adc4c5a121960108f645f0dd1c0b43adf30ec94a56711ef78fe24af",

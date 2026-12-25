@@ -21,6 +21,8 @@ from papaia_studio_control_plane.api.schemas import (
 from papaia_studio_control_plane.api.schemas_console import (
     CapabilityChangeOut,
     CheckFindingOut,
+    FileDiffOut,
+    ReviewCodeDiffOut,
     ReviewDiffOut,
 )
 from papaia_studio_control_plane.auth import Actor
@@ -35,6 +37,7 @@ from papaia_studio_control_plane.models import (
 )
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
 from papaia_studio_control_plane.roles import COMPLIANCE_READERS
+from papaia_studio_control_plane.services import builder
 from papaia_studio_control_plane.services import reviews as service
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import status_for
@@ -148,6 +151,7 @@ async def _outs(
                 decision=row.decision,
                 created_at=row.created_at,
                 decided_by_name=names.get(row.approver_sub),
+                reason=row.reason,
             )
         )
     out: list[ReviewOut] = []
@@ -255,6 +259,36 @@ async def get_diff(
             CheckFindingOut.model_validate(f) for f in release.check_report.get("findings") or []
         ],
         approved_scopes=[str(s) for s in release.approved_scopes],
+    )
+
+
+@router.get("/{review_id}/code-diff", response_model=ReviewCodeDiffOut)
+async def get_code_diff(
+    review_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> ReviewCodeDiffOut:
+    """All files that changed since the last version a reviewer approved.
+
+    Without one, every file of the version. Changes that reached the live app
+    without a review since then are part of it.
+    """
+    review = await _visible(ctx, session, actor, review_id)
+    app = await session.get(App, review.app_id)
+    release = await session.get(Release, review.release_id)
+    if app is None or release is None:  # pragma: no cover - foreign keys
+        raise not_found("review")
+    # The queue lists more reviews than a person may decide; the code is for those who may.
+    if not actor.has_role(*COMPLIANCE_READERS) and not (
+        await service.may_read_release_under_review(ctx, session, actor, app, release)
+    ):
+        raise not_found("review")
+    base = await service.last_approved_release(session, release)
+    files = await builder.changed_files(
+        ctx, app, release.commit_sha, base.commit_sha if base is not None else None
+    )
+    return ReviewCodeDiffOut(
+        release_number=release.number,
+        base_release_number=base.number if base is not None else None,
+        files=[FileDiffOut.model_validate(f) for f in files],
     )
 
 

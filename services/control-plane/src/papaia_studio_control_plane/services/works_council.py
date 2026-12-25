@@ -25,7 +25,7 @@ import uuid
 from datetime import UTC, datetime, time, timedelta
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import ColumnElement, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.context import AppContext
@@ -42,6 +42,7 @@ from papaia_studio_core.scopes import ScopeKind, scopes_from_manifest
 
 __all__ = [
     "DECIDED",
+    "ENDED_RELEASE",
     "HOLDING",
     "FREEZE_REASON",
     "build_summary",
@@ -49,6 +50,7 @@ __all__ = [
     "hold_code",
     "objected_items",
     "publish_for_release",
+    "waits_for_nobody",
 ]
 
 #: Freeze reason set by an objection against a live app.
@@ -57,6 +59,9 @@ FREEZE_REASON = "works_council_objection"
 DECIDED = frozenset({"deemed_consented", "agreed"})
 #: Statuses that can block promotion (``open`` only in hold mode).
 HOLDING = frozenset({"open", "objected"})
+#: A version with one of these statuses never goes live: its item asks for nothing any
+#: more, and silence on it must not count as consent that a later version inherits.
+ENDED_RELEASE = ("rejected", "returned", "withdrawn")
 _SENSITIVE = {DataClass.EMPLOYEE.value, DataClass.PERSONAL.value}
 
 
@@ -201,6 +206,13 @@ async def publish_for_release(  # noqa: PLR0913 - release facts
                 },
             )
     return item
+
+
+def waits_for_nobody() -> ColumnElement[bool]:
+    """Condition on ``WcFeedItem``: its version was rejected, returned or withdrawn."""
+    return WcFeedItem.release_id.in_(
+        select(Release.id).where(Release.status.in_(ENDED_RELEASE)).scalar_subquery()
+    )
 
 
 async def objected_items(

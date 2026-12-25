@@ -190,6 +190,55 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Nobody approves code they wrote themselves by way of a version that went live without a review. Authors now count
+  since the last version a review approved, the same changes the reviewer is shown, no longer since the version
+  before.
+- **Reviewers see every change since the last version a review approved**, a first version as a whole. The page
+  showed only the last saved step, often just the audience, while a changed text stayed invisible. New
+  `GET /api/v1/reviews/{id}/code-diff`. The lines of the bundled runtime files load when a file is opened.
+- The reason of a review decision can be read: by everyone who may read the review, and, for a rejection or
+  requested changes, by the people responsible for the app with the version, without the reviewer's name. They
+  also see which approvals are missing and until when, that the works council holds a version, and why; such
+  a version is no longer offered for activation (`review` and `works_council` of a release).
+- The *Share* page names who opens an app through the audience chosen when submitting and can end that at once;
+  it said "not shared with anybody". Where the list under *Share* decides, submitting no longer promises
+  access for the chosen audience. A version requested while a share waits is reviewed, so that the share
+  takes effect.
+- "My data" and requests of data subjects cover rows a person wrote, and find e-mail addresses in any
+  spelling of capitals. **An erasure leaves rows the person only wrote in the app, and both sides are told.** A
+  request shows who asked and their note; the copy contains profile, evidence and apps; a finished erasure says
+  what was deleted, when and who confirmed it.
+- The audit filtered by app contains the decisions of reviews, also those recorded before this version.
+- The works-council feed says what happens next: a missing approval in the review, a decision that is needed,
+  a version that was rejected. Silence on a rejected version no longer counts as consent for the next one.
+- *Works council* and *Data protection* are in the menu; the role `dpo` exports the records of processing.
+- Voice apps: a question that holds more than a known phrase ("How many customers in Hamburg?") gives no figure
+  and names the words that were not understood; before, it answered with the unfiltered total. Without speech
+  recognition the app says so from the start.
+- Status lists put the highest (or lowest) value first within a state and name their order; the list said
+  "the most urgent first" while the order of the source hid larger ones.
+- The review and the app information call the permission `media:speech` a microphone, not a camera, and the
+  data sheet counts recordings as data for a model.
+- Dashboards and displays over a company function load as many entries as the function gives (mostly 100,
+  before 20), and the builder says that figures may cover a part. Headings of columns and names of filters
+  can be set and are no longer lost when a column is taken out.
+- The first field of a form built on the default table has its label again for screen readers. Wide tables
+  show that they go on and can be scrolled with the keyboard.
+- "New for me" lists new apps of the catalog and no longer claims there are none. Key figures say "62.7% lower"
+  instead of "−62.7% lower", and name a filter without a match as the reason for "–".
+- `papaia-studio admin apply` says "waiting for a second administrator" for a change that is not in force, goes on
+  after a refused document (exit code 1), leaves its own open proposals alone, and no longer drops
+  `document_classification`, the key of a model backend and other optional fields. The configuration examples
+  can be applied; `data-sources.yaml` is new, preset and role mapping left the directory.
+- `PAPAIA_STUDIO_METRICS_TOKEN` reaches gateway, app host, builder server and control plane in Compose and the
+  add-on; before, the shipped availability alerts could never fire there.
+- *Administration > Overview* counts every required role and ends all sessions of a person ("End a person's
+  access"); the guides named a page that no longer exists, and the console links to the user page only where a manager
+  has one. The chart of security events shows its columns again, and the search page no longer claims for a moment
+  that no page matches. The list of data views no longer tells everyone the
+  owner's subject id.
+- Guides: keys and start of the add-on, secrets and database URL of the Helm chart, SCIM at the proxy, and
+  one list for cutting a release.
 - The documented way back works for the stand-alone stack. The restore kept tables of the newer release, which left
   the app list of the newer release beside restored rest; it now creates the database anew. The backup covers
   the Git repositories of the apps, without which drafts could not be saved after a restore, and the upgrade

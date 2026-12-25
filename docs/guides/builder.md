@@ -130,7 +130,7 @@ After **Dashboard** or **Display** the builder asks for the source. Nothing is c
 
 | Source | What you choose |
 |---|---|
-| **Function of a connected system** | A function that reads, for example a list of invoices. When its answer holds several lists, choose one. Required inputs, for example a year, are asked as fixed values. |
+| **Function of a connected system** | A function that reads, for example a list of invoices. When its answer holds several lists, choose one. Required inputs, for example a year, are asked as fixed values. The app asks for as many entries as the function gives in one answer, mostly 100; you can change the number on the **Data** tab. Has the system more, counts, sums and charts cover only these and are marked as incomplete: narrow the entries down or use a data view. |
 | **Company data source** | A data view your administration provides. A required filter takes a fixed value or an attribute from your sign-in, for example your department. |
 | **Own table with a form** | What is recorded, separated by commas. You and others enter the figures in the app. Below it you read which fields were recognised as numbers, for example "Revenue" or "Hours"; only those can be added up. You can change the type of a field later on the **Data** tab. |
 
@@ -276,7 +276,8 @@ commands. You need three decisions:
 
 **No command saves, sends or deletes anything.** After dictating, the person reads the text and
 presses save. Commands are compared word for word (case, umlauts and punctuation do not matter);
-the longest phrase wins, and nothing is guessed. Choose phrases that sound different from each
+the longest phrase wins, and nothing is guessed. When a question for a figure holds more than the
+phrase, for example a town, the app gives no figure and says which words it did not understand. Choose phrases that sound different from each
 other, and try them by typing.
 
 Speech recognition needs a model that your administration sets up ([voice.md](voice.md)). Without

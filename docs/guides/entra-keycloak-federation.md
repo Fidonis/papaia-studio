@@ -96,7 +96,7 @@ sign-in fails, but an existing Keycloak session lives on until it expires. For i
 
 - provision users from Entra to Keycloak (SCIM or a directory sync) so that disabling in Entra
   disables in Keycloak, which sends back-channel sign-out to the platform; or
-- use the administration action "End all sessions and sign-ins" in Administration → Users.
+- end the access in *Administration > Overview* ([deprovisioning.md](../operations/deprovisioning.md#end-access-at-once)).
 
 ## Checklist
 

@@ -9,7 +9,7 @@ export const homeEn: Widen<typeof homeDe> = {
   retry: "Try again",
   tasks: { title: "My tasks", all: "All tasks", none: "Nothing is waiting for you right now.", noneReached: "No tasks from the modules that answered.", onlyNew: { one: "{count} open: a new app, see “New for me”.", other: "{count} open, all of them new apps: see “New for me”." } },
   apps: { title: "My apps", all: "Go to the catalog", none: "Apps you open or mark with a star appear here." },
-  new: { title: "New for me", none: "No app was added for you in the last 14 days." },
+  new: { title: "New for me", catalog: "New or changed in the catalog:", none: "In the last 14 days nothing was added that you have not opened yet." },
   build: {
     title: "Build your own apps",
     noRight: "You may not build apps in Studio yet; ask the administration for the build right with “Request build right”.",

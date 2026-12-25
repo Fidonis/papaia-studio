@@ -73,7 +73,12 @@ Role `privacy_coordinator`, available from 0.2:
 1. Open a request with an external reference (ticket number). Searches without reference are
    impossible.
 2. Search by identifiers (name, e-mail, personnel number, principal id) across app stores
-   (columns flagged `personal: true` and `principal` columns).
+   (columns flagged `personal: true` and `principal` columns). Identifiers match exactly; only an
+   e-mail address matches without regard to case.
+   Rows the person **wrote** without being named in them are listed separately, by the author the
+   store records with every row. They are part of a copy. **An erasure leaves them in place**, because
+   they are records of the app, such as an order; the request says so to both sides. Where such a row
+   holds personal details, the people responsible for the app delete it there.
 3. Results are shown per app; **export requires a second person** (four eyes).
 4. Erasure deletes or anonymises matching rows; it is recorded in the **deletion journal** with
    request reference, apps, tables and row keys — not the deleted content.
@@ -117,16 +122,19 @@ without a ticket, what the platform holds about them:
 | Profile | Display name, department, number of groups, platform roles |
 | Qualifications | Level, how it was obtained (module, import, attribute), date, valid until |
 | Apps | Apps the person owns or co-owns, with the role; number of legacy tools registered by them |
-| Data in apps | Per app and table: the **number** of rows that refer to the person (the same subject search the privacy coordinator uses, limited to the person's own identifier; counts only, no content) |
+| Data in apps | Per app and table: the **number** of rows that name the person or that they wrote (the same subject search the privacy coordinator uses, limited to the person's own identifiers: principal id, and the user name where it is an e-mail address; counts only, no content) |
 | Works-council mail reminder | Only for holders of a works-council role with a subscription (M8, ADR-0056): masked address of the sign-in (stored sealed), on/off, overview cadence, immediate announcements, language, stored since, last mail, number of composed mails still waiting and of periods already served (those rows keep no address or text) |
 | Requests | The person's own access, correction and erasure requests with their status and, once decided, the reason the privacy coordinator gave |
 | What is not stored about you | No access log with your identity (logs are pseudonymised), no content of your work in apps, no keystrokes, no screen time |
 
 Two buttons create requests: **Request a copy** (Art. 15) and **Request erasure** (Art. 17). Both
-need a fresh sign-in. The request lands with the privacy coordinator, marked "from the person",
+need a fresh sign-in. The request lands with the privacy coordinator, with the name of the person and
+their note,
 and is completed with the same four-eyes flow as above (search, second person for export or
-erasure, deletion journal). The person sees the status change; the copy is handed over by the
-privacy coordinator through the organisation's usual secure channel.
+erasure, deletion journal). The copy also contains the profile, qualifications and the apps the person
+is responsible for. The person sees the status change; the copy is handed over by the
+privacy coordinator through the organisation's usual secure channel. A finished request stays on the page
+as the record for the file: what was covered, when it was completed and who confirmed it.
 
 Limits to explain in the privacy notice:
 

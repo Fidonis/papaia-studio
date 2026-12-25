@@ -225,7 +225,9 @@ async def test_my_data_hides_apps_the_caller_cannot_open_and_scans_once(
 
     scans: list[str] = []
 
-    async def scan(_session: Any, _tenant: str, subs: list[str]) -> list[dict[str, Any]]:
+    async def scan(
+        _session: Any, _tenant: str, subs: list[str], _written_by: list[str]
+    ) -> list[dict[str, Any]]:
         scans.append(subs[0])
         return [
             {"app": "kuendigungen-2027", "table": "candidates", "row_keys": [1, 2, 3]},

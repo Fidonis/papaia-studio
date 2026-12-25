@@ -421,3 +421,25 @@ spec:
     expect(await screen.findByText("Link copied.")).toBeInTheDocument();
   });
 });
+
+describe("an app with a sharing list of its own", () => {
+  const SHARED = { "GET /api/v1/apps/app-1/shares": { owner_active: true, shares: [], list_decides: true, from_release: [] }, "GET /api/v1/builder/manifest-options": { author: { level: "Q2" } } };
+
+  it("does not promise the audience access that the list refuses", async () => {
+    open({ ...PREVIEW, purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote", approvers: [] }, { ...SHARED, "POST /api/v1/apps/app-1/releases": { id: "r", status: "approved", promoted_at: "2026-11-14T10:00:00Z", sampled: false } }, { simple: true, reach: "team", appSlug: "app" });
+    expect(await screen.findByText(/Since then that list decides who may open the app/u)).toBeInTheDocument();
+    for (let i = 0; i < 4; i += 1) await next();
+    await userEvent.click(await screen.findByRole("button", { name: "Submit" }));
+    expect(await screen.findByText(/still decided by the list under “Share”/u)).toBeInTheDocument();
+    expect(screen.queryByText(/The app can now be used by/u)).toBeNull();
+    expect(screen.getByRole("link", { name: "Go to “Share”" })).toHaveAttribute("href", "/apps/app-1?tab=sharing");
+  });
+
+  it("names the approvers before sending", async () => {
+    open({ ...PREVIEW, purpose_required: false, retention_required: false });
+    await screen.findByText("Green – no blockers or warnings");
+    for (let i = 0; i < 3; i += 1) await next();
+    expect(screen.getByText(/Data owner and Information security/u)).toBeInTheDocument();
+  });
+});
+

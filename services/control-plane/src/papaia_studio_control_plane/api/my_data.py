@@ -76,6 +76,19 @@ _OPEN_STATUSES = ("searched", "erasure_pending")
 _scan_cache: OrderedDict[tuple[str, str], tuple[datetime, list[dict[str, Any]]]] = OrderedDict()
 
 
+async def _own_identifiers(session: AsyncSession, actor: Actor) -> list[str]:
+    """What names the caller in an app: their subject, and a user name that is a mail address.
+
+    Not a display name and no short user name: another person can have the same.
+    """
+    user_name = await session.scalar(
+        select(PrincipalRecord.user_name).where(
+            PrincipalRecord.tenant_id == actor.tenant, PrincipalRecord.sub == actor.sub
+        )
+    )
+    return [actor.sub, *([user_name] if user_name and "@" in user_name else [])]
+
+
 async def _scan(session: AsyncSession, actor: Actor, now: datetime) -> list[dict[str, Any]]:
     """The caller's store matches, reused for ``_SCAN_TTL_SECONDS`` (bounded, per replica)."""
     key = (actor.tenant, actor.sub)
@@ -83,7 +96,8 @@ async def _scan(session: AsyncSession, actor: Actor, now: datetime) -> list[dict
     if cached is not None and cached[0] > now:
         _scan_cache.move_to_end(key)
         return cached[1]
-    found = await subjects.scan_stores(session, actor.tenant, [actor.sub])
+    identifiers = await _own_identifiers(session, actor)
+    found = await subjects.scan_stores(session, actor.tenant, identifiers, [actor.sub])
     _scan_cache[key] = (now + timedelta(seconds=_SCAN_TTL_SECONDS), found)
     _scan_cache.move_to_end(key)
     while len(_scan_cache) > _SCAN_CACHE_SIZE:
@@ -185,7 +199,9 @@ async def _requests(session: SessionDep, actor: Actor) -> list[MyRequestOut]:
 async def store_row_counts(
     ctx: AppContext, session: AsyncSession, actor: Actor
 ) -> list[dict[str, object]]:
-    """Rows in app stores that name the caller: counts per app and table they can open.
+    """Rows in app stores that name the caller or that they created, as counts.
+
+    Per app and table where the caller can open the app.
 
     Rows in apps the caller cannot open are one neutral entry (``other_apps``)
     without slug or table (RT-09).
@@ -400,11 +416,11 @@ async def open_self_request(
     results: list[dict[str, Any]] = []
     own_lists: list[dict[str, Any]] = []
     if not rectification:
-        identifiers = [actor.sub]
+        identifiers = await _own_identifiers(session, actor)
         _scan_cache.pop((actor.tenant, actor.sub), None)
-        results = await subjects.scan_stores(session, actor.tenant, identifiers)
+        results = await subjects.scan_stores(session, actor.tenant, identifiers, [actor.sub])
         # The person is signed in: their subject is known and need not be looked up.
-        own_lists = await subjects.scan_lists(session, actor.tenant, identifiers)
+        own_lists = await subjects.scan_lists(session, actor.tenant, [actor.sub])
     nonce, ciphertext = ctx.data_sealer.seal(
         json.dumps(identifiers).encode("utf-8"), tenant=actor.tenant, purpose=subjects.PURPOSE
     )

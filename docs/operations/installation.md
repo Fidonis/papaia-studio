@@ -47,8 +47,9 @@ signatures before deployment (see [upgrades.md](upgrades.md#verify-images)).
 3. Configure DNS for both domains and the reverse proxy (`deploy/compose/` contains a Caddy example
    serving the shell domain and the user-content domain).
 4. Start: `docker compose up -d`. Migrations run on control-plane start.
-5. Apply configuration as code: `papaia-studio admin apply -f config/` (presets, connector catalog, LLM
-   catalog, role mapping).
+5. Apply configuration as code: `papaia-studio admin apply -f config/` (data sources, connector catalog,
+   data views, LLM catalog; start from `deploy/config-examples/`). New entries wait for a second
+   administrator; after the approval run the command again, it adds the connectors' functions.
 6. Smoke test: log in, open the catalog, run the `checklist` template against the demo connector,
    trigger and lift an app-level kill switch. On a test installation with the development identity
    provider, `make smoke` checks this automatically (health, headers, sign-in, CLI device flow,

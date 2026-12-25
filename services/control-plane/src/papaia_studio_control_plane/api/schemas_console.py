@@ -576,6 +576,15 @@ class CommitDiffOut(Output):
     files: list[FileDiffOut]
 
 
+class ReviewCodeDiffOut(Output):
+    """Every file that differs from the last version a reviewer approved."""
+
+    release_number: int
+    #: ``None``: no version was approved in a review yet, so every file is new.
+    base_release_number: int | None
+    files: list[FileDiffOut]
+
+
 # -- kill switches -----------------------------------------------------------------------
 
 
@@ -658,6 +667,8 @@ class SubjectMatchOut(Output):
     table: str
     rows: int
     data_class: DataClassName | None
+    #: Rows the person created without being named in them: part of a copy, not of an erasure.
+    written: bool = False
 
 
 #: Status of a correction request -> its state in the list. No other kind uses them.

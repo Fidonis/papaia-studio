@@ -782,8 +782,8 @@ table.table { border-collapse: separate; border-spacing: 0; width: 100%; font-si
 .stat--warning { border-left: 3px solid var(--color-warning-text); }
 .stat--danger { border-left: 3px solid var(--color-danger); }
 .stat__top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
-.stat__label { font-family: var(--font-label); font-size: var(--text-2xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); font-weight: var(--weight-medium); }
-.stat__icon { color: var(--color-text-muted); }
+.stat__label { min-width: 0; overflow-wrap: anywhere; hyphens: auto; font-family: var(--font-label); font-size: var(--text-2xs); letter-spacing: 0.1em; text-transform: uppercase; color: var(--color-text-muted); font-weight: var(--weight-medium); }
+.stat__icon { flex: none; color: var(--color-text-muted); }
 .stat__value { font-family: var(--font-heading); font-size: var(--text-3xl); font-weight: var(--weight-extrabold); letter-spacing: -0.04em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 /* Words instead of a figure ("8 minutes ago", "Few"): smaller so they fit one line of a narrow tile. */
 .stat__value--text { font-size: var(--text-xl); letter-spacing: 0; }

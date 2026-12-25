@@ -1,10 +1,9 @@
 # Local configuration (standalone Compose stack)
 
-Config-as-code for `papaia-studio admin apply -f deploy/compose/config`. It is deliberately minimal:
-the demo connector with synthetic data and the role mapping that matches the development
-Keycloak realm. The control plane does not read these files itself, and the endpoints behind
-`admin apply` are an open gap of release 0.1
-([ADR-0018](../../../docs/adr/0018-integration-contract-alignment.md)).
+Config-as-code for `papaia-studio admin apply -f deploy/compose/config`: the demo connector with
+synthetic data. The control plane does not read these files itself. A new connector waits for a
+second administrator; run the command again after the approval, and it adds the functions.
+The role mapping of the development realm is a gateway setting in `.env`.
 
-Copy [`../../config-examples/`](../../config-examples/) for a production starting point
-(Paperless/Qdrant/wiki connectors, data views, LLM catalog).
+[`../../config-examples/`](../../config-examples/) is the starting point for production
+(connectors, data sources, data views, LLM catalog).

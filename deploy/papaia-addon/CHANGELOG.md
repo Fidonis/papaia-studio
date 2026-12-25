@@ -24,6 +24,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   `microphone=(self)` for the console.
 - Platform updates: `/run/papaia-halt` also carries the core's `write-lock.json`. While it is active Studio
   refuses writes with `STUDIO-HALT-003` (ADR-0100); no new mount or variable.
+- `PAPAIA_STUDIO_METRICS_TOKEN` in `.env` reaches gateway, app host, builder server and control plane. Empty, the
+  first three answer 404 on `/metrics` as before, and the availability alerts have no data.
 - Restore without the core profile `lifecycle` (core 1.14.0): the control plane carries the label
   `de.fidonis.erasure.local-copy: "1"`, and `erasure-replay` with `PAPAIA_ERASURE_TARGET=none`
   applies the local copy of the erasure journal instead of refusing (#28).

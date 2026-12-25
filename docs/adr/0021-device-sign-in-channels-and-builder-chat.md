@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-14
 decision-makers: papaia Studio maintainers
 consulted: specification §3, §4, §8; ADR-0008, ADR-0013, ADR-0020, ADR-0022; RFC 8628, RFC 7662, RFC 8693, RFC 7009, RFC 8414

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-23
 decision-makers: papaia Studio maintainers
 consulted: ADR-0020 (frames), ADR-0066 (Flow task list), ADR-0071 (apps start Flow workflows)

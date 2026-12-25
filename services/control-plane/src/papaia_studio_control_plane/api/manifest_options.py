@@ -98,6 +98,8 @@ class ToolArgumentOut(BaseModel):
     type: str | None = None
     enum: list[str | int | float] | None = None
     description: str | None = None
+    #: Largest number the function takes; the builder loads as many entries as it may.
+    maximum: float | None = None
 
 
 class ToolInputOut(BaseModel):

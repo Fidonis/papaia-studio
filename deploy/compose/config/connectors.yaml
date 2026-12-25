@@ -11,7 +11,7 @@ spec:
   audience: demo
   processor_agreement: true
   location: local
-  description: Synthetic customers, invoices, documents, purchase requests and absences.
+  # Synthetic customers, invoices, documents, purchase requests and absences.
   tools:
     - {name: search_customers, access: read, class: internal}
     - {name: get_customer, access: read, class: partner_contact}

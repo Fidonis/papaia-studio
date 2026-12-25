@@ -81,6 +81,10 @@ _REVIEWERS: Final = (
     | _COMPLIANCE_READERS
 )
 _TRAIL_READERS: Final = _COMPLIANCE_READERS | {"platform_admin", "iso_breakglass"}
+#: ``GET /works-council/feed``.
+_COUNCIL_READERS: Final = frozenset({"works_council", "works_council_reader"})
+#: ``GET /subjects/requests`` and ``GET /exports/vvt``: the page shows each what they may use.
+_PRIVACY_READERS: Final = _ADMIN_READERS | {"privacy_coordinator", "dpo"}
 #: Qualification level of a team reviewer ("champion") who reviews without a role.
 _REVIEW_LEVEL: Final = 4
 #: Building starts at Q1 (private builder).
@@ -155,6 +159,20 @@ PAGES: Final[tuple[NavPage, ...]] = (
         path="/reviews",
     ),
     NavPage(
+        "studio.nav.works_council",
+        GROUPS[1],
+        "clock",
+        PageRule(_COUNCIL_READERS),
+        path="/compliance/works-council",
+    ),
+    NavPage(
+        "studio.nav.privacy",
+        GROUPS[1],
+        "lock",
+        PageRule(_PRIVACY_READERS),
+        path="/compliance/privacy",
+    ),
+    NavPage(
         "studio.nav.emergency_stop",
         GROUPS[2],
         "octagon-alert",
@@ -213,6 +231,8 @@ _OWN_TEXTS: Final[Mapping[str, Mapping[str, str]]] = {
     "studio.nav.my_apps": {"de": "Meine Apps", "en": "My apps"},
     "studio.nav.new_app": {"de": "Neue App", "en": "New app"},
     "studio.nav.my_tasks": {"de": "Meine Aufgaben", "en": "My tasks"},
+    "studio.nav.works_council": {"de": "Betriebsrat", "en": "Works council"},
+    "studio.nav.privacy": {"de": "Datenschutz", "en": "Data protection"},
     "studio.nav.tool_changes": {"de": "Werkzeugänderungen", "en": "Function changes"},
     "studio.nav.data_paths": {"de": "Datenwege", "en": "Data paths"},
     "studio.nav.policies": {"de": "Richtlinien", "en": "Policies"},

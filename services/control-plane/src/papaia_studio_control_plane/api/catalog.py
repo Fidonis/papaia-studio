@@ -1134,7 +1134,9 @@ async def list_views(session: SessionDep, actor: ActorDep) -> list[ViewOut]:
     if _catalog_reader(actor):
         return [_view_out(r, identities) for r in rows]
     return [
-        _view_out(r, identities).model_copy(update={"definition": {}})
+        # Name, purpose and class are what an author chooses by; who owns the view is not
+        # their business, and subject ids are never shown (ADR-0065).
+        _view_out(r, identities).model_copy(update={"definition": {}, "owner_sub": ""})
         for r in rows
         if _usable(actor, r.required_groups)
     ]

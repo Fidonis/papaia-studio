@@ -8,7 +8,7 @@ images with the same hardening and the same network segmentation (spec section 1
 | [compose/](compose/) | Single host: pilots, small installations, local development (`make compose-up`) and the end-to-end suite. Caddy in front, bundled PostgreSQL, optional development Keycloak with synthetic Q0 to Q4 users |
 | [helm/papaia-studio/](helm/papaia-studio/) | Kubernetes 1.28+: restricted Pod Security, default-deny NetworkPolicies, HPA, PodDisruptionBudgets, migration hook, optional backup CronJob; external PostgreSQL |
 | [papaia-addon/](papaia-addon/) | Add-on for an existing papAIa stack: its Keycloak for sign-in, LiteLLM as LLM backend, Paperless and Qdrant MCP servers as connectors |
-| [config-examples/](config-examples/) | Config-as-code starting points (preset, connector catalog, data views, LLM catalog, role mapping) for `papaia-studio admin apply` or the control-plane config mount |
+| [config-examples/](config-examples/) | Config-as-code starting points (connectors, data sources, data views, LLM catalog) for `papaia-studio admin apply` |
 | [scripts/validate.sh](scripts/validate.sh) | Offline validation of all of the above |
 | [tests/](tests/) | Policy tests over the deployment files (hardening, segmentation, secrets, dev realm, config-as-code) |
 

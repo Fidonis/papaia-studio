@@ -105,6 +105,7 @@ __all__ = [
     "claim",
     "delegate",
     "get_review",
+    "last_approved_release",
     "may_read_release_under_review",
     "queue_query",
     "reject",
@@ -128,11 +129,42 @@ async def get_review(
     return review
 
 
+async def last_approved_release(session: AsyncSession, release: Release) -> Release | None:
+    """The newest earlier version of the app that people approved in a review.
+
+    Not the version before: a private app and a change without new rights go
+    live without a review, so nobody has looked at those versions yet.
+    """
+    return (
+        await session.execute(
+            select(Release)
+            .join(Review, Review.release_id == Release.id)
+            .where(
+                Release.tenant_id == release.tenant_id,
+                Release.app_id == release.app_id,
+                Release.number < release.number,
+                Review.status == "approved",
+            )
+            .order_by(Release.number.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+
+
 def _parse_role(value: str) -> ApproverRole:
     try:
         return ApproverRole(value)
     except ValueError as exc:
         raise unprocessable("unknown_role", "Unknown approver role.") from exc
+
+
+def _subject(review: Review) -> dict[str, str]:
+    """What a trail event about a review concerns; the app makes it part of the app's history."""
+    return {
+        "app_id": str(review.app_id),
+        "release_id": str(review.release_id),
+        "review_id": str(review.id),
+    }
 
 
 async def _delegation(
@@ -352,12 +384,13 @@ async def _sod(
     release: Release,
     delegated_from: str | None,
 ) -> dict[str, bool]:
-    """Separation of duties for one decision; returns the audit detail of a self-approval."""
-    previous = (
-        await session.get(Release, release.previous_release_id)
-        if release.previous_release_id
-        else None
-    )
+    """Separation of duties for one decision; returns the audit detail of a self-approval.
+
+    Authors count since the last version a review approved, the same changes the
+    reviewer is shown. The version before may have gone live without a review, and
+    whoever wrote it must not be the one who approves it now.
+    """
+    previous = await last_approved_release(session, release)
     shas = await asyncio.to_thread(
         ctx.git.commits_between,
         app.tenant_id,
@@ -437,7 +470,7 @@ async def _sod(
                 "event_type": TrailEventType.REVIEW_SOD_DENIED,
                 "actor_sub": actor.sub,
                 "now": ctx.clock(),
-                "subject": {"review_id": str(review.id), "release_id": str(release.id)},
+                "subject": _subject(review),
                 "data": {"violations": sorted(set(violations)), "four_eyes": setting.value},
             }
         )
@@ -478,7 +511,7 @@ async def claim(
         event_type=TrailEventType.REVIEW_CLAIMED,
         actor_sub=actor.sub,
         now=ctx.clock(),
-        subject={"review_id": str(review.id)},
+        subject=_subject(review),
         data={"role": approver_role.value},
     )
     await session.flush()
@@ -531,7 +564,7 @@ async def approve(
         event_type=TrailEventType.REVIEW_APPROVED,
         actor_sub=actor.sub,
         now=now,
-        subject={"review_id": str(review.id), "release_id": str(release.id)},
+        subject=_subject(review),
         data={
             "role": approver_role.value,
             "delegated": delegated_from is not None,
@@ -617,7 +650,7 @@ async def reject(
         event_type=TrailEventType.REVIEW_REJECTED,
         actor_sub=actor.sub,
         now=now,
-        subject={"review_id": str(review.id), "release_id": str(release.id)},
+        subject=_subject(review),
         data={"role": approver_role.value, "kind": review.kind},
     )
     # The reason stays in Studio; the notice says only where to read it (S-14 no. 5).
@@ -681,7 +714,7 @@ async def request_changes(
         event_type=TrailEventType.REVIEW_CHANGES_REQUESTED,
         actor_sub=actor.sub,
         now=now,
-        subject={"review_id": str(review.id), "release_id": str(release.id)},
+        subject=_subject(review),
         data={"role": approver_role.value, "delegated": delegated_from is not None},
     )
     await notify(
@@ -737,7 +770,7 @@ async def delegate(
         event_type=TrailEventType.REVIEW_DELEGATED,
         actor_sub=actor.sub,
         now=ctx.clock(),
-        subject={"review_id": str(review.id), "release_id": str(release.id)},
+        subject=_subject(review),
         data={
             "role": approver_role.value,
             "to": await ctx.trail.pseudonymize(session, actor.tenant, to_sub),

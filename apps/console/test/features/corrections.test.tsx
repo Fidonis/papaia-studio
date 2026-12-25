@@ -126,10 +126,35 @@ describe("copies and erasures on the privacy page", () => {
       await userEvent.click(screen.getByRole("button", { name: "Reject" }));
     }
     await waitFor(() => {
-      expect(screen.queryByText("Started workflows: 3")).toBeNull();
+      expect(screen.queryByText("The platform itself also stores about this person:")).toBeNull();
     });
     expect(screen.queryByText(/Confirming deletes these entries/u)).toBeNull();
     expect(screen.queryByText("No data about this person was found.")).toBeNull();
+  });
+
+  it("a finished erasure is a record: what was deleted, when, and who confirmed it", async () => {
+    const done = { ...WAITING, reference: "self-1f2e", state: "completed", status: "erased", completed_at: "2026-12-02T10:00:00Z", matches: [{ app_id: "a", app: "loans", table: "people", rows: 2, data_class: "personal", written: false }, { app_id: "a", app: "loans", table: "notes", rows: 4, data_class: "internal", written: true }] };
+    const { container } = renderApp("/compliance/privacy", { routes: { [LIST]: [done], [DETAIL_9]: { ...LISTED, person_name: "Anna Meier", approved_by_name: "Petra Privacy", note: "I leave in June" } }, session: COORDINATOR });
+    expect(await screen.findByText(/Completed on .*2026.*Confirmed as second person by Petra Privacy\./u)).toBeInTheDocument();
+    expect(screen.getByText("2 entries deleted in 1 apps:")).toBeInTheDocument();
+    expect(screen.getByText("Also deleted from the platform's own lists:")).toBeInTheDocument();
+    expect(screen.getByText("Started workflows: 3")).toBeInTheDocument();
+    // What the person only wrote stays in the app, and the page says so.
+    expect(screen.getByText("loans / notes: 4 entries the person wrote without being named in them")).toBeInTheDocument();
+    expect(screen.getByText(/The erasure leaves them in place/u)).toBeInTheDocument();
+    expect(screen.queryByText("No entries were found in apps.")).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("names the person who asked, and shows their note", async () => {
+    renderApp("/compliance/privacy", { routes: { [LIST]: [{ ...WAITING, reference: "self-1f2e" }], [DETAIL_9]: { ...LISTED, person_name: "Anna Meier", note: "I leave in June" } }, session: COORDINATOR });
+    expect(await screen.findByText("Requested by Anna Meier through “My data”.")).toBeInTheDocument();
+    expect(screen.getByText("I leave in June")).toBeInTheDocument();
+  });
+
+  it("gives the data protection officer the records of processing", async () => {
+    renderApp("/compliance/privacy", { routes: { [LIST]: [] }, session: sessionWith([PLATFORM_ROLES.dpo]) });
+    expect(await screen.findByRole("link", { name: "Export CSV" })).toHaveAttribute("href", expect.stringContaining("/exports/vvt"));
   });
 
   it("does not let anybody approve before the numbers are there", async () => {

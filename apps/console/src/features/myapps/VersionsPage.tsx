@@ -36,6 +36,8 @@ import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
 import { usePagedQuery } from "../../lib/pagedQuery";
 import { TableWrap } from "../../components/TableWrap";
+import { ReleaseProgress } from "./ReleaseProgress";
+import "./myapps.css";
 
 function CompareDialog({ appId, commit, onClose }: { readonly appId: string; readonly commit: Commit | undefined; readonly onClose: () => void }): ReactNode {
   const { t, dateTime, label } = useI18n();
@@ -242,6 +244,9 @@ function ReleasedVersions({ appId, current, releases, owner }: { readonly appId:
                     ) : (
                       <LifecycleBadge state={release.status === "approved" && release.promoted_at !== null ? "released" : release.status} />
                     )}
+                    <span className="stack-xs">
+                      <ReleaseProgress release={release} />
+                    </span>
                   </td>
                   <td>
                     <span className="btn-row">

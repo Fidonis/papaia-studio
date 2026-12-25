@@ -48,6 +48,8 @@ export interface PendingSubmission {
   readonly createdAt: string;
   /** Whom it will reach once approved, already as text ("your team"). */
   readonly audience: string;
+  /** Which approvals are missing, which are there and until when. */
+  readonly progress?: string | undefined;
   readonly withdraw: () => Promise<unknown>;
 }
 
@@ -65,6 +67,7 @@ function Waiting({ pending }: { readonly pending: PendingSubmission }): ReactNod
           <span className={classes.srOnly}>{t("simple.light.label")}: </span>
           <strong>{t("simple.light.waiting", { date: date(pending.createdAt) })}</strong>
           <span className="traffic-light__detail">{t("simple.light.waitingFor", { audience: pending.audience })}</span>
+          {pending.progress === undefined ? null : <span className="traffic-light__detail">{pending.progress}</span>}
         </span>
       </p>
       <Button

@@ -680,6 +680,12 @@
 
 .pb-table-wrap {
   overflow-x: auto;
+  /* A shadow at an edge says that the table goes on there: the covers move with the content, the shadows stay. */
+  background:
+    linear-gradient(to right, var(--pb-surface) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--pb-surface) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--pb-border), transparent) left / 0.875rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--pb-border), transparent) right / 0.875rem 100% no-repeat scroll;
   border: 1px solid var(--pb-border-subtle);
   border-radius: var(--pb-radius);
 }
@@ -720,6 +726,10 @@
 
 .pb-table .pb-num {
   text-align: right;
+}
+
+.pb-table .pb-code {
+  white-space: nowrap;
 }
 
 .pb-table-compact th,
@@ -1379,6 +1389,10 @@ textarea.pb-input {
   flex: 1 1 12rem;
   width: auto;
   min-width: 0;
+}
+
+.pb-voice-typed {
+  margin-top: 0.5rem;
 }
 
 .pb-voice-result p {

@@ -168,6 +168,9 @@ async def test_every_kind_validates_and_matches_the_gateway_model(api: Any) -> N
         "sales": "user_token",
         "orders": "service",
     }
+    # An author without a role chooses by name, purpose and class, and learns no subject id.
+    author = await api.request("GET", "/api/v1/views", "u-author", claims={"qual": "Q0"})
+    assert {(v["name"], v["owner_sub"]) for v in author.json()} == {(name, "") for name in modes}
     bundle = (
         await api.client.get(
             "/internal/v1/policy-bundle", params={"tenant": "acme"}, headers=INTERNAL

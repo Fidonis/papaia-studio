@@ -6,7 +6,7 @@ export const homeDe = {
   retry: "Erneut versuchen",
   tasks: { title: "Meine Aufgaben", all: "Alle Aufgaben", none: "Gerade wartet nichts auf Sie.", noneReached: "Keine Aufgaben aus den Modulen, die geantwortet haben.", onlyNew: { one: "{count} offen: eine neue App, siehe „Neu für mich“.", other: "{count} offen, alles neue Apps: siehe „Neu für mich“." } },
   apps: { title: "Meine Apps", all: "Zum Katalog", none: "Apps, die Sie öffnen oder mit einem Stern markieren, erscheinen hier." },
-  new: { title: "Neu für mich", none: "In den letzten 14 Tagen kam keine App für Sie dazu." },
+  new: { title: "Neu für mich", catalog: "Neu oder geändert im Katalog:", none: "In den letzten 14 Tagen kam nichts dazu, was Sie noch nicht geöffnet haben." },
   build: {
     title: "Eigene Apps bauen",
     noRight: "Sie dürfen in Studio noch keine Apps bauen; fragen Sie die Verwaltung mit „Baurecht anfragen“ nach dem Baurecht.",

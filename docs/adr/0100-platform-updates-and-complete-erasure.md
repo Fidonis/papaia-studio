@@ -91,3 +91,11 @@ longer the text: the trail cannot be erased and others read it.
 `test_write_lock.py` (gateway) covers the lock file, each kind of request and the list of all writing
 routes. `test_subject_lists.py` (control plane) covers search, copy, erasure, restore, the reason and
 migration 0036. `platformHalt.test.tsx`, `offlineQueue.test.ts` and `corrections.test.tsx` cover the console.
+
+## Amendment 2026-12-25: rows a person wrote
+
+The gateway records with every row who created it. The search covers these rows as results of their own
+(`written`): counted in "My data", shown to the coordinators, contained in the copy. An erasure does not
+delete them. They are records of the app, such as an order or a report, often about others, and
+one approval for a whole table would destroy them beyond recall. Both sides are told so before and after.
+The copy also contains profile, evidence and responsibilities of the accounts found.

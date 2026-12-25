@@ -120,9 +120,20 @@ describe("overview sections", () => {
     expect(await within(await region("My apps")).findByText(/This cannot be loaded right now\./u)).toBeInTheDocument();
     expect(await within(await region("My tasks")).findByText("12 open")).toBeInTheDocument();
     broken.unmount();
-    renderApp("/", { routes: { ...ROUTES, "GET /gw/v1/me/tasks": { ...TASKS, tasks: [], count: 0 }, "GET /api/v1/me/apps": { favourites: [], recent: [] } } });
+    renderApp("/", { routes: { ...ROUTES, "GET /gw/v1/me/tasks": { ...TASKS, tasks: [], count: 0 }, "GET /api/v1/me/apps": { favourites: [], recent: [] }, "GET /api/v1/apps/catalog": page([]) } });
     expect(await screen.findByText("Nothing is waiting for you right now.")).toBeInTheDocument();
     expect(await screen.findByText("Apps you open or mark with a star appear here.")).toBeInTheDocument();
-    expect(await screen.findByText("No app was added for you in the last 14 days.")).toBeInTheDocument();
+    expect(await screen.findByText("In the last 14 days nothing was added that you have not opened yet.")).toBeInTheDocument();
+  });
+
+  it("shows apps released for everyone, which nobody shared with the person", async () => {
+    const fresh = { ...APP, id: "app-new", slug: "canteen", name: "Canteen", updated_at: new Date().toISOString() };
+    const old = { ...APP, id: "app-old", slug: "old", name: "Old", updated_at: "2020-01-01T00:00:00Z" };
+    const known = { ...fresh, id: "app-1", slug: "app-1", name: "App 1" };
+    renderApp("/", { routes: { ...ROUTES, "GET /gw/v1/me/tasks": { ...TASKS, tasks: [], count: 0 }, "GET /api/v1/apps/catalog": page([fresh, old, known]) } });
+    const section = await region("New for me");
+    expect(await within(section).findByRole("link", { name: /Canteen/u })).toHaveAttribute("href", "/a/canteen");
+    expect(within(section).getAllByRole("link")).toHaveLength(1);
+    expect(within(section).queryByText(/nothing was added/u)).toBeNull();
   });
 });

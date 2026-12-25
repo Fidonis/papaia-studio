@@ -1050,19 +1050,9 @@
     "kind": "text"
   },
   {
-    "key": "features/admin/i18n/release02:adminArea02.users.revokeAccessIntro",
-    "text": "Immediately ends every console and app session and invalidates every sign-in of the apps. The account at the identity provider stays unchanged; disable it there if the person may no longer sign in.",
-    "kind": "text"
-  },
-  {
     "key": "features/admin/i18n/release02:adminArea02.users.revokeAccessStepUp",
     "text": "This action needs a fresh sign-in.",
     "kind": "text"
-  },
-  {
-    "key": "features/admin/i18n/release02:adminArea02.users.revokeAccessTitle",
-    "text": "End access of {name}",
-    "kind": "title"
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.admin.connectors.dataOwner",
@@ -4450,6 +4440,11 @@
     "kind": "title"
   },
   {
+    "key": "features/admin/i18n:adminArea.setup.rolesAtProvider",
+    "text": "You assign roles and groups at the identity provider of your organisation.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.setup.sources.action",
     "text": "Open integrations",
     "kind": "button"
@@ -7410,6 +7405,16 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.data.toolLimit",
+    "text": "Entries per call (at most {max})",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.data.toolLimitHint",
+    "text": "The function gives at most {max} entries. When the system has more, counts, sums and charts cover only these; the app then marks them as incomplete. For complete figures narrow the entries down, or ask the administration for a data view.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.data.toolList",
     "text": "List with the entries",
     "kind": "text"
@@ -8210,6 +8215,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.inspector.columnHeading",
+    "text": "Heading of the column “{name}”",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.inspector.columns",
     "text": "Columns shown",
     "kind": "text"
@@ -8382,6 +8392,11 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.filterHint",
     "text": "A filter applies to everything on this page that knows the field.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.filterLabel",
+    "text": "Name in the app",
     "kind": "text"
   },
   {
@@ -10865,8 +10880,13 @@
     "kind": "text"
   },
   {
+    "key": "features/home/i18n:home.new.catalog",
+    "text": "New or changed in the catalog:",
+    "kind": "text"
+  },
+  {
     "key": "features/home/i18n:home.new.none",
-    "text": "No app was added for you in the last 14 days.",
+    "text": "In the last 14 days nothing was added that you have not opened yet.",
     "kind": "text"
   },
   {
@@ -11385,8 +11405,28 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n:sharing.endAll",
+    "text": "End access",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.endAllText",
+    "text": "Only the people responsible can then open the app. It takes effect within a minute, and the data is kept. To share again, choose recipients here and submit a version.",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.endAllTitle",
+    "text": "End access for everyone?",
+    "kind": "title"
+  },
+  {
     "key": "features/myapps/i18n:sharing.everyone",
     "text": "everyone who may open the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.fromRelease",
+    "text": "Through the audience you chose when submitting. It applies until you share something here.",
     "kind": "text"
   },
   {
@@ -11407,6 +11447,11 @@
   {
     "key": "features/myapps/i18n:sharing.history",
     "text": "Earlier shares",
+    "kind": "text"
+  },
+  {
+    "key": "features/myapps/i18n:sharing.listDecides",
+    "text": "by the list under “Share”",
     "kind": "text"
   },
   {
@@ -11486,7 +11531,7 @@
   },
   {
     "key": "features/myapps/i18n:sharing.reviewNote",
-    "text": "The extension takes effect with the next review. Submit a version of the app for it.",
+    "text": "The extension takes effect with the next review. Submit a version of the app for it, with another audience than “Only me”.",
     "kind": "text"
   },
   {
@@ -11555,13 +11600,18 @@
     "kind": "text"
   },
   {
+    "key": "features/myapps/i18n:sharing.waitingNote",
+    "text": "At least one entry waits for a review. Submit a version in the builder and choose another audience than “Only me”, because an app only for you is not reviewed.",
+    "kind": "text"
+  },
+  {
     "key": "features/myapps/i18n:sharing.wholeOrganisation",
     "text": "Whole organisation",
     "kind": "text"
   },
   {
     "key": "features/mydata/i18n:myData.accessIntro",
-    "text": "You receive a copy of all data the platform stores about you.",
+    "text": "You receive a copy: your profile, evidence and apps, your lists in Studio, and the entries in apps that name you or that you wrote.",
     "kind": "text"
   },
   {
@@ -11706,7 +11756,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.erasureIntro",
-    "text": "Everything without a retention duty is erased. Evidence others rely on (such as approvals) is anonymised.",
+    "text": "Everything without a retention duty is erased. Evidence others rely on (such as approvals) is anonymised. Entries you wrote without being named in them belong to the app and stay. If one of them has to go, say so in the note.",
     "kind": "text"
   },
   {
@@ -11891,7 +11941,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.statuses.erased",
-    "text": "Erased",
+    "text": "Entries that name you are erased",
     "kind": "text"
   },
   {
@@ -11916,7 +11966,7 @@
   },
   {
     "key": "features/mydata/i18n:myData.storeIntro",
-    "text": "Number of rows apps have stored under your name. You see the content in the app itself.",
+    "text": "Number of rows that name you or that you wrote. You see the content in the app itself. An erasure covers the rows that name you; what you only wrote belongs to the app and stays there.",
     "kind": "text"
   },
   {
@@ -13010,6 +13060,16 @@
     "kind": "text"
   },
   {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectDecision",
+    "text": "This purpose category needs your explicit consent. Without it the version is not activated; silence is not enough.",
+    "kind": "text"
+  },
+  {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectEnded",
+    "text": "This version was rejected, returned or withdrawn. It will not be activated, and there is nothing for you to decide.",
+    "kind": "text"
+  },
+  {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectObjected",
     "text": "The version stays on hold and a running app is frozen. Only withdrawing every objection or “Record agreement” lifts this.",
     "kind": "text"
@@ -13025,6 +13085,11 @@
     "kind": "text"
   },
   {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectOpenReview",
+    "text": "While the period runs, the version is not switched live. Even afterwards it goes live only when the review is finished.",
+    "kind": "text"
+  },
+  {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.effectOther",
     "text": "This presentation is decided.",
     "kind": "text"
@@ -13033,6 +13098,11 @@
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.emptyTitle",
     "text": "Nothing to present",
     "kind": "title"
+  },
+  {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.ended",
+    "text": "Version no longer in progress",
+    "kind": "text"
   },
   {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.intro",
@@ -13097,6 +13167,11 @@
   {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.release",
     "text": "Version",
+    "kind": "text"
+  },
+  {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.reviewWaiting",
+    "text": "The review of this version also needs the approval of the works council. Neither the end of the period nor an agreement replaces it.",
     "kind": "text"
   },
   {
@@ -13170,6 +13245,11 @@
     "kind": "tab"
   },
   {
+    "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.feed.toReview",
+    "text": "Go to the review",
+    "kind": "text"
+  },
+  {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.object.agreementButton",
     "text": "Record agreement",
     "kind": "button"
@@ -13181,7 +13261,7 @@
   },
   {
     "key": "features/workscouncil/i18n:worksCouncil02.worksCouncil.object.agreementIntro",
-    "text": "Record under which agreement the app may be used. This decides the presentation.",
+    "text": "Record under which agreement the app may be used. This decides the presentation. It does not replace an approval in the review of the version.",
     "kind": "text"
   },
   {
@@ -14225,6 +14305,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.access.speech",
+    "text": "May record speech and have it turned into text (microphone, only after you press “Speak”)",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.dataAccess.platformIdentity",
     "text": "Part of the data is read with the platform's rights, not your own. You see only what the view releases for your groups.",
     "kind": "text"
@@ -14706,7 +14791,7 @@
   },
   {
     "key": "i18n/user:user.desk.approveReasonHint",
-    "text": "Why are purpose, data access and display appropriate? The reason goes into the review trail.",
+    "text": "Why are purpose, data access and display appropriate? The reason stays with this review.",
     "kind": "text"
   },
   {
@@ -14901,7 +14986,7 @@
   },
   {
     "key": "i18n/user:user.desk.trailNote",
-    "text": "Your decision and reason are stored with your role in the review trail.",
+    "text": "Your decision is in the audit log with your role, the reason with this review.",
     "kind": "text"
   },
   {
@@ -15095,6 +15180,31 @@
     "kind": "title"
   },
   {
+    "key": "i18n/user:user.endAccess.intro",
+    "text": "Ends all sessions in the console, in apps and on the command line within seconds. Disable the account at the identity provider first, or the person signs in again.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.endAccess.missing",
+    "text": "Choose a person and give a reason of at least 10 characters.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.endAccess.reason",
+    "text": "Reason",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.endAccess.reasonHint",
+    "text": "At least 10 characters. The reason is in the audit log.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.endAccess.title",
+    "text": "End a person's access",
+    "kind": "title"
+  },
+  {
     "key": "i18n/user:user.frameUi.accessTitle",
     "text": "Data access",
     "kind": "title"
@@ -15177,6 +15287,16 @@
   {
     "key": "i18n/user:user.frameUi.kind.llm",
     "text": "Language model: {label}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.frameUi.kind.media",
+    "text": "Recording: {label}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.frameUi.kind.offline",
+    "text": "Offline use",
     "kind": "text"
   },
   {
@@ -15303,6 +15423,16 @@
     "key": "i18n/user:user.frameUi.protectionTitle",
     "text": "How the platform protects your data",
     "kind": "title"
+  },
+  {
+    "key": "i18n/user:user.frameUi.recordings.photo",
+    "text": "photos",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.frameUi.recordings.speech",
+    "text": "speech",
+    "kind": "text"
   },
   {
     "key": "i18n/user:user.frameUi.requestAccess",
@@ -16045,6 +16175,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.manage.releaseState.held",
+    "text": "Approved, on hold",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.manage.releaseState.live",
     "text": "Live",
     "kind": "text"
@@ -16330,6 +16465,36 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.releaseProgress.changes",
+    "text": "Changes requested ({role}): {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.councilReason",
+    "text": "Reason of the works council: {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.done",
+    "text": "Approved: {roles}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.due",
+    "text": "Target: {date}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.rejected",
+    "text": "Rejected ({role}): {reason}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.releaseProgress.waiting",
+    "text": "Still needed: {roles}",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.audience.department.text",
     "text": "Everyone in your department. The app is reviewed first.",
     "kind": "text"
@@ -16352,6 +16517,11 @@
   {
     "key": "i18n/user:user.share.audience.intro",
     "text": "You can change this at any time. Every widening is checked again.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.audience.listDecides",
+    "text": "You have shared or restricted this app under “Share”. Since then that list decides who may open the app. Your choice here does not change it; it decides how the version is reviewed.",
     "kind": "text"
   },
   {
@@ -16386,7 +16556,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.team.text",
-    "text": "Everyone in your team. Someone from the team reviews the app first.",
+    "text": "Everyone in your team. The app is reviewed first; the last step says by whom.",
     "kind": "text"
   },
   {
@@ -16975,6 +17145,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.success.listDecidesLive",
+    "text": "The version is live. Who may open the app is still decided by the list under “Share”, not by the audience you just chose.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.success.listDecidesWaiting",
+    "text": "The app waits for approval. Who may open it afterwards is still decided by the list under “Share”, not by the audience you just chose.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.success.live",
     "text": "Submitted and live",
     "kind": "text"
@@ -16987,6 +17167,11 @@
   {
     "key": "i18n/user:user.share.success.open",
     "text": "Open app",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.success.toSharing",
+    "text": "Go to “Share”",
     "kind": "text"
   },
   {
@@ -20815,6 +21000,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.lifecycle.approved",
+    "text": "Approved, not live",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.lifecycle.archived",
     "text": "Archived",
     "kind": "text"
@@ -20840,8 +21030,28 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.lifecycle.pending_review",
+    "text": "In review",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.lifecycle.rejected",
+    "text": "Rejected",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.lifecycle.released",
     "text": "Released",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.lifecycle.returned",
+    "text": "Changes requested",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.lifecycle.withdrawn",
+    "text": "Withdrawn",
     "kind": "text"
   },
   {
@@ -21305,8 +21515,33 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.privacy.approvedLine",
+    "text": "Confirmed as second person by {name}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.completedLine",
+    "text": "Completed on {date}.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.privacy.downloadExport",
     "text": "Download disclosure",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.erasedLists",
+    "text": "Also deleted from the platform's own lists:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.erasedMatches",
+    "text": "{rows} entries deleted in {apps} apps:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.erasedNothing",
+    "text": "No entry named the person, so nothing was deleted.",
     "kind": "text"
   },
   {
@@ -21325,13 +21560,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.privacy.fromPerson",
+    "text": "Requested by {name} through “My data”.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.fromPersonUnknown",
+    "text": "Requested through “My data” by a person without a stored name.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.privacy.identifier",
     "text": "Identifier of the data subject",
     "kind": "text"
   },
   {
     "key": "i18n:base.privacy.identifierHint",
-    "text": "The id of the person from the identity provider (sub) is the safest choice. An e-mail address or personnel number finds entries in apps, but the account of the person only if your directory sends it to the platform.",
+    "text": "The id of the person from the identity provider (sub) is the safest choice. An e-mail address (capitals do not matter) or a personnel number (exactly as stored) finds entries in apps, but the account of the person only if your directory sends it to the platform.",
     "kind": "text"
   },
   {
@@ -21397,6 +21642,11 @@
   {
     "key": "i18n:base.privacy.noRequests",
     "text": "No open requests.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.noteLabel",
+    "text": "Note of the person:",
     "kind": "text"
   },
   {
@@ -21468,6 +21718,16 @@
     "key": "i18n:base.privacy.vvtTitle",
     "text": "Records of processing activities",
     "kind": "title"
+  },
+  {
+    "key": "i18n:base.privacy.written",
+    "text": "{app} / {table}: {rows} entries the person wrote without being named in them",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.privacy.writtenErasure",
+    "text": "These entries belong to the app. The erasure leaves them in place; the people responsible for the app delete personal details in them.",
+    "kind": "text"
   },
   {
     "key": "i18n:base.publish.approvers",
@@ -22016,7 +22276,7 @@
   },
   {
     "key": "i18n:base.review.changesHint",
-    "text": "What should change? The comment goes to the requester and into the audit log.",
+    "text": "What should change? The people responsible for the app read the comment with the version, and so does everyone who may read this review.",
     "kind": "text"
   },
   {
@@ -22075,8 +22335,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.codeDiffFirst",
+    "text": "No version of this app has been approved in a review yet. You therefore see its whole content.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.codeDiffLoading",
     "text": "Loading code changes …",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.codeDiffSince",
+    "text": "All changes since version {base}, the last version that a review approved.",
     "kind": "text"
   },
   {
@@ -22176,7 +22446,7 @@
   },
   {
     "key": "i18n:base.review.rejectIntro",
-    "text": "The reason goes to the requester and is stored in the audit log.",
+    "text": "The people responsible for the app read the reason with the version, and so does everyone who may read this review. The audit log records only the decision.",
     "kind": "text"
   },
   {

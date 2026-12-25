@@ -688,3 +688,85 @@ def test_admin_apply_refuses_collections_before_upload(
     assert json.loads(result.stdout)["error"]["code"] == "invalid_config"
     assert "collections" in result.stdout
     assert len(cp.calls) == before
+
+
+def test_admin_apply_says_what_waits_and_goes_on(
+    runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path
+) -> None:
+    """A proposal is not "applied", and one refusal does not hide the other documents."""
+    config = tmp_path / "config.yaml"
+    config.write_text(CONFIG, "utf-8")
+    waiting = "11111111-1111-1111-1111-111111111111"
+
+    def propose(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        entry = {**cp._entry_out("connectors", body), "enabled": False}  # noqa: SLF001
+        entry["state"] = "pending_creation"
+        cp.collections["connectors"] = [entry]
+        return httpx.Response(200, json={**entry, "pending_change_id": waiting})
+
+    cp.overrides["PUT /api/v1/connectors/{name}"] = propose
+    cp.overrides["PUT /api/v1/views/{name}"] = lambda _: httpx.Response(
+        422, json={"code": "source_unknown", "detail": "The data source is not registered."}
+    )
+    first = invoke(runner, "admin", "apply", "-f", str(config))
+    assert first.exit_code == 1, first.output
+    assert "Connector/erp: waiting for a second administrator" in first.output
+    assert "View/open-orders: not applied" in first.output
+    # Documents after the refused one are still sent, and no function of a mere proposal is.
+    assert "LlmModel/default: applied" in first.output
+    assert "Run the command again after the approval" in first.output
+    assert not [path for m, path, _ in cp.calls if m == "PUT" and path.endswith("/tools")]
+
+    # A second run leaves the proposal alone instead of replacing it.
+    del cp.overrides["PUT /api/v1/views/{name}"]
+    cp.calls.clear()
+    again = invoke(runner, "admin", "apply", "-f", str(config))
+    assert again.exit_code == 0, again.output
+    assert "Connector/erp: waiting for a second administrator" in again.output
+    assert not [path for m, path, _ in cp.calls if m == "PUT" and "/connectors/" in path]
+
+    # Approved: the functions follow.
+    del cp.overrides["PUT /api/v1/connectors/{name}"]
+    cp.collections["connectors"][0].update(state="active", enabled=True)
+    done = invoke(runner, "admin", "apply", "-f", str(config))
+    assert "Connector/erp: applied" in done.output
+    assert cp.tools["erp"][0]["name"] == "list_orders"
+
+
+def test_admin_apply_sends_what_the_document_says(
+    runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path
+) -> None:
+    """Rules for single documents and the key of a model backend are not dropped silently."""
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        """
+apiVersion: papaia-studio/v1
+kind: Connector
+metadata: {name: dms}
+spec:
+  url: https://dms.internal/mcp
+  auth_mode: gateway_sts
+  audience: dms
+  document_classification:
+    tools: [search]
+    items: results
+    attribute: tags
+    rules: [{match: hr, class: employee}]
+---
+apiVersion: papaia-studio/v1
+kind: LlmBackend
+metadata: {name: local}
+spec:
+  base_url: http://llm.internal/v1
+  credential_ref: env:PAPAIA_STUDIO_SECRET_LLM
+  models: {default: m}
+  location: local
+  max_class: internal
+""",
+        "utf-8",
+    )
+    dry = invoke(runner, "admin", "apply", "-f", str(config), "--dry-run")
+    assert dry.exit_code == 0, dry.output
+    assert "document_classification" in dry.output
+    assert "api_key_ref: env:PAPAIA_STUDIO_SECRET_LLM" in dry.output

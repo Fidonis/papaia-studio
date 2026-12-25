@@ -3264,6 +3264,29 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/reviews/{review_id}/code-diff": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Get Code Diff
+         * @description All files that changed since the last version a reviewer approved.
+         *
+         *     Without one, every file of the version. Changes that reached the live app
+         *     without a review since then are part of it.
+         */
+        readonly get: operations["get_code_diff_api_v1_reviews__review_id__code_diff_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/reviews/{review_id}/diff": {
         readonly parameters: {
             readonly query?: never;
@@ -3453,7 +3476,7 @@ export interface paths {
         };
         /**
          * Subject Request
-         * @description A request (without identifiers); a correction names whose entry it is about.
+         * @description A request (without identifiers), with the name of the person who asked.
          */
         readonly get: operations["subject_request_api_v1_subjects_requests__request_id__get"];
         readonly put?: never;
@@ -9176,6 +9199,25 @@ export interface components {
             readonly promote_on_approval?: boolean;
         };
         /**
+         * ReleaseDecisionOut
+         * @description One approver decision as the people responsible for the app see it: no name.
+         *
+         *     ``reason`` is set for a rejection and for requested changes.
+         */
+        readonly ReleaseDecisionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            readonly created_at: string;
+            /** Decision */
+            readonly decision: string;
+            /** Reason */
+            readonly reason?: string | null;
+            /** Role */
+            readonly role: string;
+        };
+        /**
          * ReleaseDetailOut
          * @description Release with manifest, check report and SBOM.
          */
@@ -9221,6 +9263,7 @@ export interface components {
             readonly promoted_at: string | null;
             /** Restored From Release Id */
             readonly restored_from_release_id?: string | null;
+            readonly review?: components["schemas"]["ReleaseReviewOut"] | null;
             /** Reviewed */
             readonly reviewed: boolean;
             /** Risk */
@@ -9237,6 +9280,7 @@ export interface components {
             readonly status: string;
             /** Tier */
             readonly tier: string;
+            readonly works_council?: components["schemas"]["ReleaseWorksCouncilOut"] | null;
         };
         /**
          * ReleaseOut
@@ -9276,6 +9320,7 @@ export interface components {
             readonly promoted_at: string | null;
             /** Restored From Release Id */
             readonly restored_from_release_id?: string | null;
+            readonly review?: components["schemas"]["ReleaseReviewOut"] | null;
             /** Reviewed */
             readonly reviewed: boolean;
             /** Risk */
@@ -9288,6 +9333,38 @@ export interface components {
             readonly status: string;
             /** Tier */
             readonly tier: string;
+            readonly works_council?: components["schemas"]["ReleaseWorksCouncilOut"] | null;
+        };
+        /**
+         * ReleaseReviewOut
+         * @description Where the review of a release stands: who has to approve, who has, until when.
+         */
+        readonly ReleaseReviewOut: {
+            /** Decisions */
+            readonly decisions: readonly components["schemas"]["ReleaseDecisionOut"][];
+            /**
+             * Due At
+             * Format: date-time
+             */
+            readonly due_at: string;
+            /** Required Roles */
+            readonly required_roles: readonly string[];
+            /** Status */
+            readonly status: string;
+        };
+        /**
+         * ReleaseWorksCouncilOut
+         * @description The works council's state of a release; reasons without the name of who objected.
+         */
+        readonly ReleaseWorksCouncilOut: {
+            /** Holds */
+            readonly holds: boolean;
+            /** Objection Deadline */
+            readonly objection_deadline?: string | null;
+            /** Reasons */
+            readonly reasons: readonly string[];
+            /** Status */
+            readonly status: string;
         };
         /**
          * RestoreIn
@@ -9345,11 +9422,24 @@ export interface components {
             readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
         };
         /**
+         * ReviewCodeDiffOut
+         * @description Every file that differs from the last version a reviewer approved.
+         */
+        readonly ReviewCodeDiffOut: {
+            /** Base Release Number */
+            readonly base_release_number: number | null;
+            /** Files */
+            readonly files: readonly components["schemas"]["FileDiffOut"][];
+            /** Release Number */
+            readonly release_number: number;
+        };
+        /**
          * ReviewDecisionOut
          * @description One approver decision on a review.
          *
          *     ``decided_by_name`` is the display name of the person who decided (never
          *     the subject id): the next approver must know whom to ask (ADR-0065).
+         *     ``reason`` is what the person wrote; everybody who may read the review reads it.
          */
         readonly ReviewDecisionOut: {
             /**
@@ -9361,6 +9451,8 @@ export interface components {
             readonly decided_by_name?: string | null;
             /** Decision */
             readonly decision: string;
+            /** Reason */
+            readonly reason?: string | null;
             /** Role */
             readonly role: string;
         };
@@ -9912,6 +10004,17 @@ export interface components {
             readonly state: "pending_review" | "active" | "revoked";
         };
         /**
+         * ShareReachOut
+         * @description Who may open the app through the audience of its live version.
+         */
+        readonly ShareReachOut: {
+            /** Audience Kind */
+            readonly audience_kind: string;
+            readonly label: components["schemas"]["ShareLabel"] | null;
+            /** Principal */
+            readonly principal: string | null;
+        };
+        /**
          * ShareSubjectOut
          * @description Who a table grant is for: the owners, everyone who may open the app, or a group.
          */
@@ -9943,6 +10046,10 @@ export interface components {
          * @description The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68).
          */
         readonly SharesOut: {
+            /** From Release */
+            readonly from_release: readonly components["schemas"]["ShareReachOut"][];
+            /** List Decides */
+            readonly list_decides: boolean;
             /** Owner Active */
             readonly owner_active: boolean;
             /** Shares */
@@ -10111,6 +10218,11 @@ export interface components {
             readonly rows: number;
             /** Table */
             readonly table: string;
+            /**
+             * Written
+             * @default false
+             */
+            readonly written?: boolean;
         };
         /**
          * SubjectRequestCloseIn
@@ -10130,6 +10242,8 @@ export interface components {
          * @description A data subject request (no identifiers).
          */
         readonly SubjectRequestOut: {
+            /** Approved By Name */
+            readonly approved_by_name?: string | null;
             /** Completed At */
             readonly completed_at: string | null;
             /**
@@ -10535,6 +10649,8 @@ export interface components {
             readonly description?: string | null;
             /** Enum */
             readonly enum?: readonly (string | number)[] | null;
+            /** Maximum */
+            readonly maximum?: number | null;
             /** Type */
             readonly type?: string | null;
         };
@@ -11218,6 +11334,10 @@ export interface components {
             readonly purpose_category: string;
             /** Release Number */
             readonly release_number: number;
+            /** Release Status */
+            readonly release_status: string;
+            /** Review Waiting */
+            readonly review_waiting?: string | null;
             /**
              * Sources
              * @default []
@@ -16845,6 +16965,37 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly get_code_diff_api_v1_reviews__review_id__code_diff_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewCodeDiffOut"];
                 };
             };
             /** @description Validation Error */

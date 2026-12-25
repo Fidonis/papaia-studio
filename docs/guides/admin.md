@@ -16,28 +16,26 @@ page are in [docs/screenshots/en/](../screenshots/en/) (`admin-*`).
 
 ## Role mapping
 
-papaia Studio has no user administration. Map IdP groups or claims to roles:
+papaia Studio has no user administration. It reads the roles from a claim of the sign-in token
+(`PAPAIA_STUDIO_CLAIM_ROLES`, default `roles`) and the groups from another
+(`PAPAIA_STUDIO_CLAIM_GROUPS`). Create these roles at your identity provider and assign them to groups there:
 
-```yaml
-apiVersion: papaia-studio/v1
-kind: RoleMapping
-spec:
-  roles:
-    platform_admin: { groups: [tooling-admins] }
-    connector_admin: { groups: [tooling-connectors] }
-    killswitch: { groups: [security-oncall] }
-    iso_breakglass: { groups: [iso] }
-    privacy_coordinator: { groups: [privacy-office] }
-    helpdesk: { groups: [servicedesk-l1] }
-    works_council_reader: { groups: [works-council] }
-    dpo_reader: { groups: [dpo] }
-    auditor: { groups: [internal-audit] }
-  qualification:
-    claim: ty_qual             # or group pattern
-    group_pattern: "papaia-studio-q(?P<level>[0-4])"
-```
+| Role | For example given to |
+|---|---|
+| `platform_admin`, `connector_admin` | administrators of the platform and of integrations |
+| `killswitch` | the on-call team for security |
+| `iso_breakglass` | the information security officer |
+| `privacy_coordinator`, `dpo`, `dpo_reader` | the data protection office |
+| `works_council`, `works_council_reader` | the works council |
+| `team_reviewer`, `data_owner`, `iso` | the people who approve apps |
+| `helpdesk`, `auditor` | support, internal revision |
 
-Role names above are the defaults described in
+The qualification level comes from the claim `ty_qual` or from a group
+(`PAPAIA_STUDIO_CLAIM_QUALIFICATION`, for example `group:^papaia-studio-q(\d)$`). In the papaia stack the roles
+`studio-reviewer`, `studio-admin` and `papaia-auditor` are translated
+([ADR-0091](../adr/0091-suite-connections-and-roles-from-the-catalog.md)).
+
+The roles are described in
 [security-model.md](../security/security-model.md#7-administrative-roles). Keep at least two
 `platform_admin` and two `killswitch` holders. Do not combine `iso_breakglass` with
 `platform_admin` in co-determined organisations.
@@ -60,12 +58,11 @@ spec:
   tools:
     - { name: search_documents, access: read, class: internal }
     - { name: get_document, access: read, class: confidential }
-  collections:                      # classes per tag set / collection
-    - { selector: { tag: hr }, class: employee }
 ```
 
-- Attach classes to functions (`tools`) and collections, not to the whole integration. Unknown
-  means highest.
+- Attach classes to functions (`tools`), not to the whole integration. Unknown means highest. Classes of
+  single documents come from their labels (`document_classification`,
+  [example](../../deploy/config-examples/connectors.yaml)).
 - `legacy_passthrough` is flagged red and forbidden for classes ≥ `personal`.
 - Integrations must verify audience, `ty_app` and `ty_scope` (contract tests exist for the
   bundled demo integration).
@@ -92,28 +89,28 @@ German walkthrough: [de/verwaltung-quellen.md](de/verwaltung-quellen.md).
 
 ```yaml
 apiVersion: papaia-studio/v1
+kind: DataSource
+metadata: { name: erp }
+spec: { kind: postgres, dsn_ref: "env:PAPAIA_STUDIO_SECRET_ERP_DSN" }
+---
+apiVersion: papaia-studio/v1
 kind: View
 metadata: { name: open-orders }
 spec:
-  connector: erp-sql
+  source: erp
   query: |
     SELECT region, supplier, count(*) AS orders, sum(amount) AS total
     FROM purchasing.open_orders WHERE region = :region GROUP BY region, supplier
-  params: { region: { type: text } }
-  result_schema:
-    - { name: region, type: text }
-    - { name: supplier, type: text }
-    - { name: orders, type: integer }
-    - { name: total, type: decimal }
-  class: internal
-  data_owner: { groups: [purchasing-leads] }
+  params: { region: { type: string, required: true } }
+  columns: [region, supplier, orders, total]
+  data_class: internal
+  owner: <subject id of the data owner>
   purpose: Purchasing overview
-  min_group_size: null              # set (≥ 5) for personal / employee data
-  recertify_months: 12
+  # For employee data also: aggregating: true, k_min: 5, k_column: <column with the number of people>
 ```
 
-Views are read-only with fixed result schemas; apps cannot send their own SQL. For `employee` data
-use aggregating queries and `min_group_size ≥ 5`.
+Views are read-only with fixed columns; apps cannot send their own SQL. For `employee` data
+use aggregating queries and `k_min ≥ 5`.
 
 ## Model catalog
 
@@ -126,8 +123,7 @@ spec:
   models: { default: some-local-model }
   location: local                              # local | eu | third_country
   max_class: professional_secret
-  training_use: none
-  budgets: { per_app_month_eur: 50, warn_at: 0.8 }
+  api_key_ref: env:PAPAIA_STUDIO_SECRET_LLM_LOCAL
 ```
 
 The gateway routes each request to a backend whose `max_class` covers the highest class in the
@@ -176,15 +172,15 @@ eyes).
 | Task | Where | Guide |
 |---|---|---|
 | Approve new integrations, data sources and models (second person) | Data directory → pending entries | [catalog-changes.md](../operations/catalog-changes.md) |
-| End someone's sessions and sign-ins at once | Users → user → "End all sessions and sign-ins" | [deprovisioning.md](../operations/deprovisioning.md) |
+| End someone's sessions and sign-ins at once | Administration > Overview, card "End a person's access" | [deprovisioning.md](../operations/deprovisioning.md#end-access-at-once) |
 | Register MS SQL, file (DATEV), OData and Power BI sources | Data catalog → Sources | [data-views-mssql.md](../connectors/data-views-mssql.md), [datev-csv-pattern.md](datev-csv-pattern.md), [odata.md](../connectors/odata.md), [power-bi.md](../connectors/power-bi.md) |
 | Choose who the source sees (platform or person) | Source → identity | [data-views-identity.md](../connectors/data-views-identity.md) |
 | Mail and workflow targets | Data catalog → Outbound targets | [outbound-mail-and-workflows.md](outbound-mail-and-workflows.md) |
 | Kiosk devices | Kiosk devices | [kiosk.md](kiosk.md) |
 | Reviewer deputies and fallback | Reviews → capacity | [presets.md](../governance/presets.md) (`review_fallback`) |
 | Mark an app audit-relevant | App → manage → "Review every change" | – |
-| Works-council feed | Compliance → Works council | [works-council.md](../compliance/works-council.md) |
-| Requests from "My data" | Privacy → requests marked "from the person" | [gdpr.md](../compliance/gdpr.md) |
+| Works-council feed | Review → Works council (menu) | [works-council.md](../compliance/works-council.md) |
+| Requests from "My data" | Review → Data protection (menu): requests with the name of the person who asked | [gdpr.md](../compliance/gdpr.md) |
 | Rights proof before go-live | – | [rights-proof-acceptance.md](../operations/rights-proof-acceptance.md) |
 
 ## My area and data-subject requests

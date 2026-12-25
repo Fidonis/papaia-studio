@@ -331,16 +331,17 @@ export class Kpi extends SourceBlock<KpiBlock> {
     // The large figure counts everything; the change is about this period only, so it says so first.
     const about = (text: string): string => t("kpi.about", { period: t(`kpi.now.${compare.period}`), change: text });
     if (difference === 0) return { direction: "same", good: false, text: about(t("kpi.unchanged")), detail, note };
-    const signed = `${difference > 0 ? "+" : "−"}${this.text(Math.abs(difference))}`;
+    const size = this.text(Math.abs(difference));
+    const signed = `${difference > 0 ? "+" : "−"}${size}`;
     // A share changes by points; a change from 0 has no percentage.
     const points = Math.round(tidy(Math.abs(difference) * 100) * 100) / 100;
     const change =
       this.isShare()
         ? points === 0
           ? undefined
-          : t("kpi.points", { points: `${difference > 0 ? "+" : "−"}${formatNumber(points, env.locale)}` })
+          : t("kpi.points", { points: formatNumber(points, env.locale) })
         : previous === 0
-          ? signed
+          ? size
           : formatPercentChange(difference / Math.abs(previous), env.locale);
     if (change === undefined) return { direction: "same", good: false, text: about(this.isShare() ? t("kpi.almost") : `${t("kpi.almost")} (${signed})`), detail, note };
     const up = difference > 0;
@@ -364,15 +365,21 @@ export class Kpi extends SourceBlock<KpiBlock> {
     return { met: false, text: env.t("kpi.target_missing", { target: shown, gap, share: formatKpi(share, "percent", undefined, env.locale) }), share };
   }
 
+  /** There are entries, but the filter of the page leaves none. */
+  private nothingMatches(): boolean {
+    return this.state.rows.length > 0 && !this.incomplete() && (this.whole()?.results["all"]?.total.rows ?? this.filtered().rows.length) === 0;
+  }
+
   private read(): string | undefined {
     if (this.state.status !== "ready" || this.waiting()) return undefined;
     const { block } = this.props;
     const { value, blocked } = this.figure();
     if (blocked) return `${block.label}: ${this.props.env.t("figure.not_combinable")}`;
-    if (value === undefined) return undefined;
+    if (value === undefined) return this.nothingMatches() ? `${block.label}: ${this.props.env.t("empty.filter")}` : undefined;
     const parts = [`${block.label}: ${this.text(value)}.`];
     if (block.target !== undefined) parts.push(`${this.target(value, block.target).text}.`);
     if (this.state.rows.length === 0) parts.push(this.props.env.t("empty.rows"));
+    else if (this.nothingMatches()) parts.push(this.props.env.t("empty.filter"));
     else if (block.compare !== undefined && !this.incomplete()) {
       const { text, detail } = this.change(block.compare);
       parts.push(detail === undefined ? text : `${text}. ${detail}`);
@@ -403,7 +410,8 @@ export class Kpi extends SourceBlock<KpiBlock> {
     const { value, blocked } = this.figure();
     const target = block.target === undefined ? undefined : this.target(value, block.target);
     // Nothing recorded yet, or only a part of the rows: neither says anything about periods.
-    const periods = this.state.rows.length > 0 && !this.incomplete();
+    const unmatched = this.nothingMatches();
+    const periods = this.state.rows.length > 0 && !this.incomplete() && !unmatched;
     const change = block.compare === undefined || !periods ? undefined : this.change(block.compare);
     return html`${blocked ? html`<p class="pb-state">${env.t("figure.not_combinable")}</p>` : valueLine(value === undefined ? env.t("kpi.none") : this.text(value))}
       ${target === undefined
@@ -423,6 +431,7 @@ export class Kpi extends SourceBlock<KpiBlock> {
           </div>`}
       ${block.spark === undefined || !periods ? null : this.spark(block.spark)}
       ${this.state.rows.length === 0 ? this.nothingYet() : null}
+      ${unmatched ? html`<p class="pb-kpi-detail">${env.t("empty.filter")}</p>` : null}
       ${this.incomplete() && (block.compare !== undefined || block.spark !== undefined) ? html`<p class="pb-kpi-detail">${env.t("kpi.cut")}</p>` : null}`;
   }
 

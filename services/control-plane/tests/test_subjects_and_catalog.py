@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 
 from papaia_studio_control_plane.context import AppContext
-from papaia_studio_control_plane.models import SubjectRequest
+from papaia_studio_control_plane.models import PrincipalRecord, SubjectRequest
 from papaia_studio_control_plane.services.catalog import schema_hash
 from papaia_studio_control_plane.services.subjects import store_schema_name
 
@@ -447,3 +448,134 @@ async def test_legacy_tool_inventory(api: Any) -> None:
         "GET", "/api/v1/inventory", "u-inv", claims={"roles": ("inventory_admin",)}
     )
     assert any(row.get("name") == "Budget.xlsx" for row in inventory.json()), inventory.text
+
+
+WRITER_MANIFEST = (
+    STORE_MANIFEST.replace("contacts", "loans")
+    + """\
+      - name: notes
+        class: internal
+        columns:
+          - {name: body, type: text}
+"""
+)
+
+
+async def _written_store(ctx: AppContext, app_id: str) -> str:
+    """Tables as the gateway creates them, with the person who created each row."""
+    schema = store_schema_name(uuid.UUID(app_id))
+    async with ctx.db.session() as session:
+        await session.execute(text(f'CREATE SCHEMA "{schema}"'))
+        for table, field in (("people", "email"), ("notes", "body")):
+            await session.execute(
+                text(f'CREATE TABLE "{schema}".{table} (id text, {field} text, _owner_sub text)')
+            )
+        for table, key, value, owner in (
+            ("people", "p1", "Alice@Example.test", "u-alice"),
+            ("people", "p2", "max@example.test", "u-alice"),
+            ("people", "p3", None, "u-bob"),
+            ("notes", "n1", "Order paper", "u-alice"),
+            ("notes", "n2", "u-alice called", "u-bob"),
+        ):
+            await session.execute(
+                text(f'INSERT INTO "{schema}".{table} VALUES (:k, :v, :o)'),  # noqa: S608
+                {"k": key, "v": value, "o": owner},
+            )
+    return schema
+
+
+async def test_entries_a_person_wrote_are_counted_copied_and_not_called_deleted(
+    flow: Any, ctx: AppContext
+) -> None:
+    await flow.touch("u-priv1", **PRIVACY, name="Petra Privacy")
+    app = await flow.create_app("loans")
+    await flow.commit(app["id"], {"papaia-studio.yaml": WRITER_MANIFEST})
+    released = await flow.request_release(app["id"])
+    assert released.status_code == 201, released.text
+    await _approve_all(flow, released.json())
+    schema = await _written_store(ctx, app["id"])
+    async with ctx.db.session() as session:
+        await session.execute(
+            update(PrincipalRecord)
+            .where(PrincipalRecord.sub == flow.AUTHOR)
+            .values(user_name="alice@example.test", display_name="Alice Author")
+        )
+    fresh = {**flow.author_claims(), "auth_time": int(time.time())}
+    mine = await flow.api.request("GET", "/api/v1/me/data", flow.AUTHOR, claims=fresh)
+    # Her address in capitals, the entry she made about somebody else, and her note.
+    assert [(r["table_label"], r["rows"]) for r in mine.json()["store_rows"]] == [
+        ("notes", 1),
+        ("people", 2),
+    ]
+
+    async def ask(kind: str) -> dict[str, Any]:
+        created = await flow.api.request(
+            "POST",
+            "/api/v1/me/data/requests",
+            flow.AUTHOR,
+            claims=fresh,
+            json={"kind": kind, "note": "I leave in June"},
+        )
+        assert created.status_code == 201, created.text
+        found = await flow.api.request(
+            "GET",
+            f"/api/v1/subjects/requests/{created.json()['id']}",
+            "u-priv1",
+            claims=PRIVACY,
+        )
+        return dict(found.json())
+
+    copy = await ask("access")
+    assert (copy["person_name"], copy["note"]) == ("Alice Author", "I leave in June")
+    listed = await flow.api.request("GET", "/api/v1/subjects/requests", "u-priv1", claims=PRIVACY)
+    (summary,) = listed.json()
+    assert sorted((m["table"], m["rows"], m["written"]) for m in summary["matches"]) == [
+        ("notes", 1, True),
+        ("people", 1, False),
+        ("people", 1, True),
+    ]
+
+    async def act(request_id: str, action: str, sub: str = "u-priv1") -> Any:
+        claims = {**PRIVACY, "auth_time": int(time.time())}
+        done = await flow.api.request(
+            "POST", f"/api/v1/subjects/requests/{request_id}:{action}", sub, claims=claims
+        )
+        assert done.status_code == 200, done.text
+        return done.json()
+
+    await act(copy["id"], "approve-export")
+    exported = await flow.api.request(
+        "GET",
+        f"/api/v1/subjects/requests/{copy['id']}/export",
+        "u-priv1",
+        claims={**PRIVACY, "auth_time": int(time.time())},
+    )
+    tables = [(t["table"], len(t["rows"])) for t in exported.json()]
+    assert sorted(tables) == [
+        ("apps_responsible_for", 1),
+        ("notes", 1),
+        ("people", 1),
+        ("people", 1),
+        ("profile", 1),
+    ]
+    (profile,) = [t["rows"][0] for t in exported.json() if t["table"] == "profile"]
+    assert profile["display_name"] == "Alice Author"
+
+    erasure = await ask("erasure")
+    await act(erasure["id"], "approve-erasure")
+    done = await flow.api.request(
+        "GET", f"/api/v1/subjects/requests/{erasure['id']}", "u-priv2", claims=PRIVACY
+    )
+    assert done.json()["completed_at"] is not None
+    assert done.json()["approved_by_name"] == "Petra Privacy"
+    # What names her is gone; what she only wrote is the app's record and stays, as the page says.
+    assert await _rows(ctx, schema) == ["p2", "p3"]
+    async with ctx.db.session() as session:
+        left = await session.execute(text(f'SELECT id FROM "{schema}".notes ORDER BY id'))  # noqa: S608
+        assert list(left.scalars()) == ["n1", "n2"]
+        (event,) = [
+            e
+            async for e in ctx.trail.iter_events(session, "acme")
+            if e.event_type == "subject.erased"
+        ]
+    assert (event.body["data"]["rows"], event.body["data"]["tables"]) == (1, 1)

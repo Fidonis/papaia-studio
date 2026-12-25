@@ -139,3 +139,51 @@ describe("sharing tab", () => {
     expect(within(dialog).getByText(/The group directory is not available yet/u)).toBeInTheDocument();
   });
 });
+
+describe("sharing before the first share", () => {
+  const TEAM_REACH = { owner_active: true, shares: [], list_decides: false, from_release: [{ audience_kind: "idp_group", principal: "controlling", label: null }] };
+
+  it("names who opens the app through the audience of the version, and ends that at once", async () => {
+    const { container, calls } = renderApp("/apps/app-1?tab=sharing", { routes: { ...ROUTES, "GET /api/v1/apps/app-1/shares": TEAM_REACH, "POST /api/v1/apps/app-1/shares": { ...SHARES.shares[0], audience_kind: "only_me", principal: null } } });
+    expect(await screen.findByText("controlling")).toBeInTheDocument();
+    expect(screen.queryByText(/not shared with anybody/u)).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+    await userEvent.click(screen.getByRole("button", { name: "End access" }));
+    const dialog = await screen.findByRole("dialog", { name: "End access for everyone?" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "End access" }));
+    await waitFor(() => {
+      expect(calls.find((c) => c.method === "POST")?.body).toEqual({ audience_kind: "only_me", principal: null, role: "viewer" });
+    });
+  });
+
+  it("says that nobody else opens the app only when that is so", async () => {
+    renderApp("/apps/app-1?tab=sharing", { routes: { ...ROUTES, "GET /api/v1/apps/app-1/shares": { ...TEAM_REACH, from_release: [] } } });
+    expect(await screen.findByText(/not shared with anybody/u)).toBeInTheDocument();
+  });
+});
+
+describe("a version on its way to release", () => {
+  const RELEASE = { id: "r-1", app_id: "app-1", number: 1, commit_sha: "c", digest: "d", status: "pending_review", tier: "K", data_class: "employee", reviewed: false, sampled: false, approved_scopes: [], risk: {}, diff: [], promoted_at: null, created_at: "2026-11-20T10:00:00Z", restored_from_release_id: null, works_council: null };
+  const REVIEW = { status: "open", required_roles: ["data_owner", "iso"], due_at: "2026-11-27T10:00:00Z", decisions: [{ role: "data_owner", decision: "approve", created_at: "2026-11-21T10:00:00Z", reason: null }] };
+  const releases = (over: Record<string, unknown>) => ({ ...ROUTES, "GET /api/v1/apps/app-1/releases": page([{ ...RELEASE, review: REVIEW, ...over }]) });
+
+  it("tells the author which approval is missing, which is there and until when", async () => {
+    renderApp("/apps/app-1?tab=releases", { routes: releases({}) });
+    expect(await screen.findByText(/Still needed: Information security · Approved: Data owner · Target: .*2026/u)).toBeInTheDocument();
+  });
+
+  it("shows the reason of a refusal", async () => {
+    const review = { ...REVIEW, status: "rejected", decisions: [{ role: "iso", decision: "reject", created_at: "2026-11-21T10:00:00Z", reason: "The target is not allowed." }] };
+    renderApp("/apps/app-1?tab=releases", { routes: releases({ status: "rejected", review }) });
+    expect(await screen.findByText("Rejected (Information security): The target is not allowed.")).toBeInTheDocument();
+  });
+
+  it("does not offer a version the works council holds, and says why it is held", async () => {
+    const review = { ...REVIEW, status: "approved" };
+    renderApp("/apps/app-1?tab=releases", { routes: releases({ status: "approved", review, works_council: { status: "objected", objection_deadline: null, holds: true, reasons: ["Groups of three are too small."] } }) });
+    expect(await screen.findByText("Reason of the works council: Groups of three are too small.")).toBeInTheDocument();
+    expect(screen.getByText("Approved, on hold")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Activate/u })).toBeNull();
+  });
+});
+

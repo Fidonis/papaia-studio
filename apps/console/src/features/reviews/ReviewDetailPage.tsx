@@ -21,10 +21,10 @@ import { Link, useParams } from "react-router";
 
 import { useApi } from "../../api/context";
 import { ApiError } from "../../api/http";
-import { invalidate } from "../../api/queries";
+import { invalidate, useRead } from "../../api/queries";
 import { type ApproverRole, type ReviewDetail, severityCounts, slaStateOf } from "../../api/types";
 import { Button } from "../../components/Button";
-import { DiffView } from "../../components/DiffView";
+import { DiffView, vendoredLast } from "../../components/DiffView";
 import { Alert, Badge, ErrorState, Loading } from "../../components/Feedback";
 import { SelectField } from "../../components/Form";
 import { Ampel, CapabilityDiffList, CheckFindings, SlaBadge, TierBadge } from "../../components/Governance";
@@ -163,21 +163,18 @@ function isUnavailable(error: unknown): boolean {
   return error instanceof ApiError && (error.status === 404 || error.status === 403);
 }
 
-function CodeChanges({ appId, releaseId }: { readonly appId: string; readonly releaseId: string }): ReactNode {
+function CodeChanges({ reviewId }: { readonly reviewId: string }): ReactNode {
   const { t } = useI18n();
-  const api = useApi();
-  const release = useQuery({ queryKey: ["release", appId, releaseId], queryFn: () => api.release(appId, releaseId) });
-  const sha = release.data?.commit_sha;
-  const diff = useQuery({
-    queryKey: ["commitDiff", appId, sha],
-    queryFn: () => api.commitDiff(appId, sha ?? ""),
-    enabled: sha !== undefined,
-  });
-  const error = release.isError ? release.error : diff.isError ? diff.error : null;
-  if (error !== null && isUnavailable(error)) return <p className="meta">{t("review.codeDiffUnavailable")}</p>;
-  if (error !== null) return <ErrorState error={error} />;
+  const diff = useRead("reviewCodeDiff", [reviewId]);
+  if (diff.isError) return isUnavailable(diff.error) ? <p className="meta">{t("review.codeDiffUnavailable")}</p> : <ErrorState error={diff.error} onRetry={() => void diff.refetch()} />;
   if (!diff.isSuccess) return <Loading label={t("review.codeDiffLoading")} />;
-  return <DiffView files={diff.data.files} />;
+  const { base_release_number: base, files } = diff.data;
+  return (
+    <>
+      <p className="meta">{base === null ? t("review.codeDiffFirst") : t("review.codeDiffSince", { base })}</p>
+      <DiffView files={vendoredLast(files)} />
+    </>
+  );
 }
 
 /** Who asked, for what, with which data and for whom: what a reviewer judges first (ADR-0065). */
@@ -308,6 +305,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
                 {d.decided_by_name == null
                   ? t("review.decisionLine", { role: label("approver", d.role), outcome: label("review.outcome", d.decision), date: dateTime(d.created_at) })
                   : t("review.decisionLineBy", { role: label("approver", d.role), outcome: label("review.outcome", d.decision), who: d.decided_by_name, date: dateTime(d.created_at) })}
+                {d.reason == null || d.reason === "" ? null : <blockquote className="review-reason">{d.reason}</blockquote>}
               </li>
             ))}
           </ul>
@@ -315,7 +313,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
       </section>
       <section aria-labelledby="review-code">
         <h2 id="review-code">{t("review.codeDiff")}</h2>
-        <CodeChanges appId={review.app_id} releaseId={review.release_id} />
+        <CodeChanges reviewId={review.id} />
       </section>
 
       <section aria-labelledby="review-decide" className="card">

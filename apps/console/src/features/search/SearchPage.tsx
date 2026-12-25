@@ -73,7 +73,8 @@ export function SearchPage(): ReactNode {
           </Button>
         </form>
       </div>
-      {query.trim() === "" ? null : (
+      {/* The shell registers its pages right after the first render; until then "no page matches" would be wrong. */}
+      {query.trim() === "" || commands.length === 0 ? null : (
         <section aria-labelledby={`${id}-pages`}>
           <h2 id={`${id}-pages`}>{t("search.pages")}</h2>
           {pages.length === 0 ? (
