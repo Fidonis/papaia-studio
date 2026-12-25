@@ -42,7 +42,10 @@ photo or PDF ─► dialog of the platform makes pictures ─► gateway stores 
    In a `kind: LlmBackend` document, `images: true` holds for every alias of the document.
 3. **The right class.** Delivery notes often hold names. The class of the app's table decides which backend may
    read the page; a backend below that class is not asked, and the app says that it is not allowed.
-4. **Within the papaia platform:** the platform catalog has to list the alias with its highest class.
+4. **Within the papaia platform:** the model has to stand behind the alias `papaia-chat`, because Studio's model key
+   opens no other one for apps, and the platform catalog has to list that alias with its highest class. The catalog
+   entry and the two ways to add it are in the
+   [add-on README](../../deploy/papaia-addon/README.md#reading-documents-needs-a-model-that-reads-images).
 5. **Room for long answers.** The model repeats the text of all pages. `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS`
    (default 8192) and `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (default 120 seconds) bound that; the context window of
    the model has to hold pictures and answer.

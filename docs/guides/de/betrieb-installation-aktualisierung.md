@@ -7,8 +7,12 @@ Schritten steht in [docs/operations/upgrades.md](../../operations/upgrades.md).
 ## Neu installieren
 
 ```bash
-tools/papaia-ctl addon install papaia-studio --path=<Studio-Checkout>/deploy/papaia-addon
+tools/papaia-ctl addon install papaia-studio --path=<Studio-Checkout>/deploy/papaia-addon --accept-unlisted-images
 ```
+
+Die Stückliste des Kerns nennt die Images von Studio noch nicht. Ohne die Option nennt der Befehl sie mit ihren
+Digests und installiert nichts; mit ihr nimmt er genau diese Digests für Studio an. Vergleichen Sie sie vorher mit
+den Versionshinweisen.
 
 Der Befehl fragt die Werte aus `papaia-app.yaml` ab, erzeugt Passwörter und Tokens und legt die
 Realm-Clients und die beiden Proxy-Hosts `studio` und `apps` an. Die sechs Schlüssel erzeugt er
@@ -19,9 +23,8 @@ Realm-Clients und die beiden Proxy-Hosts `studio` und `apps` an. Die sechs Schl�
    `CHANGE_ME` enthält oder leer ist, einen eigenen Wert aus `openssl rand -base64 32` ein. Bewahren
    Sie die Werte sicher auf: Ohne sie sind gespeicherte Daten, Pseudonyme und Audit-Log nicht mehr
    lesbar. An einem Terminal fragt die Installation danach; bestätigen Sie die Frage nicht leer.
-2. **Nur Kern 1.14.0:** `addon install` und jeder `addon start` brauchen `--insecure-images`, und drei
-   Zertifikatsordner müssen einmal übergeben werden
-   ([Gründe und Befehle](../../../deploy/papaia-addon/README.md#images-and-certificates-on-core-1140)).
+2. **Zertifikate, wenn `papaia-ctl` nicht als root läuft:** einmal `sudo tools/papaia-ctl pki renew`
+   ([Gründe, und die Befehle für Kern 1.14.0](../../../deploy/papaia-addon/README.md#images-and-certificates)).
 3. **Starten:** `tools/papaia-ctl addon start papaia-studio`.
 
 Vor dem

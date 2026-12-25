@@ -201,8 +201,9 @@ Die Entscheidung steht in ADR-0070.
 
 ## Abläufe in papaia Flow freigeben
 
-Apps starten Abläufe nur über Ausgangsziele mit dem Kanal `flow`. Pro Ablauf (und pro Signal)
-legen Sie ein Ziel an: Flow-Adresse, Verbindung für den Token-Tausch (Zielgruppe `flow`), Name
-des Ablaufs, Modus `start` oder `signal` und die höchste Datenklasse. Eine zweite Person aus der
-Verwaltung bestätigt jedes Ziel. Der Ablauf läuft im Namen der angemeldeten Person; Flow sieht
-keine App- oder Nutzerkennungen aus Studio. Einzelheiten: `docs/contracts/studio-flow.md`.
+Meist fragt jemand im Baukasten an; die Anfrage steht unter **Meine Aufgaben** und öffnet **Datenkatalog ›
+Ausgehende Ziele** mit ausgefülltem Formular. Sonst wählen Sie dort **Ablauf freischalten**. Sie prüfen Name,
+Kennung des Ablaufs und höchste Datenklasse; Adresse und Verbindung kommen von der Plattform. Eine zweite Person aus
+der Verwaltung gibt das Ziel unter **Richtlinien › Offene Änderungen** frei. Beide Schritte brauchen eine frische
+Anmeldung. Der Ablauf läuft im Namen der angemeldeten Person; Flow sieht keine App- oder Nutzerkennungen aus Studio.
+Signale und ein Flow außerhalb der Plattform: `docs/contracts/studio-flow.md`.

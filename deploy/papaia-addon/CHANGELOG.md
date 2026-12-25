@@ -70,8 +70,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - An existing client `papaia-studio-gateway` keeps sending group names. Switch "Full group path" on in its mapper
   `groups` in Keycloak (README, Keycloak checklist, item 5).
 - Flow 0.1 is not reachable for Studio; update Flow to 0.2.
-- On core 1.14.0 the install needs `--insecure-images`, and three certificate folders have to be handed over by
-  hand (README, "Images and certificates on core 1.14.0").
+- The install needs `--accept-unlisted-images`, checked with core 1.15.0. On core 1.14.0 three certificate folders
+  have to be handed over by hand (README, "Images and certificates").
 - After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed

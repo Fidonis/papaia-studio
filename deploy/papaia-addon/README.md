@@ -103,7 +103,9 @@ removed is no longer used, both without a restart of Studio. Only two things are
 
 1. **Confirm the pairings** below, once per neighbour, then run `papaia-ctl realm sync`.
 2. **Start Studio again after installing Flow** (`papaia-ctl addon start papaia-studio`), so that the
-   gateway joins Flow's network.
+   gateway joins Flow's network. The same is needed after everything that creates the networks anew, a `restore` or
+   `stop --clean-up --addons` with `start`: core 1.15.0 starts Studio before Flow, and the gateway stays outside.
+   Apps then keep entries as "saved, not handed over yet", and `doctor` of the add-on says that Flow does not answer.
 
 Flow has to be 0.2 or later. Flow 0.1 answers other modules over TLS while the catalog lists it with
 `http`; Studio and Me then both say that Flow is not reachable, and no setting changes that.
@@ -185,6 +187,10 @@ data owner.
 > after each of them and check that a holder can open
 > "Verwaltung › Notstopp". While the mapping is missing, nobody can trigger the emergency stop in
 > Studio; the platform halt (`papaia-ctl halt set`) still works.
+>
+> The same holds for approvals: with the default preset `midsize`, an app that hands its entries to a workflow of
+> papaia Flow needs `data_owner` **and** `iso`, held by two people. Without the two roles nobody finds the request in
+> their list and the app cannot be released.
 
 ### Platform halt
 
@@ -254,9 +260,35 @@ also names what a reverse proxy has to allow.
 ## Reading documents (needs a model that reads images)
 
 Apps can read photographed documents and PDFs into fields (ADR-0103). No model of the add-on's seed is
-marked as able to do so: an administrator adds an alias of the platform that reads images to the model
-catalog with `images: true`. The platform catalog has to list that alias with its highest class. Read
-[Reading documents](../../docs/guides/documents.md) first.
+marked as able to do so. Read [Reading documents](../../docs/guides/documents.md) first, then:
+
+1. Put a model that reads images behind the platform's alias `papaia-chat` (`PAPAIA_DEFAULT_MODEL`, or the overlay
+   of the model gateway). Studio's model key opens `papaia-chat` and `papaia-structured` only: any other alias of
+   the platform is refused with `403 key_model_access_denied`.
+2. Add a model with `images: true` to Studio's catalog. The console lists models but cannot add one. Either apply the
+   document with `papaia-studio admin apply` (a second administrator approves it), or put it into the seed
+   directory, where it is taken over at the next start of the control plane without a second person:
+
+   ```yaml
+   # integration/papaia-studio/seed/default/llm-models/documents.yaml
+   ---
+   alias: documents
+   backends:
+     - id: documents-litellm
+       base_url: http://litellm:4000/v1
+       model: papaia-chat
+       api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
+       location: local
+       max_class: internal
+       images: true
+   ```
+
+   ```bash
+   papaia-ctl addon stop papaia-studio
+   papaia-ctl addon start papaia-studio
+   ```
+
+   "Verwaltung > Datenkatalog > Modelle" then shows the model with "Liest Bilder".
 
 ## Language models
 
@@ -309,8 +341,9 @@ its own (PLT-41, STU-13):
 cp -r deploy/papaia-addon addons/papaia-studio
 
 # 2. Install: seeds .env in the config bundle, registers in deployment.yaml, renders config.
-#    See "Images and certificates on core 1.14.0" below for --insecure-images.
-papaia-ctl addon install papaia-studio --path=addons/papaia-studio
+#    The bill of materials of the core does not list Studio's images yet, so the option is
+#    needed; see "Images and certificates" below.
+papaia-ctl addon install papaia-studio --path=addons/papaia-studio --accept-unlisted-images
 
 # 3. Fill the six keys that are still CHANGE_ME, each with a value of its own. Keep
 #    them: without them the stored data, pseudonyms and trail cannot be read again.
@@ -325,20 +358,25 @@ done
 #    host (INGRESS_APP_DOMAIN of the core, locally <env>.papaia-apps.localhost).
 #    If set, it must be the `apps` URL that `papaia-ctl proxy list` prints.
 
-# 4. Start
+# 4. Not as root? Hand the certificates over once, before the first start.
+sudo papaia-ctl pki renew
+
+# 5. Start
 papaia-ctl addon start papaia-studio
 ```
 
-### Images and certificates on core 1.14.0
+### Images and certificates
 
-- **Images.** The bill of materials of suite 1.14.0 lists none of Studio's images and another version of
-  PostgreSQL. `--accept-unlisted-images` does not help, because it never accepts another version of a listed image:
-  `addon install` and every `addon start` need `--insecure-images`, which checks neither digest nor signature.
-  This ends with a suite that lists Studio.
-- **Certificates.** Core 1.14.0 always issues certificates of the suite PKI. When `papaia-ctl` does not run as root,
-  the first start warns that files belong to the wrong account, and gateway, app host and database cannot read
-  their keys. `papaia-ctl pki renew` as root changes nothing while the certificates are valid. Hand the three
-  folders over once, then start again:
+- **Images.** The bill of materials of the core lists none of Studio's images yet. `addon install` therefore stops,
+  names the images with their digests and installs nothing. With `--accept-unlisted-images` it accepts exactly
+  these digests for Studio and writes an audit row; `addon start` and `start` need no option afterwards. Compare
+  the digests with the release notes first. Checked with core 1.15.0. `--insecure-images` is not needed: it checks
+  neither digest nor signature.
+- **Certificates.** The core issues certificates of the suite PKI. When `papaia-ctl` does not run as root, gateway,
+  app host and database cannot read their keys until the files are handed over once. From core 1.15.0 on
+  `sudo papaia-ctl pki renew` does that; until then `start` stops and names the command.
+- **Core 1.14.0.** `pki renew` changes nothing there while the certificates are valid. Hand the three folders over by hand, then
+  start again:
 
   ```bash
   cd "$PAPAIA_CONFIG_DIR/pki/papaia-studio"
@@ -348,6 +386,13 @@ papaia-ctl addon start papaia-studio
   ```
 
 ### Keycloak checklist
+
+Persons and the roles `studio-*` are managed on the *Users* page of papaia-manager. Groups, the duty roles and
+the token scope need Keycloak's own admin console, which the edge serves only in a window: set
+`KEYCLOAK_CONSOLE_WINDOW_MAX_MINUTES` in the core's `.env`, then
+`papaia-ctl keycloak-console open --minutes=30 --reason=...` (core README, "Keycloak admin console window"). A person
+with `papaia-admin` can create groups and roles there; only the account `admin` of the realm `master` may change the
+token scope of a client (item 3), everybody else gets 403.
 
 1. Client `papaia-studio-gateway` is created automatically by cores with managed add-on clients
    (secret from `PAPAIA_STUDIO_OIDC_CLIENT_SECRET`, root URL from `PAPAIA_STUDIO_PUBLIC_URL`). On older
@@ -497,7 +542,7 @@ requested in the `pki:` block of `papaia-app.yaml`:
 
 The switch is the variable alone; nothing else changes in `.env`. Under `PAPAIA_SECURITY_PROFILE=kritis`
 the add-on starts only with it. The certificates are read at start: after a renewal the PKI restarts
-the add-on (or run `papaia-ctl addon restart papaia-studio`). The proxy hop from
+the add-on (or run `papaia-ctl addon stop papaia-studio` and `papaia-ctl addon start papaia-studio`). The proxy hop from
 nginx-proxy-manager to the console and app-host, and from the console to the gateway and the
 builder MCP server, stays inside the internal app network and
 is not covered here. For a local test set, `scripts/dev-pki.sh` in the repository issues a throwaway

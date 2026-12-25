@@ -44,7 +44,11 @@ Foto oder PDF ─► Dialog der Plattform macht Bilder ─► Gateway speichert 
    In einem Dokument `kind: LlmBackend` gilt `images: true` für jeden Alias darin.
 3. **Die passende Klasse.** Auf Lieferscheinen stehen oft Namen. Die Klasse der Tabelle entscheidet, welches
    Backend die Seite lesen darf; eines darunter wird nicht gefragt, und die App sagt, dass sie das nicht darf.
-4. **In der papaia-Plattform:** Der Plattformkatalog muss den Alias mit seiner höchsten Klasse nennen.
+4. **In der papaia-Plattform:** Das Modell muss hinter dem Alias `papaia-chat` stehen, denn der Modellschlüssel von
+   Studio öffnet für Apps keinen anderen, und der Plattformkatalog muss diesen Alias mit seiner höchsten Klasse
+   nennen. Den Eintrag im Modellkatalog und die zwei Wege, ihn anzulegen, nennt die
+   [README der Erweiterung](../../../deploy/papaia-addon/README.md#reading-documents-needs-a-model-that-reads-images)
+   (englisch).
 5. **Platz für lange Antworten.** Das Modell wiederholt den Text aller Seiten.
    `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` (Vorgabe 8192) und `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (Vorgabe 120
    Sekunden) begrenzen das; das Kontextfenster des Modells muss Bilder und Antwort fassen.
