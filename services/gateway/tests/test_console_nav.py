@@ -57,6 +57,7 @@ EXPECTED: dict[str, list[tuple[str, list[str]]]] = {
     "reviewer": [("Apps", MAIN), ("Prüfen", ["Prüfen"])],
     "admin": [
         ("Apps", MAIN),
+        ("Prüfen", ["Datenschutz"]),
         ("Verwaltung", [*ADMINISTRATION, "Rollen vergeben", "Audit-Log"]),
     ],
 }
@@ -200,6 +201,26 @@ async def test_a_q4_champion_reviews_without_a_role(platform: Harness) -> None:
     assert (await platform.client.get("/reviews", headers=HTML)).status_code == 200
 
 
+@pytest.mark.parametrize(
+    ("role", "entries", "page"),
+    [
+        ("works_council", ["Prüfen", "Betriebsrat"], "/compliance/works-council"),
+        ("works_council_reader", ["Prüfen", "Betriebsrat", "Datenschutz"], None),
+        ("dpo", ["Prüfen", "Datenschutz"], "/compliance/privacy"),
+        ("privacy_coordinator", ["Datenschutz"], "/compliance/privacy"),
+    ],
+)
+async def test_works_council_and_data_protection_find_their_page(
+    platform: Harness, role: str, entries: list[str], page: str | None
+) -> None:
+    """A council that finds no way to its feed misses the period after which silence consents."""
+    await platform.login(_identity(Persona(frozenset({role}), QualificationLevel.Q0)))
+    html = (await platform.client.get("/", headers=HTML)).text
+    assert dict(_groups(html))["Prüfen"] == entries
+    if page is not None:
+        assert (await platform.client.get(page, headers=HTML)).status_code == 200
+
+
 async def test_the_current_entry_is_marked_on_its_sub_pages(platform: Harness) -> None:
     await platform.login(_identity(ADMIN))
     html = (await platform.client.get("/admin/emergency-stop/k-1", headers=HTML)).text
@@ -211,8 +232,9 @@ async def test_navigation_speaks_the_page_language(platform: Harness) -> None:
     platform.client.cookies.set("pk_ui", "light.en.e1", domain="tools.example.com")
     groups = _groups((await platform.client.get("/catalog", headers=HTML)).text)
     assert groups[0] == ("Apps", ["Search", "App catalog", "My apps", "New app", "My tasks"])
-    assert groups[1][0] == "Administration"
-    assert groups[1][1][0] == "Emergency stop"
+    assert groups[1] == ("Review", ["Data protection"])
+    assert groups[2][0] == "Administration"
+    assert groups[2][1][0] == "Emergency stop"
 
 
 def test_rules_are_display_and_control_alike() -> None:
@@ -309,7 +331,7 @@ async def test_without_manager_surface_the_manager_rows_are_missing(
     try:
         await h.login(_identity(ADMIN))
         html = (await h.client.get("/catalog", headers=HTML)).text
-        assert _groups(html)[1] == ("Verwaltung", ADMINISTRATION), why
+        assert _groups(html)[2] == ("Verwaltung", ADMINISTRATION), why
         assert "manager.example.test" not in html.split('data-pk-zone="nav"', 1)[1], why
     finally:
         await h.client.aclose()
@@ -385,7 +407,9 @@ def test_every_entry_has_an_own_symbol_of_the_sprite() -> None:
 
 
 async def test_every_row_starts_with_its_symbol(platform: Harness) -> None:
-    await platform.login(_identity(Persona(ADMIN.roles | REVIEWER.roles, ADMIN.level)))
+    await platform.login(
+        _identity(Persona(ADMIN.roles | REVIEWER.roles | {"works_council"}, ADMIN.level))
+    )
     html = (await platform.client.get("/catalog", headers=HTML)).text
     nav = re.search(r'<nav class="pk-nav" data-pk-zone="nav".*?</nav>', html, re.S)
     assert nav is not None
