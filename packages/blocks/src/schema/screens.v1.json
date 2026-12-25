@@ -487,6 +487,30 @@
           "default": "normal",
           "description": "floor: large touch targets and type for the shop floor."
         },
+        "onlyFor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "table",
+            "right"
+          ],
+          "description": "Leaves the screen out for people without this right on a table of the app. A convenience, not a protection: who may read and write is decided by the rights of the table alone.",
+          "properties": {
+            "table": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "right": {
+              "enum": [
+                "read",
+                "insert",
+                "update",
+                "delete",
+                "assign"
+              ]
+            }
+          }
+        },
         "blocks": {
           "type": "array",
           "items": {

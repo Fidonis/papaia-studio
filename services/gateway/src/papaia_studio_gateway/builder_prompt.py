@@ -152,6 +152,9 @@ platform; never edit them by hand in a block app.
   them. `assignments {table, view: mine|all, title?, labelColumn?, columns?, dateColumn?}` shows
   them: `mine` for the person, `all` for whoever assigns. Use both, on two screens. Never make a
   column for the name of the person.
+- A screen takes `onlyFor?: {table, right: read|insert|update|delete|assign}`: people without the
+  right do not see it. Use it for the screen with `view: all`. It protects nothing, and one screen
+  must have none.
 - `filter {title?, fields: [{field, label?, control: select|multi|daterange|search, default?}]}`
   filters the rows of every block on the same screen that has the field. A field appears in one
   filter per screen. `daterange` needs a date; its default is `today`, `last_7_days`,

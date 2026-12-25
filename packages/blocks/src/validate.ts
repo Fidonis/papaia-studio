@@ -609,6 +609,12 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       add(`${spath}/id`, `the screen id "${screen.id}" is used twice`);
     }
     screenIds.add(screen.id);
+    if (screen.onlyFor !== undefined) {
+      const table = checkTable(`${spath}/onlyFor/table`, screen.onlyFor.table);
+      if (screen.onlyFor.right === "assign" && table !== undefined && table.assignment === undefined) add(`${spath}/onlyFor/right`, `the entries of the table "${table.name}" are not assigned to anybody`);
+      if (app.display !== undefined) add(`${spath}/onlyFor`, "a display shows the same to everybody");
+      if (s === 0 && app.screens.every((x) => x.onlyFor !== undefined)) add(`${spath}/onlyFor`, "one screen has to be there for everybody");
+    }
     filterFields = new Set();
     const screenSources = screen.blocks.flatMap(sourcesOf).flatMap((id) => {
       const source = sources[id];

@@ -648,7 +648,14 @@ export function BlockInspector({ blockId, onOpenCode }: { readonly blockId: stri
 /** Settings of the current screen when no block is selected. */
 export function ScreenInspector({ screen }: { readonly screen: Screen }): ReactNode {
   const { t } = useI18n();
-  const { change } = useEditor();
+  const { change, screens } = useEditor();
+  // Only what the app has: a page to assign from, or one for people who may write into a table.
+  const rights = tables(screens).flatMap((table) => [
+    { value: `insert:${table.name}`, label: t("simple.inspector.onlyForInsert", { table: table.label ?? table.name }) },
+    ...(table.assignment === undefined ? [] : [{ value: `assign:${table.name}`, label: t("simple.inspector.onlyForAssign", { table: table.label ?? table.name }) }]),
+  ]);
+  const only = screen.onlyFor === undefined ? "" : `${screen.onlyFor.right}:${screen.onlyFor.table}`;
+  const alone = screens.screens.every((s) => s.id === screen.id || s.onlyFor !== undefined);
   return (
     <div className="simple-inspector" role="group" aria-label={t("simple.inspector.screenTitle", { screen: screen.title })}>
       <p className="meta">{t("simple.inspector.nothingSelected")}</p>
@@ -669,6 +676,21 @@ export function ScreenInspector({ screen }: { readonly screen: Screen }): ReactN
           change(t("simple.history.floorMode"), (s) => updateScreen(s, { ...(s.screens.find((x) => x.id === screen.id) ?? screen), mode: on ? "floor" : "normal" }));
         }}
       />
+      {screens.display !== undefined || rights.length === 0 ? null : (
+        <SelectField
+          id={fieldId("screen", screen.id, "onlyFor")}
+          label={t("simple.inspector.onlyFor")}
+          hint={t(alone ? "simple.inspector.onlyForLast" : "simple.inspector.onlyForHint")}
+          value={only}
+          disabled={alone && only === ""}
+          emptyLabel={t("simple.inspector.onlyForAll")}
+          options={only === "" || rights.some((r) => r.value === only) ? rights : [...rights, { value: only, label: only }]}
+          onChange={(value) => {
+            const [right, table] = value.split(":") as [TableRight, string | undefined];
+            change(t("simple.history.screenOnlyFor"), (s) => updateScreen(s, compact({ ...(s.screens.find((x) => x.id === screen.id) ?? screen), onlyFor: table === undefined ? undefined : { table, right } })));
+          }}
+        />
+      )}
     </div>
   );
 }

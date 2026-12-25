@@ -330,8 +330,11 @@ export interface Screen {
   readonly id: string;
   readonly title: string;
   readonly mode?: "normal" | "floor" | undefined;
+  /** Leaves the screen out for people without this right on a table; a convenience, not a protection. */
+  readonly onlyFor?: { readonly table: string; readonly right: TableRight } | undefined;
   readonly blocks: readonly Block[];
 }
+export type TableRight = "read" | "insert" | "update" | "delete" | "assign";
 
 /** Makes the app show-only (ADR-0089). */
 export interface Display {

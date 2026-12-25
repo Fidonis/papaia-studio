@@ -114,6 +114,14 @@ missing value or another unit gives `undecided`, and `good` needs every rule dec
 
 The derivation adds the photo permission and one `{kind: llm, models, with_data: true}`. A display app does not
 take the block. The preview shows a made-up reading and says so.
+## Screens for some people only
+
+`onlyFor {table, right}` of a screen leaves it out for people without this right (`read`, `insert`, `update`, `delete`,
+`assign`) on a table of the app. The runtime asks `app.info` once; until the answer is there the screen is missing, and
+without an answer it is shown. **It is a convenience and protects nothing.** The screens file is part of the app and
+readable for everybody who opens it, and the gateway decides on every call by the grants of the table alone. One screen has
+to be there for everybody.
+
 ## Entries assigned to a person
 
 `assignment {steps: [{label, column, photo?}]}` of a table names what the person an entry is assigned to confirms

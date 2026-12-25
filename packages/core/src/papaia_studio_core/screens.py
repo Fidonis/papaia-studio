@@ -438,6 +438,7 @@ class _Checker:
                     f"Screen id {screen['id']!r} twice.",
                 )
             screen_ids.add(screen["id"])
+            self.check_only_for(screen, ["screens", s_index, "onlyFor"])
             self.filter_fields = set()
             self.screen_sources = [
                 self.sources[key]
@@ -454,6 +455,26 @@ class _Checker:
                 block_ids.add(block["id"])
                 self.blocks.setdefault(str(block["id"]), block)
                 getattr(self, f"block_{block['type']}", lambda _b, _p: None)(block, path)
+
+        if self.doc["screens"] and all("onlyFor" in screen for screen in self.doc["screens"]):
+            self.add(
+                "screens_all_limited",
+                ["screens", 0, "onlyFor"],
+                "One screen has to be there for everybody.",
+            )
+
+    def check_only_for(self, screen: Mapping[str, Any], path: list[Any]) -> None:
+        only = screen.get("onlyFor")
+        if only is None or not self.table_ref(str(only["table"]), [*path, "table"]):
+            return
+        if only["right"] == "assign" and not _steps(self.tables[str(only["table"])]):
+            self.add(
+                "table_without_assignment",
+                [*path, "right"],
+                f"The entries of table {only['table']!r} are not assigned to anybody.",
+            )
+        if "display" in self.doc:
+            self.add("display_only_for", path, "A display shows the same to everybody.")
 
     def block_kpi(self, block: Mapping[str, Any], path: list[Any]) -> None:
         source = self.source(str(block["source"]), [*path, "source"])

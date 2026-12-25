@@ -5164,7 +5164,25 @@ class RpcService:
                 for alias in p.models
                 if self._reads_images(call, alias)
             ),
+            # What the person may do in each table, so that an app can leave out
+            # a screen that is of no use to them. Every call is decided anew.
+            "tables": {
+                table.name: self._table_rights(call, table)
+                for table in call.manifest.spec.store.tables
+            },
         }
+
+    @staticmethod
+    def _table_rights(call: _Call, table: StoreTable) -> list[str]:
+        principal = call.principal
+        person: dict[str, Any] = {
+            "is_owner": _is_owner(principal, call.release),
+            "groups": principal.groups,
+            "audience": _is_person(principal, kiosk=call.session.is_kiosk),
+        }
+        allowed = table_access(table, **person)
+        rights = [operation.value for operation in TableOperation if operation in allowed]
+        return [*rights, "assign"] if may_assign(table, **person) else rights
 
 
 #: Note on an allowed ``llm.chat`` whose answer lost foreign addresses (PLT-60 (3)).

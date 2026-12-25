@@ -527,8 +527,13 @@ export interface Screen {
   id: string;
   title: string;
   mode?: ScreenMode;
+  /** Leaves the screen out for people without this right. A convenience, not a protection. */
+  onlyFor?: { table: string; right: TableRight };
   blocks: Block[];
 }
+
+/** What a person may do in a table of the app; `assign`: say whom an entry is given to (ADR-0104). */
+export type TableRight = "read" | "insert" | "update" | "delete" | "assign";
 
 export type DisplayTheme = "auto" | "light" | "dark";
 

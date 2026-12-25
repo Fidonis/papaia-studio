@@ -1117,6 +1117,7 @@ function orders(x: (key: string) => string, title: string): ScreensV1 {
       {
         id: "assign",
         title: x("orders.assign"),
+        onlyFor: { table: "orders", right: "assign" },
         blocks: [{ id: "assign-orders", type: "assignments", table: "orders", view: "all", title: x("orders.assign"), labelColumn: "customer", columns: ["pickup", "delivery", "due_on", "goods", "dangerous"], dateColumn: "due_on" }],
       },
     ],

@@ -122,6 +122,8 @@ interface AppState {
   readonly asOf: Date | undefined;
   /** False once the platform said that speech recognition is not set up. */
   readonly speech: boolean;
+  /** The person's rights per table; `undefined` until the platform answered, `null` when it does not say. */
+  readonly rights: Readonly<Record<string, readonly string[]>> | null | undefined;
   /** Filter choices by screen id; a screen without an entry has its start values. In memory only. */
   readonly filters: Readonly<Record<string, FilterValues>>;
   /** Phones: the screens that do not fit into the bar are listed above it. */
@@ -192,7 +194,7 @@ function blockBody(block: Block, env: Env): ComponentChild {
 }
 
 class App extends Component<AppProps, AppState> {
-  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, filters: {}, moreOpen: false, autoOpen: false };
+  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, rights: undefined, filters: {}, moreOpen: false, autoOpen: false };
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private autoTimer: ReturnType<typeof setInterval> | undefined;
   private offKilled: (() => void) | undefined;
@@ -212,6 +214,7 @@ class App extends Component<AppProps, AppState> {
     document.addEventListener("visibilitychange", this.onVisible);
     void this.watchLoading();
     void this.askForSpeech();
+    void this.askForRights();
     this.offKilled = this.props.options.client.on("killed", () => {
       this.setState({ killed: true });
     });
@@ -244,6 +247,27 @@ class App extends Component<AppProps, AppState> {
     } catch {
       // Not known: the answer to the first recording tells.
     }
+  }
+
+  /** Asks what the person may do, when some screen is only of use with a right. Every call is decided by the platform anyway. */
+  private async askForRights(): Promise<void> {
+    const { options, screens } = this.props;
+    if (options.editor !== undefined || !screens.screens.some((s) => s.onlyFor !== undefined)) return;
+    let rights: AppState["rights"] = null;
+    try {
+      rights = (await options.client.app.info()).tables ?? null;
+    } catch {
+      // Not known: the screen is shown, and the platform refuses what the person may not do.
+    }
+    if (this.mounted) this.setState({ rights });
+  }
+
+  /** The screens that are of use to the person; the builder and a platform that names no rights show all. */
+  private shown(): readonly Screen[] {
+    const { options, screens } = this.props;
+    const { rights } = this.state;
+    if (options.editor !== undefined || rights === null) return screens.screens;
+    return screens.screens.filter(({ onlyFor }) => onlyFor === undefined || rights?.[onlyFor.table]?.includes(onlyFor.right) === true);
   }
 
   /** Whether some block shows figures of a source that can be read again. */
@@ -350,11 +374,11 @@ class App extends Component<AppProps, AppState> {
   private dispatch(screen: Screen, request: VoiceRequest): VoiceOutcome {
     switch (request.kind) {
       case "screen":
-        if (!this.props.screens.screens.some((s) => s.id === request.screen)) return { status: "no_target" };
+        if (!this.shown().some((s) => s.id === request.screen)) return { status: "no_target" };
         this.choose(request.screen);
         return { status: "done" };
       case "filter": {
-        const target = this.props.screens.screens.find((s) => s.id === (request.screen ?? screen.id));
+        const target = this.shown().find((s) => s.id === (request.screen ?? screen.id));
         if (target === undefined) return { status: "no_target" };
         this.setFilter(target, request.field, request.value);
         if (target.id !== screen.id) this.choose(target.id);
@@ -464,7 +488,7 @@ class App extends Component<AppProps, AppState> {
    * screens that have no place in the bar.
    */
   private navigation(t: Translate, screen: Screen): ComponentChild {
-    const { screens } = this.props.screens;
+    const screens = this.shown();
     if (screens.length < 2 || this.props.screens.display !== undefined) return null;
     const inBar = screens.length > BAR_PLACES ? BAR_PLACES - 1 : screens.length;
     const open = this.state.moreOpen;
@@ -535,7 +559,8 @@ class App extends Component<AppProps, AppState> {
   override render(): ComponentChild {
     const { screens } = this.props;
     const t = translator(this.locale());
-    const screen = screens.screens.find((s) => s.id === this.state.screenId) ?? screens.screens[0];
+    const visible = this.shown();
+    const screen = visible.find((s) => s.id === this.state.screenId) ?? visible[0];
     if (screen === undefined) {
       return html`<div class="pb-app"><p class="pb-state pb-state-error" role="alert">${t("error.no_screen")}</p></div>`;
     }

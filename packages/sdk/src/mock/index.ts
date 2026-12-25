@@ -38,7 +38,7 @@ export interface MockFixtures {
   /** Result of `user.me` (wire format). */
   readonly user?: { readonly display_name: string; readonly locale: string };
   /** Result of `app.info` (wire format). */
-  readonly app?: { readonly slug: string; readonly name: string; readonly version: string; readonly status: "draft" | "team" | "reviewed"; readonly image_models?: readonly string[] };
+  readonly app?: { readonly slug: string; readonly name: string; readonly version: string; readonly status: "draft" | "team" | "reviewed"; readonly image_models?: readonly string[]; readonly tables?: Readonly<Record<string, readonly string[]>> };
   /** Connector tools keyed by `"<connector>/<tool>"`. */
   readonly data?: Readonly<Record<string, MockEntry>>;
   /** Data views keyed by view name. */

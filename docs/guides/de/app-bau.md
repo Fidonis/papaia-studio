@@ -539,6 +539,10 @@ zugewiesenen Einträge“, dann weisen die Verantwortlichen der App zu. Für ein
 öffnen Sie die Einstellungen der App, **Speicher**, und haken sie unter **Wer Einträge einer Person zuweisen darf** an. Diese
 Gruppe sieht alle Einträge.
 
+**Eine Seite nur für einige.** In den Einstellungen einer Seite lässt **Diese Seite sehen** sie für alle weg, die nicht
+zuweisen (oder eintragen) dürfen. Die Vorlage macht das mit „Aufträge zuweisen“. Das hält die App übersichtlich und ist
+kein Schutz: Wer lesen und schreiben darf, entscheiden die Rechte der Tabelle, auch bei ausgeblendeter Seite.
+
 Die App braucht eine Aufbewahrungsfrist, weil sie nun festhält, wer was getan hat. Das Bestätigen braucht eine Verbindung.
 
 Hat die App eine Antwort eines Modells verwendet, zeigt Studio vorher, was gespeichert und gesendet wird, und

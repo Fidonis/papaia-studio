@@ -55,6 +55,7 @@ export type {
   AssignmentsBlock,
   AssignmentStepDef,
   RequestsBlock,
+  TableRight,
   Screen,
   ScreenMode,
   ScreensV1,

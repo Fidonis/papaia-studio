@@ -293,6 +293,10 @@ assign.
 assigned to them", the people responsible for the app assign. For another group, such as dispatchers, open the
 settings of the app, **Storage**, and tick it under **Who may assign entries to a person**. That group sees all entries.
 
+**A page only for some people.** In the settings of a page, **Show this page to** leaves it out for everybody who may
+not assign (or add) entries. The template does this with "Assign orders". This keeps the app tidy and is no protection:
+who may read and write is decided by the rights of the table, also when the page is hidden.
+
 The app needs a retention period, because it now records who did what. Confirming needs a connection.
 
 After an answer of a model in the app, Studio shows what is about to be saved and sent, and asks

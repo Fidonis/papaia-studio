@@ -719,6 +719,12 @@ export interface AppInfo {
   readonly speech?: boolean;
   /** Models of this app that read images; absent when the platform does not say (ADR-0103). */
   readonly imageModels?: readonly string[];
+  /**
+   * What the signed-in person may do in each table of the app: `read`, `insert`,
+   * `update`, `delete`, `assign`; absent when the platform does not say. For
+   * leaving out what is of no use to them: the platform decides on every call.
+   */
+  readonly tables?: Readonly<Record<string, readonly string[]>>;
 }
 
 // ---------------------------------------------------------------------------
