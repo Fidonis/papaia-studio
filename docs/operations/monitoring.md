@@ -3,10 +3,6 @@
 papaia Studio exposes health endpoints and structured logs without user-identifying labels (OPS-05).
 Monitoring must not become employee monitoring: never add user ids as log fields or metric labels.
 
-> **Release 0.1:** JSON logs with a request id and the health endpoints are available. The
-> Prometheus metrics below are planned for 0.2 (ADR-0019); until then, alert on the health
-> endpoints and on the JSON logs.
-
 ## Health endpoints
 
 | Component | Liveness | Readiness |
@@ -27,10 +23,20 @@ The gateway reports *not ready* if it cannot refresh the kill-switch version for
 
 ## Metrics (Prometheus)
 
-Every service serves `/metrics` ([ADR-0069](../adr/0069-metrics-slo-and-tracing.md)). Set
-`PAPAIA_STUDIO_METRICS_TOKEN` (control plane `PAPAIA_STUDIO_CP_METRICS_TOKEN`) and scrape with
-`Authorization: Bearer <token>`; without a token, gateway, app-host and builder answer `404`.
-Name the gateway's scrape job `papaia-studio-gateway`.
+Every service serves `/metrics` ([ADR-0069](../adr/0069-metrics-slo-and-tracing.md)). It is off
+until you set a token; without one, gateway, app-host and builder answer `404`, and **the
+availability alerts have no data and stay silent**.
+
+1. Set the token (`openssl rand -hex 32`):
+   - Compose stack and add-on: `PAPAIA_STUDIO_METRICS_TOKEN` in `.env`. It applies to all four services,
+     the control plane included. Create the containers again afterwards (`docker compose up -d`,
+     `papaia-ctl addon start papaia-studio`).
+   - Helm: `PAPAIA_STUDIO_METRICS_TOKEN` through `extraEnv` of gateway, app-host and builder, and
+     `PAPAIA_STUDIO_CP_METRICS_TOKEN` through that of the control plane.
+2. The services publish no port. Connect Prometheus to their Compose network, or allow it in the
+   network policies.
+3. Scrape with `Authorization: Bearer <token>` and name the gateway's job `papaia-studio-gateway`.
+4. Check it: the target of the gateway is up, and `papaia_studio_http_requests_total` has values.
 
 | Metric | Labels | Service |
 |---|---|---|
@@ -64,8 +70,9 @@ shedding and the trail export, each with a runbook in [runbooks/](runbooks/).
 
 The control plane exports a daily anchor (latest hash per tenant) to syslog/SIEM. Monitor that it
 arrives; a missing anchor means tampering cannot be detected for that day. Chain verification
-against exported anchors runs on control-plane start; an on-demand `papaia-studio admin verify` command
-is planned for 0.2.
+against exported anchors runs on control-plane start. On demand, `GET /api/v1/trail:verify` checks the
+chain (roles `auditor`, `dpo_reader`, `iso_breakglass`, `platform_admin`; not in the papaia stack, where the
+suite's audit module holds the rows).
 
 ## SIEM integration
 

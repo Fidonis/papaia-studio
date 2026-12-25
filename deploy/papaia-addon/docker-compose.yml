@@ -161,6 +161,7 @@ x-control-plane-env: &control-plane-env
   PAPAIA_STUDIO_CP_SECURITY_PROFILE: ${PAPAIA_SECURITY_PROFILE:-standard}
   PAPAIA_STUDIO_CP_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
   PAPAIA_STUDIO_CP_LOG_FORMAT: json
+  PAPAIA_STUDIO_CP_METRICS_TOKEN: ${PAPAIA_STUDIO_METRICS_TOKEN:-}
   # asyncpg spells libpq's sslmode as `ssl`; the CA bundle comes from PGSSLROOTCERT.
   PAPAIA_STUDIO_CP_DATABASE_URL: >-
     postgresql+asyncpg://papaia_studio_control_plane:${PAPAIA_STUDIO_CONTROL_PLANE_DB_PASSWORD}@papaia-studio-postgres:5432/papaia_studio${PAPAIA_PKI_DIR:+?ssl=verify-full}
@@ -276,6 +277,7 @@ services:
       # other add-ons (papaia-studio-modules).
       PAPAIA_STUDIO_FORWARDED_ALLOW_IPS: ${PAPAIA_STUDIO_NET_SUBNET:-10.252.17.0/24}
       PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_INTERNAL_SECRET}
+      PAPAIA_STUDIO_METRICS_TOKEN: ${PAPAIA_STUDIO_METRICS_TOKEN:-}
       # Secret of the builder MCP server, the same value as in its own service:
       # without it the gateway answers neither its introspection nor its token
       # exchange, for chat clients as for the workplace (ADR-0021, ADR-0094).
@@ -581,6 +583,7 @@ services:
       # Own credential: it opens only the kill list, not the gateway's routes.
       # With the suite PKI it is the client certificate (CN papaia-studio-app-host).
       PAPAIA_STUDIO_INTERNAL_SECRET: ${PAPAIA_STUDIO_APP_HOST_INTERNAL_SECRET}
+      PAPAIA_STUDIO_METRICS_TOKEN: ${PAPAIA_STUDIO_METRICS_TOKEN:-}
       PAPAIA_STUDIO_INTERNAL_MTLS_CERT: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/client.crt}
       PAPAIA_STUDIO_INTERNAL_MTLS_KEY: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/client.key}
       PAPAIA_STUDIO_INTERNAL_MTLS_CA: ${PAPAIA_PKI_DIR:+/etc/papaia-studio/tls/ca.crt}
@@ -620,6 +623,7 @@ services:
       PAPAIA_STUDIO_BUILDER_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET}
       PAPAIA_STUDIO_BUILDER_HOST: 0.0.0.0
       PAPAIA_STUDIO_BUILDER_PORT: "8090"
+      PAPAIA_STUDIO_METRICS_TOKEN: ${PAPAIA_STUDIO_METRICS_TOKEN:-}
       # Reached through the proxy and the console on the app network only.
       PAPAIA_STUDIO_BUILDER_FORWARDED_ALLOW_IPS: ${PAPAIA_STUDIO_NET_SUBNET:-10.252.17.0/24}
     networks:

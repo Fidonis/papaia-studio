@@ -36,9 +36,9 @@ being abused, or causing damage; or a vulnerability makes it unsafe.
 2. **Check the impact preview**: number of affected apps and users (aggregated) and the list of
    apps with criticality `high`. If critical apps are affected, inform their emergency contacts
    immediately; they can use the read-only emergency export (OPS-12).
-3. **Trigger** in the console (Admin → Kill switches) with a reason. Effective in the gateway within
+3. **Trigger** in the console (Administration → Emergency stop) with a reason. Effective in the gateway within
    ≤ 2 seconds; app sessions for the affected context are revoked; users see a plain-language notice.
-4. **Verify**: open the app as a test user — expect the notice; check `papaia_studio_killswitch_active`.
+4. **Verify**: open the app as a test user — expect the notice; *Administration > Emergency stop* lists the stop as active.
 5. **Second confirmation** by another `killswitch` holder within 48 hours. Unconfirmed kills are
    escalated; they stay active.
 6. **Investigate** (below). Use the incident report "which data did app X read or write in period

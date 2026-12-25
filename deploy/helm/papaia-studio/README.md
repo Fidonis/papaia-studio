@@ -18,29 +18,33 @@ helm install papaia-studio deploy/helm/papaia-studio -n papaia-studio --create-n
 | Secret `sts.keysSecret` | ES256 signing keys shared by all gateway replicas |
 | Two DNS names with TLS: shell and user content; a second domain of its own for user content is recommended, `apps.<base domain>` is allowed | Shell and user-content origins (E-20) |
 | A CNI that enforces NetworkPolicies | The isolation of the app-host and connectors depends on them |
-| `ReadWriteMany` storage or S3-compatible object storage | Bundle store shared by control plane (write) and app-host (read) |
+| `ReadWriteMany` storage | Bundle store shared by control plane (write) and app-host (read) |
 
 ### Secrets
 
 ```bash
 kubectl -n papaia-studio create secret generic papaia-studio-secrets \
-  --from-literal=database-url-control-plane='postgresql://papaia_studio_control_plane:...@db:5432/papaia_studio' \
+  --from-literal=database-url-control-plane='postgresql+asyncpg://papaia_studio_control_plane:...@db:5432/papaia_studio' \
   --from-literal=database-url-gateway='postgresql://papaia_studio_gateway:...@db:5432/papaia_studio' \
   --from-literal=internal-secret="$(openssl rand -hex 32)" \
   --from-literal=app-host-internal-secret="$(openssl rand -hex 32)" \
   --from-literal=oidc-client-secret='<from the IdP>' \
   --from-literal=session-encryption-key="$(openssl rand -base64 32)" \
   --from-literal=pseudonym-key="$(openssl rand -base64 32)" \
-  --from-literal=trail-mapping-key="$(openssl rand -base64 32)"
+  --from-literal=trail-pseudonym-key="$(openssl rand -base64 32)" \
+  --from-literal=trail-mapping-key="$(openssl rand -base64 32)" \
+  --from-literal=attribute-signing-key="$(openssl rand -base64 32)" \
+  --from-literal=data-encryption-key="$(openssl rand -base64 32)"
 
 kid="$(date -u +%Y%m%d)"
 openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "${kid}.pem"
 kubectl -n papaia-studio create secret generic papaia-studio-sts-keys --from-file="${kid}.pem"
 ```
 
-Optional keys of `existingSecret`: `builder-client-secret` (with `builderMcp.enabled=true`), `redis-url` (with `redis.external=true`), `s3-access-key` and
-`s3-secret-key` (with `bundles.storage=s3`), `smtp-password` (with `mail.enabled` and `mail.username`). In production create these Secrets from your secret
-manager rather than by hand.
+Optional keys of `existingSecret`: `builder-client-secret` (with `builderMcp.enabled=true`), `redis-url` (with `redis.external=true`), `smtp-password` (with `mail.enabled` and `mail.username`). In production create these Secrets from your secret
+manager rather than by hand. Keep the six `*-key` values: without them stored data, pseudonyms and the
+trail cannot be read again. The control plane needs `postgresql+asyncpg://` in its URL, the gateway
+`postgresql://`.
 
 **STS key rotation:** add the new key file to `sts.keysSecret`, wait until all gateway pods
 publish it in the JWKS (two keys are active), then remove the old file once the longest token
@@ -71,7 +75,7 @@ All values are documented inline in [values.yaml](values.yaml) and validated by
 | `sts.keysSecret` | `""` (required) | ES256 signing keys |
 | `governance.preset` | `midsize` | Built-in preset applied on first start |
 | `governance.configFiles` | `{}` | Config-as-code YAML files (see [../../config-examples](../../config-examples/)) |
-| `bundles.storage` | `filesystem` | `filesystem` (RWX claim) or `s3` |
+| `bundles.storage` | `filesystem` | RWX claim; `s3` is reserved and refused in this release |
 | `gateway.autoscaling.*` | 2 to 10 replicas at 70 % CPU | HPA |
 | `gateway.forwardedAllowIps` | `*` | Proxies whose `X-Forwarded-For` the gateway believes; narrow it to the ingress controller's network when network policies are off. The ingress controller must replace a client-sent `X-Forwarded-For` (ingress-nginx does by default), otherwise clients can pick their own sign-in rate-limit bucket |
 | `redis.enabled` / `redis.external` | `true` / `false` | Shared rate limits; required (schema and template check) when the gateway runs more than one replica or autoscales |

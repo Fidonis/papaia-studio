@@ -102,8 +102,10 @@ The gateway client has back-channel logout pointed at
 Compose network; front-channel logout is off, because Keycloak skips the back channel while it is
 on), so ending a Keycloak session ends the platform session (M6, ADR-0036). `acr.loa.map` maps
 `password` to level 1 and `badge` to level 2 for kiosk sign-in (`PAPAIA_STUDIO_KIOSK_ACR_VALUES`).
-`scripts/init-env.sh` also writes `PAPAIA_STUDIO_SCIM_TOKENS` for the `dev` profile; the SCIM
-endpoint is not routed through the proxy in this release (ADR-0050).
+`scripts/init-env.sh` also writes `PAPAIA_STUDIO_SCIM_TOKENS` for the `dev` profile; with
+an empty value the SCIM endpoint is off. **The proxy publishes it** at `<public URL>/scim/v2/*`
+(ADR-0050), protected by that bearer token and a limit per address: use a long random token, and allow
+only your directory's addresses at a firewall in front where you can.
 
 The realm is imported when the `keycloak` container starts. After changing
 [keycloak/realm-papaia-studio.json](keycloak/realm-papaia-studio.json) recreate it:
@@ -209,13 +211,10 @@ Every variable is documented in [.env.example](.env.example), which is authorita
 variable names ([configuration.md](../../docs/operations/configuration.md)). Secrets marked
 `CHANGE_ME` are mandatory; Compose refuses to start without them.
 
-Config-as-code (connectors, role mapping, preset) lives in [config/](config/) (demo connector
-only); start from [../config-examples](../config-examples/) for a production catalog. The
-documents are applied with `papaia-studio admin apply -f <dir>`; the control plane does not read
-configuration files at start-up. In release 0.1 the control-plane endpoints behind
-`admin apply` are not implemented yet ([ADR-0018](../../docs/adr/0018-integration-contract-alignment.md)),
-so connectors are registered through the control-plane API (`PUT /api/v1/connectors/{name}`
-and `PUT /api/v1/connectors/{name}/tools`).
+Config-as-code lives in [config/](config/) (demo connector only); start from
+[../config-examples](../config-examples/) for a production catalog. The documents are applied with
+`papaia-studio admin apply -f <dir>`; the control plane does not read them at start-up. New entries
+wait for a second administrator.
 
 After `make compose-up`, `make smoke` (or [tests/smoke/smoke.sh](../../tests/smoke/smoke.sh))
 checks health, JWKS, the app-host headers, the login redirect, the demo connector's token
