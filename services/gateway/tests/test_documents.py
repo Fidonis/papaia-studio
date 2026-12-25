@@ -147,6 +147,18 @@ def test_a_value_fits_its_field_or_counts_as_not_read(
         ("2026-12-03", {"type": "date"}, "Dec 3, 2026", True),
         ("2026-12-03", {"type": "date"}, "3. Dezember 2026", True),
         ("2026-12-03", {"type": "date"}, "13.12.2026", False),
+        # 02/12/2026 is 2 December or 12 February; only another date tells.
+        ("2026-12-02", {"type": "date"}, "Date: 02/12/2026", False),
+        ("2026-02-12", {"type": "date"}, "Date: 02/12/2026", False),
+        ("2026-12-02", {"type": "date"}, "Date: 02/12/2026, ordered 25/11/2026", True),
+        ("2026-02-12", {"type": "date"}, "Date: 02/12/2026, ordered 25/11/2026", False),
+        ("2026-02-12", {"type": "date"}, "Date: 02/12/2026, ordered 01/25/2026", True),
+        ("2026-12-13", {"type": "date"}, "Date: 13/12/2026", True),
+        ("2026-12-13", {"type": "date"}, "Date: 12/13/2026", True),
+        ("2026-12-12", {"type": "date"}, "Date: 12/12/2026", True),
+        # With dots the day is always first.
+        ("2026-12-02", {"type": "date"}, "02.12.2026", True),
+        ("2026-02-12", {"type": "date"}, "02.12.2026", False),
         ("Stückgut", {"type": "choice", "options": ["Stückgut"]}, "Paletten", None),
         (True, {"type": "boolean"}, "ja", None),
     ],

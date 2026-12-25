@@ -74,6 +74,18 @@ The report lists apart:
 Add notes from your own work before you decide: the set is small and made up. Repeat the measurement when the
 model changes.
 
+Two open models measured this way (December 2026, llama.cpp on one Apple computer, every document twice). The
+documents are made up; **real papers can do worse**, so measure with your own as well:
+
+| Model | Dangerous goods missed | Hazardous waste missed | Limits wrongly good | Fields right | Median time |
+|---|---|---|---|---|---|
+| Qwen3.5 9B | 0 of 32 | 0 of 16 | 0 of 8 | 372 of 384 | 18 s |
+| Qwen3-VL 8B | 0 of 32 | 0 of 16 | 0 of 8 | 323 of 384 | not compared |
+
+Neither could read the deliberately blurred photo; the app then says so and the person fills in the fields. False
+alarms were the same for both: 6 of 22 delivery notes, 2 of 10 waste papers. The backend should support answers
+in the form of a JSON Schema (`response_format`), otherwise models more often answer in a form that is refused.
+
 ## What the check can and cannot do
 
 - It finds signs in the text the model copied and in the fields: UN numbers, transport entries, class, packing

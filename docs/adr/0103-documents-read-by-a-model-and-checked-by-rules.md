@@ -64,7 +64,8 @@ the app runs. No parameter is a prompt; labels and hints go into the request as 
   app. A value that does not fit its field is dropped and reported as `unusable`, not repaired.
 - Every value is compared with the copied text. One that is not there gets `in_text: false`. So does a
   number that can be read in two ways: `2.350` is 2350 or 2.35, and only the other numbers and the dates
-  of the document tell which. The value is marked, never changed.
+  of the document tell which. The same goes for `02/12/2026`, which is December or February. The value is
+  marked, never changed.
 - Models that give one string per line instead of one per page are understood: the lines are joined. With
   several pages it is then unknown where a page ends, so the copy does not count as complete.
 - An answer cut off by the token limit is no reading. Its tokens count.
