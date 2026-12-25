@@ -53,6 +53,7 @@ export const simpleDe = {
     privateNote: "Neue Apps sind zuerst nur für Sie sichtbar. Für andere sichtbar wird die App erst nach der Freigabe.",
     forDevelopers: "Für Entwickler",
     simpleStart: "Einfacher Start",
+    templateWaste: "Auch auf gefährlichen Abfall prüfen",
     templatesTitle: "Oder nehmen Sie eine fertige Vorlage",
     templatesIntro: "Vorlagen sind fertige Beispiel-Apps mit Beispielinhalten. Sie öffnen sich im Baukasten; ersetzen Sie die Beispiele durch Ihre eigenen.",
     templateKicker: "Vorlage",
@@ -65,6 +66,7 @@ export const simpleDe = {
       checklist: "Prüfpunkte pro Schicht abhaken, mit Notiz.",
       list: "Bestand mit Standort und Anzahl führen und durchsuchen.",
       document: "Lieferschein prüfen: auslesen, vergleichen und auf Gefahrgut achten.",
+      lab: "Laborbericht auslesen und Werte mit eigenen Grenzwerten vergleichen. Grenzwerte tragen Sie selbst ein.",
     },
   },
   source: {
@@ -167,6 +169,7 @@ export const simpleDe = {
     checkWasteHint: "Achtet auf Abfallschlüssel mit Stern und auf Wörter wie Asbest oder Teer. Fehlt einem Schlüssel sein Stern, weist die App darauf hin. Sie sagt nie, dass Abfall ungefährlich ist; das entscheidet eine dafür ausgebildete Person.",
     limits: "Ampel nach eigenen Grenzwerten",
     limitsHint: "Vergleicht die geprüften Werte mit Grenzwerten, die Sie eintragen. Ein fehlender Wert oder eine andere Einheit ist nie gut.",
+    limitsEmpty: "Noch keine Grenzwerte: Jedes Ergebnis ist „nicht entscheidbar“, bis Sie Regeln hinzufügen.",
     limitsTitle: "Name der Bewertung",
     limitsOrder: "Die Regeln werden von oben nach unten angesehen, die erste zutreffende entscheidet. Für ein gutes Ergebnis fügen Sie als letzte eine Regel mit der Bedeutung „Gut“ hinzu.",
     limitField: "Feld",

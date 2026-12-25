@@ -12,13 +12,19 @@ import type { ScreensV1 } from "./types.js";
  */
 export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice" | "document";
 
+/** Ready-made apps: every kind has one, and `lab` reads laboratory reports against the author's own limits (ADR-0103). */
+export type TemplateKind = StarterKind | "lab";
+
 export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document"];
+export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab"];
 
 export interface StarterOptions {
   /** Title of the first screen. */
   title?: string;
-  /** Alias of a model that reads images, for `document`; default `default`. */
+  /** Alias of a model that reads images, for `document` and `lab`; default `default`. */
   model?: string;
+  /** For `document`: also check for hazardous waste. */
+  waste?: boolean;
   /** Language of the texts; default German. */
   locale?: "de" | "en";
 }
@@ -195,6 +201,34 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "dg.possible": "Möglich",
     "dg.none": "Keine Hinweise gefunden",
     "dg.unreadable": "Nicht lesbar",
+    "col.waste_result": "Prüfung auf gefährlichen Abfall",
+    "col.waste_signs": "Hinweise auf Abfall",
+    "lab.title": "Laborwerte prüfen",
+    "lab.table": "Geprüfte Laborberichte",
+    "lab.intro": "Fotografieren Sie einen Laborbericht oder wählen Sie ein PDF, und vergleichen Sie jeden Wert und jede Einheit mit dem Bericht. Diese Vorlage enthält keine Grenzwerte: Bis Sie im Baukasten eigene eintragen, ist jedes Ergebnis „nicht entscheidbar“.",
+    "lab.limits": "Bewertung nach Ihren Grenzwerten",
+    "lab.saved": "Der geprüfte Laborbericht ist gespeichert.",
+    "lab.states": "Letzte Ergebnisse",
+    "col.report_no": "Bericht-Nr.",
+    "col.sample": "Probe",
+    "col.laboratory": "Labor",
+    "col.sampled_on": "Probenahme am",
+    "col.lead": "Blei",
+    "col.lead_unit": "Einheit Blei",
+    "col.pah": "PAK",
+    "col.pah_unit": "Einheit PAK",
+    "col.hydrocarbons": "Kohlenwasserstoffe",
+    "col.hydrocarbons_unit": "Einheit Kohlenwasserstoffe",
+    "col.ph": "pH-Wert",
+    "col.light": "Ergebnis",
+    "col.reasons": "Gründe",
+    "col.report_text": "Volltext des Berichts",
+    "hint.lab_value": "Die Zahl aus der Spalte Ergebnis. Steht dort „<“ oder „n. n.“, bleibt das Feld leer.",
+    "hint.lab_unit": "Genau wie gedruckt, zum Beispiel mg/kg",
+    "light.good": "Eingehalten",
+    "light.warn": "Achtung",
+    "light.bad": "Nicht eingehalten",
+    "light.undecided": "Nicht entscheidbar",
   },
   en: {
     "dashboard.title": "Order overview",
@@ -365,6 +399,34 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "dg.possible": "Possible",
     "dg.none": "No indication found",
     "dg.unreadable": "Not readable",
+    "col.waste_result": "Hazardous waste check",
+    "col.waste_signs": "Signs of hazardous waste",
+    "lab.title": "Check laboratory values",
+    "lab.table": "Checked laboratory reports",
+    "lab.intro": "Photograph a laboratory report or choose a PDF, and compare every value and every unit with the report. This template holds no limits: until you enter your own in the builder, every result is \"not decidable\".",
+    "lab.limits": "Assessment by your limits",
+    "lab.saved": "The checked laboratory report is saved.",
+    "lab.states": "Latest results",
+    "col.report_no": "Report no.",
+    "col.sample": "Sample",
+    "col.laboratory": "Laboratory",
+    "col.sampled_on": "Sampled on",
+    "col.lead": "Lead",
+    "col.lead_unit": "Unit of lead",
+    "col.pah": "PAH",
+    "col.pah_unit": "Unit of PAH",
+    "col.hydrocarbons": "Hydrocarbons",
+    "col.hydrocarbons_unit": "Unit of hydrocarbons",
+    "col.ph": "pH value",
+    "col.light": "Result",
+    "col.reasons": "Reasons",
+    "col.report_text": "Full text of the report",
+    "hint.lab_value": "The number in the result column. If it says \"<\" or \"n.d.\", the field stays empty.",
+    "hint.lab_unit": "Exactly as printed, for example mg/kg",
+    "light.good": "Within the limits",
+    "light.warn": "Attention",
+    "light.bad": "Not within the limits",
+    "light.undecided": "Not decidable",
   },
 };
 
@@ -728,7 +790,8 @@ function voice(x: (key: string) => string, title: string, language: "de" | "en")
 }
 
 /** Reads delivery notes, checks them for signs of dangerous goods and keeps what a person confirmed (ADR-0103). */
-function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string): ScreensV1 {
+function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean): ScreensV1 {
+  const states = { found: x("dg.found"), possible: x("dg.possible"), none: x("dg.none"), unreadable: x("dg.unreadable") };
   return {
     version: 1,
     sources: { notes: { kind: "table", table: "delivery_notes" }, articles: { kind: "table", table: "dg_articles" } },
@@ -745,6 +808,12 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
           { name: "weight", label: x("col.weight"), type: "decimal" },
           { name: "dg_result", label: x("col.dg_result"), type: "choice", options: ["found", "possible", "none", "unreadable"] },
           { name: "dg_signs", label: x("col.dg_signs"), type: "longtext" },
+          ...(waste
+            ? [
+                { name: "waste_result", label: x("col.waste_result"), type: "choice" as const, options: ["found", "possible", "none", "unreadable"] },
+                { name: "waste_signs", label: x("col.waste_signs"), type: "longtext" as const },
+              ]
+            : []),
           { name: "full_text", label: x("col.full_text"), type: "longtext" },
           { name: "page", label: x("col.page"), type: "photo" },
         ],
@@ -776,7 +845,7 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             maxPages: 4,
             pageColumn: "page",
             textColumn: "full_text",
-            checks: [{ kind: "dangerous_goods", resultColumn: "dg_result", signsColumn: "dg_signs", articles: { table: "dg_articles", articleColumn: "article", unColumn: "un_number" } }],
+            checks: [{ kind: "dangerous_goods", resultColumn: "dg_result", signsColumn: "dg_signs", articles: { table: "dg_articles", articleColumn: "article", unColumn: "un_number" } }, ...(waste ? [{ kind: "hazardous_waste" as const, resultColumn: "waste_result", signsColumn: "waste_signs" }] : [])],
             successMessage: x("document.saved"),
           },
         ],
@@ -800,7 +869,7 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             ],
             limit: 10,
           },
-          { id: "notes-table", type: "table", source: "notes", title: x("document.table"), columns: [{ field: "note_no" }, { field: "supplier" }, { field: "delivered_on" }, { field: "weight" }, { field: "dg_result" }, { field: "dg_signs" }], search: true, pageSize: 25 },
+          { id: "notes-table", type: "table", source: "notes", title: x("document.table"), columns: [{ field: "note_no" }, { field: "supplier" }, { field: "delivered_on" }, { field: "weight" }, { field: "dg_result" }, { field: "dg_signs" }, ...(waste ? [{ field: "waste_result" }, { field: "waste_signs" }] : [])], search: true, pageSize: 25 },
         ],
       },
       {
@@ -813,17 +882,107 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
         ],
       },
     ],
-    labels: { dg_result: { found: x("dg.found"), possible: x("dg.possible"), none: x("dg.none"), unreadable: x("dg.unreadable") } },
+    labels: { dg_result: states, ...(waste ? { waste_result: states } : {}) },
   };
 }
 
-const BUILDERS: Readonly<Record<StarterKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document };
-const TITLES: Readonly<Record<StarterKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title" };
+/** Values of a laboratory report and the field each unit is read into. */
+const MEASURED = ["lead", "pah", "hydrocarbons"] as const;
+
+/**
+ * Reads laboratory reports and shows a traffic light from the author's limits
+ * (ADR-0103). It comes without any limit, so that nobody takes an example for a
+ * real one: until the author enters some, every result is undecided.
+ */
+function lab(x: (key: string) => string, title: string, _locale: "de" | "en", model: string): ScreensV1 {
+  const light = { good: x("light.good"), warn: x("light.warn"), bad: x("light.bad"), undecided: x("light.undecided") };
+  return {
+    version: 1,
+    sources: { reports: { kind: "table", table: "lab_reports" } },
+    tables: [
+      {
+        name: "lab_reports",
+        label: x("lab.table"),
+        class: "internal",
+        columns: [
+          { name: "report_no", label: x("col.report_no"), type: "text", required: true },
+          { name: "sample", label: x("col.sample"), type: "text" },
+          { name: "laboratory", label: x("col.laboratory"), type: "text" },
+          { name: "sampled_on", label: x("col.sampled_on"), type: "date" },
+          ...MEASURED.flatMap((name) => [
+            { name, label: x(`col.${name}`), type: "decimal" as const },
+            { name: `${name}_unit`, label: x(`col.${name}_unit`), type: "text" as const },
+          ]),
+          { name: "ph", label: x("col.ph"), type: "decimal" },
+          { name: "light", label: x("col.light"), type: "choice", options: ["good", "warn", "bad", "undecided"] },
+          { name: "reasons", label: x("col.reasons"), type: "longtext" },
+          { name: "full_text", label: x("col.report_text"), type: "longtext" },
+          { name: "page", label: x("col.page"), type: "photo" },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "check",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("lab.intro") },
+          {
+            id: "read-report",
+            type: "document",
+            title,
+            model,
+            table: "lab_reports",
+            fields: [
+              { column: "report_no" },
+              { column: "sample" },
+              { column: "laboratory" },
+              { column: "sampled_on" },
+              ...MEASURED.flatMap((name) => [{ column: name, hint: x("hint.lab_value"), unitColumn: `${name}_unit` }, { column: `${name}_unit`, hint: x("hint.lab_unit") }]),
+              { column: "ph" },
+            ],
+            maxPages: 4,
+            pageColumn: "page",
+            textColumn: "full_text",
+            limits: { title: x("lab.limits"), rules: [], resultColumn: "light", reasonColumn: "reasons" },
+            successMessage: x("lab.saved"),
+          },
+        ],
+      },
+      {
+        id: "reports",
+        title: x("lab.table"),
+        blocks: [
+          {
+            id: "report-states",
+            type: "status",
+            source: "reports",
+            title: x("lab.states"),
+            labelField: "report_no",
+            valueField: "light",
+            rules: [
+              { op: "eq", value: "bad", tone: "bad", text: light.bad },
+              { op: "eq", value: "warn", tone: "warn", text: light.warn },
+              { op: "eq", value: "undecided", tone: "neutral", text: light.undecided },
+              { op: "eq", value: "good", tone: "good", text: light.good },
+            ],
+            limit: 10,
+          },
+          { id: "reports-table", type: "table", source: "reports", title: x("lab.table"), columns: [{ field: "report_no" }, { field: "sample" }, { field: "sampled_on" }, { field: "light" }, { field: "reasons" }], search: true, pageSize: 25 },
+        ],
+      },
+    ],
+    labels: { light },
+  };
+}
+
+const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, lab };
+const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", lab: "lab.title" };
 
 /** A complete, valid starter app of the given kind. */
-export function starterScreens(kind: StarterKind, opts: StarterOptions = {}): ScreensV1 {
+export function starterScreens(kind: TemplateKind, opts: StarterOptions = {}): ScreensV1 {
   const texts = TEXT[opts.locale ?? "de"];
   const x = (key: string): string => texts[key] ?? key;
   const title = opts.title !== undefined && opts.title.trim() !== "" ? opts.title.trim().slice(0, 120) : x(TITLES[kind]);
-  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default");
+  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true);
 }

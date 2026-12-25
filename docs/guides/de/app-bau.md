@@ -300,7 +300,8 @@ ihn und speichert erst dann. Am schnellsten beginnen Sie mit der Vorlage **Liefe
    zu viel Blei“. Die erste zutreffende Regel entscheidet. Ordnen Sie also von streng nach locker und enden Sie
    mit einer Regel, die „Gut“ bedeutet. Nennen Sie das Feld, in dem die Einheit steht: Einheiten werden genau
    verglichen und nie umgerechnet. Ein fehlender Wert oder eine andere Einheit ergibt *nicht entscheidbar*, nie
-   ein gutes Ergebnis. Die Grenzwerte sind Ihre; papaia Studio liefert keine.
+   ein gutes Ergebnis. Die Grenzwerte sind Ihre; papaia Studio liefert keine. Die Vorlage
+   **Laborwerte prüfen** hat die Felder schon und wartet auf Ihre Regeln.
 8. **Was ausgelesen wird.** Statt einer Seite kann man einen Satz tippen, etwa „Bauschutt für die Baustelle
    Nord, Kennzeichen …“, und erhält einen Entwurf der Felder. Diktieren geht, wenn es in den Einstellungen zur
    Sprache eingeschaltet ist.

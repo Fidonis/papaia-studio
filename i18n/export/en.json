@@ -7900,6 +7900,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.document.limitsEmpty",
+    "text": "No limits yet: every result is “not decidable” until you add rules.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.document.limitsHint",
     "text": "Compares the checked values with limits you enter. A missing value or another unit is never good.",
     "kind": "text"
@@ -10520,6 +10525,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateWaste",
+    "text": "Also check for hazardous waste",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templates.checklist",
     "text": "Tick off checks per shift, with a note.",
     "kind": "text"
@@ -10542,6 +10552,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.form",
     "text": "Report defects with a photo and see the latest reports.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.lab",
+    "text": "Read a laboratory report and compare its values with your own limits. You enter the limits yourself.",
     "kind": "text"
   },
   {

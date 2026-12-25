@@ -376,6 +376,7 @@ export interface LimitRule {
 /** A traffic light from the customer's own limits; none are delivered. */
 export interface DocumentLimits {
   title?: string;
+  /** Without a rule every result is undecided. */
   rules: LimitRule[];
   /** A choice column with good, warn, bad and undecided as options, or a text column. */
   resultColumn?: string;

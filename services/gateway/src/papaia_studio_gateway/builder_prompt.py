@@ -128,9 +128,9 @@ platform; never edit them by hand in a block app.
   dangerous_goods) an own table of the customer with article and UN number. Never call a document
   free of dangerous goods or waste harmless. `limits` compare fields with limits of the author, the
   first matching rule decides; its `resultColumn` is a `choice` with `good`, `warn`, `bad`,
-  `undecided`. Take only limits the author names, never one you know or guess. A number with a
-  printed unit gets `unitColumn` (another field) and its rules the same `unit`; a good result needs
-  a rule with `tone: good`.
+  `undecided`. Take only limits the author names, never one you know or guess. Without named limits
+  leave `rules` empty. A number with a printed unit gets `unitColumn` (another field) and its rules
+  the same `unit`; a good result needs a rule with `tone: good`.
 - `filter {title?, fields: [{field, label?, control: select|multi|daterange|search, default?}]}`
   filters the rows of every block on the same screen that has the field. A field appears in one
   filter per screen. `daterange` needs a date; its default is `today`, `last_7_days`,

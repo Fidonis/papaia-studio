@@ -66,7 +66,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   goods are free of danger. "Check for hazardous waste" does the same for codes of the European list of waste
   (also when the asterisk was lost in reading), asbestos and tar. "Traffic light from your own limits" compares
   the checked values with rules of the author; a missing value or another unit is never good. The block also
-  takes a dictated or typed text instead of pages. Template "Check a delivery note". SDK: `studio.media.captureDocument`,
+  takes a dictated or typed text instead of pages. Templates "Check a delivery note" (with a
+  choice to look for hazardous waste too) and "Check laboratory values", which holds no limits: until the author
+  enters some, every result is "not decidable". SDK: `studio.media.captureDocument`,
   `studio.documents.read` and `imageModels` of `studio.app.info`; new bridge host hook `captureDocument`.
 - Model catalog: a backend has the field `images`. **Pages go only to backends marked with it**; without one
   apps say what the administration has to do. Settings `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` and

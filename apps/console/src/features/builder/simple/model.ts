@@ -802,7 +802,7 @@ export interface DocumentTexts {
   readonly text: string;
   readonly checks: Readonly<Record<DocumentCheckKind, { readonly result: string; readonly signs: string }>>;
   readonly results: Readonly<Record<(typeof CHECK_RESULTS)[number], string>>;
-  readonly limit: { readonly result: string; readonly reason: string; readonly rule: string };
+  readonly limit: { readonly result: string; readonly reason: string };
   readonly limitResults: Readonly<Record<(typeof LIMIT_RESULTS)[number], string>>;
 }
 
@@ -853,16 +853,14 @@ export function newLimit(column: Column, text: string): LimitRule {
   return { field: column.name, op: "eq", value: column.type === "boolean" ? true : (column.options?.[0] ?? "?"), tone: "warn", text };
 }
 
-/** Switches the customer's limits on (with one rule to start from) or off. */
+/** Switches the customer's limits on or off. They start empty: only the author knows them, and until then the result is open. */
 export function limitDocument(screens: Screens, blockId: string, on: boolean, texts: DocumentTexts): Screens {
   const block = findBlock(screens, blockId)?.block;
   if (block?.type !== "document") return screens;
   if (!on) return updateBlock(screens, { ...block, limits: undefined, fields: block.fields.map((f) => compact({ ...f, unitColumn: undefined })) });
-  const columns = (findTable(screens, block.table)?.columns ?? []).filter((c) => block.fields.some((f) => f.column === c.name));
-  const first = columns.find((c) => isNumberType(c.type)) ?? columns[0];
   const own = resultColumns(screens, block, { result: texts.limit.result, why: texts.limit.reason }, texts.limitResults);
-  if (first === undefined || own === undefined) return screens;
-  return updateBlock(own.screens, { ...block, limits: { rules: [newLimit(first, texts.limit.rule)], resultColumn: own.result, reasonColumn: own.why } });
+  if (own === undefined) return screens;
+  return updateBlock(own.screens, { ...block, limits: { rules: [], resultColumn: own.result, reasonColumn: own.why } });
 }
 
 /** The fields a document block reads; limits and units of fields that are gone go too. */
@@ -872,7 +870,7 @@ export function withFields(block: DocumentBlock, fields: readonly DocumentField[
   if (block.limits === undefined) return { fields: kept };
   const units = new Set(kept.filter((f) => f.unitColumn !== undefined).map((f) => f.column));
   const rules = block.limits.rules.filter((r) => names.has(r.field)).map((r) => (units.has(r.field) ? r : compact({ ...r, unit: undefined })));
-  return { fields: kept, limits: rules.length === 0 ? undefined : { ...block.limits, rules } };
+  return { fields: kept, limits: { ...block.limits, rules } };
 }
 
 /** Names the field that holds the unit of `column`, or none; its limits then carry a unit or lose it. */

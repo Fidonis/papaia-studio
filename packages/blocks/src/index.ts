@@ -91,8 +91,8 @@ export type { CheckInput, CheckResult, CheckSign, CheckState } from "./checks/en
 export { renderApp } from "./render/app.js";
 export type { AppHandle, EditorOptions, RenderOptions } from "./render/app.js";
 export type { CustomBlockContext, CustomBlockFunction, CustomTableAccess } from "./render/env.js";
-export { STARTER_KINDS, starterScreens } from "./starters.js";
-export type { StarterKind, StarterOptions } from "./starters.js";
+export { STARTER_KINDS, starterScreens, TEMPLATE_KINDS } from "./starters.js";
+export type { StarterKind, TemplateKind, StarterOptions } from "./starters.js";
 export { neutralScreens } from "./neutral.js";
 export type { NeutralField, NeutralOptions } from "./neutral.js";
 export { sampleClient } from "./sample.js";

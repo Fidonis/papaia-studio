@@ -56,6 +56,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
     privateNote: "New apps are visible only to you at first. Others see the app only after its approval.",
     forDevelopers: "For developers",
     simpleStart: "Simple start",
+    templateWaste: "Also check for hazardous waste",
     templatesTitle: "Or take a ready-made template",
     templatesIntro: "Templates are finished example apps with sample content. They open in the app builder; replace the examples with your own.",
     templateKicker: "Template",
@@ -68,6 +69,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
       checklist: "Tick off checks per shift, with a note.",
       list: "Keep and search stock with location and quantity.",
       document: "Check a delivery note: read it, compare it and look for dangerous goods.",
+      lab: "Read a laboratory report and compare its values with your own limits. You enter the limits yourself.",
     },
   },
   source: {
@@ -170,6 +172,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
     checkWasteHint: "Looks for waste codes with an asterisk and words such as asbestos or tar. A code without its asterisk is pointed out. The app never says that waste is harmless; a qualified person decides.",
     limits: "Traffic light from your own limits",
     limitsHint: "Compares the checked values with limits you enter. A missing value or another unit is never good.",
+    limitsEmpty: "No limits yet: every result is “not decidable” until you add rules.",
     limitsTitle: "Name of the assessment",
     limitsOrder: "The rules are looked at from top to bottom, and the first one that fits decides. For a good result add a last rule with the meaning “Good”.",
     limitField: "Field",

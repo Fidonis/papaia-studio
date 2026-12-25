@@ -44,10 +44,20 @@ describe("limits", () => {
     expect([result.state, result.also.map((r) => r.text)]).toEqual(["undecided", ["Too much zinc"]]);
   });
 
+  it("does not name a good rule next to an exceeded limit", () => {
+    const rules: LimitRule[] = [...RULES, { field: "ph", op: "gte", value: 1, tone: "good", text: "Fine" }];
+    expect(judge(rules, { lead: mg(800), zinc: mg(10), ph: { value: 7 } }).also.map((r) => r.text)).toEqual(["More lead than usual"]);
+    expect(judge(rules, { lead: mg(null), zinc: mg(10), ph: { value: 7 } }).also).toEqual([]);
+  });
+
   it("needs every rule for a good result, wherever the good rule stands", () => {
     const first: LimitRule[] = [{ field: "ph", op: "gte", value: 6, tone: "good", text: "Fine" }, ...RULES];
     expect(judge(first, { ph: { value: 7 }, lead: mg(10) }).state).toBe("undecided");
     expect(judge(first, { ph: { value: 7 }, lead: mg(10), zinc: mg(10) }).state).toBe("good");
+  });
+
+  it("is never good without a rule", () => {
+    expect(judge([], { ph: { value: 7 } })).toEqual({ state: "undecided", open: [], also: [] });
   });
 
   it("is not decidable when no rule fits", () => {

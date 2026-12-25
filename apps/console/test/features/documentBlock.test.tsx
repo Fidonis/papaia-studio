@@ -112,7 +112,12 @@ describe("document block in the builder", () => {
     await screen.findByRole("group", { name: /Settings/u });
     const valid = (): void => { expect(errorsOf(current)).toEqual([]); };
     await flip("Traffic light from your own limits");
-    expect(block().limits).toEqual({ rules: [{ field: "lead", op: "gt", value: 0, tone: "bad", text: "Limit exceeded" }], resultColumn: "result_of_the_limits", reasonColumn: "reasons_for_the_result" });
+    // No limit comes from us.
+    expect(block().limits).toEqual({ rules: [], resultColumn: "result_of_the_limits", reasonColumn: "reasons_for_the_result" });
+    expect(screen.getByText(/No limits yet: every result is “not decidable”/u)).toBeInTheDocument();
+    valid();
+    await userEvent.click(screen.getByRole("button", { name: "Add rule" }));
+    expect(block().limits?.rules).toEqual([{ field: "lead", op: "gt", value: 0, tone: "bad", text: "Limit exceeded" }]);
     valid();
     await userEvent.selectOptions(screen.getByRole("combobox", { name: /Unit of “Lead” is in the field/u }), "Unit");
     expect(block().limits?.rules[0]?.unit).toBe("?");
@@ -194,7 +199,7 @@ describe("document block in the builder", () => {
   });
 
   it("finds the starting point from what people write", () => {
-    for (const text of ["Lieferschein prüfen", "Lieferscheine fotografieren und auf Gefahrgut prüfen", "Check a delivery note for dangerous goods"]) expect(chooseStarter(text).kind).toBe("document");
+    for (const text of ["Lieferschein prüfen", "Lieferscheine fotografieren und auf Gefahrgut prüfen", "Check a delivery note for dangerous goods", "Laborwerte prüfen", "Check laboratory values"]) expect(chooseStarter(text).kind).toBe("document");
     expect(chooseStarter("Schäden mit Foto melden").kind).toBe("form");
     expect(errorsOf(fromRuntime(starterScreens("document", { locale: "de", model: "vision" })))).toEqual([]);
   });
