@@ -316,7 +316,8 @@ async def share_options(
         offered = list(directory.offerable())
         offered.sort(key=lambda g: (g.id not in mine, g.display_name["de"].casefold(), g.id))
         groups = [
-            {"id": g.id, "label": dict(g.display_name), "mine": g.id in mine} for g in offered
+            {"id": g.id, "path": g.path, "label": dict(g.display_name), "mine": g.id in mine}
+            for g in offered
         ]
     connections: list[str] = []
     tables: list[dict[str, Any]] = []

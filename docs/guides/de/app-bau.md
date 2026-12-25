@@ -517,8 +517,9 @@ sein Stand:
 Liste. Haben zwei Personen aus der Verwaltung den Ablauf freigeschaltet, übergibt jede Person ihre eigenen.
 
 **Wer was sieht:** Wählen Sie beim Teilen, dass alle Einträge hinzufügen und nur die eigenen sehen. Für die
-Disposition, die alle sieht, fügen Sie in den Einstellungen der App unter **Speicher** deren Gruppe mit *Lesen* und
-allen Einträgen hinzu. Übergeben kann einen Eintrag nur, wer ihn erfasst hat.
+Disposition, die alle sieht, wechseln Sie oben auf **Code**, öffnen `papaia-studio.yaml` und dort **Einstellungen ›
+Speicher**. Wählen Sie unter **Weitere Gruppe** deren Gruppe, wenn Sie ihr nicht angehören, und haken Sie sie bei *Wer
+darf lesen* an. Beim Einreichen wählen Sie dann **Festgelegte Rechte beibehalten**. Übergeben kann einen Eintrag nur, wer ihn erfasst hat.
 
 ### Einträge für eine bestimmte Person
 
@@ -543,7 +544,7 @@ bearbeiten darf. Der **Verlauf** zeigt, wer wann zugewiesen, geändert und best�
 
 **Wer zuweisen darf:** Wählen Sie beim Teilen „Jede Person trägt ein und sieht ihre eigenen und die ihr
 zugewiesenen Einträge“, dann weisen die Verantwortlichen der App zu. Für eine andere Gruppe, etwa die Disposition,
-öffnen Sie die Einstellungen der App, **Speicher**, und haken sie unter **Wer Einträge einer Person zuweisen darf** an. Diese
+öffnen Sie **Speicher** auf demselben Weg und haken sie unter **Wer Einträge einer Person zuweisen darf** an. Diese
 Gruppe sieht alle Einträge.
 
 **Eine Seite nur für einige.** In den Einstellungen einer Seite lässt **Diese Seite sehen** sie für alle weg, die nicht

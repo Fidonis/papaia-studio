@@ -12,7 +12,6 @@ import { type ReactNode, useState } from "react";
 
 import { useRead, useWrite } from "../../../api/queries";
 import type { Schemas } from "../../../api/types";
-import { describeError } from "../../../api/errors";
 import { Button } from "../../../components/Button";
 import { type Column, DataTable } from "../../../components/DataTable";
 import { ConfirmDialog } from "../../../components/Dialog";
@@ -124,7 +123,7 @@ function ToolChanges(): ReactNode {
         confirmLabel={t("adminArea.toolChanges.approve")}
         tone="primary"
         busy={approve.isPending}
-        {...(approve.isError ? { error: describeError(tr, approve.error).text } : {})}
+        {...(approve.isError ? { failure: approve.error } : {})}
         onCancel={() => { setPending(null); }}
         onConfirm={() => {
           if (pending !== null) approve.mutate([pending.connector, pending.tool]);

@@ -43,7 +43,8 @@ no dump and restore are needed.
 Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.14.0). A German operator guide
 with the same steps is [docs/guides/de/betrieb-installation-aktualisierung.md](../guides/de/betrieb-installation-aktualisierung.md).
 
-**Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon`
+**Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon --accept-unlisted-images`
+([why the option](../../deploy/papaia-addon/README.md#images-and-certificates))
 asks for the values listed in `papaia-app.yaml` (`env_prompts`), generates passwords and tokens and
 creates the realm clients and the two proxy hosts (`studio`, `apps`). It does **not** generate the six
 encryption keys and does not start the add-on. Three steps are yours; the commands are in the
@@ -53,9 +54,8 @@ encryption keys and does not start the add-on. Three steps are yours; the comman
    `openssl rand -base64 32`, each with a value of its own, and keep them in your secret store:
    without them stored data, pseudonyms and the trail cannot be read again. The install asks for
    them on a terminal; do not skip the question with an empty answer.
-2. **Core 1.14.0 only:** `addon install` and every `addon start` need `--insecure-images`, and the three
-   certificate folders have to be handed over once
-   ([why](../../deploy/papaia-addon/README.md#images-and-certificates-on-core-1140)).
+2. **Certificates, when `papaia-ctl` does not run as root:** `sudo papaia-ctl pki renew` once
+   ([why, and the commands for core 1.14.0](../../deploy/papaia-addon/README.md#images-and-certificates)).
 3. **Start:** `papaia-ctl addon start papaia-studio`.
 
 The one-shot

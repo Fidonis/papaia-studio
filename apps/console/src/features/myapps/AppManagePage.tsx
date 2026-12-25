@@ -19,7 +19,6 @@ import { type ReactNode, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 
 import { releaseWorksCouncilOf } from "../../api/contract02";
-import { describeError } from "../../api/errors";
 import { useRead, useWrite } from "../../api/queries";
 import { asDataClass, type AppSummary, type Release } from "../../api/types";
 import { Button, LinkButton } from "../../components/Button";
@@ -189,7 +188,6 @@ function releaseState(release: Release, currentId: string | null): "live" | "rea
 function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
   const { t, dateTime } = useI18n();
   const toast = useToast();
-  const tr = useI18n();
   const pages = usePageTokens();
   const releases = useRead("releases", [app.id, pages.token, "desc"]);
   const [pending, setPending] = useState<{ readonly release: Release; readonly action: "promote" | "rollback" } | undefined>();
@@ -298,7 +296,7 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
         confirmLabel={pending?.action === "promote" ? t("manage.promote") : t("manage.rollback")}
         tone={pending?.action === "promote" ? "primary" : "danger"}
         busy={active.isPending}
-        {...(active.isError ? { error: describeError(tr, active.error).text } : {})}
+        {...(active.isError ? { failure: active.error } : {})}
         onCancel={() => {
           promote.reset();
           rollback.reset();
@@ -311,7 +309,6 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
         }}
       >
         <p className="meta">{t("manage.stepUpNote")}</p>
-        {active.isError && describeError(tr, active.error).stepUpUrl !== null ? <ErrorState error={active.error} /> : null}
       </ConfirmDialog>
     </div>
   );
@@ -319,7 +316,6 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
 
 function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
   const { t } = useI18n();
-  const tr = useI18n();
   const toast = useToast();
   const owners = useRead("owners", [app.id]);
   const me = useRead("me", []);
@@ -395,7 +391,7 @@ function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
         confirmLabel={t("manage.transfer")}
         confirmPhrase={app.slug}
         busy={save.isPending}
-        {...(save.isError ? { error: describeError(tr, save.error).text } : {})}
+        {...(save.isError ? { failure: save.error } : {})}
         onCancel={() => {
           save.reset();
           setConfirming(false);
@@ -468,7 +464,6 @@ type LifecycleAction = "archive" | "restore" | "seasonal" | "keep";
 
 function LifecycleTab({ app }: { readonly app: AppSummary }): ReactNode {
   const { t } = useI18n();
-  const tr = useI18n();
   const toast = useToast();
   const [pending, setPending] = useState<LifecycleAction | undefined>();
   const action = useWrite("appAction", {
@@ -508,7 +503,7 @@ function LifecycleTab({ app }: { readonly app: AppSummary }): ReactNode {
         tone={pending === "archive" ? "danger" : "primary"}
         {...(pending === "archive" ? { confirmPhrase: app.slug } : {})}
         busy={action.isPending}
-        {...(action.isError ? { error: describeError(tr, action.error).text } : {})}
+        {...(action.isError ? { failure: action.error } : {})}
         onCancel={() => {
           action.reset();
           setPending(undefined);

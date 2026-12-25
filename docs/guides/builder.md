@@ -270,8 +270,9 @@ where it stands:
 administrators have enabled the workflow, everyone hands over their own.
 
 **Who sees what:** when you share the app, choose "everyone adds entries and sees only their own". For
-dispatchers, who see all of them, open the settings of the app, **Storage**, and add their group with *read*
-and all entries. Only the person who recorded an entry can hand it over.
+dispatchers, who see all of them, switch to **Code** at the top, open `papaia-studio.yaml` and there **Settings ›
+Storage**. Choose their group under **Another group** if you do not belong to it, and tick it under *Who may read*. When
+you submit, choose to keep the rights you set. Only the person who recorded an entry can hand it over.
 
 ### Entries for a particular person
 
@@ -295,8 +296,8 @@ entries. **History** shows who assigned, changed and confirmed it and when; name
 assign.
 
 **Who may assign:** when you share the app and choose "everyone adds entries and sees their own and those
-assigned to them", the people responsible for the app assign. For another group, such as dispatchers, open the
-settings of the app, **Storage**, and tick it under **Who may assign entries to a person**. That group sees all entries.
+assigned to them", the people responsible for the app assign. For another group, such as dispatchers, open
+**Storage** the same way and tick it under **Who may assign entries to a person**. That group sees all entries.
 
 **A page only for some people.** In the settings of a page, **Show this page to** leaves it out for everybody who may
 not assign (or add) entries. The template does this with "Assign orders". This keeps the app tidy and is no protection:

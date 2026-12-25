@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { ApiError } from "../../src/api/http";
 import { ConfirmDialog, Dialog, Drawer } from "../../src/components/Dialog";
 import { useToast } from "../../src/components/Toasts";
 import { axe } from "../utils";
@@ -98,6 +99,13 @@ describe("ConfirmDialog", () => {
     expect(await axe(container)).toHaveNoViolations();
     await userEvent.keyboard("{Enter}");
     expect(onConfirm).toHaveBeenCalledOnce();
+  });
+
+  it("offers the fresh sign-in as a button when the action asks for one", async () => {
+    const failure = new ApiError(401, { code: "step_up_required", step_up_url: "/gw/v1/auth/login?step_up=1" });
+    mount(<ConfirmDialog open title="Approve “orders”?" confirmLabel="Approve" failure={failure} onConfirm={vi.fn()} onCancel={vi.fn()} />);
+    const again = await screen.findByRole("link", { name: "Sign in again" });
+    expect(again).toHaveAttribute("href", expect.stringMatching(/^\/gw\/v1\/auth\/login\?step_up=1&return_to=/u));
   });
 
   it("is the kit's destructive dialog: focus on Cancel, so Enter deletes nothing (pattern 5, PLT-62-A4)", async () => {

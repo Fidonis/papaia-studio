@@ -69,7 +69,7 @@ Assistant, Data) und legt die Zertifikate in einem festen Verzeichnis ab
 * Zertifikate der Dienste gelten höchstens 90 Tage. Die Suite-PKI erneuert sie nach zwei Dritteln
   der Laufzeit, tauscht die Dateien aus und startet das Add-on neu. Die Dienste lesen die
   Zertifikate nur beim Start.
-* Von Hand, nachdem Sie Dateien selbst ersetzt haben: `papaia-ctl addon restart papaia-studio`
+* Von Hand, nachdem Sie Dateien selbst ersetzt haben: `papaia-ctl addon stop papaia-studio`, dann `papaia-ctl addon start papaia-studio`
   (Helm: `kubectl rollout restart` der Deployments).
 * Ein erneuertes Zertifikat eines Dienstes stört die anderen nicht: Die Steuerungsebene prüft CA
   und Namen (CN), keine Fingerabdrücke.

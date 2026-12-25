@@ -80,10 +80,11 @@ const OPTIONS: ManifestOptions = {
 const ROUTES = { "GET /api/v1/builder/manifest-options": OPTIONS };
 
 /** Holds the text like the builder does and exposes the latest value. */
-function Harness({ initial, onText }: { readonly initial: string; readonly onText: (text: string) => void }): ReactNode {
+function Harness({ appId, initial, onText }: { readonly appId?: string; readonly initial: string; readonly onText: (text: string) => void }): ReactNode {
   const [text, setText] = useState(initial);
   return (
     <ManifestSettings
+      {...(appId === undefined ? {} : { appId })}
       text={text}
       saved={initial}
       onChange={(next) => {
@@ -290,6 +291,36 @@ describe("manifest settings form", () => {
       if ((box as HTMLInputElement).checked) await userEvent.click(box);
     }
     expect(latest()).not.toContain("grants:");
+  });
+
+  it("offers a directory group the author is not in for the rights of a table", async () => {
+    let current = MANIFEST;
+    renderWithProviders(<Harness appId="app-1" initial={MANIFEST} onText={(text) => { current = text; }} />, {
+      routes: {
+        ...ROUTES,
+        "GET /api/v1/apps/app-1/share-options": {
+          directory: "ok",
+          audiences: ["only_me", "idp_group"],
+          groups: [
+            { id: "g-purchasing", path: "/purchasing", label: { de: "Einkauf", en: "Purchasing" }, mine: true },
+            { id: "g-dispatch", path: "/dispatch", label: { de: "Disposition", en: "Dispatch" }, mine: false },
+          ],
+          list_limit: 12,
+          connections: [],
+          tables: [],
+        },
+      },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /Name of the new table/u }), "orders");
+    await userEvent.click(screen.getByRole("button", { name: "Add table" }));
+    const more = await screen.findByRole("combobox", { name: "Another group" });
+    expect(within(more).getAllByRole("option").map((option) => option.textContent)).toEqual(["Choose a group", "Dispatch"]);
+    await userEvent.selectOptions(more, "Dispatch");
+    await userEvent.click(within(screen.getByRole("group", { name: "Who may read" })).getByRole("checkbox", { name: "Dispatch" }));
+    const tables = (parse(current) as { spec: { store: { tables: { grants?: unknown[] }[] } } }).spec.store.tables;
+    expect(tables[0]?.grants).toContainEqual({ who: { kind: "group", id: "/dispatch", label: "Dispatch" }, read: true });
+    // Every group stands below now, so there is nothing left to choose.
+    expect(screen.queryByRole("combobox", { name: "Another group" })).toBeNull();
   });
 
   it("turns the language model on with an allowed model and explains data use", async () => {

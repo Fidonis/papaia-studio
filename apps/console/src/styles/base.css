@@ -51,8 +51,8 @@ h4:not(:where(.pk-sidebar, .pk-page-header) *) { font-size: var(--text-base); }
 p:not(:where(.pk-sidebar, .pk-page-header) *) { margin: 0 0 var(--space-3); }
 :is(ul, ol):not(:where(.pk-sidebar, .pk-page-header) *) { margin: 0 0 var(--space-3); padding-left: var(--space-5); }
 /* Primary-hued text uses --color-primary-text: --color-primary is a fill. */
-a:not(:where(.pk-sidebar, .pk-page-header) *) { color: var(--color-primary-text); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
-a:hover:not(:where(.pk-sidebar, .pk-page-header) *) { color: var(--color-primary-text); text-decoration-thickness: 2px; }
+a:not(:where(.pk-sidebar, .pk-page-header) *):not(:where(.pk-btn)) { color: var(--color-primary-text); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover:not(:where(.pk-sidebar, .pk-page-header) *):not(:where(.pk-btn)) { color: var(--color-primary-text); text-decoration-thickness: 2px; }
 strong, b { font-weight: var(--weight-semibold); }
 small { font-size: var(--text-sm); }
 hr { border: 0; border-top: 1px solid var(--color-border-subtle); margin: var(--space-6) 0; }

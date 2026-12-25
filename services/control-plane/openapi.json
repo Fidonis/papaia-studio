@@ -13279,10 +13279,15 @@
           "mine": {
             "title": "Mine",
             "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
           }
         },
         "required": [
           "id",
+          "path",
           "label",
           "mine"
         ],

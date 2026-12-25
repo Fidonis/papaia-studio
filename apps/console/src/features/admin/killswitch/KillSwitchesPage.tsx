@@ -24,7 +24,6 @@ import { type ReactNode, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 
 import { useApi } from "../../../api/context";
-import { describeError } from "../../../api/errors";
 import { useRead, useWrite } from "../../../api/queries";
 import type { KillLevel, KillSwitch, KillTarget } from "../../../api/types";
 import { Button } from "../../../components/Button";
@@ -242,7 +241,7 @@ function Trigger({ tenant }: { readonly tenant: string }): ReactNode {
         confirmLabel={t("kill.fire")}
         confirmPhrase={current.target}
         busy={create.isPending}
-        {...(create.isError ? { error: describeError(tr, create.error).text } : {})}
+        {...(create.isError ? { failure: create.error } : {})}
         onCancel={() => {
           setConfirming(false);
           create.reset();
@@ -391,7 +390,7 @@ function ActiveSwitches(): ReactNode {
         confirmLabel={t("kill.confirm")}
         tone="primary"
         busy={confirm.isPending}
-        {...(confirm.isError ? { error: describeError(tr, confirm.error).text } : {})}
+        {...(confirm.isError ? { failure: confirm.error } : {})}
         onCancel={() => {
           setConfirming(null);
           confirm.reset();
@@ -430,7 +429,7 @@ function ActiveSwitches(): ReactNode {
         confirmLabel={t(liftingStep === "complete" ? "kill.liftComplete" : "kill.liftRequest")}
         tone="primary"
         busy={lift.isPending}
-        {...(lift.isError ? { error: describeError(tr, lift.error).text } : {})}
+        {...(lift.isError ? { failure: lift.error } : {})}
         onCancel={() => {
           setLifting(null);
           lift.reset();

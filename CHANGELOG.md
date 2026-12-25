@@ -252,6 +252,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Fresh sign-in:** a confirmation that needs one, for example the approval of a pending change, now shows the button
+  "Sign in again". Until now it only said so, and the person had to sign out and in by hand. The button is readable
+  again as well: it had the colour of a link on the navy fill.
+- **Table rights:** "Storage" offers the groups of the directory the author is not in, so that dispatch can see and
+  assign the entries of an app built by somebody else. `GET /apps/{id}/share-options` names the `path` of each group.
+- **Guides:** installation on core 1.15.0, the steps in Keycloak's admin console, which model alias can read images and
+  how to add it, where table rights are edited.
 - Nobody approves code they wrote themselves by way of a version that went live without a review. Authors now count
   since the last version a review approved, the same changes the reviewer is shown, no longer since the version
   before.
