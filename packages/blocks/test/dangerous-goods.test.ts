@@ -3,13 +3,14 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { checkDangerousGoods, type DangerousGoodsInput, type DangerousGoodsState } from "../src/checks/dangerous-goods.js";
+import { checkDangerousGoods } from "../src/checks/dangerous-goods.js";
+import type { CheckInput, CheckState } from "../src/checks/engine.js";
 import { readJson, REPO_ROOT } from "./helpers.js";
 
 interface Case {
   readonly id: string;
   readonly dangerous: boolean;
-  readonly expected: DangerousGoodsState;
+  readonly expected: CheckState;
   readonly pages: readonly string[];
   readonly fields: Readonly<Record<string, string | number | null>>;
   readonly why: string;
@@ -17,8 +18,8 @@ interface Case {
 
 const CASES = readJson(join(REPO_ROOT, "tests", "document-check", "cases.json")) as readonly Case[];
 
-const check = (text: string, more: Partial<DangerousGoodsInput> = {}) => checkDangerousGoods({ pages: [text], complete: true, ...more });
-const state = (text: string, more?: Partial<DangerousGoodsInput>) => check(text, more).state;
+const check = (text: string, more: Partial<CheckInput> = {}) => checkDangerousGoods({ pages: [text], complete: true, ...more });
+const state = (text: string, more?: Partial<CheckInput>) => check(text, more).state;
 const rules = (text: string) => check(text).signs.map((s) => `${s.rule}:${s.strength}`);
 
 describe("the test set, on its true text", () => {
@@ -48,7 +49,7 @@ describe("UN numbers", () => {
   it.each(["UN 1263", "UN1263", "UN-1263", "UN-Nr. 1263", "UN-Nr.: 1263", "UN No. 1263", "UN Nummer 1263", "U.N. 1263", "un-nr 1263", "(UN 1263)", "2x UN 1263 Farbe", "UN-Nr.:\n1263", "Farbe UN 1263", "Farbe UN–1263"])("%s is found", (text) => {
     const result = check(text);
     expect(result.state).toBe("found");
-    expect(result.signs[0]).toMatchObject({ rule: "un_number", un: "1263", page: 1 });
+    expect(result.signs[0]).toMatchObject({ rule: "un_number", code: "1263", page: 1 });
   });
 
   it.each(["UN I263", "UN 12S3", "UN 9001", "UN1263-RAL", "X-UN1263", "UN 12[?]3", "UN-Nr.: [?]"])("%s is possible", (text) => {
@@ -61,7 +62,7 @@ describe("UN numbers", () => {
 
   it("reads them from their column, whatever stands between the rows", () => {
     const result = check("Pos | UN-Nr. | Menge\n1 | 1170 | 4\nzerbrechlich\n2 |  | 1263\n3 | 1203 | 2");
-    expect(result.signs.map((s) => s.un)).toEqual(["1170", "1203"]);
+    expect(result.signs.map((s) => s.code)).toEqual(["1170", "1203"]);
   });
 
   it("does not take an empty column for a sign", () => {
@@ -74,7 +75,7 @@ describe("UN numbers", () => {
   });
 
   it("gives no name to a number", () => {
-    expect(JSON.stringify(check("UN 1263").signs)).toBe('[{"rule":"un_number","strength":"strong","text":"UN 1263","page":1,"un":"1263"}]');
+    expect(JSON.stringify(check("UN 1263").signs)).toBe('[{"rule":"un_number","strength":"strong","text":"UN 1263","page":1,"code":"1263"}]');
   });
 });
 
@@ -148,7 +149,7 @@ describe("what goes in besides the text", () => {
   });
 
   it("reads the confirmed fields too", () => {
-    expect(check("Tische", { fields: [{ label: "UN-Nr.", value: "1263" }] }).signs[0]).toMatchObject({ rule: "un_number", field: "UN-Nr.", un: "1263" });
+    expect(check("Tische", { fields: [{ label: "UN-Nr.", value: "1263" }] }).signs[0]).toMatchObject({ rule: "un_number", field: "UN-Nr.", code: "1263" });
     expect(state("Tische", { fields: [{ label: "un_nr", value: 1263 }] })).toBe("found");
     expect(state("Tische", { fields: [{ label: "Gefahrgut", value: true }] })).toBe("found");
     expect(state("Tische", { fields: [{ label: "Gefahrgut", value: false }] })).toBe("none");
@@ -158,7 +159,7 @@ describe("what goes in besides the text", () => {
 
   it("finds articles of the customer's list however they are written", () => {
     const articles = [{ article: "LK-4711/2", un: "UN 1263" }, { article: "100", un: "1203" }, { article: "OHNE", un: "" }];
-    expect(check("1 | lk 4711 / 2 | 5", { articles }).signs).toEqual([{ rule: "article_list", strength: "strong", text: "1 | lk 4711 / 2 | 5", page: 1, un: "1263" }]);
+    expect(check("1 | lk 4711 / 2 | 5", { articles }).signs).toEqual([{ rule: "article_list", strength: "strong", text: "1 | lk 4711 / 2 | 5", page: 1, code: "1263" }]);
     expect(state("1 | LK-4711 | 5", { articles })).toBe("none");
     expect(state("Menge 100", { articles })).toBe("possible");
     expect(state("ohne", { articles })).toBe("none");
@@ -166,7 +167,7 @@ describe("what goes in besides the text", () => {
 });
 
 describe("what could not be read", () => {
-  it.each<[string, DangerousGoodsInput]>([
+  it.each<[string, CheckInput]>([
     ["no page", { pages: [], complete: true }],
     ["an empty page", { pages: [" "], complete: true }],
     ["a text with gaps", { pages: ["Tische"], complete: false }],

@@ -107,7 +107,9 @@ _DISPLAY_BLOCKS: Final = frozenset(
 #: Blocks that name a flow egress target.
 _FLOW_BLOCKS: Final = frozenset({"workflow", "requests"})
 #: Results of the dangerous goods check as they are stored (ADR-0103).
-_DANGEROUS_GOODS_STATES: Final = ("found", "possible", "none", "unreadable")
+_CHECK_STATES: Final = ("found", "possible", "none", "unreadable")
+_LIMIT_STATES: Final = ("good", "warn", "bad", "undecided")
+_NUMBERS: Final = frozenset({"integer", "decimal"})
 #: Options a display app cannot use, per block type.
 _DISPLAY_OPTIONS: Final[dict[str, tuple[str, ...]]] = {
     "table": ("editable", "action", "export"),
@@ -667,19 +669,119 @@ class _Checker:
             )
         return column
 
-    def block_document(self, block: Mapping[str, Any], path: list[Any]) -> None:
-        """Fields, extra columns and the article list of a document block (ADR-0103)."""
-        check = block.get("check") or {}
-        articles = check.get("articles")
-        if articles is not None:
-            where = [*path, "check", "articles"]
+    def document_result(
+        self, table: str, name: Any, states: tuple[str, ...], taken: set[str], path: list[Any]
+    ) -> None:
+        """A column for a result: a text, or a choice that offers every state."""
+        result = self.document_column(table, name, ("choice", "text"), taken, path)
+        if (
+            result is not None
+            and result["type"] == "choice"
+            and not set(states) <= set(result.get("options") or [])
+        ):
+            self.add(
+                "document_result_options",
+                path,
+                f"The result needs the options {', '.join(states)}.",
+            )
+
+    def document_checks(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        """Each check is there once; only the one for dangerous goods has a list of articles."""
+        kinds: set[str] = set()
+        for index, check in enumerate(block.get("checks") or []):
+            where = [*path, "checks", index]
+            if check["kind"] in kinds:
+                self.add(
+                    "document_check_twice",
+                    [*where, "kind"],
+                    f"The check {check['kind']!r} is there twice.",
+                )
+            kinds.add(check["kind"])
+            articles = check.get("articles")
+            if articles is None:
+                continue
+            if check["kind"] != "dangerous_goods":
+                self.add(
+                    "document_check_articles",
+                    [*where, "articles"],
+                    "A list of articles belongs to the check for dangerous goods.",
+                )
             name = str(articles["table"])
-            if self.table_ref(name, [*where, "table"]):
+            if self.table_ref(name, [*where, "articles", "table"]):
                 listed: set[str] = set()
                 for key in ("articleColumn", "unColumn"):
                     self.document_column(
-                        name, articles[key], ("text", "integer"), listed, [*where, key]
+                        name, articles[key], ("text", "integer"), listed, [*where, "articles", key]
                     )
+
+    def document_unit(
+        self, block: Mapping[str, Any], columns: Mapping[str, Any], index: int, path: list[Any]
+    ) -> None:
+        """The unit of a number stands in another field of the block."""
+        field = block["fields"][index]
+        name = field.get("unitColumn")
+        if name is None:
+            return
+        where = [*path, "fields", index, "unitColumn"]
+        column = columns.get(str(field["column"]))
+        unit = columns.get(str(name))
+        if column is not None and column["type"] not in _NUMBERS:
+            self.add("document_unit", where, f"Only a number has a unit, not {field['column']!r}.")
+        elif (
+            all(f["column"] != name for f in block["fields"])
+            or unit is None
+            or unit["type"] not in {"text", "choice"}
+        ):
+            self.add(
+                "document_unit",
+                where,
+                f"{name!r} has to be a field of this block of the type text or choice.",
+            )
+
+    def document_limits(
+        self, block: Mapping[str, Any], columns: Mapping[str, Any], path: list[Any]
+    ) -> None:
+        """The customer's limits fit their fields, and every unit can be compared."""
+        fields = {str(f["column"]): f for f in block["fields"]}
+        units: dict[str, str] = {}
+        for index, rule in enumerate((block.get("limits") or {}).get("rules") or []):
+            where = [*path, "limits", "rules", index]
+            name = str(rule["field"])
+            if name not in fields or name not in columns:
+                self.add("limit_field", [*where, "field"], f"{name!r} is no field of this block.")
+                continue
+            self.limit_value(rule, str(columns[name]["type"]), where)
+            unit = rule.get("unit")
+            if (unit is None) != (fields[name].get("unitColumn") is None):
+                self.add(
+                    "limit_unit",
+                    [*where, "unit"],
+                    f"{name!r} has a field for its unit; name the unit of this limit."
+                    if unit is None
+                    else f"No field holds the unit of {name!r} (unitColumn), "
+                    "so it cannot be compared.",
+                )
+            elif unit is not None and units.setdefault(name, unit) != unit:
+                self.add(
+                    "limit_unit",
+                    [*where, "unit"],
+                    f"The limits of {name!r} need one and the same unit.",
+                )
+
+    def limit_value(self, rule: Mapping[str, Any], kind: str, where: list[Any]) -> None:
+        """Sizes are compared for numbers only, and a value has the type of its field."""
+        value = rule["value"]
+        expected = (int, float) if kind in _NUMBERS else bool if kind == "boolean" else str
+        if rule["op"] != "eq" and kind not in _NUMBERS:
+            self.add("limit_op", [*where, "op"], f"{rule['op']!r} compares numbers, not {kind}.")
+        elif not isinstance(value, expected) or (kind in _NUMBERS and isinstance(value, bool)):
+            self.add("limit_value", [*where, "value"], f"This value does not fit {kind}.")
+
+    def block_document(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        """Fields, extra columns, checks and limits of a document block (ADR-0103)."""
+        self.document_checks(block, path)
+        if block.get("input") == "text" and "pageColumn" in block:
+            self.add("document_text_page", [*path, "pageColumn"], "A text has no page to keep.")
         table = str(block["table"])
         if not self.table_ref(table, [*path, "table"]):
             return
@@ -700,28 +802,25 @@ class _Checker:
                     f"A photo cannot be read from a document; name {name!r} in pageColumn "
                     "to keep the first page.",
                 )
-        self.document_column(
-            table, block.get("pageColumn"), ("photo",), taken, [*path, "pageColumn"]
-        )
-        self.document_column(
-            table, block.get("textColumn"), ("longtext",), taken, [*path, "textColumn"]
-        )
-        where = [*path, "check", "resultColumn"]
-        result = self.document_column(
-            table, check.get("resultColumn"), ("choice", "text"), taken, where
-        )
-        if (
-            result is not None
-            and result["type"] == "choice"
-            and not set(_DANGEROUS_GOODS_STATES) <= set(result.get("options") or [])
-        ):
-            self.add(
-                "document_result_options",
-                where,
-                f"The result needs the options {', '.join(_DANGEROUS_GOODS_STATES)}.",
+            self.document_unit(block, columns, index, path)
+        for key, kind in (("pageColumn", "photo"), ("textColumn", "longtext")):
+            self.document_column(table, block.get(key), (kind,), taken, [*path, key])
+        for index, check in enumerate(block.get("checks") or []):
+            where = [*path, "checks", index]
+            self.document_result(
+                table, check.get("resultColumn"), _CHECK_STATES, taken, [*where, "resultColumn"]
             )
+            self.document_column(
+                table, check.get("signsColumn"), ("longtext",), taken, [*where, "signsColumn"]
+            )
+        self.document_limits(block, columns, path)
+        limits = block.get("limits") or {}
+        where = [*path, "limits"]
+        self.document_result(
+            table, limits.get("resultColumn"), _LIMIT_STATES, taken, [*where, "resultColumn"]
+        )
         self.document_column(
-            table, check.get("signsColumn"), ("longtext",), taken, [*path, "check", "signsColumn"]
+            table, limits.get("reasonColumn"), ("longtext",), taken, [*where, "reasonColumn"]
         )
         for name, column in columns.items():
             if column.get("required") and name not in taken:
@@ -973,8 +1072,8 @@ def _photo_class(document: Mapping[str, Any]) -> DataClass | None:
         if table is None or block.get("type") not in {"form", "document"}:
             continue
         types = {str(c["name"]): c["type"] for c in table["columns"]}
-        # The pages of a document are photos, whether a column keeps one or not.
-        if block["type"] == "document" or any(
+        # The pages of a document are photos, whether a column keeps one or not; a text has none.
+        if (block["type"] == "document" and block.get("input") != "text") or any(
             types.get(str(f["column"])) == "photo" for f in block.get("fields") or []
         ):
             classes.append(_table_class(table))

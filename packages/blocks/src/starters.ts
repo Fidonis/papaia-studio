@@ -776,7 +776,7 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             maxPages: 4,
             pageColumn: "page",
             textColumn: "full_text",
-            check: { kind: "dangerous_goods", resultColumn: "dg_result", signsColumn: "dg_signs", articles: { table: "dg_articles", articleColumn: "article", unColumn: "un_number" } },
+            checks: [{ kind: "dangerous_goods", resultColumn: "dg_result", signsColumn: "dg_signs", articles: { table: "dg_articles", articleColumn: "article", unColumn: "un_number" } }],
             successMessage: x("document.saved"),
           },
         ],

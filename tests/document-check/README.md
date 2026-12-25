@@ -16,6 +16,9 @@ address in them is real.
 
 Measuring a model: [docs/guides/documents.md](../../docs/guides/documents.md#measure-the-model-before-people-rely-on-it).
 
+The set holds no waste papers: the check for hazardous waste is tested on phrases only
+(`packages/blocks/test/hazardous-waste.test.ts`).
+
 What the rules do on the true text: no miss, two false alarms, both explained in `cases.py` (an article number
 written like a UN number, and a note that gives a reading program orders), one note without a result (nobody can
 read it). With a model, errors in reading come on top.

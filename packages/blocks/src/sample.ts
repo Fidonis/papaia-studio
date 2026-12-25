@@ -374,7 +374,7 @@ function unsupported(what: string): Error {
  * A made-up reading for the preview: every field but the last is filled, so
  * that an author sees how a value that was not read looks. No model is asked.
  */
-function sampleReading({ fields, checks, model }: DocumentReadRequest, locale: "de" | "en"): DocumentReading {
+function sampleReading({ fields, checks, model, text }: DocumentReadRequest, locale: "de" | "en"): DocumentReading {
   const de = locale === "de";
   const texts = ["LS-20417", de ? "Farben Beispiel KG" : "Example Paints Ltd", de ? "Kunstharzlack rot" : "Synthetic paint, red"];
   let next = 0;
@@ -401,12 +401,12 @@ function sampleReading({ fields, checks, model }: DocumentReadRequest, locale: "
     ? "Farben Beispiel KG\nLIEFERSCHEIN LS-20417\nLieferdatum: 03.12.2026\n1 | Kunstharzlack rot, 20 l | 18 Eimer\nUN 1263 FARBE, 3, II, (D/E)\nGesamtgewicht: 486,5 kg"
     : "Example Paints Ltd\nDELIVERY NOTE LS-20417\nDate: 2026-12-03\n1 | Synthetic paint, red, 20 l | 18 cans\nUN 1263 PAINT, 3, II, (D/E)\nTotal weight: 486.5 kg";
   return {
-    pages: [note],
+    pages: [text ?? note],
     complete: true,
     fields: Object.fromEntries(
       fields.map((f, i) => [f.name, i > 0 && i === fields.length - 1 ? { status: "not_read" as const, value: null, inText: null } : { status: "read" as const, value: value(f), inText: true }]),
     ),
-    opinions: checks?.includes("dangerous_goods") === true ? { dangerous_goods: "yes" } : {},
+    opinions: Object.fromEntries((checks ?? []).map((kind) => [kind, kind === "dangerous_goods" ? ("yes" as const) : ("no" as const)])),
     model,
   };
 }

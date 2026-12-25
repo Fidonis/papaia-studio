@@ -13,10 +13,15 @@
  * Needs Node 22.18 or newer (it reads the TypeScript file directly).
  */
 import { readFileSync } from "node:fs";
+import { registerHooks } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { checkDangerousGoods } from "../../packages/blocks/src/checks/dangerous-goods.ts";
+// The sources name each other as the built files (".js"); Node reads the TypeScript ones.
+registerHooks({
+  resolve: (specifier, context, next) => next(context.parentURL?.endsWith(".ts") ? specifier.replace(/\.js$/u, ".ts") : specifier, context),
+});
+const { checkDangerousGoods } = await import("../../packages/blocks/src/checks/dangerous-goods.ts");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const cases = JSON.parse(readFileSync(join(here, "cases.json"), "utf-8"));

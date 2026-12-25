@@ -1,25 +1,30 @@
 /**
- * Document block (ADR-0103): photograph a document or choose a PDF, have a model
- * copy it and fill in the fields, compare both side by side, correct, save.
+ * Document block (ADR-0103): photograph a document, choose a PDF or dictate a
+ * sentence, have a model fill in the fields, compare, correct, save.
  *
  * Nothing is saved before the person says so. A value the model did not read is
  * an empty field with a note, never a guess; a value that the copied text does
- * not hold is marked. The dangerous goods check runs here, on the copied text
- * and on what stands in the fields right now, so a correction changes it at
+ * not hold is marked. The checks and the customer's limits run here, on the
+ * copied text and on what stands in the fields right now, so a correction changes it at
  * once. Saving adds a new row and changes none.
  */
 import type { CapturedPhoto, DocumentFieldReading, DocumentFieldRequest, DocumentFieldType, DocumentReading, Row } from "@papaia-studio/sdk";
 import { Component, createRef, type ComponentChild } from "preact";
 
-import { checkDangerousGoods, type DangerousGoodsArticle, type DangerousGoodsResult, type DangerousGoodsSign, type DangerousGoodsState } from "../checks/dangerous-goods.js";
-import type { Column, DocumentBlock, DocumentField, StatusTone } from "../types.js";
+import type { CheckArticle, CheckResult, CheckSign, CheckState } from "../checks/engine.js";
+import { wasteCode } from "../checks/hazardous-waste.js";
+import { CHECKS } from "../checks/index.js";
+import { judge, type LimitResult, type LimitValue } from "../checks/limits.js";
+import type { Column, DocumentBlock, DocumentCheck, DocumentCheckKind, DocumentField, LimitRule, StatusTone } from "../types.js";
 import { html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, isKilled, type Value } from "./format.js";
-import type { MessageKey, Translate } from "./i18n.js";
+import { localeTag, type MessageKey, type Translate } from "./i18n.js";
 import { columnInput, parseDraft, toDraft, type Draft } from "./inputs.js";
-import { ToneMark } from "./marks.js";
+import { MicMark, ToneMark } from "./marks.js";
 
 export const DEFAULT_PAGES = 4;
+/** Longest text that is read at once, as in the gateway. */
+export const MAX_TEXT = 12_000;
 /** Rows of the customer's list read at most, in pages of a thousand. */
 const LIST_PAGES = 10;
 const LIST_PAGE = 1000;
@@ -31,13 +36,16 @@ interface BoundField {
 }
 
 interface Articles {
-  readonly rows: readonly DangerousGoodsArticle[];
+  readonly rows: readonly CheckArticle[];
   readonly missing: boolean;
 }
 
 interface State {
   readonly phase: "start" | "reading" | "review";
   readonly pages: readonly CapturedPhoto[];
+  /** The dictated or typed text; kept while the person checks the fields. */
+  readonly words: string;
+  readonly dictating: boolean;
   /** Object URLs of the pages; `null` when a page cannot be shown. */
   readonly images: readonly (string | null | undefined)[];
   readonly shown: number;
@@ -55,9 +63,11 @@ interface State {
   readonly canRead: boolean;
 }
 
-const EMPTY: Pick<State, "phase" | "pages" | "images" | "shown" | "large" | "reading" | "articles" | "drafts" | "touched" | "errors" | "saving" | "failure"> = {
+const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | "shown" | "large" | "reading" | "articles" | "drafts" | "touched" | "errors" | "saving" | "failure"> = {
   phase: "start",
   pages: [],
+  words: "",
+  dictating: false,
   images: [],
   shown: 0,
   large: false,
@@ -73,7 +83,8 @@ const EMPTY: Pick<State, "phase" | "pages" | "images" | "shown" | "large" | "rea
 const PARSE_ERRORS = { missing: "form.missing", number: "form.number", integer: "form.integer" } as const;
 
 /** `none` is no green light: it gets the neutral mark. */
-const TONES: Readonly<Record<DangerousGoodsState, StatusTone>> = { found: "bad", possible: "warn", none: "neutral", unreadable: "warn" };
+const TONES: Readonly<Record<CheckState, StatusTone>> = { found: "bad", possible: "warn", none: "neutral", unreadable: "warn" };
+const LIMIT_TONES: Readonly<Record<LimitResult["state"], StatusTone>> = { good: "good", warn: "warn", bad: "bad", undecided: "neutral" };
 
 /** Yes/no is asked in words: an empty box would look like a "no" that nobody read. */
 function askedAs(column: Column, t: Translate): Column {
@@ -85,17 +96,24 @@ function cell(value: unknown): string {
   return typeof value === "string" || typeof value === "number" ? String(value) : "";
 }
 
-export function signText(sign: DangerousGoodsSign, t: Translate): string {
-  const what = sign.un !== undefined && sign.rule !== "un_number" ? `${t(`dangerous.rule.${sign.rule}`)} (UN ${sign.un})` : t(`dangerous.rule.${sign.rule}`);
-  if (sign.rule === "model") return t(sign.text === "yes" ? "dangerous.model_yes" : "dangerous.model_unclear");
-  const place = sign.field !== undefined ? t("dangerous.in_field", { field: sign.field }) : sign.page !== undefined ? t("dangerous.on_page", { page: sign.page }) : "";
-  return `${what}: ${t("dangerous.quote", { text: sign.text })}${place === "" ? "" : ` (${place})`}`;
+/** The number behind a sign, where its words do not already say it. */
+function codeText({ rule, code }: CheckSign, t: Translate): string {
+  if (code === undefined || rule === "un_number" || rule === "waste_code") return "";
+  return ` (${code.length === 6 ? wasteCode(code) : t("check.un", { code })})`;
+}
+
+export function signText(kind: DocumentCheckKind, sign: CheckSign, t: Translate): string {
+  if (sign.rule === "model") return t(sign.text === "yes" ? `check.${kind}.model_yes` : `check.${kind}.model_unclear`);
+  const rule = sign.rule === "declaration" || sign.rule === "open_question" ? (`check.${kind}.${sign.rule}` as const) : (`check.rule.${sign.rule}` as const);
+  const place = sign.field !== undefined ? t("check.in_field", { field: sign.field }) : sign.page !== undefined ? t("check.on_page", { page: sign.page }) : "";
+  return `${t(rule)}${codeText(sign, t)}: ${t("check.quote", { text: sign.text })}${place === "" ? "" : ` (${place})`}`;
 }
 
 export class DocumentReader extends Component<{ readonly block: DocumentBlock; readonly env: Env }, State> {
   private readonly prefix = uid("document");
   private readonly reviewRef = createRef<HTMLElement>();
   private readonly formRef = createRef<HTMLFormElement>();
+  private readonly rootRef = createRef<HTMLElement>();
   private abort: AbortController | undefined;
   private mounted = false;
   /** Counts documents: an answer that belongs to an earlier one is dropped. */
@@ -167,23 +185,71 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     if (generation !== this.generation) return;
     this.reset();
     this.setState({ pages, images: pages.map(() => undefined), success: "" });
-    await this.read(pages);
+    await this.read({ pages });
   };
 
-  private async read(pages: readonly CapturedPhoto[]): Promise<void> {
+  private readonly startText = async (event: Event): Promise<void> => {
+    event.preventDefault();
+    const words = this.state.words.trim();
+    if (this.state.phase !== "start" || this.state.dictating || this.props.env.isKilled) return;
+    if (words === "") {
+      this.setState({ failure: "document.text_missing" });
+      this.focusWords();
+      return;
+    }
+    this.reset();
+    this.setState({ words });
+    await this.read({ words });
+  };
+
+  private focusWords(): void {
+    this.rootRef.current?.querySelector<HTMLElement>(`#${this.prefix}-words`)?.focus();
+  }
+
+  /** What was said is added to the text; nothing is read before the person asks for it. */
+  private readonly dictate = async (): Promise<void> => {
+    const { env } = this.props;
+    if (this.state.dictating || env.isKilled) return;
+    this.setState({ dictating: true, failure: undefined, success: "" });
+    const heard = await env.voice.listen();
+    if (!this.mounted) return;
+    this.setState({ dictating: false });
+    if (heard.status === "nothing") return;
+    if (heard.status === "failed") {
+      this.setState({ failure: heard.error });
+      if (!this.props.env.voice.canListen) this.focusWords();
+      return;
+    }
+    const before = this.state.words.trimEnd();
+    const words = before === "" ? heard.text : `${before} ${heard.text}`;
+    if (words.length > MAX_TEXT) {
+      this.setState({ failure: "document.text_too_long" });
+      return;
+    }
+    this.setState({ words });
+    env.announce(env.t("form.dictated", { field: env.t("document.words") }));
+    this.focusWords();
+  };
+
+  private async read({ pages = [], words }: { readonly pages?: readonly CapturedPhoto[]; readonly words?: string }): Promise<void> {
     const { block, env } = this.props;
     const generation = this.generation;
     const abort = new AbortController();
     this.abort = abort;
     this.setState({ phase: "reading", failure: undefined });
-    env.announce(env.t("document.reading"));
+    env.announce(env.t(words === undefined ? "document.reading" : "document.reading_text"));
     void this.loadImages(pages, generation);
     const articles = this.loadArticles();
     let reading: DocumentReading | undefined;
     let failure: MessageKey | undefined;
     try {
       reading = await env.hub.client.documents.read(
-        { model: block.model, pages: pages.map((p) => p.attachmentId), fields: this.requests(), ...(block.check === undefined ? {} : { checks: [block.check.kind] }) },
+        {
+          model: block.model,
+          ...(words === undefined ? { pages: pages.map((p) => p.attachmentId) } : { text: words }),
+          fields: this.requests(),
+          ...(block.checks === undefined ? {} : { checks: block.checks.map((c) => c.kind) }),
+        },
         { signal: abort.signal },
       );
     } catch (error) {
@@ -204,7 +270,11 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     this.setState({ phase: "review", reading, articles, drafts, touched: {}, errors: {}, failure }, () => {
       this.reviewRef.current?.focus();
     });
-    env.announce(env.t(reading === undefined ? "document.fill_in" : "document.compare"));
+    env.announce(env.t(this.leadKey(reading)));
+  }
+
+  private leadKey(reading: DocumentReading | undefined): MessageKey {
+    return reading === undefined ? "document.fill_in" : this.state.words === "" ? "document.compare" : "document.compare_text";
   }
 
   private readonly byHand = async (): Promise<void> => {
@@ -253,9 +323,9 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   /** The customer's list. A list that is only partly known must not look complete. */
   private async loadArticles(): Promise<Articles> {
     const { block, env } = this.props;
-    const list = block.check?.articles;
+    const list = block.checks?.find((c) => c.articles !== undefined)?.articles;
     if (list === undefined) return { rows: [], missing: false };
-    const rows: DangerousGoodsArticle[] = [];
+    const rows: CheckArticle[] = [];
     try {
       let pageToken: string | undefined;
       for (let page = 0; page < LIST_PAGES; page += 1) {
@@ -277,17 +347,28 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   }
 
   // ----------------------------------------------------------------- saving
-  private check(): DangerousGoodsResult | undefined {
-    if (this.props.block.check === undefined) return undefined;
+  private check(check: DocumentCheck): CheckResult {
     const { reading, articles, drafts } = this.state;
-    return checkDangerousGoods({
+    return CHECKS[check.kind]({
       pages: reading?.pages ?? [],
       complete: reading?.complete ?? false,
       fields: this.fields().map(({ column, label }) => ({ label, value: String(drafts[column.name] ?? "") })),
-      opinion: reading?.opinions.dangerous_goods,
-      articles: articles.rows,
-      articlesMissing: articles.missing,
+      opinion: reading?.opinions[check.kind],
+      ...(check.articles === undefined ? {} : { articles: articles.rows, articlesMissing: articles.missing }),
     });
+  }
+
+  /** The customer's limits on what stands in the fields right now. A value that does not fit its field counts as missing. */
+  private judged(): LimitResult | undefined {
+    const { limits } = this.props.block;
+    if (limits === undefined) return undefined;
+    const { row, errors } = this.row();
+    const values: Record<string, LimitValue> = {};
+    for (const { field, column } of this.fields()) {
+      const unit = field.unitColumn === undefined ? undefined : row[field.unitColumn];
+      values[column.name] = { value: column.name in errors ? null : row[column.name], ...(typeof unit === "string" ? { unit } : {}) };
+    }
+    return judge(limits.rules, values);
   }
 
   private set(column: string, value: Draft): void {
@@ -324,14 +405,19 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
       return;
     }
     const { reading, pages } = this.state;
-    const result = this.check();
     const text = (reading?.pages ?? []).join("\n\n").trim();
     const [first] = pages;
     const extra: Record<string, string> = {};
     if (block.pageColumn !== undefined && first !== undefined) extra[block.pageColumn] = first.attachmentId;
     if (block.textColumn !== undefined && text !== "") extra[block.textColumn] = text;
-    if (result !== undefined && block.check?.resultColumn !== undefined) extra[block.check.resultColumn] = result.state;
-    if (result !== undefined && block.check?.signsColumn !== undefined) extra[block.check.signsColumn] = this.lines(result).join("\n");
+    for (const check of block.checks ?? []) {
+      const result = this.check(check);
+      if (check.resultColumn !== undefined) extra[check.resultColumn] = result.state;
+      if (check.signsColumn !== undefined) extra[check.signsColumn] = this.lines(check.kind, result).join("\n");
+    }
+    const judged = this.judged();
+    if (judged !== undefined && block.limits?.resultColumn !== undefined) extra[block.limits.resultColumn] = judged.state;
+    if (judged !== undefined && block.limits?.reasonColumn !== undefined) extra[block.limits.reasonColumn] = this.reasons(judged).join("\n");
     this.setState({ saving: true, failure: undefined });
     try {
       const { queued } = await env.hub.client.store.insert(block.table, { ...row, ...extra });
@@ -343,39 +429,86 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     }
   };
 
-  /** Everything the check has to say, one sentence per line. */
-  private lines(result: DangerousGoodsResult): string[] {
+  /** Everything a check has to say, one sentence per line. */
+  private lines(kind: DocumentCheckKind, result: CheckResult): string[] {
     const { t } = this.props.env;
     return [
-      ...result.signs.map((s) => signText(s, t)),
-      ...(result.statement === undefined ? [] : [t("dangerous.statement", { text: result.statement })]),
-      ...result.gaps.map((gap) => t(`dangerous.gap.${gap}`)),
+      ...result.signs.map((s) => signText(kind, s, t)),
+      ...(result.statement === undefined ? [] : [t("check.statement", { text: result.statement })]),
+      ...result.gaps.map((gap) => t(`check.gap.${gap}`)),
+    ];
+  }
+
+  /** "Lead (mg/kg) is greater than 70": what a rule looks at. */
+  private ruleText(rule: LimitRule): string {
+    const { t, locale } = this.props.env;
+    const label = this.fields().find((f) => f.column.name === rule.field)?.label ?? rule.field;
+    const value = typeof rule.value === "number" ? new Intl.NumberFormat(localeTag(locale), { maximumFractionDigits: 10 }).format(rule.value) : typeof rule.value === "boolean" ? t(rule.value ? "value.yes" : "value.no") : rule.value;
+    return t(`limits.op.${rule.op}`, { field: label, value: rule.unit === undefined ? value : `${value} ${rule.unit}` });
+  }
+
+  /** Why the limits gave this result, one sentence per line. */
+  private reasons({ decided, open, also }: LimitResult): string[] {
+    const { t } = this.props.env;
+    const line = (rule: LimitRule): string => `${rule.text} (${this.ruleText(rule)})`;
+    return [
+      ...(decided === undefined ? [] : [line(decided)]),
+      ...also.map((rule) => t("limits.also", { text: line(rule) })),
+      ...open.map(({ rule, gap }) => t(`limits.gap.${gap ?? "missing"}`, { rule: this.ruleText(rule) })),
+      ...(decided === undefined && open.length === 0 ? [t("limits.no_rule")] : []),
     ];
   }
 
   // -------------------------------------------------------------- rendering
   private startView(): ComponentChild {
     const { block, env } = this.props;
-    const { canRead } = this.state;
-    const most = block.maxPages ?? DEFAULT_PAGES;
+    const input = block.input ?? "document";
     return html`<div class="pb-document-start">
-      ${canRead
-        ? html`<p class="pb-help" id=${`${this.prefix}-hint`}>${env.t(most === 1 ? "document.hint_one" : "document.hint", { count: most })}</p>`
-        : html`<p class="pb-note" role="status">${env.t("document.no_model")}</p>`}
+      ${input === "text" ? null : this.pagesStart()}
+      ${input === "document" ? null : this.wordsStart(input === "text")}
       <div class="pb-form-actions">
-        ${canRead
-          ? html`<button type="button" class="pb-button pb-button-primary pb-button-large" aria-describedby=${`${this.prefix}-hint`} disabled=${env.isKilled} onClick=${() => void this.start()}>${env.t("document.start")}</button>`
-          : null}
-        <button type="button" class=${`pb-button${canRead ? " pb-button-quiet" : ""}`} disabled=${env.isKilled} onClick=${() => void this.byHand()}>${env.t("document.by_hand")}</button>
+        <button type="button" class=${`pb-button${this.state.canRead || input !== "document" ? " pb-button-quiet" : ""}`} disabled=${env.isKilled} onClick=${() => void this.byHand()}>${env.t("document.by_hand")}</button>
       </div>
     </div>`;
+  }
+
+  private pagesStart(): ComponentChild {
+    const { block, env } = this.props;
+    const most = block.maxPages ?? DEFAULT_PAGES;
+    if (!this.state.canRead) return html`<p class="pb-note" role="status">${env.t("document.no_model")}</p>`;
+    return html`<p class="pb-help" id=${`${this.prefix}-hint`}>${env.t(most === 1 ? "document.hint_one" : "document.hint", { count: most })}</p>
+      <div class="pb-form-actions">
+        <button type="button" class="pb-button pb-button-primary pb-button-large" aria-describedby=${`${this.prefix}-hint`} disabled=${env.isKilled} onClick=${() => void this.start()}>${env.t("document.start")}</button>
+      </div>`;
+  }
+
+  private wordsStart(alone: boolean): ComponentChild {
+    const { env } = this.props;
+    const { words, dictating } = this.state;
+    const id = `${this.prefix}-words`;
+    const canDictate = env.screens.voice?.dictation === true && env.voice.canListen;
+    return html`<form class="pb-form" novalidate onSubmit=${this.startText}>
+      <div class="pb-field">
+        <label class="pb-label" for=${id}>${env.t("document.words")}</label>
+        <textarea class="pb-input" id=${id} rows="3" maxlength=${MAX_TEXT} aria-describedby=${`${id}-help`} value=${words} disabled=${env.isKilled} onInput=${(event: Event) => {
+          this.setState({ words: (event.currentTarget as HTMLTextAreaElement).value });
+        }}></textarea>
+        <p class="pb-help" id=${`${id}-help`}>${env.t("document.words_help")}</p>
+      </div>
+      <div class="pb-form-actions">
+        ${canDictate
+          ? html`<button type="button" class="pb-button pb-dictate" disabled=${env.isKilled} aria-disabled=${dictating ? "true" : undefined} onClick=${() => void this.dictate()}><${MicMark} />${env.t("form.dictate")}</button>`
+          : null}
+        <button type="submit" class=${`pb-button${alone ? " pb-button-primary pb-button-large" : ""}`} disabled=${env.isKilled}>${env.t("document.start_text")}</button>
+      </div>
+    </form>`;
   }
 
   private readingView(): ComponentChild {
     const { env } = this.props;
     return html`<div class="pb-document-wait">
-      <p class="pb-document-busy" role="status">${env.t("document.reading")}</p>
-      <p class="pb-help">${env.t("document.reading_hint")}</p>
+      <p class="pb-document-busy" role="status">${env.t(this.state.words === "" ? "document.reading" : "document.reading_text")}</p>
+      <p class="pb-help">${env.t(this.state.words === "" ? "document.reading_hint" : "document.reading_text_hint")}</p>
       <button type="button" class="pb-button" onClick=${() => this.abort?.abort()}>${env.t("document.stop")}</button>
     </div>`;
   }
@@ -409,7 +542,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   private noteOf(name: string): MessageKey | undefined {
     const read = this.state.reading?.fields[name];
     if (read === undefined || this.state.touched[name] === true) return undefined;
-    if (read.status === "not_read") return "document.not_read";
+    if (read.status === "not_read") return this.state.words === "" ? "document.not_read" : "document.not_said";
     if (read.status === "unusable") return "document.unusable";
     return read.inText === false ? "document.not_in_text" : undefined;
   }
@@ -432,38 +565,52 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     </div>`;
   }
 
-  private resultView(): ComponentChild {
+  private checkView(check: DocumentCheck): ComponentChild {
     const { env } = this.props;
-    const result = this.check();
+    const result = this.check(check);
+    const { kind } = check;
+    const text = result.state === "unreadable" ? env.t("check.unreadable_text") : env.t(`check.${kind}.${result.state}_text`);
+    return this.panel(kind, result.state, TONES[result.state], `${env.t(`check.${kind}.title`)}: ${env.t(`check.${result.state}`)}`, text, this.lines(kind, result), env.t(`check.${kind}.advice`));
+  }
+
+  private limitsView(): ComponentChild {
+    const { block, env } = this.props;
+    const result = this.judged();
     if (result === undefined) return null;
-    const lines = this.lines(result);
-    const titleId = `${this.prefix}--check`;
-    return html`<section class=${`pb-dangerous pb-dangerous-${result.state}`} aria-labelledby=${titleId}>
-      <${env.heading(2)} class="pb-dangerous-title" id=${titleId}><${ToneMark} tone=${TONES[result.state]} />${env.t("dangerous.title")}: ${env.t(`dangerous.${result.state}`)}<//>
-      <p>${env.t(`dangerous.${result.state}_text`)}</p>
-      ${lines.length === 0 ? null : html`<ul class="pb-dangerous-signs">${lines.map((line) => html`<li key=${line}>${line}</li>`)}</ul>`}
-      <p class="pb-dangerous-advice">${env.t("dangerous.advice")}</p>
+    const title = block.limits?.title ?? env.t("limits.title");
+    return this.panel("limits", result.state, LIMIT_TONES[result.state], `${title}: ${env.t(`limits.${result.state}`)}`, env.t(result.state === "undecided" ? "limits.undecided_text" : "limits.decided_text"), this.reasons(result), env.t("limits.advice"));
+  }
+
+  private panel(name: string, state: string, tone: StatusTone, title: string, text: string, lines: readonly string[], advice: string): ComponentChild {
+    const { env } = this.props;
+    const titleId = `${this.prefix}--${name}`;
+    return html`<section class=${`pb-finding pb-finding-${state}`} aria-labelledby=${titleId} key=${name}>
+      <${env.heading(2)} class="pb-finding-title" id=${titleId}><${ToneMark} tone=${tone} />${title}<//>
+      <p>${text}</p>
+      ${lines.length === 0 ? null : html`<ul class="pb-finding-signs">${lines.map((line) => html`<li key=${line}>${line}</li>`)}</ul>`}
+      <p class="pb-finding-advice">${advice}</p>
     </section>`;
   }
 
   private reviewView(): ComponentChild {
     const { block, env } = this.props;
-    const { reading, pages, saving, failure } = this.state;
-    const text = reading?.pages.join("\n\n") ?? "";
+    const { reading, pages, words, saving, failure } = this.state;
+    const text = reading?.pages.join("\n\n") ?? words;
     return html`<div class=${`pb-document-review${pages.length === 0 ? " pb-document-alone" : ""}`}>
       ${this.pagesView()}
       <div class="pb-document-values">
-        <p class="pb-document-lead" ref=${this.reviewRef} tabindex="-1">${env.t(reading === undefined ? "document.fill_in" : "document.compare")}</p>
+        <p class="pb-document-lead" ref=${this.reviewRef} tabindex="-1">${env.t(this.leadKey(reading))}</p>
         ${reading !== undefined && env.editor ? html`<p><span class="pb-badge">${env.t("document.sample")}</span></p>` : null}
         ${reading !== undefined && !reading.complete ? html`<p class="pb-note" role="status">${env.t("document.incomplete")}</p>` : null}
         <form class="pb-form" ref=${this.formRef} novalidate aria-labelledby=${`${this.prefix}--Heading`} onSubmit=${this.save}>
           ${this.fields().map((f) => this.fieldView(f))}
-          ${this.resultView()}
-          ${text.trim() === "" ? null : html`<details class="pb-document-text"><summary>${env.t("document.text")}</summary><pre>${text}</pre></details>`}
+          ${(block.checks ?? []).map((check) => this.checkView(check))}
+          ${this.limitsView()}
+          ${text.trim() === "" ? null : html`<details class="pb-document-text" open=${words !== ""}><summary>${env.t(words === "" ? "document.text" : "document.words")}</summary><pre>${text}</pre></details>`}
           <div class="pb-form-actions">
             <button type="submit" class="pb-button pb-button-primary pb-button-large" disabled=${saving || env.isKilled}>${block.submitLabel !== undefined && block.submitLabel !== "" ? block.submitLabel : env.t("document.save")}</button>
-            ${reading === undefined && pages.length > 0 && this.state.canRead
-              ? html`<button type="button" class="pb-button" disabled=${saving || env.isKilled} onClick=${() => void this.read(pages)}>${env.t("document.again")}</button>`
+            ${reading === undefined && (words !== "" || (pages.length > 0 && this.state.canRead))
+              ? html`<button type="button" class="pb-button" disabled=${saving || env.isKilled} onClick=${() => void this.read(words === "" ? { pages } : { words })}>${env.t("document.again")}</button>`
               : null}
             <button type="button" class="pb-button pb-button-quiet" disabled=${saving} onClick=${() => { this.reset(); }}>${env.t("document.discard")}</button>
           </div>
@@ -477,7 +624,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     const { block, env } = this.props;
     const { phase, failure, success } = this.state;
     const title = block.title ?? env.t("document.title");
-    return html`<section class="pb-card pb-document" aria-labelledby=${`${this.prefix}--Heading`} aria-busy=${phase === "reading" ? "true" : undefined}>
+    return html`<section class="pb-card pb-document" ref=${this.rootRef} aria-labelledby=${`${this.prefix}--Heading`} aria-busy=${phase === "reading" ? "true" : undefined}>
       <${env.heading(1)} class="pb-card-title" id=${`${this.prefix}--Heading`}>${title}<//>
       ${phase === "start" ? this.startView() : phase === "reading" ? this.readingView() : this.reviewView()}
       <p class=${`pb-status${success === "" ? "" : " pb-status-success"}`} role="status" aria-live="polite">${success}</p>

@@ -134,7 +134,7 @@ export function tablesOf(block: Block): string[] {
     case "checklist":
       return [block.table];
     case "document":
-      return [block.table, ...(block.check?.articles === undefined ? [] : [block.check.articles.table])];
+      return [block.table, ...(block.checks ?? []).flatMap((c) => c.articles?.table ?? [])];
     case "custom":
       return [...(block.tables ?? [])];
     default:
@@ -221,8 +221,8 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     if (block.type !== "form" && block.type !== "document") continue;
     const table = declared.get(block.table);
     if (table === undefined) continue;
-    // The pages of a document are photos, whether a column keeps one or not.
-    const photo = block.type === "document" || block.fields.some((f) => table.columns.find((c) => c.name === f.column)?.type === "photo");
+    // The pages of a document are photos, whether a column keeps one or not; a text has none.
+    const photo = (block.type === "document" && block.input !== "text") || block.fields.some((f) => table.columns.find((c) => c.name === f.column)?.type === "photo");
     if (photo) {
       const tableClass = effectiveTableClass(table);
       mediaClass = mediaClass === undefined ? tableClass : maxClass(mediaClass, tableClass);

@@ -17,7 +17,7 @@
 import schemaJson from "./schema/screens.v1.json" with { type: "json" };
 import { sourcesOf } from "./derive.js";
 import { foldPhrase } from "./phrases.js";
-import { DANGEROUS_GOODS_STATES, DATE_RANGE_NAMES, type Block, type BlockType, type Column, type DocumentBlock, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
+import { CHECK_STATES, DATE_RANGE_NAMES, LIMIT_STATES, type Block, type BlockType, type Column, type DocumentBlock, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
 
 export interface ValidationIssue {
   path: string;
@@ -518,17 +518,52 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
     else if (!types.includes(column.type)) add(path, `"${name}" is ${column.type}; needed is ${types.join(" or ")}`);
     return column;
   };
+  /** A column for a result: a text, or a choice that offers every state. */
+  const checkResult = (path: string, table: Table, name: string | undefined, states: readonly string[], taken: Set<string>): void => {
+    const result = checkTarget(path, table, name, ["choice", "text"], taken);
+    if (result?.type === "choice" && !states.every((s) => (result.options ?? []).includes(s))) {
+      add(path, `"${result.name}" needs the options ${states.join(", ")}`);
+    }
+  };
+  /** The customer's limits fit the fields they are about, and every unit can be compared. */
+  const checkLimits = (path: string, table: Table, block: DocumentBlock): void => {
+    const units = new Map<string, string>();
+    block.limits?.rules.forEach((rule, r) => {
+      const rpath = `${path}/limits/rules/${String(r)}`;
+      const field = block.fields.find((f) => f.column === rule.field);
+      const type = columnOf(table, rule.field)?.type;
+      if (field === undefined || type === undefined) {
+        add(`${rpath}/field`, `"${rule.field}" is no field of this block`);
+        return;
+      }
+      const number = type === "integer" || type === "decimal";
+      if (rule.op !== "eq" && !number) add(`${rpath}/op`, `"${rule.op}" compares numbers; "${rule.field}" is ${type}`);
+      else if (typeof rule.value !== (number ? "number" : type === "boolean" ? "boolean" : "string")) add(`${rpath}/value`, `this value does not fit "${rule.field}" (${type})`);
+      if ((field.unitColumn === undefined) !== (rule.unit === undefined)) {
+        add(`${rpath}/unit`, field.unitColumn === undefined ? `no field holds the unit of "${rule.field}" (unitColumn), so it cannot be compared` : `"${rule.field}" has a field for its unit; name the unit of this limit`);
+      } else if (rule.unit !== undefined && (units.get(rule.field) ?? rule.unit) !== rule.unit) {
+        add(`${rpath}/unit`, `the limits of "${rule.field}" need one and the same unit`);
+      }
+      if (rule.unit !== undefined && !units.has(rule.field)) units.set(rule.field, rule.unit);
+    });
+  };
   const checkDocument = (path: string, block: DocumentBlock): void => {
     const table = checkTable(`${path}/table`, block.table);
-    const articles = block.check?.articles;
-    if (articles !== undefined) {
-      const list = checkTable(`${path}/check/articles/table`, articles.table);
-      if (list !== undefined) {
-        const taken = new Set<string>();
-        checkTarget(`${path}/check/articles/articleColumn`, list, articles.articleColumn, ["text", "integer"], taken);
-        checkTarget(`${path}/check/articles/unColumn`, list, articles.unColumn, ["text", "integer"], taken);
-      }
-    }
+    const kinds = new Set<string>();
+    (block.checks ?? []).forEach((check, c) => {
+      const cpath = `${path}/checks/${String(c)}`;
+      if (kinds.has(check.kind)) add(`${cpath}/kind`, `the check "${check.kind}" is there twice`);
+      kinds.add(check.kind);
+      const { articles } = check;
+      if (articles === undefined) return;
+      if (check.kind !== "dangerous_goods") add(`${cpath}/articles`, "a list of articles belongs to the check for dangerous goods");
+      const list = checkTable(`${cpath}/articles/table`, articles.table);
+      if (list === undefined) return;
+      const used = new Set<string>();
+      checkTarget(`${cpath}/articles/articleColumn`, list, articles.articleColumn, ["text", "integer"], used);
+      checkTarget(`${cpath}/articles/unColumn`, list, articles.unColumn, ["text", "integer"], used);
+    });
+    if (block.input === "text" && block.pageColumn !== undefined) add(`${path}/pageColumn`, "a text has no page to keep");
     if (table === undefined) return;
     const taken = new Set<string>();
     block.fields.forEach((field, f) => {
@@ -538,14 +573,21 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       const column = columnOf(table, field.column);
       if (column === undefined) add(fpath, `the table "${table.name}" has no column "${field.column}"`);
       else if (column.type === "photo") add(fpath, `a photo cannot be read from a document; "${field.column}" can keep the first page instead (pageColumn)`);
+      if (field.unitColumn === undefined) return;
+      const upath = `${path}/fields/${String(f)}/unitColumn`;
+      const unit = columnOf(table, field.unitColumn);
+      if (column !== undefined && column.type !== "integer" && column.type !== "decimal") add(upath, `only a number has a unit; "${field.column}" is ${column.type}`);
+      else if (!block.fields.some((other) => other.column === field.unitColumn) || (unit?.type !== "text" && unit?.type !== "choice")) add(upath, `"${field.unitColumn}" has to be a field of this block of the type text or choice`);
     });
     checkTarget(`${path}/pageColumn`, table, block.pageColumn, ["photo"], taken);
     checkTarget(`${path}/textColumn`, table, block.textColumn, ["longtext"], taken);
-    const result = checkTarget(`${path}/check/resultColumn`, table, block.check?.resultColumn, ["choice", "text"], taken);
-    if (result?.type === "choice" && !DANGEROUS_GOODS_STATES.every((s) => (result.options ?? []).includes(s))) {
-      add(`${path}/check/resultColumn`, `"${result.name}" needs the options ${DANGEROUS_GOODS_STATES.join(", ")}`);
-    }
-    checkTarget(`${path}/check/signsColumn`, table, block.check?.signsColumn, ["longtext"], taken);
+    (block.checks ?? []).forEach((check, c) => {
+      checkResult(`${path}/checks/${String(c)}/resultColumn`, table, check.resultColumn, CHECK_STATES, taken);
+      checkTarget(`${path}/checks/${String(c)}/signsColumn`, table, check.signsColumn, ["longtext"], taken);
+    });
+    checkLimits(path, table, block);
+    checkResult(`${path}/limits/resultColumn`, table, block.limits?.resultColumn, LIMIT_STATES, taken);
+    checkTarget(`${path}/limits/reasonColumn`, table, block.limits?.reasonColumn, ["longtext"], taken);
   };
 
   const screenIds = new Set<string>();

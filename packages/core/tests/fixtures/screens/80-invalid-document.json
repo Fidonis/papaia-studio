@@ -95,16 +95,18 @@
             "maxPages": 6,
             "pageColumn": "signs",
             "textColumn": "note_no",
-            "check": {
-              "kind": "dangerous_goods",
-              "resultColumn": "mood",
-              "signsColumn": "nowhere",
-              "articles": {
-                "table": "articles",
-                "articleColumn": "article",
-                "unColumn": "article"
+            "checks": [
+              {
+                "kind": "dangerous_goods",
+                "resultColumn": "mood",
+                "signsColumn": "nowhere",
+                "articles": {
+                  "table": "articles",
+                  "articleColumn": "article",
+                  "unColumn": "article"
+                }
               }
-            },
+            ],
             "submitLabel": "Save",
             "successMessage": "Saved"
           },
@@ -130,14 +132,16 @@
             "maxPages": 6,
             "pageColumn": "page",
             "textColumn": "full_text",
-            "check": {
-              "kind": "dangerous_goods",
-              "articles": {
-                "table": "lost",
-                "articleColumn": "a",
-                "unColumn": "b"
+            "checks": [
+              {
+                "kind": "dangerous_goods",
+                "articles": {
+                  "table": "lost",
+                  "articleColumn": "a",
+                  "unColumn": "b"
+                }
               }
-            },
+            ],
             "submitLabel": "Save",
             "successMessage": "Saved"
           }
@@ -172,15 +176,15 @@
     },
     {
       "code": "document_result_options",
-      "path": "/screens/0/blocks/0/check/resultColumn"
+      "path": "/screens/0/blocks/0/checks/0/resultColumn"
     },
     {
       "code": "unknown_column",
-      "path": "/screens/0/blocks/0/check/signsColumn"
+      "path": "/screens/0/blocks/0/checks/0/signsColumn"
     },
     {
       "code": "duplicate_form_column",
-      "path": "/screens/0/blocks/0/check/articles/unColumn"
+      "path": "/screens/0/blocks/0/checks/0/articles/unColumn"
     },
     {
       "code": "unknown_table",
@@ -188,7 +192,7 @@
     },
     {
       "code": "unknown_table",
-      "path": "/screens/0/blocks/1/check/articles/table"
+      "path": "/screens/0/blocks/1/checks/0/articles/table"
     }
   ]
 }

@@ -23,7 +23,7 @@ const BLOCK: DocumentBlock = {
   maxPages: 3,
   pageColumn: "page",
   textColumn: "full_text",
-  check: { kind: "dangerous_goods", resultColumn: "result", signsColumn: "signs", articles: { table: "articles", articleColumn: "article", unColumn: "un" } },
+  checks: [{ kind: "dangerous_goods", resultColumn: "result", signsColumn: "signs", articles: { table: "articles", articleColumn: "article", unColumn: "un" } }],
 };
 
 function app(block: Partial<DocumentBlock> = {}): ScreensV1 {
@@ -233,18 +233,18 @@ describe("document block", () => {
 });
 
 describe("the check in the block", () => {
-  const result = (): string => root.querySelector(".pb-dangerous-title")?.textContent ?? "";
+  const result = (): string => root.querySelector(".pb-finding-title")?.textContent ?? "";
   const plain = (text: string, more: Partial<DocumentReading> = {}): DocumentReading => ({ ...READING, pages: [text], ...more });
 
   it("says 'no indication' and never that there is no danger", async () => {
     open(fakeClient({ reading: plain("Delivery note 4711\nTables") }));
     await click("Read document");
     expect(result()).toBe("Dangerous goods: no indication found");
-    const panel = root.querySelector(".pb-dangerous")?.textContent ?? "";
+    const panel = root.querySelector(".pb-finding")?.textContent ?? "";
     expect(panel).toContain("does not mean that no dangerous goods are included");
     expect(panel).toContain("A qualified person decides");
     // No green mark: `none` is no all-clear.
-    expect(root.querySelector(".pb-dangerous .pb-tone-good")).toBeNull();
+    expect(root.querySelector(".pb-finding .pb-tone-good")).toBeNull();
   });
 
   it("follows a correction at once", async () => {
@@ -260,12 +260,12 @@ describe("the check in the block", () => {
   it("uses the customer's list, and admits when it could not read it", async () => {
     open(fakeClient({ reading: plain("1 | LK-4711/2 | 5"), articles: [{ article: "lk 4711 2", un: "1263" }] }));
     await click("Read document");
-    expect(root.querySelector(".pb-dangerous-signs")?.textContent).toContain("Article on your list (UN 1263)");
+    expect(root.querySelector(".pb-finding-signs")?.textContent).toContain("Article on your list (UN 1263)");
     handle?.destroy();
     open(fakeClient({ reading: plain("Tables"), articles: failure("unavailable") }));
     await click("Read document");
     expect(result()).toContain("not readable");
-    expect(root.querySelector(".pb-dangerous")?.textContent).toContain("The list of articles could not be read in full.");
+    expect(root.querySelector(".pb-finding")?.textContent).toContain("The list of articles could not be read in full.");
   });
 
   it("does not turn a half-read document into 'no indication'", async () => {
@@ -276,12 +276,12 @@ describe("the check in the block", () => {
   });
 
   it("is only there when the app asks for it", async () => {
-    const rest = Object.fromEntries(Object.entries(BLOCK).filter(([key]) => key !== "check")) as unknown as DocumentBlock;
+    const rest = Object.fromEntries(Object.entries(BLOCK).filter(([key]) => key !== "checks")) as unknown as DocumentBlock;
     const fakes = fakeClient();
     const screens: ScreensV1 = { ...app(), screens: [{ id: "main", title: "N", blocks: [rest] }] };
     handle = renderApp(root, screens, { client: fakes.client, locale: "en" });
     await click("Read document");
-    expect(root.querySelector(".pb-dangerous")).toBeNull();
+    expect(root.querySelector(".pb-finding")).toBeNull();
     expect(fakes.read.mock.calls[0]?.[0].checks).toBeUndefined();
   });
 });
@@ -346,8 +346,128 @@ describe("starter and preview", () => {
     await flush();
     root.querySelector<HTMLButtonElement>(".pb-document-start .pb-button-primary")?.click();
     await flush();
-    expect(root.querySelector(".pb-dangerous-found")).not.toBeNull();
+    expect(root.querySelector(".pb-finding-found")).not.toBeNull();
     expect(root.querySelector(".pb-badge")?.textContent).toBe(locale === "de" ? "Beispiel" : "Sample");
     expect(root.querySelector("img")).toBeNull();
+  });
+});
+
+describe("a dictated or typed text", () => {
+  const TEXT_BLOCK: Partial<DocumentBlock> = { input: "text", pageColumn: undefined as never };
+  const words = "Number 4711, arrived on 3 December";
+  const reading: DocumentReading = { ...READING, pages: [words] };
+  const say = async (text: string): Promise<void> => {
+    const box = root.querySelector("textarea");
+    if (box === null) throw new Error("no text field");
+    box.value = text;
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+  };
+  const start = (fakes: ReturnType<typeof fakeClient>, block: Partial<DocumentBlock>, screens: Partial<ScreensV1> = {}): void => {
+    const made = JSON.parse(JSON.stringify({ ...app(block), ...screens })) as ScreensV1;
+    expect(validateScreens(made)).toMatchObject({ ok: true });
+    handle = renderApp(root, made, { client: fakes.client, locale: "en" });
+  };
+
+  it("becomes a draft the person checks, without a page and without a model for images", async () => {
+    const fakes = fakeClient({ reading, imageModels: [] });
+    start(fakes, TEXT_BLOCK);
+    await flush();
+    expect(root.textContent).not.toContain("cannot read images");
+    expect((await axe.run(root)).violations).toEqual([]);
+    await say(words);
+    await submit();
+    expect(fakes.read.mock.calls[0]?.[0]).toMatchObject({ model: "vision", text: words });
+    expect(fakes.read.mock.calls[0]?.[0]).not.toHaveProperty("pages");
+    expect(root.textContent).toContain("compare every field with your text");
+    expect(root.querySelector("details")?.open).toBe(true);
+    expect(fakes.insert).not.toHaveBeenCalled();
+    await submit();
+    const row = fakes.insert.mock.calls[0]?.[1] as Row;
+    expect(row).toMatchObject({ number: "4711", full_text: words });
+    expect(row).not.toHaveProperty("page");
+    // The next text starts empty.
+    expect(root.querySelector("textarea")?.value).toBe("");
+  });
+
+  it("takes dictated words into the text and reads nothing by itself", async () => {
+    const fakes = fakeClient({ reading });
+    const listen = vi.fn(() => Promise.resolve({ text: "arrived today" }));
+    (fakes.client.media as unknown as { listen: unknown }).listen = listen;
+    start(fakes, TEXT_BLOCK, { voice: { dictation: true } });
+    await flush();
+    await say("Number 4711");
+    await click("Dictate");
+    expect(root.querySelector("textarea")?.value).toBe("Number 4711 arrived today");
+    expect(fakes.read).not.toHaveBeenCalled();
+  });
+
+  it("asks for a text first and keeps it when reading fails", async () => {
+    const fakes = fakeClient({ reading: failure("unavailable", "gateway.document_failed") });
+    start(fakes, TEXT_BLOCK);
+    await submit();
+    expect(fakes.read).not.toHaveBeenCalled();
+    expect(root.querySelector(".pb-document [role=alert]")?.textContent).toContain("say or write something");
+    await say(words);
+    await submit();
+    expect(root.querySelector("details")?.textContent).toContain(words);
+    await click("Read again");
+    expect(fakes.read.mock.calls[1]?.[0]).toMatchObject({ text: words });
+  });
+
+  it("stands next to the pages when the app allows both", async () => {
+    const fakes = fakeClient({ reading });
+    start(fakes, { input: "both" });
+    await flush();
+    expect(button("Read document")).toBeDefined();
+    await say(words);
+    await click("Read document");
+    expect(fakes.read.mock.calls[0]?.[0]).toMatchObject({ pages: IDS });
+  });
+});
+
+describe("two checks and the customer's limits", () => {
+  const BOTH: Partial<DocumentBlock> = {
+    fields: [{ column: "number" }, { column: "weight", unitColumn: "unit" }, { column: "unit" }],
+    checks: [{ kind: "dangerous_goods" }, { kind: "hazardous_waste", resultColumn: "result", signsColumn: "signs" }],
+    limits: {
+      title: "Acceptance",
+      rules: [
+        { field: "weight", op: "gt", value: 10.125, unit: "mg/kg", tone: "bad", text: "Too much" },
+        { field: "weight", op: "lte", value: 10.125, unit: "mg/kg", tone: "good", text: "Fine" },
+      ],
+      resultColumn: "light",
+      reasonColumn: "reasons",
+    },
+  };
+  const screens = (): ScreensV1 => {
+    const made = app(BOTH);
+    made.tables?.[0]?.columns.push({ name: "unit", label: "Unit", type: "text" }, { name: "light", type: "choice", options: ["good", "warn", "bad", "undecided"] }, { name: "reasons", type: "longtext" });
+    return made;
+  };
+  const titles = (): string[] => [...root.querySelectorAll(".pb-finding-title")].map((e) => e.textContent);
+
+  it("answers each question on its own, follows corrections and stores the results", async () => {
+    const text = "AVV 17 06 05 building material\nLead 12.5 mg/kg";
+    const fakes = fakeClient({ reading: { ...READING, pages: [text], opinions: { dangerous_goods: "no", hazardous_waste: "no" } } });
+    expect(validateScreens(screens())).toMatchObject({ ok: true });
+    handle = renderApp(root, screens(), { client: fakes.client, locale: "en" });
+    await click("Read document");
+    expect(fakes.read.mock.calls[0]?.[0].checks).toEqual(["dangerous_goods", "hazardous_waste"]);
+    expect(titles()).toEqual(["Dangerous goods: no indication found", "Hazardous waste: signs found", "Acceptance: not decidable"]);
+    expect(root.textContent).toContain("always has an asterisk; it is missing here (17 06 05)");
+    expect(root.textContent).toContain("Value missing: Weight greater than 10.125 mg/kg");
+    await type("Weight", "9");
+    expect(titles()[2]).toBe("Acceptance: not decidable");
+    await type("Unit", "g/kg");
+    expect(root.textContent).toContain("Other unit than in the rule");
+    expect(root.querySelector(".pb-finding .pb-tone-good")).toBeNull();
+    await type("Unit", "mg/kg");
+    expect(titles()[2]).toBe("Acceptance: within the limits");
+    await type("Weight", "12.5");
+    expect(titles()[2]).toBe("Acceptance: not within the limits");
+    expect((await axe.run(root)).violations).toEqual([]);
+    await submit();
+    expect(fakes.insert.mock.calls[0]?.[1]).toMatchObject({ result: "found", light: "bad", reasons: "Too much (Weight greater than 10.125 mg/kg)" });
   });
 });

@@ -28,7 +28,10 @@ export type {
   DocumentArticles,
   DocumentBlock,
   DocumentCheck,
+  DocumentCheckKind,
   DocumentField,
+  DocumentInput,
+  DocumentLimits,
   DocumentsBlock,
   FieldFormat,
   FieldFormatKind,
@@ -44,6 +47,8 @@ export type {
   KpiCompare,
   KpiFormat,
   KpiSpark,
+  LimitRule,
+  LimitTone,
   PageBlock,
   ParamBinding,
   Period,
@@ -72,7 +77,7 @@ export type {
   WorkflowField,
   WorkflowFieldType,
 } from "./types.js";
-export { BLOCK_TYPES, COLUMN_TYPES, DANGEROUS_GOODS_STATES, DATA_CLASSES, DATE_RANGE_NAMES, FIELD_FORMAT_KINDS, PERIODS, WIDTHS } from "./types.js";
+export { BLOCK_TYPES, CHECK_STATES, COLUMN_TYPES, DATA_CLASSES, DATE_RANGE_NAMES, FIELD_FORMAT_KINDS, LIMIT_STATES, PERIODS, WIDTHS } from "./types.js";
 export { DISPLAY_REFUSED_BLOCKS, DISPLAY_REFUSED_OPTIONS, validateScreens } from "./validate.js";
 export { unfilledTables } from "./derive.js";
 export { foldPhrase } from "./phrases.js";
@@ -80,7 +85,9 @@ export type { ValidationIssue, ValidationResult } from "./validate.js";
 export { deriveManifestSpec, effectiveTableClass, storeColumnType } from "./derive.js";
 export type { DerivedPermission, ManifestSpecPart, StoreColumnSpec, StoreColumnType, StoreTableSpec, ToolPermissionSpec, FlowPermissionSpec } from "./derive.js";
 export { checkDangerousGoods } from "./checks/dangerous-goods.js";
-export type { DangerousGoodsInput, DangerousGoodsResult, DangerousGoodsSign, DangerousGoodsState } from "./checks/dangerous-goods.js";
+export { checkHazardousWaste } from "./checks/hazardous-waste.js";
+export { judge } from "./checks/limits.js";
+export type { CheckInput, CheckResult, CheckSign, CheckState } from "./checks/engine.js";
 export { renderApp } from "./render/app.js";
 export type { AppHandle, EditorOptions, RenderOptions } from "./render/app.js";
 export type { CustomBlockContext, CustomBlockFunction, CustomTableAccess } from "./render/env.js";

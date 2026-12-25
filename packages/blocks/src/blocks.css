@@ -1100,17 +1100,18 @@ textarea.pb-input {
   cursor: pointer;
 }
 
-.pb-dangerous {
+.pb-finding {
   padding: 1rem;
   border: 2px solid var(--pb-border);
   border-radius: var(--pb-radius);
 }
 
-.pb-dangerous-found {
+.pb-finding-found,
+.pb-finding-bad {
   border-color: var(--pb-danger-text);
 }
 
-.pb-dangerous-title {
+.pb-finding-title {
   display: flex;
   align-items: flex-start;
   gap: 0.5rem;
@@ -1118,17 +1119,17 @@ textarea.pb-input {
   font-size: 1.125rem;
 }
 
-.pb-dangerous p {
+.pb-finding p {
   margin: 0.5rem 0 0;
 }
 
-.pb-dangerous-signs {
+.pb-finding-signs {
   margin: 0.5rem 0 0;
   padding-inline-start: 1.25rem;
   overflow-wrap: anywhere;
 }
 
-.pb-dangerous-advice {
+.pb-finding-advice {
   font-weight: 600;
 }
 

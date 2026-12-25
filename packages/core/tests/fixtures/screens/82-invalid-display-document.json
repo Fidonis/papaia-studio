@@ -88,16 +88,18 @@
             "maxPages": 6,
             "pageColumn": "page",
             "textColumn": "full_text",
-            "check": {
-              "kind": "dangerous_goods",
-              "resultColumn": "result",
-              "signsColumn": "signs",
-              "articles": {
-                "table": "articles",
-                "articleColumn": "article",
-                "unColumn": "un"
+            "checks": [
+              {
+                "kind": "dangerous_goods",
+                "resultColumn": "result",
+                "signsColumn": "signs",
+                "articles": {
+                  "table": "articles",
+                  "articleColumn": "article",
+                  "unColumn": "un"
+                }
               }
-            },
+            ],
             "submitLabel": "Save",
             "successMessage": "Saved"
           }

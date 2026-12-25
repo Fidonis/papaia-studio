@@ -91,6 +91,34 @@ names its words and its place.
 - A UN number is shown without the name of the substance. No list of substances is delivered: its
   source, licence and content would have to be checked and kept current with every edition of the ADR.
 
+**Hazardous waste check.** Hazardous waste is another question than dangerous goods in transport, so it is
+another set of rules in the same engine, with the same four results, evidence and sentences. An app can switch
+on both. The rules look for codes of the European list of waste and for words on asbestos, tar and other
+pollutants in German and English.
+
+- A code with its asterisk is a clear sign. A code without one is looked up in the list the runtime carries:
+  if it always has an asterisk, the app says that it is missing. Only a code the list holds as one that never
+  has an asterisk is settled. An unknown or doubtful code is a vague sign.
+- The list holds numbers only. Its sources are the German ordinance on the list of waste (as of 30 June 2020)
+  and Delegated Decision (EU) 2025/934 on batteries, applicable from 9 December 2026. Where they differ, the
+  stricter one counts. A test pins the counts; a new edition of the list means a change of
+  `packages/blocks/src/checks/waste-codes.ts`.
+
+**The customer's own limits.** The author enters rules for the fields (comparison, value, unit, result, reason)
+with the operators of the status block; the first rule that matches decides. No limits are delivered.
+
+- The result is `good`, `warn`, `bad` or `undecided`. A rule whose value is missing or whose unit is another
+  one stops the evaluation, because it might have been the one that matches. A good result needs every rule
+  decided, also later ones. Rules known to match are shown even when the result stays open.
+- Units are compared, never converted: `mg` and `Mg` are nine zeros apart. The unit comes from a field of its
+  own; a limit without that field is compared as a plain number, and the validator refuses a limit whose unit
+  nobody reads.
+
+**A text instead of pages.** `document.read` also takes a dictated (ADR-0090) or typed text. The answer has the
+same checks, without the copied text, which is the text itself. Every model the app declares may read it. A
+text has no label of its own, so the frame takes the highest class of the app's tables before the backend is
+chosen. Dictation only fills the text field; the person starts the reading and confirms the fields.
+
 **Model catalog.** A backend has the field `images` (default false). It is stored inside the existing
 `backends` document of an alias, so there is no database migration. A change waits for a second
 person like every change of a backend.
@@ -119,7 +147,8 @@ person like every change of a backend.
   content in records), `test_documents_stub.py` (photos of the test set over real HTTP against a
   stand-in).
 - Rules: `packages/blocks/test/dangerous-goods.test.ts`, on the true text of the test set and on single
-  phrases. Block: `packages/blocks/test/document.test.ts`.
+  phrases; `hazardous-waste.test.ts` and `limits.test.ts` on single phrases and values. The test set holds no
+  waste papers yet, so how often a model loses an asterisk is not measured. Block: `packages/blocks/test/document.test.ts`.
 - Shell: `apps/console/test/device/documentDialog.test.tsx`, `runnerDevice.test.tsx` and `pdf.test.ts`
   (the PDFs of the test set with the real reader).
 - Test set: `tests/document-check` with 28 made-up delivery notes. The stand-in there recognises the

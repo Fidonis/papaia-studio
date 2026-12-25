@@ -87,9 +87,11 @@
             "maxPages": 9,
             "pageColumn": "page",
             "textColumn": "full_text",
-            "check": {
-              "kind": "weather"
-            },
+            "checks": [
+              {
+                "kind": "weather"
+              }
+            ],
             "submitLabel": "Save",
             "successMessage": "Saved",
             "prompt": "x"
@@ -105,7 +107,7 @@
     },
     {
       "code": "schema",
-      "path": "/screens/0/blocks/0/check/kind"
+      "path": "/screens/0/blocks/0/checks/0/kind"
     }
   ]
 }
