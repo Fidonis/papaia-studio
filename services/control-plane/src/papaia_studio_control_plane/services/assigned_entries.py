@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import Text, cast, func, select
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, JSONPATH
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -68,7 +68,8 @@ async def unconfirmed(session: AsyncSession, actor: Actor) -> list[AssignedEntry
                 App.tenant_id == actor.tenant,
                 App.state.in_(_STATES),
                 func.jsonb_path_exists(
-                    cast(Release.manifest, JSONB), "$.spec.store.tables[*].assignment ? (@ != null)"
+                    cast(Release.manifest, JSONB),
+                    cast("$.spec.store.tables[*].assignment ? (@ != null)", JSONPATH),
                 ),
             )
             .order_by(App.id)
@@ -101,7 +102,8 @@ async def _of_table(
         select(
             cast(store.c[ROW_KEY_COLUMN], Text),
             func.jsonb_path_query_array(
-                cast(store.c[TRAIL_COLUMN], JSONB), '$[*] ? (@.kind == "assigned").at'
+                cast(store.c[TRAIL_COLUMN], JSONB),
+                cast('$[*] ? (@.kind == "assigned").at', JSONPATH),
             ),
         )
         .where(

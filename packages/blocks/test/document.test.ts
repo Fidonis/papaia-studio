@@ -581,3 +581,107 @@ describe("two checks and the customer's limits", () => {
     expect(fakes.insert.mock.calls[0]?.[1]).toMatchObject({ result: "found", light: "bad", reasons: "Too much (Weight greater than 10.125 mg/kg)" });
   });
 });
+
+describe("handing a checked document over (ADR-0104)", () => {
+  const PROCESS: Partial<DocumentBlock> = {
+    morePageColumns: ["page_2"],
+    process: { target: "delivery-note", fields: [{ name: "note_no", column: "number" }, { name: "dangerous", column: "result" }], link: "note" },
+  };
+  const ROW = "22222222-2222-4222-8222-222222222222";
+  type Insert = StudioClient["store"]["insert"];
+  type Submit = StudioClient["flow"]["submit"];
+
+  let root: HTMLElement;
+  let handle: AppHandle | undefined;
+  beforeEach(() => {
+    root = document.createElement("div");
+    document.body.replaceChildren(root);
+  });
+  afterEach(() => {
+    handle?.destroy();
+  });
+
+  async function reviewing(insert: Insert, submit: Submit = () => Promise.resolve({ status: "started", runId: "7" })) {
+    const screens = app(PROCESS);
+    const [notes] = screens.tables ?? [];
+    notes?.columns.push({ name: "page_2", type: "photo" });
+    const base = sampleClient(screens, { locale: "en" });
+    const fakes = { insert: vi.fn(insert), submit: vi.fn(submit), update: vi.fn<StudioClient["store"]["update"]>(() => Promise.resolve({ count: 1 })) };
+    const client: StudioClient = {
+      ...base,
+      app: { info: () => Promise.resolve({ slug: "a", name: "A", version: "1", status: "team", imageModels: ["vision"] }) },
+      documents: { read: () => Promise.resolve(READING) },
+      media: { ...base.media, captureDocument: () => Promise.resolve({ pages: IDS.map((attachmentId) => ({ attachmentId, width: 1, height: 1, bytes: 1, mime: "image/jpeg" as const })) }) },
+      store: { ...base.store, insert: fakes.insert, update: fakes.update },
+      flow: { ...base.flow, submit: fakes.submit },
+    };
+    handle = renderApp(root, screens, { client, locale: "en" });
+    await flush();
+    await press("Read document");
+    return fakes;
+  }
+  const press = async (name: string): Promise<void> => {
+    const button = [...root.querySelectorAll("button")].find((b) => b.textContent.trim() === name);
+    if (button === undefined) throw new Error(`no button ${name}`);
+    button.click();
+    await flush();
+    await flush();
+  };
+  const HAND_OVER = "Checked, save and hand over";
+
+  it("saves the entry with every page and starts the process in one step", async () => {
+    const { insert } = await reviewing(() => Promise.resolve({ ids: [ROW], process: { status: "started", runId: "7" } }));
+    await press(HAND_OVER);
+    const [table, row, options] = insert.mock.calls[0] ?? [];
+    expect(table).toBe("notes");
+    expect(row).toMatchObject({ number: "4711", result: "found", page: IDS[0], page_2: IDS[1] });
+    expect(options?.process).toMatchObject({ target: "delivery-note", fields: { note_no: "number", dangerous: "result" }, link: { field: "note", screen: "main" } });
+    expect(root.textContent).toContain("Saved and handed over. Run number: 7.");
+  });
+
+  it("has saved and sent nothing when the person declines", async () => {
+    await reviewing(() => Promise.reject(failure("confirmation_required")));
+    await press(HAND_OVER);
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain("Nothing was saved and nothing was sent");
+    expect(root.querySelector("form")).not.toBeNull();
+  });
+
+  it("sends the same entry again after a lost answer, never a second one", async () => {
+    let lost = true;
+    const { insert } = await reviewing(() => {
+      if (!lost) return Promise.resolve({ ids: [ROW], process: { status: "started", runId: "7" } });
+      lost = false;
+      return Promise.reject(failure("transport_error"));
+    });
+    await press(HAND_OVER);
+    await press("Check again");
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(insert.mock.calls[1]).toEqual(insert.mock.calls[0]);
+  });
+
+  it("corrects the saved entry when the process refuses a field", async () => {
+    const { insert, update, submit } = await reviewing(() => Promise.resolve({ ids: [ROW], process: { status: "open", code: "invalid_params", messageKey: "gateway.flow_input_invalid", fields: [{ field: "note_no", rule: "required" }] } }));
+    await press(HAND_OVER);
+    expect(root.querySelector(".pb-field-error")).not.toBeNull();
+    await press(HAND_OVER);
+    expect(insert).toHaveBeenCalledTimes(1);
+    expect(update.mock.calls[0]?.slice(0, 2)).toEqual(["notes", { id: ROW }]);
+    expect(submit).toHaveBeenCalledTimes(1);
+    expect(root.textContent).toContain("Saved and handed over");
+  });
+
+  it("keeps a saved entry that could not be handed over within reach", async () => {
+    const { submit } = await reviewing(() => Promise.resolve({ ids: [ROW], process: { status: "open", code: "unavailable", messageKey: "gateway.flow_target_missing" } }));
+    await press(HAND_OVER);
+    expect(root.textContent).toContain("The process is not set up yet");
+    await press("Hand over now");
+    expect(submit.mock.calls[0]?.slice(0, 2)).toEqual(["notes", ROW]);
+  });
+
+  it("the template offers it, with a list of the notes and their state", () => {
+    const screens = starterScreens("document", { locale: "en", handOver: true });
+    expect(validateScreens(screens)).toMatchObject({ ok: true });
+    expect(screens.screens.flatMap((s) => s.blocks).find((b) => b.type === "requests")).toMatchObject({ table: "delivery_notes", target: "delivery-note" });
+    expect(starterScreens("document", { locale: "en" }).screens.flatMap((s) => s.blocks).some((b) => b.type === "requests")).toBe(false);
+  });
+});

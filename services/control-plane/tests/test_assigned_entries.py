@@ -7,27 +7,51 @@ import uuid
 from typing import Any
 
 from sqlalchemy import text
-from test_assistant_apps import TEAM, _approve, _released, manifest_yaml
 
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.services.subjects import store_schema_name
 
-STORE = """
-    store:
-      tables:
-        - name: orders
-          class: internal
-          columns: [{name: customer, type: text}, {name: done_at, type: datetime}]
-          assignment: {confirm: [done_at], screen: mine}
-          grants:
-            - {who: {kind: owner}, read: true, assign: true}
-            - {who: {kind: audience}, read: true, update: true, rows: involved}
+TEAM = "controlling"
+READER = {"roles": ("team_reviewer",), "qual": "Q4", "person": "p-carol"}
+MANIFEST = f"""apiVersion: papaia-studio/v1
+kind: App
+metadata: {{slug: orders-app, name: Orders, team: {TEAM}, purpose: Orders, retention_days: 90}}
+spec:
+  runtime: static
+  entry: index.html
+  visibility: {{reach: team, groups: [{TEAM}]}}
+  permissions: [{{kind: store, tables: [orders]}}]
+  store:
+    tables:
+      - name: orders
+        class: internal
+        columns: [{{name: customer, type: text}}, {{name: done_at, type: datetime}}]
+        assignment: {{confirm: [done_at], screen: mine}}
+        grants:
+          - {{who: {{kind: owner}}, read: true, assign: true}}
+          - {{who: {{kind: audience}}, read: true, update: true, rows: involved}}
 """
 
 
-def _manifest(slug: str) -> str:
-    document = manifest_yaml(slug).rstrip().replace("purpose: KPIs", "purpose: KPIs\n  retention_days: 90")
-    return document + "\n" + "\n".join(line[2:] for line in STORE.strip("\n").splitlines()) + "\n"
+async def _released(flow: Any) -> str:
+    """The app, released after a review; its id."""
+    app = await flow.create_app("orders-app")
+    await flow.set_owners(app["id"])
+    await flow.commit(app["id"], {"papaia-studio.yaml": MANIFEST})
+    release = await flow.request_release(app["id"])
+    assert release.status_code == 201, release.text
+    if release.json()["status"] != "approved":
+        await flow.touch(flow.REVIEWER, **READER)
+        review = await flow.review_of(release.json()["id"], **READER)
+        approved = await flow.api.request(
+            "POST",
+            f"/api/v1/reviews/{review['id']}:approve",
+            flow.REVIEWER,
+            claims=READER,
+            json={"role": "team_reviewer"},
+        )
+        assert approved.status_code == 200, approved.text
+    return str(app["id"])
 
 
 async def _tasks(flow: Any, sub: str, groups: tuple[str, ...] = (TEAM,)) -> list[dict[str, Any]]:
@@ -39,9 +63,7 @@ async def _tasks(flow: Any, sub: str, groups: tuple[str, ...] = (TEAM,)) -> list
 async def test_an_entry_is_a_task_until_it_is_confirmed_or_taken_back(
     flow: Any, ctx: AppContext
 ) -> None:
-    await flow.register_view()
-    app_id, release = await _released(flow, "orders-app", _manifest("orders-app"))
-    await _approve(flow, release["id"])
+    app_id = await _released(flow)
     assert await _tasks(flow, "u-dora") == []  # nobody opened the app: there is no table yet
     schema = store_schema_name(uuid.UUID(app_id))
     at = "2027-01-04T07:00:00+00:00"
@@ -82,7 +104,7 @@ async def test_an_entry_is_a_task_until_it_is_confirmed_or_taken_back(
 
     async with ctx.db.session() as session:
         await session.execute(
-            text(f'UPDATE "{schema}".orders SET _assignee_sub = NULL WHERE id = \'e-1\'')  # noqa: S608
+            text(f"UPDATE \"{schema}\".orders SET _assignee_sub = NULL WHERE id = 'e-1'")  # noqa: S608
         )
     assert await _tasks(flow, "u-dora") == []
     summary = await flow.api.request(

@@ -146,7 +146,7 @@ describe("document block in the builder", () => {
 
   it("reads a text with any model and then keeps no page", async () => {
     const block = await open(options(model("plain", false), model("vision", true)));
-    await flip("Keep the picture of the first page");
+    await flip("Keep the pictures of the pages");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: /What is read/u }), "Dictated or typed text");
     expect(block()).toMatchObject({ input: "text" });
     expect(block().pageColumn).toBeUndefined();
@@ -157,7 +157,7 @@ describe("document block in the builder", () => {
 
   it("keeps page and text in columns of the right kind", async () => {
     const block = await open();
-    await flip("Keep the picture of the first page");
+    await flip("Keep the pictures of the pages");
     await flip("Keep the text that was read");
     expect(block()).toMatchObject({ pageColumn: "picture", textColumn: "text_of_the_document" });
     expect(errorsOf(current)).toEqual([]);

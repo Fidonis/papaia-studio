@@ -561,6 +561,10 @@ class App extends Component<AppProps, AppState> {
     const t = translator(this.locale());
     const visible = this.shown();
     const screen = visible.find((s) => s.id === this.state.screenId) ?? visible[0];
+    if (this.state.rights === undefined && this.props.options.editor === undefined && screens.screens.some((s) => s.id === this.state.screenId && s.onlyFor !== undefined)) {
+      // Asked for a screen that may not be for this person: neither it nor another one before that is known.
+      return html`<div class="pb-app" lang=${this.locale()}><p class="pb-state" role="status">${t("loading")}</p></div>`;
+    }
     if (screen === undefined) {
       return html`<div class="pb-app"><p class="pb-state pb-state-error" role="alert">${t("error.no_screen")}</p></div>`;
     }

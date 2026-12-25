@@ -1342,9 +1342,7 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append({"kind": "llm", "models": models, "with_data": True})
     derived: dict[str, Any] = {
         "permissions": permissions,
-        "store": {"tables": [
-                _store_table(t, _own_list(document, str(t["name"]))) for t in tables
-            ]},
+        "store": {"tables": [_store_table(t, _own_list(document, str(t["name"]))) for t in tables]},
     }
     offline = _offline_tables(document, by_name)
     if offline:

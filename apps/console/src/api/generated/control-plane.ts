@@ -10483,7 +10483,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            readonly kind: "review" | "deputy_review" | "kill_confirmation" | "policy_change" | "config_change" | "branding_change" | "catalog_change" | "tool_change" | "privacy_request" | "app_view" | "build_request" | "integration_request";
+            readonly kind: "review" | "deputy_review" | "kill_confirmation" | "policy_change" | "config_change" | "branding_change" | "catalog_change" | "tool_change" | "privacy_request" | "app_view" | "assigned_entry" | "build_request" | "integration_request";
             readonly open_in?: components["schemas"]["TaskOpenInOut"] | null;
             /** Ref */
             readonly ref?: {

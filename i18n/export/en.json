@@ -8161,7 +8161,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.document.keepPage",
-    "text": "Keep the picture of the first page",
+    "text": "Keep the pictures of the pages",
     "kind": "text"
   },
   {
@@ -8272,6 +8272,11 @@
   {
     "key": "features/builder/simple/i18n:simple.document.modelTextHint",
     "text": "A text can be read by every model you may use.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.nextPageLabel",
+    "text": "Picture of page {page}",
     "kind": "text"
   },
   {
@@ -8767,6 +8772,11 @@
   {
     "key": "features/builder/simple/i18n:simple.history.screenMoved",
     "text": "Pages reordered",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.screenOnlyFor",
+    "text": "Changed who sees a page",
     "kind": "text"
   },
   {
@@ -9312,6 +9322,36 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.nothingSelected",
     "text": "Select a building block in the preview or the outline to adjust it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyFor",
+    "text": "Show this page to",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForAll",
+    "text": "Everybody who may open the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForAssign",
+    "text": "People who may assign entries: {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForHint",
+    "text": "Others do not see the page. This keeps the app tidy and protects nothing: who may read and write is decided by the rights of the table.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForInsert",
+    "text": "People who may add entries: {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForLast",
+    "text": "One page has to be there for everybody.",
     "kind": "text"
   },
   {
@@ -10970,6 +11010,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateHandOver",
+    "text": "Hand over to a workflow for approval",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templateKicker",
     "text": "Template",
     "kind": "text"
@@ -11797,6 +11842,11 @@
   {
     "key": "features/inbox/i18n:inbox.kinds.app_view",
     "text": "View app",
+    "kind": "text"
+  },
+  {
+    "key": "features/inbox/i18n:inbox.kinds.assigned_entry",
+    "text": "Assigned entry",
     "kind": "text"
   },
   {
@@ -17727,6 +17777,16 @@
   {
     "key": "i18n/user:user.share.intro",
     "text": "Choose who should use the app. The platform checks the app and tells you whether someone has to approve it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.assigneeRemoved",
+    "text": "Entries of “{table}” are no longer assigned to people.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.assigneeWrites",
+    "text": "Entries of “{table}” can be assigned to a person, who may then fill in: {columns}.",
     "kind": "text"
   },
   {

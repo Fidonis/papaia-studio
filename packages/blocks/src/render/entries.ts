@@ -176,7 +176,9 @@ export class Entries extends Component<{ readonly block: RequestsBlock; readonly
 
   private onOnline = (): void => {
     if (this.timer !== undefined) clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.load(), AFTER_ONLINE_MS);
+    this.timer = setTimeout(() => {
+      this.load();
+    }, AFTER_ONLINE_MS);
   };
 
   private get table(): string {

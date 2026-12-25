@@ -8161,7 +8161,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.document.keepPage",
-    "text": "Bild der ersten Seite behalten",
+    "text": "Bilder der Seiten behalten",
     "kind": "text"
   },
   {
@@ -8272,6 +8272,11 @@
   {
     "key": "features/builder/simple/i18n:simple.document.modelTextHint",
     "text": "Einen Text kann jedes Modell lesen, das Sie verwenden dürfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.nextPageLabel",
+    "text": "Bild der Seite {page}",
     "kind": "text"
   },
   {
@@ -8767,6 +8772,11 @@
   {
     "key": "features/builder/simple/i18n:simple.history.screenMoved",
     "text": "Seiten umsortiert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.screenOnlyFor",
+    "text": "Geändert, wer eine Seite sieht",
     "kind": "text"
   },
   {
@@ -9312,6 +9322,36 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.nothingSelected",
     "text": "Wählen Sie einen Baustein in der Vorschau oder im Aufbau, um ihn einzustellen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyFor",
+    "text": "Diese Seite sehen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForAll",
+    "text": "Alle, die die App öffnen dürfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForAssign",
+    "text": "Personen, die zuweisen dürfen: {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForHint",
+    "text": "Andere sehen die Seite nicht. Das hält die App übersichtlich und schützt nichts: Wer lesen und schreiben darf, entscheiden die Rechte der Tabelle.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForInsert",
+    "text": "Personen, die eintragen dürfen: {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForLast",
+    "text": "Eine Seite muss für alle da sein.",
     "kind": "text"
   },
   {
@@ -10970,6 +11010,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateHandOver",
+    "text": "Zum Freigeben an einen Ablauf übergeben",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templateKicker",
     "text": "Vorlage",
     "kind": "text"
@@ -11797,6 +11842,11 @@
   {
     "key": "features/inbox/i18n:inbox.kinds.app_view",
     "text": "App ansehen",
+    "kind": "text"
+  },
+  {
+    "key": "features/inbox/i18n:inbox.kinds.assigned_entry",
+    "text": "Zugewiesener Eintrag",
     "kind": "text"
   },
   {
@@ -17727,6 +17777,16 @@
   {
     "key": "i18n/user:user.share.intro",
     "text": "Legen Sie fest, wer die App nutzen soll. Die Plattform prüft die App und sagt, ob jemand sie freigeben muss.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.assigneeRemoved",
+    "text": "Einträge aus „{table}“ werden niemandem mehr zugewiesen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.assigneeWrites",
+    "text": "Einträge aus „{table}“ lassen sich einer Person zuweisen, die dann ausfüllen darf: {columns}.",
     "kind": "text"
   },
   {

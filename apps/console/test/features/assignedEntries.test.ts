@@ -74,7 +74,7 @@ const ORDERS = fromRuntime(starterScreens("orders", { locale: "en" }));
 describe("the rights", () => {
   it("sharing the starter lets everybody see their own and assigned entries, and the owners assign", () => {
     const manifest = manifestFor(ORDERS);
-    expect(tableIn(manifest).assignment).toEqual({ confirm: ["accepted_at", "done_at", "done_photo"] });
+    expect(tableIn(manifest).assignment).toEqual({ confirm: ["accepted_at", "done_at", "done_photo"], screen: "mine" });
     const [orders] = ownTables(manifest, JSON.stringify(ORDERS));
     const people = sharedWith("org", []);
     expect(initialRights(present(orders), people, [])).toBe("own");

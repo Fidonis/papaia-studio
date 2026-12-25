@@ -30,6 +30,13 @@ from PIL import Image, ImageStat
 
 HERE = Path(__file__).parent
 _SIZE = (48, 68)
+#: Columns of the template "Check a delivery note" and what they are called in the test set.
+_TEMPLATE = {
+    "note_no": "delivery_note_no",
+    "supplier": "sender",
+    "delivered_on": "delivery_date",
+    "weight": "weight_kg",
+}
 _FIELD = re.compile(r'^- "([a-z][a-z0-9_]*)": ', re.MULTILINE)
 
 
@@ -80,7 +87,10 @@ class Stub:
         content: dict[str, Any] = {
             "pages": pages,
             "complete": "[?]" not in "".join(pages),
-            "fields": {name: truth.get(name) for name in _FIELD.findall(text["text"])},
+            "fields": {
+                name: truth.get(name, truth.get(_TEMPLATE.get(name, "")))
+                for name in _FIELD.findall(text["text"])
+            },
         }
         for check in ("dangerous_goods", "hazardous_waste"):
             if f'- "{check}":' in rules["content"]:

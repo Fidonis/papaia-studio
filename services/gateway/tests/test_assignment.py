@@ -454,3 +454,17 @@ async def test_an_entry_from_before_the_assignment_can_be_given_and_confirmed(ri
     await rig.give(row, "u-ben")
     await rig.h.login(DRIVER_B)
     assert await rig.update(row, done_at="2027-01-04T11:00:00Z", proof=await rig.photo("u-ben"))
+
+
+async def test_an_app_learns_what_the_person_may_do_to_leave_out_what_is_of_no_use(
+    rig: Rig,
+) -> None:
+    rights = {}
+    for identity in (DRIVER_A, DISPATCHER, CLERK):
+        await rig.h.login(identity)
+        rights[identity.sub] = (await rig.ok("app.info", {}))["tables"]["orders"]
+    assert rights == {
+        "u-anna": ["read", "insert", "update", "delete"],
+        "u-dora": ["read", "insert", "update", "delete", "assign"],
+        "u-carl": ["read", "update"],
+    }

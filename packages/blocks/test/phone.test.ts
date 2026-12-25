@@ -1,7 +1,7 @@
 /** Block apps on phones (ADR-0105): the navigation bar and tables as cards. The look itself is checked in browsers (tests/e2e/console/phone.spec.ts). */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { renderApp, sampleClient, type ScreensV1 } from "../src/index.js";
+import { renderApp, sampleClient, starterScreens, type ScreensV1 } from "../src/index.js";
 import { BAR_PLACES } from "../src/render/app.js";
 
 const names = ["Übersicht", "Aufträge", "Neuer Auftrag", "Fahrzeuge", "Kunden", "Hilfe"];
@@ -122,5 +122,56 @@ describe("block apps on phones", () => {
       expect(pallets()).toEqual([...pallets()].sort((a, b) => (a - b) * sign));
     }
     expect(root.querySelector('[aria-sort="descending"]')?.textContent).toContain("Paletten");
+  });
+});
+
+describe("screens for some people, and one line for refreshing", () => {
+  const screens = starterScreens("orders", { locale: "de" });
+  let root: HTMLElement;
+  beforeEach(() => {
+    root = document.createElement("div");
+    document.body.append(root);
+  });
+  afterEach(() => {
+    root.remove();
+  });
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 60));
+  const tabs = () => [...root.querySelectorAll(".pb-nav button")].map((b) => b.textContent.trim());
+  const show = async (tables: Readonly<Record<string, readonly string[]>> | undefined, screenId?: string) => {
+    const base = sampleClient(screens, { locale: "de" });
+    const info = () => base.app.info().then((i) => (tables === undefined ? i : { ...i, tables }));
+    const client = { ...base, app: { info } };
+    renderApp(root, screens, { client, locale: "de", ...(screenId === undefined ? {} : { screenId }) });
+    expect(tabs()).not.toContain("Aufträge zuweisen"); // not before the platform has answered
+    await tick();
+    return client;
+  };
+
+  it("leaves a screen out for people without the right", async () => {
+    await show({ orders: ["read", "insert", "update"] }, "assign");
+    expect(tabs()).not.toContain("Aufträge zuweisen");
+    expect(root.querySelector(".pb-title")?.textContent).toBe("Aufträge für Fahrer");
+  });
+
+  it("shows it to those with the right, and to all when the platform names no rights", async () => {
+    await show({ orders: ["read", "assign"] });
+    expect(tabs()).toContain("Aufträge zuweisen");
+    root.replaceChildren();
+    const second = document.createElement("div");
+    root.append(second);
+    renderApp(second, screens, { client: sampleClient(screens, { locale: "de" }), locale: "de" });
+    await tick();
+    expect(tabs()).toContain("Aufträge zuweisen");
+  });
+
+  it("has one button to refresh on a screen of lists, which reads them again", async () => {
+    const client = await show({ orders: ["read", "assign"] }, "mine");
+    expect([...root.querySelectorAll("button")].filter((b) => b.textContent.includes("Aktualisieren"))).toHaveLength(1);
+    expect(root.querySelector(".pb-data-bar")?.classList.contains("pb-data-idle")).toBe(false);
+    expect(root.querySelector(".pb-data-state")?.textContent).toContain("Stand:");
+    const asked = vi.spyOn(client.store, "query");
+    root.querySelector<HTMLButtonElement>(".pb-data-refresh")?.click();
+    await tick();
+    expect(asked).toHaveBeenCalled();
   });
 });

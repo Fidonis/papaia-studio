@@ -1233,9 +1233,9 @@ class AppStore:
             )
             # The task list asks every table for one person's entries.
             await conn.execute(
-                sql.SQL("CREATE INDEX ON {} (_assignee_sub) WHERE _assignee_sub IS NOT NULL").format(
-                    qualified
-                )
+                sql.SQL(
+                    "CREATE INDEX ON {} (_assignee_sub) WHERE _assignee_sub IS NOT NULL"
+                ).format(qualified)
             )
 
     async def _migrate_table(

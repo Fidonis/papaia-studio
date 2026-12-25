@@ -1,0 +1,153 @@
+{
+  "description": "Pages without a first one, a hand-over of a photo and of a missing column, and screens nobody or not everybody can see.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "notes",
+        "columns": [
+          {
+            "name": "number",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "result",
+            "type": "choice",
+            "options": [
+              "found",
+              "possible",
+              "none",
+              "unreadable"
+            ]
+          },
+          {
+            "name": "page",
+            "type": "photo"
+          },
+          {
+            "name": "page_2",
+            "type": "photo"
+          },
+          {
+            "name": "done_at",
+            "type": "datetime"
+          }
+        ],
+        "assignment": {
+          "steps": [
+            {
+              "label": "Done",
+              "column": "done_at"
+            }
+          ]
+        }
+      },
+      {
+        "name": "plain",
+        "columns": [
+          {
+            "name": "a",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "read",
+        "title": "Read",
+        "blocks": [
+          {
+            "id": "read",
+            "type": "document",
+            "model": "vision",
+            "table": "notes",
+            "fields": [
+              {
+                "column": "number"
+              }
+            ],
+            "morePageColumns": [
+              "page_2",
+              "number"
+            ],
+            "checks": [
+              {
+                "kind": "dangerous_goods",
+                "resultColumn": "result"
+              }
+            ],
+            "process": {
+              "target": "delivery-note",
+              "fields": [
+                {
+                  "name": "number",
+                  "column": "page"
+                },
+                {
+                  "name": "number",
+                  "column": "gone"
+                }
+              ]
+            }
+          }
+        ],
+        "onlyFor": {
+          "table": "nothing",
+          "right": "read"
+        }
+      },
+      {
+        "id": "assign",
+        "title": "Assign",
+        "onlyFor": {
+          "table": "plain",
+          "right": "assign"
+        },
+        "blocks": [
+          {
+            "id": "assign",
+            "type": "assignments",
+            "table": "notes",
+            "view": "all"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "unknown_table",
+      "path": "/screens/0/onlyFor/table"
+    },
+    {
+      "code": "document_more_pages",
+      "path": "/screens/0/blocks/0/morePageColumns"
+    },
+    {
+      "code": "duplicate_form_column",
+      "path": "/screens/0/blocks/0/morePageColumns/1"
+    },
+    {
+      "code": "process_photo",
+      "path": "/screens/0/blocks/0/process/fields/0/column"
+    },
+    {
+      "code": "duplicate_process_field",
+      "path": "/screens/0/blocks/0/process/fields/1/name"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/0/process/fields/1/column"
+    },
+    {
+      "code": "table_without_assignment",
+      "path": "/screens/1/onlyFor/right"
+    },
+    {
+      "code": "screens_all_limited",
+      "path": "/screens/0/onlyFor"
+    }
+  ]
+}

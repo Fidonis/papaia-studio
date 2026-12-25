@@ -126,7 +126,7 @@ const CASES: [string, Schema, Record<string, string>][] = [
   [
     "DocumentBlock",
     def("DocumentBlock"),
-    { id: "required", type: "required", width: "optional", title: "optional", model: "required", table: "required", fields: "required", maxPages: "optional", pageColumn: "optional", textColumn: "optional", input: "optional", checks: "optional", limits: "optional", submitLabel: "optional", successMessage: "optional" } satisfies Keys<DocumentBlock>,
+    { id: "required", type: "required", width: "optional", title: "optional", model: "required", table: "required", fields: "required", maxPages: "optional", pageColumn: "optional", morePageColumns: "optional", process: "optional", textColumn: "optional", input: "optional", checks: "optional", limits: "optional", submitLabel: "optional", successMessage: "optional" } satisfies Keys<DocumentBlock>,
   ],
   ["DocumentField", items(def("DocumentBlock"), "fields"), { column: "required", label: "optional", hint: "optional", unitColumn: "optional" } satisfies Keys<DocumentField>],
   ["DocumentLimits", def("DocumentLimits"), { title: "optional", rules: "required", resultColumn: "optional", reasonColumn: "optional" } satisfies Keys<DocumentLimits>],
@@ -140,7 +140,7 @@ const CASES: [string, Schema, Record<string, string>][] = [
   ["DataFilter", def("DataFilter"), { field: "required", op: "required", value: "optional", viewer_changeable: "required" } satisfies Keys<DataFilter>],
   ["Table", def("Table"), { name: "required", label: "optional", class: "optional", columns: "required", assignment: "optional" } satisfies Keys<Table>],
   ["Column", def("Column"), { name: "required", label: "optional", type: "required", options: "optional", required: "optional", personal: "optional" } satisfies Keys<Column>],
-  ["Screen", def("Screen"), { id: "required", title: "required", mode: "optional", blocks: "required" } satisfies Keys<Screen>],
+  ["Screen", def("Screen"), { id: "required", title: "required", mode: "optional", onlyFor: "optional", blocks: "required" } satisfies Keys<Screen>],
   ["HeadingBlock", def("HeadingBlock"), { id: "required", type: "required", width: "optional", text: "required", level: "optional" } satisfies Keys<HeadingBlock>],
   ["TextBlock", def("TextBlock"), { id: "required", type: "required", width: "optional", text: "required" } satisfies Keys<TextBlock>],
   [

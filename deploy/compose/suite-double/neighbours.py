@@ -104,6 +104,32 @@ DRIVER_ORDER: dict[str, Any] = {
     "digest": "sha256:" + "c" * 64,
     "version": 1,
 }
+#: A checked delivery note (ADR-0103, ADR-0104): the result of the rules and the way back to the pages.
+DELIVERY_NOTE: dict[str, Any] = {
+    "workflow": "suite-delivery-note",
+    "title": "Lieferschein freigeben",
+    "description": None,
+    "input_schema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["note_no", "dangerous_goods"],
+        "properties": {
+            "note_no": {"type": "string", "title": "Lieferschein-Nr."},
+            "supplier": {"type": "string", "title": "Lieferant"},
+            "delivered_on": {"type": "string", "format": "date", "title": "Lieferdatum"},
+            "goods": {"type": "string", "title": "Ware"},
+            "dangerous_goods": {
+                "type": "string",
+                "enum": ["found", "possible", "none", "unreadable"],
+                "title": "Gefahrgut-Prüfung",
+            },
+            "signs": {"type": "string", "title": "Hinweise"},
+            "note_link": {"type": "string", "title": "Link zum Lieferschein"},
+        },
+    },
+    "digest": "sha256:" + "d" * 64,
+    "version": 1,
+}
 TRAVEL: dict[str, Any] = {
     "workflow": "suite-travel",
     "title": "Dienstreise beantragen",
@@ -116,9 +142,9 @@ TRAVEL: dict[str, Any] = {
     "digest": "sha256:" + "b" * 64,
     "version": 1,
 }
-WORKFLOWS = {w["workflow"]: w for w in (ORDER, DRIVER_ORDER, TRAVEL)}
+WORKFLOWS = {w["workflow"]: w for w in (ORDER, DRIVER_ORDER, DELIVERY_NOTE, TRAVEL)}
 #: Workflows with an approval step, and the entry its app shows as the item.
-APPROVALS = {"suite-order": "item", "suite-driver-order": "customer"}
+APPROVALS = {"suite-order": "item", "suite-driver-order": "customer", "suite-delivery-note": "note_no"}
 
 _keys: dict[str, Any] = {}
 _fetched = 0.0
