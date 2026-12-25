@@ -104,7 +104,7 @@ DRIVER_ORDER: dict[str, Any] = {
     "digest": "sha256:" + "c" * 64,
     "version": 1,
 }
-#: A checked delivery note (ADR-0103, ADR-0104): the result of the rules and the way back to the pages.
+#: A checked delivery note (ADR-0103, ADR-0104): result of the rules, way back to the pages.
 DELIVERY_NOTE: dict[str, Any] = {
     "workflow": "suite-delivery-note",
     "title": "Lieferschein freigeben",
@@ -144,7 +144,11 @@ TRAVEL: dict[str, Any] = {
 }
 WORKFLOWS = {w["workflow"]: w for w in (ORDER, DRIVER_ORDER, DELIVERY_NOTE, TRAVEL)}
 #: Workflows with an approval step, and the entry its app shows as the item.
-APPROVALS = {"suite-order": "item", "suite-driver-order": "customer", "suite-delivery-note": "note_no"}
+APPROVALS = {
+    "suite-order": "item",
+    "suite-driver-order": "customer",
+    "suite-delivery-note": "note_no",
+}
 
 _keys: dict[str, Any] = {}
 _fetched = 0.0
