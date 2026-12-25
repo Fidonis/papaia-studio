@@ -139,17 +139,27 @@ export function withFlowBound(inner: BridgeTransport, onCall: () => void): Bridg
 
 const NO_DELEGATION = "gateway.flow_delegation_required";
 
+/** What became of a start: the answer itself, or its part `process` when an entry was saved with it (ADR-0104). */
+function startOf(method: string, result: unknown): { readonly status?: unknown; readonly message_key?: unknown } | undefined {
+  if (method !== "store.insert" && method !== "flow.submit") return undefined;
+  const answer = method === "store.insert" ? (result as { readonly process?: unknown } | null)?.process : result;
+  return typeof answer === "object" && answer !== null ? answer : undefined;
+}
+
 /**
  * Wraps the gateway transport so that the shell learns when papaia Flow
  * refuses a start for want of the person's delegation (`true`), and when a
- * later one went through (`false`). The app cannot open Flow's page itself.
+ * later one went through (`false`). An entry is saved whatever becomes of its
+ * start, so the refusal may stand inside a successful answer. The app cannot
+ * open Flow's page itself.
  */
 export function withDelegationWatch(inner: BridgeTransport, onChange: (needed: boolean) => void): BridgeTransport {
   return {
     async call(call, signal) {
       const response = await inner.call(call, signal);
-      if (!response.ok && response.error.message_key === NO_DELEGATION) onChange(true);
-      else if (response.ok && call.method === "egress.send") onChange(false);
+      const start = response.ok ? startOf(call.method, response.result) : undefined;
+      if ((response.ok ? start?.message_key : response.error.message_key) === NO_DELEGATION) onChange(true);
+      else if (response.ok && (call.method === "egress.send" || start?.status === "started")) onChange(false);
       return response;
     },
   };

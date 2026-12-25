@@ -32,7 +32,7 @@ export async function shot(page: Page, info: TestInfo, name: string): Promise<vo
 export async function openForm(page: Page, slug: string): Promise<FrameLocator> {
   await page.goto(`/a/${slug}`);
   const frame = frameOf(page);
-  await frame.getByRole("button", { name: "Neuer Auftrag" }).click();
+  await frame.getByRole("button", { name: "Neuer Auftrag", exact: true }).click();
   await expect(frame.getByRole("textbox", { name: /^Kunde/u })).toBeVisible();
   return frame;
 }
