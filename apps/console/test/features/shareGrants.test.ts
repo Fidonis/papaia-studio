@@ -71,7 +71,7 @@ describe("what a screen hands over, checks and reads (ADR-0103, ADR-0104)", () =
       { ...change("label", "changed", "orders.approved", "Rejected"), before: "Approved" },
       change("label", "changed", "orders", "Notes"),
       change("connection_call", "changed", "tool:erp/book:write", "[]"),
-      change("connection_call", "changed", "egress:flow:approval", "[]"),
+      change("connection_call", "changed", "egress:flow/approval", "[]"),
     ];
     expect(plainChanges(createTranslator("en"), changes)).toEqual([
       "“Approved” will be called “Rejected” (orders.approved).",

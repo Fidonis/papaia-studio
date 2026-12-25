@@ -55,7 +55,6 @@ from jsonschema import Draft202012Validator, validators
 from jsonschema.exceptions import ValidationError
 
 from papaia_studio_core.classes import DataClass, parse_data_class
-from papaia_studio_core.scopes import Scope, format_scope
 
 __all__ = [
     "DERIVED_KINDS",
@@ -1340,19 +1339,23 @@ def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
 
 
 def _calls(document: Mapping[str, Any]) -> dict[str, str]:
-    """``{scope: every way it is called}``; which block does it is not said, that is looks."""
+    """``{scope: every way it is called}``; which block does it is not said, that is looks.
+
+    Scopes are written as ``format_scope`` does, unchecked: the manifest refuses names
+    that make no scope, and the comparison looks only at scopes of the manifest.
+    """
     sources: Mapping[str, Any] = document.get("sources") or {}
     found: dict[str, set[str]] = {}
 
-    def add(scope: Scope, how: Mapping[str, Any]) -> None:
-        found.setdefault(format_scope(scope), set()).add(_fact(how))
+    def add(scope: str, how: Mapping[str, Any]) -> None:
+        found.setdefault(scope, set()).add(_fact(how))
 
     for block in _blocks(document):
         for key in _block_sources(block):
             source = sources.get(key)
             if isinstance(source, Mapping) and source["kind"] == "tool":
                 typed = {k: block[k] for k in ("questionArg", "searchArg") if k in block}
-                scope = Scope.tool(source["connector"], source["tool"])
+                scope = f"tool:{source['connector']}/{source['tool']}:read"
                 add(scope, {"args": source.get("args") or {}, **typed})
         if block["type"] == "table" and "action" in block:
             action = block["action"]
@@ -1360,14 +1363,14 @@ def _calls(document: Mapping[str, Any]) -> dict[str, str]:
             if "undo" in action:
                 how["undo"] = action["undo"]
             access = action.get("access", "write")
-            add(Scope.tool(action["connector"], action["tool"], access), how)
+            add(f"tool:{action['connector']}/{action['tool']}:{access}", how)
         if block["type"] == "workflow":
             # What somebody types goes out under this name, and only the label tells them so.
             typed_in = {
                 f["name"]: {k: f[k] for k in ("label", "type", "options") if k in f}
                 for f in block.get("fields") or []
             }
-            add(Scope.egress("flow", block["target"]), {"typed": typed_in})
+            add(f"egress:flow/{block['target']}", {"typed": typed_in})
     return {scope: f"[{','.join(sorted(ways))}]" for scope, ways in found.items()}
 
 

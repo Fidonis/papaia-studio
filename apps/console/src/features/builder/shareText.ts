@@ -221,8 +221,8 @@ function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityC
     case "document_reading":
       return tr.t(change.op === "removed" ? "share.plain.readingRemoved" : "share.plain.reading");
     case "connection_call": {
-      const [kind, target = change.subject] = change.subject.split(/:(.*)/su);
-      return tr.t("share.plain.call", { target: kind === "egress" ? target.slice(target.indexOf(":") + 1) : target.replace(/:(?:read|write|delete)$/u, "") });
+      const target = change.subject.replace(/^egress:[a-z]+\/|^tool:|:(?:read|write|delete)$/gu, "");
+      return tr.t("share.plain.call", { target });
     }
     case "label":
       return change.before === null || change.after === null ? tr.t("share.plain.label", { name: change.subject }) : tr.t("share.plain.labelChanged", { name: change.subject, before: change.before, after: change.after });
