@@ -601,6 +601,8 @@ const base = {
       handover: "Übergabe an einen Prozess",
       screen_rule: "Prüfung oder Grenzwert für gelesene Dokumente",
       document_reading: "Lesen von Dokumenten durch ein Modell",
+      connection_call: "Werte für eine Anbindung oder einen Ablauf",
+      label: "Andere Bezeichnung",
     },
   },
   codeDiff: {

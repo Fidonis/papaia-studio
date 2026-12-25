@@ -598,6 +598,8 @@ const base = {
       handover: "Hand-over to a process",
       screen_rule: "Check or limit for read documents",
       document_reading: "Reading of documents by a model",
+      connection_call: "Values for a connection or a workflow",
+      label: "Other wording",
     },
   },
   codeDiff: {

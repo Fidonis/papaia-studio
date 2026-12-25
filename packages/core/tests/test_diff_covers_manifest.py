@@ -17,10 +17,20 @@ from typing import Any
 import pytest
 from pydantic import BaseModel
 
-from papaia_studio_core.diff import ReleaseSnapshot, capability_diff
+from papaia_studio_core.diff import (
+    Change,
+    ChangeKind,
+    ChangeOp,
+    ReleaseSnapshot,
+    capability_diff,
+)
 from papaia_studio_core.manifest import Manifest, manifest_from_mapping
 from papaia_studio_core.risk import RiskTier
-from papaia_studio_core.screens import reviewed_screen_facts, screens_json_schema
+from papaia_studio_core.screens import (
+    _schema_issues,
+    reviewed_screen_facts,
+    screens_json_schema,
+)
 
 #: Fields that change neither who reaches what, nor where data goes, nor what a model gets.
 NOT_COMPARED = {
@@ -311,8 +321,20 @@ def test_nothing_changed_needs_no_review() -> None:
 
 # ------------------------------------------------------------ the screens file
 
-#: Blocks whose fields reach further than the page: storing, handing over, reading, assigning.
-REACHING = ("FormBlock", "DocumentBlock", "DocumentCheck", "DocumentLimits")
+#: Blocks whose fields reach further than the page: storing, handing over, reading, assigning,
+#: calling a connection. ``custom`` is code: checked, not compared, like a hand-written app.
+REACHING = (
+    "FormBlock",
+    "DocumentBlock",
+    "DocumentCheck",
+    "DocumentLimits",
+    "TableBlock",
+    "WorkflowBlock",
+    "AskBlock",
+    "DocumentsBlock",
+    "ChecklistBlock",
+    "AssignmentsBlock",
+)
 #: Fields of these blocks, and why a change of them needs no review.
 LOOKS = {
     *(f"{b}.{f}" for b in ("FormBlock", "DocumentBlock") for f in ("id", "type", "width", "title")),
@@ -323,6 +345,39 @@ LOOKS = {
     "FormBlock.clearAfterSubmit",
     "FormBlock.offline",  # derived into spec.offline, compared there
     "DocumentLimits.title",
+    *(
+        f"{b}.{f}"
+        for b in (
+            "TableBlock",
+            "WorkflowBlock",
+            "AskBlock",
+            "DocumentsBlock",
+            "ChecklistBlock",
+            "AssignmentsBlock",
+        )
+        for f in ("id", "type", "width")
+    ),
+    *(f"{b}.title" for b in ("TableBlock", "WorkflowBlock", "DocumentsBlock")),
+    *(f"{b}.title" for b in ("ChecklistBlock", "AssignmentsBlock")),
+    *(f"TableBlock.{f}" for f in ("columns", "search", "pageSize")),
+    "TableBlock.export",  # a permission of the manifest
+    "TableBlock.editable",  # the grants of the table decide, and only whole tables are edited
+    "WorkflowBlock.label",
+    "WorkflowBlock.successMessage",
+    *(f"AskBlock.{f}" for f in ("label", "answerField", "citationsField")),
+    *(f"DocumentsBlock.{f}Field" for f in ("title", "text", "date", "link")),
+    "DocumentsBlock.pageSize",
+    # The right to write a table is a permission of the manifest.
+    *(f"ChecklistBlock.{f}" for f in ("table", "items", "period", "notes")),
+    # What an assigned person may fill in is compared in the manifest.
+    *(f"AssignmentsBlock.{f}" for f in ("table", "view", "labelColumn", "columns", "dateColumn")),
+}
+_ACTION: dict[str, Any] = {
+    "label": "Book",
+    "connector": "erp",
+    "tool": "book",
+    "undo": "unbook",
+    "args": {"amount": {"field": "net"}},
 }
 #: Everything else has a change here that the diff must show.
 SCREEN_CHANGES: dict[str, dict[str, Any]] = {
@@ -352,16 +407,59 @@ SCREEN_CHANGES: dict[str, dict[str, Any]] = {
     "DocumentLimits.rules": {"limits": {"rules": []}},
     "DocumentLimits.resultColumn": {"limits": {"rules": [], "resultColumn": "r"}},
     "DocumentLimits.reasonColumn": {"limits": {"rules": [], "reasonColumn": "r"}},
+    "TableBlock.source": {"source": "other_rows"},
+    "TableBlock.action": {"action": {**_ACTION, "args": {"amount": {"field": "salary"}}}},
+    "WorkflowBlock.target": {"target": "payroll"},
+    "WorkflowBlock.fields": {"fields": [{"name": "iban", "type": "text", "label": "PIN"}]},
+    "AskBlock.source": {"source": "other_search"},
+    "AskBlock.questionArg": {"questionArg": "command"},
+    "DocumentsBlock.source": {"source": "other_search"},
+    "DocumentsBlock.searchArg": {"searchArg": "command"},
 }
 
 
-def _screens(**changes: Any) -> bytes:
-    kind = "form" if changes.pop("form", False) else "document"
-    block = {"id": "b", "type": kind, "table": "orders", "fields": [{"column": "customer"}]}
-    if kind == "document":
-        block |= {"model": "vision", "checks": [{"kind": "dangerous_goods"}]}
-    screen = {"id": "main", "title": "Main", "blocks": [{**block, **changes}]}
-    return json.dumps({"version": 1, "screens": [screen]}).encode()
+_FIELDS = {"table": "orders", "fields": [{"column": "customer"}]}
+#: A valid block of each kind; the document stands for its checks and limits as well.
+BLOCKS: dict[str, dict[str, Any]] = {
+    "form": _FIELDS,
+    "document": {**_FIELDS, "model": "vision", "checks": [{"kind": "dangerous_goods"}]},
+    "table": {"source": "rows", "action": _ACTION},
+    "workflow": {
+        "target": "approval",
+        "fields": [{"name": "iban", "type": "text", "label": "IBAN"}],
+    },
+    "ask": {"source": "search", "questionArg": "query", "answerField": "text"},
+    "documents": {"source": "search", "titleField": "title", "searchArg": "query"},
+}
+_SOURCES = {
+    "rows": {"kind": "table", "table": "orders"},
+    "other_rows": {"kind": "view", "view": "sales"},
+    "search": {"kind": "tool", "connector": "erp", "tool": "orders"},
+    "other_search": {
+        "kind": "tool",
+        "connector": "erp",
+        "tool": "orders",
+        "args": {"region": "north"},
+    },
+}
+
+
+def _screens(kind: str = "document", **changes: Any) -> bytes:
+    block = {"id": "b", "type": kind, **BLOCKS[kind], **changes}
+    screen = {"id": "main", "title": "Main", "blocks": [block]}
+    document = {"version": 1, "sources": _SOURCES, "screens": [screen]}
+    assert not _schema_issues(document)
+    return json.dumps(document).encode()
+
+
+def _reaching_manifest() -> Manifest:
+    """What the blocks above need is permitted before and after, so only the screens differ."""
+    document = copy.deepcopy(BASE)
+    document["spec"]["permissions"].append(
+        {"kind": "tool", "connector": "erp", "tools": ["book", "unbook", "drop"], "access": "write"}
+    )
+    _permission(document, "egress")["targets"].append("payroll")
+    return manifest_from_mapping(document)
 
 
 def test_every_field_of_a_reaching_block_is_classified() -> None:
@@ -373,15 +471,144 @@ def test_every_field_of_a_reaching_block_is_classified() -> None:
 
 @pytest.mark.parametrize("path", sorted(SCREEN_CHANGES))
 def test_a_change_of_a_reaching_block_needs_a_review(path: str) -> None:
-    form = path.startswith("FormBlock.")
-    manifest = manifest_from_mapping(BASE)
+    name = path.partition(".")[0].removesuffix("Block").lower()
+    kind = name if name in BLOCKS else "document"
+    manifest = _reaching_manifest()
     old, new = (
         ReleaseSnapshot(manifest, screen_facts=reviewed_screen_facts(content))
-        for content in (_screens(form=form), _screens(form=form, **SCREEN_CHANGES[path]))
+        for content in (_screens(kind), _screens(kind, **SCREEN_CHANGES[path]))
     )
     diff = capability_diff(old, new)
     assert diff.requires_review
     assert diff.max_tier is not RiskTier.G
+
+
+def _changes(before: bytes, after: bytes, manifest: Manifest | None = None) -> list[Change]:
+    known = manifest or _reaching_manifest()
+    old, new = (
+        ReleaseSnapshot(known, screen_facts=reviewed_screen_facts(c)) for c in (before, after)
+    )
+    return list(capability_diff(old, new).changes)
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        {"connector": "crm"},
+        {"tool": "drop"},
+        {"access": "delete"},
+        {"undo": "drop"},
+        {"args": {"amount": {"value": 1}}},
+        {"args": {"sum": {"field": "net"}}},
+    ],
+)
+def test_every_part_of_a_row_action_is_compared(part: dict[str, Any]) -> None:
+    document = _reaching_manifest().model_dump(mode="json", by_alias=True, exclude_none=True)
+    writes = {"kind": "tool", "tools": ["book", "unbook"]}
+    document["spec"]["permissions"] += [
+        {**writes, "connector": "crm", "access": "write"},
+        {**writes, "connector": "erp", "access": "delete"},
+    ]
+    changed = _screens("table", action={**_ACTION, **part})
+    found = _changes(_screens("table"), changed, manifest_from_mapping(document))
+    assert found
+    assert {c.kind for c in found} == {ChangeKind.CONNECTION_CALL}
+    assert max(c.tier for c in found if c.op is not ChangeOp.REMOVED) >= RiskTier.H
+
+
+def test_a_second_block_with_the_same_call_changes_nothing() -> None:
+    twice = json.loads(_screens("ask"))
+    twice["screens"][0]["blocks"].append(
+        {"id": "again", "type": "kpi", "source": "search", "aggregate": "count", "label": "Hits"}
+    )
+    twice["screens"][0]["blocks"].append({**twice["screens"][0]["blocks"][0], "id": "third"})
+    first = json.loads(json.dumps(twice))
+    first["screens"][0]["blocks"].pop()
+    assert _changes(json.dumps(first).encode(), json.dumps(twice).encode()) == []
+
+
+def _labelled(**changes: Any) -> bytes:
+    """Screens with one table ``orders``; ``changes`` name another label by its key."""
+    label = {
+        "table": "Orders",
+        "approved": "Released",
+        "rejected": "Rejected",
+        "state": {"ok": "Yes", "no": "No"},
+        "step": "Done",
+    } | changes
+    columns = [
+        {"name": name, "type": "boolean", **({} if label[name] is None else {"label": label[name]})}
+        for name in ("approved", "rejected")
+    ]
+    columns += [
+        {"name": "state", "type": "choice", "options": label.get("options", ["ok", "no"])},
+        {"name": "done_at", "type": "datetime"},
+        *label.get("more", []),
+    ]
+    document = {
+        "version": 1,
+        "tables": [
+            {
+                "name": "orders",
+                "label": label["table"],
+                "columns": columns,
+                "assignment": {"steps": [{"label": label["step"], "column": "done_at"}]},
+            }
+        ],
+        "labels": {"state": label["state"], "region": label.get("region", {"n": "North"})},
+        "screens": [
+            {
+                "id": "main",
+                "title": label.get("title", "Main"),
+                "blocks": [{"id": "h", "type": "heading", "text": "x"}],
+            }
+        ],
+    }
+    assert not _schema_issues(document)
+    return json.dumps(document).encode()
+
+
+@pytest.mark.parametrize(
+    ("changed", "subjects"),
+    [
+        ({"table": "Notes"}, {"orders"}),
+        (
+            {"approved": "Rejected", "rejected": "Released"},
+            {"orders.approved", "orders.rejected"},
+        ),
+        ({"rejected": "Released"}, {"orders.rejected"}),
+        ({"rejected": "id=42, Customer"}, {"orders.rejected"}),
+        # Without a label the name is shown: taking a label away or adding one changes it too.
+        ({"approved": None}, {"orders.approved"}),
+        ({"state": {"ok": "No", "no": "Yes"}}, {"state=no", "state=ok"}),
+        ({"state": {"no": "Yes"}}, {"state=no", "state=ok"}),
+        # A value of a field that is no choice of a table, for example of a data view.
+        ({"region": {"n": "South"}}, {"region=n"}),
+        ({"region": {"n": "North", "s": "North"}}, {"region=s"}),
+        ({"step": "Refused"}, {"orders.done_at:step"}),
+    ],
+)
+def test_other_words_for_what_exists_are_reported(
+    changed: dict[str, Any], subjects: set[str]
+) -> None:
+    found = _changes(_labelled(), _labelled(**changed))
+    assert {c.subject for c in found} == subjects
+    assert {(c.kind, c.tier) for c in found} == {(ChangeKind.LABEL, RiskTier.G)}
+    assert all(c.before != c.after for c in found)
+
+
+@pytest.mark.parametrize(
+    "changed",
+    [
+        {"approved": "RELEASED ", "table": "orders"},  # letter case and spaces say the same
+        {"title": "Other"},  # looks
+        # New things have no other words; the diff names a new column already.
+        {"more": [{"name": "price", "label": "Price", "type": "decimal"}]},
+        {"options": ["ok", "no", "open"], "state": {"ok": "Yes", "no": "No", "open": "Open"}},
+    ],
+)
+def test_words_that_mislead_nobody_are_not_reported(changed: dict[str, Any]) -> None:
+    assert _changes(_labelled(), _labelled(**changed)) == []
 
 
 def test_a_dropped_check_and_a_dropped_confirmation_rate_like_the_table() -> None:

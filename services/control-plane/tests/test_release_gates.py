@@ -664,7 +664,11 @@ async def test_more_table_rights_need_a_new_review(flow: Flow, ctx: AppContext) 
 
 
 def _orders_files(
-    *, confirm: list[str], process: dict[str, str] | None = None, check: bool = True
+    *,
+    confirm: list[str],
+    process: dict[str, str] | None = None,
+    check: bool = True,
+    label: str = "Customer",
 ) -> dict[str, str]:
     """A block app with assigned orders, a hand-over and a checked document."""
     columns = [
@@ -706,7 +710,14 @@ def _orders_files(
     }
     screens = {
         "version": 1,
-        "tables": [{"name": "orders", "columns": columns}],
+        "tables": [
+            {
+                "name": "orders",
+                "columns": [
+                    {**c, "label": label} if c["name"] == "customer" else c for c in columns
+                ],
+            }
+        ],
         "screens": [{"id": "main", "title": "Main", "blocks": [document]}],
     }
     return {
@@ -726,6 +737,7 @@ def _orders_files(
         ),
         ({"process": {"customer": "price"}}, "handover", "approval:customer"),
         ({"check": False}, "screen_rule", "read:dangerous_goods"),
+        ({"label": "Price"}, "label", "orders.customer"),
     ],
 )
 async def test_a_release_that_only_widens_the_screens_waits_for_a_review(

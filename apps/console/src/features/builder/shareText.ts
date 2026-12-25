@@ -220,6 +220,12 @@ function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityC
       return tr.t(`share.plain.rule.${change.op}`, { rule: tr.label("share.plain.ruleName", change.subject.slice(change.subject.lastIndexOf(":") + 1)) });
     case "document_reading":
       return tr.t(change.op === "removed" ? "share.plain.readingRemoved" : "share.plain.reading");
+    case "connection_call": {
+      const [kind, target = change.subject] = change.subject.split(/:(.*)/su);
+      return tr.t("share.plain.call", { target: kind === "egress" ? target.slice(target.indexOf(":") + 1) : target.replace(/:(?:read|write|delete)$/u, "") });
+    }
+    case "label":
+      return change.before === null || change.after === null ? tr.t("share.plain.label", { name: change.subject }) : tr.t("share.plain.labelChanged", { name: change.subject, before: change.before, after: change.after });
     case "store_column":
     case "form_field": {
       const dot = change.subject.indexOf(".");

@@ -65,4 +65,20 @@ describe("what a screen hands over, checks and reads (ADR-0103, ADR-0104)", () =
     ]);
     expect(plainChanges(createTranslator("de"), changes)[2]).toBe("Diese Prüfung gelesener Dokumente entfällt: Gefahrgut.");
   });
+
+  it("names other wording and other values for a connection", () => {
+    const changes = [
+      { ...change("label", "changed", "orders.approved", "Rejected"), before: "Approved" },
+      change("label", "changed", "orders", "Notes"),
+      change("connection_call", "changed", "tool:erp/book:write", "[]"),
+      change("connection_call", "changed", "egress:flow:approval", "[]"),
+    ];
+    expect(plainChanges(createTranslator("en"), changes)).toEqual([
+      "“Approved” will be called “Rejected” (orders.approved).",
+      "The wording for “orders” changes.",
+      "Which values “erp/book” gets changes.",
+      "Which values “approval” gets changes.",
+    ]);
+    expect(plainChanges(createTranslator("de"), changes)[0]).toBe("„Approved“ heißt künftig „Rejected“ (orders.approved).");
+  });
 });

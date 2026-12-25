@@ -17795,6 +17795,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.call",
+    "text": "Which values “{target}” gets changes.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.columnAdded",
     "text": "New field “{column}” in “{table}”.",
     "kind": "text"
@@ -17872,6 +17877,16 @@
   {
     "key": "i18n/user:user.share.plain.intro",
     "text": "What changes with this version:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.label",
+    "text": "The wording for “{name}” changes.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.labelChanged",
+    "text": "“{before}” will be called “{after}” ({name}).",
     "kind": "text"
   },
   {
@@ -21030,6 +21045,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.connection_call",
+    "text": "Values for a connection or a workflow",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.constraint",
     "text": "Query restriction",
     "kind": "text"
@@ -21062,6 +21082,11 @@
   {
     "key": "i18n:base.diff.kind.handover",
     "text": "Hand-over to a process",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.label",
+    "text": "Other wording",
     "kind": "text"
   },
   {

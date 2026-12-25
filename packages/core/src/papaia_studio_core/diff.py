@@ -87,6 +87,10 @@ class ChangeKind(StrEnum):
     SCREEN_RULE = "screen_rule"
     #: What a model reads from documents and where it is kept (ADR-0103).
     DOCUMENT_READING = "document_reading"
+    #: Which values a page sends to a connection or a process, and how (ADR-0104).
+    CONNECTION_CALL = "connection_call"
+    #: Other words for a table, a column or a value people already know (ADR-0104).
+    LABEL = "label"
 
 
 class ChangeOp(StrEnum):
@@ -650,6 +654,9 @@ def capability_diff(  # noqa: PLR0912 - one block per compared aspect
         changes.append(Change(ChangeKind.FORM_FIELD, ChangeOp.REMOVED, name, RiskTier.G))
 
     changes.extend(_screen_changes(old_release, new_release, form_tier, prompt_tier))
+    if old_release is not None:
+        changes.extend(_call_changes(old_release, new_release, old_scopes & new_scopes, catalog))
+        changes.extend(_label_changes(old_release, new_release))
     changes.extend(_audit_relevant_changes(old_release, new_release, force_review=force_review))
     return CapabilityDiff(tuple(changes))
 
@@ -700,6 +707,60 @@ def _screen_changes(
             )
         )
     return changes
+
+
+def _call_changes(
+    old: ReleaseSnapshot,
+    new: ReleaseSnapshot,
+    scopes: frozenset[Scope],
+    catalog: CatalogView | None,
+) -> list[Change]:
+    """Other values for a function or a process the app could already use.
+
+    A new one is reported as a permission, with all it does.
+    """
+    before, after = (s.screen_facts.get("call", {}) for s in (old, new))
+    changes: list[Change] = []
+    for scope in sorted(scopes):
+        key = format_scope(scope)
+        old_way, new_way = ({key: s[key]} if key in s else {} for s in (before, after))
+        tier = scope_tier(scope, catalog, new.manifest)
+        changes.extend(_diff_mapping(old_way, new_way, ChangeKind.CONNECTION_CALL, tier, tier))
+    return changes
+
+
+def _label_changes(old: ReleaseSnapshot, new: ReleaseSnapshot) -> list[Change]:
+    """Other words for what existed before.
+
+    The shell's confirmation speaks these words, so swapped ones would make a
+    person agree to something else. They give nobody more access: tier G, like a
+    right that gets smaller. New tables, columns and options are no such change,
+    and neither are other letter case and spaces.
+    """
+    before, after = (s.screen_facts.get("label", {}) for s in (old, new))
+    words = {key: (before[key], after[key]) for key in before.keys() & after.keys()}
+    known = {t.name: {c.name for c in t.columns} for t in old.manifest.spec.store.tables}
+    for key in after.keys() - before.keys():
+        table, _, column = key.partition(".")
+        if table in known and (not column or column in known[table]):
+            # The files of the old release are gone, or it had no screens file.
+            words[key] = ("", after[key])
+    values = [s.screen_facts.get("value_label", {}) for s in (old, new)]
+    columns = [{k.partition(".")[2] for k in labels} - {""} for labels in (before, after)]
+    for key in values[0].keys() | values[1].keys():
+        name, _, value = key.partition("=")
+        if name in columns[1] - columns[0]:
+            continue
+        # Without a label people read the stored value.
+        was, now = (
+            v.get(key, k.get(key, value)) for v, k in zip(values, (before, after), strict=True)
+        )
+        words[key] = (was, now)
+    return [
+        Change(ChangeKind.LABEL, ChangeOp.CHANGED, key, RiskTier.G, was or None, now)
+        for key, (was, now) in sorted(words.items())
+        if " ".join(was.split()).casefold() != " ".join(now.split()).casefold()
+    ]
 
 
 def _audit_relevant_changes(

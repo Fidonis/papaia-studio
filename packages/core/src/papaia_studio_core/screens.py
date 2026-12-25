@@ -55,6 +55,7 @@ from jsonschema import Draft202012Validator, validators
 from jsonschema.exceptions import ValidationError
 
 from papaia_studio_core.classes import DataClass, parse_data_class
+from papaia_studio_core.scopes import Scope, format_scope
 
 __all__ = [
     "DERIVED_KINDS",
@@ -1294,14 +1295,24 @@ def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
     ``handover``: ``<target>:<field of the process>`` and the columns it gets.
     ``rule``: ``<block>:<check>`` and ``<block>:limits`` with their settings.
     ``reading``: ``<block>`` and what a model reads there and where it is kept.
+    ``call``: the scope of a function or a process, and every way the blocks call
+    it: with which values of which source, which fixed ones, which typed ones.
+    ``label``: what people read instead of the name of a table (``orders``), of a
+    column (``orders.price``), of an option (``state=ok``) or for a step
+    (``orders.done_at:step``); the name itself where there is no label.
+    ``value_label``: the same for other stored values (``region=n``).
     None of this is in the manifest, so the manifest alone would let such a
     change go live without a review. A file that is not well formed has no facts;
     the checks refuse it on their own.
     """
-    facts: dict[str, dict[str, str]] = {"handover": {}, "rule": {}, "reading": {}}
+    facts: dict[str, dict[str, str]] = {
+        name: {} for name in ("handover", "rule", "reading", "call", "label", "value_label")
+    }
     document = _valid_document(screens)
     if document is None:
         return facts
+    facts["call"] = _calls(document)
+    facts["label"], facts["value_label"] = _label_facts(document)
     handed: dict[str, set[str]] = {}
     for block in _blocks(document):
         process = block.get("process")
@@ -1326,6 +1337,61 @@ def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
         )
     facts["handover"] = {name: ", ".join(sorted(columns)) for name, columns in handed.items()}
     return facts
+
+
+def _calls(document: Mapping[str, Any]) -> dict[str, str]:
+    """``{scope: every way it is called}``; which block does it is not said, that is looks."""
+    sources: Mapping[str, Any] = document.get("sources") or {}
+    found: dict[str, set[str]] = {}
+
+    def add(scope: Scope, how: Mapping[str, Any]) -> None:
+        found.setdefault(format_scope(scope), set()).add(_fact(how))
+
+    for block in _blocks(document):
+        for key in _block_sources(block):
+            source = sources.get(key)
+            if isinstance(source, Mapping) and source["kind"] == "tool":
+                typed = {k: block[k] for k in ("questionArg", "searchArg") if k in block}
+                scope = Scope.tool(source["connector"], source["tool"])
+                add(scope, {"args": source.get("args") or {}, **typed})
+        if block["type"] == "table" and "action" in block:
+            action = block["action"]
+            how = {"args": action["args"], "rows": sources.get(block["source"])}
+            if "undo" in action:
+                how["undo"] = action["undo"]
+            access = action.get("access", "write")
+            add(Scope.tool(action["connector"], action["tool"], access), how)
+        if block["type"] == "workflow":
+            # What somebody types goes out under this name, and only the label tells them so.
+            typed_in = {
+                f["name"]: {k: f[k] for k in ("label", "type", "options") if k in f}
+                for f in block.get("fields") or []
+            }
+            add(Scope.egress("flow", block["target"]), {"typed": typed_in})
+    return {scope: f"[{','.join(sorted(ways))}]" for scope, ways in found.items()}
+
+
+def _label_facts(document: Mapping[str, Any]) -> tuple[dict[str, str], dict[str, str]]:
+    labels: dict[str, str] = {}
+    values: Mapping[str, Mapping[str, str]] = document.get("labels") or {}
+    for table in document.get("tables") or []:
+        name = table["name"]
+        labels[name] = table.get("label", name)
+        for column in table["columns"]:
+            labels[f"{name}.{column['name']}"] = column.get("label", column["name"])
+            for option in column.get("options") or []:
+                labels[f"{column['name']}={option}"] = values.get(column["name"], {}).get(
+                    option, option
+                )
+        for step in _steps(table):
+            labels[f"{name}.{step['column']}:step"] = step["label"]
+    others = {
+        key: text
+        for field, texts in values.items()
+        for value, text in texts.items()
+        if (key := f"{field}={value}") not in labels
+    }
+    return labels, others
 
 
 #: What a document block sends to the model and where it keeps what came of it.

@@ -17795,6 +17795,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.call",
+    "text": "Welche Werte „{target}“ bekommt, ändert sich.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.columnAdded",
     "text": "Neues Feld „{column}“ in „{table}“.",
     "kind": "text"
@@ -17872,6 +17877,16 @@
   {
     "key": "i18n/user:user.share.plain.intro",
     "text": "Das ändert sich mit dieser Version:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.label",
+    "text": "Die Bezeichnung von „{name}“ ändert sich.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.labelChanged",
+    "text": "„{before}“ heißt künftig „{after}“ ({name}).",
     "kind": "text"
   },
   {
@@ -21030,6 +21045,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.connection_call",
+    "text": "Werte für eine Anbindung oder einen Ablauf",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.constraint",
     "text": "Einschränkung der Abfrage",
     "kind": "text"
@@ -21062,6 +21082,11 @@
   {
     "key": "i18n:base.diff.kind.handover",
     "text": "Übergabe an einen Prozess",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.label",
+    "text": "Andere Bezeichnung",
     "kind": "text"
   },
   {

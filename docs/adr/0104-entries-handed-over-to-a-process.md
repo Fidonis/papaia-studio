@@ -192,7 +192,24 @@ of the table, also when it is taken away. The hand-over stands only in the scree
 `handover` for every field of a process and the column it gets. The checks, the limits and what a model reads from
 documents (ADR-0103) are compared the same way (`screen_rule`, `document_reading`). The screens of the release in
 force come from its stored bundle; if that is gone, everything counts as new. Looks do not ask for a review: titles, the
-symbol on the home screen, and `onlyFor`, which protects nothing. `test_diff_covers_manifest.py` names every field of the
+symbol on the home screen, and `onlyFor`, which protects nothing.
+
+**What goes to a connection** is compared as well (`connection_call`), per function or process and at its tier: the
+values a row action sends, from which source, its undo function and its access; the fixed arguments and the typed
+question or search of a tool source; the inputs a start button asks for, with their labels, because only the label
+tells a person what they send there. Which block does it is looks, so a second chart on the same data changes nothing.
+A function that is new for the app is reported as a permission already.
+
+**Other words are no looks** (`label`). The confirmation of the shell speaks the labels of tables, columns, values and
+steps, so swapped labels, two columns with one label, or a label that looks like a condition would make a person agree
+to something else. A label of something that existed before is therefore a change, also one that is added or taken
+away. The diff had two kinds of display facts so far: the name of an app or of a group, on which nothing rests, is not
+compared; the title of a question for assistants, by which requests are matched, is. Labels belong to the second kind.
+The tier is G, as for a right that gets smaller, because nobody gains access. Like every entry of the diff it asks for
+the review the app has anyway and never for a stricter one; the reviewer sees the old and the new words side by side.
+Letter case and spaces do not count, and the labels of new tables, columns and options are part of what is new.
+
+`test_diff_covers_manifest.py` names every field of the
 manifest and of these blocks and fails for a new one nobody has decided on. A hand-written app has no screens
 file; its code is checked, not compared.
 
