@@ -391,7 +391,8 @@ describe("blocks over a long table", () => {
     [...root.querySelectorAll("button")].find((b) => b.textContent === "Refresh")?.click();
     await flush();
     expect(calls()).toBeLessThanOrEqual(2 * first);
-  });
+    // 2500 rows and ten blocks: a second on a desktop, over five on a busy CI runner. The number of calls is the point.
+  }, 20_000);
 
   it("an entry added here counts at once", async () => {
     const screens = app([...BOARD, { id: "form", type: "form", table: "orders", fields: [{ column: "name" }, { column: "amount" }] }]);
