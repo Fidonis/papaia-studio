@@ -146,20 +146,23 @@ function startOf(method: string, result: unknown): { readonly status?: unknown; 
   return typeof answer === "object" && answer !== null ? answer : undefined;
 }
 
+/** What waits for the delegation: a start to send again, a saved entry to hand over, or nothing any more. */
+export type DelegationNeed = "send" | "saved" | "none";
+
 /**
  * Wraps the gateway transport so that the shell learns when papaia Flow
- * refuses a start for want of the person's delegation (`true`), and when a
- * later one went through (`false`). An entry is saved whatever becomes of its
+ * refuses a start for want of the person's delegation, and when a
+ * later one went through. An entry is saved whatever becomes of its
  * start, so the refusal may stand inside a successful answer. The app cannot
  * open Flow's page itself.
  */
-export function withDelegationWatch(inner: BridgeTransport, onChange: (needed: boolean) => void): BridgeTransport {
+export function withDelegationWatch(inner: BridgeTransport, onChange: (need: DelegationNeed) => void): BridgeTransport {
   return {
     async call(call, signal) {
       const response = await inner.call(call, signal);
       const start = response.ok ? startOf(call.method, response.result) : undefined;
-      if ((response.ok ? start?.message_key : response.error.message_key) === NO_DELEGATION) onChange(true);
-      else if (response.ok && (call.method === "egress.send" || start?.status === "started")) onChange(false);
+      if ((response.ok ? start?.message_key : response.error.message_key) === NO_DELEGATION) onChange(call.method === "egress.send" ? "send" : "saved");
+      else if (response.ok && (call.method === "egress.send" || start?.status === "started")) onChange("none");
       return response;
     },
   };
@@ -261,7 +264,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   const speechAvailable = speechSetUp(useSession());
   const switchPerson = useSwitchPerson();
   /** Flow's page for the delegation, while a start waits for it; `null`: the platform lists none. */
-  const [delegation, setDelegation] = useState<{ readonly url: string | null } | undefined>();
+  const [delegation, setDelegation] = useState<{ readonly url: string | null; readonly saved: boolean } | undefined>();
   const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
   const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
   const [pendingDocument, setPendingDocument] = useState<PendingDocument | null>(null);
@@ -315,13 +318,15 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   }, [config.usercontentOrigin, launch.bundle_path, initialInner]);
 
   const watchDelegation = useCallback(
-    (needed: boolean): void => {
-      if (!needed) {
+    (need: DelegationNeed): void => {
+      if (need === "none") {
         setDelegation(undefined);
         return;
       }
       // Without an address the app's own sentence says where to go.
-      api.flowDelegation().then(setDelegation, () => undefined);
+      api.flowDelegation().then(({ url }) => {
+        setDelegation({ url, saved: need === "saved" });
+      }, () => undefined);
     },
     [api],
   );
@@ -734,7 +739,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
             </>
           }
         >
-          <p>{tr.t("runner.delegation.text", { app: launch.name })}</p>
+          <p>{tr.t(delegation.saved ? "runner.delegation.saved" : "runner.delegation.text", { app: launch.name })}</p>
         </Alert>
       )}
       <div ref={main} id="main" className="runner__main" tabIndex={-1}>

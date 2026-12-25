@@ -23905,6 +23905,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.delegation.saved",
+    "text": "Der Eintrag ist gespeichert, geben Sie ihn nicht noch einmal ein. Erteilen Sie die Vollmacht einmal in einem neuen Tab und übergeben Sie den Eintrag danach in {app}.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.delegation.text",
     "text": "Erteilen Sie sie einmal. Die Seite öffnet sich in einem neuen Tab, Ihre Eingaben in {app} bleiben hier stehen. Senden Sie danach erneut.",
     "kind": "text"

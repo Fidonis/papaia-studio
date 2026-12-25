@@ -23905,6 +23905,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.delegation.saved",
+    "text": "The entry is saved, do not enter it again. Grant the delegation once in a new tab, then hand the entry over in {app}.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.delegation.text",
     "text": "Grant it once. The page opens in a new tab, and your entries in {app} stay here. Then send again.",
     "kind": "text"

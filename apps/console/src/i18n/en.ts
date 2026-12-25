@@ -328,6 +328,7 @@ const base = {
     delegation: {
       title: "papaia Flow needs your delegation",
       text: "Grant it once. The page opens in a new tab, and your entries in {app} stay here. Then send again.",
+      saved: "The entry is saved, do not enter it again. Grant the delegation once in a new tab, then hand the entry over in {app}.",
       grant: "Grant the delegation",
       close: "Hide",
     },

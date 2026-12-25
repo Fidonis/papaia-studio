@@ -331,6 +331,7 @@ const base = {
     delegation: {
       title: "papaia Flow braucht Ihre Vollmacht",
       text: "Erteilen Sie sie einmal. Die Seite öffnet sich in einem neuen Tab, Ihre Eingaben in {app} bleiben hier stehen. Senden Sie danach erneut.",
+      saved: "Der Eintrag ist gespeichert, geben Sie ihn nicht noch einmal ein. Erteilen Sie die Vollmacht einmal in einem neuen Tab und übergeben Sie den Eintrag danach in {app}.",
       grant: "Vollmacht erteilen",
       close: "Ausblenden",
     },
