@@ -118,7 +118,15 @@ interface AppState {
   readonly speech: boolean;
   /** Filter choices by screen id; a screen without an entry has its start values. In memory only. */
   readonly filters: Readonly<Record<string, FilterValues>>;
+  /** Phones: the screens that do not fit into the bar are listed above it. */
+  readonly moreOpen: boolean;
 }
+
+/**
+ * Entries of the navigation bar on phones (ADR-0105). With more screens the
+ * last place belongs to "More", so four screens stay in the bar.
+ */
+export const BAR_PLACES = 5;
 
 /** Choices of the automatic refresh: off, 1, 5 or 15 minutes (S-16 Nr. 3). */
 const AUTO_REFRESH = [0, 60, 300, 900] as const;
@@ -159,7 +167,7 @@ function blockBody(block: Block, env: Env): ComponentChild {
 }
 
 class App extends Component<AppProps, AppState> {
-  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, filters: {} };
+  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, filters: {}, moreOpen: false };
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private autoTimer: ReturnType<typeof setInterval> | undefined;
   private offKilled: (() => void) | undefined;
@@ -407,8 +415,47 @@ class App extends Component<AppProps, AppState> {
   }
 
   private choose(id: string): void {
-    this.setState({ screenId: id });
+    this.setState({ screenId: id, moreOpen: false });
+    // The bar on phones is always in reach: a new screen starts at its top, not where the last one was left.
+    if (this.props.options.editor === undefined && window.scrollY > 0) window.scrollTo(0, 0);
     this.props.options.onScreenChange?.(id);
+  }
+
+  /**
+   * The screens as tabs; on phones `blocks.css` moves them to the lower edge.
+   * The list stays one list in every width: "More" only shows and hides the
+   * screens that have no place in the bar.
+   */
+  private navigation(t: Translate, screen: Screen): ComponentChild {
+    const { screens } = this.props.screens;
+    if (screens.length < 2 || this.props.screens.display !== undefined) return null;
+    const inBar = screens.length > BAR_PLACES ? BAR_PLACES - 1 : screens.length;
+    const open = this.state.moreOpen;
+    const hidden = screens.slice(inBar);
+    const close = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || !open) return;
+      event.preventDefault();
+      this.setState({ moreOpen: false });
+      (event.currentTarget as HTMLElement).querySelector<HTMLElement>(".pb-nav-more")?.focus();
+    };
+    return html`<nav class=${`pb-nav${open ? " pb-nav-open" : ""}`} aria-label=${t("nav.label")} onKeyDown=${close}>
+      <ul>
+        ${screens.map(
+          (s, i) => html`<li key=${s.id} class=${i < inBar ? undefined : "pb-nav-rest"}>
+            <button type="button" class=${`pb-tab${s.id === screen.id ? " pb-tab-active" : ""}`} aria-current=${s.id === screen.id ? "page" : undefined} onClick=${() => {
+              this.choose(s.id);
+            }}><span class="pb-tab-text">${s.title}</span></button>
+          </li>`,
+        )}
+        ${hidden.length === 0
+          ? null
+          : html`<li key="pb-more" class="pb-nav-more-item">
+              <button type="button" class=${`pb-tab pb-nav-more${hidden.some((s) => s.id === screen.id) ? " pb-tab-active" : ""}`} aria-expanded=${open ? "true" : "false"} onClick=${() => {
+                this.setState({ moreOpen: !open });
+              }}><span class="pb-tab-text">${t("nav.more")}</span></button>
+            </li>`}
+      </ul>
+    </nav>`;
   }
 
   private frame(block: Block, env: Env): ComponentChild {
@@ -465,19 +512,7 @@ class App extends Component<AppProps, AppState> {
     return html`<div class=${classes} lang=${this.locale()}>
       <header class="pb-header">
         <${env.heading(0)} class="pb-title">${screen.title}<//>
-        ${screens.screens.length > 1 && display === undefined
-          ? html`<nav class="pb-nav" aria-label=${t("nav.label")}>
-              <ul>
-                ${screens.screens.map(
-                  (s) => html`<li key=${s.id}>
-                    <button type="button" class=${`pb-tab${s.id === screen.id ? " pb-tab-active" : ""}`} aria-current=${s.id === screen.id ? "page" : undefined} onClick=${() => {
-                      this.choose(s.id);
-                    }}>${s.title}</button>
-                  </li>`,
-                )}
-              </ul>
-            </nav>`
-          : null}
+        ${this.navigation(t, screen)}
       </header>
       ${this.dataBar(t, env)}
       ${display !== undefined
