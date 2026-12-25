@@ -426,13 +426,13 @@ async def _connectors(session: AsyncSession, who: _Author) -> list[dict[str, Any
 async def _models(session: AsyncSession, who: _Author) -> list[dict[str, Any]]:
     rows = (
         await session.execute(
-            select(LlmModel.alias, LlmModel.required_groups)
+            select(LlmModel.alias, LlmModel.required_groups, LlmModel.backends)
             .where(LlmModel.tenant_id == who.principal.tenant, LlmModel.enabled.is_(True))
             .order_by(LlmModel.alias)
         )
     ).all()
     result: list[dict[str, Any]] = []
-    for alias, required_groups in rows:
+    for alias, required_groups, backends in rows:
         entry = who.catalog.llm_models.get(alias)
         if entry is None or not who.visible(required_groups):
             continue
@@ -443,6 +443,8 @@ async def _models(session: AsyncSession, who: _Author) -> list[dict[str, Any]]:
                 "alias": alias,
                 "location": entry.location.value,
                 "max_class": entry.max_class.value,
+                # Document blocks can use only these (ADR-0103).
+                "images": any(b.get("images") is True for b in backends),
                 # LLM, export and egress scopes carry the class of the app's
                 # data; the lowest class here, the publish check uses the real one.
                 "decision": who.decide(Scope.llm(alias), DataClass.PUBLIC),

@@ -24,6 +24,8 @@ export type {
   CaptureOutcome,
   CaptureRequest,
   CapturedAttachment,
+  DocumentOutcome,
+  DocumentRequest,
   ExportDownload,
   GatewayCall,
   LinkRequest,

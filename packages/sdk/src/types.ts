@@ -476,6 +476,74 @@ export interface CapturedPhoto {
   readonly mime: "image/jpeg";
 }
 
+/** Options for `studio.media.captureDocument`. */
+export interface CaptureDocumentOptions extends CallOptions {
+  /** Longest edge of a stored page in pixels, 640 to 4096. Default 2048. */
+  readonly maxEdge?: number;
+  /** Most pages the person can hand over, 1 to 8. Default 4. A longer PDF is refused, never shortened. */
+  readonly maxPages?: number;
+}
+
+/** The pages of a document, photographed or taken from a PDF, in order. */
+export interface CapturedDocument {
+  readonly pages: readonly CapturedPhoto[];
+}
+
+// ---------------------------------------------------------------------------
+// Documents read by a model (ADR-0103)
+// ---------------------------------------------------------------------------
+
+export type DocumentFieldType = "text" | "longtext" | "integer" | "decimal" | "boolean" | "date" | "datetime" | "choice";
+
+/** A field the app wants to have read. */
+export interface DocumentFieldRequest {
+  /** Lower-case letters, digits and `_`, starting with a letter. */
+  readonly name: string;
+  /** What the field is called for people; the model looks for it. */
+  readonly label: string;
+  readonly type: DocumentFieldType;
+  /** Allowed values of a `choice` field. */
+  readonly options?: readonly string[];
+  /** Where the value usually stands or what it looks like (at most 300 characters). */
+  readonly hint?: string;
+}
+
+/** A check of the app the model may give its own view on; a signal, never a result. */
+export type DocumentCheckName = "dangerous_goods";
+
+/** Request for `studio.documents.read`. */
+export interface DocumentReadRequest {
+  /** Alias of a model that reads images. */
+  readonly model: string;
+  /** Attachment ids of the pages, in order, 1 to 8; only the person's own photos of this app. */
+  readonly pages: readonly string[];
+  readonly fields: readonly DocumentFieldRequest[];
+  readonly checks?: readonly DocumentCheckName[];
+}
+
+/**
+ * What came out for a field. `not_read`: the document does not say it or it was
+ * not legible. `unusable`: the model gave a value that does not fit the field;
+ * it was dropped. In both cases the person fills the field in.
+ */
+export interface DocumentFieldReading {
+  readonly status: "read" | "not_read" | "unusable";
+  readonly value: Scalar;
+  /** Whether the copied text holds the value; `null` where that says nothing. */
+  readonly inText: boolean | null;
+}
+
+/** Result of `studio.documents.read`. It is model output: show it, let the person check it. */
+export interface DocumentReading {
+  /** The copied text, one entry per page. */
+  readonly pages: readonly string[];
+  /** Every page was copied in full, without a gap. */
+  readonly complete: boolean;
+  readonly fields: Readonly<Record<string, DocumentFieldReading>>;
+  readonly opinions: Readonly<Partial<Record<DocumentCheckName, "yes" | "no" | "unclear">>>;
+  readonly model: string;
+}
+
 /** Languages speech can be recognised and spoken in. */
 export type SpeechLanguage = "de" | "en";
 
@@ -539,6 +607,8 @@ export interface AppInfo {
   readonly status: AppStatus;
   /** Whether speech recognition is set up; absent when the platform does not say (ADR-0090). */
   readonly speech?: boolean;
+  /** Models of this app that read images; absent when the platform does not say (ADR-0103). */
+  readonly imageModels?: readonly string[];
 }
 
 // ---------------------------------------------------------------------------

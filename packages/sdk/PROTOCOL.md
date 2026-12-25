@@ -141,8 +141,9 @@ Parameters and results use snake_case. Unless stated otherwise, results are JSON
 | `store.delete` | `table`, `where: Where` (non-empty) | `{count}` | gateway |
 | `export.create` | `format: "xlsx"\|"csv"\|"pdf"`, exactly one of `rows: object[]` or `table`, `where?` (with `table`), `columns?: Identifier[]`, `filename?: string(≤200, no / or \)`, `meta?: {title?, description?, fields?}`, `attach?: boolean`; or the PDF form layout (4.3) | see 4.3 | gateway, delivered by shell |
 | `user.me` | `{}` | `{display_name, locale}` | gateway |
-| `app.info` | `{}` | `{slug, name, version, status: "draft"\|"team"\|"reviewed"}` | gateway |
+| `app.info` | `{}` | `{slug, name, version, status: "draft"\|"team"\|"reviewed", speech: boolean, image_models: Identifier[]}` (`image_models`: declared models that read images) | gateway |
 | `media.read` | `attachment_id: uuid` | `{attachment_id, mime: "image/jpeg", width, height, bytes, data: base64}` | gateway (4.6) |
+| `document.read` | `model: Identifier`, `attachments: uuid[1..8]`, `fields: DocumentField[1..40]`, `checks?: ("dangerous_goods")[≤1]` | `{pages: string[], complete: boolean, fields, opinions, model}` | gateway (4.12, ADR-0103) |
 | `egress.send` | `channel: "mail"\|"workflow"`, `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)`, `payload: object`; for mail exactly `{subject: string(1..200), text: string(≤20000, plain text), attachments?: string[≤20]}` (export ids of this session or photo ids of this app) | mail `{delivered, recipients}`; workflow `{delivered, status}` | gateway (S12, ADR-0043) |
 | `flow.run` | `target: string(^[a-z0-9][a-z0-9:_.-]{0,127}$)` (a declared `flow` start target), `run_id: string(^[0-9]{1,18}$)` (Flow's integer run id) | `{run_id, state, status: "running"\|"waiting"\|"approved"\|"rejected"\|"completed"\|"ended", decision?}`; runs of other people `not_found` | gateway (4.8) |
 | `flow.runs` | `target` as above | `{items: [{run_id, started_at, status, decision: string \| null}]}`, the person's own runs of this app and target, newest first, at most 20; `status` as above or `"unknown"` | gateway (4.8) |
@@ -156,6 +157,7 @@ Parameters and results use snake_case. Unless stated otherwise, results are JSON
 | `ui.speak` | `text: string(1..500)`, `language?: "de"\|"en"` | `{spoken: boolean}` | shell, voice of the device (4.10) |
 | `media.listen` | `language?: "de"\|"en"`, `max_seconds?: int 1..60` (default 15) | `{text, language}` | shell dialog, recognition through the gateway (4.10) |
 | `media.capture` | `max_edge?: int 640..4096` (default 2048) | `{attachment_id, width, height, bytes, mime: "image/jpeg"}` | shell dialog, upload to the gateway (4.6) |
+| `media.document` | `max_edge?: int 640..4096` (default 2048), `max_pages?: int 1..8` (default 4) | `{pages: [{attachment_id, width, height, bytes, mime: "image/jpeg"}]}`, at least one | shell dialog, one upload per page (4.12) |
 
 Any other method MUST be answered with `method_not_allowed`. A shell MAY restrict the set
 further by policy (for example disable `ui.copy`), never extend it.
@@ -383,6 +385,32 @@ entries of the page (at most 8), never a time: an app learns which entry came la
 added meanwhile neither repeat nor hide another one. The next page starts behind the last of these
 entries that still exists. When all of them were deleted, paging starts again at the newest entry:
 entries may then come twice, none is left out. An app that collects pages tells them apart by `id`.
+
+### 4.12 Documents (`media.document`, `document.read`, ADR-0103)
+
+`media.document` opens the shell's dialog like `media.capture` (4.6), for one or more photos or a
+PDF. The shell turns the pages of a PDF into JPEGs and uploads every page like a photo, so the
+gateway stores JPEG only. A document with more than `max_pages` pages is refused in the dialog;
+nothing is left out silently.
+
+`document.read` has a model copy the pages and fill in declared fields. The pages must be photos of
+this app and of the calling person; anything else is `not_found`. `DocumentField` is
+`{name: ^[a-z][a-z0-9_]{0,62}$, label: string(1..120), type: "text"|"longtext"|"integer"|"decimal"|"boolean"|"date"|"datetime"|"choice", options?: string[1..50] (choice only), hint?: string(≤300)}`.
+The gateway writes the request itself; no parameter is a prompt. It needs `media:photo` and
+`llm:<model>:data`. The labels of the pages raise the frame **before** the backend is chosen, and
+only backends the model catalog marks with `images` are asked.
+
+The answer is checked strictly against the fields. `fields` maps every declared name to
+`{status: "read"|"not_read"|"unusable", value, in_text: boolean | null}`; `value` is `null` unless
+the status is `read`, and `in_text` is `false` when the copied text does not hold the value.
+`complete` is `false` when a page was not copied in full. `opinions` holds the model's own view per
+requested check (`yes`, `no`, `unclear`), a signal and never a result.
+
+The result is model output (ADR-0082): foreign addresses are removed and the frame is marked, so
+changes, deletions and sends wait for the person; `store.insert` stays allowed. Errors besides the
+policy codes: `method_not_allowed` with `gateway.document_no_image_model`, `unavailable` with
+`gateway.document_failed`, `payload_too_large` with `gateway.document_too_long` or
+`gateway.document_too_large`, `rate_limited` when two documents of the session are being read.
 
 ## 5. Gateway binding (`POST /gw/v1/rpc`)
 

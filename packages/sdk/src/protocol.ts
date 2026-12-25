@@ -40,6 +40,7 @@ export const GATEWAY_METHODS = [
   "user.me",
   "app.info",
   "media.read",
+  "document.read",
   "egress.send",
   "flow.run",
   "flow.runs",
@@ -56,6 +57,7 @@ export const SHELL_METHODS = [
   "ui.openLink",
   "ui.speak",
   "media.capture",
+  "media.document",
   "media.listen",
 ] as const;
 
@@ -109,7 +111,7 @@ export const ERROR_CODES = {
   unsupported: "unsupported",
   timeout: "timeout",
   cancelled: "cancelled",
-  /** The person closed the shell's dialog without a photo or a spoken text (`media.capture`, `media.listen`). */
+  /** The person closed the shell's dialog without a photo or a spoken text (`media.capture`, `media.document`, `media.listen`). */
   mediaCancelled: "media_cancelled",
   notEmbedded: "not_embedded",
   protocolError: "protocol_error",
@@ -122,6 +124,9 @@ export const ERROR_CODES = {
  * no speech recognition set up. Apps then offer typing instead of the microphone.
  */
 export const SPEECH_NOT_SET_UP_KEY = "error.speech_not_set_up";
+
+/** Message key of the refusal of `document.read` when no backend of the model reads images (ADR-0103). */
+export const NO_IMAGE_MODEL_KEY = "gateway.document_no_image_model";
 
 /** Any error code defined by protocol v1. Receivers must tolerate unknown codes. */
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

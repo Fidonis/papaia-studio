@@ -289,6 +289,30 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "Die Aufnahme konnte nicht in Text umgewandelt werden. Bitte versuchen Sie es noch einmal "
         "oder tippen Sie stattdessen.",
     ),
+    "document_no_image_model": (
+        "The model of this app cannot read images, so documents cannot be read. The "
+        "administrators have to set up a model that reads images and mark it in the model "
+        "catalog. You can fill in the fields yourself until then.",
+        "Das Modell dieser App kann keine Bilder lesen, deshalb lassen sich keine Dokumente "
+        "auslesen. Die Verwaltung muss ein Modell einrichten, das Bilder liest, und es im "
+        "Modellkatalog kennzeichnen. Bis dahin können Sie die Felder selbst ausfüllen.",
+    ),
+    "document_failed": (
+        "The document could not be read this time. Please try again or fill in the fields "
+        "yourself.",
+        "Das Dokument konnte diesmal nicht gelesen werden. Bitte versuchen Sie es noch einmal "
+        "oder füllen Sie die Felder selbst aus.",
+    ),
+    "document_too_long": (
+        "The document holds more text than can be read at once, so nothing was taken over. Use "
+        "fewer pages or fill in the fields yourself.",
+        "Das Dokument enthält mehr Text, als auf einmal gelesen werden kann. Es wurde nichts "
+        "übernommen. Verwenden Sie weniger Seiten oder füllen Sie die Felder selbst aus.",
+    ),
+    "document_too_large": (
+        "The pages are too large together. Use fewer pages.",
+        "Die Seiten sind zusammen zu groß. Verwenden Sie weniger Seiten.",
+    ),
     "attachment_unknown": (
         "The attachment does not exist or belongs to another app.",
         "Der Anhang existiert nicht oder gehört zu einer anderen App.",

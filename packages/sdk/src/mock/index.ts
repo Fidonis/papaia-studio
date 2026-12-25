@@ -8,7 +8,7 @@
  * security boundary and must never be wired to real data.
  */
 import { errorPayload } from "../errors.js";
-import { ERROR_CODES, isPlainObject, isRpcErrorPayload, type RpcErrorPayload, type RpcResponse } from "../protocol.js";
+import { ERROR_CODES, NO_IMAGE_MODEL_KEY, isPlainObject, isRpcErrorPayload, type RpcErrorPayload, type RpcResponse } from "../protocol.js";
 import type { BridgeHost, BridgeTransport, GatewayCall, ListenOutcome, SpeakRequest } from "../bridge/types.js";
 import type { JsonValue, Row, Where } from "../types.js";
 import { matchesWhere } from "../where.js";
@@ -38,7 +38,7 @@ export interface MockFixtures {
   /** Result of `user.me` (wire format). */
   readonly user?: { readonly display_name: string; readonly locale: string };
   /** Result of `app.info` (wire format). */
-  readonly app?: { readonly slug: string; readonly name: string; readonly version: string; readonly status: "draft" | "team" | "reviewed" };
+  readonly app?: { readonly slug: string; readonly name: string; readonly version: string; readonly status: "draft" | "team" | "reviewed"; readonly image_models?: readonly string[] };
   /** Connector tools keyed by `"<connector>/<tool>"`. */
   readonly data?: Readonly<Record<string, MockEntry>>;
   /** Data views keyed by view name. */
@@ -50,6 +50,8 @@ export interface MockFixtures {
   readonly metrics?: Readonly<Record<string, MockEntry>>;
   /** Answer for `llm.chat` (a wire `ChatResult`). Default: a deterministic echo. */
   readonly llm?: MockEntry;
+  /** Answer for `document.read` (wire format). Without it no model reads images. */
+  readonly document?: MockEntry;
   /** Initial rows per store table. Only listed tables exist. */
   readonly store?: Readonly<Record<string, readonly Row[]>>;
   /**
@@ -171,6 +173,7 @@ function requiredScope(call: GatewayCall): string | undefined {
     case "data.view":
       return `view:${String(p["view"])}`;
     case "llm.chat":
+    case "document.read":
       return `llm:${String(p["model"])}`;
     case "store.query":
     case "store.aggregate":
@@ -409,6 +412,10 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         });
       case "task.complete":
         return ok({ completed: true, task_id: "1" });
+      case "document.read":
+        return fixtures.document === undefined
+          ? { ok: false, error: { code: ERROR_CODES.methodNotAllowed, message_key: NO_IMAGE_MODEL_KEY } }
+          : answer(fixtures.document, p, call);
       case "media.read": {
         const id = String(p["attachment_id"]);
         const photo = photos.get(id);
@@ -584,6 +591,9 @@ export function parseMockFixtures(json: unknown): MockFixtures {
   }
   if (json["llm"] !== undefined) {
     checkEntry(json["llm"], "$.llm");
+  }
+  if (json["document"] !== undefined) {
+    checkEntry(json["document"], "$.document");
   }
   const store = json["store"];
   if (store !== undefined) {
