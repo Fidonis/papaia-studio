@@ -39,6 +39,7 @@ __all__ = [
     "DraftFilesOut",
     "FileDiffOut",
     "FramePolicyOut",
+    "HomeScreenOut",
     "KillImpactAppOut",
     "KillImpactOut",
     "KillNoticeOut",
@@ -147,6 +148,14 @@ class LinkPolicyOut(Output):
     allow_unlisted: bool
 
 
+class HomeScreenOut(Output):
+    """How the app looks on a home screen (ADR-0105)."""
+
+    name: str
+    icon: str
+    color: str
+
+
 class LaunchOut(Output):
     """Signed launch descriptor: everything the runner needs to start one release.
 
@@ -188,6 +197,8 @@ class LaunchOut(Output):
     #: Store tables whose inserts the shell may queue offline (C2,
     #: ``spec.offline.tables``); the gateway still decides every insert.
     offline_tables: list[str] = []
+    #: Name, symbol and colour on a home screen (``spec.home_screen``, else the defaults).
+    home_screen: HomeScreenOut
     issued_at: datetime
     expires_at: datetime
     signature: str

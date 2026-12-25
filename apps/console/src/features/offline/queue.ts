@@ -110,6 +110,14 @@ export interface NewEntry {
   readonly table: string;
   readonly rows: readonly Readonly<Record<string, unknown>>[];
   readonly label: DataClass;
+  /** The process the row is handed over to once it is stored (ADR-0104), as the app asked for it. */
+  readonly process?: unknown;
+}
+
+/** What an entry holds, decrypted. */
+export interface EntryContent {
+  readonly rows: Record<string, unknown>[];
+  readonly process?: unknown;
 }
 
 /** The queue: encryption, ageing and per-person separation over a {@link QueueStore}. */
@@ -147,7 +155,7 @@ export class OfflineQueue {
       label: entry.label,
     };
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const plain = new TextEncoder().encode(JSON.stringify(entry.rows));
+    const plain = new TextEncoder().encode(JSON.stringify(entry.process === undefined ? entry.rows : { rows: entry.rows, process: entry.process }));
     const ciphertext = await this.subtle.encrypt({ name: "AES-GCM", iv, additionalData: additionalData(meta) }, await this.store.key(), plain);
     await this.store.put({ ...meta, iv, ciphertext });
     return meta;
@@ -155,14 +163,20 @@ export class OfflineQueue {
 
   /** Decrypts the rows of an entry; throws when the entry was altered. */
   async rows(entry: StoredEntry): Promise<Record<string, unknown>[]> {
+    return (await this.content(entry)).rows;
+  }
+
+  /** Decrypts an entry; throws when it was altered. */
+  async content(entry: StoredEntry): Promise<EntryContent> {
     const plain = await this.subtle.decrypt(
       { name: "AES-GCM", iv: entry.iv, additionalData: additionalData(entry) },
       await this.store.key(),
       entry.ciphertext,
     );
-    const rows: unknown = JSON.parse(new TextDecoder().decode(plain));
+    const stored: unknown = JSON.parse(new TextDecoder().decode(plain));
+    const { rows, process } = (Array.isArray(stored) || typeof stored !== "object" || stored === null ? { rows: stored } : stored) as { rows?: unknown; process?: unknown };
     if (!Array.isArray(rows)) throw new TypeError("queued rows are not a list");
-    return rows as Record<string, unknown>[];
+    return { rows: rows as Record<string, unknown>[], ...(process === undefined ? {} : { process }) };
   }
 
   /** Entries of `person`, oldest first. */

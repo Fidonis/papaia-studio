@@ -28,6 +28,8 @@
 .runner__frame-host { flex: 1; display: flex; min-height: 0; }
 /* The shell's confirmation of a write into a connection (kit patterns 4 and 5). */
 .write-confirm__final { font-weight: 600; margin: 0 0 var(--space-2); }
+/* The technical name or id beside the words a person reads. */
+.write-confirm__name { display: block; font-family: var(--font-mono); font-size: var(--text-xs); color: var(--color-text-muted); overflow-wrap: anywhere; }
 .write-confirm__affects { margin: 0 0 var(--space-2); }
 .runner__frame { flex: 1; border: 0; width: 100%; background: #ffffff; }
 .runner__notice { padding: var(--space-12) var(--space-6); max-width: 40rem; margin: 0 auto; }

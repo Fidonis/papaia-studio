@@ -140,7 +140,7 @@ describe("copies and erasures on the privacy page", () => {
     expect(screen.getByText("Also deleted from the platform's own lists:")).toBeInTheDocument();
     expect(screen.getByText("Started workflows: 3")).toBeInTheDocument();
     // What the person only wrote stays in the app, and the page says so.
-    expect(screen.getByText("loans / notes: 4 entries the person wrote without being named in them")).toBeInTheDocument();
+    expect(screen.getByText("loans / notes: 4 entries the person wrote or that are or were assigned to them, without being named in them")).toBeInTheDocument();
     expect(screen.getByText(/The erasure leaves them in place/u)).toBeInTheDocument();
     expect(screen.queryByText("No entries were found in apps.")).toBeNull();
     expect(await axe(container)).toHaveNoViolations();

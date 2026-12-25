@@ -7,8 +7,12 @@
  * not hold is marked. The checks and the customer's limits run here, on the
  * copied text and on what stands in the fields right now, so a correction changes it at
  * once. Saving adds a new row and changes none.
+ *
+ * With `process` the entry goes on to papaia Flow in the same step, with the
+ * rules of a form (ADR-0104). The page asks the shell's dialog first, because
+ * a model has read: whoever declines has saved and sent nothing.
  */
-import type { CapturedPhoto, DocumentFieldReading, DocumentFieldRequest, DocumentFieldType, DocumentReading, Row } from "@papaia-studio/sdk";
+import type { CapturedPhoto, DocumentFieldReading, DocumentFieldRequest, DocumentFieldType, DocumentReading, Row, SubmitResult } from "@papaia-studio/sdk";
 import { Component, createRef, type ComponentChild } from "preact";
 
 import type { CheckArticle, CheckResult, CheckSign, CheckState } from "../checks/engine.js";
@@ -16,11 +20,13 @@ import { wasteCode } from "../checks/hazardous-waste.js";
 import { CHECKS } from "../checks/index.js";
 import { judge, type LimitResult, type LimitValue } from "../checks/limits.js";
 import type { Column, DocumentBlock, DocumentCheck, DocumentCheckKind, DocumentField, LimitRule, StatusTone } from "../types.js";
+import { isUnanswered, outcomeText, processRequest, refusedOutcome } from "./entries.js";
 import { html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, isKilled, type Value } from "./format.js";
 import { localeTag, type MessageKey, type Translate } from "./i18n.js";
 import { columnInput, parseDraft, toDraft, type Draft } from "./inputs.js";
 import { MicMark, ToneMark } from "./marks.js";
+import { problemText } from "./workflow.js";
 
 export const DEFAULT_PAGES = 4;
 /** Pause after the last key before changed results are said, in milliseconds. */
@@ -55,6 +61,12 @@ interface Finding {
   readonly advice: string;
 }
 
+/** One entry on its way, with the key the platform recognises it by. */
+interface Attempt {
+  readonly key: string;
+  readonly values: Row;
+}
+
 interface State {
   readonly phase: "start" | "reading" | "review";
   readonly pages: readonly CapturedPhoto[];
@@ -73,12 +85,20 @@ interface State {
   readonly errors: Readonly<Record<string, MessageKey>>;
   readonly saving: boolean;
   readonly failure: MessageKey | undefined;
+  /** What became of a hand-over that did not go all the way. */
+  readonly notice: string;
+  /** What the process says about single fields of the saved entry. */
+  readonly problems: Readonly<Record<string, string>>;
+  /** An entry sent without an answer: it is sent again as it is, or given up. */
+  readonly unknown: Attempt | undefined;
+  /** A saved entry that is not handed over yet and can be, from here. */
+  readonly waiting: { readonly id: string; readonly check: boolean } | undefined;
   readonly success: string;
   /** False once the platform said that the model of the block reads no images. */
   readonly canRead: boolean;
 }
 
-const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | "shown" | "large" | "reading" | "articles" | "drafts" | "touched" | "errors" | "saving" | "failure"> = {
+const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | "shown" | "large" | "reading" | "articles" | "drafts" | "touched" | "errors" | "saving" | "failure" | "notice" | "problems" | "unknown" | "waiting"> = {
   phase: "start",
   pages: [],
   words: "",
@@ -93,6 +113,10 @@ const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | 
   errors: {},
   saving: false,
   failure: undefined,
+  notice: "",
+  problems: {},
+  unknown: undefined,
+  waiting: undefined,
 };
 
 const PARSE_ERRORS = { missing: "form.missing", number: "form.number", integer: "form.integer" } as const;
@@ -136,6 +160,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   private found: { readonly from: readonly unknown[]; readonly all: readonly Finding[] } | undefined;
   /** Results a screen reader has been told. */
   private said: readonly string[] = [];
+  /** The saved entry whose content the process refused; the next "save" corrects it. */
+  private correcting: string | undefined;
   private sayTimer: ReturnType<typeof setTimeout> | undefined;
 
   override state: State = { ...EMPTY, success: "", canRead: true };
@@ -172,6 +198,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
 
   private reset(success = ""): void {
     this.generation += 1;
+    this.correcting = undefined;
     this.stopSaying();
     this.abort?.abort();
     this.abort = undefined;
@@ -402,6 +429,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
       drafts: { ...state.drafts, [column]: value },
       touched: { ...state.touched, [column]: true },
       errors: Object.fromEntries(Object.entries(state.errors).filter(([key]) => key !== column)),
+      problems: Object.fromEntries(Object.entries(state.problems).filter(([key]) => key !== column)),
     }));
   }
 
@@ -428,7 +456,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   private readonly save = async (event: Event): Promise<void> => {
     event.preventDefault();
     const { block, env } = this.props;
-    if (this.state.saving || this.state.phase !== "review" || env.isKilled) return;
+    if (this.state.saving || this.state.unknown !== undefined || this.state.phase !== "review" || env.isKilled) return;
     const { row, errors } = this.row();
     const wrong = this.fields().find((f) => f.column.name in errors);
     if (wrong !== undefined) {
@@ -438,9 +466,11 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     }
     const { reading, pages } = this.state;
     const text = (reading?.pages ?? []).join("\n\n").trim();
-    const [first] = pages;
     const extra: Record<string, string> = {};
-    if (block.pageColumn !== undefined && first !== undefined) extra[block.pageColumn] = first.attachmentId;
+    [...(block.pageColumn === undefined ? [] : [block.pageColumn]), ...(block.morePageColumns ?? [])].forEach((column, i) => {
+      const page = pages[i];
+      if (page !== undefined) extra[column] = page.attachmentId;
+    });
     if (block.textColumn !== undefined && text !== "") extra[block.textColumn] = text;
     for (const check of block.checks ?? []) {
       const result = this.check(check);
@@ -450,6 +480,13 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     const judged = this.judged();
     if (judged !== undefined && block.limits?.resultColumn !== undefined) extra[block.limits.resultColumn] = judged.state;
     if (judged !== undefined && block.limits?.reasonColumn !== undefined) extra[block.limits.reasonColumn] = this.reasons(judged).join("\n");
+    if (block.process !== undefined) {
+      const values = { ...row, ...extra };
+      if (this.correcting === undefined) await this.send({ key: crypto.randomUUID(), values });
+      // A field the person emptied is emptied in the saved entry too.
+      else await this.correct(this.correcting, { ...Object.fromEntries(this.fields().map((f) => [f.column.name, null])), ...values });
+      return;
+    }
     this.setState({ saving: true, failure: undefined });
     try {
       const { queued } = await env.hub.client.store.insert(block.table, { ...row, ...extra });
@@ -460,6 +497,111 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
       this.setState({ saving: false, failure: errorKey(error, "error.save") });
     }
   };
+
+  // ------------------------------------------------- hand-over (ADR-0104)
+  /** Saves the entry and starts the process in one step; the key keeps a second try from doing either twice. */
+  private async send(attempt: Attempt): Promise<void> {
+    const { block, env } = this.props;
+    if (block.process === undefined) return;
+    this.setState({ saving: true, failure: undefined, notice: "" });
+    try {
+      const result = await env.hub.client.store.insert(block.table, attempt.values, { process: { ...processRequest(block.process, block.table, env), key: attempt.key } });
+      this.setState({ unknown: undefined });
+      env.hub.changed(block.table);
+      if (result.queued === true) this.reset(env.t("form.queued"));
+      // A platform that knows no hand-over saved the entry and said nothing about it.
+      else this.handled(result.ids[0], result.process ?? { status: "open", code: "unsupported", messageKey: "gateway.flow_not_connected" });
+    } catch (error) {
+      if (isKilled(error)) env.killed();
+      if (isUnanswered(error)) {
+        this.setState({ saving: false, unknown: attempt, notice: env.t("form.unknown") });
+        return;
+      }
+      const declined = typeof error === "object" && error !== null && "code" in error && error.code === "confirmation_required";
+      this.setState({ saving: false, unknown: undefined, failure: declined ? "form.declined" : errorKey(error, "error.save") });
+    }
+  }
+
+  /** Writes the corrected values into the saved entry, then hands it over. */
+  private async correct(id: string, values: Row): Promise<void> {
+    const { block, env } = this.props;
+    this.setState({ saving: true, failure: undefined, notice: "" });
+    try {
+      await env.hub.client.store.update(block.table, { id }, values);
+    } catch (error) {
+      if (isKilled(error)) env.killed();
+      this.setState({ saving: false, failure: errorKey(error, "error.save") });
+      return;
+    }
+    env.hub.changed(block.table);
+    await this.handOver(id);
+  }
+
+  private async handOver(id: string): Promise<void> {
+    const { block, env } = this.props;
+    if (block.process === undefined || env.isKilled) return;
+    this.setState({ saving: true, failure: undefined, notice: "", success: "" });
+    let result: SubmitResult;
+    try {
+      result = await env.hub.client.flow.submit(block.table, id, processRequest(block.process, block.table, env));
+    } catch (error) {
+      if (isKilled(error)) env.killed();
+      result = refusedOutcome(error);
+    }
+    this.handled(id, result);
+  }
+
+  /** Says what became of the hand-over of a saved entry. */
+  private handled(id: string | undefined, result: SubmitResult): void {
+    const { block, env } = this.props;
+    env.hub.requested(block.process?.target ?? "");
+    if (result.status === "started") {
+      const list = env.screens.screens.flatMap((s) => s.blocks).find((b) => b.type === "requests" && b.target === block.process?.target);
+      const title = list?.type === "requests" ? (list.title ?? env.t("requests.title")) : undefined;
+      const own = block.successMessage;
+      this.reset(own !== undefined && own !== "" ? own : title === undefined ? env.t("form.handed_over", { run: result.runId }) : env.t("form.handed_over_list", { title }));
+      return;
+    }
+    const problems: Record<string, string> = {};
+    for (const problem of result.status === "open" ? (result.fields ?? []) : []) {
+      const column = block.process?.fields.find((f) => f.name === problem.field)?.column;
+      const field = this.fields().find((f) => f.column.name === column);
+      if (field !== undefined) problems[field.column.name] ??= problemText(problem, field.label, env.t, env.locale);
+    }
+    const [first] = Object.keys(problems);
+    if (id !== undefined && first !== undefined && this.state.phase === "review") {
+      this.correcting = id;
+      this.setState({ saving: false, problems, notice: env.t("form.correct") }, () => {
+        this.formRef.current?.querySelector<HTMLElement>(`#${this.fieldId(first)}`)?.focus();
+      });
+      return;
+    }
+    this.reset();
+    const again = id !== undefined && (result.status === "open" || result.repeatable);
+    const refused = result.status === "open" && (result.fields ?? []).length > 0;
+    this.setState({
+      waiting: again ? { id, check: result.status === "unclear" } : undefined,
+      notice: refused ? env.t("entry.not_handed_over", { reason: env.t("workflow.unlisted") }) : outcomeText(result, env.t),
+    });
+  }
+
+  /** What can be done about an entry that did not go all the way. */
+  private followUp(): ComponentChild {
+    const { env } = this.props;
+    const { unknown, waiting, saving } = this.state;
+    if (unknown !== undefined) {
+      return html`<div class="pb-form-actions">
+        <button type="button" class="pb-button pb-button-primary pb-button-large" disabled=${saving || env.isKilled} onClick=${() => void this.send(unknown)}>${env.t("entry.check")}</button>
+        <button type="button" class="pb-button pb-button-quiet" disabled=${saving} onClick=${() => {
+          this.reset();
+        }}>${env.t("form.discard")}</button>
+      </div>`;
+    }
+    if (waiting === undefined) return null;
+    return html`<div class="pb-form-actions">
+      <button type="button" class="pb-button" disabled=${saving || env.isKilled} onClick=${() => void this.handOver(waiting.id)}>${env.t(waiting.check ? "entry.check" : "entry.submit")}</button>
+    </div>`;
+  }
 
   /** Everything a check has to say, one sentence per line. */
   private lines(kind: DocumentCheckKind, result: CheckResult): string[] {
@@ -582,23 +724,25 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   private fieldView({ field, column, label }: BoundField): ComponentChild {
     const { env } = this.props;
     const id = this.fieldId(column.name);
-    const error = this.state.errors[column.name];
+    const key = this.state.errors[column.name];
+    const { env: { t } } = this.props;
+    const error = key === undefined ? this.state.problems[column.name] : t(key, { field: label });
     const note = this.noteOf(column.name);
     const ids = { help: field.hint === undefined || field.hint === "" ? undefined : `${id}-help`, note: note === undefined ? undefined : `${id}-note`, error: error === undefined ? undefined : `${id}-error` };
     const describedBy = Object.values(ids).filter((x) => x !== undefined).join(" ") || undefined;
     return html`<div class=${`pb-field${note === undefined ? "" : " pb-field-unsure"}`} key=${column.name}>
       <label class="pb-label" for=${id}>${label}${column.required === true ? html` <span class="pb-required">(${env.t("form.required")})</span>` : null}</label>
-      ${columnInput({ id, column: askedAs(column, env.t), value: this.state.drafts[column.name] ?? "", invalid: error !== undefined, describedBy, t: env.t, disabled: this.state.saving, onChange: (v) => {
+      ${columnInput({ id, column: askedAs(column, env.t), value: this.state.drafts[column.name] ?? "", invalid: error !== undefined, describedBy, t: env.t, disabled: this.state.saving || this.state.unknown !== undefined, onChange: (v) => {
         this.set(column.name, v);
       } })}
       ${ids.note === undefined || note === undefined ? null : html`<p class="pb-field-note" id=${ids.note}><${ToneMark} tone="warn" />${env.t(note)}</p>`}
       ${note === "document.not_in_text"
-        ? html`<button type="button" class="pb-button pb-button-quiet" aria-label=${env.t("document.confirm_value_of", { field: label })} disabled=${this.state.saving} onClick=${() => {
+        ? html`<button type="button" class="pb-button pb-button-quiet" aria-label=${env.t("document.confirm_value_of", { field: label })} disabled=${this.state.saving || this.state.unknown !== undefined} onClick=${() => {
             this.confirmValue(column.name);
           }}>${env.t("document.confirm_value")}</button>`
         : null}
       ${ids.help === undefined ? null : html`<p class="pb-help" id=${ids.help}>${field.hint}</p>`}
-      ${ids.error === undefined || error === undefined ? null : html`<p class="pb-field-error" id=${ids.error}>${env.t(error, { field: label })}</p>`}
+      ${ids.error === undefined || error === undefined ? null : html`<p class="pb-field-error" id=${ids.error}>${error}</p>`}
     </div>`;
   }
 
@@ -710,7 +854,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
 
   private reviewView(): ComponentChild {
     const { block, env } = this.props;
-    const { reading, pages, words, saving, failure } = this.state;
+    const { reading, pages, words, failure, notice, unknown } = this.state;
+    const saving = this.state.saving || unknown !== undefined;
     const text = reading?.pages.join("\n\n") ?? words;
     return html`<div class=${`pb-document-review${pages.length === 0 ? " pb-document-alone" : ""}`}>
       ${this.pagesView()}
@@ -725,27 +870,28 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
           ${text.trim() === "" ? null : html`<details class="pb-document-text" open=${words !== ""}><summary>${env.t(words === "" ? "document.text" : "document.words")}</summary><pre>${text}</pre></details>`}
           ${this.heedView()}
           <div class="pb-form-actions">
-            <button type="submit" class="pb-button pb-button-primary pb-button-large" aria-describedby=${this.findings().some((f) => f.heed) ? `${this.prefix}-heed` : undefined} disabled=${saving || env.isKilled}>${block.submitLabel !== undefined && block.submitLabel !== "" ? block.submitLabel : env.t("document.save")}</button>
+            <button type="submit" class="pb-button pb-button-primary pb-button-large" aria-describedby=${this.findings().some((f) => f.heed) ? `${this.prefix}-heed` : undefined} disabled=${saving || env.isKilled}>${block.submitLabel !== undefined && block.submitLabel !== "" ? block.submitLabel : env.t(block.process === undefined ? "document.save" : "document.save_hand_over")}</button>
             ${reading === undefined && (words !== "" || (pages.length > 0 && this.state.canRead))
               ? html`<button type="button" class="pb-button" disabled=${saving || env.isKilled} onClick=${() => void this.read(words === "" ? { pages } : { words })}>${env.t("document.again")}</button>`
               : null}
             <button type="button" class="pb-button pb-button-quiet" disabled=${saving} onClick=${() => { this.reset(); }}>${env.t("document.discard")}</button>
           </div>
         </form>
-        <p class="pb-form-error" role="alert">${failure === undefined ? "" : env.t(failure)}</p>
+        <p class="pb-form-error" role="alert">${failure === undefined ? notice : env.t(failure)}</p>
+        ${this.followUp()}
       </div>
     </div>`;
   }
 
   override render(): ComponentChild {
     const { block, env } = this.props;
-    const { phase, failure, success } = this.state;
+    const { phase, failure, notice, success } = this.state;
     const title = block.title ?? env.t("document.title");
     return html`<section class="pb-card pb-document" ref=${this.rootRef} aria-labelledby=${`${this.prefix}--Heading`} aria-busy=${phase === "reading" ? "true" : undefined}>
       <${env.heading(1)} class="pb-card-title" id=${`${this.prefix}--Heading`}>${title}<//>
       ${phase === "start" ? this.startView() : phase === "reading" ? this.readingView() : this.reviewView()}
       <p class=${`pb-status${success === "" ? "" : " pb-status-success"}`} role="status" aria-live="polite">${success}</p>
-      ${phase === "review" ? null : html`<p class="pb-form-error" role="alert">${failure === undefined ? "" : env.t(failure)}</p>`}
+      ${phase === "review" ? null : html`<p class="pb-form-error" role="alert">${failure === undefined ? notice : env.t(failure)}</p>${this.followUp()}`}
     </section>`;
   }
 }

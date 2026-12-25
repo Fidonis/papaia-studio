@@ -38,7 +38,7 @@ import type { StartData } from "./startFromSource";
 import "../builder.css";
 import "./simple.css";
 
-const ICONS: Readonly<Record<TemplateKind | "request", IconName>> = { request: "workflow", dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2", document: "scan-eye", lab: "gauge" };
+const ICONS: Readonly<Record<TemplateKind | "request", IconName>> = { request: "workflow", orders: "route", dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2", document: "scan-eye", lab: "gauge" };
 
 /** Wait after the last key before asking for similar apps. */
 const SIMILAR_DEBOUNCE_MS = 500;
@@ -87,6 +87,8 @@ export function SimpleStartPage(): ReactNode {
   const [asking, setAsking] = useState<"dashboard" | "display" | undefined>();
   /** Whether the delivery-note template also checks for hazardous waste. */
   const [waste, setWaste] = useState(false);
+  /** Whether its checked notes go on to a process; the process may be enabled later. */
+  const [handOver, setHandOver] = useState(false);
   const tileList = useRef<HTMLUListElement>(null);
   const returnTo = useRef<string | undefined>(undefined);
   // The name follows the description until the person changes it.
@@ -127,7 +129,7 @@ export function SimpleStartPage(): ReactNode {
 
   const fromTemplate = (kind: TemplateKind): void => {
     setChosen(`template:${kind}`);
-    create.mutate({ description: "", template: kind, ...(kind === "document" && waste ? { waste } : {}), defaultName: templateName(kind, locale) });
+    create.mutate({ description: "", template: kind, ...(kind === "document" ? { waste, handOver } : {}), defaultName: templateName(kind, locale) });
   };
 
   const submit = (event: SubmitEvent): void => {
@@ -304,6 +306,7 @@ export function SimpleStartPage(): ReactNode {
                   </span>
                 </button>
                 {kind === "document" ? <Checkbox label={t("simple.start.templateWaste")} checked={waste} disabled={busy} onChange={setWaste} /> : null}
+                {kind === "document" ? <Checkbox label={t("simple.start.templateHandOver")} checked={handOver} disabled={busy} onChange={setHandOver} /> : null}
               </li>
             ))}
           </ul>

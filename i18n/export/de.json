@@ -6095,6 +6095,201 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.applies",
+    "text": "Gilt ab der nächsten veröffentlichten Version. Auf Handys, die die App schon haben, kann das alte Symbol bleiben; dann hilft Entfernen und neu Hinzufügen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.color",
+    "text": "Farbe",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.blue",
+    "text": "Blau",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.brown",
+    "text": "Braun",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.green",
+    "text": "Grün",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.grey",
+    "text": "Grau",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.navy",
+    "text": "Dunkelblau",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.purple",
+    "text": "Violett",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.red",
+    "text": "Rot",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.teal",
+    "text": "Petrol",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icon",
+    "text": "Symbol",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.book-open",
+    "text": "Buch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.boxes",
+    "text": "Lager",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.building-2",
+    "text": "Gebäude",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.calendar",
+    "text": "Kalender",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.camera",
+    "text": "Kamera",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.chart-column",
+    "text": "Diagramm",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.clipboard-check",
+    "text": "Klemmbrett",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.clock",
+    "text": "Uhr",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.file-text",
+    "text": "Dokument",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.gauge",
+    "text": "Anzeige",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.house",
+    "text": "Haus",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.inbox",
+    "text": "Eingang",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.layout-grid",
+    "text": "Kacheln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.lightbulb",
+    "text": "Glühbirne",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.list-checks",
+    "text": "Liste mit Haken",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.message-square",
+    "text": "Nachricht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.package",
+    "text": "Paket",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.route",
+    "text": "Strecke",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.star",
+    "text": "Stern",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.table-2",
+    "text": "Tabelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.triangle-alert",
+    "text": "Warndreieck",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.truck",
+    "text": "Lastwagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.users",
+    "text": "Personen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.wrench",
+    "text": "Schraubenschlüssel",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.name",
+    "text": "Beschriftung auf dem Startbildschirm",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.nameHint",
+    "text": "Etwa 12 Zeichen; längere Namen kürzt das Handy. Ohne Angabe gilt der Name der App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.phone",
+    "text": "Auf dem Handy öffnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.previewLabel",
+    "text": "So sieht die App auf dem Startbildschirm aus",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.intro",
     "text": "Hier stellen Sie alles ein, was in der Einstellungsdatei der App steht – ohne YAML zu schreiben. Jede Änderung ändert nur die betroffene Zeile der Datei; Kommentare und Reihenfolge bleiben erhalten.",
     "kind": "text"
@@ -6515,6 +6710,16 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.section.homeScreen",
+    "text": "Auf dem Handy",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.section.homeScreenIntro",
+    "text": "Wie die App auf dem Startbildschirm eines Handys heißt und aussieht. Jede Person fügt sie dort selbst hinzu.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.section.llm",
     "text": "KI",
     "kind": "text"
@@ -6690,8 +6895,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.assign",
+    "text": "Wer Einträge einer Person zuweisen darf",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.audience",
     "text": "Alle, die die App öffnen dürfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.involvedRows",
+    "text": "Jede Person sieht nur ihre eigenen und die ihr zugewiesenen Einträge",
     "kind": "text"
   },
   {
@@ -6935,6 +7150,111 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.assign.accepted",
+    "text": "Angenommen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.addStep",
+    "text": "Schritt hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.all",
+    "text": "Alle Einträge, zum Zuweisen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.date",
+    "text": "Fällig am",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.dateHint",
+    "text": "Mit einem Datum beginnt die Liste der Person mit heute und mit dem, was von vorher noch offen ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.done",
+    "text": "Erledigt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.mine",
+    "text": "Was der Person zugewiesen ist, zum Bestätigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.newStep",
+    "text": "Neuer Schritt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.noDate",
+    "text": "Kein Datum",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.photo",
+    "text": "Zu „{step}“ kann ein Foto kommen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.photoColumn",
+    "text": "Foto: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.removeStep",
+    "text": "Schritt entfernen: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.rights",
+    "text": "Wer Einträge zuweisen darf, legen Sie beim Teilen der App fest. Einen zugewiesenen Eintrag kann die Person lesen, der er zugewiesen ist; seinen Inhalt kann sie nicht mehr ändern.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.step",
+    "text": "Schritt {number}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.steps",
+    "text": "Was die Person bestätigt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stepsHint",
+    "text": "Ein Knopf je Schritt, in dieser Reihenfolge. Die Zeit wird dabei festgehalten. Die Schritte gehören zur Tabelle und gelten für alle ihre Listen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stop",
+    "text": "Einträge nicht mehr zuweisen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stopped",
+    "text": "Einträge aus „{table}“ werden nicht mehr zugewiesen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.table",
+    "text": "Einträge aus",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.view",
+    "text": "Zeigt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.viewHint",
+    "text": "Nehmen Sie beide in die App: eine Liste für alle, die die Arbeit machen, und eine für die Person, die zuweist.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.assistant.hint",
     "text": "Zum Beispiel: „Füge ein Diagramm nach Schicht hinzu“.",
     "kind": "text"
@@ -6972,6 +7292,11 @@
   {
     "key": "features/builder/simple/i18n:simple.blocks.ask",
     "text": "Fragefeld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.blocks.assignments",
+    "text": "Zugewiesene Einträge",
     "kind": "text"
   },
   {
@@ -7836,7 +8161,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.document.keepPage",
-    "text": "Bild der ersten Seite behalten",
+    "text": "Bilder der Seiten behalten",
     "kind": "text"
   },
   {
@@ -7947,6 +8272,11 @@
   {
     "key": "features/builder/simple/i18n:simple.document.modelTextHint",
     "text": "Einen Text kann jedes Modell lesen, das Sie verwenden dürfen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.nextPageLabel",
+    "text": "Bild der Seite {page}",
     "kind": "text"
   },
   {
@@ -8170,6 +8500,131 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.handOver.addList",
+    "text": "Liste der Einträge hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.choose",
+    "text": "Spalte wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.columnsHint",
+    "text": "Diese Angaben stehen bei jedem Eintrag. Ein Foto öffnet sich auf Knopfdruck.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.enableText",
+    "text": "Apps dürfen diesen Ablauf noch nicht starten. Sie können die App schon verwenden: Einträge werden gespeichert und lassen sich nach der Freischaltung übergeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.entriesHint",
+    "text": "Mit einer Tabelle stehen hier auch Einträge, die noch nicht übergeben sind.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.entriesOf",
+    "text": "Zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.fields",
+    "text": "Was der Ablauf bekommt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.fieldsHint",
+    "text": "Wählen Sie zu jedem Feld des Ablaufs die passende Spalte.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.labelColumn",
+    "text": "Bezeichnung eines Eintrags",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.link",
+    "text": "Link zum Eintrag",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.missing",
+    "text": "Der Ablauf verlangt dieses Feld.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.noList",
+    "text": "Eine Liste der Einträge zeigt später, was aus jedem geworden ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.nothing",
+    "text": "Nichts übergeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offline",
+    "text": "Auch ohne Verbindung erfassen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offlineClass",
+    "text": "Das geht nur für Daten bis zur Stufe „Intern“ und ohne personenbezogene Spalten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offlineHint",
+    "text": "Neue Einträge bleiben verschlüsselt auf dem Gerät und werden gesendet, sobald die Verbindung wieder da ist. Fotos brauchen eine Verbindung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.photo",
+    "text": "Ein Foto lässt sich nicht übergeben. Mit dem Link zum Eintrag öffnet es, wer ihn sehen darf.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.requestsNote",
+    "text": "Wer welche Einträge sieht, legen Sie beim Teilen der App fest. Die Vorschau zeigt Beispiele.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.runsOnly",
+    "text": "Nur gesendete Anträge",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.switch",
+    "text": "An einen Ablauf übergeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.switchHint",
+    "text": "Jeder gespeicherte Eintrag startet einen Ablauf in papaia Flow, zum Beispiel eine Freigabe. Klappt das nicht, bleibt der Eintrag gespeichert und lässt sich später übergeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.title",
+    "text": "Nach dem Speichern",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.unknownTarget",
+    "text": "Den Ablauf hinter „{target}“ gibt es noch nicht, oder Sie sehen ihn hier nicht. Einträge werden gespeichert und warten, bis er freigeschaltet ist. Sie können auch einen anderen wählen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.warnEnable",
+    "text": "{name}: Der Ablauf ist noch nicht für Apps freigeschaltet. Einträge werden bis dahin nur gespeichert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.warnFields",
+    "text": "{name}: Was der Ablauf verlangt, passt nicht zu dem, was das Formular übergibt. Prüfen Sie die Felder im Baustein.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.added",
     "text": "{name} hinzugefügt",
     "kind": "text"
@@ -8317,6 +8772,11 @@
   {
     "key": "features/builder/simple/i18n:simple.history.screenMoved",
     "text": "Seiten umsortiert",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.screenOnlyFor",
+    "text": "Geändert, wer eine Seite sieht",
     "kind": "text"
   },
   {
@@ -8862,6 +9322,36 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.nothingSelected",
     "text": "Wählen Sie einen Baustein in der Vorschau oder im Aufbau, um ihn einzustellen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyFor",
+    "text": "Diese Seite sehen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForAll",
+    "text": "Alle, die die App öffnen dürfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForAssign",
+    "text": "Personen, die zuweisen dürfen: {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForHint",
+    "text": "Andere sehen die Seite nicht. Das hält die App übersichtlich und schützt nichts: Wer lesen und schreiben darf, entscheiden die Rechte der Tabelle.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForInsert",
+    "text": "Personen, die eintragen dürfen: {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForLast",
+    "text": "Eine Seite muss für alle da sein.",
     "kind": "text"
   },
   {
@@ -10520,6 +11010,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateHandOver",
+    "text": "Zum Freigeben an einen Ablauf übergeben",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templateKicker",
     "text": "Vorlage",
     "kind": "text"
@@ -10562,6 +11057,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.list",
     "text": "Bestand mit Standort und Anzahl führen und durchsuchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.orders",
+    "text": "Unterwegs Aufträge erfassen, auch ohne Verbindung, zur Freigabe weitergeben und einem Fahrer zuweisen, der sie bestätigt.",
     "kind": "text"
   },
   {
@@ -11342,6 +11842,11 @@
   {
     "key": "features/inbox/i18n:inbox.kinds.app_view",
     "text": "App ansehen",
+    "kind": "text"
+  },
+  {
+    "key": "features/inbox/i18n:inbox.kinds.assigned_entry",
+    "text": "Zugewiesener Eintrag",
     "kind": "text"
   },
   {
@@ -12590,6 +13095,126 @@
     "kind": "text"
   },
   {
+    "key": "features/runner/i18n:device.homeScreen.action",
+    "text": "Auf dem Handy",
+    "kind": "button"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.add",
+    "text": "Zum Startbildschirm hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.note",
+    "text": "Fehlt der Eintrag, kann dieser Browser es nicht, oder die App ist schon installiert. Chrome und Edge können es.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.step1",
+    "text": "Öffnen Sie das Menü des Browsers, meist die drei Punkte.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.step2",
+    "text": "Wählen Sie „Zum Startbildschirm hinzufügen“ oder „App installieren“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.step3",
+    "text": "Bestätigen Sie. Danach liegt „{name}“ auf dem Startbildschirm oder in der App-Übersicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.copied",
+    "text": "Die Adresse ist kopiert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.copy",
+    "text": "Adresse kopieren",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.copyFailed",
+    "text": "Das Kopieren hat nicht geklappt. Bitte markieren Sie die Adresse und kopieren Sie sie von Hand.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.declined",
+    "text": "Die App wurde nicht hinzugefügt. Über das Menü des Browsers geht es jederzeit:",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.embedded",
+    "text": "Diese Seite ist in einer anderen App geöffnet, zum Beispiel in einem Chat. Von hier aus geht es nicht. Öffnen Sie die Seite in Safari oder Chrome und versuchen Sie es dort noch einmal.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.install",
+    "text": "Installieren",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.installHere",
+    "text": "Auf diesem Computer installieren",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.installed",
+    "text": "„{name}“ ist installiert. Das Symbol kann nach einigen Sekunden erscheinen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.note",
+    "text": "Beim ersten Öffnen vom Startbildschirm melden Sie sich noch einmal an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.step1",
+    "text": "Tippen Sie auf „Teilen“, das Quadrat mit dem Pfeil nach oben. In neueren Versionen von Safari finden Sie es hinter den drei Punkten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.step2",
+    "text": "Wählen Sie den Eintrag mit dem Pluszeichen im Quadrat; er legt die Seite auf den Startbildschirm. Fehlt er, scrollen Sie nach unten oder tippen Sie auf „Mehr“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.step3",
+    "text": "Lassen Sie „Als Web-App öffnen“ eingeschaltet, falls es angezeigt wird, und tippen Sie auf „Hinzufügen“. Danach liegt „{name}“ auf dem Startbildschirm.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.limits",
+    "text": "Die App braucht immer eine Verbindung und öffnet sich nicht offline. Rechte und Anmeldung bleiben gleich.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.offer",
+    "text": "Die App bekommt ein eigenes Symbol und öffnet sich direkt, ohne die Leisten des Browsers.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.qrLabel",
+    "text": "QR-Code mit der Adresse {address}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.scan",
+    "text": "Scannen Sie den Code mit der Kamera Ihres Handys, oder öffnen Sie dort diese Adresse. Danach können Sie die App zum Startbildschirm hinzufügen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.title",
+    "text": "App auf dem Handy",
+    "kind": "title"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.unreleased",
+    "text": "Diese App hat noch keine veröffentlichte Version. Teilen Sie sie zuerst; danach stehen hier der QR-Code und die Adresse.",
+    "kind": "text"
+  },
+  {
     "key": "features/runner/i18n:device.listen.cancel",
     "text": "Abbrechen",
     "kind": "button"
@@ -12707,6 +13332,16 @@
   {
     "key": "features/runner/i18n:device.offline.limits",
     "text": "Gespeichert werden nur neue Einträge, nie Änderungen oder Löschungen, und nur Daten bis zur Klasse „intern“. Einträge, die älter als 72 Stunden sind, Einträge anderer Personen und Einträge gestoppter Apps werden verworfen. Auch das Abmelden verwirft sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.offline.notHandedOver.one",
+    "text": "{count} Eintrag ist gespeichert, aber noch nicht übergeben. Öffnen Sie die App und übergeben Sie ihn dort.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.offline.notHandedOver.other",
+    "text": "{count} Einträge sind gespeichert, aber noch nicht übergeben. Öffnen Sie die App und übergeben Sie sie dort.",
     "kind": "text"
   },
   {
@@ -17145,6 +17780,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.assigneeRemoved",
+    "text": "Einträge aus „{table}“ werden niemandem mehr zugewiesen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.assigneeWrites",
+    "text": "Einträge aus „{table}“ lassen sich einer Person zuweisen, die dann ausfüllen darf: {columns}.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.auditRelevant",
     "text": "Die App wird als prüfungsrelevant geführt (oder nicht mehr).",
     "kind": "text"
@@ -17215,6 +17860,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.handover",
+    "text": "Der Prozess „{process}“ bekommt im Feld „{field}“: {value}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.handoverRemoved",
+    "text": "Der Prozess „{process}“ bekommt das Feld „{field}“ nicht mehr.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.intro",
     "text": "Das ändert sich mit dieser Version:",
     "kind": "text"
@@ -17262,6 +17917,46 @@
   {
     "key": "i18n/user:user.share.plain.reach",
     "text": "Sichtbar für: {after} (bisher: {before}).",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.reading",
+    "text": "Was ein Modell aus Dokumenten liest oder was davon gespeichert wird, ändert sich.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.readingRemoved",
+    "text": "Ein Modell liest hier keine Dokumente mehr.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.added",
+    "text": "Neue Prüfung gelesener Dokumente: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.changed",
+    "text": "Die Prüfung gelesener Dokumente ändert sich: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.removed",
+    "text": "Diese Prüfung gelesener Dokumente entfällt: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.dangerous_goods",
+    "text": "Gefahrgut",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.hazardous_waste",
+    "text": "gefährlicher Abfall",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.limits",
+    "text": "eigene Grenzwerte",
     "kind": "text"
   },
   {
@@ -17435,6 +18130,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.rights.choice.involved",
+    "text": "Jede Person trägt ein und sieht ihre eigenen und die ihr zugewiesenen Einträge; die Verantwortlichen der App weisen zu",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.rights.choice.keep",
     "text": "Festgelegte Rechte beibehalten",
     "kind": "text"
@@ -17465,8 +18165,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.rights.involvedRows",
+    "text": "{operations} (nur eigene und zugewiesene Einträge)",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.rights.open",
     "text": "Rechte wählen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.assign",
+    "text": "Einträge zuweisen",
     "kind": "text"
   },
   {
@@ -20330,6 +21040,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.document_reading",
+    "text": "Lesen von Dokumenten durch ein Modell",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.egress_target",
     "text": "Ziel für ausgehende Daten",
     "kind": "text"
@@ -20345,6 +21060,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.handover",
+    "text": "Übergabe an einen Prozess",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.llm_tool_use",
     "text": "Funktionsnutzung durch ein Modell",
     "kind": "text"
@@ -20352,6 +21072,11 @@
   {
     "key": "i18n:base.diff.kind.permission",
     "text": "Berechtigung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.screen_rule",
+    "text": "Prüfung oder Grenzwert für gelesene Dokumente",
     "kind": "text"
   },
   {
@@ -22156,7 +22881,7 @@
   },
   {
     "key": "i18n:base.privacy.written",
-    "text": "{app} / {table}: {rows} Einträge, die die Person geschrieben hat, ohne darin genannt zu sein",
+    "text": "{app} / {table}: {rows} Einträge, die die Person geschrieben hat oder die ihr zugewiesen sind oder waren, ohne darin genannt zu sein",
     "kind": "text"
   },
   {
@@ -23345,6 +24070,51 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.action",
+    "text": "Aktion",
+    "kind": "button"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.assign",
+    "text": "Einen Eintrag einer Person zuweisen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.delete",
+    "text": "Einträge löschen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.flow",
+    "text": "Ablauf starten",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.mail",
+    "text": "E-Mail senden",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.other",
+    "text": "Aktion ausführen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.task",
+    "text": "Aufgabe abschließen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.update",
+    "text": "Einträge ändern",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.webhook",
+    "text": "Daten an einen Webhook senden",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.affects",
     "text": "Betroffen: {affected}.",
     "kind": "text"
@@ -23355,13 +24125,43 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.assignee",
+    "text": "Zugewiesen an",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.cancel",
     "text": "Abbrechen",
     "kind": "button"
   },
   {
+    "key": "i18n:base.runner.write.conditionsMore.one",
+    "text": "und eine weitere Bedingung, die hier nicht steht",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.conditionsMore.other",
+    "text": "und {count} weitere Bedingungen, die hier nicht stehen",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.connection",
     "text": "Anbindung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.content",
+    "text": "Inhalt",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.contentMore.one",
+    "text": "Ein weiteres Feld wird hier nicht gezeigt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.contentMore.other",
+    "text": "{count} weitere Felder werden hier nicht gezeigt.",
     "kind": "text"
   },
   {
@@ -23400,6 +24200,26 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.link",
+    "text": "Link zum Eintrag",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.model",
+    "text": "Die App {app} hat eine Antwort eines Modells verwendet. Sehen Sie deshalb nach, was jetzt geschehen soll. Ohne Ihre Bestätigung geschieht nichts.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.modelTitle",
+    "text": "Bitte bestätigen: {action}",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.runner.write.no",
+    "text": "Nein",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.noObject",
     "text": "nicht angegeben",
     "kind": "text"
@@ -23410,8 +24230,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.nobody",
+    "text": "Niemand (Zuweisung aufheben)",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.object",
     "text": "Objekt",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.photo",
+    "text": "Foto",
     "kind": "text"
   },
   {
@@ -23420,8 +24250,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.recipientsMore.one",
+    "text": "und ein weiterer Empfänger, der hier nicht steht",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.recipientsMore.other",
+    "text": "und {count} weitere Empfänger, die hier nicht stehen",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.reversible",
     "text": "Sie können die Änderung danach kurz rückgängig machen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.target",
+    "text": "Ziel",
     "kind": "text"
   },
   {
@@ -23442,6 +24287,11 @@
   {
     "key": "i18n:base.runner.write.undone",
     "text": "Rückgängig gemacht.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.yes",
+    "text": "Ja",
     "kind": "text"
   },
   {

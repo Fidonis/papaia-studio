@@ -53,6 +53,9 @@ one by one.
    and whether that covers all entries or only the person's own. "Everyone who may open the app"
    follows the reach: does everyone need to see all entries? A warning that only the owners reach a
    table means that the others cannot use that part of the app.
+   **Hand-overs and checks**: the diff also says which value goes into which field of a workflow, and
+   which check of read documents is new, changed or dropped. Does the field of the workflow mean what
+   the value says?
 4. **UI honesty**: does the app ask users for data it does not need (bank details, passwords,
    personal identifiers)? Does it look like another system?
 5. **Model**: system prompt sensible? Untrusted data not treated as instructions? Notice visible?

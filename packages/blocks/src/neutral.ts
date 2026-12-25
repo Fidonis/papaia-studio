@@ -10,6 +10,11 @@ import type { StarterKind } from "./starters.js";
 import { foldPhrase } from "./phrases.js";
 import type { Block, Column, ColumnType, FilterField, KpiBlock, ScreensV1, Voice, VoiceCommand } from "./types.js";
 
+/** Kinds with a neutral version. `orders` is an example only: its process and its fields belong together. */
+export type NeutralKind = Exclude<StarterKind, "orders">;
+
+export const NEUTRAL_KINDS: readonly NeutralKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document"];
+
 /** A field the author named, with the type the console inferred from the words. */
 export interface NeutralField {
   readonly label: string;
@@ -183,7 +188,7 @@ function voiceCommands(say: (typeof TEXT)["de" | "en"]["say"], columns: readonly
 }
 
 /** A complete, valid app of the given kind without example content. */
-export function neutralScreens(kind: StarterKind, opts: NeutralOptions = {}): ScreensV1 {
+export function neutralScreens(kind: NeutralKind, opts: NeutralOptions = {}): ScreensV1 {
   const x = TEXT[opts.locale ?? "de"];
   const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{(\w+)\}/gu, (all, key: string) => values[key] ?? all);
   const title = (opts.title ?? "").trim().slice(0, 120) || x.title[kind];
@@ -214,7 +219,7 @@ export function neutralScreens(kind: StarterKind, opts: NeutralOptions = {}): Sc
   }
 
   const f = x.fields;
-  const defaults: Readonly<Record<Exclude<StarterKind, "checklist">, NeutralField[]>> = {
+  const defaults: Readonly<Record<Exclude<NeutralKind, "checklist">, NeutralField[]>> = {
     form: [{ label: f.title, type: "text" }, { label: f.date, type: "date" }, { label: f.note, type: "longtext" }],
     list: [{ label: f.name, type: "text" }, { label: f.quantity, type: "integer" }, { label: f.note, type: "longtext" }],
     document: [{ label: f.title, type: "text" }, { label: f.date, type: "date" }, { label: f.note, type: "longtext" }],

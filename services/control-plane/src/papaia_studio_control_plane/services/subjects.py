@@ -20,6 +20,11 @@ holds them. An erasure leaves them in place and both sides are told so: they are
 the app's records, such as an order or a report, and one approval for a whole
 table must not destroy them.
 
+The same holds for a row that was assigned to the person or that they confirmed
+(:data:`ASSIGNEE_COLUMN`, :data:`TRAIL_COLUMN`, ADR-0104): it is found as
+``written``, also after somebody else got it. The copy says what the person did
+and when, and names nobody else.
+
 Beside the app stores a search covers the lists the platform itself keeps for
 a person (:data:`~papaia_studio_control_plane.erasure.OWN_LISTS`, ADR-0100):
 which Flow processes they started and asked for, their favourites and recent
@@ -84,6 +89,7 @@ from sqlalchemy import (
     delete,
     false,
     func,
+    literal,
     literal_column,
     not_,
     null,
@@ -92,7 +98,7 @@ from sqlalchemy import (
     select,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import TableClause, column
@@ -132,6 +138,7 @@ from papaia_studio_core.manifest import manifest_from_mapping
 from papaia_studio_core.scopes import Scope
 
 __all__ = [
+    "ASSIGNEE_COLUMN",
     "LABEL_CLASS_COLUMN",
     "LABEL_READERS_COLUMN",
     "ME_ERASURE_KINDS",
@@ -139,6 +146,7 @@ __all__ = [
     "PLATFORM_APP",
     "RECTIFICATION",
     "ROW_KEY_COLUMN",
+    "TRAIL_COLUMN",
     "approve",
     "approve_erasure",
     "approve_export",
@@ -146,6 +154,7 @@ __all__ = [
     "delete_all_rows",
     "delete_rows",
     "erasable",
+    "existing_columns",
     "export_rows",
     "list_requests",
     "reapply_journal",
@@ -155,6 +164,7 @@ __all__ = [
     "scan_lists",
     "search",
     "store_schema_name",
+    "store_table",
 ]
 
 _LOG = logging.getLogger(__name__)
@@ -168,10 +178,26 @@ LABEL_CLASS_COLUMN = "_label"
 LABEL_READERS_COLUMN = "_readers"
 #: System column with the subject of the person who created the row (spec S-10).
 OWNER_COLUMN = "_owner_sub"
-#: Platform columns removed from an Art. 15 copy: the labels, the tenant and
-#: the writer's pseudonym (which may be another person's).
+#: System column with the state of the row's hand-over to papaia Flow (ADR-0104).
+FLOW_COLUMN = "_flow"
+#: System columns with the person a row is assigned to and with who assigned,
+#: changed and confirmed it (ADR-0104).
+ASSIGNEE_COLUMN = "_assignee_sub"
+TRAIL_COLUMN = "_trail"
+#: Platform columns removed from an Art. 15 copy: the labels, the tenant, the
+#: writer's pseudonym (which may be another person's) and the hand-over state,
+#: which repeats values of the row; the started runs have a section of their own.
 _SYSTEM_COLUMNS = frozenset(
-    {LABEL_CLASS_COLUMN, LABEL_READERS_COLUMN, "_tenant", "_created_by", OWNER_COLUMN}
+    {
+        LABEL_CLASS_COLUMN,
+        LABEL_READERS_COLUMN,
+        "_tenant",
+        "_created_by",
+        OWNER_COLUMN,
+        FLOW_COLUMN,
+        ASSIGNEE_COLUMN,
+        TRAIL_COLUMN,
+    }
 )
 _IDENT = re.compile(r"[a-z_][a-z0-9_]{0,62}")
 _PURPOSE = "subject-identifiers"
@@ -208,7 +234,7 @@ def _name(identifier: str) -> quoted_name:
     return quoted_name(identifier, quote=True)
 
 
-def _store_table(schema: str, name: str, columns: Sequence[str]) -> TableClause:
+def store_table(schema: str, name: str, columns: Sequence[str]) -> TableClause:
     """``schema.name`` with the given columns, built as SQL constructs, never as text.
 
     App stores are defined by app manifests, so schema, table and column
@@ -271,7 +297,7 @@ async def _searchable_tables(
     ]
 
 
-async def _existing_columns(session: AsyncSession, schema: str, table: str) -> set[str] | None:
+async def existing_columns(session: AsyncSession, schema: str, table: str) -> set[str] | None:
     """Columns of ``schema.table`` or ``None`` when the table does not exist.
 
     Uses the system catalog (readable without schema privileges) instead of
@@ -293,7 +319,7 @@ async def _existing_columns(session: AsyncSession, schema: str, table: str) -> s
 
 
 async def _table_exists(session: AsyncSession, schema: str, table: str) -> bool:
-    return await _existing_columns(session, schema, table) is not None
+    return await existing_columns(session, schema, table) is not None
 
 
 def _store_access_missing() -> ProblemError:
@@ -314,13 +340,19 @@ async def _find(  # noqa: PLR0913 - one parameter per query fact
     written_by: Sequence[str],
     *,
     labelled: bool,
+    assignable: bool = False,
 ) -> tuple[list[tuple[str, str | None]], list[tuple[str, str | None]]]:
-    """Rows that name an identifier, and rows only created by one of ``written_by``.
+    """Rows that name an identifier, and rows one of ``written_by`` only worked on.
+
+    With ``assignable`` the second kind covers rows assigned to the person now
+    or before, and rows they assigned, changed or confirmed.
 
     Each row is its key and the stored label class when the table has one.
     """
     extra = [*([LABEL_CLASS_COLUMN] if labelled else []), *([OWNER_COLUMN] if written_by else [])]
-    store = _store_table(schema, table, [*columns, *extra])
+    if assignable:
+        extra += [ASSIGNEE_COLUMN, TRAIL_COLUMN]
+    store = store_table(schema, table, [*columns, *extra])
     label = _as_text(store.c[LABEL_CLASS_COLUMN]) if labelled else null()
     # A mail address is the same in capitals; any other identifier is compared as it stands.
     mails = [i.lower() for i in identifiers if "@" in i]
@@ -352,7 +384,30 @@ async def _find(  # noqa: PLR0913 - one parameter per query fact
     if not written_by:
         return naming, []
     params["writers"] = list(written_by)
-    return naming, await rows(and_(_text_in(store.c[OWNER_COLUMN], "writers"), not_(named)))
+    worked_on: ColumnElement[bool] = func.coalesce(
+        _text_in(store.c[OWNER_COLUMN], "writers"), false()
+    )
+    if assignable:
+        step = func.jsonb_array_elements(
+            func.coalesce(cast(store.c[TRAIL_COLUMN], JSONB), cast(literal_column("'[]'"), JSONB)),
+            type_=JSONB,
+        ).column_valued("step")
+        worked_on = or_(
+            worked_on,
+            func.coalesce(_text_in(store.c[ASSIGNEE_COLUMN], "writers"), false()),
+            select(literal(1))
+            .where(
+                or_(
+                    *(
+                        step[key].astext == any_(bindparam("writers", type_=ARRAY(Text)))
+                        for key in ("by", "to")
+                    )
+                )
+            )
+            .correlate(store)
+            .exists(),
+        )
+    return naming, await rows(and_(worked_on, not_(named)))
 
 
 def _max_label(stored: list[str | None], table_class: DataClass) -> DataClass:
@@ -373,12 +428,12 @@ async def scan_stores(
 ) -> list[dict[str, Any]]:
     """Rows in all app stores that name one of ``identifiers`` (keys and classes only).
 
-    Rows that a person of ``subs`` created and that name nobody searched for
+    Rows that a person of ``subs`` created or worked on and that name nobody searched for
     follow as entries of their own with ``written: True``.
     """
     results: list[dict[str, Any]] = []
     for app, schema, table, wanted, table_class in await _searchable_tables(session, tenant):
-        existing = await _existing_columns(session, schema, table)
+        existing = await existing_columns(session, schema, table)
         columns = [c for c in wanted if existing is not None and c in existing]
         writers = subs if existing is not None and OWNER_COLUMN in existing else ()
         if existing is None or not (columns or writers):
@@ -392,6 +447,7 @@ async def scan_stores(
                 identifiers,
                 writers,
                 labelled=LABEL_CLASS_COLUMN in existing,
+                assignable=bool(writers) and {ASSIGNEE_COLUMN, TRAIL_COLUMN} <= existing,
             )
         except DBAPIError as exc:
             if _is_permission_error(exc):
@@ -615,12 +671,13 @@ async def export_rows(
     if row.status != "export_approved":
         raise conflict("export_not_approved", "The export needs a second person's approval.")
     output: list[dict[str, Any]] = []
+    people = set(await _people_of(ctx, session, row))
     for result in row.results:
         schema = store_schema_name(uuid.UUID(result["app_id"]))
         table = str(result["table"])
         if not await _table_exists(session, schema, table):
             continue
-        store = _store_table(schema, table, []).alias("t")
+        store = store_table(schema, table, []).alias("t")
         query = (
             select(_as_text(func.row_to_json(literal_column("t"))))
             .select_from(store)
@@ -632,9 +689,10 @@ async def export_rows(
             if _is_permission_error(exc):
                 raise _store_access_missing() from None
             raise
-        clean_rows = [
-            {k: v for k, v in json.loads(r).items() if k not in _SYSTEM_COLUMNS} for r in rows
-        ]
+        # A row that names the person is theirs to read whoever has it; one they only
+        # worked on is not theirs any more once somebody else has got it.
+        named = not result.get("written")
+        clean_rows = [_row_copy(json.loads(r), people, named=named) for r in rows]
         output.append(
             {
                 "app": result["app"],
@@ -644,7 +702,7 @@ async def export_rows(
             }
         )
     output += [await _list_copy(session, actor.tenant, entry) for entry in row.own_lists]
-    output += await _account_copy(session, actor.tenant, await _people_of(ctx, session, row))
+    output += await _account_copy(session, actor.tenant, sorted(people))
     await ctx.trail.append(
         session,
         tenant=actor.tenant,
@@ -654,6 +712,35 @@ async def export_rows(
         subject={"request_id": str(row.id)},
     )
     return output
+
+
+def _row_copy(row: dict[str, Any], people: set[str], *, named: bool) -> dict[str, Any]:
+    """A row for the copy: its columns, and what the person themselves had to do with it.
+
+    Its present content only for whoever is named in it, created it or has it
+    assigned now. Someone who had it earlier gets their own steps: what others
+    entered since is not about them (Art. 15 (4) GDPR).
+    """
+    content = named or bool({row.get(OWNER_COLUMN), row.get(ASSIGNEE_COLUMN)} & people)
+    copy = {
+        k: v
+        for k, v in row.items()
+        if k not in _SYSTEM_COLUMNS and (content or k == ROW_KEY_COLUMN)
+    }
+    steps = [
+        {
+            "step": step.get("kind"),
+            "at": step.get("at"),
+            "by_you": step.get("by") in people,
+            "to_you": step.get("to") in people,
+        }
+        for step in row.get(TRAIL_COLUMN) or []
+        if step.get("by") in people or step.get("to") in people
+    ]
+    assigned = row.get(ASSIGNEE_COLUMN) in people
+    if assigned or steps:
+        copy["assignment"] = {"assigned_to_you": assigned, "steps": steps}
+    return copy
 
 
 async def _people_of(ctx: AppContext, session: AsyncSession, row: SubjectRequest) -> list[str]:
@@ -669,7 +756,11 @@ async def _people_of(ctx: AppContext, session: AsyncSession, row: SubjectRequest
         _LOG.warning("identifiers of subject request %s cannot be read", row.id)
         return []
     identifiers = [str(i) for i in json.loads(sealed)]
-    return await resolve_subjects(session, row.tenant_id, identifiers) if identifiers else []
+    if not identifiers:
+        return []
+    # Rows keep the subject of an account that is gone; the search looks for it as well.
+    accounts = await resolve_subjects(session, row.tenant_id, identifiers)
+    return sorted({*accounts, *identifiers})
 
 
 async def _account_copy(
@@ -783,7 +874,7 @@ async def delete_rows(session: AsyncSession, schema: str, table: str, keys: Sequ
     """Delete the rows with these keys from an app-store table; rows deleted."""
     if not await _table_exists(session, schema, table):
         return 0
-    store = _store_table(schema, table, [])
+    store = store_table(schema, table, [])
     query = delete(store).where(_text_in(store.c[ROW_KEY_COLUMN], "keys"))
     return await _execute_delete(session, query, {"keys": list(keys)})
 
@@ -792,7 +883,7 @@ async def delete_all_rows(session: AsyncSession, schema: str, table: str) -> int
     """Delete every row of an app-store table (the app is erased); rows deleted."""
     if not await _table_exists(session, schema, table):
         return 0
-    return await _execute_delete(session, delete(_store_table(schema, table, [])), {})
+    return await _execute_delete(session, delete(store_table(schema, table, [])), {})
 
 
 async def _execute_delete(session: AsyncSession, query: Any, params: dict[str, Any]) -> int:

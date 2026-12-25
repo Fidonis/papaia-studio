@@ -8,14 +8,16 @@ import type { ScreensV1 } from "./types.js";
 /**
  * `display` is a show-only app for a screen on the wall (ADR-0089), `voice` an
  * app for the shop floor that takes spoken or typed commands (ADR-0090),
- * `document` reads a delivery note and looks for dangerous goods (ADR-0103).
+ * `document` reads a delivery note and looks for dangerous goods (ADR-0103);
+ * `orders` is one for people on the road, whose entries go on to a process of
+ * papaia Flow (ADR-0104).
  */
-export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice" | "document";
+export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice" | "document" | "orders";
 
 /** Ready-made apps: every kind has one, and `lab` reads laboratory reports against the author's own limits (ADR-0103). */
 export type TemplateKind = StarterKind | "lab";
 
-export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document"];
+export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document", "orders"];
 export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab"];
 
 export interface StarterOptions {
@@ -25,6 +27,8 @@ export interface StarterOptions {
   model?: string;
   /** For `document`: also check for hazardous waste. */
   waste?: boolean;
+  /** For `document`: hand every checked delivery note over to a papaia Flow process (ADR-0104). */
+  handOver?: boolean;
   /** Language of the texts; default German. */
   locale?: "de" | "en";
 }
@@ -154,6 +158,31 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "tone.ok": "Läuft",
     "tone.watch": "Im Auge behalten",
     "tone.fault": "Bitte beheben",
+    "orders.title": "Aufträge für Fahrer",
+    "orders.table": "Aufträge",
+    "orders.count": "Aufträge",
+    "orders.pallets": "Paletten",
+    "orders.list": "Erfasste Aufträge",
+    "orders.new": "Neuer Auftrag",
+    "orders.mine": "Meine Aufträge heute",
+    "orders.assign": "Aufträge zuweisen",
+    "orders.accepted": "Angenommen",
+    "orders.done": "Erledigt",
+    "col.accepted_at": "Angenommen am",
+    "col.done_at": "Erledigt am",
+    "col.done_photo": "Foto der Lieferung",
+    "orders.intro": "Erfassen Sie den Auftrag direkt vor Ort. Nach dem Speichern geht er zur Freigabe weiter. Ohne Verbindung bleibt er auf dem Gerät und wird später gesendet.",
+    "orders.submit": "Auftrag speichern und übergeben",
+    "col.pickup": "Abholung",
+    "col.delivery": "Lieferung",
+    "col.due_on": "Termin",
+    "col.goods": "Ware",
+    "col.dangerous": "Gefahrgut dabei?",
+    "help.customer": "Name der Firma, keine Namen von Personen",
+    "help.pickup": "Ort und Tor, zum Beispiel: Lager Nord, Tor 3",
+    "help.dangerous": "Im Zweifel „Ja“ wählen und in der Disposition nachfragen.",
+    "answer.yes": "Ja",
+    "answer.no": "Nein",
     "say.entry.1": "Eintrag anlegen",
     "say.entry.2": "etwas eintragen",
     "say.back.1": "zurück zur Übersicht",
@@ -183,10 +212,11 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "document.article_saved": "Der Artikel steht in der Liste.",
     "document.saved": "Der geprüfte Lieferschein ist gespeichert.",
     "document.states": "Letzte Prüfungen",
+    "document.handed_over": "Lieferscheine mit Stand der Freigabe",
+    "col.page_n": "Seite {n}",
     "col.note_no": "Lieferschein-Nr.",
     "col.supplier": "Lieferant",
     "col.delivered_on": "Lieferdatum",
-    "col.goods": "Ware",
     "col.weight": "Gesamtgewicht (kg)",
     "col.dg_result": "Gefahrgut-Prüfung",
     "col.dg_signs": "Hinweise",
@@ -352,6 +382,31 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "tone.ok": "Running",
     "tone.watch": "Keep an eye on it",
     "tone.fault": "Please repair",
+    "orders.title": "Driver orders",
+    "orders.table": "Orders",
+    "orders.count": "Orders",
+    "orders.pallets": "Pallets",
+    "orders.list": "Recorded orders",
+    "orders.new": "New order",
+    "orders.mine": "My orders today",
+    "orders.assign": "Assign orders",
+    "orders.accepted": "Accepted",
+    "orders.done": "Done",
+    "col.accepted_at": "Accepted on",
+    "col.done_at": "Done on",
+    "col.done_photo": "Photo of the delivery",
+    "orders.intro": "Record the order right on site. Once saved, it goes on for approval. Without a connection it stays on the device and is sent later.",
+    "orders.submit": "Save and hand over",
+    "col.pickup": "Pick-up",
+    "col.delivery": "Delivery",
+    "col.due_on": "Date",
+    "col.goods": "Goods",
+    "col.dangerous": "Any dangerous goods?",
+    "help.customer": "Name of the company, no names of people",
+    "help.pickup": "Place and gate, for example: warehouse north, gate 3",
+    "help.dangerous": "When in doubt, choose \"Yes\" and ask the dispatcher.",
+    "answer.yes": "Yes",
+    "answer.no": "No",
     "say.entry.1": "add an entry",
     "say.entry.2": "record something",
     "say.back.1": "back to the overview",
@@ -381,10 +436,11 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "document.article_saved": "The article is on the list.",
     "document.saved": "The checked delivery note is saved.",
     "document.states": "Latest checks",
+    "document.handed_over": "Delivery notes and their approval",
+    "col.page_n": "Page {n}",
     "col.note_no": "Delivery note no.",
     "col.supplier": "Supplier",
     "col.delivered_on": "Delivery date",
-    "col.goods": "Goods",
     "col.weight": "Total weight (kg)",
     "col.dg_result": "Dangerous goods check",
     "col.dg_signs": "Signs",
@@ -789,8 +845,11 @@ function voice(x: (key: string) => string, title: string, language: "de" | "en")
   };
 }
 
+/** Columns for the pages after the first one; the template reads up to four. */
+const MORE_PAGES = ["page_2", "page_3", "page_4"] as const;
+
 /** Reads delivery notes, checks them for signs of dangerous goods and keeps what a person confirmed (ADR-0103). */
-function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean): ScreensV1 {
+function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean, handOver: boolean): ScreensV1 {
   const states = { found: x("dg.found"), possible: x("dg.possible"), none: x("dg.none"), unreadable: x("dg.unreadable") };
   return {
     version: 1,
@@ -816,6 +875,7 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             : []),
           { name: "full_text", label: x("col.full_text"), type: "longtext" },
           { name: "page", label: x("col.page"), type: "photo" },
+          ...MORE_PAGES.map((name, n) => ({ name, label: x("col.page_n").replace("{n}", String(n + 2)), type: "photo" as const })),
         ],
       },
       {
@@ -844,9 +904,25 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             fields: [{ column: "note_no", hint: x("hint.note_no") }, { column: "supplier" }, { column: "delivered_on" }, { column: "goods", hint: x("hint.goods") }, { column: "weight" }],
             maxPages: 4,
             pageColumn: "page",
+            morePageColumns: [...MORE_PAGES],
             textColumn: "full_text",
             checks: [{ kind: "dangerous_goods", resultColumn: "dg_result", signsColumn: "dg_signs", articles: { table: "dg_articles", articleColumn: "article", unColumn: "un_number" } }, ...(waste ? [{ kind: "hazardous_waste" as const, resultColumn: "waste_result", signsColumn: "waste_signs" }] : [])],
-            successMessage: x("document.saved"),
+            ...(handOver
+              ? {
+                  process: {
+                    target: "delivery-note",
+                    fields: [
+                      { name: "note_no", column: "note_no" },
+                      { name: "supplier", column: "supplier" },
+                      { name: "delivered_on", column: "delivered_on" },
+                      { name: "goods", column: "goods" },
+                      { name: "dangerous_goods", column: "dg_result" },
+                      { name: "signs", column: "dg_signs" },
+                    ],
+                    link: "note_link",
+                  },
+                }
+              : { successMessage: x("document.saved") }),
           },
         ],
       },
@@ -854,6 +930,9 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
         id: "notes",
         title: x("document.list_page"),
         blocks: [
+          ...(handOver
+            ? [{ id: "note-list", type: "requests" as const, target: "delivery-note", title: x("document.handed_over"), table: "delivery_notes", labelColumn: "note_no", columns: ["supplier", "delivered_on", "goods", "dg_result", "dg_signs", "page", ...MORE_PAGES] }]
+            : []),
           {
             id: "note-states",
             type: "status",
@@ -976,13 +1055,111 @@ function lab(x: (key: string) => string, title: string, _locale: "de" | "en", mo
   };
 }
 
-const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, lab };
-const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", lab: "lab.title" };
+/**
+ * Usable at once: until the administration enables the process, an entry is
+ * saved and waits in the list; from then on it can be handed over there.
+ */
+function orders(x: (key: string) => string, title: string): ScreensV1 {
+  return {
+    version: 1,
+    sources: { orders: { kind: "table", table: "orders" } },
+    tables: [
+      {
+        name: "orders",
+        label: x("orders.table"),
+        class: "internal",
+        columns: [
+          { name: "customer", label: x("col.customer"), type: "text", required: true },
+          { name: "pickup", label: x("col.pickup"), type: "text", required: true },
+          { name: "delivery", label: x("col.delivery"), type: "text", required: true },
+          { name: "due_on", label: x("col.due_on"), type: "date", required: true },
+          { name: "goods", label: x("col.goods"), type: "text", required: true },
+          { name: "pallets", label: x("col.pallets"), type: "integer" },
+          { name: "dangerous", label: x("col.dangerous"), type: "choice", options: [x("answer.yes"), x("answer.no")], required: true },
+          { name: "photo", label: x("col.photo"), type: "photo" },
+          { name: "accepted_at", label: x("col.accepted_at"), type: "datetime" },
+          { name: "done_at", label: x("col.done_at"), type: "datetime" },
+          { name: "done_photo", label: x("col.done_photo"), type: "photo" },
+        ],
+        assignment: {
+          steps: [
+            { label: x("orders.accepted"), column: "accepted_at" },
+            { label: x("orders.done"), column: "done_at", photo: "done_photo" },
+          ],
+        },
+      },
+    ],
+    screens: [
+      {
+        id: "orders",
+        title,
+        blocks: [
+          { id: "kpi-count", type: "kpi", width: "half", source: "orders", label: x("orders.count"), aggregate: "count", compare: { field: "due_on", period: "week" } },
+          { id: "kpi-pallets", type: "kpi", width: "half", source: "orders", label: x("orders.pallets"), aggregate: "sum", field: "pallets", compare: { field: "due_on", period: "week" } },
+          { id: "order-list", type: "requests", target: "driver-orders", title: x("orders.list"), table: "orders", labelColumn: "customer" },
+        ],
+      },
+      {
+        id: "mine",
+        title: x("orders.mine"),
+        blocks: [{ id: "my-orders", type: "assignments", table: "orders", view: "mine", title: x("orders.mine"), labelColumn: "customer", columns: ["pickup", "delivery", "due_on", "goods", "pallets", "dangerous", "photo"], dateColumn: "due_on" }],
+      },
+      {
+        id: "new",
+        title: x("orders.new"),
+        blocks: [
+          { id: "intro", type: "text", text: x("orders.intro") },
+          {
+            id: "order-form",
+            type: "form",
+            table: "orders",
+            title: x("orders.new"),
+            fields: [
+              { column: "customer", help: x("help.customer") },
+              { column: "pickup", help: x("help.pickup") },
+              { column: "delivery" },
+              { column: "due_on" },
+              { column: "goods" },
+              { column: "pallets" },
+              { column: "dangerous", help: x("help.dangerous") },
+              { column: "photo" },
+            ],
+            submitLabel: x("orders.submit"),
+            clearAfterSubmit: true,
+            offline: true,
+            process: {
+              target: "driver-orders",
+              fields: [
+                { name: "customer", column: "customer" },
+                { name: "pickup", column: "pickup" },
+                { name: "delivery", column: "delivery" },
+                { name: "due_on", column: "due_on" },
+                { name: "goods", column: "goods" },
+                { name: "pallets", column: "pallets" },
+                { name: "dangerous_goods", column: "dangerous" },
+              ],
+              link: "order_link",
+            },
+          },
+        ],
+      },
+      {
+        id: "assign",
+        title: x("orders.assign"),
+        onlyFor: { table: "orders", right: "assign" },
+        blocks: [{ id: "assign-orders", type: "assignments", table: "orders", view: "all", title: x("orders.assign"), labelColumn: "customer", columns: ["pickup", "delivery", "due_on", "goods", "dangerous"], dateColumn: "due_on" }],
+      },
+    ],
+  };
+}
+
+const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab };
+const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title" };
 
 /** A complete, valid starter app of the given kind. */
 export function starterScreens(kind: TemplateKind, opts: StarterOptions = {}): ScreensV1 {
   const texts = TEXT[opts.locale ?? "de"];
   const x = (key: string): string => texts[key] ?? key;
   const title = opts.title !== undefined && opts.title.trim() !== "" ? opts.title.trim().slice(0, 120) : x(TITLES[kind]);
-  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true);
+  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true, opts.handOver === true);
 }

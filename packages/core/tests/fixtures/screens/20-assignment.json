@@ -1,0 +1,147 @@
+{
+  "description": "Entries given to a person who confirms two steps, the second with a photo, and the list to assign them.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "orders",
+        "class": "internal",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "due_on",
+            "type": "date"
+          },
+          {
+            "name": "accepted_at",
+            "type": "datetime"
+          },
+          {
+            "name": "done_at",
+            "type": "datetime"
+          },
+          {
+            "name": "proof",
+            "type": "photo"
+          }
+        ],
+        "assignment": {
+          "steps": [
+            {
+              "label": "Accepted",
+              "column": "accepted_at"
+            },
+            {
+              "label": "Done",
+              "column": "done_at",
+              "photo": "proof"
+            }
+          ]
+        }
+      }
+    ],
+    "screens": [
+      {
+        "id": "mine",
+        "title": "Mine",
+        "blocks": [
+          {
+            "id": "mine",
+            "type": "assignments",
+            "table": "orders",
+            "view": "mine",
+            "labelColumn": "customer",
+            "columns": [
+              "due_on"
+            ],
+            "dateColumn": "due_on"
+          }
+        ]
+      },
+      {
+        "id": "all",
+        "title": "All",
+        "blocks": [
+          {
+            "id": "all",
+            "type": "assignments",
+            "table": "orders",
+            "view": "all"
+          },
+          {
+            "id": "form",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "due_on"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "orders"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "internal"
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "orders",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "customer",
+              "type": "text"
+            },
+            {
+              "name": "due_on",
+              "type": "date"
+            },
+            {
+              "name": "accepted_at",
+              "type": "datetime"
+            },
+            {
+              "name": "done_at",
+              "type": "datetime"
+            },
+            {
+              "name": "proof",
+              "type": "attachment"
+            }
+          ],
+          "assignment": {
+            "confirm": [
+              "accepted_at",
+              "done_at",
+              "proof"
+            ],
+            "screen": "mine"
+          }
+        }
+      ]
+    }
+  }
+}

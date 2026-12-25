@@ -41,6 +41,7 @@
     "@papaia/kit": "file:../../vendor/papaia-kit/js/papaia-kit-0.4.1.tgz",
     "@tanstack/react-query": "^5.108.4",
     "pdfjs-dist": "6.5.438",
+    "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^8.5.3",

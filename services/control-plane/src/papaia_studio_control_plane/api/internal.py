@@ -13,6 +13,7 @@ contract change that needs both sides and the ADRs updated.
 ``GET  /releases/resolve?tenant=&slug=&release=``      release document
 ``GET  /assistant/apps?tenant=``                       apps offered to assistants (ADR-0072)
 ``POST /assistant/members?tenant=``                    members of a group room (ADR-0072)
+``POST /apps/people?tenant=``                          people entries can be assigned to (ADR-0104)
 ``POST /drift-reports``                                tool schema drift
 ``GET  /tenants/{tenant}/apps/{app_id}/store-schema``  app store tables (ADR-0017)
 ``POST /tenants/{tenant}/usage``                       daily usage (ADR-0017)
@@ -83,10 +84,10 @@ from papaia_studio_control_plane.services.subjects import ROW_KEY_COLUMN, store_
 from papaia_studio_control_plane.services.tenant_settings import load_tenant_settings
 from papaia_studio_core.classes import parse_data_class
 from papaia_studio_core.handover import release_data_metrics
-from papaia_studio_core.manifest import SLUG_PATTERN, manifest_from_mapping
+from papaia_studio_core.manifest import SLUG_PATTERN, manifest_from_mapping, may_assign, person_ref
 from papaia_studio_core.policy import KillLevel
 from papaia_studio_core.principal import AccountType, Principal
-from papaia_studio_core.screens import SCREENS_FILE
+from papaia_studio_core.screens import SCREENS_FILE, release_labels
 
 __all__ = ["KillListDocument", "build_kill_list", "requesting_actor", "router"]
 
@@ -543,6 +544,8 @@ async def resolve_release(
         "system_prompts": prompts,
         # The Data selections the dashboard may read as the viewer (S-16).
         "data_metrics": release_data_metrics(files.get(SCREENS_FILE)),
+        # What the shell's confirmations call tables and columns (ADR-0104).
+        "labels": release_labels(files.get(SCREENS_FILE)),
     }
 
 
@@ -700,6 +703,126 @@ async def assistant_members(
             }
         )
     return {"members": members}
+
+
+# -- people entries can be assigned to -------------------------------------------------
+
+
+#: Accounts looked at per request; a longer directory is narrowed by the search.
+_PEOPLE_LIMIT = 300
+
+
+class AppPeopleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    app_id: uuid.UUID
+    #: Part of the display name.
+    search: Annotated[str, Field(max_length=100)] | None = None
+    #: The one person an app knows by this reference, wherever they are in the listing.
+    ref: uuid.UUID | None = None
+    #: Names of these people instead of a listing, whether or not they may still open the app.
+    subs: list[Annotated[str, Field(min_length=1, max_length=255)]] | None = Field(
+        default=None, max_length=500
+    )
+
+
+@router.post("/apps/people")
+async def app_people(
+    request: Request,
+    tenant: TenantQuery,
+    body: AppPeopleIn,
+    ctx: ContextDep,
+    session: SessionDep,
+) -> dict[str, Any]:
+    """People who may open an app, for assigning its entries (ADR-0104).
+
+    The gateway decides with the grants of the table who may assign and who can
+    take an entry; it needs subject, name and groups of the accounts for that.
+    Only active personal accounts that may open the app are listed. With
+    ``subs`` the answer holds the names of exactly these accounts, so an entry
+    still shows whom it was assigned to after that person has left. The caller
+    must be able to open the app, otherwise the answer is ``404``, and a grant of
+    the release in force must let them assign entries of some table, otherwise it
+    is ``403``. Owners also try out versions that are not in force yet; for them
+    the gateway alone decides about the right.
+    """
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    app = await session.get(App, body.app_id)
+    if app is None or app.tenant_id != tenant or app.state not in _RESOLVABLE_STATES:
+        raise not_found("app")
+    owners = set(
+        (
+            await session.execute(
+                select(AppOwner.sub).where(AppOwner.tenant_id == tenant, AppOwner.app_id == app.id)
+            )
+        ).scalars()
+    )
+    if actor.sub not in owners:
+        release = await visible_release(session, actor, app)
+        if release is None:
+            raise not_found("app")
+        tables = manifest_from_mapping(release.manifest).spec.store.tables
+        groups = actor.principal.groups
+        if not any(may_assign(t, is_owner=False, groups=groups, audience=True) for t in tables):
+            raise forbidden("assign_not_allowed", "This person may not assign entries.")
+    query = select(PrincipalRecord).where(PrincipalRecord.tenant_id == tenant)
+    if body.subs is not None:
+        query = query.where(PrincipalRecord.sub.in_(sorted(set(body.subs))))
+    else:
+        query = query.where(
+            PrincipalRecord.active.is_(True),
+            PrincipalRecord.account_type == AccountType.PERSONAL.value,
+        )
+        if body.ref is not None:
+            known = (
+                await session.execute(
+                    select(PrincipalRecord.sub).where(
+                        PrincipalRecord.tenant_id == tenant, PrincipalRecord.active.is_(True)
+                    )
+                )
+            ).scalars()
+            wanted = str(body.ref)
+            matching = [sub for sub in known if person_ref(tenant, str(app.id), sub) == wanted]
+            query = query.where(PrincipalRecord.sub.in_(matching))
+        elif body.search and body.search.strip():
+            query = query.where(
+                PrincipalRecord.display_name.icontains(body.search.strip(), autoescape=True)
+            )
+    limit = _PEOPLE_LIMIT if body.subs is None else len(body.subs)
+    rows = list(
+        (
+            await session.execute(
+                query.order_by(PrincipalRecord.display_name, PrincipalRecord.sub).limit(limit + 1)
+            )
+        ).scalars()
+    )
+    people: list[dict[str, Any]] = []
+    for record in rows[:limit]:
+        name = record.display_name or record.user_name or ""
+        if body.subs is not None:
+            people.append({"sub": record.sub, "name": name, "groups": [], "may_open": False})
+            continue
+        attributes = {"department": record.department} if record.department else {}
+        principal = Principal(
+            sub=record.sub,
+            tenant=tenant,
+            groups=frozenset(str(g) for g in record.groups or []),
+            roles=frozenset(str(r) for r in record.roles or []),
+            attributes=attributes,
+            person_id=record.person_id,
+        )
+        if record.sub in owners or (
+            await release_visible_to(session, ctx.groups.enrich(principal), app) is not None
+        ):
+            people.append(
+                {
+                    "sub": record.sub,
+                    "name": name,
+                    "groups": sorted(principal.groups),
+                    "may_open": True,
+                }
+            )
+    return {"people": people, "more": len(rows) > limit}
 
 
 # -- drift reports ---------------------------------------------------------------------

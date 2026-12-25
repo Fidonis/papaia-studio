@@ -37,6 +37,15 @@ export function screensModule(screens: unknown): string {
   return `// Generated from app.screens.json. Do not edit; change app.screens.json instead.\nexport default ${JSON.stringify(screens, null, 2)};\n`;
 }
 
+const ENTRY_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
+/** Screen and entry of an address inside the app (`/orders/<id>`); parts that are none are left out. */
+export function innerAddress(path: string): { readonly screenId?: string; readonly entryId?: string } {
+  const [screenId = "", entryId = ""] = path.replace(/^#?\/?/u, "").replace(/[?#].*$/u, "").split("/");
+  if (!/^[a-z0-9][a-z0-9_-]{0,40}$/u.test(screenId)) return {};
+  return { screenId, ...(ENTRY_ID.test(entryId) ? { entryId } : {}) };
+}
+
 /**
  * Boots a block app: language of the app (its `<html lang>`, which the builder
  * sets to the language the app was written in) or else of the signed-in person,
@@ -66,9 +75,12 @@ export async function bootBlockApp(options: BootOptions): Promise<AppHandle> {
       client.ui.setTitle(title).catch(() => undefined);
     }
   };
+  // The shell opens a deep link with the inner address behind the "#".
+  const start = innerAddress(window.location.hash);
   const handle = renderApp(root, screens, {
     client,
     locale,
+    ...start,
     ...(options.modules === undefined ? {} : { modules: options.modules }),
     onScreenChange: (id) => {
       setTitle(id);
@@ -76,12 +88,12 @@ export async function bootBlockApp(options: BootOptions): Promise<AppHandle> {
     },
   });
   client.on("navigate", (data) => {
-    const id = typeof data === "string" ? data.replace(/^\//u, "").split("/")[0] : undefined;
-    if (id !== undefined && id !== "") {
-      handle.update(screens, { screenId: id });
-      setTitle(id);
+    const { screenId, entryId } = innerAddress(typeof data === "string" ? data : "");
+    if (screenId !== undefined) {
+      handle.update(screens, { screenId, entryId });
+      setTitle(screenId);
     }
   });
-  setTitle(undefined);
+  setTitle(start.screenId);
   return handle;
 }

@@ -96,6 +96,7 @@ from papaia_studio_gateway.flow_steps import TASK_ID_PATTERN
 from papaia_studio_gateway.halt import POLL_SECONDS as HALT_POLL_SECONDS
 from papaia_studio_gateway.halt import REASON as HALT_REASON
 from papaia_studio_gateway.halt import UPDATE_REASON, HaltGuard
+from papaia_studio_gateway.home_screen import register_home_screen_routes
 from papaia_studio_gateway.keys import KeyRing
 from papaia_studio_gateway.kiosk import (
     DEVICE_COOKIE,
@@ -1595,5 +1596,6 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         )
 
     # Last: every route above wins over the console's document route (ADR-0084).
+    register_home_screen_routes(app)
     register_console_routes(app, gateway)
     return app

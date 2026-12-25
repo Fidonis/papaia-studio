@@ -10,8 +10,9 @@ import { Checkbox, SelectField, Switch, TextField } from "../../../components/Fo
 import { useI18n } from "../../../i18n";
 import { useEditor } from "./context";
 import { usePatch } from "./fields";
+import { FormProcessSettings } from "./FormProcessSettings";
 import { LimitsInspector } from "./LimitsInspector";
-import { checkDocument, type Column, compact, DOCUMENT_INPUTS, type DocumentArticles, type DocumentBlock, type DocumentCheckKind, type DocumentInput, type DocumentTexts, findTable, keepOfDocument, limitDocument, MAX_DOCUMENT_PAGES, ownColumns, type Table, tables, withFields } from "./model";
+import { checkDocument, type Column, compact, DOCUMENT_INPUTS, type DocumentArticles, type DocumentBlock, type DocumentCheckKind, type DocumentInput, type DocumentTexts, findTable, keepOfDocument, limitDocument, MAX_DOCUMENT_PAGES, ownColumns, pagesOfDocument, type Table, tables, withFields } from "./model";
 import { fieldId } from "./RequiredText";
 
 const optional = (text: string): string | undefined => (text === "" ? undefined : text);
@@ -20,6 +21,7 @@ function useDocumentTexts(): DocumentTexts {
   const { t } = useI18n();
   return {
     page: t("simple.document.pageLabel"),
+    nextPage: (page) => t("simple.document.nextPageLabel", { page }),
     text: t("simple.document.textLabel"),
     checks: {
       dangerous_goods: { result: t("simple.document.resultLabel"), signs: t("simple.document.signsLabel") },
@@ -138,7 +140,7 @@ export function DocumentInspector({ block }: { readonly block: DocumentBlock }):
         options={DOCUMENT_INPUTS.map((input) => ({ value: input, label: t(`simple.document.inputs.${input}`) }))}
         onChange={(v) => {
           const input = v as DocumentInput;
-          patch(t("simple.document.input"), { input: input === "document" ? undefined : input, ...(input === "text" ? { pageColumn: undefined } : {}) });
+          patch(t("simple.document.input"), { input: input === "document" ? undefined : input, ...(input === "text" ? { pageColumn: undefined, morePageColumns: undefined } : {}) });
         }}
       />
       <ModelField block={block} />
@@ -151,7 +153,7 @@ export function DocumentInspector({ block }: { readonly block: DocumentBlock }):
         onChange={(name) => {
           const columns = (findTable(screens, name)?.columns ?? []).filter((c) => c.type !== "photo").slice(0, 40);
           // The other columns belong to the table before; the switches below set them up again.
-          patch(t("simple.inspector.saveInto"), { table: name, fields: columns.map((c) => ({ column: c.name })), pageColumn: undefined, textColumn: undefined, checks: undefined, limits: undefined });
+          patch(t("simple.inspector.saveInto"), { table: name, fields: columns.map((c) => ({ column: c.name })), pageColumn: undefined, morePageColumns: undefined, process: undefined, textColumn: undefined, checks: undefined, limits: undefined });
         }}
       />
       <fieldset className="simple-fieldset" aria-describedby={`${id}-hint`}>
@@ -194,7 +196,7 @@ export function DocumentInspector({ block }: { readonly block: DocumentBlock }):
             hint={t("simple.document.maxPagesHint")}
             value={String(block.maxPages ?? 4)}
             options={Array.from({ length: MAX_DOCUMENT_PAGES }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))}
-            onChange={(v) => { patch(t("simple.document.maxPages"), { maxPages: Number(v) }); }}
+            onChange={(v) => { step(t("simple.document.maxPages"), (s) => pagesOfDocument(s, block.id, Number(v), texts)); }}
           />
           <Switch label={t("simple.document.keepPage")} checked={block.pageColumn !== undefined} onChange={(on) => { step(t("simple.document.keepPage"), (s) => keepOfDocument(s, block.id, "pageColumn", on, texts)); }} />
         </>
@@ -207,6 +209,7 @@ export function DocumentInspector({ block }: { readonly block: DocumentBlock }):
       <LimitsInspector block={block} />
       <TextField label={t("simple.inspector.submitLabel")} value={block.submitLabel ?? ""} maxLength={40} onChange={(v) => { patch(t("simple.inspector.submitLabel"), { submitLabel: optional(v) }); }} />
       <TextField label={t("simple.inspector.successMessage")} value={block.successMessage ?? ""} maxLength={240} onChange={(v) => { patch(t("simple.inspector.successMessage"), { successMessage: optional(v) }); }} />
+      <FormProcessSettings block={block} />
     </>
   );
 }

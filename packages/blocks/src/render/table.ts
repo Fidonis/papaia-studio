@@ -4,6 +4,12 @@
  * sandbox has no modal dialogs). A row action writes into a connection: the
  * shell shows its own confirmation outside the app frame before anything is
  * sent (S-04), so the block asks nothing itself.
+ *
+ * On phones every row becomes a card (`pb-table-cards` in `blocks.css`,
+ * ADR-0105): the label of the column stands in front of each value and a list
+ * takes the place of the headings for sorting. It stays one table in the
+ * document. The roles say so explicitly, because browsers drop them when a
+ * style sheet changes how a table is displayed.
  */
 import type { DataMetricColumn } from "@papaia-studio/sdk";
 import type { ComponentChild } from "preact";
@@ -68,7 +74,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     message: "",
     failure: undefined,
   };
-  private readonly ids = { title: uid("table"), search: uid("search"), part: uid("search-part"), status: uid("status") };
+  private readonly ids = { title: uid("table"), sort: uid("sort"), search: uid("search"), part: uid("search-part"), status: uid("status") };
 
   protected override questions(_table: AppTable, choice: Choice): Questions {
     return { total: question(choice.where, undefined) };
@@ -262,7 +268,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     const active = sort?.field === c.field;
     const ariaSort = active ? (sort.desc ? "descending" : "ascending") : undefined;
     const numeric = this.numeric(c);
-    return html`<th scope="col" aria-sort=${ariaSort} class=${numeric ? "pb-num" : undefined}>
+    return html`<th scope="col" role="columnheader" aria-sort=${ariaSort} class=${numeric ? "pb-num" : undefined}>
       <button type="button" class="pb-sort" aria-label=${this.props.env.t("table.sort", { column: c.label })} onClick=${() => {
         this.sortBy(c.field);
       }}>
@@ -271,18 +277,35 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     </th>`;
   }
 
+  /** The headings of the cards: on phones there is no row of headings to press. */
+  private sortList(columns: readonly ShownColumn[]): ComponentChild {
+    const { env } = this.props;
+    const sort = this.state.sort;
+    const value = sort === undefined ? "" : `${sort.desc ? "-" : "+"}${sort.field}`;
+    return html`<div class="pb-sort-list">
+      <label for=${this.ids.sort}>${env.t("table.sort_list")}</label>
+      <select id=${this.ids.sort} class="pb-input" value=${value} onChange=${(event: Event) => {
+        const chosen = (event.currentTarget as HTMLSelectElement).value;
+        this.setState({ sort: chosen === "" ? undefined : { field: chosen.slice(1), desc: chosen.startsWith("-") }, page: 0 });
+      }}>
+        <option value="">${env.t("table.sort_none")}</option>
+        ${columns.map((c) => html`<option value=${`+${c.field}`}>${env.t("table.sort_up", { column: c.label })}</option><option value=${`-${c.field}`}>${env.t("table.sort_down", { column: c.label })}</option>`)}
+      </select>
+    </div>`;
+  }
+
   private editRow(row: DataRow, columns: readonly ShownColumn[]): ComponentChild {
     const { env } = this.props;
     const editing = this.state.editing;
     if (editing === undefined) return null;
-    return html`<tr class="pb-row-editing">
+    return html`<tr role="row" class="pb-row-editing">
       ${columns.map((c) => {
         if (c.column === undefined || c.column.type === "photo") {
-          return html`<td>${this.text(row, c)}</td>`;
+          return html`<td role="cell" data-label=${c.label}>${this.text(row, c)}</td>`;
         }
         const column = c.column;
         const invalid = column.name in editing.errors;
-        return html`<td>
+        return html`<td role="cell" data-label=${c.label}>
           ${columnInput({
             id: `${this.ids.title}-edit-${column.name}`,
             column,
@@ -298,7 +321,7 @@ export class Table extends SourceBlock<TableBlock, TableState> {
           })}
         </td>`;
       })}
-      <td class="pb-actions">
+      <td role="cell" class="pb-actions">
         <button type="button" class="pb-button pb-button-primary" disabled=${this.state.busy} onClick=${() => void this.save()}>${env.t("table.save")}</button>
         <button type="button" class="pb-button" disabled=${this.state.busy} onClick=${() => {
           this.setState({ editing: undefined, failure: undefined });
@@ -317,20 +340,20 @@ export class Table extends SourceBlock<TableBlock, TableState> {
     let actions: ComponentChild = null;
     const action = this.props.block.action;
     if (action !== undefined && !env.isKilled) {
-      actions = html`<td class="pb-actions">
+      actions = html`<td role="cell" class="pb-actions">
         <button type="button" class="pb-button" disabled=${this.state.busy} aria-label=${env.t("table.action_row", { action: action.label, n: name })} onClick=${() => void this.runAction(action, row)}>${action.label}</button>
       </td>`;
     } else if (editable && id !== undefined) {
       actions =
         this.state.confirming === id
-          ? html`<td class="pb-actions">
+          ? html`<td role="cell" class="pb-actions">
               <span class="pb-confirm-text">${env.t("table.confirm_delete")}</span>
               <button type="button" class="pb-button pb-button-danger" disabled=${this.state.busy} onClick=${() => void this.remove(id)}>${env.t("table.confirm_yes")}</button>
               <button type="button" class="pb-button" disabled=${this.state.busy} onClick=${() => {
                 this.setState({ confirming: undefined });
               }}>${env.t("table.confirm_no")}</button>
             </td>`
-          : html`<td class="pb-actions">
+          : html`<td role="cell" class="pb-actions">
               <button type="button" class="pb-button" aria-label=${env.t("table.edit_row", { n: name })} onClick=${() => {
                 this.startEdit(row);
               }}>${env.t("table.edit")}</button>
@@ -339,13 +362,13 @@ export class Table extends SourceBlock<TableBlock, TableState> {
               }}>${env.t("table.delete")}</button>
             </td>`;
     }
-    return html`<tr>
+    return html`<tr role="row">
       ${columns.map((c, i) => {
         const numeric = this.numeric(c);
         const text = this.text(row, c);
         // "INV-00251" and "C-0036" stay on one line.
         const kind = numeric ? "pb-num" : /^(?=.*\d)[\p{L}\d]+(?:[-/.][\p{L}\d]+)+$/u.test(text) && text.length <= 20 ? "pb-code" : undefined;
-        return i === 0 ? html`<th scope="row" class=${kind}>${text}</th>` : html`<td class=${kind}>${text}</td>`;
+        return i === 0 ? html`<th scope="row" role="rowheader" class=${kind} data-label=${c.label}>${text}</th>` : html`<td role="cell" class=${kind} data-label=${c.label}>${text}</td>`;
       })}
       ${actions}
     </tr>`;
@@ -380,15 +403,15 @@ export class Table extends SourceBlock<TableBlock, TableState> {
       body = html`<${Empty} text=${env.t(searching && filtered.length > 0 ? "empty.search" : filtered.length < this.state.rows.length ? "empty.filter" : searching ? "empty.search" : "empty.rows")} />`;
     } else {
       // Wider than its card at times: reachable and named, so that it can be scrolled with the keyboard.
-      body = html`<div class="pb-table-wrap" tabindex="0" role="region" aria-label=${env.t("table.region", { title })}>
-          <table class="pb-table">
-            <thead>
-              <tr>
+      body = html`${rows.length > 1 ? this.sortList(columns) : null}<div class="pb-table-wrap" tabindex="0" role="region" aria-label=${env.t("table.region", { title })}>
+          <table class="pb-table pb-table-cards" role="table">
+            <thead role="rowgroup">
+              <tr role="row">
                 ${columns.map((c) => this.headerCell(c))}
-                ${editable || (block.action !== undefined && !env.isKilled) ? html`<th scope="col"><span class="pb-visually-hidden">${env.t("table.actions")}</span></th>` : null}
+                ${editable || (block.action !== undefined && !env.isKilled) ? html`<th scope="col" role="columnheader"><span class="pb-visually-hidden">${env.t("table.actions")}</span></th>` : null}
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               ${shown.map((row, i) => this.row(row, columns, page * pageSize + i, editable))}
             </tbody>
           </table>

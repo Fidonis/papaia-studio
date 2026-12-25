@@ -7,9 +7,13 @@
  * ("final") says that the object is deleted for good, a change that reaches
  * others names who. Focus starts on "Cancel", so Enter carries out nothing;
  * Escape, a click beside the dialog and "Cancel" all send nothing.
+ *
+ * The same dialog asks before every other effect once a model answer is in the
+ * frame (ADR-0104): it names the target and shows what is written or sent,
+ * both from the call, because either may come from that answer.
  */
-import type { WriteConfirmRequest } from "@papaia-studio/sdk/bridge";
-import { type ReactNode, useRef } from "react";
+import type { WriteConfirmRequest, WriteDetail } from "@papaia-studio/sdk/bridge";
+import { Fragment, type ReactNode, useRef } from "react";
 
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
@@ -23,23 +27,73 @@ export interface WriteConfirmDialogProps {
   readonly onDone: (confirmed: boolean) => void;
 }
 
+const ACTIONS: Readonly<Record<string, "mail" | "webhook" | "flow" | "task" | "update" | "delete" | "assign">> = {
+  "egress.mail": "mail",
+  "egress.workflow": "webhook",
+  "egress.flow": "flow",
+  "flow.submit": "flow",
+  "task.complete": "task",
+  "store.update": "update",
+  "store.delete": "delete",
+  "store.assign": "assign",
+};
+
+/** Text key of an effect of the platform; `store.update/<table>` counts without its table. */
+export function actionOf(operation: string): `runner.write.actions.${"mail" | "webhook" | "flow" | "task" | "update" | "delete" | "assign" | "other"}` {
+  const [name = ""] = operation.split("/");
+  return `runner.write.actions.${(Object.hasOwn(ACTIONS, name) ? ACTIONS[name] : undefined) ?? "other"}`;
+}
+
+type Words = Pick<ReturnType<typeof useI18n>, "t" | "date" | "dateTime">;
+
+/** Name of a detail: the shell's own word, the label of the app's screens, else the technical name. */
+function nameOf(detail: WriteDetail, t: Words["t"]): string {
+  if (detail.kind === "assignee" || detail.kind === "unassigned") return t("runner.write.assignee");
+  if (detail.kind === "link") return t("runner.write.link");
+  return detail.label ?? detail.name;
+}
+
+/** Value of a detail as people read it, and the stored value beside it where the words could mislead. */
+function valueOf(detail: WriteDetail, { t, date, dateTime }: Words): { readonly text: string; readonly raw?: string } {
+  switch (detail.kind) {
+    case "unassigned":
+      return { text: t("runner.write.nobody") };
+    case "yes":
+    case "no":
+      return { text: t(`runner.write.${detail.kind}`) };
+    case "date":
+      return { text: date(`${detail.value}T00:00:00`) || detail.value };
+    case "datetime":
+      return { text: dateTime(detail.value) || detail.value };
+    case "photo":
+      return { text: t("runner.write.photo"), raw: detail.value };
+    default:
+      return detail.text === undefined ? { text: detail.value } : { text: detail.text, raw: detail.value };
+  }
+}
+
 export function WriteConfirmDialog({ request, appName, onDone }: WriteConfirmDialogProps): ReactNode {
-  const { t, list } = useI18n();
+  const { t, tp, list, date, dateTime } = useI18n();
   const cancel = useRef<HTMLButtonElement>(null);
   const final = request?.writeClass === "final";
   const object = request?.object ?? null;
+  const entryTitle = request?.objectTitle;
+  const sends = request?.operation?.startsWith("store.") === false;
+  const action = request?.operation === undefined ? undefined : t(actionOf(request.operation));
   const title =
     request === null
       ? ""
-      : final && object !== null
-        ? t("runner.write.finalTitle", { object })
+      : action !== undefined
+        ? t("runner.write.modelTitle", { action })
+        : final && object !== null
+        ? t("runner.write.finalTitle", { object: entryTitle ?? object })
         : t("runner.write.title", { system: request.connection });
 
   return (
     <Dialog
       open={request !== null}
       title={title}
-      description={t("runner.write.intro", { app: appName })}
+      description={t(action === undefined ? "runner.write.intro" : "runner.write.model", { app: appName })}
       onClose={() => {
         onDone(false);
       }}
@@ -72,19 +126,55 @@ export function WriteConfirmDialog({ request, appName, onDone }: WriteConfirmDia
       {request === null ? null : (
         <>
           <dl className="dl write-confirm pk-confirm">
-            <dt>{t("runner.write.connection")}</dt>
-            <dd data-pk-confirm="integration">{request.connection}</dd>
-            <dt>{t("runner.write.function")}</dt>
-            <dd data-pk-confirm="function">{request.function}</dd>
+            <dt>{t(action === undefined ? "runner.write.connection" : "runner.write.target")}</dt>
+            <dd data-pk-confirm="integration">
+              {request.connection}
+              {(request.connectionMore ?? 0) > 0 ? <strong className="write-confirm__more"> {tp("runner.write.recipientsMore", request.connectionMore ?? 0)}</strong> : null}
+            </dd>
+            <dt>{t(action === undefined ? "runner.write.function" : "runner.write.action")}</dt>
+            <dd data-pk-confirm="function">{action ?? request.function}</dd>
             <dt>{t("runner.write.object")}</dt>
-            <dd data-pk-confirm="object">{object ?? t("runner.write.noObject")}</dd>
+            <dd data-pk-confirm="object">
+              {entryTitle === undefined ? (object ?? t("runner.write.noObject")) : (
+                <>
+                  <bdi>{entryTitle}</bdi>
+                  {object === null ? null : <span className="write-confirm__name">{object}</span>}
+                </>
+              )}
+              {(request.objectMore ?? 0) > 0 ? <strong className="write-confirm__more"> {tp("runner.write.conditionsMore", request.objectMore ?? 0)}</strong> : null}
+            </dd>
           </dl>
+          {request.details === undefined || request.details.length === 0 ? null : (
+            <section className="write-confirm__content" aria-label={t("runner.write.content")}>
+              <h3 className="eyebrow">{t("runner.write.content")}</h3>
+              <dl className="dl">
+                {request.details.map((detail) => {
+                  const value = valueOf(detail, { t, date, dateTime });
+                  const name = nameOf(detail, t);
+                  return (
+                    <Fragment key={detail.name}>
+                      <dt>
+                        <bdi>{name}</bdi>
+                        {/* What goes to another system keeps its name there: a label must not hide where a value lands. */}
+                        {sends && name !== detail.name ? <span className="write-confirm__name">{detail.name}</span> : null}
+                      </dt>
+                      <dd>
+                        <bdi>{value.text}</bdi>
+                        {value.raw === undefined ? null : <span className="write-confirm__name">{value.raw}</span>}
+                      </dd>
+                    </Fragment>
+                  );
+                })}
+              </dl>
+              {(request.detailsMore ?? 0) > 0 ? <p className="meta">{tp("runner.write.contentMore", request.detailsMore ?? 0)}</p> : null}
+            </section>
+          )}
           {final ? (
             <p className="write-confirm__final">
-              {object === null ? t("runner.write.finalNoObject") : t("runner.write.finalText", { object })}
+              {object === null ? t("runner.write.finalNoObject") : t("runner.write.finalText", { object: entryTitle ?? object })}
             </p>
           ) : null}
-          {request.writeClass === "affects_others" ? (
+          {request.writeClass === "affects_others" && action === undefined ? (
             <p className="write-confirm__affects">
               {request.affects.length === 0
                 ? t("runner.write.affectsUnnamed", { system: request.connection })

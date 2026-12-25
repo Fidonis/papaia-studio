@@ -265,9 +265,8 @@ describe("My requests", () => {
   it.each(["en", "de"] as const)("lists the own requests with date, words and shape (%s)", async (locale) => {
     const { runs } = mount(app(), locale);
     runs.mockResolvedValue(ITEMS);
-    root.querySelector<HTMLButtonElement>('[data-block-id="mine"] button')?.click();
     await flush();
-    root.querySelector<HTMLButtonElement>('[data-block-id="mine"] button')?.click();
+    root.querySelector<HTMLButtonElement>(".pb-data-refresh")?.click();
     await flush();
     const rows = [...root.querySelectorAll('[data-block-id="mine"] li')];
     expect(rows.map((li) => li.querySelector(".pb-run-state")?.textContent)).toEqual(
@@ -285,13 +284,13 @@ describe("My requests", () => {
     await flush();
     expect(mine()).toContain("in the last 90 days and have not deleted");
     runs.mockRejectedValue(Object.assign(new Error("x"), { code: "unavailable" }));
-    root.querySelector<HTMLButtonElement>('[data-block-id="mine"] button')?.click();
+    root.querySelector<HTMLButtonElement>(".pb-data-refresh")?.click();
     await flush();
     expect(mine()).toContain("State not available right now");
     expect(root.querySelector('[data-block-id="mine"] [role=alert]')).toBeNull();
     // The refresh button stays the way back.
     runs.mockResolvedValue(ITEMS);
-    root.querySelector<HTMLButtonElement>('[data-block-id="mine"] button')?.click();
+    root.querySelector<HTMLButtonElement>(".pb-data-refresh")?.click();
     await flush();
     expect(mine()).toContain("Approved");
   });

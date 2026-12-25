@@ -27,6 +27,7 @@ export const inboxEn: typeof inboxDe = {
     integration_request: "Enabling",
     privacy_request: "Subject request",
     app_view: "View app",
+    assigned_entry: "Assigned entry",
     build_request: "Build right",
     run_approval: "Approval",
     run_form: "Form",

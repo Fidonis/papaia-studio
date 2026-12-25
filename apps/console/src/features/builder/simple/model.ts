@@ -31,11 +31,19 @@ export interface Column {
   readonly personal?: boolean | undefined;
 }
 
+/** One thing the person an entry is assigned to confirms, with the columns for its time and photo. */
+export interface AssignmentStep {
+  readonly label: string;
+  readonly column: string;
+  readonly photo?: string | undefined;
+}
 export interface Table {
   readonly name: string;
   readonly label?: string | undefined;
   readonly class?: DataClass | undefined;
   readonly columns: readonly Column[];
+  /** Entries are given to a person who confirms them step by step (ADR-0104). */
+  readonly assignment?: { readonly steps: readonly AssignmentStep[] } | undefined;
 }
 
 export type ParamBinding = { readonly from_claim: string } | { readonly value: string | number | boolean };
@@ -66,14 +74,14 @@ export interface ToolSource {
   readonly rows?: string | undefined;
 }
 
-export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow" | "filter" | "status" | "requests" | "document";
+export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow" | "filter" | "status" | "requests" | "document" | "assignments";
 /**
  * Block types the palette offers. `custom` needs code and comes from the code
  * view; documents, page and ask need a connector tool and come from the
  * assistant or are switched over in the inspector.
  */
 export type PaletteType = Exclude<BlockType, "custom" | "documents" | "page" | "ask">;
-export const PALETTE: readonly PaletteType[] = ["heading", "text", "kpi", "chart", "status", "table", "filter", "form", "document", "checklist", "workflow", "requests"];
+export const PALETTE: readonly PaletteType[] = ["heading", "text", "kpi", "chart", "status", "table", "filter", "form", "document", "checklist", "workflow", "requests", "assignments"];
 
 /** Block types the palette offers for this app: a display app only shows data (ADR-0089). */
 export function paletteFor(screens: Screens): readonly PaletteType[] {
@@ -150,6 +158,14 @@ export interface FormBlock extends BlockBase {
   readonly submitLabel?: string | undefined;
   readonly successMessage?: string | undefined;
   readonly clearAfterSubmit?: boolean | undefined;
+  /** Hands every saved entry over to a process (ADR-0104). */
+  readonly process?: FormProcess | undefined;
+  readonly offline?: boolean | undefined;
+}
+export interface FormProcess {
+  readonly target: string;
+  readonly fields: readonly { readonly name: string; readonly column: string }[];
+  readonly link?: string | undefined;
 }
 export interface ChecklistBlock extends BlockBase {
   readonly type: "checklist";
@@ -212,6 +228,20 @@ export interface RequestsBlock extends BlockBase {
   readonly type: "requests";
   readonly target: string;
   readonly title?: string | undefined;
+  /** Lists the entries of this table with the state of their hand-over (ADR-0104). */
+  readonly table?: string | undefined;
+  readonly labelColumn?: string | undefined;
+  readonly columns?: readonly string[] | undefined;
+}
+/** Entries given to a person: their own to confirm, or all of them to assign (ADR-0104). */
+export interface AssignmentsBlock extends BlockBase {
+  readonly type: "assignments";
+  readonly table: string;
+  readonly view: "mine" | "all";
+  readonly title?: string | undefined;
+  readonly labelColumn?: string | undefined;
+  readonly columns?: readonly string[] | undefined;
+  readonly dateColumn?: string | undefined;
 }
 export interface DocumentField {
   readonly column: string;
@@ -251,12 +281,16 @@ export interface DocumentBlock extends BlockBase {
   readonly fields: readonly DocumentField[];
   readonly maxPages?: number | undefined;
   readonly pageColumn?: string | undefined;
+  /** Photo columns for the second page and the following ones. */
+  readonly morePageColumns?: readonly string[] | undefined;
   readonly textColumn?: string | undefined;
   readonly input?: DocumentInput | undefined;
   readonly checks?: readonly DocumentCheck[] | undefined;
   readonly limits?: DocumentLimits | undefined;
   readonly submitLabel?: string | undefined;
   readonly successMessage?: string | undefined;
+  /** Hands every saved entry over to a process (ADR-0104). */
+  readonly process?: FormProcess | undefined;
 }
 export const MAX_DOCUMENT_PAGES = 8;
 
@@ -294,14 +328,17 @@ export interface StatusBlock extends BlockBase {
   readonly limit?: number | undefined;
 }
 export const MAX_RULES = 8;
-export type Block = FilterBlock | StatusBlock | HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | RequestsBlock | DocumentBlock;
+export type Block = FilterBlock | StatusBlock | HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | RequestsBlock | DocumentBlock | AssignmentsBlock;
 
 export interface Screen {
   readonly id: string;
   readonly title: string;
   readonly mode?: "normal" | "floor" | undefined;
+  /** Leaves the screen out for people without this right on a table; a convenience, not a protection. */
+  readonly onlyFor?: { readonly table: string; readonly right: TableRight } | undefined;
   readonly blocks: readonly Block[];
 }
+export type TableRight = "read" | "insert" | "update" | "delete" | "assign";
 
 /** Makes the app show-only (ADR-0089). */
 export interface Display {
@@ -582,7 +619,7 @@ export function usages(screens: Screens, ref: { readonly source?: string | undef
     s.blocks.filter((b) => {
       if (ref.source !== undefined && "source" in b && b.source === ref.source) return true;
       if (ref.table === undefined) return false;
-      if ((b.type === "form" || b.type === "checklist") && b.table === ref.table) return true;
+      if ((b.type === "form" || b.type === "checklist" || b.type === "requests" || b.type === "assignments") && b.table === ref.table) return true;
       if (b.type === "document" && (b.table === ref.table || (b.checks ?? []).some((c) => c.articles?.table === ref.table))) return true;
       if ("source" in b && tableSources.has(b.source)) return true;
       return b.type === "custom" && ((b.tables ?? []).includes(ref.table) || (b.sources ?? []).some((x) => tableSources.has(x)));
@@ -672,7 +709,13 @@ export function upsertTable(screens: Screens, table: Table): Screens {
 /** Removes a table and its table sources; callers check {@link usages} first. */
 export function removeTable(screens: Screens, name: string, fieldsOf: FieldsOf = () => []): Screens {
   const kept = Object.fromEntries(Object.entries(sources(screens)).filter(([, s]) => !(s.kind === "table" && s.table === name)));
-  return tidyFormats({ ...screens, tables: tables(screens).filter((t) => t.name !== name), sources: kept }, fieldsOf);
+  return withoutLimit(tidyFormats({ ...screens, tables: tables(screens).filter((t) => t.name !== name), sources: kept }, fieldsOf), name);
+}
+
+/** Screens limited by a right on a table that is gone, or by `right` when nobody can have it any more, are there for everybody. */
+function withoutLimit(screens: Screens, table: string, right?: TableRight): Screens {
+  const gone = (s: Screen): boolean => s.onlyFor?.table === table && (right === undefined || s.onlyFor.right === right);
+  return { ...screens, screens: screens.screens.map((s) => (gone(s) ? compact({ ...s, onlyFor: undefined }) : s)) };
 }
 
 export function newTable(screens: Screens, label: string, columns: readonly Column[] = [{ name: "title", label, type: "text", required: true }]): Table {
@@ -706,6 +749,119 @@ export function addColumn(screens: Screens, name: string, column: Column): Scree
       }),
     })),
   };
+}
+
+/** `block` without a column of table `name`: form fields, what is handed over and what a list shows go with it. */
+export function withoutColumn(block: Block, name: string, column: string): Block {
+  if (block.type === "form" && block.table === name) {
+    return {
+      ...block,
+      ...(block.fields.length > 1 ? { fields: block.fields.filter((f) => f.column !== column) } : {}),
+      ...(block.process === undefined ? {} : { process: { ...block.process, fields: block.process.fields.filter((f) => f.column !== column) } }),
+    };
+  }
+  if (block.type === "document" && block.table === name) {
+    const gone = (c: string | undefined): string | undefined => (c === column ? undefined : c);
+    const fields = block.fields.filter((f) => f.column !== column);
+    const more = block.morePageColumns?.filter((c) => c !== column);
+    const { limits, process } = block;
+    return compact({
+      ...block,
+      ...(fields.length === 0 ? {} : withFields(block, fields)),
+      pageColumn: gone(block.pageColumn),
+      morePageColumns: block.pageColumn === column || more === undefined || more.length === 0 ? undefined : more,
+      textColumn: gone(block.textColumn),
+      checks: block.checks?.map((c) => compact({ ...c, resultColumn: gone(c.resultColumn), signsColumn: gone(c.signsColumn) })),
+      ...(limits === undefined || (limits.resultColumn !== column && limits.reasonColumn !== column) ? {} : { limits: compact({ ...limits, resultColumn: gone(limits.resultColumn), reasonColumn: gone(limits.reasonColumn) }) }),
+      ...(process === undefined ? {} : { process: { ...process, fields: process.fields.filter((f) => f.column !== column) } }),
+    });
+  }
+  if (block.type === "requests" && block.table === name) {
+    const columns = block.columns?.filter((c) => c !== column);
+    return compact({ ...block, labelColumn: block.labelColumn === column ? undefined : block.labelColumn, columns: columns === undefined || columns.length === 0 ? undefined : columns });
+  }
+  if (block.type === "assignments" && block.table === name) {
+    const columns = block.columns?.filter((c) => c !== column);
+    return compact({
+      ...block,
+      labelColumn: block.labelColumn === column ? undefined : block.labelColumn,
+      dateColumn: block.dateColumn === column ? undefined : block.dateColumn,
+      columns: columns === undefined || columns.length === 0 ? undefined : columns,
+    });
+  }
+  return block;
+}
+
+// --- assigned entries (ADR-0104) ----------------------------------------------
+
+/** Steps a person can confirm at most (schema of `Table.assignment`). */
+export const MAX_STEPS = 5;
+
+/** Columns only the person an entry is assigned to fills. */
+export function stepColumns(table: Table | undefined): ReadonlySet<string> {
+  return new Set((table?.assignment?.steps ?? []).flatMap((s) => (s.photo === undefined ? [s.column] : [s.column, s.photo])));
+}
+
+/** Changes the steps of a table together with their columns; forms never ask for these. */
+function withSteps(screens: Screens, name: string, edit: (table: Table, add: (label: string, type: "datetime" | "photo") => string) => readonly AssignmentStep[] | undefined): Screens {
+  const table = findTable(screens, name);
+  if (table === undefined) return screens;
+  let columns = [...table.columns];
+  const add = (label: string, type: "datetime" | "photo"): string => {
+    const column = newColumn({ ...table, columns }, label, type);
+    columns = [...columns, column];
+    return column.name;
+  };
+  const steps = edit(table, add);
+  if (steps === undefined) return screens;
+  return upsertTable(screens, { ...table, columns, assignment: { steps } });
+}
+
+/** The table with steps to confirm; one that has them stays as it is. */
+export function ensureAssignment(screens: Screens, name: string, texts: Pick<DefaultTexts, "accepted" | "done">): Screens {
+  return withSteps(screens, name, (table, add) =>
+    table.assignment === undefined ? [{ label: texts.accepted, column: add(texts.accepted, "datetime") }, { label: texts.done, column: add(texts.done, "datetime") }] : undefined,
+  );
+}
+
+export function addStep(screens: Screens, name: string, label: string): Screens {
+  return withSteps(screens, name, (table, add) => ((table.assignment?.steps.length ?? 0) >= MAX_STEPS ? undefined : [...(table.assignment?.steps ?? []), { label, column: add(label, "datetime") }]));
+}
+
+/** What people press; the label of the column with the time follows it. */
+export function updateStep(screens: Screens, name: string, index: number, label: string): Screens {
+  const step = findTable(screens, name)?.assignment?.steps[index];
+  const next = withSteps(screens, name, (table) => table.assignment?.steps.map((s, i) => (i === index ? { ...s, label: label.slice(0, 60) } : s)));
+  const table = findTable(next, name);
+  return table === undefined || step === undefined ? next : upsertTable(next, { ...table, columns: table.columns.map((c) => (c.name === step.column ? { ...c, label } : c)) });
+}
+
+/** The step goes; its columns stay, because they may hold entries. */
+export function removeStep(screens: Screens, name: string, index: number): Screens {
+  return withSteps(screens, name, (table) => {
+    const left = table.assignment?.steps.filter((_, i) => i !== index) ?? [];
+    return left.length === 0 ? undefined : left;
+  });
+}
+
+/** With `label`, the step takes a photo into a column of that name; without, it takes none. */
+export function setStepPhoto(screens: Screens, name: string, index: number, label: string | undefined): Screens {
+  return withSteps(screens, name, (table, add) => table.assignment?.steps.map((s, i) => (i === index ? compact({ ...s, photo: label === undefined ? undefined : add(label, "photo") }) : s)));
+}
+
+/** Nobody is assigned to entries of this table any more; the columns of the steps stay. */
+export function removeAssignment(screens: Screens, name: string): Screens {
+  const table = findTable(screens, name);
+  return table === undefined ? screens : withoutLimit(upsertTable(screens, compact({ ...table, assignment: undefined })), name, "assign");
+}
+
+/** Points a block at another table, which then has steps to confirm. */
+export function assignTable(screens: Screens, blockId: string, name: string, texts: Pick<DefaultTexts, "accepted" | "done">): Screens {
+  const found = findBlock(screens, blockId);
+  if (found?.block.type !== "assignments") return screens;
+  const next = ensureAssignment(screens, name, texts);
+  const date = findTable(next, name)?.columns.find((c) => c.type === "date");
+  return updateBlock(next, compact({ ...found.block, table: name, labelColumn: undefined, columns: undefined, dateColumn: date?.name }));
 }
 
 /** The source id for app table `table`, creating the source entry when missing. */
@@ -756,7 +912,7 @@ function anySource(screens: Screens, tableLabel: string): { screens: Screens; id
 
 /** Targets of the processes this app starts, each once. */
 export function processTargets(screens: Screens): readonly string[] {
-  return [...new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "workflow" ? [b.target] : [])))];
+  return [...new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "workflow" ? [b.target] : (b.type === "form" || b.type === "document") && b.process !== undefined ? [b.process.target] : [])))];
 }
 
 /** Labels new blocks and tables get, in the author's language. */
@@ -778,6 +934,8 @@ export interface DefaultTexts {
   readonly document?: string;
   /** Alias of a model that reads images; without one the block starts with `default`. */
   readonly imageModel?: string | undefined;
+  readonly accepted: string;
+  readonly done: string;
 }
 
 /** The alias a document block starts with: a model that reads images, best one the author may use. */
@@ -793,12 +951,13 @@ export const LIMIT_RESULTS = ["good", "warn", "bad", "undecided"] as const;
 
 /** Columns of a document block that are filled by the block itself, not read from the document. */
 export function ownColumns(block: DocumentBlock): ReadonlySet<string> {
-  return new Set([block.pageColumn, block.textColumn, block.limits?.resultColumn, block.limits?.reasonColumn, ...(block.checks ?? []).flatMap((c) => [c.resultColumn, c.signsColumn])].flatMap((c) => c ?? []));
+  return new Set([block.pageColumn, ...(block.morePageColumns ?? []), block.textColumn, block.limits?.resultColumn, block.limits?.reasonColumn, ...(block.checks ?? []).flatMap((c) => [c.resultColumn, c.signsColumn])].flatMap((c) => c ?? []));
 }
 
 /** Names and labels of what the switches of a document block add to its table. */
 export interface DocumentTexts {
   readonly page: string;
+  readonly nextPage: (page: number) => string;
   readonly text: string;
   readonly checks: Readonly<Record<DocumentCheckKind, { readonly result: string; readonly signs: string }>>;
   readonly results: Readonly<Record<(typeof CHECK_RESULTS)[number], string>>;
@@ -822,9 +981,43 @@ function columnFor(screens: Screens, block: DocumentBlock, label: string, column
 export function keepOfDocument(screens: Screens, blockId: string, what: "pageColumn" | "textColumn", on: boolean, texts: DocumentTexts): Screens {
   const block = findBlock(screens, blockId)?.block;
   if (block?.type !== "document") return screens;
+  if (what === "pageColumn") return keepPages(screens, block, on ? (block.maxPages ?? DEFAULT_DOCUMENT_PAGES) : 0, texts);
   if (!on) return updateBlock(screens, { ...block, [what]: undefined });
-  const made = columnFor(screens, block, what === "pageColumn" ? texts.page : texts.text, { type: what === "pageColumn" ? "photo" : "longtext" });
+  const made = columnFor(screens, block, texts.text, { type: "longtext" });
   return made === undefined ? screens : updateBlock(made.screens, { ...block, [what]: made.name });
+}
+
+/** Pages a document block reads when it says nothing about them. */
+const DEFAULT_DOCUMENT_PAGES = 4;
+
+/** Keeps the pictures of the first `count` pages, a column each, so that nobody misses the page with the finding. */
+function keepPages(screens: Screens, block: DocumentBlock, count: number, texts: DocumentTexts): Screens {
+  let next = screens;
+  const names: string[] = [];
+  const bare = { ...block, pageColumn: undefined, morePageColumns: undefined };
+  const before = [block.pageColumn, ...(block.morePageColumns ?? [])];
+  for (let page = 0; page < count; page += 1) {
+    const kept = before[page];
+    if (kept !== undefined) {
+      names.push(kept);
+      continue;
+    }
+    const [first, ...more] = names;
+    const made = columnFor(next, { ...bare, pageColumn: first, morePageColumns: more }, page === 0 ? texts.page : texts.nextPage(page + 1), { type: "photo" });
+    if (made === undefined) return screens;
+    next = made.screens;
+    names.push(made.name);
+  }
+  const [first, ...more] = names;
+  return updateBlock(next, compact({ ...block, pageColumn: first, morePageColumns: more.length === 0 ? undefined : more }));
+}
+
+/** Changes how many pages are read; kept pictures follow, so that every page read is a page kept. */
+export function pagesOfDocument(screens: Screens, blockId: string, maxPages: number, texts: DocumentTexts): Screens {
+  const block = findBlock(screens, blockId)?.block;
+  if (block?.type !== "document") return screens;
+  const next = { ...block, maxPages };
+  return block.pageColumn === undefined ? updateBlock(screens, next) : keepPages(screens, next, maxPages, texts);
 }
 
 /** A choice column for a result, with readable names for its values, and a long text for what led to it. */
@@ -955,7 +1148,7 @@ export function addBlock(screens: Screens, screenId: string, type: PaletteType, 
         table = newTable(next, texts.entries);
         next = upsertTable(next, table);
       }
-      block = { id, type, table: table.name, title: texts.form, fields: table.columns.map((c) => ({ column: c.name })), submitLabel: texts.submit };
+      block = { id, type, table: table.name, title: texts.form, fields: table.columns.filter((c) => !stepColumns(table).has(c.name)).map((c) => ({ column: c.name })), submitLabel: texts.submit };
       break;
     }
     case "document": {
@@ -978,6 +1171,21 @@ export function addBlock(screens: Screens, screenId: string, type: PaletteType, 
       const target = started.find((t) => !shown.has(t)) ?? started[0] ?? process?.target;
       if (target === undefined) return { screens, id: undefined };
       block = { id, type, target };
+      break;
+    }
+    case "assignments": {
+      const blocks = screens.screens.flatMap((x) => x.blocks);
+      let table = tables(next).find((x) => x.assignment !== undefined) ?? tables(next).find((x) => !isChecklistTable(x));
+      if (table === undefined) {
+        table = newTable(next, texts.entries);
+        next = upsertTable(next, table);
+      }
+      const { name } = table;
+      next = ensureAssignment(next, name, texts);
+      // The person's own list first, then the one to assign from.
+      const view = blocks.some((b) => b.type === "assignments" && b.table === name && b.view === "mine") ? "all" : "mine";
+      const date = table.columns.find((c) => c.type === "date");
+      block = compact({ id, type, table: name, view, dateColumn: date?.name });
       break;
     }
     case "checklist": {
@@ -1257,7 +1465,8 @@ export function danglingReference(screens: Screens): string | undefined {
   for (const screen of screens.screens) {
     for (const b of screen.blocks) {
       if ("source" in b && !(b.source in srcs)) return `${screen.id}.${b.id}.source`;
-      if ((b.type === "form" || b.type === "checklist" || b.type === "document") && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
+      if ((b.type === "form" || b.type === "checklist" || b.type === "document" || b.type === "assignments") && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
+      if (b.type === "requests" && b.table !== undefined && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
     }
   }
   return undefined;

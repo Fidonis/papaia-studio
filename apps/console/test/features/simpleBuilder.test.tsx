@@ -943,7 +943,7 @@ describe("simple builder helpers", () => {
   });
 
   it("adds and moves blocks", () => {
-    const texts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "Tb", form: "F", checklist: "Cl", item: "I", entries: "E", submit: "S", status: "St", statusGood: "Good", statusOther: "Other", statusHigh: "High" };
+    const texts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "Tb", form: "F", checklist: "Cl", item: "I", entries: "E", submit: "S", status: "St", statusGood: "Good", statusOther: "Other", statusHigh: "High", accepted: "Accepted", done: "Done" };
     const added = addBlock(SCREENS, "main", "form", texts, 1);
     expect(added.screens.screens[0]?.blocks[1]).toMatchObject({ id: added.id, type: "form", table: "entries" });
     // A new chart groups by a choice column, not by the first (free text) column.

@@ -101,7 +101,7 @@ async function open(page: Page, locale: Locale, truth: Note, { template = "docum
       json: {
         app_id: "app-1", slug: "delivery-notes", name: screens.screens[0]?.title, owner: { display_name: "Erika Beispiel" }, team: "Einkauf", status: "reviewed", state: "released",
         release_id: "rel-1", release_number: 1, bundle_path: "/a/default/note/index.html", bundle_url: null, digest: "note", entry: "index.html", data_access: [],
-        granted_scopes: ["media:photo", "store:write", "llm:documents:data"], media_class: "internal", session_label_ceiling: "internal", killed: null, criticality: "low", frozen: false, llm_notice: true,
+        granted_scopes: ["media:photo", "store:write", "llm:documents:data"], media_class: "internal", session_label_ceiling: "internal", killed: null, criticality: "low", frozen: false, llm_notice: true, home_screen: { name: "Notes", icon: "document", color: "blue" },
         frame_policy: { sandbox: "", allow: "", network: "none", referrer_policy: "no-referrer", csp_connect_src: "'self'" }, link_policy: { allow_hosts: [], allow_unlisted: false },
         issued_at: "2026-12-25T08:00:00Z", expires_at: "2027-12-25T08:05:00Z", signature: "sig",
       },
@@ -255,6 +255,8 @@ test("the page and the fields fit a phone without scrolling sideways", async ({ 
   await expect(finding(app, "Gefahrgut: Hinweise gefunden")).toBeVisible();
   const overflow = await app.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  // The app has the page below the bar of the shell, also without the kit's frame.
+  expect((await page.locator('iframe[name^="ty:"]').boundingBox())?.height).toBeGreaterThan(600);
 });
 
 /** The document of `truth` chosen in the shell's dialog and read. */

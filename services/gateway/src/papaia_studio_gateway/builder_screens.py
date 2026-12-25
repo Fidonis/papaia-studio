@@ -141,6 +141,7 @@ _BLOCK_NAMES: Final[dict[str, tuple[str, str]]] = {
     "status": ("status list", "Statusliste"),
     "requests": ("list of own requests", "Liste der eigenen Anträge"),
     "document": ("document reader", "Dokument-Auslesen"),
+    "assignments": ("list of assigned entries", "Liste zugewiesener Einträge"),
 }
 
 
@@ -404,7 +405,11 @@ def _check_tool(
 
 def _flow_targets(document: Mapping[str, Any] | None) -> set[str]:
     blocks = _blocks(document or {}).values()
-    return {str(b["target"]) for b in blocks if b.get("type") in {"workflow", "requests"}}
+    return {
+        str(b["target"] if b.get("type") in {"workflow", "requests"} else b["process"]["target"])
+        for b in blocks
+        if b.get("type") in {"workflow", "requests"} or "process" in b
+    }
 
 
 def _check_processes(
@@ -421,6 +426,10 @@ def _check_processes(
             for b in screen.get("blocks", [])
             if b.get("type") not in {"workflow", "requests"} or b["target"] in allowed
         ]
+        for form in screen["blocks"]:
+            # The form stays: it saves its entries, only the hand-over goes.
+            if "process" in form and form["process"]["target"] not in allowed:
+                del form["process"]
     names = ", ".join(repr(name) for name in gone)
     return [
         f"Der Ablauf {names} steht für Apps nicht zur Verfügung; der Baustein wurde entfernt. "

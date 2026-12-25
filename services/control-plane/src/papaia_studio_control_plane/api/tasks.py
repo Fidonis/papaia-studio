@@ -20,6 +20,8 @@ One list of everything that waits for the caller as the second person:
 * "App ansehen" for 14 days after a share newly opened an app to the caller,
   until they open it (S-14 no. 6): computed from the shares and the session,
   so a group of any size needs no member list.
+* entries of apps assigned to the caller that they have not confirmed yet
+  (ADR-0104): the item names the app and nothing of the entry.
 * build requests of people without build right, for administrators (RE-77):
   roles are assigned in the Manager, so the item names it in ``open_in``
   (the console reads the Manager's role page from ``/build-requests/manager``).
@@ -76,6 +78,7 @@ from papaia_studio_control_plane.models import (
 )
 from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services import (
+    assigned_entries,
     build_rights,
     flow_requests,
     integration_requests,
@@ -110,6 +113,7 @@ TaskKind = Literal[
     "tool_change",
     "privacy_request",
     "app_view",
+    "assigned_entry",
     "build_request",
     "integration_request",
 ]
@@ -603,6 +607,27 @@ async def _shared_app_items(
     ]
 
 
+async def _assigned_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
+    """Entries somebody gave to the caller; never what the entry says."""
+    return [
+        TaskItemOut(
+            id=f"studio:assigned_entry:{item.row_id}",
+            kind="assigned_entry",
+            title=_title(
+                f"Ihnen zugewiesen: Eintrag in {item.app.name}",
+                f"Assigned to you: entry in {item.app.name}",
+            ),
+            subject=item.app.name,
+            folder=None,
+            href=f"/a/{item.app.slug}" + (f"/{item.screen}" if item.screen else ""),
+            created_at=item.assigned_at,
+            due_at=None,
+            ref={"app_id": str(item.app.id), "entry_id": item.row_id},
+        )
+        for item in (await assigned_entries.unconfirmed(session, actor))[:MAX_TASKS]
+    ]
+
+
 async def _build_request_items(session: AsyncSession, actor: Actor) -> list[TaskItemOut]:
     if not actor.has_role(Role.PLATFORM_ADMIN):
         return []
@@ -702,6 +727,7 @@ async def _all_items(ctx: AppContext, session: AsyncSession, actor: Actor) -> li
     items += await _tool_items(session, actor)
     items += await _privacy_items(session, actor)
     items += await _shared_app_items(ctx, session, actor)
+    items += await _assigned_items(session, actor)
     items += await _build_request_items(session, actor)
     items += await _integration_request_items(session, actor)
     items += await _flow_enable_items(session, actor)

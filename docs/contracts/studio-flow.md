@@ -1,6 +1,6 @@
 # Studio and papaia Flow
 
-Status: version 3 (ADR-0071, ADR-0077, ADR-0092). Applies to papaia Studio from 0.3 and to the papaia
+Status: version 4 (ADR-0071, ADR-0077, ADR-0092, ADR-0104). Applies to papaia Studio from 0.3 and to the papaia
 Flow API `/api/v1`. papaia Flow publishes its side as `contract/relay-routes.yaml`.
 
 Apps start papaia Flow workflows and send them signals through an administrator-defined **egress
@@ -176,6 +176,9 @@ Every start and signal carries `Idempotency-Key` and `X-Papaia-Origin-Label: Stu
 key belongs to one call of one loaded app document: the same envelope sent twice repeats the start,
 a call after a reload never does.
 
+A start that belongs to a stored entry (below) has a key of its own instead: it is derived from tenant,
+app, table, row and target, so every repeat for the same entry carries the same one.
+
 **Origin label.** Flow's relay accepts the label as one line of 1 to 120 characters without
 control characters, and HTTP header values travel as ASCII. Studio therefore sends printable
 ASCII only, and Flow shows the value as sent; neither side decodes it:
@@ -205,6 +208,22 @@ app and target, newest first, at most 20. The control plane keeps run id, app, t
 time for 90 days; the state of each run is read from Flow as the person on every call. A run
 without an answer has the status `unknown`. The rights are those of `flow.run`; shared terminals and
 apps without the target are refused.
+
+**Entries (ADR-0104).** A form can save a row and start a process with it in one step
+(`store.insert` with `process`), and `flow.submit` starts it later. What Studio relies on in Flow:
+
+- `POST /api/v1/runs` with the same `Idempotency-Key`, person and body answers with the first run for 24
+  hours; the same key with another body is `FLOW-API-IDEMPOTENCY-KEY-REUSED`; a failed request leaves no key.
+  Studio repeats an unanswered start for 23 hours with the stored input, and never after that.
+- Rights and quotas are checked before the key. A refusal of a *repeat* therefore does not prove that the first
+  start failed: the entry stays "unclear". `FLOW-RUN-INPUT-INVALID` does prove it.
+- The input holds text, number, whole number, date (`YYYY-MM-DD`) and yes/no. Flow has no field for a file: a
+  photo is left out, and a text field can take the address of the entry
+  (`https://<studio>/a/<app>/<page>/<entry>`). It opens nothing by itself: Studio asks for the sign-in, and
+  shows the entry and its photo only to people with a right to read the entry.
+
+The state of the hand-over stands in the entry (system column `_flow`): target, time, run id, and the input as
+long as no answer came. It is deleted with the entry and is no part of what the app or an export sees.
 
 **Label.** An answer of `flow.run`, and one of `flow.runs` that is not empty, raises the frame's label to the
 target's `max_class`, at least `internal` and at most `personal` (`personal` for a target without one). What

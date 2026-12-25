@@ -36,7 +36,8 @@
  *    (`host.listen`); only the recognised text reaches the app. `ui.speak` is a
  *    quiet no-op unless this frame got a text from `media.listen` within the last
  *    60 seconds, so an app cannot talk to people on its own.
- * 13. A writing `data.call` is sent only after the shell's own confirmation
+ * 13. A writing `data.call`, and every other effect the gateway holds back
+ *    after a model answer (ADR-0104), is sent only after the shell's own confirmation
  *    (`host.confirmWrite`, S-04 no. 3): the gateway's first answer carries the
  *    dialog's content and a sealed token, which the bridge keeps; the call is
  *    repeated with the token in the envelope only when the person confirmed.
@@ -80,6 +81,12 @@ import { shownPart, type TransportResponse, type WriteReceipt } from "./write.js
 const DEFAULT_MAX_PAYLOAD_BYTES = 1024 * 1024;
 const DEFAULT_MAX_IN_FLIGHT = 32;
 const DEFAULT_TRANSPORT_TIMEOUT_MS = 130_000;
+/** Longest wait for one request of an effect; the person's time in the dialog does not count. */
+const EFFECT_TIMEOUT_MS = 30_000;
+/** A token this close to its end is renewed before it is used (seconds). */
+const TOKEN_MARGIN_S = 5;
+/** Calls the gateway may answer with a request for the person's confirmation; the same list as its `EFFECT_METHODS`. */
+const EFFECT_METHODS: ReadonlySet<string> = new Set<GatewayMethod>(["data.call", "store.insert", "store.update", "store.delete", "store.assign", "egress.send", "flow.submit", "task.complete"]);
 const DEFAULT_RATE = { perSecond: 20, burst: 60 } as const;
 const DEFAULT_REPLAY_WINDOW = 4096;
 const MAX_PRELUDE_REPORTS = 64;
@@ -450,21 +457,43 @@ export function createBridge(options: BridgeOptions): Bridge {
   }
 
   /**
-   * A `data.call` that may write: asks the shell's dialog when the gateway
+   * A call that may write or send: asks the shell's dialog when the gateway
    * says so and repeats the call with the token only after a confirmation.
+   *
+   * `signal` ends with the app's cancel only: the dialog waits for a person.
+   * Each request has a time limit of its own.
    */
-  async function dataCall(call: GatewayCall, signal: AbortSignal): Promise<TransportResponse> {
-    const asked = await options.transport.call(call, signal);
-    const confirmation = asked.ok ? undefined : asked.confirmation;
+  async function effectCall(call: GatewayCall, signal: AbortSignal): Promise<TransportResponse> {
+    const limit = call.method === "data.call" ? transportTimeout : Math.min(transportTimeout, EFFECT_TIMEOUT_MS);
+    const send = async (confirm?: string): Promise<TransportResponse> => {
+      const timeout = AbortSignal.timeout(limit);
+      try {
+        return await options.transport.call(confirm === undefined ? call : { ...call, confirm }, AbortSignal.any([signal, timeout]));
+      } catch (error) {
+        if (timeout.aborted && !signal.aborted) return failure(ERROR_CODES.timeout);
+        throw error;
+      }
+    };
+    const asked = await send();
+    let confirmation = asked.ok ? undefined : asked.confirmation;
     if (confirmation === undefined) {
       return asked;
     }
     const shown = shownPart(confirmation);
+    const askedAt = Date.now();
     if (host.confirmWrite === undefined || !(await host.confirmWrite(shown, signal))) {
       // Cancelled (button, Escape, a click beside the dialog): nothing is sent.
       return failure(ERROR_CODES.confirmationRequired);
     }
-    const response = await options.transport.call({ ...call, confirm: confirmation.token }, signal);
+    if (Date.now() - askedAt > (confirmation.expiresIn - TOKEN_MARGIN_S) * 1000) {
+      // Read for longer than the token lives. A new one is taken only for what the person confirmed.
+      const renewed = await send();
+      confirmation = renewed.ok ? undefined : renewed.confirmation;
+      if (confirmation === undefined || JSON.stringify(shownPart(confirmation)) !== JSON.stringify(shown)) {
+        return renewed.ok || confirmation === undefined ? renewed : failure(ERROR_CODES.confirmationRequired);
+      }
+    }
+    const response = await send(confirmation.token);
     try {
       if (response.ok && response.receipt !== undefined) {
         const undo = undoOf(call, response.receipt);
@@ -479,6 +508,14 @@ export function createBridge(options: BridgeOptions): Bridge {
       }
     } catch {
       // Host errors must not affect the app channel.
+    }
+    return response;
+  }
+
+  async function runEffect(call: GatewayCall, signal: AbortSignal): Promise<RpcResponse> {
+    const response = await effectCall(call, signal);
+    if (!response.ok && response.error.code === ERROR_CODES.killed) {
+      onKilled();
     }
     return response;
   }
@@ -506,7 +543,7 @@ export function createBridge(options: BridgeOptions): Bridge {
     if (streaming && transport.stream !== undefined) {
       response = await transport.stream(call, signal, onChunk);
     } else {
-      response = call.method === "data.call" ? await dataCall(call, signal) : await transport.call(call, signal);
+      response = await transport.call(call, signal);
       if (streaming && response.ok && isPlainObject(response.result)) {
         const message = response.result["message"];
         if (isPlainObject(message) && typeof message["content"] === "string") {
@@ -568,7 +605,9 @@ export function createBridge(options: BridgeOptions): Bridge {
     let response: RpcResponse;
     try {
       response = isGatewayMethod(known)
-        ? await runGatewayMethod({ id, method: known, params: request.params, app }, signal, id)
+        ? EFFECT_METHODS.has(known)
+          ? await runEffect({ id, method: known, params: request.params, app }, controller.signal)
+          : await runGatewayMethod({ id, method: known, params: request.params, app }, signal, id)
         : // Shell methods wait for the person (dialogs), so only the app's own
           // cancel ends them, not the upstream transport timeout.
           await runShellMethod(known, request.params, controller.signal);

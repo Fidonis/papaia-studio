@@ -37,6 +37,7 @@ import type { Tone } from "../../components/Feedback";
 import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
 import { useFrameTitle } from "../../lib/frameHeader";
+import { useMediaQuery } from "../../lib/hooks";
 import { FavouriteButton, useFavourites } from "../catalog/favourites";
 import { noteAppOpened } from "../tour/steps";
 import { AppFrame } from "./AppFrame";
@@ -44,12 +45,14 @@ import { AppInfoDrawer } from "./AppInfoDrawer";
 import { CaptureDialog } from "./CaptureDialog";
 import { DocumentDialog } from "./DocumentDialog";
 import { DisplayViewBar } from "./DisplayViewBar";
-import { leaveFullscreen, useFrameFocus, useSelfRetry } from "./displayView";
+import { leaveFullscreen, useFrameFocus, usePhoneDocument, useSelfRetry } from "./displayView";
 import { LaunchFailure } from "./LaunchFailure";
 import { ListenDialog } from "./ListenDialog";
 import { appCeiling, copyDecision, FlowBound, guardLink, type GuardReason, initialBound } from "./flowGuard";
 import { BundleUrlError, bundleUrl, innerPathFrom, readView, safeDownloadUrl, withView } from "./frame";
-import { distinctPageTitle, FrameBar } from "./FrameBar";
+import { COMPACT_QUERY, distinctPageTitle, FrameBar } from "./FrameBar";
+import { HomeScreenDialog } from "./HomeScreenDialog";
+import { useHomeScreenLinks, useInstallOffer, useStandalone } from "./homeScreen";
 import { useFrameSource } from "./frameToken";
 import { createActivitySource } from "../kiosk/idle";
 import { KioskIdleGuard, useKiosk, useSwitchPerson } from "../kiosk/KioskIdle";
@@ -59,7 +62,7 @@ import { withOfflineQueue } from "../offline/transport";
 import type { PreparedPhoto } from "./photo";
 import { SPEECH_SCOPE, speakLocally, speechRefusal, speechSetUp, stopSpeaking, transcribe } from "./speech";
 import { LinkDialog } from "./LinkDialog";
-import { WriteConfirmDialog } from "./WriteConfirmDialog";
+import { actionOf, WriteConfirmDialog } from "./WriteConfirmDialog";
 import { type ProblemCategory, ReportProblemDialog } from "./ReportProblemDialog";
 import { isFirstAddress, useWayBack, WayBackProvider, withoutOrigin } from "./wayBack";
 
@@ -136,17 +139,27 @@ export function withFlowBound(inner: BridgeTransport, onCall: () => void): Bridg
 
 const NO_DELEGATION = "gateway.flow_delegation_required";
 
+/** What became of a start: the answer itself, or its part `process` when an entry was saved with it (ADR-0104). */
+function startOf(method: string, result: unknown): { readonly status?: unknown; readonly message_key?: unknown } | undefined {
+  if (method !== "store.insert" && method !== "flow.submit") return undefined;
+  const answer = method === "store.insert" ? (result as { readonly process?: unknown } | null)?.process : result;
+  return typeof answer === "object" && answer !== null ? answer : undefined;
+}
+
 /**
  * Wraps the gateway transport so that the shell learns when papaia Flow
  * refuses a start for want of the person's delegation (`true`), and when a
- * later one went through (`false`). The app cannot open Flow's page itself.
+ * later one went through (`false`). An entry is saved whatever becomes of its
+ * start, so the refusal may stand inside a successful answer. The app cannot
+ * open Flow's page itself.
  */
 export function withDelegationWatch(inner: BridgeTransport, onChange: (needed: boolean) => void): BridgeTransport {
   return {
     async call(call, signal) {
       const response = await inner.call(call, signal);
-      if (!response.ok && response.error.message_key === NO_DELEGATION) onChange(true);
-      else if (response.ok && call.method === "egress.send") onChange(false);
+      const start = response.ok ? startOf(call.method, response.result) : undefined;
+      if ((response.ok ? start?.message_key : response.error.message_key) === NO_DELEGATION) onChange(true);
+      else if (response.ok && (call.method === "egress.send" || start?.status === "started")) onChange(false);
       return response;
     },
   };
@@ -274,6 +287,13 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   // A shared terminal keeps "Switch person", a Flow task its way back: no display view there.
   const displayable = kiosk === null && taskId === undefined;
   const display = displayable && view.display;
+  usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !display);
+  // A shared terminal and a single task of Flow are nothing for somebody's home screen.
+  const installable = displayable && !killed && launch.bundle_path !== null;
+  useHomeScreenLinks(launch, installable, { api: config.apiBase, gateway: config.gatewayBase });
+  const installOffer = useInstallOffer(installable);
+  const standalone = useStandalone();
+  const [homeScreenOpen, setHomeScreenOpen] = useState(false);
   const inner = innerPathFrom(params["*"], view.search, location.hash);
   const lastInner = useRef(inner);
   // The deep link is applied once when the app loads; later moves go through `navigate` events.
@@ -480,7 +500,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
       const receipt = tr.t("runner.write.receipt", { time: tr.dateTime(done.executedAt), id: done.id });
       const undo = done.undo;
       toast.show(receipt, "success", {
-        title: `${done.connection}: ${done.function}`,
+        title: `${done.connection}: ${done.operation === undefined ? done.function : tr.t(actionOf(done.operation))}`,
         // The kit's undo window (at least 10 s), as long as the gateway's undo token lives.
         ...(undo === undefined
           ? {}
@@ -676,6 +696,13 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
                 },
               }
             : {})}
+          {...(installable && !standalone
+            ? {
+                onHomeScreen: () => {
+                  setHomeScreenOpen(true);
+                },
+              }
+            : {})}
           onReportProblem={openReport}
           onOpenInfo={() => {
             setInfoOpen(true);
@@ -760,6 +787,14 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
           setPendingListen(null);
         }}
       />
+      <HomeScreenDialog
+        open={homeScreenOpen}
+        app={launch}
+        offer={installOffer}
+        onClose={() => {
+          setHomeScreenOpen(false);
+        }}
+      />
       <AppInfoDrawer
         open={infoOpen}
         launch={launch}
@@ -809,6 +844,8 @@ function OpenedApp({ appRef: ref }: { readonly appRef: string }): ReactNode {
   // app that could not be opened at all is asked for again. A refusal (rights,
   // withdrawn app) still removes it and is not repeated.
   const outage = query.isError && readView(search).display && (query.error.status === 0 || query.error.status >= 500);
+  // Already while the app loads, so that the page does not jump.
+  usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !readView(search).display && (query.isPending || query.data !== undefined) && !(query.isError && !outage));
   useSelfRetry(outage && query.data === undefined, () => void query.refetch());
   // An app link must not be followed by the guided tour (ADR-0063).
   useEffect(noteAppOpened, []);

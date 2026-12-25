@@ -51,6 +51,10 @@ await studio.egress.send("mail", "purchasing-approvals", { subject: "Open reques
 // Start a papaia Flow workflow and show the person their own requests (ADR-0092):
 const run = await studio.flow.start("leave-request", { days: 3 });
 const mine = await studio.flow.runs("leave-request"); // [{ runId, startedAt, status, decision? }]
+// Save an entry and hand it over to a workflow in one step; one entry starts at most one (ADR-0104):
+const process = { target: "driver-orders", fields: { customer: "customer" }, link: { field: "order_link", screen: "orders" } };
+const saved = await studio.store.insert("orders", { customer: "Example Ltd" }, { process: { ...process, key: crypto.randomUUID() } });
+if (saved.process?.status !== "started") await studio.flow.submit("orders", saved.ids[0], process); // later, again
 
 // Mail or a workflow webhook to a target the administrator defined (S12):
 await studio.egress.send("mail", "purchasing-approvals", { subject: "New request", text: "Request 2026-117 waits for you." });

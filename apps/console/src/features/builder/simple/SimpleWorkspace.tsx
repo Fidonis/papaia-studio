@@ -25,6 +25,7 @@ import { useToast } from "../../../components/Toasts";
 import { useI18n } from "../../../i18n";
 import { builderPath } from "../../myapps/MyAppsPage";
 import { ManifestSettings } from "../manifest/ManifestSettings";
+import { PhoneButton } from "../manifest/PhoneButton";
 import { MANIFEST_PATH } from "../manifest/model";
 import { useProcesses } from "../processes/api";
 import { readMetadata, readReach } from "../manifestEdit";
@@ -118,7 +119,7 @@ function SaveFailure({ draft }: { readonly draft: BlockDraft }): ReactNode {
 
 function StartNoticeAlert({ notice, onDismiss }: { readonly notice: StartNotice; readonly onDismiss: () => void }): ReactNode {
   const { t, locale } = useI18n();
-  const kind = notice.kind === undefined || notice.kind === "lab" ? "" : t(notice.kind === "request" ? "simple.start.kinds.request.name" : `simple.start.kinds.${notice.kind}.title`);
+  const kind = notice.kind === undefined || notice.kind === "lab" || notice.kind === "orders" ? "" : t(notice.kind === "request" ? "simple.start.kinds.request.name" : `simple.start.kinds.${notice.kind}.title`);
   let text: string;
   if (notice.source === "assistant") text = notice.summary ?? t("simple.notice.assistant");
   else if (notice.source === "starter") text = t("simple.notice.starter", { kind });
@@ -580,7 +581,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
             onEditAsFile={() => {
               toCode(MANIFEST_PATH);
             }}
-            sections={["general", "visibility", "assistant", "retention"]}
+            sections={["general", "visibility", "homeScreen", "assistant", "retention"]}
             embedded
           />
         </>
@@ -739,6 +740,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
             >
               {t("simple.canvas.wide")}
             </button>
+            <PhoneButton appId={draft.app_id} appSlug={draft.app_slug} manifest={block.state.manifest} appName={draft.app_name} />
           </div>
           <ProblemList problems={problems} screens={screens} onGo={goToProblem} />
           <p className="meta">{tryOut ? t("simple.canvas.tryOutNote") : t("simple.canvas.note")}</p>

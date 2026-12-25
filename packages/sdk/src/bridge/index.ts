@@ -42,6 +42,7 @@ export type {
   TransportResponse,
   WriteClass,
   WriteConfirmRequest,
+  WriteDetail,
   WriteConfirmation,
   WriteDone,
   WriteReceipt,

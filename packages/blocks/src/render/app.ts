@@ -16,11 +16,14 @@ import { html, type CustomBlockFunction, type Env, type FilterValue, type Filter
 import { applyFilters, Filter, startValues } from "./filter.js";
 import { Form } from "./form.js";
 import { Ask, Documents, Page } from "./knowledge.js";
+import { Assignments } from "./assignments.js";
+import { Entries } from "./entries.js";
 import { Requests } from "./requests.js";
 import { Workflow } from "./workflow.js";
 import { DataHub } from "./hub.js";
 import { errorKey, isKilled } from "./format.js";
 import { detectLocale, translator, type Locale, type MessageKey, type Translate } from "./i18n.js";
+import { BarMark } from "./marks.js";
 import { Status } from "./status.js";
 import { Table } from "./table.js";
 import { VoiceBar } from "./voice.js";
@@ -68,6 +71,8 @@ export interface RenderOptions {
   client: StudioClient;
   /** Screen to show; default the first one. */
   screenId?: string;
+  /** Entry to open in the list of entries of that screen (a link to one entry, ADR-0104). */
+  entryId?: string | undefined;
   /** Language of the runtime's own texts; default from the browser. */
   locale?: "de" | "en";
   /** Called when the person switches to another screen. */
@@ -117,12 +122,37 @@ interface AppState {
   readonly asOf: Date | undefined;
   /** False once the platform said that speech recognition is not set up. */
   readonly speech: boolean;
+  /** The person's rights per table; `undefined` until the platform answered, `null` when it does not say. */
+  readonly rights: Readonly<Record<string, readonly string[]>> | null | undefined;
   /** Filter choices by screen id; a screen without an entry has its start values. In memory only. */
   readonly filters: Readonly<Record<string, FilterValues>>;
+  /** Phones: the screens that do not fit into the bar are listed above it. */
+  readonly moreOpen: boolean;
+  /** Phones: the choice of the automatic refresh is shown. */
+  readonly autoOpen: boolean;
 }
+
+/**
+ * Entries of the navigation bar on phones (ADR-0105). With more screens the
+ * last place belongs to "More", so four screens stay in the bar.
+ */
+export const BAR_PLACES = 5;
 
 /** Choices of the automatic refresh: off, 1, 5 or 15 minutes (S-16 Nr. 3). */
 const AUTO_REFRESH = [0, 60, 300, 900] as const;
+
+/**
+ * A title in words, each a box of its own on phones: a line of the narrow bar
+ * then ends between words, and a word is hyphenated only when it is wider than its place.
+ */
+function words(title: string): ComponentChild {
+  return html`<span class="pb-tab-words">${title.trim().split(/\s+/u).map((word, i) => html`${i === 0 ? "" : " "}<span class="pb-tab-word">${word}</span>`)}</span>`;
+}
+
+/** Whether some block of the screen shows figures of a source, or a list of its own, that can be read again. */
+function showsSources(screen: Screen): boolean {
+  return screen.blocks.some((b) => b.type === "requests" || b.type === "assignments" || (b.type !== "ask" && sourcesOf(b).length > 0));
+}
 
 function blockBody(block: Block, env: Env): ComponentChild {
   switch (block.type) {
@@ -150,8 +180,10 @@ function blockBody(block: Block, env: Env): ComponentChild {
       return html`<${Ask} block=${block} env=${env} />`;
     case "workflow":
       return html`<${Workflow} block=${block} env=${env} />`;
+    case "assignments":
+      return html`<${Assignments} block=${block} env=${env} />`;
     case "requests":
-      return html`<${Requests} block=${block} env=${env} />`;
+      return block.table === undefined ? html`<${Requests} block=${block} env=${env} />` : html`<${Entries} block=${block} env=${env} />`;
     case "document":
       return html`<${DocumentReader} block=${block} env=${env} />`;
     case "filter":
@@ -162,7 +194,7 @@ function blockBody(block: Block, env: Env): ComponentChild {
 }
 
 class App extends Component<AppProps, AppState> {
-  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, filters: {} };
+  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, rights: undefined, filters: {}, moreOpen: false, autoOpen: false };
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private autoTimer: ReturnType<typeof setInterval> | undefined;
   private offKilled: (() => void) | undefined;
@@ -182,6 +214,7 @@ class App extends Component<AppProps, AppState> {
     document.addEventListener("visibilitychange", this.onVisible);
     void this.watchLoading();
     void this.askForSpeech();
+    void this.askForRights();
     this.offKilled = this.props.options.client.on("killed", () => {
       this.setState({ killed: true });
     });
@@ -216,9 +249,30 @@ class App extends Component<AppProps, AppState> {
     }
   }
 
+  /** Asks what the person may do, when some screen is only of use with a right. Every call is decided by the platform anyway. */
+  private async askForRights(): Promise<void> {
+    const { options, screens } = this.props;
+    if (options.editor !== undefined || !screens.screens.some((s) => s.onlyFor !== undefined)) return;
+    let rights: AppState["rights"] = null;
+    try {
+      rights = (await options.client.app.info()).tables ?? null;
+    } catch {
+      // Not known: the screen is shown, and the platform refuses what the person may not do.
+    }
+    if (this.mounted) this.setState({ rights });
+  }
+
+  /** The screens that are of use to the person; the builder and a platform that names no rights show all. */
+  private shown(): readonly Screen[] {
+    const { options, screens } = this.props;
+    const { rights } = this.state;
+    if (options.editor !== undefined || rights === null) return screens.screens;
+    return screens.screens.filter(({ onlyFor }) => onlyFor === undefined || rights?.[onlyFor.table]?.includes(onlyFor.right) === true);
+  }
+
   /** Whether some block shows figures of a source that can be read again. */
   private readsSources(): boolean {
-    return this.props.screens.screens.some((s) => s.blocks.some((b) => b.type !== "ask" && sourcesOf(b).length > 0));
+    return this.props.screens.screens.some(showsSources);
   }
 
   /** Notes when the sources of a screen that has just appeared are there, or that some failed. */
@@ -262,20 +316,31 @@ class App extends Component<AppProps, AppState> {
     this.setState({ auto: allowed });
   }
 
-  private dataBar(t: Translate, env: Env): ComponentChild {
+  /**
+   * Refresh, age of the figures and the automatic refresh. On phones it is one
+   * line (`blocks.css`, ADR-0105): symbols instead of words, and the choice of
+   * the automatic refresh behind a button. A screen without figures has no use for it there.
+   */
+  private dataBar(t: Translate, env: Env, screen: Screen): ComponentChild {
     if (this.props.options.editor !== undefined || this.props.screens.display !== undefined || !this.readsSources()) return null;
-    const { asOf, failed, refreshing } = this.state;
+    const { asOf, auto, autoOpen, failed, refreshing } = this.state;
     const id = "pb-data-auto";
-    return html`<div class="pb-data-bar">
-      <button type="button" class="pb-button" aria-disabled=${refreshing ? "true" : undefined} onClick=${() => {
+    const choice = t(`data.auto.${String(auto)}` as MessageKey);
+    return html`<div class=${`pb-data-bar${showsSources(screen) ? "" : " pb-data-idle"}`}>
+      <button type="button" class="pb-button pb-data-refresh" aria-disabled=${refreshing ? "true" : undefined} onClick=${() => {
         void this.refresh(true);
-      }}>${t("data.refresh")}</button>
+      }}><${BarMark} shape="refresh" /><span class="pb-data-word">${t("data.refresh")}</span></button>
+      <button type="button" class=${`pb-button pb-data-more${auto > 0 ? " pb-data-on" : ""}`} aria-label=${`${t("data.auto")}: ${choice}`} aria-expanded=${autoOpen ? "true" : "false"} onClick=${() => {
+        this.setState({ autoOpen: !autoOpen });
+      }}><${BarMark} shape="clock" /></button>
+      <div class=${`pb-data-choice${autoOpen ? " pb-data-choice-open" : ""}`}>
       <label for=${id}>${t("data.auto")}</label>
       <select id=${id} class="pb-input pb-data-auto" value=${String(this.state.auto)} onChange=${(event: Event) => {
         this.setAuto(Number((event.currentTarget as HTMLSelectElement).value));
       }}>
         ${AUTO_REFRESH.map((seconds) => html`<option value=${String(seconds)}>${t(`data.auto.${String(seconds)}` as MessageKey)}</option>`)}
       </select>
+      </div>
       ${refreshing ? html`<span class="pb-data-state">${t("refresh.running")}</span>` : asOf === undefined ? null : html`<span class="pb-data-state">${t("data.as_of", { time: formatAsOf(asOf.toISOString(), env) })}</span>`}
       ${failed && !refreshing ? html`<span class="pb-data-state pb-data-partly">${t("refresh.partly")}</span>` : null}
     </div>`;
@@ -309,11 +374,11 @@ class App extends Component<AppProps, AppState> {
   private dispatch(screen: Screen, request: VoiceRequest): VoiceOutcome {
     switch (request.kind) {
       case "screen":
-        if (!this.props.screens.screens.some((s) => s.id === request.screen)) return { status: "no_target" };
+        if (!this.shown().some((s) => s.id === request.screen)) return { status: "no_target" };
         this.choose(request.screen);
         return { status: "done" };
       case "filter": {
-        const target = this.props.screens.screens.find((s) => s.id === (request.screen ?? screen.id));
+        const target = this.shown().find((s) => s.id === (request.screen ?? screen.id));
         if (target === undefined) return { status: "no_target" };
         this.setFilter(target, request.field, request.value);
         if (target.id !== screen.id) this.choose(target.id);
@@ -367,6 +432,7 @@ class App extends Component<AppProps, AppState> {
     const values = this.state.filters[screen.id] ?? startValues(screen);
     return {
       screenId: screen.id,
+      ...(options.entryId !== undefined && screen.id === (options.screenId ?? screens.screens[0]?.id) ? { entryId: options.entryId } : {}),
       filters: {
         values,
         set: (field, value) => {
@@ -410,8 +476,47 @@ class App extends Component<AppProps, AppState> {
   }
 
   private choose(id: string): void {
-    this.setState({ screenId: id });
+    this.setState({ screenId: id, moreOpen: false });
+    // The bar on phones is always in reach: a new screen starts at its top, not where the last one was left.
+    if (this.props.options.editor === undefined && window.scrollY > 0) window.scrollTo(0, 0);
     this.props.options.onScreenChange?.(id);
+  }
+
+  /**
+   * The screens as tabs; on phones `blocks.css` moves them to the lower edge.
+   * The list stays one list in every width: "More" only shows and hides the
+   * screens that have no place in the bar.
+   */
+  private navigation(t: Translate, screen: Screen): ComponentChild {
+    const screens = this.shown();
+    if (screens.length < 2 || this.props.screens.display !== undefined) return null;
+    const inBar = screens.length > BAR_PLACES ? BAR_PLACES - 1 : screens.length;
+    const open = this.state.moreOpen;
+    const hidden = screens.slice(inBar);
+    const close = (event: KeyboardEvent): void => {
+      if (event.key !== "Escape" || !open) return;
+      event.preventDefault();
+      this.setState({ moreOpen: false });
+      (event.currentTarget as HTMLElement).querySelector<HTMLElement>(".pb-nav-more")?.focus();
+    };
+    return html`<nav class=${`pb-nav${open ? " pb-nav-open" : ""}`} aria-label=${t("nav.label")} onKeyDown=${close}>
+      <ul>
+        ${screens.map(
+          (s, i) => html`<li key=${s.id} class=${i < inBar ? undefined : "pb-nav-rest"}>
+            <button type="button" class=${`pb-tab${s.id === screen.id ? " pb-tab-active" : ""}`} aria-current=${s.id === screen.id ? "page" : undefined} onClick=${() => {
+              this.choose(s.id);
+            }}><span class="pb-tab-text">${words(s.title)}</span></button>
+          </li>`,
+        )}
+        ${hidden.length === 0
+          ? null
+          : html`<li key="pb-more" class="pb-nav-more-item">
+              <button type="button" class=${`pb-tab pb-nav-more${hidden.some((s) => s.id === screen.id) ? " pb-tab-active" : ""}`} aria-expanded=${open ? "true" : "false"} onClick=${() => {
+                this.setState({ moreOpen: !open });
+              }}><span class="pb-tab-text">${t("nav.more")}</span></button>
+            </li>`}
+      </ul>
+    </nav>`;
   }
 
   private frame(block: Block, env: Env): ComponentChild {
@@ -454,7 +559,12 @@ class App extends Component<AppProps, AppState> {
   override render(): ComponentChild {
     const { screens } = this.props;
     const t = translator(this.locale());
-    const screen = screens.screens.find((s) => s.id === this.state.screenId) ?? screens.screens[0];
+    const visible = this.shown();
+    const screen = visible.find((s) => s.id === this.state.screenId) ?? visible[0];
+    if (this.state.rights === undefined && this.props.options.editor === undefined && screens.screens.some((s) => s.id === this.state.screenId && s.onlyFor !== undefined)) {
+      // Asked for a screen that may not be for this person: neither it nor another one before that is known.
+      return html`<div class="pb-app" lang=${this.locale()}><p class="pb-state" role="status">${t("loading")}</p></div>`;
+    }
     if (screen === undefined) {
       return html`<div class="pb-app"><p class="pb-state pb-state-error" role="alert">${t("error.no_screen")}</p></div>`;
     }
@@ -468,21 +578,9 @@ class App extends Component<AppProps, AppState> {
     return html`<div class=${classes} lang=${this.locale()}>
       <header class="pb-header">
         <${env.heading(0)} class="pb-title">${screen.title}<//>
-        ${screens.screens.length > 1 && display === undefined
-          ? html`<nav class="pb-nav" aria-label=${t("nav.label")}>
-              <ul>
-                ${screens.screens.map(
-                  (s) => html`<li key=${s.id}>
-                    <button type="button" class=${`pb-tab${s.id === screen.id ? " pb-tab-active" : ""}`} aria-current=${s.id === screen.id ? "page" : undefined} onClick=${() => {
-                      this.choose(s.id);
-                    }}>${s.title}</button>
-                  </li>`,
-                )}
-              </ul>
-            </nav>`
-          : null}
+        ${this.navigation(t, screen)}
       </header>
-      ${this.dataBar(t, env)}
+      ${this.dataBar(t, env, screen)}
       ${display !== undefined
         ? html`<${DisplayBar} display=${display} env=${env} still=${editor !== undefined} asOf=${this.state.asOf} failed=${this.state.failed} show=${(id: string) => {
             this.choose(id);

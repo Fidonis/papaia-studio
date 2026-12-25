@@ -317,6 +317,11 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "The attachment does not exist or belongs to another app.",
         "Der Anhang existiert nicht oder gehört zu einer anderen App.",
     ),
+    "assignee_unknown": (
+        "This person cannot take the entry: they cannot open the app or may not edit its entries.",
+        "Diese Person kann den Eintrag nicht übernehmen: Sie kann die App nicht öffnen "
+        "oder darf darin keine Einträge bearbeiten.",
+    ),
     "offline_entry_expired": (
         "This entry was saved offline more than 72 hours ago and was discarded.",
         "Dieser Eintrag wurde vor mehr als 72 Stunden offline gespeichert und verworfen.",
@@ -356,6 +361,12 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "later or ask the administrators.",
         "Flow steht Studio derzeit nicht zur Verfügung. Es wurde nichts gesendet; bitte "
         "versuchen Sie es später erneut oder wenden Sie sich an die Verwaltung.",
+    ),
+    "flow_target_missing": (
+        "The administration has not enabled this process for apps yet. Nothing was started; the "
+        "entry can be handed over later.",
+        "Die Verwaltung hat diesen Ablauf noch nicht für Apps freigeschaltet. Es wurde nichts "
+        "gestartet; der Eintrag lässt sich später übergeben.",
     ),
     "flow_process_enabled": (
         "This workflow is already enabled for apps.",

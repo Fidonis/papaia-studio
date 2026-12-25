@@ -41,7 +41,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 from papaia_kit.catalog import Catalog
 
 from papaia_studio_core.classes import DataClass
-from papaia_studio_core.manifest import manifest_from_mapping
+from papaia_studio_core.manifest import manifest_from_mapping, person_ref
 from papaia_studio_core.presets import load_preset
 from papaia_studio_core.pseudonym import Pseudonymizer
 from papaia_studio_core.scopes import format_scope, scopes_from_manifest
@@ -370,6 +370,9 @@ class FakeControlPlane:
     assistant_members: list[dict[str, Any]] = field(default_factory=list)
     #: Bodies the gateway sent to the member lookup.
     member_lookups: list[dict[str, Any]] = field(default_factory=list)
+    #: Directory of ``/internal/v1/apps/people`` and the bodies sent to it (ADR-0104).
+    people: list[dict[str, Any]] = field(default_factory=list)
+    people_lookups: list[dict[str, Any]] = field(default_factory=list)
     #: Body of ``/api/v1/qualifications/me``; ``None`` answers 404.
     qualification: dict[str, Any] | None = None
     #: Studio's own task items per person (``sub`` of the principal assertion);
@@ -448,6 +451,19 @@ class FakeControlPlane:
             wanted = set(body["subs"])
             found = [m for m in self.assistant_members if m["sub"] in wanted]
             return httpx.Response(200, json={"members": found})
+        if path == "/internal/v1/apps/people":
+            body = json.loads(request.content)
+            self.people_lookups.append(body)
+            people = self.people
+            if "subs" in body:
+                people = [p for p in people if p["sub"] in body["subs"]]
+            elif "ref" in body:
+                people = [
+                    p for p in people if person_ref(TENANT, body["app_id"], p["sub"]) == body["ref"]
+                ]
+            elif "search" in body:
+                people = [p for p in people if body["search"].lower() in p["name"].lower()]
+            return httpx.Response(200, json={"people": people, "more": False})
         if path == "/internal/v1/assistant/apps":
             self.resolve_assertions.append(request.headers.get("x-papaia-studio-principal", ""))
             return httpx.Response(200, json={"apps": self.assistant_apps})
@@ -710,6 +726,7 @@ class Harness:
         version: str = RELEASE_ID,
         csrf: str | None = None,
         frame: str | None = None,
+        confirm: str | None = None,
     ) -> httpx.Response:
         body: dict[str, Any] = {
             "v": 1,
@@ -722,6 +739,8 @@ class Harness:
         }
         if frame is not None:
             body["frame"] = frame
+        if confirm is not None:
+            body["confirm"] = confirm
         return await self.client.post(
             "/gw/v1/rpc",
             json=body,
@@ -863,6 +882,7 @@ def build_harness(
             # Most tests exercise the implicit frame; frame enforcement has its own tests.
             ifc=ifc or IfcSettings(require_frames=False),
             own_hosts=own_hosts,
+            public_url=PUBLIC_URL,
             speech=speech or SpeechSettings(),
         ),
         state=state,

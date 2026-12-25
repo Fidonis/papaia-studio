@@ -17,7 +17,7 @@ const allowed = { allowed: true, reason_code: "ok", required_level: "Q1", tier: 
 const model = (alias: string, images: boolean) => ({ alias, images, location: "local", max_class: "internal", decision: allowed, with_data: allowed });
 const options = (...models: readonly ReturnType<typeof model>[]): ManifestOptions => ({ llm_models: models, views: [], connectors: [], teams: [] }) as unknown as ManifestOptions;
 
-const TEXTS: DefaultTexts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "T", form: "F", checklist: "L", item: "I", entries: "Entries", submit: "S", status: "S", statusGood: "G", statusOther: "O", statusHigh: "H", document: "Read a document", imageModel: "vision" };
+const TEXTS: DefaultTexts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "T", form: "F", checklist: "L", item: "I", entries: "Entries", submit: "S", status: "S", statusGood: "G", statusOther: "O", statusHigh: "H", accepted: "Accepted", done: "Done", document: "Read a document", imageModel: "vision" };
 const START: Screens = {
   version: 1,
   tables: [
@@ -146,7 +146,7 @@ describe("document block in the builder", () => {
 
   it("reads a text with any model and then keeps no page", async () => {
     const block = await open(options(model("plain", false), model("vision", true)));
-    await flip("Keep the picture of the first page");
+    await flip("Keep the pictures of the pages");
     await userEvent.selectOptions(screen.getByRole("combobox", { name: /What is read/u }), "Dictated or typed text");
     expect(block()).toMatchObject({ input: "text" });
     expect(block().pageColumn).toBeUndefined();
@@ -157,7 +157,7 @@ describe("document block in the builder", () => {
 
   it("keeps page and text in columns of the right kind", async () => {
     const block = await open();
-    await flip("Keep the picture of the first page");
+    await flip("Keep the pictures of the pages");
     await flip("Keep the text that was read");
     expect(block()).toMatchObject({ pageColumn: "picture", textColumn: "text_of_the_document" });
     expect(errorsOf(current)).toEqual([]);

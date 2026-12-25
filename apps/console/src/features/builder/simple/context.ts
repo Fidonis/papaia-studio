@@ -112,6 +112,8 @@ export function useDefaultTexts(): DefaultTexts {
     statusHigh: t("simple.defaults.statusHigh"),
     document: t("simple.defaults.document"),
     imageModel: imageModel(options),
+    accepted: t("simple.assign.accepted"),
+    done: t("simple.assign.done"),
   };
 }
 
