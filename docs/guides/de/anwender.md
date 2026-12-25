@@ -195,7 +195,7 @@ eigenes Symbol und öffnet sich direkt.
    deren Menü.
 
 - Die App braucht immer eine Verbindung und öffnet sich nicht offline.
-- Auf dem iPhone melden Sie sich beim ersten Öffnen vom Home-Bildschirm noch einmal an.
+- Auf dem iPhone melden Sie sich beim ersten Öffnen vom Startbildschirm noch einmal an.
 - Ist die Seite in einer anderen App geöffnet, zum Beispiel in einem Chat, öffnen Sie sie zuerst in
   Safari oder Chrome.
 - Ist papaia Studio selbst schon auf dem Gerät installiert, bietet der Browser für eine einzelne App

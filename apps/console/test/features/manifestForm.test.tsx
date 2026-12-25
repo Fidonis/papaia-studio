@@ -454,7 +454,7 @@ describe("the app on the home screen (ADR-0105)", () => {
   it("sets name, symbol and colour and shows the picture people get", async () => {
     const { latest, container } = setup();
     expect(look(latest())).toBeUndefined();
-    await userEvent.type(await screen.findByRole("textbox", { name: /^Label on the home screen/u }), "My orders ");
+    await userEvent.type(await screen.findByRole("textbox", { name: /^Label on the start screen/u }), "My orders ");
     await userEvent.click(screen.getByRole("radio", { name: "Lorry" }));
     await userEvent.click(screen.getByRole("radio", { name: "Teal" }));
     // The space at the end is not part of the name.

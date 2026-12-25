@@ -71,8 +71,8 @@ describe("the way to the home screen", () => {
     [IPAD, 0, "desktop"],
     [PIXEL, 5, "android"],
     [PIXEL_CHAT, 5, "embedded"],
-  ])("is judged by the browser (%#)", (agent, touch, way) => {
-    expect(homeScreenWay(agent, touch)).toBe(way);
+  ])("is judged by the browser (%#)", (name, touch, way) => {
+    expect(homeScreenWay(name, touch)).toBe(way);
   });
 
   it("shows a QR code and the address on a computer", async () => {
@@ -91,7 +91,7 @@ describe("the way to the home screen", () => {
     browser(IPHONE);
     open();
     await userEvent.click(await screen.findByRole("button", { name: /^Details/u }));
-    await userEvent.click(await screen.findByRole("button", { name: "Add to home screen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add to start screen" }));
     const dialog = await screen.findByRole("dialog", { name: "App on the phone" });
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
     expect(within(dialog).getByText(/you sign in once more/u)).toBeInTheDocument();
@@ -103,7 +103,7 @@ describe("the way to the home screen", () => {
     browser(IPHONE_CHAT);
     open();
     await userEvent.click(await screen.findByRole("button", { name: /^Details/u }));
-    await userEvent.click(await screen.findByRole("button", { name: "Add to home screen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add to start screen" }));
     expect(await screen.findByText(/It does not work from here/u)).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "" })).toBeNull();
   });
@@ -119,7 +119,7 @@ describe("the way to the home screen", () => {
       window.dispatchEvent(event);
     });
     expect(event.defaultPrevented).toBe(true);
-    await userEvent.click(await screen.findByRole("button", { name: "Add to home screen" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Add to start screen" }));
     await userEvent.click(await screen.findByRole("button", { name: "Install" }));
     expect(prompt).toHaveBeenCalledOnce();
     expect(await screen.findByText(/The app was not added/u)).toBeInTheDocument();

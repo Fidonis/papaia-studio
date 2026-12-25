@@ -6206,7 +6206,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.inbox",
-    "text": "Inbox",
+    "text": "Tray",
     "kind": "text"
   },
   {
@@ -6271,7 +6271,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.homeScreen.name",
-    "text": "Label on the home screen",
+    "text": "Label on the start screen",
     "kind": "text"
   },
   {
@@ -6286,7 +6286,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.homeScreen.previewLabel",
-    "text": "This is how the app looks on the home screen",
+    "text": "This is how the app looks on the start screen",
     "kind": "text"
   },
   {
@@ -6716,7 +6716,7 @@
   },
   {
     "key": "features/builder/manifest/i18n:manifestForm.section.homeScreenIntro",
-    "text": "What the app is called and looks like on the home screen of a phone. Each person adds it there themselves.",
+    "text": "What the app is called and looks like on the start screen of a phone. Each person adds it there themselves.",
     "kind": "text"
   },
   {
@@ -12371,7 +12371,7 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.add",
-    "text": "Add to home screen",
+    "text": "Add to start screen",
     "kind": "text"
   },
   {
@@ -12386,12 +12386,12 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.android.step2",
-    "text": "Choose “Add to home screen” or “Install app”.",
+    "text": "Choose “Install app” or the entry that adds the page to the start screen.",
     "kind": "text"
   },
   {
     "key": "features/runner/i18n:device.homeScreen.android.step3",
-    "text": "Confirm. “{name}” is then on the home screen or in the list of apps.",
+    "text": "Confirm. “{name}” is then on the start screen or in the list of apps.",
     "kind": "text"
   },
   {
@@ -12436,7 +12436,7 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.ios.note",
-    "text": "When you open it from the Home Screen for the first time, you sign in once more.",
+    "text": "When you open it from the start screen for the first time, you sign in once more.",
     "kind": "text"
   },
   {
@@ -12446,12 +12446,12 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.ios.step2",
-    "text": "Choose “Add to Home Screen”. If you do not see it, scroll down or tap “More”.",
+    "text": "Choose the entry with the plus sign in a square; it puts the page on the start screen. If you do not see it, scroll down or tap “More”.",
     "kind": "text"
   },
   {
     "key": "features/runner/i18n:device.homeScreen.ios.step3",
-    "text": "Leave “Open as Web App” switched on if it is shown, and tap “Add”. “{name}” is then on the Home Screen.",
+    "text": "Leave “Open as Web App” switched on if it is shown, and tap “Add”. “{name}” is then on the start screen.",
     "kind": "text"
   },
   {
@@ -12471,7 +12471,7 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.scan",
-    "text": "Scan the code with your phone's camera, or open this address there. You can then add the app to the home screen.",
+    "text": "Scan the code with your phone's camera, or open this address there. You can then add the app to the start screen.",
     "kind": "text"
   },
   {

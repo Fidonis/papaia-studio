@@ -290,7 +290,7 @@ it the app still works: it says that speech recognition is not set up, and peopl
   of a table become cards. This happens by itself; you set nothing.
 - Keep the titles of the screens short, and put the most used ones first: five fit into the bar. With six
   or more, four stay there and **More** lists the others.
-- **Name, symbol and colour** for the home screen are under **Settings**, **On the phone**. They apply from
+- **Name, symbol and colour** for the start screen are under **Settings**, **On the phone**. They apply from
   the next published version. Without a choice the app has its own name and a plain symbol.
 - **Open on the phone** above the preview shows a QR code once the app has a published version.
 - Apps published before 0.3.0 get the new navigation and tables with their next version.

@@ -81,11 +81,13 @@ needed. One picture serves every shape, because the symbol stays inside the safe
 
 ### Installing
 
-The frame bar offers "Add to home screen" on phones and "On the phone" with a QR code on computers;
-the builder has the same code next to its preview. The dialog uses the browser's own offer
-(`beforeinstallprompt`) where there is one. Otherwise it describes the browser's menu, on iPhones the
-share menu, and inside other apps (chat, mail) it says that it does not work there. The way is judged
-by the browser's name, because no browser says whether it can add to the home screen. Shared
+The frame bar offers "Add to start screen" on phones and "On the phone" with a QR code on computers;
+the builder has the same code next to its preview. (The texts say "start screen", because the glossary
+keeps "home" out of them; iPhones call the entry "Add to Home Screen", so the steps describe its symbol.)
+The dialog uses the browser's own offer (`beforeinstallprompt`) where there is one. Otherwise it
+describes the browser's menu, on iPhones the share menu, and inside other apps (chat, mail) it says
+that it does not work there. The way is judged by the browser's name, because no browser says whether
+it can add to the home screen. Shared
 terminals, Flow tasks and stopped apps get no offer.
 
 Every dialog says that the app needs a connection. Bundles stay uncached (ADR-0057).

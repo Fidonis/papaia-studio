@@ -12436,7 +12436,7 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.ios.note",
-    "text": "Beim ersten Öffnen vom Home-Bildschirm melden Sie sich noch einmal an.",
+    "text": "Beim ersten Öffnen vom Startbildschirm melden Sie sich noch einmal an.",
     "kind": "text"
   },
   {
@@ -12446,12 +12446,12 @@
   },
   {
     "key": "features/runner/i18n:device.homeScreen.ios.step2",
-    "text": "Wählen Sie „Zum Home-Bildschirm“. Fehlt der Eintrag, scrollen Sie nach unten oder tippen Sie auf „Mehr“.",
+    "text": "Wählen Sie den Eintrag mit dem Pluszeichen im Quadrat; er legt die Seite auf den Startbildschirm. Fehlt er, scrollen Sie nach unten oder tippen Sie auf „Mehr“.",
     "kind": "text"
   },
   {
     "key": "features/runner/i18n:device.homeScreen.ios.step3",
-    "text": "Lassen Sie „Als Web-App öffnen“ eingeschaltet, falls es angezeigt wird, und tippen Sie auf „Hinzufügen“. Danach liegt „{name}“ auf dem Home-Bildschirm.",
+    "text": "Lassen Sie „Als Web-App öffnen“ eingeschaltet, falls es angezeigt wird, und tippen Sie auf „Hinzufügen“. Danach liegt „{name}“ auf dem Startbildschirm.",
     "kind": "text"
   },
   {

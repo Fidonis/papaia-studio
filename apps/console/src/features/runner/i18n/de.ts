@@ -72,9 +72,9 @@ export const deviceDe = {
     declined: "Die App wurde nicht hinzugefügt. Über das Menü des Browsers geht es jederzeit:",
     ios: {
       step1: "Tippen Sie auf „Teilen“, das Quadrat mit dem Pfeil nach oben. In neueren Versionen von Safari finden Sie es hinter den drei Punkten.",
-      step2: "Wählen Sie „Zum Home-Bildschirm“. Fehlt der Eintrag, scrollen Sie nach unten oder tippen Sie auf „Mehr“.",
-      step3: "Lassen Sie „Als Web-App öffnen“ eingeschaltet, falls es angezeigt wird, und tippen Sie auf „Hinzufügen“. Danach liegt „{name}“ auf dem Home-Bildschirm.",
-      note: "Beim ersten Öffnen vom Home-Bildschirm melden Sie sich noch einmal an.",
+      step2: "Wählen Sie den Eintrag mit dem Pluszeichen im Quadrat; er legt die Seite auf den Startbildschirm. Fehlt er, scrollen Sie nach unten oder tippen Sie auf „Mehr“.",
+      step3: "Lassen Sie „Als Web-App öffnen“ eingeschaltet, falls es angezeigt wird, und tippen Sie auf „Hinzufügen“. Danach liegt „{name}“ auf dem Startbildschirm.",
+      note: "Beim ersten Öffnen vom Startbildschirm melden Sie sich noch einmal an.",
     },
     android: {
       step1: "Öffnen Sie das Menü des Browsers, meist die drei Punkte.",
