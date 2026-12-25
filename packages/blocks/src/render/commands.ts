@@ -58,7 +58,7 @@ const FILLER: ReadonlySet<string> = new Set(
   (
     "ach also bitte danke der die das den dem denn doch du dir einmal es eigentlich gern gerne gerade gibt haben hab habe hallo ich ihr insgesamt ist jetzt kann kannst koennen koennte koenntest " +
     "koennten mach mache mal mich mir moechte nochmal nun oeffne oeffnen sag sage sagen schnell sie sind uns unser unsere wir will wuerde wuerdest zeig zeige zeigen anzeigen bitteschoen " +
-    "a an are can could do does have hello hey i is it just me my now of our please show tell thanks the there to us want we would you open"
+    "a an are can could do does have hello hey i is it just me now of our please show tell thanks the there to us want we would you open"
   ).split(" "),
 );
 

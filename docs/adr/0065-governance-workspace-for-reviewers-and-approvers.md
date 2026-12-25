@@ -132,3 +132,14 @@ role still works for realms that map it.
 
 The task inbox that gathers reviews, kill-switch confirmations and other four-eyes work in one place
 is recorded in ADR-0066.
+
+## Amendment 2026-12-25: the whole change, and reasons that can be read
+
+* The code diff of a review compares with **the last version a review approved**, not with the parent commit
+  (`GET /api/v1/reviews/{id}/code-diff`). The submit dialog saves the audience as a commit of its own, so the
+  parent hid everything before it. Versions that went live without a review do not count as a base, because
+  nobody looked at them. Without an approved version every file is shown. Who may read it does not change.
+* The reason of a decision is part of the review for everyone who may read the review. The people responsible
+  for the app read the reason of a rejection and of requested changes with the version (`review` of
+  a release), by role and without a name; a comment on an approval stays with the review. The trail
+  still holds no text.
