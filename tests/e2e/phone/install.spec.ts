@@ -1,7 +1,7 @@
 /**
  * Several apps of one origin on the home screen (ADR-0105), as the full
  * Chromium judges them: read over the DevTools protocol, with the manifests the
- * control plane writes. Runs in the project `phone-chromium` only, because no
+ * control plane writes. Runs in the project `mobile-chromium` only, because no
  * other browser reports its judgement.
  */
 import { type BrowserContext, chromium, expect, type Page, test } from "@playwright/test";

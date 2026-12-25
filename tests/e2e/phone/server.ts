@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { createMockTransport, type MockTransport, parseMockFixtures } from "../../../packages/sdk/dist/mock/index.js";
 import { APP_HEADERS, SHELL_ORIGIN } from "../harness/config.ts";
 import { HIDDEN, ORDERS, PHONE_APP_ORIGIN, PHONE_APP_PORT, PHONE_ORIGIN, PHONE_PORT, SESSION, STOCK } from "./config.ts";
-import { orderRows, orderScreens } from "./screens.ts";
+import { labelScreens, orderRows, orderScreens } from "./screens.ts";
 
 type Lang = "de" | "en";
 
@@ -122,7 +122,7 @@ function launch(app: (typeof APPS)[number], lang: Lang): unknown {
     release_number: 1,
     digest: "0".repeat(64),
     entry: "index.html",
-    bundle_path: `/p/${lang}/index.html`,
+    bundle_path: `/p/${app.slug === STOCK.slug ? "labels" : lang}/index.html`,
     bundle_url: null,
     frame_policy: { sandbox: "allow-scripts", allow: "", referrer_policy: "no-referrer", csp_connect_src: "'none'", network: "none" },
     granted_scopes: ["store:orders", "media:photo"],
@@ -222,19 +222,19 @@ async function shell(req: IncomingMessage, res: ServerResponse): Promise<void> {
   send(res, 200, "text/html; charset=utf-8", rendered.documents[sessionOf(req) ?? "de"], rendered.headers);
 }
 
-/** The app host: `/p/<language>/<file>` is the block app template with the suite's screens. */
+/** The app host: `/p/<language>/<file>` is the block app template with the suite's screens, `/p/labels/` the one with long titles. */
 async function appHost(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const [, , lang = "", ...rest] = new URL(req.url ?? "/", PHONE_APP_ORIGIN).pathname.split("/");
   const path = rest.join("/");
   const headers = { ...APP_HEADERS, "Content-Security-Policy": (APP_HEADERS["Content-Security-Policy"] ?? "").replace(SHELL_ORIGIN, PHONE_ORIGIN) };
   if (path === "app.screens.js") {
-    send(res, 200, "text/javascript; charset=utf-8", `export default ${JSON.stringify(orderScreens(lang === "en" ? "en" : "de"))};\n`, headers);
+    send(res, 200, "text/javascript; charset=utf-8", `export default ${JSON.stringify(lang === "labels" ? labelScreens() : orderScreens(lang === "en" ? "en" : "de"))};\n`, headers);
     return;
   }
   const found = await file(TEMPLATE, path);
   if (found === undefined) send(res, 404, "text/plain", "not found", headers);
   // The builder writes the language of the author into the page.
-  else if (path === "index.html") send(res, 200, TYPES[".html"] ?? "text/html", found.toString("utf8").replace('lang="de"', `lang="${lang}"`), headers);
+  else if (path === "index.html") send(res, 200, TYPES[".html"] ?? "text/html", found.toString("utf8").replace('lang="de"', `lang="${lang === "en" ? "en" : "de"}"`), headers);
   else send(res, 200, TYPES[extname(path)] ?? "application/octet-stream", found, headers);
 }
 

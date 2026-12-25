@@ -20,8 +20,8 @@ import { PHONE_ORIGIN } from "./phone/config.ts";
  *   fixed API; axe in light and dark mode and 320 px reflow per route. Needs
  *   nothing but Node and Chromium (ADR-0064).
  * - **Phone suite** (`phone/`): the production console in the frame the
- *   gateway renders with a sandboxed block app, on phone profiles of Chromium
- *   and WebKit (ADR-0105). Needs `uv`.
+ *   gateway renders with a sandboxed block app (ADR-0105), in the projects
+ *   `mobile-chromium` and `mobile-webkit`. Needs `uv`.
  * - **Exfiltration suite** (`exfil/`): malicious fixture apps served by the
  *   real Python app-host, framed like the console does, against attacker
  *   HTTP/TCP/UDP listeners; Chromium, Firefox and WebKit. Needs `uv`. With
@@ -37,13 +37,20 @@ const ci = process.env["CI"] !== undefined;
 
 const HARNESS_SPECS = /(sandbox|bridge|kill|kiosk-idle|templates|vetted-libs)\.spec\.ts$/u;
 
+/**
+ * Apps on phones (ADR-0105) run in the two mobile projects, next to the harness
+ * suites; only Chromium tells whether it would install an app (`install.spec.ts`).
+ */
+const PHONE_SPECS = /phone\/phone\.spec\.ts$/u;
+const INSTALL_SPECS = /phone\/install\.spec\.ts$/u;
+
 const harnessProjects: Project[] = [
   { name: "chromium", use: { ...devices["Desktop Chrome"] } },
   { name: "firefox", use: { ...devices["Desktop Firefox"] } },
   { name: "webkit", use: { ...devices["Desktop Safari"] } },
-  { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
-  { name: "mobile-webkit", use: { ...devices["iPhone 13"] } },
-].map((project) => ({ ...project, testMatch: HARNESS_SPECS, use: { ...project.use, baseURL: SHELL_ORIGIN } }));
+  { name: "mobile-chromium", testMatch: [HARNESS_SPECS, PHONE_SPECS, INSTALL_SPECS], use: { ...devices["Pixel 7"] } },
+  { name: "mobile-webkit", testMatch: [HARNESS_SPECS, PHONE_SPECS], use: { ...devices["iPhone 13"] } },
+].map((project) => ({ testMatch: HARNESS_SPECS, ...project, use: { ...project.use, baseURL: SHELL_ORIGIN } }));
 
 const EXFIL_SPECS = /exfil\/exfil\.spec\.ts$/u;
 
@@ -72,13 +79,7 @@ const consoleProjects: Project[] = [
   { name: "console-mobile-chromium", use: { ...devices["Pixel 7"] } },
 ].map((project) => ({ ...project, testMatch: CONSOLE_SPECS, use: { ...project.use, baseURL: CONSOLE_ORIGIN, locale: "de-DE" } }));
 
-const phoneProjects: Project[] = [
-  // Only Chromium tells whether it would install an app (`install.spec.ts`).
-  { name: "phone-chromium", testMatch: /phone\/(phone|install)\.spec\.ts$/u, use: { ...devices["Pixel 7"] } },
-  { name: "phone-webkit", testMatch: /phone\/phone\.spec\.ts$/u, use: { ...devices["iPhone 13"] } },
-].map((project) => ({ ...project, use: { ...project.use, baseURL: PHONE_ORIGIN, locale: "de-DE" } }));
-
-const projects: Project[] = [...harnessProjects, ...exfilProjects, ...consoleProjects, ...phoneProjects, { name: "unit", testMatch: /\.unit\.spec\.ts$/u }];
+const projects: Project[] = [...harnessProjects, ...exfilProjects, ...consoleProjects, { name: "unit", testMatch: /\.unit\.spec\.ts$/u }];
 
 /*
  * Full-stack projects: the publish flow, RBAC and kill switch

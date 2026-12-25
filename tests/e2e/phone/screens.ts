@@ -52,3 +52,9 @@ export function orderRows(lang: "de" | "en"): readonly Record<string, unknown>[]
     photo: null,
   }));
 }
+
+/** The longest German screen titles of the builder's starters and templates, five in one bar. */
+export function labelScreens(): Record<string, unknown> {
+  const titles = ["Auftragsübersicht", "Schichtcheckliste", "Neuer Eintrag", "Umsatz und Rechnungen", "Maschinenrundgang"];
+  return { version: 1, screens: titles.map((title, i) => ({ id: `s${String(i)}`, title, blocks: [{ id: `h${String(i)}`, type: "heading", text: title }] })) };
+}
