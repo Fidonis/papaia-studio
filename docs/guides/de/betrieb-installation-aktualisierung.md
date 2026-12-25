@@ -14,15 +14,16 @@ Die Stückliste des Kerns nennt die Images von Studio noch nicht. Ohne die Optio
 Digests und installiert nichts; mit ihr nimmt er genau diese Digests für Studio an. Vergleichen Sie sie vorher mit
 den Versionshinweisen.
 
-Der Befehl fragt die Werte aus `papaia-app.yaml` ab, erzeugt Passwörter und Tokens und legt die
-Realm-Clients und die beiden Proxy-Hosts `studio` und `apps` an. Die sechs Schlüssel erzeugt er
-**nicht**, und er startet Studio nicht. Drei Schritte bleiben; die Befehle dazu stehen in der
+Der Befehl fragt die Werte aus `papaia-app.yaml` ab, erzeugt Passwörter, Tokens und die sechs
+Schlüssel und legt die Realm-Clients und die beiden Proxy-Hosts `studio` und `apps` an. Er startet
+Studio nicht. Drei Schritte bleiben; die Befehle dazu stehen in der
 [README der Erweiterung](../../../deploy/papaia-addon/README.md#installation-via-papaia-ctl) (englisch):
 
-1. **Sechs Schlüssel.** Tragen Sie in der `.env` der Erweiterung für jeden Eintrag `*_KEY`, der
-   `CHANGE_ME` enthält oder leer ist, einen eigenen Wert aus `openssl rand -base64 32` ein. Bewahren
-   Sie die Werte sicher auf: Ohne sie sind gespeicherte Daten, Pseudonyme und Audit-Log nicht mehr
-   lesbar. An einem Terminal fragt die Installation danach; bestätigen Sie die Frage nicht leer.
+1. **Schlüssel sichern.** Bewahren Sie die `.env` der Erweiterung sicher auf
+   (`addons/papaia-studio/.env` im Konfigurationsverzeichnis): Ohne die sechs Schlüssel
+   (`PAPAIA_STUDIO_*_COOKIE_SECRET`) sind gespeicherte Daten, Pseudonyme und Audit-Log nicht mehr
+   lesbar. Eigene Schlüssel tragen Sie nur vor dem ersten Start ein, in `PAPAIA_STUDIO_*_KEY`.
+   Installationen aus der Zeit vor 0.3 behalten ihre Schlüssel dort; leeren oder ändern Sie sie nie.
 2. **Zertifikate, wenn `papaia-ctl` nicht als root läuft:** einmal `sudo tools/papaia-ctl pki renew`
    ([Gründe, und die Befehle für Kern 1.14.0](../../../deploy/papaia-addon/README.md#images-and-certificates)).
 3. **Starten:** `tools/papaia-ctl addon start papaia-studio`.
