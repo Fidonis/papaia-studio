@@ -190,6 +190,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Nobody approves code they wrote themselves by way of a version that went live without a review. Authors now count
+  since the last version a review approved, the same changes the reviewer is shown, no longer since the version
+  before.
 - **Reviewers see every change since the last version a review approved**, a first version as a whole. The page
   showed only the last saved step, often just the audience, while a changed text stayed invisible. New
   `GET /api/v1/reviews/{id}/code-diff`. The lines of the bundled runtime files load when a file is opened.
