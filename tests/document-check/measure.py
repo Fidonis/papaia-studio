@@ -32,7 +32,6 @@ from pathlib import Path
 from typing import Any
 
 import httpx
-from pydantic import HttpUrl
 
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -124,7 +123,7 @@ async def measure(
     """Every chosen document, one after the other: this is no load test."""
     backend = LlmBackendConfig(
         id="measured",
-        base_url=HttpUrl(args.base_url),
+        base_url=args.base_url,
         model=args.model,
         api_key_ref=None if key is None else f"env:{_KEY}",
         location=LlmLocation.LOCAL,

@@ -121,7 +121,8 @@ platform; never edit them by hand in a block app.
   (longtext) the copied text; none of these columns is also a field. The check looks for signs of
   dangerous goods: `resultColumn` is a `choice` with exactly the options `found`, `possible`,
   `none`, `unreadable` (give them readable names in `labels`), `signsColumn` a `longtext`,
-  `articles` an own table of the customer with article and UN number. Never call a document free of dangerous goods.
+  `articles` an own table of the customer with article and UN number. Never call a document
+  free of dangerous goods.
 - `filter {title?, fields: [{field, label?, control: select|multi|daterange|search, default?}]}`
   filters the rows of every block on the same screen that has the field. A field appears in one
   filter per screen. `daterange` needs a date; its default is `today`, `last_7_days`,
