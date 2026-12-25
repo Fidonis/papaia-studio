@@ -7860,6 +7860,131 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.handOver.addList",
+    "text": "Liste der Einträge hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.choose",
+    "text": "Spalte wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.columnsHint",
+    "text": "Diese Angaben stehen bei jedem Eintrag. Ein Foto öffnet sich auf Knopfdruck.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.enableText",
+    "text": "Apps dürfen diesen Ablauf noch nicht starten. Sie können die App schon verwenden: Einträge werden gespeichert und lassen sich nach der Freischaltung übergeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.entriesHint",
+    "text": "Mit einer Tabelle stehen hier auch Einträge, die noch nicht übergeben sind.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.entriesOf",
+    "text": "Zeigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.fields",
+    "text": "Was der Ablauf bekommt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.fieldsHint",
+    "text": "Wählen Sie zu jedem Feld des Ablaufs die passende Spalte.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.labelColumn",
+    "text": "Bezeichnung eines Eintrags",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.link",
+    "text": "Link zum Eintrag",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.missing",
+    "text": "Der Ablauf verlangt dieses Feld.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.noList",
+    "text": "Eine Liste der Einträge zeigt später, was aus jedem geworden ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.nothing",
+    "text": "Nichts übergeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offline",
+    "text": "Auch ohne Verbindung erfassen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offlineClass",
+    "text": "Das geht nur für Daten bis zur Stufe „Intern“ und ohne personenbezogene Spalten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offlineHint",
+    "text": "Neue Einträge bleiben verschlüsselt auf dem Gerät und werden gesendet, sobald die Verbindung wieder da ist. Fotos brauchen eine Verbindung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.photo",
+    "text": "Ein Foto lässt sich nicht übergeben. Mit dem Link zum Eintrag öffnet es, wer ihn sehen darf.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.requestsNote",
+    "text": "Wer welche Einträge sieht, legen Sie beim Teilen der App fest. Die Vorschau zeigt Beispiele.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.runsOnly",
+    "text": "Nur gesendete Anträge",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.switch",
+    "text": "An einen Ablauf übergeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.switchHint",
+    "text": "Jeder gespeicherte Eintrag startet einen Ablauf in papaia Flow, zum Beispiel eine Freigabe. Klappt das nicht, bleibt der Eintrag gespeichert und lässt sich später übergeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.title",
+    "text": "Nach dem Speichern",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.unknownTarget",
+    "text": "Den Ablauf hinter „{target}“ gibt es noch nicht, oder Sie sehen ihn hier nicht. Einträge werden gespeichert und warten, bis er freigeschaltet ist. Sie können auch einen anderen wählen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.warnEnable",
+    "text": "{name}: Der Ablauf ist noch nicht für Apps freigeschaltet. Einträge werden bis dahin nur gespeichert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.warnFields",
+    "text": "{name}: Was der Ablauf verlangt, passt nicht zu dem, was das Formular übergibt. Prüfen Sie die Felder im Baustein.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.added",
     "text": "{name} hinzugefügt",
     "kind": "text"
@@ -10220,6 +10345,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templates.orders",
+    "text": "Unterwegs Aufträge erfassen, auch ohne Verbindung, und zur Freigabe weitergeben.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templates.voice",
     "text": "Beim Rundgang Maschinen prüfen, Bemerkungen diktieren und Zustände abfragen.",
     "kind": "text"
@@ -12277,6 +12407,16 @@
   {
     "key": "features/runner/i18n:device.offline.limits",
     "text": "Gespeichert werden nur neue Einträge, nie Änderungen oder Löschungen, und nur Daten bis zur Klasse „intern“. Einträge, die älter als 72 Stunden sind, Einträge anderer Personen und Einträge gestoppter Apps werden verworfen. Auch das Abmelden verwirft sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.offline.notHandedOver.one",
+    "text": "{count} Eintrag ist gespeichert, aber noch nicht übergeben. Öffnen Sie die App und übergeben Sie ihn dort.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.offline.notHandedOver.other",
+    "text": "{count} Einträge sind gespeichert, aber noch nicht übergeben. Öffnen Sie die App und übergeben Sie sie dort.",
     "kind": "text"
   },
   {
@@ -22910,6 +23050,46 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.action",
+    "text": "Aktion",
+    "kind": "button"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.delete",
+    "text": "Einträge löschen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.flow",
+    "text": "Ablauf starten",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.mail",
+    "text": "E-Mail senden",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.other",
+    "text": "Aktion ausführen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.task",
+    "text": "Aufgabe abschließen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.update",
+    "text": "Einträge ändern",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.webhook",
+    "text": "Daten an einen Webhook senden",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.affects",
     "text": "Betroffen: {affected}.",
     "kind": "text"
@@ -22927,6 +23107,21 @@
   {
     "key": "i18n:base.runner.write.connection",
     "text": "Anbindung",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.content",
+    "text": "Inhalt",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.contentMore.one",
+    "text": "Ein weiteres Feld wird hier nicht gezeigt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.contentMore.other",
+    "text": "{count} weitere Felder werden hier nicht gezeigt.",
     "kind": "text"
   },
   {
@@ -22965,6 +23160,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.model",
+    "text": "Die App {app} hat eine Antwort eines Sprachmodells verwendet. Prüfen Sie deshalb, was jetzt geschehen soll. Ohne Ihre Bestätigung geschieht nichts.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.modelTitle",
+    "text": "Bitte prüfen: {action}",
+    "kind": "title"
+  },
+  {
     "key": "i18n:base.runner.write.noObject",
     "text": "nicht angegeben",
     "kind": "text"
@@ -22987,6 +23192,11 @@
   {
     "key": "i18n:base.runner.write.reversible",
     "text": "Sie können die Änderung danach kurz rückgängig machen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.target",
+    "text": "Ziel",
     "kind": "text"
   },
   {

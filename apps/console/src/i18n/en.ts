@@ -334,8 +334,8 @@ const base = {
     write: {
       title: "Confirm change in {system}",
       intro: "The app {app} wants to write into a connection. Nothing is sent without your confirmation.",
-      model: "The app {app} has used an answer of a language model. So please check what is about to happen. Nothing happens without your confirmation.",
-      modelTitle: "Please check: {action}",
+      model: "The app {app} has used an answer of a model. So please check what is about to happen. Nothing happens without your confirmation.",
+      modelTitle: "Please confirm: {action}",
       target: "Target",
       action: "Action",
       actions: {

@@ -7860,6 +7860,131 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.handOver.addList",
+    "text": "Add a list of the entries",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.choose",
+    "text": "Choose a column",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.columnsHint",
+    "text": "These details are shown with every entry. A photo opens at the press of a button.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.enableText",
+    "text": "Apps may not start this workflow yet. You can use the app already: entries are saved and can be handed over once it is enabled.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.entriesHint",
+    "text": "With a table, entries that are not handed over yet are listed too.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.entriesOf",
+    "text": "Show",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.fields",
+    "text": "What the workflow gets",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.fieldsHint",
+    "text": "Choose the matching column for each field of the workflow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.labelColumn",
+    "text": "Name of an entry",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.link",
+    "text": "Link to the entry",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.missing",
+    "text": "The workflow needs this field.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.noList",
+    "text": "A list of the entries shows later what became of each one.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.nothing",
+    "text": "Hand over nothing",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offline",
+    "text": "Record without a connection too",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offlineClass",
+    "text": "This works only for data up to the level “Internal” and without columns about people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offlineHint",
+    "text": "New entries stay encrypted on the device and are sent as soon as the connection is back. Photos need a connection.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.photo",
+    "text": "A photo cannot be handed over. With the link to the entry, everyone who may see it can open the photo.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.requestsNote",
+    "text": "You decide who sees which entries when you share the app. The preview shows examples.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.runsOnly",
+    "text": "Sent requests only",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.switch",
+    "text": "Hand over to a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.switchHint",
+    "text": "Every saved entry starts a workflow in papaia Flow, for example an approval. If that does not work, the entry stays saved and can be handed over later.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.title",
+    "text": "After saving",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.unknownTarget",
+    "text": "The workflow behind “{target}” does not exist yet, or you cannot see it here. Entries are saved and wait until it is enabled. You can also choose another one.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.warnEnable",
+    "text": "{name}: the workflow is not enabled for apps yet. Until then entries are only saved.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.warnFields",
+    "text": "{name}: what the workflow needs does not match what the form hands over. Check the fields in the block.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.history.added",
     "text": "{name} added",
     "kind": "text"
@@ -10220,6 +10345,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templates.orders",
+    "text": "Record orders on the road, also without a connection, and pass them on for approval.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templates.voice",
     "text": "Check machines on a walk-round, dictate remarks and ask for states.",
     "kind": "text"
@@ -12277,6 +12407,16 @@
   {
     "key": "features/runner/i18n:device.offline.limits",
     "text": "Only new entries are kept, never changes or deletions, and only data up to the class “internal”. Entries older than 72 hours, entries of other people and entries of stopped apps are discarded. Signing out discards them too.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.offline.notHandedOver.one",
+    "text": "{count} entry is saved, but not handed over yet. Open the app and hand it over there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.offline.notHandedOver.other",
+    "text": "{count} entries are saved, but not handed over yet. Open the app and hand them over there.",
     "kind": "text"
   },
   {
@@ -22910,6 +23050,46 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.action",
+    "text": "Action",
+    "kind": "button"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.delete",
+    "text": "Delete entries",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.flow",
+    "text": "Start a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.mail",
+    "text": "Send an email",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.other",
+    "text": "Carry out an action",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.task",
+    "text": "Complete a task",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.update",
+    "text": "Change entries",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.webhook",
+    "text": "Send data to a webhook",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.affects",
     "text": "Affected: {affected}.",
     "kind": "text"
@@ -22927,6 +23107,21 @@
   {
     "key": "i18n:base.runner.write.connection",
     "text": "Connection",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.content",
+    "text": "Content",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.contentMore.one",
+    "text": "One more field is not shown here.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.contentMore.other",
+    "text": "{count} more fields are not shown here.",
     "kind": "text"
   },
   {
@@ -22965,6 +23160,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.model",
+    "text": "The app {app} has used an answer of a language model. So please check what is about to happen. Nothing happens without your confirmation.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.modelTitle",
+    "text": "Please check: {action}",
+    "kind": "title"
+  },
+  {
     "key": "i18n:base.runner.write.noObject",
     "text": "not given",
     "kind": "text"
@@ -22987,6 +23192,11 @@
   {
     "key": "i18n:base.runner.write.reversible",
     "text": "You can undo the change briefly afterwards.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.target",
+    "text": "Target",
     "kind": "text"
   },
   {

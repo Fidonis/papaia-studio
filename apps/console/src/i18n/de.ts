@@ -337,8 +337,8 @@ const base = {
     write: {
       title: "Änderung in {system} bestätigen",
       intro: "Die App {app} möchte in eine Anbindung schreiben. Ohne Ihre Bestätigung wird nichts gesendet.",
-      model: "Die App {app} hat eine Antwort eines Sprachmodells verwendet. Prüfen Sie deshalb, was jetzt geschehen soll. Ohne Ihre Bestätigung geschieht nichts.",
-      modelTitle: "Bitte prüfen: {action}",
+      model: "Die App {app} hat eine Antwort eines Modells verwendet. Sehen Sie deshalb nach, was jetzt geschehen soll. Ohne Ihre Bestätigung geschieht nichts.",
+      modelTitle: "Bitte bestätigen: {action}",
       target: "Ziel",
       action: "Aktion",
       actions: {

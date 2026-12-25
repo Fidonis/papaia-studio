@@ -4262,15 +4262,22 @@ class RpcService:
             except SubmissionInputError as exc:
                 raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
 
+        # What goes out: a repeat sends what was sent before, whatever the row says now.
+        content = (
+            dict(mark.input)
+            if mark is not None and mark.state == "sent" and mark.input is not None
+            else build(seen[0])
+        )
         if not confirmed:
             await self._require_person_after_model(
                 call,
                 "send",
                 "flow.submit",
                 params.target,
-                request=params.model_dump(mode="json"),
+                # With the content: a row changed behind the dialog needs another "yes".
+                request=params.model_dump(mode="json") | {"input": content},
                 connection=FLOW_NAME,
-                content=build(seen[0]),
+                content=content,
                 # The row may hold a model answer that another frame stored.
                 stored=bool(call.manifest.permissions_of(LlmPermission)),
             )
@@ -4292,7 +4299,9 @@ class RpcService:
                 # Changed to a higher class since it was decided on.
                 raise RpcError.gateway(ErrorCode.CONFLICT, "entry changed, retry")
             if before is None or before.state == "open":
-                return FlowMark("sent", params.target, now, first_at=now, input=build(claim))
+                if build(claim) != content:
+                    raise RpcError.gateway(ErrorCode.CONFLICT, "entry changed, retry")
+                return FlowMark("sent", params.target, now, first_at=now, input=content)
             if (
                 before.state == "started"
                 or before.target != params.target

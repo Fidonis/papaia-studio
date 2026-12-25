@@ -112,3 +112,11 @@ app with any address in it.
   (`task.complete`) after a model answer; the
   builder leaves tools with a drifted pin out of its catalog view; the kit suite runs in CI once
   the kit with the corpus is vendored.
+
+## Amendment 2026-12-25: every effect has its dialog
+
+[ADR-0104](0104-entries-handed-over-to-a-process.md) closes the first follow-up. `store.update`,
+`store.delete`, `egress.send` and `task.complete` still answer `confirmation_required` after a model answer, with the
+same reason and module code. The `confirmation` object now also carries what the shell shows (target, object,
+content) and a single-use token for exactly this call. Without the person's confirmation, and on channels without
+a shell, the effect stays refused. The check keeps its place right after the rights decision.

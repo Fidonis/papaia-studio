@@ -226,7 +226,7 @@ export const simpleEn: Widen<typeof simpleDe> = {
     columnsHint: "These details are shown with every entry. A photo opens at the press of a button.",
     requestsNote: "You decide who sees which entries when you share the app. The preview shows examples.",
     warnEnable: "{name}: the workflow is not enabled for apps yet. Until then entries are only saved.",
-    warnFields: "{name}: what the workflow needs does not match what the form hands over. Check the fields in the block.",
+    warnFields: "{name}: what the workflow needs does not match what the form hands over. Check the fields in the building block.",
   },
   defaults: {
     heading: "New heading",

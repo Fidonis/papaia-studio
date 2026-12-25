@@ -48,6 +48,7 @@ nur für das, was Bausteine nicht können.
 | Foto (ab 0.2) | `studio.media.capturePhoto()` | `{kind: media, capture: [photo], class: <klasse>}` |
 | Gesprochenes als Text | `studio.media.listen({maxSeconds: 15})` | `{kind: media, capture: [speech], class: <klasse>}` |
 | Antrag an einen Ablauf in papaia Flow senden, Stand sehen | `studio.flow.start("<ziel>", eingaben)`, `studio.flow.runs("<ziel>")` | `{kind: egress, channel: flow, targets: [<ziel>]}` |
+| Eintrag speichern und in einem Schritt an einen Ablauf übergeben | `studio.store.insert("<tabelle>", eintrag, {process: {target, fields, key}})`, `studio.flow.submit(…)`, `studio.flow.entries(…)` | `store` und `egress` wie oben |
 | Wer nutzt die App | `studio.user.me()` (Anzeigename, Sprache) | keine |
 
 `store.query` liefert Einträge seitenweise; mit `newestFirst: true` kommt der zuletzt angelegte

@@ -65,7 +65,11 @@ All calls return promises and reject with an error that has `code` (`undeclared`
   an administrator-defined target; `studio.flow.run(target, runId)` -> `{status, decision?}` and
   `studio.flow.runs(target)` -> the person's own requests, newest first. `status` is `running`,
   `waiting`, `approved`, `rejected`, `completed`, `ended` or `unknown`. Needs
-  `{kind: egress, channel: flow, targets: [...]}`.
+  `{kind: egress, channel: flow, targets: [...]}`. To save a row and start a process with it, use
+  `studio.store.insert(table, row, {process: {target, fields: {<process field>: <column>},
+  link?: {field, screen}, key: <new UUID>}})` -> `{ids, process: {status: "started"|"open"|
+  "unclear", ...}}`; keep `key` and call again after an error. `studio.flow.submit(table, id,
+  process)` tries again, `studio.flow.entries(table, ids, target)` reads the states.
 - `studio.ui.notify(text | {message, level})`, `studio.ui.copy(text)`, `studio.ui.setTitle(t)`,
   `studio.ui.navigate("/inner/path")`, `studio.ui.openLink(url)` (asks the person),
   `studio.ui.speak(text)` -> `{spoken}` (only shortly after `media.listen`).
@@ -95,7 +99,8 @@ platform; never edit them by hand in a block app.
   `chart {source, x, y?, aggregate, chart: bar|horizontal_bar|stacked_bar|line|area|pie|donut,
   title?, series?, dateGroup?, limit?, drill?}`,
   `table {source, columns?: [{field, label?}], search?, editable?, export?, pageSize?}`,
-  `form {table, fields: [{column, label?, help?, default?}], submitLabel?, successMessage?}`,
+  `form {table, fields: [{column, label?, help?, default?}], submitLabel?, successMessage?,
+  process?, offline?}`,
   `checklist {table, items, period: day|shift|none, notes?}` (its table has the columns `item`
   text, `done` boolean, `period` text and, with notes, `note` longtext), `custom {module,
   sources?, tables?}` for hand-written code, `documents {source, titleField, textField?,
@@ -108,6 +113,12 @@ platform; never edit them by hand in a block app.
   and shows its state; `requests {target, title?}` lists the person's own requests with date and
   state. `target` is one of the "processes" of the request, and the fields belong to the process:
   the author takes them over in the builder. Use both together for a form with approval.
+- `process: {target, fields: [{name, column}], link?}` of a form hands every saved entry over to a
+  process: `name` is a field of the process, `column` one of the table (never a photo), `link` a
+  text field of the process that gets the address of the entry. `requests {target, table, labelColumn?,
+  columns?}` then lists the entries of that table with their state. Use both when the entries must
+  also stay in the app; with `offline: true` the form works without a connection (class up to
+  `internal`, no personal columns).
 - `filter {title?, fields: [{field, label?, control: select|multi|daterange|search, default?}]}`
   filters the rows of every block on the same screen that has the field. A field appears in one
   filter per screen. `daterange` needs a date; its default is `today`, `last_7_days`,
@@ -209,8 +220,8 @@ _SCREENS_RULES: Final = """\
 9. Use `voice` only when the description asks for speaking, dictating or hands-free use. Give each
    command two or three short phrases people would really say, and set `language`.
 10. Write titles, labels and phrases in the language of the description.
-11. A process (`workflow`, `requests`) only with a target from the "processes" list or one the
-   current app already uses. Leave its `fields` as they are, and never invent a target. When none is
+11. A process (`workflow`, `requests`, `process` of a form) only with a target from the "processes"
+   list or one the current app already uses. Leave its `fields` as they are, and never invent a target. When none is
    listed, use a form on an app table instead.
 12. Set `formats` for a field only when its meaning is certain from its name, its type or the
    description (a currency, a share, a unit), never for a guess. When a field goes, its format goes.

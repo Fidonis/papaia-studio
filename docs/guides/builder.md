@@ -240,6 +240,41 @@ Good to know:
 - **An entry the workflow does not accept** is marked in the form with the reason. The entries stay.
 - When the app has read data above the class the target allows, nothing is sent.
 
+## Entries that go on to a workflow
+
+Use this when entries should stay in the app **and** somebody else has to act on them, for example drivers who
+record orders. The template **Driver orders** shows it ready to use: key figures, the recorded orders with
+their state, and a form with customer, pick-up, delivery, date, goods, dangerous goods and a photo.
+
+In the settings of a **form**, under **After saving**:
+
+- **Hand over to a workflow**: every saved entry starts a workflow of papaia Flow. Choose for each field of
+  the workflow the column it gets; columns with the same name are matched for you.
+- **A photo cannot be handed over.** Give a text field of the workflow **Link to the entry** instead. Whoever
+  decides opens the link, signs in and sees entry and photo, if they may see the entry in the app.
+- **Record without a connection too**: new entries wait, encrypted, on the device. This works up to the
+  level "Internal" and without columns about people. Photos need a connection.
+
+**My requests** can list the entries of the table instead of the sent requests alone. Every entry then says
+where it stands:
+
+| State | Meaning | What the person can do |
+|---|---|---|
+| Saved, not handed over yet | Nothing was started: the workflow is not enabled yet, papaia Flow could not be reached, or it refused the entry | **Hand over now** |
+| Hand-over not confirmed yet | papaia Flow did not answer. The workflow may run already | **Check again**; it never starts a second one |
+| In progress, waiting, approved, rejected, ... | The state in papaia Flow | nothing |
+| Handed over | Somebody else's entry. What became of it is shown in papaia Flow to those who may see it | nothing |
+
+**Before the workflow exists** you can use the app already. Entries are saved and wait in the list; once two
+administrators have enabled the workflow, everyone hands over their own.
+
+**Who sees what:** when you share the app, choose "everyone adds entries and sees only their own". For
+dispatchers, who see all of them, open the settings of the app, **Storage**, and add their group with *read*
+and all entries. Only the person who recorded an entry can hand it over.
+
+After an answer of a model in the app, Studio shows what is about to be saved and sent, and asks
+first.
+
 ## Building a display app
 
 A display app hangs on a screen and only shows data. Start with **Display** on the new-app page, or

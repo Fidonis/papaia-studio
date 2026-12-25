@@ -148,14 +148,15 @@ shapes of Flow's contract (`deploy/compose/suite-double/neighbours.py`).
 | Spec | Proves |
 |---|---|
 | `suite/flow.spec.ts` | An author sees the own workflows with fields; a request to enable one reaches the administrators and its answer comes back; an order form names the broken rule and no word of Flow; the order waits in "My requests", is rejected by someone else in a Studio app that serves the step, and reads rejected; the sender can neither open nor decide the step; "My data" names the number of started workflows. |
+| `suite/driver-orders.spec.ts` | Entries handed over to a workflow (ADR-0104) from the template "Driver orders" on a phone: an order recorded before the workflow is enabled waits and is handed over later; an order with a photo starts one run and its state follows the decision; an order recorded without a connection is stored and started once; a second driver sees neither order nor photo, the dispatcher sees all and opens order and photo through the link. |
 | `suite/modules.spec.ts` | With exchanged person tokens: `papaia-me`, `papaia-work` and `flow-console` read the same Studio tasks as the console and reach nothing else; Flow's app list holds three fields; the personal area reads its section; the workplace calls the builder MCP server; foreign, forged and wrongly addressed tokens are refused; the way back takes no address from outside. |
 | `suite/chat-clients.spec.ts` | Chat clients (ADR-0099): an unregistered id and the platform's own names are refused; a registered program signs in by device sign-in under its own name and calls the builder MCP server; one administrator switches it off for running connections while the built-in client goes on, two switch it on again; a lower class binds a running connection at once. |
 | `suite/states.spec.ts` | Flow stops and starts in the catalog while Studio runs: a quiet state, no error page, no way back into a module that does not run. |
 | `suite/update.spec.ts` | The core's write lock during a platform update (ADR-0100): saving is refused with the reason, reading and signing in go on, the notice comes and goes without reloading the app, an entry with offline capture is stored once afterwards, a damaged lock counts as on, an emergency stop can be set. |
 
 `make suite-test` runs them with one worker. The specs name nothing of the stand-in but its marker text, so
-they also run against a real papaia Flow under the same address that has the workflows `suite-order` and
-`suite-travel`. The stand-in is no proof of Flow itself.
+they also run against a real papaia Flow under the same address that has the workflows `suite-order`,
+`suite-driver-order` and `suite-travel`. The stand-in is no proof of Flow itself.
 
 ## Known gaps recorded as tests
 

@@ -46,6 +46,7 @@ console. Write code only for what blocks cannot do.
 | Photo (0.2) | `studio.media.capturePhoto()` | `{kind: media, capture: [photo], class: <class>}` |
 | Speech to text | `studio.media.listen({maxSeconds: 15})` | `{kind: media, capture: [speech], class: <class>}` |
 | Send a request to a papaia Flow process, see its state | `studio.flow.start("<target>", input)`, `studio.flow.runs("<target>")` | `{kind: egress, channel: flow, targets: [<target>]}` |
+| Save an entry and hand it over to a process in one step | `studio.store.insert("<table>", row, {process: {target, fields, key}})`, `studio.flow.submit(…)`, `studio.flow.entries(…)` | `store` and `egress` as above |
 | Who is using the app | `studio.user.me()` (display name, locale) | none |
 
 `store.query` gives pages of entries; with `newestFirst: true` the entry added last comes first. Never

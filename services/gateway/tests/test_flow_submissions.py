@@ -542,8 +542,19 @@ async def test_a_stored_model_answer_needs_the_person_in_a_fresh_frame_too(rig: 
     assert error["code"] == "confirmation_required"
     assert {"name": "customer", "value": "Muster GmbH"} in error["confirmation"]["details"]
     assert rig.flow.runs == {}
+    # The "yes" was for what the dialog showed: a row changed behind it asks again.
+    async with rig.pool.connection() as conn:
+        await conn.execute(
+            f"UPDATE \"{schema_name(APP_ID)}\".orders SET customer = 'Other'"  # noqa: S608 - test
+        )
+    stale = await rig.h.rpc("flow.submit", submit, confirm=error["confirmation"]["token"])
+    assert stale.json()["error"]["reason_codes"] == ["confirmation_invalid"]
+    assert rig.flow.runs == {}
+    error = (await rig.h.rpc("flow.submit", submit)).json()["error"]
+    assert {"name": "customer", "value": "Other"} in error["confirmation"]["details"]
     done = await rig.ok("flow.submit", submit, confirm=error["confirmation"]["token"])
     assert done["status"] == "started"
+    assert rig.flow.runs["1"]["input"]["customer"] == "Other"
 
 
 # ---------------------------------------------------------------- drivers and dispatcher

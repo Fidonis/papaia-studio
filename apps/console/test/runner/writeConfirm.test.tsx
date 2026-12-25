@@ -78,8 +78,8 @@ describe("WriteConfirmDialog", () => {
 
   it("shows after a model answer what is sent where, as text (ADR-0104)", async () => {
     const { onDone, container } = open(FLOW);
-    const dialog = await screen.findByRole("dialog", { name: "Please check: Start a workflow" });
-    expect(dialog).toHaveTextContent("The app Belege has used an answer of a language model.");
+    const dialog = await screen.findByRole("dialog", { name: "Please confirm: Start a workflow" });
+    expect(dialog).toHaveTextContent("The app Belege has used an answer of a model.");
     expect(dialog.querySelector('[data-pk-confirm="integration"]')).toHaveTextContent("papaia Flow");
     expect(dialog.querySelector('[data-pk-confirm="object"]')).toHaveTextContent("driver-orders");
     expect(dialog).toHaveTextContent("Example Ltd");
@@ -101,7 +101,7 @@ describe("WriteConfirmDialog", () => {
     ["toString", "Carry out an action"],
   ])("names %s in words", async (operation, action) => {
     open({ ...FLOW, operation });
-    expect(await screen.findByRole("dialog", { name: `Please check: ${action}` })).toBeInTheDocument();
+    expect(await screen.findByRole("dialog", { name: `Please confirm: ${action}` })).toBeInTheDocument();
   });
 
   it("has no axe violations", async () => {
