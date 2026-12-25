@@ -275,5 +275,7 @@ describe("openRoles", () => {
     expect(myOpenRoles({ ...REVIEW, review: older })).toEqual([]);
     expect(myOpenRoles(REVIEW)).toEqual(["data_owner"]);
     expect(openRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["mystery", "iso"], decisions: [] } })).toEqual(["iso"]);
+    // A colleague decides as `peer` (profiles for small organisations).
+    expect(myOpenRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["peer"], my_roles: ["peer"], decisions: [] } })).toEqual(["peer"]);
   });
 });

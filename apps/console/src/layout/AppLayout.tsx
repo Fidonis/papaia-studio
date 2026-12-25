@@ -28,6 +28,7 @@ import { BrandingProvider } from "../lib/branding";
 import { frameHeading } from "../lib/frameHeader";
 import { uiProfileOf } from "../api/contract02";
 import { useRead } from "../api/queries";
+import { ROLES } from "../api/types";
 import { delegableRoles, DEPUTIES_PATH } from "../features/deputies/Deputies";
 import { OfflineStatus } from "../features/offline/OfflineStatus";
 import { AppDomainNotice } from "./AppDomainNotice";
@@ -137,8 +138,14 @@ function Console({ isAvailable }: AppLayoutProps): ReactNode {
   const me = useRead("me", []);
   const hidden = useMemo(() => hiddenItemIds(uiProfileOf(me.data)), [me.data]);
   const sections = useMemo(
-    () => visibleNavigation(session.user.roles, session.user.qualification, isAvailable, hidden),
-    [session.user.roles, session.user.qualification, isAvailable, hidden],
+    () =>
+      visibleNavigation(
+        session.user.reviewer === true ? [...session.user.roles, ROLES.reviewer] : session.user.roles,
+        session.user.qualification,
+        isAvailable,
+        hidden,
+      ),
+    [session.user.roles, session.user.reviewer, session.user.qualification, isAvailable, hidden],
   );
 
   const inboxCount = useInboxCount(sections.some((s) => s.items.some((i) => i.id === "inbox")));

@@ -219,7 +219,7 @@ const base = {
   },
   tier: { G: "Stufe G (grün)", T: "Stufe T (Team)", H: "Stufe H (hoch)", K: "Stufe K (kritisch)" },
   // What a tier means for people who use apps: who checked the app (M6/F3).
-  tierPlain: { G: "Ohne Prüfung", T: "Vom Team geprüft", H: "Von Datenverantwortlichen geprüft", K: "Mit Datenschutz geprüft" },
+  tierPlain: { G: "Geringes Risiko", T: "Mittleres Risiko", H: "Hohes Risiko", K: "Sehr hohes Risiko" },
   dataClass: {
     public: "Öffentlich",
     internal: "Intern",
@@ -250,6 +250,7 @@ const base = {
     iso: "Informationssicherheit",
     dpo: "Datenschutzbeauftragte Person",
     works_council: "Betriebsrat",
+    peer: "Kollegin oder Kollege",
   },
   authMode: {
     gateway_sts: "Ausweis des Gateways",
@@ -1139,6 +1140,7 @@ const base = {
         rejected: "Prüfung abgelehnt",
         changes_requested: "Änderungen angefordert",
         sod_denied: "Prüfung verweigert (Funktionstrennung)",
+        passed_on: "Offene Prüfung auf die nächste Version übertragen",
       },
       kill: {
         triggered: "Not-Aus ausgelöst",

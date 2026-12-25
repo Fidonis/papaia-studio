@@ -57,15 +57,15 @@ from papaia_studio_control_plane.models import (
     PrincipalRecord,
     Release,
 )
+from papaia_studio_control_plane.services import approval_debt
 from papaia_studio_control_plane.services import apps as app_service
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.common import OwnerRole, get_app, owner_subs
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.principals import audience_size
 from papaia_studio_core.checks import Bundle, CheckConfig, run_checks
-from papaia_studio_core.diff import promotion_decision
-from papaia_studio_core.manifest import Manifest, Reach
-from papaia_studio_core.risk import RiskTier, WorksCouncilRoute, classify
+from papaia_studio_core.manifest import Manifest, Reach, manifest_from_mapping
+from papaia_studio_core.risk import WorksCouncilRoute, classify
 from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
 
 __all__ = [
@@ -309,17 +309,18 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
     preset = await active_preset(ctx, session, actor.tenant)
     catalog = await load_catalog(session, actor.tenant)
     bundle = Bundle.from_mapping(state.files)
-    previous = (
-        await session.get(Release, app.current_release_id) if app.current_release_id else None
-    )
+    running = await session.get(Release, app.current_release_id) if app.current_release_id else None
+    base = await approval_debt.comparison_base(session, app)
     report = run_checks(
         bundle,
         CheckConfig(
             preset=preset,
             catalog=catalog,
             author=actor.principal,
-            previous=await app_service.previous_snapshot(ctx, previous),
+            previous=await app_service.previous_snapshot(ctx, base),
+            running=None if running is None else manifest_from_mapping(running.manifest),
             app_version="preview",
+            force_review=app.audit_relevant_forced,
         ),
     )
     report_dict = {k: v for k, v in report.to_dict().items() if k != "sbom"}
@@ -346,20 +347,17 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
     if manifest.metadata.team != app.team:
         result.team_change = {"before": app.team, "after": manifest.metadata.team}
     diff = report.diff
-    digest = release_digest(bundle.files)
-    promotion = promotion_decision(
-        diff, preset, release_digest=digest, report_relevant=manifest.metadata.report_relevant
-    )
-    needs_review = diff.requires_review and risk.tier > RiskTier.G
+    # Sampling is decided at request time; the preview never samples.
+    debts = await approval_debt.open_debts(session, app)
+    route = await app_service.review_route(session, app, risk, preset, diff, debts, now)
     if report.blocked or risk.blocked or error is not None:
         outcome = "blocked"
-    elif needs_review and not risk.post_review_allowed:
+    elif route == "pre":
         outcome = "review"
-    elif needs_review:
+    elif route is not None:
         outcome = "post_review"
     else:
         outcome = "auto_promote"
-    del promotion  # sampling is decided at request time; the preview never samples
     scopes = sorted(scopes_from_manifest(manifest))
     data_class = catalog.data_class_of_manifest(manifest)
     personal = data_class.value not in {"public", "internal"}
@@ -377,7 +375,7 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
     result.tier = risk.tier.value
     result.approvers = [r.value for r in risk.required_approver_roles]
     result.sla_working_days = risk.sla_working_days
-    result.review_required = needs_review
+    result.review_required = route is not None
     result.outcome = outcome
     result.purpose_required = personal and not manifest.metadata.purpose
     result.retention_required = (

@@ -53,6 +53,7 @@ from papaia_studio_control_plane.models import (
 )
 from papaia_studio_control_plane.roles import COMPLIANCE_READERS, approver_platform_role
 from papaia_studio_control_plane.services import (
+    approval_debt,
     deputies,
     four_eyes,
     shares,
@@ -91,7 +92,7 @@ from papaia_studio_core.qualification import (
     QualificationLevel,
     authorize_author_action,
 )
-from papaia_studio_core.risk import ApproverRole
+from papaia_studio_core.risk import ApproverRole, RiskTier
 from papaia_studio_core.sod import (
     CommitRef,
     SodContext,
@@ -106,6 +107,7 @@ __all__ = [
     "delegate",
     "get_review",
     "last_approved_release",
+    "may_review",
     "may_read_release_under_review",
     "queue_query",
     "reject",
@@ -575,6 +577,7 @@ async def approve(
         review.status = "approved"
         review.closed_at = now
         release.reviewed = True
+        await approval_debt.settle_successors(session, release)
         # Shares waiting for review take effect with the approved version (S-13 no. 3).
         activated = await shares.activate_pending(ctx, session, app, release, actor.sub, now)
         # One notice to the author, one to the people the shares newly reach (S-14 no. 5, 6).
@@ -786,6 +789,24 @@ async def delegate(
     )
     await session.flush()
     return row
+
+
+async def may_review(ctx: AppContext, session: AsyncSession, actor: Actor) -> bool:
+    """Whether the caller may have reviews to decide without holding a review role.
+
+    Colleagues where the active preset lets a peer approve, and people a
+    review was delegated to or who claimed one.
+    """
+    preset = await active_preset(ctx, session, actor.tenant)
+    level = actor.principal.qualification(
+        ctx.clock(), baseline=preset.baseline_level, grace_days=preset.qualification.grace_days
+    ).level
+    if level >= QualificationLevel.Q2 and any(
+        ApproverRole.PEER in preset.review_requirement(tier).approver_roles for tier in RiskTier
+    ):
+        return True
+    query = queue_query(actor, None, q4=level >= QualificationLevel.Q4)
+    return (await session.execute(query.limit(1))).first() is not None
 
 
 def queue_query(actor: Actor, status: str | None, *, q4: bool, q2: bool = False) -> Select[Review]:

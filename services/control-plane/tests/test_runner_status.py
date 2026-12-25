@@ -125,6 +125,8 @@ def test_preview_is_reserved_for_drafts() -> None:
         "testgroup",
         "post_review_pending",
         "reviewed",
+        "no_approval_needed",
+        "rejected",
         "preview",
     }
     for reviewed in (True, False):

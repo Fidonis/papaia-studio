@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **Review after going live:** a new version no longer ends the open review of the version it replaces. The
+  review passes on with its deadline until somebody decides, an overdue one acts on the version that runs, and
+  every review shows all changes since the last version that met its requirement (ADR-0108).
 - PostgreSQL comes from an own image, `papaia-studio-postgres` (ADR-0101): the official PostgreSQL 16.16
   image on Alpine without the Go helper `gosu`, with the fixed busybox and `krb5-libs`. The scan
   finds nothing on both platforms, and the 26 exceptions in `.trivyignore.yaml` are gone. Server, sort
@@ -252,6 +255,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- A colleague can decide reviews of the profiles for small organisations: `peer` was missing in the request and in
+  the console, and the page "Reviews" refused people without a review role.
+- A live team version that nobody reviewed is shown as "No approval needed", one a review rejected as "Not
+  approved", no longer as "Reviewed". The catalog names the risk of an app instead of who reviewed it.
+- A preset tier without approvers no longer opens reviews nobody can decide; the approvers of the specification apply.
 - **Fresh sign-in:** a confirmation that needs one, for example the approval of a pending change, now shows the button
   "Sign in again". Until now it only said so, and the person had to sign out and in by hand. The button is readable
   again as well: it had the colour of a link on the navy fill.

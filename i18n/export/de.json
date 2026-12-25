@@ -14975,6 +14975,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.browse.statusMeaning.no_approval_needed",
+    "text": "Keine Freigabe nötig: Diese Version musste niemand freigeben, und niemand hat sie geprüft.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.browse.statusMeaning.post_review_pending",
     "text": "Prüfung ausstehend: Die App ist schon nutzbar und wird innerhalb der vereinbarten Frist nachträglich geprüft.",
     "kind": "text"
@@ -14987,6 +14992,11 @@
   {
     "key": "i18n/release02:release02.browse.statusMeaning.private",
     "text": "Privat: Die App läuft, aber nur für die Person, die sie gebaut hat. Freigegeben, ohne dass jemand anderes sie geprüft hat.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.browse.statusMeaning.rejected",
+    "text": "Nicht freigegeben: Eine Prüfung hat diese Version abgelehnt. Die App ist eingefroren.",
     "kind": "text"
   },
   {
@@ -15395,6 +15405,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.status.no_approval_needed",
+    "text": "Keine Freigabe nötig",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.status.post_review_pending",
     "text": "Prüfung ausstehend",
     "kind": "text"
@@ -15407,6 +15422,11 @@
   {
     "key": "i18n/release02:release02.runner.status.private",
     "text": "Privat",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.runner.status.rejected",
+    "text": "Nicht freigegeben",
     "kind": "text"
   },
   {
@@ -15425,6 +15445,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.status.no_approval_needed",
+    "text": "Keine Freigabe nötig",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.status.post_review_pending",
     "text": "Prüfung ausstehend",
     "kind": "text"
@@ -15437,6 +15462,11 @@
   {
     "key": "i18n/release02:release02.status.private",
     "text": "Privat",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.rejected",
+    "text": "Nicht freigegeben",
     "kind": "text"
   },
   {
@@ -15681,7 +15711,7 @@
   },
   {
     "key": "i18n/user:user.browse.statusMeaning.reviewed",
-    "text": "Geprüft: Fachlich und auf Datenschutz geprüft, bevor sie freigegeben wurde.",
+    "text": "Geprüft: Eine zuständige Person hat diese Version freigegeben.",
     "kind": "text"
   },
   {
@@ -15706,7 +15736,7 @@
   },
   {
     "key": "i18n/user:user.browse.tierHint",
-    "text": "Wie gründlich eine App vor der Freigabe geprüft wurde: G und T automatisch, H und K durch Menschen.",
+    "text": "Wie viel Schaden ein Fehler der App anrichten könnte. Ob jemand die App geprüft hat, steht auf der Karte daneben.",
     "kind": "text"
   },
   {
@@ -15716,12 +15746,12 @@
   },
   {
     "key": "i18n/user:user.browse.tierMeaning.H",
-    "text": "Stufe H: personenbezogene oder vertrauliche Daten, Schreibzugriffe oder größere Reichweite. Vor der Freigabe geprüft.",
+    "text": "Stufe H: personenbezogene oder vertrauliche Daten, Schreibzugriffe oder größere Reichweite.",
     "kind": "text"
   },
   {
     "key": "i18n/user:user.browse.tierMeaning.K",
-    "text": "Stufe K: besonders schützenswerte Daten oder Berichtsrelevanz. Mehrere Rollen haben geprüft.",
+    "text": "Stufe K: besonders schützenswerte Daten oder Berichtsrelevanz.",
     "kind": "text"
   },
   {
@@ -19865,6 +19895,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.approver.peer",
+    "text": "Kollegin oder Kollege",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.approver.team_reviewer",
     "text": "Führungskraft oder Ansprechperson des Teams",
     "kind": "text"
@@ -20287,6 +20322,11 @@
   {
     "key": "i18n:base.audit.events.review.delegated",
     "text": "Prüfung weitergegeben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.review.passed_on",
+    "text": "Offene Prüfung auf die nächste Version übertragen",
     "kind": "text"
   },
   {
@@ -24491,22 +24531,22 @@
   },
   {
     "key": "i18n:base.tierPlain.G",
-    "text": "Ohne Prüfung",
+    "text": "Geringes Risiko",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.H",
-    "text": "Von Datenverantwortlichen geprüft",
+    "text": "Hohes Risiko",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.K",
-    "text": "Mit Datenschutz geprüft",
+    "text": "Sehr hohes Risiko",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.T",
-    "text": "Vom Team geprüft",
+    "text": "Mittleres Risiko",
     "kind": "text"
   },
   {

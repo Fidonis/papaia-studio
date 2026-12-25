@@ -47,9 +47,11 @@ actions. It tells you:
 | In the bar | Meaning |
 |---|---|
 | App name and owner | Who is responsible for this app |
-| Status **Draft** | Someone is still building it. Be careful, it has not been checked |
-| Status **Team** | Shared within a team; checked by a team reviewer where needed |
-| Status **Reviewed** | Checked by the responsible people before release |
+| Status **Private** or **Test group** | The app runs only for the person who built it, or for a few named people |
+| Status **Review pending** | The app can be used already and is still to be reviewed |
+| Status **No approval needed** | Nobody had to approve this version, and nobody reviewed it |
+| Status **Reviewed** | A responsible person approved this version |
+| Status **Not approved** | A review rejected the running version. The app is frozen |
 | Data access | What the app may read or change, in plain words, e.g. "reads your supplier list" |
 | "Uses a language model" | The app produces automatic answers. They can be wrong. Check them |
 | **Back to …** | Leads to where you came from: the papaia module that opened the app (if it passes on the way back), your overview, your tasks or the catalog |

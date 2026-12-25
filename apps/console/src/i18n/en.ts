@@ -216,7 +216,7 @@ const base = {
   },
   tier: { G: "Tier G (green)", T: "Tier T (team)", H: "Tier H (high)", K: "Tier K (critical)" },
   // What a tier means for people who use apps: who checked the app (M6/F3).
-  tierPlain: { G: "Not reviewed", T: "Reviewed by the team", H: "Reviewed by the data owners", K: "Reviewed with data protection" },
+  tierPlain: { G: "Low risk", T: "Medium risk", H: "High risk", K: "Very high risk" },
   dataClass: {
     public: "Public",
     internal: "Internal",
@@ -247,6 +247,7 @@ const base = {
     iso: "Information security",
     dpo: "Data protection officer",
     works_council: "Works council",
+    peer: "Colleague",
   },
   authMode: {
     gateway_sts: "Gateway credential",
@@ -1136,6 +1137,7 @@ const base = {
         rejected: "Review rejected",
         changes_requested: "Changes requested",
         sod_denied: "Review refused (separation of duties)",
+        passed_on: "Open review passed on to the next version",
       },
       kill: {
         triggered: "Emergency stop triggered",

@@ -81,6 +81,7 @@ from papaia_studio_gateway.console_frame import (
 from papaia_studio_gateway.console_help import help_content
 from papaia_studio_gateway.console_nav import (
     MODULE_ID,
+    REVIEWER,
     is_removed_page,
     page_allowed,
     refused_page,
@@ -328,6 +329,22 @@ async def person_level(gateway: Gateway, session: Session) -> int:
     )
 
 
+async def page_roles(gateway: Gateway, session: Session) -> frozenset[str]:
+    """The person's roles for navigation and page rules.
+
+    A person who may approve without a review role (as a colleague) gets the
+    page "Reviews" like a holder of the legacy role ``reviewer``. No right
+    follows from it: the control plane decides every call by itself.
+    """
+    roles = frozenset(session.identity.roles)
+    if session.is_kiosk:
+        return roles
+    reviews = await gateway.levels.reviews(
+        session.identity, lambda path: _api_get(gateway, session, path, wait=NAME_TIMEOUT)
+    )
+    return roles | {REVIEWER} if reviews else roles
+
+
 async def _api_status(gateway: Gateway, session: Session, path: str) -> int | None:
     """Status of a ``GET`` of the control plane's API as the person; ``None`` if unreachable."""
     response = await _api_get(gateway, session, path)
@@ -515,10 +532,11 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             request.cookies.get(SIDEBAR_COOKIE),
         )
         level = await person_level(gateway, session)
+        roles = await page_roles(gateway, session)
         status = 200
         breadcrumb: tuple[tuple[str, str], ...] = ()
         # The same rule that hides the entry refuses its address (S-24 Nr. 3).
-        refused = not page_allowed(path, identity.roles, level)
+        refused = not page_allowed(path, roles, level)
         ref = None if refused or content is not None else object_of(path)
         seen = await object_seen(gateway, session, ref) if ref is not None else Seen(None)
         if seen.visible is False:
@@ -536,6 +554,7 @@ def register_console_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
             shown=shown,
             person=identity.display_name or identity.sub,
             roles=sorted(identity.roles),
+            nav_roles=roles,
             csrf=_session_csrf(request, session),
             path=path,
             nonce=nonce,

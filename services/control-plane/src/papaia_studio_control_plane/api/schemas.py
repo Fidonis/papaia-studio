@@ -62,6 +62,14 @@ class QualificationOut(Output):
     reminder_days: int | None = None
 
 
+class MyQualificationOut(QualificationOut):
+    """The caller's qualification, and whether reviews may wait for them."""
+
+    #: The caller may decide reviews without holding a review role (as a
+    #: colleague). A hint for the navigation; every decision is checked again.
+    reviewer: bool = False
+
+
 class UiProfileOut(Output):
     """What the console hides or shows (display only; the server enforces everything)."""
 
@@ -400,7 +408,7 @@ class ReviewOut(Output):
 class ReviewRoleIn(Input):
     """Act under one approver role."""
 
-    role: Literal["team_reviewer", "data_owner", "iso", "dpo", "works_council"]
+    role: Literal["team_reviewer", "data_owner", "iso", "dpo", "works_council", "peer"]
 
 
 class ReviewApproveIn(ReviewRoleIn):

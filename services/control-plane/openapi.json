@@ -1600,6 +1600,8 @@
               "testgroup",
               "post_review_pending",
               "reviewed",
+              "no_approval_needed",
+              "rejected",
               "preview"
             ],
             "title": "Status",
@@ -6793,6 +6795,8 @@
               "testgroup",
               "post_review_pending",
               "reviewed",
+              "no_approval_needed",
+              "rejected",
               "preview"
             ],
             "title": "Status",
@@ -8207,6 +8211,70 @@
           "resolved_at"
         ],
         "title": "MyProblemReportOut",
+        "type": "object"
+      },
+      "MyQualificationOut": {
+        "description": "The caller's qualification, and whether reviews may wait for them.",
+        "properties": {
+          "grace_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Until"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "maintenance_level": {
+            "title": "Maintenance Level",
+            "type": "string"
+          },
+          "reminder_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Days"
+          },
+          "reviewer": {
+            "default": false,
+            "title": "Reviewer",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "level",
+          "maintenance_level",
+          "state"
+        ],
+        "title": "MyQualificationOut",
         "type": "object"
       },
       "MyRequestIn": {
@@ -11900,7 +11968,8 @@
               "data_owner",
               "iso",
               "dpo",
-              "works_council"
+              "works_council",
+              "peer"
             ],
             "title": "Role",
             "type": "string"
@@ -11928,7 +11997,8 @@
               "data_owner",
               "iso",
               "dpo",
-              "works_council"
+              "works_council",
+              "peer"
             ],
             "title": "Role",
             "type": "string"
@@ -12032,7 +12102,8 @@
               "data_owner",
               "iso",
               "dpo",
-              "works_council"
+              "works_council",
+              "peer"
             ],
             "title": "Role",
             "type": "string"
@@ -12346,7 +12417,8 @@
               "data_owner",
               "iso",
               "dpo",
-              "works_council"
+              "works_council",
+              "peer"
             ],
             "title": "Role",
             "type": "string"
@@ -12369,7 +12441,8 @@
               "data_owner",
               "iso",
               "dpo",
-              "works_council"
+              "works_council",
+              "peer"
             ],
             "title": "Role",
             "type": "string"
@@ -25503,14 +25576,14 @@
     },
     "/api/v1/qualifications/me": {
       "get": {
-        "description": "Effective qualification of the caller.",
+        "description": "Effective qualification of the caller, and whether reviews may wait for them.",
         "operationId": "my_qualification_api_v1_qualifications_me_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/QualificationOut"
+                  "$ref": "#/components/schemas/MyQualificationOut"
                 }
               }
             },

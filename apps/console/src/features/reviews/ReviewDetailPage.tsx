@@ -22,7 +22,7 @@ import { Link, useParams } from "react-router";
 import { useApi } from "../../api/context";
 import { ApiError } from "../../api/http";
 import { invalidate, useRead } from "../../api/queries";
-import { type ApproverRole, type ReviewDetail, severityCounts, slaStateOf } from "../../api/types";
+import { APPROVER_ROLES, type ApproverRole, type ReviewDetail, severityCounts, slaStateOf } from "../../api/types";
 import { Button } from "../../components/Button";
 import { DiffView, vendoredLast } from "../../components/DiffView";
 import { Alert, Badge, ErrorState, Loading } from "../../components/Feedback";
@@ -117,8 +117,6 @@ function RiskAssessment({ detail }: { readonly detail: ReviewDetail }): ReactNod
     </section>
   );
 }
-
-const APPROVER_ROLES: readonly ApproverRole[] = ["team_reviewer", "data_owner", "iso", "dpo", "works_council"];
 
 /** Required roles without a decision yet, in the order the server lists them. */
 /** Queries the release offers to assistants (`assistant:<name>` scopes), in plain words (ADR-0072). */

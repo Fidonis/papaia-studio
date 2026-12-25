@@ -36,7 +36,9 @@ from papaia_studio_control_plane.models import (
     Review,
 )
 from papaia_studio_control_plane.roles import Role, review_recipients
+from papaia_studio_control_plane.services import approval_debt
 from papaia_studio_control_plane.services import apps as app_service
+from papaia_studio_control_plane.services.approval_debt import POST_REVIEW_ACTOR
 from papaia_studio_control_plane.services.common import (
     app_owner_level,
     get_app,
@@ -751,8 +753,14 @@ def legacy_recert_due(now: datetime, data_class: DataClass) -> datetime:
     return add_months(now, recert_interval(class_tier(data_class)))
 
 
-#: Actor of the private system release written by the post-review revert (M9).
-POST_REVIEW_ACTOR = "system:post-review"
+async def _owing_release(session: AsyncSession, app: App, reviewed: Release) -> Release | None:
+    """The live version that owes the review of ``reviewed``, if any."""
+    if app.current_release_id is None or app.current_release_id == reviewed.id:
+        return reviewed if app.current_release_id is not None else None
+    current = await session.get(Release, app.current_release_id)
+    if current is None or current.number < reviewed.number:
+        return None  # rolled back to an earlier version
+    return None if await approval_debt.met_requirement(session, current) else current
 
 
 async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: datetime) -> int:
@@ -766,6 +774,10 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
     are told. The open review stays open: approving it lets the owners
     request the wider reach again. Presets with ``notify`` keep the 0.1
     behaviour (``run_review_sla``).
+
+    The version that is live now is turned back, also when it is a successor
+    of the one the review names (versions of earlier Studio releases did not
+    take the open review along).
     """
     rows = (
         await session.execute(
@@ -776,17 +788,17 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
         )
     ).all()
     reverted = 0
-    for review, release in rows:
+    for review, reviewed in rows:
         preset = await active_preset(ctx, session, review.tenant_id)
         if preset.post_review.on_overdue != "revert_private":
             continue
         app = await get_app(session, review.tenant_id, review.app_id, for_update=True)
+        release = await _owing_release(session, app, reviewed)
+        if release is None:
+            continue
         manifest = dict(release.manifest or {})
         spec = dict(manifest.get("spec") or {})
-        if (
-            app.current_release_id != release.id
-            or (spec.get("visibility") or {}).get("reach") == "private"
-        ):
+        if (spec.get("visibility") or {}).get("reach") == "private":
             continue
         spec["visibility"] = {"reach": "private"}
         manifest["spec"] = spec

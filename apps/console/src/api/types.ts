@@ -190,6 +190,7 @@ export function publishOutcomeOf(release: PublishRequestResult): PublishOutcome 
 
 // --- Reviews -----------------------------------------------------------------
 export type ApproverRole = Schemas["ReviewRoleIn"]["role"];
+export const APPROVER_ROLES: readonly ApproverRole[] = ["team_reviewer", "data_owner", "iso", "dpo", "works_council", "peer"];
 export type ReviewSummary = Schemas["ReviewOut"];
 export type ReviewDiff = Schemas["ReviewDiffOut"];
 /** A review with its capability diff and findings (two server answers, fetched together). */

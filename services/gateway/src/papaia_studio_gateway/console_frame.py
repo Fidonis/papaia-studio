@@ -23,7 +23,7 @@ import json
 import logging
 import re
 import secrets
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
@@ -431,11 +431,13 @@ class ConsoleFrame:
         title: str,
         level: int = 0,
         breadcrumb: Sequence[tuple[str, str]] = (),
+        nav_roles: Collection[str] | None = None,
     ) -> dict[str, Any]:
         """A ``papaia.shell-input/1`` document for one console page.
 
-        The navigation lists the entries the person's roles and qualification
-        ``level`` pass (:mod:`papaia_studio_gateway.console_nav`).
+        The navigation lists the entries the person's roles (``nav_roles``
+        when they differ from those shown) and qualification ``level`` pass
+        (:mod:`papaia_studio_gateway.console_nav`).
         """
         catalog = self.current_catalog()
         doc: dict[str, Any] = {
@@ -458,7 +460,11 @@ class ConsoleFrame:
             },
             # The kit adds "Übersicht" first.
             "nav": navigation(
-                path=path, roles=roles, level=level, lang=shown.lang, catalog=catalog
+                path=path,
+                roles=roles if nav_roles is None else nav_roles,
+                level=level,
+                lang=shown.lang,
+                catalog=catalog,
             ),
         }
         if catalog is None or catalog.branding is None:
@@ -497,6 +503,7 @@ class ConsoleFrame:
         content: Markup | None = None,
         level: int = 0,
         query: str = "",
+        nav_roles: Collection[str] | None = None,
     ) -> str:
         """The HTML document of a console page.
 
@@ -513,6 +520,7 @@ class ConsoleFrame:
             title=page_title,
             level=level,
             breadcrumb=breadcrumb,
+            nav_roles=nav_roles,
         )
         if content is None:
             back = way_back(path, query, self.current_catalog(), shown.lang)

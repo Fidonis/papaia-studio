@@ -13,6 +13,7 @@ from papaia_studio_control_plane.api.schemas import (
     EvidenceImport,
     ImportResult,
     MeOut,
+    MyQualificationOut,
     NotificationOut,
     QualificationOut,
     QuizResult,
@@ -25,6 +26,7 @@ from papaia_studio_control_plane.errors import ProblemError, not_found
 from papaia_studio_control_plane.models import Notification
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
 from papaia_studio_control_plane.services import qualifications as service
+from papaia_studio_control_plane.services import reviews
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_core.qualification import QualificationStatus
 
@@ -104,12 +106,15 @@ async def mark_read(
     return NotificationOut.model_validate(row)
 
 
-@router.get("/qualifications/me", response_model=QualificationOut, tags=["qualifications"])
+@router.get("/qualifications/me", response_model=MyQualificationOut, tags=["qualifications"])
 async def my_qualification(
     ctx: ContextDep, session: SessionDep, actor: ActorDep
-) -> QualificationOut:
-    """Effective qualification of the caller."""
-    return await _status(ctx, session, actor)
+) -> MyQualificationOut:
+    """Effective qualification of the caller, and whether reviews may wait for them."""
+    status = await _status(ctx, session, actor)
+    return MyQualificationOut(
+        **status.model_dump(), reviewer=await reviews.may_review(ctx, session, actor)
+    )
 
 
 @router.post("/qualifications:import", response_model=ImportResult, tags=["qualifications"])

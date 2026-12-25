@@ -174,7 +174,15 @@ class LaunchOut(Output):
     #: ``post_review_pending``: live while its retrospective review is open;
     #: ``reviewed``: passed the review its tier requires; ``preview``: draft
     #: previews only, never a release (B-BADGE).
-    status: Literal["private", "testgroup", "post_review_pending", "reviewed", "preview"]
+    status: Literal[
+        "private",
+        "testgroup",
+        "post_review_pending",
+        "reviewed",
+        "no_approval_needed",
+        "rejected",
+        "preview",
+    ]
     state: str
     release_id: uuid.UUID
     release_number: int
@@ -256,7 +264,15 @@ class CatalogAppOut(Output):
     #: ``post_review_pending``: live while its retrospective review is open;
     #: ``reviewed``: passed the review its tier requires; ``preview``: draft
     #: previews only, never a release (B-BADGE).
-    status: Literal["private", "testgroup", "post_review_pending", "reviewed", "preview"]
+    status: Literal[
+        "private",
+        "testgroup",
+        "post_review_pending",
+        "reviewed",
+        "no_approval_needed",
+        "rejected",
+        "preview",
+    ]
     state: str
     tier: Tier
     data_class: DataClassName

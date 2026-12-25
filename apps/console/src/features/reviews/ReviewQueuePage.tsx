@@ -19,7 +19,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { useApi, useSession } from "../../api/context";
 import { invalidate, staleTimeOf } from "../../api/queries";
-import { type ApproverRole, type ReviewStatusFilter, type ReviewSummary, type SlaState, slaStateOf } from "../../api/types";
+import { APPROVER_ROLES, type ApproverRole, type ReviewStatusFilter, type ReviewSummary, type SlaState, slaStateOf } from "../../api/types";
 import { Button } from "../../components/Button";
 import { type Column, DataTable } from "../../components/DataTable";
 import { Badge } from "../../components/Feedback";
@@ -68,8 +68,6 @@ export function claimable(rows: readonly ReviewSummary[]): { readonly id: string
     return r.status === "open" && r.claimed_by === null && role !== undefined ? [{ id: r.id, role }] : [];
   });
 }
-
-const APPROVER_ROLES: readonly ApproverRole[] = ["team_reviewer", "data_owner", "iso", "dpo", "works_council"];
 
 function isTab(value: string | null): value is QueueTab {
   return (QUEUE_TABS as readonly (string | null)[]).includes(value);

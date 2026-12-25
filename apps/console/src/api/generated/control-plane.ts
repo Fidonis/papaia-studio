@@ -2996,7 +2996,7 @@ export interface paths {
         };
         /**
          * My Qualification
-         * @description Effective qualification of the caller.
+         * @description Effective qualification of the caller, and whether reviews may wait for them.
          */
         readonly get: operations["my_qualification_api_v1_qualifications_me_get"];
         readonly put?: never;
@@ -5366,7 +5366,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "preview";
+            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "no_approval_needed" | "rejected" | "preview";
             /** Team */
             readonly team: string;
             /**
@@ -7438,7 +7438,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "preview";
+            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "no_approval_needed" | "rejected" | "preview";
             /** Team */
             readonly team: string | null;
         };
@@ -7975,6 +7975,29 @@ export interface components {
             readonly status: "open" | "resolved";
             /** Support Code */
             readonly support_code: string;
+        };
+        /**
+         * MyQualificationOut
+         * @description The caller's qualification, and whether reviews may wait for them.
+         */
+        readonly MyQualificationOut: {
+            /** Grace Until */
+            readonly grace_until?: string | null;
+            /** Level */
+            readonly level: string;
+            /** Maintenance Level */
+            readonly maintenance_level: string;
+            /** Reminder Days */
+            readonly reminder_days?: number | null;
+            /**
+             * Reviewer
+             * @default false
+             */
+            readonly reviewer?: boolean;
+            /** State */
+            readonly state: string;
+            /** Valid Until */
+            readonly valid_until?: string | null;
         };
         /**
          * MyRequestIn
@@ -9493,7 +9516,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council" | "peer";
         };
         /**
          * ReviewChangesIn
@@ -9506,7 +9529,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council" | "peer";
         };
         /**
          * ReviewCodeDiffOut
@@ -9552,7 +9575,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council" | "peer";
             /** To */
             readonly to: string;
         };
@@ -9668,7 +9691,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council" | "peer";
         };
         /**
          * ReviewRoleIn
@@ -9679,7 +9702,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council" | "peer";
         };
         /**
          * ReviewTierOut
@@ -16668,7 +16691,7 @@ export interface operations {
                     readonly [name: string]: unknown;
                 };
                 content: {
-                    readonly "application/json": components["schemas"]["QualificationOut"];
+                    readonly "application/json": components["schemas"]["MyQualificationOut"];
                 };
             };
         };

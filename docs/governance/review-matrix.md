@@ -36,7 +36,9 @@ setting, see [four-eyes.md](four-eyes.md).
 
 Every change creates a new immutable version and runs the check pipeline. Only a **non-empty
 capability diff** (`papaia_studio_core.diff.capability_diff`) requires a human review at the computed
-tier (GOV-04):
+tier (GOV-04). The diff compares with the **last version that met its requirement**, not with the live
+one: a change nobody approved stays in every review until somebody decides
+([ADR-0108](../adr/0108-a-version-live-before-its-review-stays-owed-one.md)):
 
 - permissions, constraints, scopes, views
 - LLM system prompts
@@ -57,7 +59,8 @@ Enforced by subject id (GOV-05):
 - forks inherit no approvals; team membership does not change the rule.
 
 Owner = creator is allowed. Preset `small` permits **post-review** within N days for T and H
-(never for K); post-reviewed releases are flagged in reports.
+(never for K); post-reviewed releases are flagged in reports. The open review passes to every later
+version with its deadline; an overdue one acts on the version that runs then.
 
 ## Review procedure
 
