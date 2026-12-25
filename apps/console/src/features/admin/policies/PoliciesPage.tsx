@@ -16,7 +16,6 @@ import { type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { useApi } from "../../../api/context";
-import { describeError } from "../../../api/errors";
 import { useRead, useWrite } from "../../../api/queries";
 import type { ConfigChange, ConfigDocument } from "../../../api/types";
 import { Button } from "../../../components/Button";
@@ -146,7 +145,7 @@ function ChangeDecision({ change, mode, onClose }: { readonly change: ConfigChan
       confirmLabel={t(mode === "approve" ? "adminArea.policies.approve" : "adminArea.policies.reject")}
       tone={mode === "approve" ? "primary" : "danger"}
       busy={write.isPending}
-      {...(write.isError ? { error: describeError(tr, write.error).text } : {})}
+      {...(write.isError ? { failure: write.error } : {})}
       onCancel={onClose}
       onConfirm={() => {
         if (mode === "reject" && reason.trim().length < 3) return;

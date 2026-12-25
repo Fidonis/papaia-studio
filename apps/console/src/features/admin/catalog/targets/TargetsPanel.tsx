@@ -20,7 +20,6 @@ import { ConfirmDialog } from "../../../../components/Dialog";
 import { Alert, Badge } from "../../../../components/Feedback";
 import { SelectField, TextArea, TextField } from "../../../../components/Form";
 import { useToast } from "../../../../components/Toasts";
-import { describeError } from "../../../../api/errors";
 import { useI18n } from "../../../../i18n";
 import { targetName } from "../../../builder/processes/api";
 import { useCan } from "../../permissions";
@@ -159,7 +158,7 @@ function Requests({ changes, onPropose }: { readonly changes: readonly ConfigCha
           description={t("adminArea.targets.declineText")}
           confirmLabel={t("adminArea.targets.decline")}
           busy={decline.isPending}
-          {...(decline.isError ? { error: describeError(tr, decline.error).text } : {})}
+          {...(decline.isError ? { failure: decline.error } : {})}
           onCancel={() => { setDeclining(null); }}
           onConfirm={() => {
             setMissing(true);
