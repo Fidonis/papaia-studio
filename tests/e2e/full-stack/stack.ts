@@ -727,7 +727,7 @@ export async function withTenantLock<T>(body: () => Promise<T>): Promise<T> {
  * readers of a team and push its apps over the review threshold. Without a SCIM
  * token in the env file nothing happens.
  */
-async function deactivateAccount(sub: string): Promise<void> {
+export async function deactivateAccount(sub: string): Promise<void> {
   const token = (stackEnv("PAPAIA_STUDIO_SCIM_TOKENS") ?? "").split(",")[0]?.split("=")[1] ?? "";
   if (token === "") return;
   const client = await playwrightRequest.newContext({
@@ -738,7 +738,14 @@ async function deactivateAccount(sub: string): Promise<void> {
     const found = await client.get(`${BASE_URL}/scim/v2/Users?filter=${encodeURIComponent(`externalId eq "${sub}"`)}`);
     expect(found.status(), "SCIM search of the throwaway account").toBe(200);
     const id = ((await found.json()) as { Resources?: { id: string }[] }).Resources?.[0]?.id;
-    if (id === undefined) return;
+    if (id === undefined) {
+      // Known from a sign-in only: the directory has not claimed the account yet. It does so by its id.
+      const claimed = await client.post(`${BASE_URL}/scim/v2/Users`, {
+        data: { schemas: ["urn:ietf:params:scim:schemas:core:2.0:User"], userName: `gone-${sub}`, externalId: sub, active: false },
+      });
+      expect(claimed.status(), "SCIM deactivation of the throwaway account").toBeLessThan(300);
+      return;
+    }
     const done = await client.patch(`${BASE_URL}/scim/v2/Users/${id}`, {
       data: { schemas: ["urn:ietf:params:scim:api:messages:2.0:PatchOp"], Operations: [{ op: "replace", path: "active", value: false }] },
     });

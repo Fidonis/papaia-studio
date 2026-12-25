@@ -96,7 +96,8 @@ test("a dashboard over a function names its fields, and an amount takes the prop
   const release = await api.json<{ id: string; status: string }>("POST", `/api/v1/apps/${appId}/releases`, { draft: "main" });
   expect(release.status).toBe("approved");
   const { slug } = await api.json<{ slug: string }>("GET", `/api/v1/apps/${appId}`);
-  const rows = await demoRows(api, { id: appId, slug, releaseId: release.id }, "list_invoices", {});
+  // The start asks for as many entries as the function gives, not for its short standard page.
+  const rows = await demoRows(api, { id: appId, slug, releaseId: release.id }, "list_invoices", { limit: 100 });
   const total = rows.reduce((all, row) => all + Math.round(Number(row["gross"]) * 100), 0) / 100;
   await page.goto(`/a/${slug}`);
   const figures = page.frameLocator('iframe[name^="ty:"]').locator(".pb-kpi-value");
