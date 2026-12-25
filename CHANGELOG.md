@@ -20,6 +20,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
+  directly (ADR-0105). Authors choose them under "On the phone" (`spec.home_screen`); the frame bar and the
+  builder show a QR code, the steps for iPhone and Android, or the browser's own installation. The web app
+  manifest of an app (`GET /api/v1/apps/{app}/manifest.webmanifest`) answers only people who may open the
+  app. Apps still need a connection.
+- Block apps are made for phones: the screens are a bar at the lower edge, the rows of a table are cards
+  with a list for sorting, fields do not make Safari zoom, and an open app takes the whole page. Published
+  apps get this with their next version.
+
 - Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
   papaia Flow and papaia Data in the platform catalog and follows it without a restart, offers its tasks
   to Mein Bereich and Flow and the person's apps to Flow, and translates the roles

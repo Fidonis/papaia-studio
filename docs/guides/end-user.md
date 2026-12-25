@@ -172,7 +172,21 @@ are told.
 Apps themselves cannot be opened or reloaded without a connection. The catalog cards then say
 **Needs a connection**, and the header says **No connection**. Opening papaia Studio without a
 connection shows a short explanation with a "try again" link instead of the browser's error page.
-On a phone you can add papaia Studio to the start screen; it appears with its own icon.
+
+## An app on your phone's home screen
+
+You can put an app on the home screen of your phone. It gets its own name and symbol and opens directly.
+
+1. Open the app in the browser of the phone. On a computer, **On the phone** in the bar above the app
+   shows a QR code for this.
+2. Tap the information symbol in the bar, then **Add to home screen**.
+3. Follow the steps there. Some browsers offer **Install** at once, others need their own menu.
+
+- The app always needs a connection; it does not open offline.
+- On an iPhone you sign in once more when you open it from the Home Screen for the first time.
+- If the page is open inside another app, for example a chat, open it in Safari or Chrome first.
+- If papaia Studio itself is already installed on the device, the browser may offer nothing for a single
+  app. Use the menu of the browser, or remove papaia Studio from the home screen first.
 
 ## Building your own app
 

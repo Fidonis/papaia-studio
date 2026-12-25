@@ -275,6 +275,21 @@ Die Spracherkennung braucht ein Modell, das Ihre Verwaltung einrichtet
 Spracherkennung nicht eingerichtet ist, und man tippt. Mit **Ausprobieren** lassen sich die Befehle
 in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
 
+## Apps für das Handy
+
+- **Vorschau:** Wählen Sie über der Vorschau **Telefon**. Die Seiten rücken in eine Leiste am unteren Rand,
+  und die Zeilen einer Tabelle werden zu Karten. Das geschieht von selbst; Sie stellen nichts ein.
+- Halten Sie die Titel der Seiten kurz, und stellen Sie die wichtigsten nach vorn: Fünf passen in die
+  Leiste. Ab sechs bleiben vier dort, und **Mehr** zeigt die übrigen.
+- **Name, Symbol und Farbe** für den Startbildschirm stehen unter **Einstellungen**, **Auf dem Handy**. Sie
+  gelten ab der nächsten veröffentlichten Version. Ohne Auswahl behält die App ihren Namen und bekommt ein
+  schlichtes Symbol.
+- **Auf dem Handy öffnen** über der Vorschau zeigt einen QR-Code, sobald die App eine veröffentlichte
+  Version hat.
+- Apps aus der Zeit vor 0.3.0 bekommen Leiste und Karten mit ihrer nächsten Version.
+
+Es sind Web-Apps: Man fügt sie im Browser hinzu, nicht über einen App-Store.
+
 ## Teilen
 
 1. Klicken Sie im Baukasten auf **Zur Freigabe einreichen**. Der erste Schritt fragt: **Wer soll die

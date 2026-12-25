@@ -181,8 +181,26 @@ Hinweis.
 Apps selbst lassen sich ohne Verbindung nicht öffnen oder neu laden. Im Katalog tragen die Karten
 dann den Hinweis **Braucht Verbindung**, oben steht **Keine Verbindung**. Öffnen Sie papaia Studio
 ohne Verbindung, erscheint statt der Fehlerseite des Browsers eine kurze Erklärung mit einem Link
-zum erneuten Versuch. Auf dem Smartphone können Sie papaia Studio zum Startbildschirm hinzufügen;
-es erscheint dann mit eigenem Symbol.
+zum erneuten Versuch.
+
+## Eine App auf dem Startbildschirm
+
+Sie können eine App auf den Startbildschirm Ihres Handys legen. Sie bekommt ihren eigenen Namen und ihr
+eigenes Symbol und öffnet sich direkt.
+
+1. Öffnen Sie die App im Browser des Handys. Am Computer zeigt **Auf dem Handy** in der Leiste über der
+   App dafür einen QR-Code.
+2. Tippen Sie in der Leiste auf das Info-Symbol und dann auf **Zum Startbildschirm hinzufügen**.
+3. Folgen Sie den Schritten. Manche Browser bieten sofort **Installieren** an, bei anderen geht es über
+   deren Menü.
+
+- Die App braucht immer eine Verbindung und öffnet sich nicht offline.
+- Auf dem iPhone melden Sie sich beim ersten Öffnen vom Home-Bildschirm noch einmal an.
+- Ist die Seite in einer anderen App geöffnet, zum Beispiel in einem Chat, öffnen Sie sie zuerst in
+  Safari oder Chrome.
+- Ist papaia Studio selbst schon auf dem Gerät installiert, bietet der Browser für eine einzelne App
+  möglicherweise nichts an. Nutzen Sie dann das Menü des Browsers, oder entfernen Sie papaia Studio
+  zuerst vom Startbildschirm.
 
 ## Selbst eine App bauen
 

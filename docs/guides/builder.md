@@ -284,6 +284,19 @@ Speech recognition needs a model that your administration sets up ([voice.md](vo
 it the app still works: it says that speech recognition is not set up, and people type. With
 **Try out** you can type the commands in the preview; it uses sample data and never records.
 
+## Apps for the phone
+
+- **Preview:** choose **Phone** above the preview. Screens move into a bar at the lower edge, and the rows
+  of a table become cards. This happens by itself; you set nothing.
+- Keep the titles of the screens short, and put the most used ones first: five fit into the bar. With six
+  or more, four stay there and **More** lists the others.
+- **Name, symbol and colour** for the home screen are under **Settings**, **On the phone**. They apply from
+  the next published version. Without a choice the app has its own name and a plain symbol.
+- **Open on the phone** above the preview shows a QR code once the app has a published version.
+- Apps published before 0.3.0 get the new navigation and tables with their next version.
+
+These are web apps: people add them from the browser, not from an app store.
+
 ## Sharing
 
 1. Click **Submit for approval**. The platform shows:
