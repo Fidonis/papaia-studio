@@ -24125,6 +24125,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.assignee",
+    "text": "Assigned to",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.cancel",
     "text": "Cancel",
     "kind": "button"
@@ -24195,6 +24200,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.link",
+    "text": "Link to the entry",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.model",
     "text": "The app {app} has used an answer of a model. So please check what is about to happen. Nothing happens without your confirmation.",
     "kind": "text"
@@ -24203,6 +24213,11 @@
     "key": "i18n:base.runner.write.modelTitle",
     "text": "Please confirm: {action}",
     "kind": "title"
+  },
+  {
+    "key": "i18n:base.runner.write.no",
+    "text": "No",
+    "kind": "text"
   },
   {
     "key": "i18n:base.runner.write.noObject",
@@ -24215,8 +24230,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.nobody",
+    "text": "Nobody (take the entry back)",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.object",
     "text": "Object",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.photo",
+    "text": "Photo",
     "kind": "text"
   },
   {
@@ -24262,6 +24287,11 @@
   {
     "key": "i18n:base.runner.write.undone",
     "text": "Undone.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.yes",
+    "text": "Yes",
     "kind": "text"
   },
   {

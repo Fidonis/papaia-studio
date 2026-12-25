@@ -66,6 +66,7 @@ __all__ = [
     "derive_manifest_spec",
     "fold_phrase",
     "is_valid",
+    "release_labels",
     "reviewed_screen_facts",
     "referenced_tools",
     "referenced_views",
@@ -1255,6 +1256,38 @@ def _flow_targets(block: Mapping[str, Any]) -> list[str]:
     return [str(process["target"])] if isinstance(process, Mapping) else []
 
 
+def _valid_document(screens: bytes | None) -> dict[str, Any] | None:
+    """The parsed screens file, or ``None`` when it is missing or not well formed."""
+    if not screens:
+        return None
+    try:
+        document = json.loads(screens.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        return None
+    return document if isinstance(document, dict) and not _schema_issues(document) else None
+
+
+def release_labels(screens: bytes | None) -> dict[str, Any]:
+    """What people read instead of the names of tables, columns and stored values.
+
+    The gateway words the shell's confirmations with it (ADR-0104). A file that
+    is not well formed has no labels; the names are shown then.
+    """
+    document = _valid_document(screens)
+    if document is None:
+        return {"tables": {}, "values": {}}
+    return {
+        "tables": {
+            table["name"]: {
+                "label": table.get("label", ""),
+                "columns": {c["name"]: c["label"] for c in table["columns"] if "label" in c},
+            }
+            for table in document.get("tables") or []
+        },
+        "values": document.get("labels") or {},
+    }
+
+
 def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
     """What a screens file decides beyond the looks, for the capability diff.
 
@@ -1266,13 +1299,8 @@ def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
     the checks refuse it on their own.
     """
     facts: dict[str, dict[str, str]] = {"handover": {}, "rule": {}, "reading": {}}
-    if not screens:
-        return facts
-    try:
-        document = json.loads(screens.decode("utf-8"))
-    except (UnicodeDecodeError, ValueError, RecursionError):
-        return facts
-    if not isinstance(document, dict) or _schema_issues(document):
+    document = _valid_document(screens)
+    if document is None:
         return facts
     handed: dict[str, set[str]] = {}
     for block in _blocks(document):

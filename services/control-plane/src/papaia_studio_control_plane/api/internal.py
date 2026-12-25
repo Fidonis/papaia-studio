@@ -87,7 +87,7 @@ from papaia_studio_core.handover import release_data_metrics
 from papaia_studio_core.manifest import SLUG_PATTERN, manifest_from_mapping, may_assign, person_ref
 from papaia_studio_core.policy import KillLevel
 from papaia_studio_core.principal import AccountType, Principal
-from papaia_studio_core.screens import SCREENS_FILE
+from papaia_studio_core.screens import SCREENS_FILE, release_labels
 
 __all__ = ["KillListDocument", "build_kill_list", "requesting_actor", "router"]
 
@@ -544,6 +544,8 @@ async def resolve_release(
         "system_prompts": prompts,
         # The Data selections the dashboard may read as the viewer (S-16).
         "data_metrics": release_data_metrics(files.get(SCREENS_FILE)),
+        # What the shell's confirmations call tables and columns (ADR-0104).
+        "labels": release_labels(files.get(SCREENS_FILE)),
     }
 
 

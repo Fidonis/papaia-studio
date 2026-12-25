@@ -93,6 +93,7 @@ const SHOWN: WriteConfirmRequest = {
   detailsMore: 0,
   objectMore: 2,
   connectionMore: 1,
+  objectTitle: "Order 1",
 };
 
 /** Asks once for every call without a token, like the gateway after a model answer. */
@@ -160,9 +161,9 @@ describe("effects after a model answer", () => {
   it("reads the gateway's request strictly", () => {
     const wire = { connection: "papaia Flow", function: "egress.flow", object: "x", class: "affects_others", affects: [], token: TOKEN, expires_in: 60, kind: "send", target: "x" };
     expect(parseConfirmation(wire)).toMatchObject({ connection: "papaia Flow" });
-    const effect = { ...wire, operation: "store.update/orders", details: [{ name: "a", value: "b" }], details_more: 2, object_more: 3, connection_more: 1 };
-    expect(parseConfirmation(effect)).toMatchObject({ operation: "store.update/orders", details: [{ name: "a", value: "b" }], detailsMore: 2, objectMore: 3, connectionMore: 1 });
-    for (const broken of [{ operation: "<b>" }, { details: undefined }, { details: [{ name: "a" }] }, { details_more: -1 }, { object_more: -1 }, { connection_more: "1" }, { details: [{ name: "a", value: "x".repeat(301) }] }]) {
+    const effect = { ...wire, operation: "store.update/orders", details: [{ name: "a", value: "b", label: "A", text: "B", kind: "photo" }], details_more: 2, object_more: 3, connection_more: 1, object_title: "Title" };
+    expect(parseConfirmation(effect)).toMatchObject({ operation: "store.update/orders", details: [{ name: "a", value: "b", label: "A", text: "B", kind: "photo" }], objectTitle: "Title", detailsMore: 2, objectMore: 3, connectionMore: 1 });
+    for (const broken of [{ operation: "<b>" }, { details: undefined }, { details: [{ name: "a" }] }, { details_more: -1 }, { object_title: "" }, { object_title: "x".repeat(121) }, { details: [{ name: "a", value: "b", label: 1 }] }, { object_more: -1 }, { connection_more: "1" }, { details: [{ name: "a", value: "x".repeat(301) }] }]) {
       expect(parseConfirmation({ ...effect, ...broken })).toBeUndefined();
     }
   });

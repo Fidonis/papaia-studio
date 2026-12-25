@@ -38,13 +38,24 @@ export interface WriteConfirmRequest {
   readonly objectMore?: number;
   /** Recipients that `connection` leaves out. */
   readonly connectionMore?: number;
+  /** What the stored entry calls itself, read by the gateway; `object` is then its id or the target. */
+  readonly objectTitle?: string;
 }
 
 /** One entry of what is written or sent. */
 export interface WriteDetail {
   readonly name: string;
   readonly value: string;
+  /** What the app's screens call this field. */
+  readonly label?: string;
+  /** What the app's screens call this value. */
+  readonly text?: string;
+  /** What the shell words itself: whom an entry goes to, the link to it, yes and no, dates, photos. */
+  readonly kind?: WriteDetailKind;
 }
+
+const DETAIL_KINDS = ["assignee", "unassigned", "link", "yes", "no", "date", "datetime", "photo"] as const;
+export type WriteDetailKind = (typeof DETAIL_KINDS)[number];
 
 /** A confirmation request as the gateway sends it, with the shell's token. */
 export interface WriteConfirmation extends WriteConfirmRequest {
@@ -96,7 +107,7 @@ function seconds(value: unknown): number | undefined {
 const OPERATION = /^[a-z]+\.[a-z]+(?:\/[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127})?$/u;
 
 /** The parts of an effect of the platform itself; `null` when they are malformed. */
-function parseEffect(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "operation" | "details" | "detailsMore" | "objectMore" | "connectionMore"> | null {
+function parseEffect(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "operation" | "details" | "detailsMore" | "objectMore" | "connectionMore" | "objectTitle"> | null {
   const { operation, details, details_more: more } = raw;
   if (operation === undefined) return {};
   if (typeof operation !== "string" || !OPERATION.test(operation) || !Array.isArray(details) || details.length > 20) return null;
@@ -104,7 +115,18 @@ function parseEffect(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "o
   const list: WriteDetail[] = [];
   for (const item of details as unknown[]) {
     if (!isPlainObject(item) || typeof item["name"] !== "string" || typeof item["value"] !== "string" || item["name"].length > 64 || item["value"].length > 300) return null;
-    list.push({ name: item["name"], value: item["value"] });
+    const { label, text: worded, kind } = item;
+    const names = [label, worded].filter((x) => x !== undefined);
+    if (!names.every((x) => typeof x === "string" && x.length > 0 && x.length <= 120)) return null;
+    // A kind this shell does not know yet: name and value still say everything.
+    const known = DETAIL_KINDS.find((k) => k === kind);
+    list.push({
+      name: item["name"],
+      value: item["value"],
+      ...(typeof label === "string" ? { label } : {}),
+      ...(typeof worded === "string" ? { text: worded } : {}),
+      ...(known === undefined ? {} : { kind: known }),
+    });
   }
   // An older gateway does not count these; then nothing is claimed about them.
   const counted: Partial<Record<"objectMore" | "connectionMore", number>> = {};
@@ -113,7 +135,9 @@ function parseEffect(raw: Record<string, unknown>): Pick<WriteConfirmRequest, "o
     if (typeof value !== "number" || !Number.isInteger(value) || value < 0) return null;
     counted[key] = value;
   }
-  return { operation, details: list, detailsMore: more, ...counted };
+  const title = raw["object_title"] ?? undefined;
+  if (title !== undefined && (typeof title !== "string" || title === "" || title.length > 120)) return null;
+  return { operation, details: list, detailsMore: more, ...counted, ...(title === undefined ? {} : { objectTitle: title }) };
 }
 
 /** Validates the `confirmation` member of a `confirmation_required` error. */
@@ -166,7 +190,7 @@ export function parseReceipt(raw: unknown): WriteReceipt | undefined {
 
 /** The dialog's content without the token (the token never leaves the bridge). */
 export function shownPart(confirmation: WriteConfirmation): WriteConfirmRequest {
-  const { connection, function: name, object, writeClass, affects, operation, details, detailsMore, objectMore, connectionMore } = confirmation;
+  const { connection, function: name, object, writeClass, affects, operation, details, detailsMore, objectMore, connectionMore, objectTitle } = confirmation;
   return {
     connection,
     function: name,
@@ -178,5 +202,6 @@ export function shownPart(confirmation: WriteConfirmation): WriteConfirmRequest 
     ...(detailsMore === undefined ? {} : { detailsMore }),
     ...(objectMore === undefined ? {} : { objectMore }),
     ...(connectionMore === undefined ? {} : { connectionMore }),
+    ...(objectTitle === undefined ? {} : { objectTitle }),
   };
 }

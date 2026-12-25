@@ -341,8 +341,11 @@ After model output in the frame (ADR-0082) the same holds for every other effect
 `task.complete`. The first answer carries the reason `model_output_effect` (module code
 `STUDIO-SAFE-001`), and its `confirmation` has besides the members above `kind`, `operation` (for example
 `egress.mail`, `store.update/<table>`), `target`, `details` (at most 20 entries `{name, value}` of what is
-written or sent, long values end with `…`) and `details_more` (how many entries the list leaves out).
-Everything comes from the call. The token fits exactly that call of that session, frame and release, lives 60
+written or sent, long values end with `…`) and `details_more` (how many entries the list leaves out),
+`object_more` and `connection_more` (conditions and recipients left out). `object_title` is what the stored entry
+calls itself, read by the gateway as this person; a detail may have `label` and `text` from the app's screens and a
+`kind` the shell words itself (`assignee`, `unassigned`, `link`, `yes`, `no`, `date`, `datetime`, `photo`).
+Labels come from the reviewed release and the title from the stored row, everything else from the call. The token fits exactly that call of that session, frame and release, lives 60
 seconds and works once. When the person took longer, the bridge asks again and uses the new token only for
 the same content. The time in the dialog does not count towards the limit of a request.
 

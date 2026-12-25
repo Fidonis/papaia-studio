@@ -24125,6 +24125,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.assignee",
+    "text": "Zugewiesen an",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.cancel",
     "text": "Abbrechen",
     "kind": "button"
@@ -24195,6 +24200,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.link",
+    "text": "Link zum Eintrag",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.model",
     "text": "Die App {app} hat eine Antwort eines Modells verwendet. Sehen Sie deshalb nach, was jetzt geschehen soll. Ohne Ihre Bestätigung geschieht nichts.",
     "kind": "text"
@@ -24203,6 +24213,11 @@
     "key": "i18n:base.runner.write.modelTitle",
     "text": "Bitte bestätigen: {action}",
     "kind": "title"
+  },
+  {
+    "key": "i18n:base.runner.write.no",
+    "text": "Nein",
+    "kind": "text"
   },
   {
     "key": "i18n:base.runner.write.noObject",
@@ -24215,8 +24230,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.nobody",
+    "text": "Niemand (Zuweisung aufheben)",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.object",
     "text": "Objekt",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.photo",
+    "text": "Foto",
     "kind": "text"
   },
   {
@@ -24262,6 +24287,11 @@
   {
     "key": "i18n:base.runner.write.undone",
     "text": "Rückgängig gemacht.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.yes",
+    "text": "Ja",
     "kind": "text"
   },
   {

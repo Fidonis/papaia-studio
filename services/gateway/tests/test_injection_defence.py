@@ -298,7 +298,7 @@ async def test_store_changes_after_a_model_answer_wait_for_the_person(harness: H
     ):
         error = (await harness.rpc(method, params)).json()["error"]
         assert error["reason_codes"] == [MODEL_OUTPUT_EFFECT]
-        assert error["confirmation"]["target"] == "id=r-1"
+        assert error["confirmation"]["target"] == "r-1"
 
 
 HOOK = "https://hooks.example.com/onboarding"

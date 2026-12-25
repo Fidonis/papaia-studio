@@ -8,13 +8,16 @@ nothing else about it.
 from __future__ import annotations
 
 import copy
+import json
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
 
+import httpx
 import pytest
+import respx
 from gateway_testkit import (
     APP_ID,
     TENANT,
@@ -27,11 +30,13 @@ from gateway_testkit import (
     without_llm,
 )
 from psycopg_pool import AsyncConnectionPool
+from test_injection_defence import LLM_EU, LLM_LOCAL, _completion
 from test_postgres import database, pool  # noqa: F401 - shared fixtures
 
 from papaia_studio_core.classes import DataClass
-from papaia_studio_core.manifest import person_ref
+from papaia_studio_core.manifest import StoreTable, person_ref
 from papaia_studio_gateway.attachments import AttachmentRecord
+from papaia_studio_gateway.dialog_text import entry_title
 from papaia_studio_gateway.ifc import Label
 from papaia_studio_gateway.store import MAX_TRAIL, AppStore, schema_name
 
@@ -58,7 +63,7 @@ PEOPLE = [
 TODAY = "2027-01-04"
 
 
-def manifest(*, llm: bool = False) -> dict[str, Any]:
+def manifest(*, llm: bool = False, blind: bool = False) -> dict[str, Any]:
     document = copy.deepcopy(manifest_dict())
     if not llm:
         document = without_llm(document)
@@ -80,6 +85,9 @@ def manifest(*, llm: bool = False) -> dict[str, Any]:
             "grants": GRANTS,
         }
     )
+    if blind:  # clerks change what they may not read
+        blind_clerks = {"who": {"kind": "group", "id": "clerks"}, "update": True}
+        spec["store"]["tables"][-1]["grants"] = [*GRANTS[:2], blind_clerks]
     next(p for p in spec["permissions"] if p["kind"] == "store")["tables"].append("orders")
     spec["permissions"].append({"kind": "media", "capture": ["photo"], "class": "internal"})
     if not any(p["kind"] == "export" for p in spec["permissions"]):
@@ -472,3 +480,148 @@ async def test_an_app_learns_what_the_person_may_do_to_leave_out_what_is_of_no_u
         "u-dora": ["read", "insert", "update", "delete", "assign"],
         "u-carl": ["read", "update"],
     }
+
+
+# ------------------------------------------------- what the shell's dialog calls things
+
+LABELS = {
+    "tables": {
+        "orders": {
+            "label": "Fahraufträge",
+            "columns": {"customer": "Kunde", "accepted_at": "Angenommen am", "pallets": "Paletten"},
+        }
+    },
+    "values": {"customer": {"vip": "Stammkunde"}},
+}
+
+
+async def _label(rig: Rig) -> None:
+    """The release with the labels of its screens, as the control plane sends them."""
+    for key, doc in rig.cp.releases.items():
+        rig.cp.releases[key] = {**doc, "labels": LABELS}
+
+
+async def _after_a_model_answer(rig: Rig) -> None:
+    message = {"model": "default", "messages": [{"role": "user", "content": "x"}]}
+    with respx.mock(assert_all_called=False) as router:
+        for url in (LLM_EU, LLM_LOCAL):
+            router.post(url).mock(return_value=httpx.Response(200, json=_completion("Fine")))
+        await rig.ok("llm.chat", message)
+
+
+async def _card(rig: Rig, method: str, params: dict[str, Any]) -> dict[str, Any]:
+    error = await rig.refused(method, params)
+    assert error["code"] == "confirmation_required", error
+    card: dict[str, Any] = error["confirmation"]
+    return card
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_the_dialog_names_order_and_person(rig: Rig) -> None:
+    await _label(rig)
+    await rig.h.login(DISPATCHER)
+    row = await rig.order("Musterbau")
+    await _after_a_model_answer(rig)
+    # Whatever the app says about the entry beside the call is not taken.
+    params = {"table": "orders", "id": row, "assignee": ref("u-anna")}
+    card = await _card(rig, "store.assign", params)
+    assert (card["connection"], card["object_title"], card["object"]) == (
+        "Fahraufträge",
+        "Musterbau",
+        row,
+    )
+    assert card["details"] == [{"name": "assignee", "value": "Anna", "kind": "assignee"}]
+    assert (await rig.refused("store.assign", {**params, "title": "Other"}))["code"] == (
+        "invalid_params"
+    )
+    back = await _card(rig, "store.assign", {**params, "assignee": None})
+    assert back["details"] == [{"name": "assignee", "value": "", "kind": "unassigned"}]
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_the_title_is_the_stored_one_not_the_one_the_app_writes(rig: Rig) -> None:
+    await _label(rig)
+    await rig.h.login(DISPATCHER)
+    row = await rig.order("Stored\u202e name\n\x07" + "x" * 300)
+    await _after_a_model_answer(rig)
+    change = {"table": "orders", "where": {"id": row}, "set": {"customer": "vip"}}
+    card = await _card(rig, "store.update", change)
+    title = card["object_title"]
+    assert title.startswith("Stored name x")
+    assert len(title) == 120
+    assert title.isprintable()
+    assert card["details"] == [
+        {"name": "customer", "value": "vip", "label": "Kunde", "text": "Stammkunde"}
+    ]
+    # A changed entry behind the same id needs another yes.
+    async with rig.pool.connection() as conn:
+        await conn.execute(
+            f'UPDATE "{schema_name(APP_ID)}".orders SET customer = %s',  # noqa: S608 - test
+            ("Someone else",),
+        )
+    late = (await rig.h.rpc("store.update", change, confirm=card["token"])).json()
+    assert late["error"]["reason_codes"] == ["confirmation_invalid"]
+
+
+@pytest.mark.parametrize("rig", [{"llm": True, "blind": True}], indirect=True)
+async def test_an_entry_the_person_may_not_read_has_no_title(rig: Rig) -> None:
+    await rig.h.login(DISPATCHER)
+    row = await rig.order("Secret customer")
+    await rig.h.login(CLERK)
+    await _after_a_model_answer(rig)
+    params = {"table": "orders", "where": {"id": row}, "set": {"pallets": 4}}
+    refusal = await rig.refused("store.update", params)
+    assert refusal["confirmation"]["object"] == row
+    assert refusal["confirmation"]["object_title"] is None
+    assert "Secret" not in json.dumps(refusal)
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_a_foreign_entry_shows_a_driver_nothing(rig: Rig) -> None:
+    await rig.h.login(DISPATCHER)
+    row = await rig.order("Secret customer")
+    await rig.give(row, "u-ben")
+    await rig.h.login(DRIVER_A)
+    await _after_a_model_answer(rig)
+    params = {"table": "orders", "where": {"id": row}, "set": {"accepted_at": f"{TODAY}T07:10:00Z"}}
+    refusal = await rig.refused("store.update", params)
+    assert refusal["confirmation"]["object_title"] is None
+    assert "Secret" not in json.dumps(refusal)
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_the_dialog_of_a_confirmation_uses_the_labels(rig: Rig) -> None:
+    await _label(rig)
+    await rig.h.login(DISPATCHER)
+    row = await rig.order("Musterbau")
+    await rig.give(row, "u-anna")
+    await rig.h.login(DRIVER_A)
+    await _after_a_model_answer(rig)
+    at = f"{TODAY}T07:10:00Z"
+    params = {"table": "orders", "where": {"id": row}, "set": {"accepted_at": at}}
+    card = await _card(rig, "store.update", params)
+    assert (card["connection"], card["object_title"]) == ("Fahraufträge", "Musterbau")
+    assert card["details"] == [
+        {"name": "accepted_at", "value": at, "label": "Angenommen am", "kind": "datetime"}
+    ]
+    several = await _card(rig, "store.delete", {"table": "orders", "where": {"pallets": 3}})
+    assert several["object"] == "Paletten=3"
+
+
+def test_a_column_above_the_clearance_is_never_part_of_a_title() -> None:
+    table = StoreTable.model_validate(
+        {
+            "name": "orders",
+            "columns": [
+                {"name": "driver", "type": "text", "personal": True},
+                {"name": "margin", "type": "text", "class": "confidential"},
+                {"name": "number", "type": "integer"},
+                {"name": "customer", "type": "text"},
+                {"name": "place", "type": "text"},
+                {"name": "goods", "type": "text"},
+            ],
+        }
+    )
+    row = {"driver": "D", "margin": "M", "number": 1, "customer": " ", "place": "P", "goods": "G"}
+    assert entry_title(table, row, DataClass.INTERNAL) == "P · G"
+    assert entry_title(table, {"driver": "D", "margin": "M"}, DataClass.INTERNAL) is None

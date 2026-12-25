@@ -822,6 +822,34 @@ class DataMetricBinding(_Model):
         return json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
 
 
+_Text = Annotated[str, Field(max_length=120)]
+
+
+class TableLabels(_Model):
+    """What people read instead of the names of one table and its columns."""
+
+    label: _Text = ""
+    columns: dict[str, _Text] = Field(default_factory=dict)
+
+
+class ScreenLabels(_Model):
+    """Labels of the release's screens, for the shell's own dialogs (ADR-0104)."""
+
+    tables: dict[str, TableLabels] = Field(default_factory=dict)
+    #: By column: what people read instead of a stored value.
+    values: dict[str, dict[str, _Text]] = Field(default_factory=dict)
+
+    def table(self, name: str) -> str:
+        """The label of a table, or nothing."""
+        found = self.tables.get(name)
+        return found.label if found is not None else ""
+
+    def column(self, table: str, name: str) -> str:
+        """The label of a column, or nothing."""
+        found = self.tables.get(table)
+        return found.columns.get(name, "") if found is not None else ""
+
+
 class ReleaseDocument(_Model):
     """An immutable app release as resolved for the gateway."""
 
@@ -847,6 +875,8 @@ class ReleaseDocument(_Model):
     system_prompts: tuple[Annotated[str, Field(max_length=65_536)], ...] = ()
     #: Data metric selections of the release's screens (S-16); none for older control planes.
     data_metrics: tuple[DataMetricBinding, ...] = ()
+    #: Labels of the release's screens; none for older control planes and hand-written apps.
+    labels: ScreenLabels = Field(default_factory=ScreenLabels)
 
     @field_validator("approved_scopes")
     @classmethod

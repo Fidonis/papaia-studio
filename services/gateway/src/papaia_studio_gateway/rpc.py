@@ -144,6 +144,7 @@ from papaia_studio_gateway.decisions import (
     MemoryDecisionLog,
     new_decision_id,
 )
+from papaia_studio_gateway.dialog_text import DialogWords, Kind, entry_title, plain, readable
 from papaia_studio_gateway.docclass import apply_document_classes
 from papaia_studio_gateway.documents import (
     MAX_DOCUMENT_BYTES,
@@ -2486,6 +2487,8 @@ class RpcService:
         connection: str | Sequence[str],
         content: Mapping[str, Any] | None = None,
         stored: bool = False,
+        words: DialogWords | None = None,
+        title: str | None = None,
     ) -> None:
         """Model output is data, never an instruction (PLT-60 (1), L-10).
 
@@ -2497,12 +2500,16 @@ class RpcService:
         effect sends stored rows, which may hold an answer from another frame.
         ``target`` is a name or the conditions of a filter, ``connection`` a
         name or the recipients; what does not fit is counted, never dropped silently.
+        ``words`` are the labels of the content and ``title`` what the stored entry
+        calls itself. The token covers the title: another entry behind the same
+        id needs another "yes".
         """
         if call.method not in EFFECT_METHODS:  # pragma: no cover - a mistake in this file
             raise RuntimeError(f"{call.method} has no dialog in the shell")
         if not call.label.model and not stored:
             return
-        binding = self._confirm_binding(call, "papaia-studio", operation, request)
+        shown = dict(request) if title is None else {**request, "dialog_title": title}
+        binding = self._confirm_binding(call, "papaia-studio", operation, shown)
         if call.confirm is not None:
             await self._redeem_confirmation(call, binding)
             call.receipt = {"executed_at": call.now.isoformat(), "id": call.decision_id}
@@ -2513,17 +2520,18 @@ class RpcService:
         )
         if call.channel != "shell":
             raise model_effect_error(kind, operation, text)
-        details, more = _shown_content(content or {})
+        details, more = _shown_content(content or {}, words or DialogWords())
         raise model_effect_error(
             kind,
             operation,
             text,
             {
-                "connection": whom or operation,
+                "connection": readable(whom) or operation,
                 "connection_more": whom_more,
                 "function": operation[:120],
-                "object": text or None,
+                "object": readable(text) or None,
                 "object_more": text_more,
+                "object_title": title,
                 "class": "final" if kind == "delete" else "affects_others",
                 "affects": [],
                 "details": details,
@@ -2532,6 +2540,60 @@ class RpcService:
                 "expires_in": CONFIRM_TTL,
             },
         )
+
+    async def _entry_title(self, call: _Call, table: StoreTable | None, row_id: str) -> str | None:
+        """What a stored entry calls itself, read as this person (never from the call).
+
+        Only the shell shows it, the app never gets it, so the frame's label
+        stays. Whoever may not read the entry, or none of its text columns,
+        sees the id alone.
+        """
+        if not call.label.model or self._store is None or table is None:
+            return None
+        try:
+            access = call.table_access(table, TableOperation.READ)
+        except RpcError:
+            return None
+        store, table = await self._store_ready(call, table)
+        try:
+            found = await store.query(
+                tenant=call.principal.tenant,
+                app_id=call.release.app_id,
+                table=table,
+                where={"id": row_id},
+                order_by=None,
+                limit=1,
+                page_token=None,
+                access=access,
+            )
+        except StoreParamError:
+            return None
+        return entry_title(table, found.rows[0], call.clearance) if found.rows else None
+
+    @staticmethod
+    def _words(
+        call: _Call,
+        table: StoreTable | None,
+        columns: Mapping[str, str] | None = None,
+        kinds: Mapping[str, Kind] | None = None,
+    ) -> DialogWords:
+        """The labels of ``columns``: name in the dialog -> column."""
+        return DialogWords(columns or {}, kinds or {}, table, call.release.labels)
+
+    @staticmethod
+    def _table_label(call: _Call, name: str) -> str:
+        return plain(call.release.labels.table(name)) or name
+
+    async def _entries(
+        self, call: _Call, table: StoreTable | None, where: Mapping[str, Any]
+    ) -> tuple[str | Mapping[str, Any], str | None]:
+        """What an update or a delete reaches: one entry with its title, or the conditions."""
+        if set(where) == {"id"} and isinstance(where["id"], str):
+            return where["id"], await self._entry_title(call, table, where["id"])
+        words = self._words(call, table, {name: name for name in where})
+        named = {words.label(name) or name: value for name, value in where.items()}
+        # Two columns with one label: the names say which is which.
+        return (named if len(named) == len(where) else where), None
 
     async def _redeem_confirmation(self, call: _Call, binding: ConfirmBinding) -> str:
         """Accept the shell's token once for exactly this call; returns its kind."""
@@ -3552,8 +3614,12 @@ class RpcService:
             f"store.assign/{params.table}",
             params.id,
             request=raw,
-            connection=params.table,
-            content={"assignee": None if person is None else person.name},
+            connection=self._table_label(call, params.table),
+            content={"assignee": "" if person is None else plain(person.name)},
+            words=self._words(
+                call, table, kinds={"assignee": "unassigned" if person is None else "assignee"}
+            ),
+            title=await self._entry_title(call, table, params.id),
         )
         store, table = await self._store_ready(call, table)
         try:
@@ -3811,6 +3877,9 @@ class RpcService:
                 request={"table": params.table, "rows": params.rows, "process": raw["process"]},
                 connection=FLOW_NAME,
                 content=self._insert_preview(call, table, params.rows[0], process),
+                words=self._flow_words(call, table, process.fields, process.link),
+                # Not stored yet, so it has no title: the dialog says where it will be.
+                title=plain(call.release.labels.table(params.table)) or None,
             )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, params.rows)
@@ -3867,6 +3936,17 @@ class RpcService:
             "ids": ids,
             "process": await self._hand_over(call, params, process, ids[0], fresh=True),
         }
+
+    def _flow_words(
+        self,
+        call: _Call,
+        table: StoreTable | None,
+        fields: Mapping[str, str],
+        link: _EntryLink | None,
+    ) -> DialogWords:
+        """The labels of what a process gets, by the names of the process."""
+        kinds: dict[str, Kind] = {} if link is None else {link.field: "link"}
+        return self._words(call, table, fields, kinds)
 
     def _insert_preview(
         self, call: _Call, table: StoreTable | None, row: dict[str, Any], process: _InsertProcess
@@ -4007,14 +4087,17 @@ class RpcService:
         call.detail = True
         await self._decide(call, scope)
         access = call.table_access(table, TableOperation.UPDATE, params.set)
+        reached, title = await self._entries(call, table, params.where)
         await self._require_person_after_model(
             call,
             "write",
             f"store.update/{params.table}",
-            params.where,
+            reached,
             request=raw,
-            connection=params.table,
+            connection=self._table_label(call, params.table),
             content=params.set,
+            words=self._words(call, table, {name: name for name in params.set}),
+            title=title,
         )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, [params.set])
@@ -4054,13 +4137,15 @@ class RpcService:
         call.detail = True
         await self._decide(call, scope)
         access = call.table_access(table, TableOperation.DELETE)
+        reached, title = await self._entries(call, table, params.where)
         await self._require_person_after_model(
             call,
             "delete",
             f"store.delete/{params.table}",
-            params.where,
+            reached,
             request=raw,
-            connection=params.table,
+            connection=self._table_label(call, params.table),
+            title=title,
         )
         store, table = await self._store_ready(call, table)
         written = await self._store_write(
@@ -4735,6 +4820,15 @@ class RpcService:
             access=RowAccess(call.clearance, call.principal.groups, owner_sub=call.principal.sub),
         )
 
+    @staticmethod
+    def _own_title(call: _Call, table: StoreTable, row: Mapping[str, Any]) -> str | None:
+        """The title of an own entry, if the grants let its creator read it."""
+        try:
+            call.table_access(table, TableOperation.READ)
+        except RpcError:
+            return None
+        return entry_title(table, row, call.clearance)
+
     async def _submit(self, call: _Call, params: _FlowSubmit, *, confirmed: bool) -> dict[str, Any]:
         """Start the process of one stored row, at most once (ADR-0104).
 
@@ -4791,6 +4885,8 @@ class RpcService:
                 request=params.model_dump(mode="json") | {"input": content},
                 connection=FLOW_NAME,
                 content=content,
+                words=self._flow_words(call, table, params.fields, params.link),
+                title=self._own_title(call, table, seen[0].row),
                 # The row may hold a model answer that another frame stored.
                 stored=bool(call.manifest.permissions_of(LlmPermission)),
             )
@@ -5294,10 +5390,16 @@ def _content_of(payload: Any) -> Mapping[str, Any]:
     return payload if isinstance(payload, dict) else {"payload": payload}
 
 
-def _shown_content(content: Mapping[str, Any]) -> tuple[list[dict[str, str]], int]:
+def _shown_content(
+    content: Mapping[str, Any], words: DialogWords
+) -> tuple[list[dict[str, str]], int]:
     """What the dialog lists of the content, and how many entries it leaves out."""
     shown = [
-        {"name": _cut(str(name), 64), "value": _cut(_value_text(value), _DIALOG_TEXT)}
+        {
+            "name": _cut(readable(str(name)), 64),
+            "value": _cut(readable(_value_text(value)), _DIALOG_TEXT),
+            **words.describe(name, value),
+        }
         for name, value in list(content.items())[:_DIALOG_ENTRIES]
     ]
     return shown, max(0, len(content) - _DIALOG_ENTRIES)

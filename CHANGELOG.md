@@ -54,7 +54,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Forms have the switch "Record without a connection too".
 - After an answer of a language model, Studio asks before a mail, a webhook, a start or a decision in papaia Flow and
   before changing, assigning or deleting entries, and shows target and content (ADR-0104, amends ADR-0082). Until now
-  these were refused. Conditions and recipients that do not fit into the dialog are counted.
+  these were refused. Conditions and recipients that do not fit into the dialog are counted. It names
+  tables, fields and values as the app does, and an entry by its content instead of its id.
 - Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
   papaia Flow and papaia Data in the platform catalog and follows it without a restart, offers its tasks
   to Mein Bereich and Flow and the person's apps to Flow, and translates the roles

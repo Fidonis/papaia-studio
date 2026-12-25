@@ -151,6 +151,8 @@ test("3: the driver reads the delivery note, and the rules find dangerous goods"
   await button.click();
   const question = page.getByRole("dialog", { name: "Bitte bestätigen: Ablauf starten" });
   await expect(question).toContainText(NOTE_NO);
+  // The driver reads the words of the app; the names of the process stand beside them.
+  for (const words of ["Lieferschein-Nr.", "Lieferant", "Gefahrgut-Prüfung", "Hinweise gefunden", "Link zum Eintrag"]) await expect(question).toContainText(words);
   await shot(page, info, "11-fahrer-bestaetigung");
   await question.getByRole("button", { name: "Abbrechen" }).click();
   await expect(app.getByText("Es wurde nichts gespeichert und nichts gesendet. Ihre Eingaben sind noch da.")).toBeVisible();
@@ -238,6 +240,9 @@ test("6: after a model answer the shell asks before an order is assigned", async
   await order.getByRole("button", { name: /^Zuweisen/u }).click();
   const question = page.getByRole("dialog", { name: "Bitte bestätigen: Einen Eintrag einer Person zuweisen" });
   await expect(question).toContainText(DRIVER_NAME);
+  await expect(question).toContainText("Zugewiesen an");
+  await expect(question.locator('[data-pk-confirm="object"] bdi')).toHaveText(new RegExp(`^${customer}`, "u"));
+  await expect(question).not.toContainText("assignee");
   await shot(page, info, "17-disposition-bestaetigung");
   await question.getByRole("button", { name: "Abbrechen" }).click();
   await expect(question).toHaveCount(0);

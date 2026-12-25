@@ -780,3 +780,35 @@ async def test_the_dialog_counts_the_conditions_it_leaves_out(rig: Rig) -> None:
     named = sum(f"{name}=" in card["object"] for name in where)
     assert named < len(where)
     assert card["object_more"] == len(where) - named
+
+
+@pytest.mark.parametrize("rig", [{"llm": True}], indirect=True)
+async def test_the_dialog_of_a_hand_over_has_labels_beside_the_names_of_the_process(
+    rig: Rig,
+) -> None:
+    labels = {
+        "tables": {
+            "orders": {
+                "label": "Aufträge",
+                "columns": {"customer": "Kunde", "due": "Termin", "dangerous": "Gefahrgut"},
+            }
+        }
+    }
+    for key, doc in rig.h.control_plane.releases.items():
+        rig.h.control_plane.releases[key] = {**doc, "labels": labels}
+    await _model_answer(rig)
+    params = order()
+    card = (await rig.h.rpc("store.insert", params)).json()["error"]["confirmation"]
+    assert (card["object_title"], card["object"]) == ("Aufträge", TARGET)
+    by_name = {d["name"]: d for d in card["details"]}
+    assert by_name["customer"] == {"name": "customer", "value": "Muster GmbH", "label": "Kunde"}
+    due = next(d for d in card["details"] if d.get("kind") == "date")
+    assert (due["value"], due["label"]) == ("2027-01-04", "Termin")
+    assert next(d for d in card["details"] if d.get("label") == "Gefahrgut")["kind"] == "yes"
+    assert [d["name"] for d in card["details"] if d.get("kind") == "link"] == ["order"]
+    # Later, from the stored row: its own title.
+    rig.flow.mode = "down"
+    done = await rig.ok("store.insert", params, confirm=card["token"])
+    submit = process(table="orders", id=done["ids"][0])
+    later = (await rig.h.rpc("flow.submit", submit)).json()["error"]["confirmation"]
+    assert later["object_title"] == "Muster GmbH"
