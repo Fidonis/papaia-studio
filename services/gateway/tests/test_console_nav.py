@@ -90,7 +90,7 @@ def _harness(
     reader = None
     if catalog is not None:
         folder = tmp_path / "platform"
-        folder.mkdir()
+        folder.mkdir(parents=True)
         (folder / "services.json").write_text(json.dumps(catalog), encoding="utf-8")
         reader = ServicesReader(folder / "services.json")
     return build_harness(control_plane, console=_frame(catalog=reader))
@@ -355,6 +355,24 @@ async def test_the_page_people_answers_308_to_the_manager(platform: Harness, pat
     response = await platform.client.get(path, headers=HTML, follow_redirects=False)
     assert response.status_code == 308
     assert response.headers["location"] == f"{MANAGER_URL}/users?module=studio"
+
+
+async def test_the_console_learns_whether_a_user_page_exists(
+    control_plane: FakeControlPlane, tmp_path: Path, platform: Harness, standalone: Harness
+) -> None:
+    meta = '<meta name="papaia-studio-people" content="manager">'
+    await platform.login()
+    assert meta in (await platform.client.get("/", headers=HTML)).text
+    await standalone.login()
+    assert meta not in (await standalone.client.get("/", headers=HTML)).text
+    # Part of the platform, but no manager runs there: the address answers 404.
+    without = _harness(control_plane, tmp_path / "without", _catalog(manager=False))
+    await without.login()
+    page = await without.client.get("/", headers=HTML)
+    assert 'content="papaia"' in page.text and meta not in page.text
+    await without.client.aclose()
+    for closer in without.gateway.closers:
+        await closer()
 
 
 @pytest.mark.parametrize("path", ["/people", "/admin/users"])

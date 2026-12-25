@@ -72,10 +72,11 @@
 .decision { display: inline-flex; flex-direction: column; gap: 0.125rem; }
 
 /* Daily column chart and anomaly baseline bars. */
-.column-chart { display: flex; align-items: flex-end; gap: 2px; height: 6rem; }
-.column-chart__col { flex: 1; display: flex; flex-direction: column-reverse; min-width: 4px; background: var(--color-chart-track); border-radius: var(--radius-xs) var(--radius-xs) 0 0; }
-.column-chart__base { background: var(--color-chart-a); }
-.column-chart__highlight { background: var(--color-danger); }
+.column-chart { position: relative; margin: 0; }
+.column-chart__svg { display: block; width: 100%; height: 6rem; background: var(--color-chart-track); border-radius: var(--radius-xs); }
+.column-chart__bar { fill: var(--color-chart-a); }
+.column-chart__bar--high { fill: var(--color-danger); }
+.column-chart__axis { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--text-xs); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .baseline-bars { display: grid; gap: var(--space-2); }
 .baseline-bars__row { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 6rem; gap: var(--space-2); align-items: center; }
 .baseline-bars__track { height: 0.75rem; background: var(--color-chart-track); border-radius: 999px; overflow: hidden; }

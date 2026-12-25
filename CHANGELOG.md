@@ -230,7 +230,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - `PAPAIA_STUDIO_METRICS_TOKEN` reaches gateway, app host, builder server and control plane in Compose and the
   add-on; before, the shipped availability alerts could never fire there.
 - *Administration > Overview* counts every required role and ends all sessions of a person ("End a person's
-  access"); the guides named a page that no longer exists. The list of data views no longer tells everyone the
+  access"); the guides named a page that no longer exists, and the console links to the user page only where a manager
+  has one. The chart of security events shows its columns again. The list of data views no longer tells everyone the
   owner's subject id.
 - Guides: keys and start of the add-on, secrets and database URL of the Helm chart, SCIM at the proxy, and
   one list for cutting a release.

@@ -23,6 +23,9 @@ export const PROFILE_META = "papaia-studio-profile";
  */
 export const WAY_BACK_META = "papaia-way-back";
 
+/** The meta element that is there while the platform has a manager with a user page. */
+export const PEOPLE_META = "papaia-studio-people";
+
 export type Profile = "papaia" | "standalone";
 
 /** Name, addition and logo the frame shows (the catalog's brand or the installation's name). */
@@ -71,6 +74,11 @@ export function inPlatform(doc: Document = document): boolean {
   return frameProfile(doc) === "papaia";
 }
 
+/** Whether a manager keeps the people of this installation; the platform can run without one. */
+export function hasPeoplePage(doc: Document = document): boolean {
+  return inPlatform(doc) && doc.querySelector(`meta[name="${PEOPLE_META}"]`) !== null;
+}
+
 /** The brand of the frame's sidebar, when the document is the frame. */
 export function frameBrand(doc: Document = document): FrameBrand | undefined {
   if (!inFrame(doc)) return undefined;
@@ -89,7 +97,7 @@ export function frameBrand(doc: Document = document): FrameBrand | undefined {
 export function mountPoint(doc: Document = document): HTMLElement {
   const main = doc.getElementById(MOUNT_ID);
   if (main === null) throw new Error(`missing #${MOUNT_ID}`);
-  const kept = ['link[rel="stylesheet"]', ...["papaia-csp-nonce", PROFILE_META, WAY_BACK_META].map((name) => `meta[name="${name}"]`)];
+  const kept = ['link[rel="stylesheet"]', ...["papaia-csp-nonce", PROFILE_META, PEOPLE_META, WAY_BACK_META].map((name) => `meta[name="${name}"]`)];
   for (const node of Array.from(main.querySelectorAll(kept.join(", ")))) {
     doc.head.append(node);
   }
