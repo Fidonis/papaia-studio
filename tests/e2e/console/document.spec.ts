@@ -33,6 +33,7 @@ type Locale = "de" | "en";
 interface Note {
   readonly id: string;
   readonly file: string;
+  readonly complete?: boolean;
   readonly pages: readonly string[];
   readonly fields: Readonly<Record<string, string | number | null>>;
 }
@@ -48,11 +49,22 @@ interface Call {
   readonly params: Readonly<Record<string, unknown>>;
 }
 
+interface AppScreens {
+  readonly screens: readonly { readonly title: string; readonly blocks: Record<string, unknown>[] }[];
+}
+interface AppOptions {
+  readonly template?: "document" | "lab";
+  readonly waste?: boolean;
+  /** Settings of the document block on top of the template. */
+  readonly block?: Readonly<Record<string, unknown>>;
+}
+
 /** The app opened in the console; `uploads` and `calls` are what reached the platform. */
-async function open(page: Page, locale: Locale, truth: Note): Promise<{ app: FrameLocator; uploads: Buffer[]; calls: Call[]; blocked: string[] }> {
+async function open(page: Page, locale: Locale, truth: Note, { template = "document", waste = false, block = {} }: AppOptions = {}): Promise<{ app: FrameLocator; uploads: Buffer[]; calls: Call[]; blocked: string[] }> {
   // `starterScreens` of the built runtime gives the app the builder would create.
-  const runtime = (await import(join(ROOT, "packages", "blocks", "dist", "index.js"))) as { starterScreens(kind: string, options: object): { screens: { title: string }[] } };
-  const screens = runtime.starterScreens("document", { locale, model: "documents" });
+  const runtime = (await import(join(ROOT, "packages", "blocks", "dist", "index.js"))) as { starterScreens(kind: string, options: object): AppScreens };
+  const screens = runtime.starterScreens(template, { locale, model: "documents", waste });
+  for (const reader of screens.screens.flatMap((s) => s.blocks).filter((b) => b["type"] === "document")) Object.assign(reader, block);
   const uploads: Buffer[] = [];
   const calls: Call[] = [];
   const blocked: string[] = [];
@@ -121,12 +133,14 @@ async function open(page: Page, locale: Locale, truth: Note): Promise<{ app: Fra
           return { attachment_id: call.params["attachment_id"], mime: "image/jpeg", width: 10, height: 10, bytes: data.length, data: data.toString("base64") };
         }
         case "document.read": {
-          const values: Readonly<Record<string, string | number | null | undefined>> = { note_no: truth.fields["delivery_note_no"], supplier: truth.fields["sender"], delivered_on: truth.fields["delivery_date"], weight: truth.fields["weight_kg"] };
+          const values: Readonly<Record<string, string | number | null | undefined>> = { note_no: truth.fields["delivery_note_no"], supplier: truth.fields["sender"], delivered_on: truth.fields["delivery_date"], weight: truth.fields["weight_kg"] ?? null, ...truth.fields };
           const fields = (call.params["fields"] as readonly { name: string }[]).map(({ name }) => {
             const value = values[name] ?? null;
             return [name, value === null ? { status: "not_read", value, in_text: null } : { status: "read", value, in_text: true }];
           });
-          return { pages: truth.pages, complete: true, fields: Object.fromEntries(fields) as unknown, opinions: { dangerous_goods: "no" }, model: "documents" };
+          const said = call.params["text"];
+          const checks = (call.params["checks"] ?? []) as readonly string[];
+          return { pages: typeof said === "string" ? [said] : truth.pages, complete: truth.complete ?? true, fields: Object.fromEntries(fields) as unknown, opinions: Object.fromEntries(checks.map((c) => [c, "no"])), model: "documents" };
         }
         default:
           return null;
@@ -139,7 +153,7 @@ async function open(page: Page, locale: Locale, truth: Note): Promise<{ app: Fra
 }
 
 async function shot(page: Page, name: string): Promise<void> {
-  if (SHOTS !== undefined) await page.screenshot({ path: join(SHOTS, `${name}-${test.info().project.name}.png`) });
+  if (SHOTS !== undefined) await page.screenshot({ animations: "disabled", path: join(SHOTS, `${name}-${test.info().project.name}.png`) });
 }
 
 /** Size of a JPEG and how many of its pixels are dark: a white sheet has none. */
@@ -241,4 +255,117 @@ test("the page and the fields fit a phone without scrolling sideways", async ({ 
   await expect(app.getByText("Gefahrgut: Hinweise gefunden")).toBeVisible();
   const overflow = await app.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+/** The document of `truth` chosen in the shell's dialog and read. */
+async function readFile(page: Page, app: FrameLocator, truth: Note, pages: number): Promise<void> {
+  await app.getByRole("button", { name: "Dokument auslesen", exact: true }).click();
+  await page.getByTestId("document-file").setInputFiles(join(SET, "files", truth.file));
+  await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(pages, { timeout: 30_000 });
+}
+const use = (page: Page, pages: number): Promise<void> => page.getByRole("button", { name: pages === 1 ? "1 Seite verwenden" : `${String(pages)} Seiten verwenden` }).click();
+const finding = (app: FrameLocator, title: string) => app.locator(".pb-finding").filter({ has: app.locator(".pb-finding-title", { hasText: title }) });
+const rowsOf = (calls: readonly Call[]): Record<string, unknown>[] => calls.filter((c) => c.method === "store.insert").flatMap((c) => c.params["rows"] as Record<string, unknown>[]);
+
+test("two checks answer two questions: dangerous goods and hazardous waste", async ({ page }) => {
+  const paint = note("01-de-paint");
+  const { app, calls, blocked } = await open(page, "de", paint, { waste: true });
+  await readFile(page, app, paint, 1);
+  await shot(page, "de-1-capture");
+  await use(page, 1);
+  await expect(finding(app, "Gefahrgut: Hinweise gefunden")).toContainText("UN 1263");
+  await expect(finding(app, "Gefährlicher Abfall: keine Hinweise gefunden")).toContainText("Das heißt nicht, dass der Abfall ungefährlich ist.");
+  await expect(app.locator(".pb-document-page img")).toBeVisible();
+  await app.locator(".pb-document-review").evaluate((e) => { e.scrollIntoView({ block: "start" }); });
+  await shot(page, "de-2-compare");
+  await finding(app, "Gefahrgut").evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await shot(page, "de-3-found");
+  await app.getByRole("button", { name: "Geprüft, speichern" }).click();
+  await expect(app.getByText("Der geprüfte Lieferschein ist gespeichert.")).toBeVisible();
+  expect(rowsOf(calls)[0]).toMatchObject({ dg_result: "found", waste_result: "none" });
+  if (SHOTS === undefined) expect(blocked).toEqual([]);
+});
+
+test("a waste code without its asterisk is pointed out", async ({ page }) => {
+  const paper = note("32-de-waste-star-missing");
+  const { app } = await open(page, "de", paper, { waste: true });
+  await readFile(page, app, paper, 1);
+  await use(page, 1);
+  await expect(finding(app, "Gefährlicher Abfall: Hinweise gefunden")).toContainText("der immer einen Stern hat; hier fehlt er (17 06 03)");
+  await expect(finding(app, "Gefahrgut: keine Hinweise gefunden")).toBeVisible();
+  await finding(app, "Gefährlicher Abfall").evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await shot(page, "de-6-waste-found");
+});
+
+test("a paper nobody can read has no result", async ({ page }) => {
+  const worn = { ...note("27-de-unreadable"), complete: false };
+  const { app } = await open(page, "de", worn);
+  await readFile(page, app, worn, 1);
+  await use(page, 1);
+  await expect(finding(app, "Gefahrgut: nicht lesbar")).toContainText("Deshalb gibt es kein Ergebnis.");
+  await expect(app.locator(".pb-field-note").filter({ hasText: "Nicht gelesen." })).toHaveCount(5);
+  await finding(app, "Gefahrgut").evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await shot(page, "de-4-not-readable");
+});
+
+test("the traffic light follows the author's limits, units and corrections", async ({ page }) => {
+  const names: Readonly<Record<string, string>> = { lead: "Zu viel Blei", pah: "Zu viel PAK", hydrocarbons: "Viele Kohlenwasserstoffe", ph: "Alles innerhalb der Testwerte" };
+  const rules = (JSON.parse(readFileSync(join(SET, "limits.json"), "utf8")) as { field: string }[]).map((rule) => ({ ...rule, text: names[rule.field] }));
+  const report = note("43-de-lab-other-units");
+  const { app, calls } = await open(page, "de", report, { template: "lab", block: { limits: { title: "Testgrenzwerte (erfunden)", rules, resultColumn: "light", reasonColumn: "reasons" } } });
+  await readFile(page, app, report, 1);
+  await use(page, 1);
+  const light = app.locator(".pb-finding");
+  await expect(light).toContainText("Testgrenzwerte (erfunden): nicht entscheidbar");
+  await expect(light).toContainText("Andere Einheit als in der Regel: Blei größer als 1.000 mg/kg");
+  await expect(light.locator(".pb-tone-good")).toHaveCount(0);
+  await light.evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await shot(page, "de-5-traffic-light-undecided");
+  // The person converts by hand what the app refuses to convert.
+  await app.getByLabel("Blei", { exact: true }).fill("1600");
+  await app.getByLabel("Einheit Blei", { exact: true }).fill("mg/kg");
+  await app.getByLabel("PAK", { exact: true }).fill("0,9");
+  await app.getByLabel("Einheit PAK", { exact: true }).fill("mg/kg");
+  await expect(light).toContainText("Testgrenzwerte (erfunden): nicht eingehalten");
+  await light.evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await shot(page, "de-5-traffic-light-bad");
+  await app.getByLabel("Blei", { exact: true }).fill("160");
+  await expect(light).toContainText("Testgrenzwerte (erfunden): eingehalten");
+  await expect(light.locator(".pb-tone-good")).toHaveCount(1);
+  await light.evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await shot(page, "de-5-traffic-light-good");
+  await app.getByRole("button", { name: "Geprüft, speichern" }).click();
+  await expect(app.getByText("Der geprüfte Laborbericht ist gespeichert.")).toBeVisible();
+  expect(rowsOf(calls)[0]).toMatchObject({ report_no: "PB-1002", lead: 160, lead_unit: "mg/kg", light: "good" });
+});
+
+test("the template for laboratory values gives no result before somebody enters limits", async ({ page }) => {
+  const report = note("42-de-lab-within");
+  const { app, calls } = await open(page, "de", report, { template: "lab" });
+  await readFile(page, app, report, 1);
+  await use(page, 1);
+  await expect(app.locator(".pb-finding")).toContainText("Bewertung nach Ihren Grenzwerten: nicht entscheidbar");
+  await expect(app.locator(".pb-finding")).toContainText("noch keine Grenzwerte eingetragen");
+  await app.getByRole("button", { name: "Geprüft, speichern" }).click();
+  await expect(app.getByText("Der geprüfte Laborbericht ist gespeichert.")).toBeVisible();
+  expect(rowsOf(calls)[0]).toMatchObject({ light: "undecided" });
+});
+
+test("a typed sentence becomes a draft that a person checks", async ({ page }) => {
+  const { app, uploads, calls, blocked } = await open(page, "de", note("01-de-paint"), { block: { input: "both" } });
+  const words = "Lieferschein LS-20417 von Farben Beispiel KG, 486,5 kg";
+  await app.getByLabel("Text", { exact: true }).fill(words);
+  await app.getByRole("button", { name: "Felder ausfüllen lassen" }).click();
+  await expect(app.getByText("Bitte vergleichen Sie jedes Feld mit Ihrem Text")).toBeVisible();
+  const { params } = calls.find((c) => c.method === "document.read") ?? { params: {} };
+  expect(params).toMatchObject({ model: "documents", text: words });
+  expect(params).not.toHaveProperty("attachments");
+  expect(uploads).toHaveLength(0);
+  expect(rowsOf(calls)).toEqual([]);
+  await expect(app.getByLabel("Lieferschein-Nr.", { exact: false })).toHaveValue("LS-20417");
+  await shot(page, "de-7-text");
+  await app.getByRole("button", { name: "Geprüft, speichern" }).click();
+  await expect(app.getByText("Der geprüfte Lieferschein ist gespeichert.")).toBeVisible();
+  expect(rowsOf(calls)[0]).toMatchObject({ note_no: "LS-20417", full_text: words });
+  if (SHOTS === undefined) expect(blocked).toEqual([]);
 });
