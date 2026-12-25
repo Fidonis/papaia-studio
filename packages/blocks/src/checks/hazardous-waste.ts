@@ -33,9 +33,12 @@ const DENIALS: readonly RegExp[] = [
 ];
 
 const CODE = "\\d\\d[ .]?\\d\\d[ .]?\\d\\d\\s?\\*?";
+const CODES = `${CODE}(?:\\s*(?:,|und|oder|and|or|bis|to)\\s*${CODE})*`;
 const HARMLESS: readonly RegExp[] = [
   // The list describes a code by others: "mit Ausnahme derjenigen, die unter 17 06 01 und 17 06 03 fallen".
-  new RegExp(`\\b(?:mit\\s+ausnahme\\s+de\\w+(?:\\s*,?\\s*(?:die|der|das|welche\\w*))?\\s+unter|(?:other\\s+than|except|excluding)\\s+those\\s+mentioned\\s+in|ausser|other\\s+than|except)\\s+${CODE}(?:\\s*(?:,|und|oder|and|or|bis|to)\\s*${CODE})*(?:\\s+(?:fallen|faellt|genannt\\w*))?`, "gu"),
+  new RegExp(`\\b(?:mit\\s+ausnahme\\s+de\\w+(?:\\s*,?\\s*(?:die|der|das|welche\\w*))?\\s+unter|(?:other\\s+than|except|excluding)\\s+those\\s+mentioned\\s+in|ausser|other\\s+than|except)\\s+${CODES}(?:\\s+(?:fallen|faellt|genannt\\w*))?`, "gu"),
+  // The same sentence broken over two lines of the paper.
+  new RegExp(`(?:\\bunter\\s+)?${CODES}\\s+(?:fallen|faellt)\\b|^\\s*(?:mentioned\\s+)?in\\s+${CODES}`, "gu"),
   // The legend of a form: "* = gefährlicher Abfall", "(* hazardous waste)".
   new RegExp(`(?:^|[(|])\\s*(?:mit\\s+|with\\s+)?[*]\\s*[)=:-]*\\s*(?:${WASTE})[^|)]*`, "gu"),
   /\bteer\s?(?:kuechen?|frei\w*)\b/gu,
