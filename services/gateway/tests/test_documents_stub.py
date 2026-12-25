@@ -30,8 +30,8 @@ from papaia_studio_gateway.web import CSRF_HEADER
 FOLDER = Path(__file__).resolve().parents[3] / "tests" / "document-check"
 sys.path.insert(0, str(FOLDER))
 
-from cases import CASES, Case  # noqa: E402
-from stub import Stub, serve  # noqa: E402
+from cases import CASES, Case  # type: ignore[import-not-found]  # noqa: E402
+from stub import Stub, serve  # type: ignore[import-not-found]  # noqa: E402
 
 PHOTOS = [c for c in CASES if c.format == "jpg" and c.expected != "unreadable"]
 FIELDS = [

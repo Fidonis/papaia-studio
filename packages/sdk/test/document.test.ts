@@ -84,6 +84,13 @@ describe("documents.read", () => {
     expect(h.transport.calls[0]?.params).toEqual({ model: "vision", attachments: [ID], fields: REQUEST.fields, checks: ["dangerous_goods"] });
   });
 
+  it("sends a dictated text instead of pages", async () => {
+    h = harness({ fixtures: { document: { result: { ...ANSWER, opinions: { hazardous_waste: "unclear" } } } } });
+    const reading = await h.client.documents.read({ model: "plain", text: "Rubble for site 4", fields: REQUEST.fields, checks: ["hazardous_waste"] });
+    expect(reading.opinions).toEqual({ hazardous_waste: "unclear" });
+    expect(h.transport.calls[0]?.params).toEqual({ model: "plain", text: "Rubble for site 4", fields: REQUEST.fields, checks: ["hazardous_waste"] });
+  });
+
   it("says that no model reads images", async () => {
     h = harness();
     await expect(h.client.documents.read(REQUEST)).rejects.toMatchObject({ code: "method_not_allowed", messageKey: NO_IMAGE_MODEL_KEY });
@@ -114,6 +121,11 @@ describe("documents.read", () => {
       { ...good, fields: [{ ...field, options: ["a"] }] },
       { ...good, fields: [{ ...field, name: "A b" }] },
       { ...good, checks: ["other"] },
+      { ...good, checks: ["dangerous_goods", "dangerous_goods"] },
+      { ...good, text: "both" },
+      { model: "vision", fields: good.fields },
+      { model: "vision", fields: good.fields, text: "" },
+      { model: "vision", fields: good.fields, text: "x".repeat(12_001) },
     ]) {
       expect(validateParams("document.read", params, 1000)).toBe(false);
     }

@@ -55,7 +55,7 @@ from typing import Annotated, Any, Final, Literal
 import httpx
 import jwt
 from papaia_kit.correlation import correlation_headers, mcp_meta
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from papaia_studio_core.catalog import AuthMode, CatalogView
 from papaia_studio_core.checks.manifest_lint import ASSISTANT_SUMMARY_MAX_CLASS
@@ -140,6 +140,7 @@ from papaia_studio_gateway.documents import (
     MAX_DOCUMENT_BYTES,
     MAX_DOCUMENT_FIELDS,
     MAX_DOCUMENT_PAGES,
+    MAX_DOCUMENT_TEXT,
     DocumentAnswerError,
     DocumentCheck,
     DocumentField,
@@ -149,6 +150,7 @@ from papaia_studio_gateway.documents import (
     document_messages,
     image_tokens,
     parse_answer,
+    text_messages,
 )
 from papaia_studio_gateway.downloads import Download, DownloadStore, expiry
 from papaia_studio_gateway.egress import (
@@ -590,12 +592,24 @@ class _MediaRead(_Strict):
 
 class _DocumentRead(_Strict):
     model: Identifier
-    attachments: Annotated[
-        list[Annotated[str, Field(pattern=_UUID)]],
-        Field(min_length=1, max_length=MAX_DOCUMENT_PAGES),
-    ]
+    attachments: (
+        Annotated[
+            list[Annotated[str, Field(pattern=_UUID)]],
+            Field(min_length=1, max_length=MAX_DOCUMENT_PAGES),
+        ]
+        | None
+    ) = None
+    text: Annotated[str, Field(min_length=1, max_length=MAX_DOCUMENT_TEXT)] | None = None
     fields: Annotated[list[DocumentField], Field(min_length=1, max_length=MAX_DOCUMENT_FIELDS)]
-    checks: Annotated[list[DocumentCheck], Field(max_length=1)] = Field(default_factory=list)
+    checks: Annotated[list[DocumentCheck], Field(max_length=2)] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _one_source(self) -> _DocumentRead:
+        if (self.attachments is None) == (self.text is None):
+            raise ValueError("either pages or a text")
+        if len(set(self.checks)) != len(self.checks):
+            raise ValueError("a check appears twice")
+        return self
 
 
 class _Empty(_Strict):
@@ -3107,21 +3121,27 @@ class RpcService:
         return data_class, backend
 
     async def _document_read(self, call: _Call, raw: dict[str, Any]) -> Any:
-        """Read the pages of a document into declared fields (ADR-0103).
+        """Read a document or a dictated text into declared fields (ADR-0103).
 
         The pages are photos of this app and this person. Their labels raise the
         frame before the backend is chosen, so the class of the document decides
-        which model may see it. The answer is model output like that of
+        which model may see it. A text has no label of its own: it takes the
+        highest class of the app's tables, because it is meant for one of them,
+        and any model the app declares may read it. The answer is model output like that of
         ``llm.chat``: checked, scrubbed, and the frame carries the mark.
         """
         params: _DocumentRead = self._parse(_DocumentRead, raw)
         names = [f.name for f in params.fields]
-        if len(set(names)) != len(names) or len(set(params.attachments)) != len(params.attachments):
+        attachments = params.attachments or []
+        if len(set(names)) != len(names) or len(set(attachments)) != len(attachments):
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "a field or a page appears twice")
         call.detail = True
-        call.arguments = {"model": params.model, "pages": len(params.attachments)}
-        await self._decide(call, Scope.media("photo"), consume_rate=False)
-        self._require_image_model(call, params.model)
+        call.arguments = {"model": params.model, "pages": len(attachments)}
+        if params.text is None:
+            await self._decide(call, Scope.media("photo"), consume_rate=False)
+            self._require_image_model(call, params.model)
+        elif not params.text.strip():
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "the text is empty")
         try:
             with self._document_slots.take(call.session.id_hash.hex()):
                 return await self._read_pages(call, params)
@@ -3133,7 +3153,7 @@ class RpcService:
     async def _read_pages(self, call: _Call, params: _DocumentRead) -> dict[str, Any]:
         pages: list[Page] = []
         size = 0
-        for attachment_id in params.attachments:
+        for attachment_id in params.attachments or []:
             (record,) = await self._load_attachments(call, [attachment_id])
             if record.owner_sub != call.principal.sub:
                 # The same answer as for an id that does not exist.
@@ -3143,8 +3163,18 @@ class RpcService:
                 raise reason_error("document_too_large", ErrorCode.PAYLOAD_TOO_LARGE)
             await self._raise(call, record.label)
             pages.append(Page(record.data, record.width, record.height))
+        text = params.text
+        if text is not None:
+            classes = [t.class_ for t in call.manifest.spec.store.tables]
+            if classes:
+                await self._raise(call, Label(max(classes)))
         data_class, backend = await self._model_backend(
-            call, params.model, images=True, operation="read_document"
+            call, params.model, images=text is None, operation="read_document"
+        )
+        messages = (
+            document_messages(pages, params.fields, params.checks)
+            if text is None
+            else text_messages(text, params.fields, params.checks)
         )
         settings = self._settings.documents
         try:
@@ -3157,8 +3187,8 @@ class RpcService:
                 send=lambda: self._llm.read_document(
                     backend,
                     data_class=data_class,
-                    messages=document_messages(pages, params.fields, params.checks),
-                    image_tokens=image_tokens(pages),
+                    messages=messages,
+                    image_tokens=image_tokens(pages) if text is None else len(text) // 4,
                     max_tokens=settings.max_tokens,
                     max_seconds=settings.timeout,
                 ),
@@ -3172,7 +3202,11 @@ class RpcService:
             raise reason_error("document_too_long", ErrorCode.PAYLOAD_TOO_LARGE)
         try:
             reading = parse_answer(
-                answer, params.fields, page_count=len(pages), checks=params.checks
+                answer,
+                params.fields,
+                page_count=max(1, len(pages)),
+                checks=params.checks,
+                text=text,
             )
         except DocumentAnswerError as exc:
             # Names what is wrong with the form of the answer, never a part of it.

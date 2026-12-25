@@ -509,17 +509,27 @@ export interface DocumentFieldRequest {
 }
 
 /** A check of the app the model may give its own view on; a signal, never a result. */
-export type DocumentCheckName = "dangerous_goods";
+export type DocumentCheckName = "dangerous_goods" | "hazardous_waste";
 
 /** Request for `studio.documents.read`. */
-export interface DocumentReadRequest {
-  /** Alias of a model that reads images. */
+export type DocumentReadRequest = {
+  /** Alias of a model; for pages one that reads images. */
   readonly model: string;
-  /** Attachment ids of the pages, in order, 1 to 8; only the person's own photos of this app. */
-  readonly pages: readonly string[];
   readonly fields: readonly DocumentFieldRequest[];
+  /** Each name once. */
   readonly checks?: readonly DocumentCheckName[];
-}
+} & (
+  | {
+      /** Attachment ids of the pages, in order, 1 to 8; only the person's own photos of this app. */
+      readonly pages: readonly string[];
+      readonly text?: undefined;
+    }
+  | {
+      /** A dictated or typed text instead of pages, at most 12,000 characters. */
+      readonly text: string;
+      readonly pages?: undefined;
+    }
+);
 
 /**
  * What came out for a field. `not_read`: the document does not say it or it was
@@ -535,7 +545,7 @@ export interface DocumentFieldReading {
 
 /** Result of `studio.documents.read`. It is model output: show it, let the person check it. */
 export interface DocumentReading {
-  /** The copied text, one entry per page. */
+  /** The copied text, one entry per page; for a request with `text` that text. */
   readonly pages: readonly string[];
   /** Every page was copied in full, without a gap. */
   readonly complete: boolean;

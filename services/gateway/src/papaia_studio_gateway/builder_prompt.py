@@ -113,16 +113,24 @@ platform; never edit them by hand in a block app.
   and shows its state; `requests {target, title?}` lists the person's own requests with date and
   state. `target` is one of the "processes" of the request, and the fields belong to the process:
   the author takes them over in the builder. Use both together for a form with approval.
-- `document {model, table, fields: [{column, label?, hint?}], title?, maxPages?: 1..8, pageColumn?,
-  textColumn?, check?: {kind: "dangerous_goods", resultColumn?, signsColumn?, articles?: {table,
-  articleColumn, unColumn}}, submitLabel?, successMessage?}` reads a photographed document or a PDF
-  into the columns of an app table; the person compares and corrects before it is saved. `model` is
-  one of the "image models" of the request. `pageColumn` (photo) keeps the first page, `textColumn`
-  (longtext) the copied text; none of these columns is also a field. The check looks for signs of
-  dangerous goods: `resultColumn` is a `choice` with exactly the options `found`, `possible`,
-  `none`, `unreadable` (give them readable names in `labels`), `signsColumn` a `longtext`,
-  `articles` an own table of the customer with article and UN number. Never call a document
-  free of dangerous goods.
+- `document {model, table, fields: [{column, label?, hint?, unitColumn?}], title?, input?:
+  document|text|both, maxPages?: 1..8, pageColumn?, textColumn?, checks?: [{kind: dangerous_goods|
+  hazardous_waste, resultColumn?, signsColumn?, articles?: {table, articleColumn, unColumn}}],
+  limits?: {title?, rules: [{field, op: eq|gte|lte|gt|lt, value, unit?, tone: good|warn|bad,
+  text}], resultColumn?, reasonColumn?}, submitLabel?, successMessage?}` reads a photographed
+  document, a PDF or (`input`) a dictated or typed text into the columns of an app table; the
+  person compares and corrects before it is saved. `model` is one of the "image models" of the
+  request. `pageColumn` (photo, not for `text`) keeps the first page, `textColumn` (longtext) the
+  text; none of these columns is also a field. `checks` look for signs of dangerous goods in
+  transport or of hazardous waste (codes with an asterisk, asbestos, tar), each kind once:
+  `resultColumn` is a `choice` with exactly the options `found`, `possible`, `none`, `unreadable`
+  (give them readable names in `labels`), `signsColumn` a `longtext`, `articles` (only
+  dangerous_goods) an own table of the customer with article and UN number. Never call a document
+  free of dangerous goods or waste harmless. `limits` compare fields with limits of the author, the
+  first matching rule decides; its `resultColumn` is a `choice` with `good`, `warn`, `bad`,
+  `undecided`. Take only limits the author names, never one you know or guess. A number with a
+  printed unit gets `unitColumn` (another field) and its rules the same `unit`; a good result needs
+  a rule with `tone: good`.
 - `filter {title?, fields: [{field, label?, control: select|multi|daterange|search, default?}]}`
   filters the rows of every block on the same screen that has the field. A field appears in one
   filter per screen. `daterange` needs a date; its default is `today`, `last_7_days`,

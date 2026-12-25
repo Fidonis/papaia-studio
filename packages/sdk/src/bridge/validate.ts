@@ -44,6 +44,7 @@ export const LIMITS = {
   documentPages: 8,
   documentFields: 40,
   documentOptions: 50,
+  documentText: 12_000,
   listenSeconds: 60,
   speak: 500,
 } as const;
@@ -396,6 +397,7 @@ function isAggregate(p: Params): boolean {
 }
 
 const DOCUMENT_FIELD_NAME = /^[a-z][a-z0-9_]{0,62}$/u;
+const DOCUMENT_CHECKS: ReadonlySet<unknown> = new Set(["dangerous_goods", "hazardous_waste"]);
 const DOCUMENT_FIELD_TYPES: ReadonlySet<unknown> = new Set(["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice"]);
 
 function isDocumentField(value: unknown): boolean {
@@ -415,19 +417,18 @@ function isDocumentField(value: unknown): boolean {
 
 /** `document.read` (ADR-0103): a closed set of keys; the app gives no prompt. */
 function isDocumentRead(p: Params): boolean {
-  const { attachments, fields, checks } = p;
+  const { attachments, text, fields, checks } = p;
   return (
-    onlyKeys(p, ["model", "attachments", "fields", "checks"]) &&
+    onlyKeys(p, ["model", "attachments", "text", "fields", "checks"]) &&
     isId(p["model"]) &&
-    Array.isArray(attachments) &&
-    attachments.length >= 1 &&
-    attachments.length <= LIMITS.documentPages &&
-    attachments.every(isAttachmentId) &&
+    (attachments === undefined
+      ? isText(text, LIMITS.documentText, 1)
+      : text === undefined && Array.isArray(attachments) && attachments.length >= 1 && attachments.length <= LIMITS.documentPages && attachments.every(isAttachmentId)) &&
     Array.isArray(fields) &&
     fields.length >= 1 &&
     fields.length <= LIMITS.documentFields &&
     fields.every(isDocumentField) &&
-    optional(checks, (v) => Array.isArray(v) && v.length <= 1 && v.every((c) => c === "dangerous_goods"))
+    optional(checks, (v) => Array.isArray(v) && new Set(v).size === v.length && v.every((c) => DOCUMENT_CHECKS.has(c)))
   );
 }
 

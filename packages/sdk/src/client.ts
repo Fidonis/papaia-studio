@@ -562,6 +562,7 @@ function toCapturedPhoto(value: unknown): CapturedPhoto {
 }
 
 const FIELD_STATES: ReadonlySet<unknown> = new Set(["read", "not_read", "unusable"]);
+const DOCUMENT_CHECKS: ReadonlySet<unknown> = new Set(["dangerous_goods", "hazardous_waste"]);
 const OPINIONS: ReadonlySet<unknown> = new Set(["yes", "no", "unclear"]);
 
 function toFieldReading(value: unknown): DocumentFieldReading {
@@ -578,15 +579,15 @@ function toFieldReading(value: unknown): DocumentFieldReading {
 function toDocumentReading(value: unknown): DocumentReading {
   const r = asRecord(value);
   const { pages, complete } = r;
-  const opinion = asRecord(r["opinions"])["dangerous_goods"];
-  if (!Array.isArray(pages) || typeof complete !== "boolean" || (opinion !== undefined && !OPINIONS.has(opinion))) {
+  const opinions = Object.entries(asRecord(r["opinions"]));
+  if (!Array.isArray(pages) || typeof complete !== "boolean" || !opinions.every(([name, said]) => DOCUMENT_CHECKS.has(name) && OPINIONS.has(said))) {
     throw protocolError();
   }
   return {
     pages: pages.map(asString),
     complete,
     fields: Object.fromEntries(Object.entries(asRecord(r["fields"])).map(([name, field]) => [name, toFieldReading(field)])),
-    opinions: opinion === undefined ? {} : { dangerous_goods: opinion as "yes" | "no" | "unclear" },
+    opinions: Object.fromEntries(opinions),
     model: asString(r["model"]),
   };
 }
@@ -917,7 +918,7 @@ export function createClient(options: ClientOptions = {}): StudioClient {
       async read(request: DocumentReadRequest, o?: CallOptions): Promise<DocumentReading> {
         const params = {
           model: request.model,
-          attachments: request.pages,
+          ...(request.text === undefined ? { attachments: request.pages } : { text: request.text }),
           fields: request.fields.map((f) => compact({ name: f.name, label: f.label, type: f.type, options: f.options, hint: f.hint })),
           ...(request.checks === undefined ? {} : { checks: request.checks }),
         };
