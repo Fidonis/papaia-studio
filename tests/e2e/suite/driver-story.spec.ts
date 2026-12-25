@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { Api, IdpAdmin, type PublishedApp, REPO_ROOT, requireStack, signIn, USERS } from "../full-stack/stack.ts";
-import { call, deliveryApp, driversApp, entry, fill, frameOf, open, openForm, openOrders, phone, reaches, save, shot, takePhoto, today } from "./drivers.ts";
+import { call, deliveryApp, dispatchApp, driversApp, entry, fill, frameOf, open, openForm, openOrders, phone, reaches, save, shot, takePhoto, today } from "./drivers.ts";
 import { APPROVER, consoleTasks, enableWorkflow, pairWithFlow, run, stepApp } from "./suite.ts";
 
 test.describe.configure({ mode: "serial" });
@@ -32,6 +32,7 @@ const idp = new IdpAdmin();
 let groupId = "";
 let orders: PublishedApp;
 let notes: PublishedApp;
+let dispatch: PublishedApp;
 let noteId = "";
 let pages: readonly string[] = [];
 
@@ -50,9 +51,21 @@ async function addModel(browser: Browser): Promise<void> {
   await second.context().close();
 }
 
-/** The driver's tasks for assigned entries, as the personal area gets them. */
-async function assigned(page: Page): Promise<readonly { readonly id: string }[]> {
-  return (await consoleTasks(new Api(page))).filter((task) => task.id.startsWith("studio:assigned_entry:"));
+/** The driver's tasks for assigned entries of `app`, as the personal area gets them. */
+async function assigned(page: Page, app: PublishedApp): Promise<readonly { readonly id: string }[]> {
+  return (await consoleTasks(new Api(page))).filter((task) => task.id.startsWith("studio:assigned_entry:") && JSON.stringify(task).includes(`/a/${app.slug}/`));
+}
+
+/** Gives both pages of the delivery note to the open page "Lieferschein prüfen". */
+async function readNote(page: Page, chosen: () => Promise<void> = () => Promise.resolve()): Promise<void> {
+  await frameOf(page).getByRole("button", { name: "Dokument auslesen", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  const chooser = page.waitForEvent("filechooser");
+  await dialog.getByRole("button", { name: "Datei auswählen" }).click();
+  await (await chooser).setFiles(NOTE);
+  await expect(dialog.getByRole("listitem")).toHaveCount(2);
+  await chosen();
+  await dialog.getByRole("button", { name: "2 Seiten verwenden" }).click();
 }
 
 test.beforeAll(async ({ browser }) => {
@@ -62,8 +75,9 @@ test.beforeAll(async ({ browser }) => {
   groupId = await idp.createGroup(DISPATCH);
   await idp.addToGroup(APPROVER, groupId);
   await addModel(browser);
-  orders = await driversApp(browser, ORDERS, DISPATCH, [DRIVER, OTHER_DRIVER]);
+  orders = await driversApp(browser, ORDERS, DISPATCH, [DRIVER, OTHER_DRIVER], "Fahraufträge heute");
   notes = await deliveryApp(browser, NOTES, DISPATCH, MODEL);
+  dispatch = await dispatchApp(browser, ORDERS, DISPATCH, MODEL);
   await enableWorkflow(browser, ORDERS);
   await enableWorkflow(browser, NOTES);
 });
@@ -92,9 +106,9 @@ test("1: the dispatcher records an order and gives it to a driver", async ({ bro
 
 test("2: the driver finds it among the tasks and confirms it with a photo", async ({ browser }, info) => {
   const page = await phone(browser, DRIVER);
-  await expect.poll(async () => (await assigned(page)).length).toBe(1);
+  await expect.poll(async () => (await assigned(page, orders)).length).toBe(1);
   await page.goto("/tasks");
-  const task = page.getByRole("link", { name: "Ihnen zugewiesen: Eintrag in Fahraufträge" });
+  const task = page.getByRole("link", { name: "Ihnen zugewiesen: Eintrag in Fahraufträge heute" });
   await expect(task).toBeVisible();
   await expect(page.getByText(CUSTOMER)).toHaveCount(0); // the task says nothing of the order
   await shot(page, info, "04-fahrer-aufgabe");
@@ -108,7 +122,7 @@ test("2: the driver finds it among the tasks and confirms it with a photo", asyn
   await shot(page, info, "05-fahrer-meine-auftraege");
   await order.getByRole("button", { name: /^Angenommen/u }).click();
   await expect(order).toContainText(/Angenommen: \d/u);
-  await expect.poll(async () => (await assigned(page)).length).toBe(0);
+  await expect.poll(async () => (await assigned(page, orders)).length).toBe(0);
   await takePhoto(page, /^Foto hinzufügen/u);
   await order.getByRole("button", { name: /^Erledigt/u }).scrollIntoViewIfNeeded();
   await shot(page, info, "06-fahrer-foto");
@@ -123,14 +137,7 @@ test("3: the driver reads the delivery note, and the rules find dangerous goods"
   await page.goto(`/a/${notes.slug}`);
   const app = frameOf(page);
   await shot(page, info, "08-fahrer-lieferschein-start");
-  await app.getByRole("button", { name: "Dokument auslesen", exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  const chooser = page.waitForEvent("filechooser");
-  await dialog.getByRole("button", { name: "Datei auswählen" }).click();
-  await (await chooser).setFiles(NOTE);
-  await expect(dialog.getByRole("listitem")).toHaveCount(2);
-  await shot(page, info, "09-fahrer-seiten");
-  await dialog.getByRole("button", { name: "2 Seiten verwenden" }).click();
+  await readNote(page, () => shot(page, info, "09-fahrer-seiten"));
   await expect(app.getByLabel(/^Lieferschein-Nr/u)).toHaveValue(NOTE_NO, { timeout: 60_000 });
   await expect(app.getByRole("button", { name: /^Gefahrgut: Hinweise gefunden/u })).toBeVisible();
   await app.getByRole("button", { name: /^Gefahrgut: Hinweise gefunden/u }).scrollIntoViewIfNeeded();
@@ -207,5 +214,38 @@ test("5: the driver reads the decision", async ({ browser }, info) => {
   await entry(page, NOTE_NO).scrollIntoViewIfNeeded();
   await shot(page, info, "16-fahrer-genehmigt");
   expect(await frameOf(page).locator("body").evaluate((body) => body.scrollWidth <= body.ownerDocument.documentElement.clientWidth)).toBe(true);
+  await page.context().close();
+});
+
+test("6: after a model answer the shell asks before an order is assigned", async ({ browser }, info) => {
+  const page = await phone(browser, APPROVER);
+  const form = await openForm(page, dispatch.slug);
+  const customer = `Nach Lieferschein ${run}`;
+  await fill(form, customer, await today(page));
+  await save(form);
+  // The list on the first page may hold an answer of the model, so the start asks too.
+  await page.getByRole("dialog", { name: "Bitte bestätigen: Ablauf starten" }).getByRole("button", { name: "Ausführen" }).click();
+  await expect(form.getByText(/^(Gespeichert und übergeben|Der Eintrag ist gespeichert)/u)).toBeVisible();
+  // The same open page reads a document and then assigns.
+  await form.getByRole("button", { name: "Mehr", exact: true }).click();
+  await form.getByRole("button", { name: "Lieferschein prüfen", exact: true }).click();
+  await readNote(page);
+  await expect(form.getByLabel(/^Lieferschein-Nr/u)).toHaveValue(NOTE_NO, { timeout: 60_000 });
+  await form.getByRole("button", { name: "Aufträge zuweisen", exact: true }).click();
+  const order = entry(page, customer);
+  await order.getByRole("combobox").selectOption({ label: DRIVER_NAME });
+  await order.getByRole("button", { name: /^Zuweisen/u }).click();
+  const question = page.getByRole("dialog", { name: "Bitte bestätigen: Einen Eintrag einer Person zuweisen" });
+  await expect(question).toContainText(DRIVER_NAME);
+  await shot(page, info, "17-disposition-bestaetigung");
+  await question.getByRole("button", { name: "Abbrechen" }).click();
+  await expect(question).toHaveCount(0);
+  const driver = await phone(browser, DRIVER);
+  expect(await assigned(driver, dispatch)).toEqual([]);
+  await order.getByRole("button", { name: /^Zuweisen/u }).click();
+  await question.getByRole("button", { name: "Ausführen" }).click();
+  await expect(form.getByText(`„${customer}“ ist ${DRIVER_NAME} zugewiesen.`)).toBeVisible();
+  await expect.poll(async () => (await assigned(driver, dispatch)).length).toBe(1);
+  await driver.context().close();
   await page.context().close();
 });

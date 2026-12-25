@@ -85,6 +85,9 @@ export async function openOrders(api: Api): Promise<readonly string[]> {
 
 interface Screens {
   readonly screens: readonly unknown[];
+  readonly tables: readonly unknown[];
+  readonly sources: object;
+  readonly labels?: object;
 }
 interface Blocks {
   readonly starterScreens: (kind: string, options: object) => Screens;
@@ -99,11 +102,16 @@ const EVERYTHING = { read: true, insert: true, update: true, delete: true };
  */
 export async function templateApp(
   browser: Browser,
-  options: { readonly slug: string; readonly name: string; readonly kind: string; readonly starter?: object; readonly target: readonly [string, string]; readonly grants: (table: string) => readonly object[]; readonly deputy: DevUser },
+  options: { readonly slug: string; readonly name: string; readonly kind: string; /** A second template whose screens and tables join the app. */ readonly also?: string; readonly starter?: object; readonly target: readonly [string, string]; readonly grants: (table: string) => readonly object[]; readonly deputy: DevUser },
 ): Promise<PublishedApp> {
   const { starterScreens, deriveManifestSpec } = (await import("@papaia-studio/blocks")) as unknown as Blocks;
   const [from, to] = options.target;
-  const screens = JSON.parse(JSON.stringify(starterScreens(options.kind, { locale: "de", ...options.starter })).replaceAll(`"${from}"`, `"${to}"`)) as Screens;
+  const [first, ...others] = [options.kind, ...(options.also === undefined ? [] : [options.also])].map((kind, at) => JSON.parse(JSON.stringify(starterScreens(kind, { locale: "de", ...options.starter })).replaceAll('"intro"', at === 0 ? '"intro"' : '"intro-2"')) as Screens);
+  const joined = others.reduce(
+    (all, more) => ({ ...all, ...more, sources: { ...all?.sources, ...more.sources }, labels: { ...all?.labels, ...more.labels }, tables: [...(all?.tables ?? []), ...more.tables], screens: [...(all?.screens ?? []), ...more.screens] }),
+    first,
+  );
+  const screens = JSON.parse(JSON.stringify(joined).replaceAll(`"${from}"`, `"${to}"`)) as Screens;
   const { permissions, store, offline } = deriveManifestSpec(screens);
   const tables = store.tables.map((table) => ({ ...table, grants: options.grants(table.name) }));
   // JSON is YAML: the parts stand in the manifest as they were derived.
@@ -119,11 +127,11 @@ const DEPUTY = USERS.hrUser;
  * group `dispatch` sees all of them and assigns. The directory knows a person
  * from the first sign-in on, as an owner and to be given an order.
  */
-export async function driversApp(browser: Browser, workflow: string, dispatch: string, drivers: readonly DevUser[]): Promise<PublishedApp> {
+export async function driversApp(browser: Browser, workflow: string, dispatch: string, drivers: readonly DevUser[], name = "Fahraufträge"): Promise<PublishedApp> {
   for (const user of [...drivers, APPROVER, DEPUTY]) await (await signIn(browser, user)).context().close();
   return templateApp(browser, {
-    slug: `suite-driver-${run}`,
-    name: "Fahraufträge",
+    slug: `suite-${dispatch}`,
+    name,
     kind: "orders",
     target: ["driver-orders", workflow],
     deputy: DEPUTY,
@@ -148,6 +156,24 @@ export async function deliveryApp(browser: Browser, workflow: string, dispatch: 
       { who: { kind: "owner" }, ...EVERYTHING },
       { who: { kind: "audience" }, ...(table === "delivery_notes" ? { ...EVERYTHING, rows: "own" } : { read: true }) },
       { who: { kind: "group", id: dispatch, label: "Disposition" }, read: true },
+    ],
+  });
+}
+
+/** Orders and delivery notes in one app, for a dispatcher who reads a document and assigns in the same page. */
+export async function dispatchApp(browser: Browser, workflow: string, dispatch: string, model: string): Promise<PublishedApp> {
+  return templateApp(browser, {
+    slug: `suite-office-${run}`,
+    name: "Disposition",
+    kind: "orders",
+    also: "document",
+    starter: { model },
+    target: ["driver-orders", workflow],
+    deputy: DEPUTY,
+    grants: (table) => [
+      { who: { kind: "owner" }, ...EVERYTHING },
+      { who: { kind: "audience" }, ...EVERYTHING, rows: table === "orders" ? "involved" : "own" },
+      { who: { kind: "group", id: dispatch, label: "Disposition" }, ...EVERYTHING, ...(table === "orders" ? { assign: true } : {}) },
     ],
   });
 }
