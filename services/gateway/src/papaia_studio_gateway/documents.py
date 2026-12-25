@@ -569,17 +569,33 @@ def _numbers(token: str, mark: Literal[",", "."] | None) -> set[float]:
     return found | {-n for n in found}
 
 
+_SLASHED_DATE: Final = re.compile(r"(?<!\d)(\d{1,2})([/-])(\d{1,2})\2(?:\d{4}|\d{2})(?!\d)")
+
+
+def _day_first(text: str) -> bool | None:
+    """Whether ``02/12/2026`` is 2 December here; ``None`` when no other date tells."""
+    pairs = [(int(m[1]), int(m[3])) for m in _SLASHED_DATE.finditer(text)]
+    british = _DOTTED_DATE.search(text) is not None or any(a > 12 for a, _ in pairs)  # noqa: PLR2004
+    american = any(b > 12 for _, b in pairs)  # noqa: PLR2004
+    return None if british == american else british
+
+
 def _date_in(day: date, text: str) -> bool:
     year = rf"(?:{day.year}|{day.year % 100:02d})"
     d, m = rf"0?{day.day}", rf"0?{day.month}"
-    gap = r"\s*[./\- ]\s*"
+    gap, dot, slash = r"\s*[./\- ]\s*", r"\s*[. ]\s*", r"\s*[/\-]\s*"
     month = "|".join(_MONTHS[day.month - 1])
     name = rf"(?:{month})[a-zäé]*\.?"
-    patterns = (
+    patterns = [
         rf"{day.year}{gap}{m}{gap}{d}",
-        rf"{d}{gap}{m}{gap}{year}",
-        rf"{m}{gap}{d}{gap}{year}",
+        rf"{d}{dot}{m}{dot}{year}",
         rf"{d}(?:\.|st|nd|rd|th)?\s*{name}\s*,?\s*{year}",
         rf"{name}\s*{d}(?:st|nd|rd|th)?\s*,?\s*{year}",
-    )
+    ]
+    # Day and month can be swapped: such a date confirms only one of the two readings.
+    clear, first = day.day > 12 or day.day == day.month, _day_first(text)  # noqa: PLR2004
+    if clear or first is True:
+        patterns.append(rf"{d}{slash}{m}{slash}{year}")
+    if clear or first is False:
+        patterns.append(rf"{m}{slash}{d}{slash}{year}")
     return any(re.search(rf"(?<!\d){p}(?!\d)", text, re.IGNORECASE) for p in patterns)
