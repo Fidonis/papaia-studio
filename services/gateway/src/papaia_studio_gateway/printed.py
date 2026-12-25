@@ -103,13 +103,13 @@ class PrintedText:
             return False
         short = sum(len(w) for w in words) <= _SHORT_VALUE
         text = self._exact if short else self._folded
-        wanted = _joined(words, fold=not short)
-        at = text.find(wanted)
-        while at >= 0:
-            if _stands_alone(words, text, at, at + len(wanted)):
-                return True
-            at = text.find(wanted, at + 1)
-        return False
+        wanted = re.escape(_joined(words, fold=not short))
+        # Next to the words nothing may change what they mean: "<", "*", or the other
+        # half of a unit ("mg" in "mg/kg"). A name that ends in "AG" is no unit.
+        unit = len(words) <= 2  # noqa: PLR2004 - "mg" and "5 mg"
+        before = "/" if unit and _is_short(words[0]) else ""
+        after = "/" if unit and _is_short(words[-1]) else ""
+        return re.search(f"(?<![<>≤≥{before}]){wanted}(?![*%‰{after}])", text) is not None
 
     # ---------------------------------------------------------------- numbers
     def _read_numbers(self) -> set[float]:
@@ -257,15 +257,5 @@ def _joined(words: list[str], *, fold: bool) -> str:
     return "\n" + "\n".join(kept) + "\n"
 
 
-def _stands_alone(words: list[str], text: str, start: int, end: int) -> bool:
-    """Whether nothing next to the words changes what they mean: ``<``, ``*`` or half a unit."""
-    before, after = text[max(0, start - 1) : start], text[end : end + 1]
-    if before in tuple("<>≤≥") or after in tuple("*%‰"):
-        return False
-    if len(words) > 2:  # noqa: PLR2004 - "5 mg" and "mg", not a name that ends in "AG"
-        return True
-    first, last = words[0], words[-1]
-    return not (
-        (before == "/" and first.isalpha() and len(first) <= _SHORT_WORD)
-        or (after == "/" and last.isalpha() and len(last) <= _SHORT_WORD)
-    )
+def _is_short(word: str) -> bool:
+    return word.isalpha() and len(word) <= _SHORT_WORD

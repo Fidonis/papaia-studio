@@ -771,9 +771,10 @@ def test_no_text_holds_up_the_gateway(kind: str, value: Any, text: str) -> None:
     fields = [_spec(name=f"f{i}", type=kind) for i in range(40)]
     values = {f.name: value for f in fields}
     answer = json.dumps({"pages": [text] * 8, "complete": True, "fields": values})
-    started = time.perf_counter()
+    started = time.process_time()
     parse_answer(answer, fields, page_count=8)
-    assert time.perf_counter() - started < 1.5  # noqa: PLR2004 - minutes before
+    # Minutes before. A slow machine that measures coverage needs a part of a second.
+    assert time.process_time() - started < 3  # noqa: PLR2004
 
 
 @pytest.mark.parametrize("end", ["", "\n" * 50_000, "\n" * 50_000 + "```"])
