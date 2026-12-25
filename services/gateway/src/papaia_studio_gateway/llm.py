@@ -408,13 +408,14 @@ class LlmProxy:
         constrained = {"type": "json_schema", "json_schema": strict}
         plain = {"type": "json_object"}
         place = (str(backend.base_url), backend.model)
+        by_schema = place not in self._no_schema
         body: dict[str, Any] = {
             "model": backend.model,
             "messages": list(messages),
             "stream": False,
             "max_tokens": max_tokens,
             "temperature": 0,
-            "response_format": plain if place in self._no_schema else constrained,
+            "response_format": constrained if by_schema else plain,
         }
         try:
             async with asyncio.timeout(max_seconds):
@@ -423,7 +424,7 @@ class LlmProxy:
                         backend, data_class, body, wait=max_seconds
                     )
                 except BackendStatusError as exc:
-                    if place in self._no_schema or exc.status not in _FORMAT_REFUSED:
+                    if not by_schema or exc.status not in _FORMAT_REFUSED:
                         raise
                     content, finish, usage = await self._complete(
                         backend, data_class, {**body, "response_format": plain}, wait=max_seconds

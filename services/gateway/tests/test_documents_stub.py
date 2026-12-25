@@ -127,7 +127,8 @@ async def test_a_note_comes_back_with_its_text_and_values(desk: Harness, case: C
     assert result["pages"] == list(case.pages)
     values = {name: field["value"] for name, field in result["fields"].items()}
     assert values == case.fields
-    # Every value of these papers stands in their text, in whatever notation.
-    read = [f for f in result["fields"].values() if f["status"] == "read"]
-    assert all(field["in_text"] for field in read)
+    # Every value of these papers stands in their text, in whatever notation. Only the
+    # date 12/02/2026 can be read in two ways, and nothing else on that paper tells.
+    unsure = {n for n, f in result["fields"].items() if f["status"] == "read" and not f["in_text"]}
+    assert unsure == ({"delivery_date"} if case.id == "06-en-acid-words" else set())
     assert result["opinions"] == {CHECK[case.kind]: "yes" if case.dangerous else "no"}
