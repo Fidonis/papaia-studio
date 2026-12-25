@@ -77,6 +77,19 @@ Der Bericht nennt getrennt:
 Nehmen Sie Scheine aus Ihrem Alltag dazu, bevor Sie entscheiden: Die Sammlung ist klein und erfunden. Messen Sie
 neu, wenn sich das Modell ändert.
 
+Zwei offene Modelle, so gemessen (Dezember 2026, llama.cpp auf einem Apple-Rechner, jedes Dokument zweimal). Die
+Dokumente sind erfunden; **echte Papiere können schlechter abschneiden**, messen Sie deshalb auch mit eigenen:
+
+| Modell | Gefahrgut übersehen | Gefährlicher Abfall übersehen | Grenzwerte fälschlich gut | Felder richtig | Mittlere Dauer |
+|---|---|---|---|---|---|
+| Qwen3.5 9B | 0 von 32 | 0 von 16 | 0 von 8 | 372 von 384 | 18 s |
+| Qwen3-VL 8B | 0 von 32 | 0 von 16 | 0 von 8 | 323 von 384 | nicht verglichen |
+
+Das absichtlich verwischte Foto konnte keines lesen; die App sagt das, und die Person füllt die Felder selbst aus.
+Fehlalarme waren bei beiden gleich: 6 von 22 Lieferscheinen, 2 von 10 Abfallpapieren. Das Backend sollte
+Antworten nach einem JSON-Schema (`response_format`) unterstützen, sonst antworten Modelle öfter in einer Form, die
+abgelehnt wird.
+
 ## Was die Prüfung kann und was nicht
 
 - Sie findet Hinweise im abgeschriebenen Text und in den Feldern: UN-Nummern, Einträge von
