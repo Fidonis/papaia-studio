@@ -28,7 +28,7 @@ import type { ManifestOptions } from "../../../api/types";
 import { useI18n } from "../../../i18n";
 import { builderPath } from "../../myapps/MyAppsPage";
 import { blockAppFiles, loadBlockTemplate } from "./bundle";
-import { chooseStarter, fieldsFrom, nameFrom, type StarterKind, uniqueSlug } from "./infer";
+import { chooseStarter, fieldsFrom, nameFrom, type StarterKind, type TemplateKind, uniqueSlug } from "./infer";
 import type { ProcessStart } from "../processes/api";
 import { fillable, fromRuntime, type Screens } from "./model";
 import { screensFromSource, type StartData } from "./startFromSource";
@@ -41,7 +41,7 @@ export interface StartNotice {
   /** `guided`: built from the fields the author named, because no assistant is set up. */
   readonly source: "assistant" | "fallback" | "starter" | "template" | "guided";
   /** Starter or template used (fallback, starter, template). */
-  readonly kind?: StarterKind | "request";
+  readonly kind?: TemplateKind | "request";
   /** Whether keywords matched (fallback). */
   readonly matched?: boolean;
   /** Assistant summary and governance consequence. */
@@ -69,7 +69,7 @@ export interface CreateInput {
    * A ready-made example app from the template gallery (the starter of that
    * kind with its example content and name); wins over `kind`.
    */
-  readonly template?: StarterKind;
+  readonly template?: TemplateKind;
   /** "Request with approval": the app starts this process and shows the person's requests. */
   readonly process?: ProcessStart;
   /** Default name when the description is empty (the card's title). */
@@ -120,7 +120,7 @@ export function defaultTeam(options: ManifestOptions | undefined, groups: readon
 }
 
 /** The example name of a template (its first screen's title) in the given language. */
-export function templateName(kind: StarterKind, locale: "de" | "en"): string {
+export function templateName(kind: TemplateKind, locale: "de" | "en"): string {
   return starterScreens(kind, { locale }).screens[0]?.title ?? kind;
 }
 

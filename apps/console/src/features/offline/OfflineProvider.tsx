@@ -24,6 +24,7 @@ import { useI18n } from "../../i18n";
 import {
   browserQueueStore,
   type DiscardReason,
+  type EntryContent,
   type EntryMeta,
   type NewEntry,
   OfflineQueue,
@@ -50,8 +51,14 @@ const RETRY_CODES: ReadonlySet<string> = new Set([
   "internal",
 ]);
 
+/** Whether the answer to an entry with a process says that the process runs. */
+function isHandedOver(result: unknown): boolean {
+  const process = typeof result === "object" && result !== null && "process" in result ? result.process : undefined;
+  return typeof process === "object" && process !== null && "status" in process && process.status === "started";
+}
+
 /** Sends one queued insert; the default goes through the gateway RPC endpoint. */
-export type OfflineSender = (entry: EntryMeta, rows: Record<string, unknown>[]) => Promise<RpcResponse>;
+export type OfflineSender = (entry: EntryMeta, rows: Record<string, unknown>[], process?: unknown) => Promise<RpcResponse>;
 
 export interface OfflineState {
   /** False in kiosk sessions and when the gateway sends no person tag. */
@@ -127,7 +134,7 @@ function useGatewaySender(): OfflineSender {
   const csrfToken = useCsrfToken();
   const fetchImpl = useFetchImpl();
   return useCallback<OfflineSender>(
-    (entry, rows) => {
+    (entry, rows, process) => {
       // A fresh frame per insert: the entry's own label travels with it
       // (`offline.label`), so the row is never labelled below the frame that
       // queued it, and nothing from another app's frame mixes in.
@@ -148,6 +155,7 @@ function useGatewaySender(): OfflineSender {
           params: {
             table: entry.table,
             rows,
+            ...(process === undefined ? {} : { process }),
             offline: { entry_id: entry.id, queued_at: entry.queuedAt, label: entry.label },
           },
           app: { appId: entry.appId, appSlug: entry.appSlug, version: entry.releaseId },
@@ -194,25 +202,28 @@ function ActiveOfflineProvider({ person, children, store, sender }: OfflineProvi
       discarded[reason] = (discarded[reason] ?? 0) + n;
     };
     let sent = 0;
+    /** Stored, but the process of the entry has not started for certain. */
+    let kept = 0;
     try {
       const pruned = await queue.prune(person);
       for (const [reason, n] of Object.entries(pruned) as [DiscardReason, number][]) count(reason, n);
       const killedApps = new Set<string>();
       for (const entry of await queue.entriesOf(person)) {
         if (killedApps.has(entry.appId)) continue;
-        let rows: Record<string, unknown>[];
+        let content: EntryContent;
         try {
-          rows = await queue.rows(entry);
+          content = await queue.content(entry);
         } catch {
           // Altered in storage or encrypted under a key that no longer exists.
           await queue.remove([entry.id]);
           count("refused");
           continue;
         }
-        const response = await send(entry, rows);
+        const response = await (content.process === undefined ? send(entry, content.rows) : send(entry, content.rows, content.process));
         if (response.ok) {
           await queue.remove([entry.id]);
           sent += 1;
+          if (content.process !== undefined && !isHandedOver(response.result)) kept += 1;
           continue;
         }
         const code = response.error.code;
@@ -230,6 +241,7 @@ function ActiveOfflineProvider({ person, children, store, sender }: OfflineProvi
       setSending(false);
       announce(discarded);
       if (sent > 0) toast.show(tr.t("device.offline.sent"), "success");
+      if (kept > 0) toast.show(tr.tp("device.offline.notHandedOver", kept), "warning");
       await refresh();
     }
   }, [queue, person, send, announce, refresh, toast, tr]);

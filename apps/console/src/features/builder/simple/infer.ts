@@ -13,6 +13,10 @@ import type { ColumnType } from "./model";
 export const STARTER_KINDS = ["dashboard", "display", "voice", "form", "checklist", "list"] as const;
 export type StarterKind = (typeof STARTER_KINDS)[number];
 
+/** Example apps of the gallery: one of every kind, and "orders" with its process (ADR-0104). */
+export const TEMPLATE_KINDS = [...STARTER_KINDS, "orders"] as const;
+export type TemplateKind = (typeof TEMPLATE_KINDS)[number];
+
 /** Keywords per kind, German and English, matched as word stems. */
 const KEYWORDS: Readonly<Record<StarterKind, readonly string[]>> = {
   dashboard: ["dashboard", "auswert", "kennzahl", "kpi", "diagramm", "statisti", "übersicht", "uebersicht", "bericht", "report", "chart", "trend", "analys", "überblick", "summary", "overview", "metric"],

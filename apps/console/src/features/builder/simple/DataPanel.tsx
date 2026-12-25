@@ -47,8 +47,7 @@ import {
   tidyFormats,
   type ToolSource,
   upsertTable,
-  usages,
-} from "./model";
+  usages, withoutColumn } from "./model";
 
 /** Choices of a choice column, written as a comma-separated list. */
 export function parseOptions(text: string): string[] {
@@ -133,11 +132,11 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
               const current = tables(s).find((x) => x.name === table.name);
               if (current === undefined || current.columns.length <= 1) return s;
               const next = upsertTable(s, { ...current, columns: current.columns.filter((c) => c.name !== column.name) });
-              // Form fields of the removed column go with it.
+              // What blocks say about the removed column goes with it.
               return tidyFormats(
                 {
                   ...next,
-                  screens: next.screens.map((sc) => ({ ...sc, blocks: sc.blocks.map((b) => (b.type === "form" && b.table === table.name && b.fields.length > 1 ? { ...b, fields: b.fields.filter((f) => f.column !== column.name) } : b)) })),
+                  screens: next.screens.map((sc) => ({ ...sc, blocks: sc.blocks.map((b) => withoutColumn(b, table.name, column.name)) })),
                 },
                 viewFields,
               );

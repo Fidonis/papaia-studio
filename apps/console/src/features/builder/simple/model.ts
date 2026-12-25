@@ -150,6 +150,14 @@ export interface FormBlock extends BlockBase {
   readonly submitLabel?: string | undefined;
   readonly successMessage?: string | undefined;
   readonly clearAfterSubmit?: boolean | undefined;
+  /** Hands every saved entry over to a process (ADR-0104). */
+  readonly process?: FormProcess | undefined;
+  readonly offline?: boolean | undefined;
+}
+export interface FormProcess {
+  readonly target: string;
+  readonly fields: readonly { readonly name: string; readonly column: string }[];
+  readonly link?: string | undefined;
 }
 export interface ChecklistBlock extends BlockBase {
   readonly type: "checklist";
@@ -212,6 +220,10 @@ export interface RequestsBlock extends BlockBase {
   readonly type: "requests";
   readonly target: string;
   readonly title?: string | undefined;
+  /** Lists the entries of this table with the state of their hand-over (ADR-0104). */
+  readonly table?: string | undefined;
+  readonly labelColumn?: string | undefined;
+  readonly columns?: readonly string[] | undefined;
 }
 export type FilterControl = "select" | "multi" | "daterange" | "search";
 export const FILTER_CONTROLS: readonly FilterControl[] = ["select", "multi", "daterange", "search"];
@@ -535,7 +547,7 @@ export function usages(screens: Screens, ref: { readonly source?: string | undef
     s.blocks.filter((b) => {
       if (ref.source !== undefined && "source" in b && b.source === ref.source) return true;
       if (ref.table === undefined) return false;
-      if ((b.type === "form" || b.type === "checklist") && b.table === ref.table) return true;
+      if ((b.type === "form" || b.type === "checklist" || b.type === "requests") && b.table === ref.table) return true;
       if ("source" in b && tableSources.has(b.source)) return true;
       return b.type === "custom" && ((b.tables ?? []).includes(ref.table) || (b.sources ?? []).some((x) => tableSources.has(x)));
     }),
@@ -656,6 +668,22 @@ export function addColumn(screens: Screens, name: string, column: Column): Scree
   };
 }
 
+/** `block` without a column of table `name`: form fields, what is handed over and what a list shows go with it. */
+export function withoutColumn(block: Block, name: string, column: string): Block {
+  if (block.type === "form" && block.table === name) {
+    return {
+      ...block,
+      ...(block.fields.length > 1 ? { fields: block.fields.filter((f) => f.column !== column) } : {}),
+      ...(block.process === undefined ? {} : { process: { ...block.process, fields: block.process.fields.filter((f) => f.column !== column) } }),
+    };
+  }
+  if (block.type === "requests" && block.table === name) {
+    const columns = block.columns?.filter((c) => c !== column);
+    return compact({ ...block, labelColumn: block.labelColumn === column ? undefined : block.labelColumn, columns: columns === undefined || columns.length === 0 ? undefined : columns });
+  }
+  return block;
+}
+
 /** The source id for app table `table`, creating the source entry when missing. */
 export function ensureTableSource(screens: Screens, table: string): { screens: Screens; id: string } {
   const existing = Object.entries(sources(screens)).find(([, s]) => s.kind === "table" && s.table === table);
@@ -704,7 +732,7 @@ function anySource(screens: Screens, tableLabel: string): { screens: Screens; id
 
 /** Targets of the processes this app starts, each once. */
 export function processTargets(screens: Screens): readonly string[] {
-  return [...new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "workflow" ? [b.target] : [])))];
+  return [...new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "workflow" ? [b.target] : b.type === "form" && b.process !== undefined ? [b.process.target] : [])))];
 }
 
 /** Labels new blocks and tables get, in the author's language. */
@@ -1093,6 +1121,7 @@ export function danglingReference(screens: Screens): string | undefined {
     for (const b of screen.blocks) {
       if ("source" in b && !(b.source in srcs)) return `${screen.id}.${b.id}.source`;
       if ((b.type === "form" || b.type === "checklist") && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
+      if (b.type === "requests" && b.table !== undefined && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
     }
   }
   return undefined;

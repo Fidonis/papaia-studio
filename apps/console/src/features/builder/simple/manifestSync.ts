@@ -18,6 +18,10 @@
  * owner's choice; one whose view or table the screens no longer use is
  * dropped, because it could not be answered (and would not pass the checks).
  *
+ * Which new entries may wait on a device (`spec.offline`) follows the forms that
+ * say so: `offline: true` adds the table, `false` takes it out, and a table no
+ * form says anything about stays as somebody wrote it (ADR-0104).
+ *
  * Who may use a table (`grants`, ADR-0076, ADR-0093) cannot be derived either:
  * it is chosen when the app is shared. A table that still exists keeps its
  * grants, matched by name; the grants of a removed table go with it.
@@ -74,6 +78,16 @@ export function withGrants(store: Value | undefined, current: unknown): Value | 
   return { ...store, tables } as Value;
 }
 
+/** Offline tables of the manifest after the forms had their say; only tables that still exist. */
+export function offlineTables(screens: Screens, current: unknown, store: Value | undefined): readonly string[] {
+  const existing = new Set((isRecord(store) && Array.isArray(store["tables"]) ? store["tables"] : []).filter(isRecord).map((t) => String(t["name"])));
+  const forms = screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "form" ? [b] : []));
+  const on = forms.filter((f) => f.offline === true).map((f) => f.table);
+  const off = new Set(forms.filter((f) => f.offline === false).map((f) => f.table));
+  const written = Array.isArray(current) ? current.map(String).filter((name) => !off.has(name)) : [];
+  return [...new Set([...written, ...on])].filter((name) => existing.has(name));
+}
+
 function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
@@ -95,6 +109,11 @@ export function syncManifest(text: string, screens: Screens): string | undefined
     if (store === undefined) editor.delete(["spec", "store"]);
     else if (!same(get(data, ["spec", "store"]), store)) editor.set(["spec", "store"], store, { flowMaps: true });
     editor.delete(["spec", "media"]);
+    const waiting = get(data, ["spec", "offline", "tables"]);
+    const offline = offlineTables(screens, waiting, store);
+    if (offline.length === 0) {
+      if (waiting !== undefined) editor.delete(["spec", "offline"]);
+    } else if (!same(waiting, offline)) editor.set(["spec", "offline"], { tables: [...offline] });
     const queries = get(data, ["spec", "assistant", "queries"]);
     if (queries !== undefined) {
       const kept = keptQueries(queries, permissions, store);

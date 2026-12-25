@@ -18,6 +18,7 @@ import { useBlockName, useEditor } from "./context";
 import { FilterInspector, StatusInspector } from "./DashboardInspectors";
 import { FieldPicker, NumberText, type Patch, SourceField, usePatch } from "./fields";
 import { FieldFormatChoice, TableFormats } from "./FormatFields";
+import { FormProcessSettings } from "./FormProcessSettings";
 import { RequestsInspector, WorkflowInspector } from "./ProcessInspectors";
 import { fieldId, RequiredText } from "./RequiredText";
 import {
@@ -437,6 +438,7 @@ function FormInspector({ block }: { readonly block: FormBlock }): ReactNode {
       <TextField label={t("simple.inspector.submitLabel")} value={block.submitLabel ?? ""} maxLength={40} onChange={(v) => { patch(t("simple.inspector.submitLabel"), { submitLabel: v === "" ? undefined : v }); }} />
       <TextField label={t("simple.inspector.successMessage")} value={block.successMessage ?? ""} maxLength={240} onChange={(v) => { patch(t("simple.inspector.successMessage"), { successMessage: v === "" ? undefined : v }); }} />
       <Switch label={t("simple.inspector.clearAfterSubmit")} checked={block.clearAfterSubmit ?? true} onChange={(on) => { patch(t("simple.inspector.clearAfterSubmit"), { clearAfterSubmit: on }); }} />
+      <FormProcessSettings block={block} />
     </>
   );
 }

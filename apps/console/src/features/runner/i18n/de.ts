@@ -64,6 +64,10 @@ export const deviceDe = {
     details: "Offline-Einträge",
     explain: "Solange keine Verbindung besteht oder die Plattform aktualisiert wird, werden neue Einträge von Apps, die das erlauben, verschlüsselt auf diesem Gerät gespeichert und automatisch gesendet, sobald die Plattform sie wieder annimmt und Sie angemeldet sind. Das schützt sie davor, dass jemand die Dateien des Browsers kopiert; es schützt nicht davor, dass jemand dieses Gerät bei entsperrtem Browserprofil benutzt.",
     limits: "Gespeichert werden nur neue Einträge, nie Änderungen oder Löschungen, und nur Daten bis zur Klasse „intern“. Einträge, die älter als 72 Stunden sind, Einträge anderer Personen und Einträge gestoppter Apps werden verworfen. Auch das Abmelden verwirft sie.",
+    notHandedOver: {
+      one: "{count} Eintrag ist gespeichert, aber noch nicht übergeben. Öffnen Sie die App und übergeben Sie ihn dort.",
+      other: "{count} Einträge sind gespeichert, aber noch nicht übergeben. Öffnen Sie die App und übergeben Sie sie dort.",
+    },
     discarded: {
       one: "{count} gespeicherter Eintrag konnte nicht gesendet werden und wurde verworfen: {reason}",
       other: "{count} gespeicherte Einträge konnten nicht gesendet werden und wurden verworfen: {reason}",
