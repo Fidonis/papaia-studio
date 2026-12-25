@@ -26,6 +26,9 @@ const TYPES: Readonly<Record<string, string>> = { ".html": "text/html; charset=u
 /** As the app host sends it to every app. */
 const APP_CSP = `default-src 'none'; script-src ${FRAMES}; style-src ${FRAMES}; img-src ${FRAMES} data: blob:; connect-src 'none'; form-action 'none'`;
 
+// Requests that pass a service worker never reach the fixed answers below in WebKit.
+test.use({ serviceWorkers: "block" });
+
 type Locale = "de" | "en";
 interface Note {
   readonly id: string;
@@ -56,6 +59,21 @@ async function open(page: Page, locale: Locale, truth: Note): Promise<{ app: Fra
   page.on("console", (message) => {
     if (/Content Security Policy|violates the following/iu.test(message.text())) blocked.push(message.text());
   });
+  // Playwright shows no Blob bodies in WebKit, so the page itself keeps what it sends.
+  await page.addInitScript(() => {
+    const sent: string[] = [];
+    Object.assign(window, { sentPages: sent });
+    const send = window.fetch.bind(window);
+    window.fetch = async (input, init) => {
+      if (init?.body instanceof Blob) {
+        const bytes = new Uint8Array(await init.body.arrayBuffer());
+        let text = "";
+        for (const byte of bytes) text += String.fromCharCode(byte);
+        sent.push(btoa(text));
+      }
+      return send(input, init);
+    };
+  });
   await page.context().addCookies([{ name: "smoke_csp", value: "1", url: CONSOLE_ORIGIN }]);
 
   await page.route(`${FRAMES}/**`, async (route) => {
@@ -78,7 +96,8 @@ async function open(page: Page, locale: Locale, truth: Note): Promise<{ app: Fra
   await page.route("**/gw/v1/frames", (route) => route.fulfill({ status: 201, json: { frame: "f".repeat(43), expires_at: "2027-12-25T12:00:00Z", label: { class: "public", readers: [] } } }));
   await page.route("**/gw/v1/security-events", (route) => route.fulfill({ status: 204 }));
   await page.route("**/gw/v1/attachments", async (route) => {
-    const body = route.request().postDataBuffer() ?? Buffer.alloc(0);
+    const data = await page.evaluate(() => (window as unknown as { sentPages: string[] }).sentPages.at(-1) ?? "");
+    const body = Buffer.from(data, "base64");
     uploads.push(body);
     await route.fulfill({ status: 201, json: { id: `00000000-0000-4000-8000-${String(uploads.length).padStart(12, "0")}`, width: 10, height: 10, bytes: body.length } });
   });
@@ -143,46 +162,49 @@ const TEXT = {
 
 for (const locale of ["de", "en"] as const) {
   const t = TEXT[locale];
-  test(`a PDF of three pages is read, compared and saved (${locale})`, async ({ page }) => {
-    const truth = note("09-en-last-page");
-    const { app, uploads, calls, blocked } = await open(page, locale, truth);
-    await app.getByRole("button", { name: t.read, exact: true }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog.getByRole("button", { name: t.choose })).toBeVisible();
-    await page.getByTestId("document-file").setInputFiles(join(SET, "files", truth.file));
-    await expect(dialog.getByRole("listitem")).toHaveCount(3, { timeout: 30_000 });
-    await shot(page, `document-1-dialog-${locale}`);
-    expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
-    await dialog.getByRole("button", { name: t.use }).click();
+  test.describe(locale, () => {
+    test.use({ locale: locale === "de" ? "de-DE" : "en-GB" });
+    test(`a PDF of three pages is read, compared and saved (${locale})`, async ({ page }) => {
+      const truth = note("09-en-last-page");
+      const { app, uploads, calls, blocked } = await open(page, locale, truth);
+      await app.getByRole("button", { name: t.read, exact: true }).click();
+      const dialog = page.getByRole("dialog");
+      await expect(dialog.getByRole("button", { name: t.choose })).toBeVisible();
+      await page.getByTestId("document-file").setInputFiles(join(SET, "files", truth.file));
+      await expect(dialog.getByRole("listitem")).toHaveCount(3, { timeout: 30_000 });
+      await shot(page, `document-1-dialog-${locale}`);
+      expect((await new AxeBuilder({ page }).include("dialog").analyze()).violations).toEqual([]);
+      await dialog.getByRole("button", { name: t.use }).click();
 
-    // Pictures only, drawn by this browser: A4 at 2048 pixels.
-    await expect(app.getByText(t.found)).toBeVisible();
-    expect(uploads).toHaveLength(3);
-    for (const upload of uploads) {
-      const { width, height, dark } = await look(page, upload);
-      expect(height).toBe(2048);
-      expect(width).toBeGreaterThan(1440);
-      // The text was drawn, with fonts the PDF does not carry.
-      expect(dark).toBeGreaterThan(3_000);
-    }
-    expect(calls.find((c) => c.method === "document.read")?.params["attachments"]).toHaveLength(3);
-    await expect(app.locator(".pb-document-page img")).toBeVisible();
-    await expect(app.getByText("UN 1133", { exact: false }).first()).toBeVisible();
-    await expect(app.locator(".pb-field-note").filter({ hasText: t.notRead })).toHaveCount(1);
-    await expect(app.locator(".pb-dangerous")).toContainText(t.decides);
-    await shot(page, `document-2-compare-${locale}`);
-    await app.locator(".pb-dangerous").scrollIntoViewIfNeeded();
-    await shot(page, `document-3-check-${locale}`);
+      // Pictures only, drawn by this browser: A4 at 2048 pixels.
+      await expect(app.getByText(t.found)).toBeVisible();
+      expect(uploads).toHaveLength(3);
+      for (const upload of uploads) {
+        const { width, height, dark } = await look(page, upload);
+        expect(height).toBe(2048);
+        expect(width).toBeGreaterThan(1440);
+        // The text was drawn, with fonts the PDF does not carry.
+        expect(dark).toBeGreaterThan(3_000);
+      }
+      expect(calls.find((c) => c.method === "document.read")?.params["attachments"]).toHaveLength(3);
+      await expect(app.locator(".pb-document-page img")).toBeVisible();
+      await expect(app.getByText("UN 1133", { exact: false }).first()).toBeVisible();
+      await expect(app.locator(".pb-field-note").filter({ hasText: t.notRead })).toHaveCount(1);
+      await expect(app.locator(".pb-dangerous")).toContainText(t.decides);
+      await shot(page, `document-2-compare-${locale}`);
+      await app.locator(".pb-dangerous").scrollIntoViewIfNeeded();
+      await shot(page, `document-3-check-${locale}`);
 
-    // Nothing was saved yet; the person fills in what was not read.
-    expect(calls.some((c) => c.method === "store.insert")).toBe(false);
-    await app.getByLabel(t.goods, { exact: true }).fill("Contact adhesive");
-    await app.getByRole("button", { name: t.save }).click();
-    await expect(app.getByText(t.saved)).toBeVisible();
-    const row = (calls.find((c) => c.method === "store.insert")?.params["rows"] as Record<string, unknown>[] | undefined)?.[0];
-    expect(row).toMatchObject({ note_no: "DN-10077", delivered_on: "2026-11-24", weight: 803.4, goods: "Contact adhesive", dg_result: "found" });
-    expect(row?.["full_text"]).toContain("page 3");
-    expect(blocked).toEqual([]);
+      // Nothing was saved yet; the person fills in what was not read.
+      expect(calls.some((c) => c.method === "store.insert")).toBe(false);
+      await app.getByLabel(t.goods, { exact: true }).fill("Contact adhesive");
+      await app.getByRole("button", { name: t.save }).click();
+      await expect(app.getByText(t.saved)).toBeVisible();
+      const row = (calls.find((c) => c.method === "store.insert")?.params["rows"] as Record<string, unknown>[] | undefined)?.[0];
+      expect(row).toMatchObject({ note_no: "DN-10077", delivered_on: "2026-11-24", weight: 803.4, goods: "Contact adhesive", dg_result: "found" });
+      expect(row?.["full_text"]).toContain("page 3");
+      expect(blocked).toEqual([]);
+    });
   });
 }
 
