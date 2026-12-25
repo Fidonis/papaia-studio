@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderApp, type AppHandle } from "../src/render/app.js";
 import { sampleClient } from "../src/sample.js";
 import { starterScreens } from "../src/starters.js";
-import type { DocumentBlock, ScreensV1 } from "../src/types.js";
+import type { DocumentBlock, LimitRule, ScreensV1 } from "../src/types.js";
 import { validateScreens } from "../src/validate.js";
 import { flush } from "./helpers.js";
 
@@ -592,6 +592,46 @@ describe("two checks and the customer's limits", () => {
     await click("Value is right");
     expect(titles()[2]).toBe("Acceptance: within the limits");
     expect(document.activeElement?.id).toBe([...root.querySelectorAll("label")].find((l) => l.textContent.startsWith("Weight"))?.htmlFor);
+    expect(root.textContent).not.toContain("Value is right");
+  });
+
+  /** A yes/no and a choice the copied text says nothing about, and a rule for each. */
+  function unproven(rules: readonly LimitRule[]): ReturnType<typeof renderApp> {
+    const base = screens();
+    const table = base.tables?.[0];
+    const block = base.screens[0]?.blocks[0];
+    if (table === undefined || block?.type !== "document") throw new Error("the app has changed");
+    const columns = [...table.columns, { name: "clean", label: "Clean", type: "boolean" as const }, { name: "kind", label: "Kind", type: "choice" as const, options: ["soil", "rubble"] }];
+    const doc = { ...base, tables: [{ ...table, columns }], screens: [{ ...base.screens[0], blocks: [{ ...block, fields: [...block.fields, { column: "clean" }, { column: "kind" }], limits: { title: "Acceptance", rules } }] }] } as ScreensV1;
+    expect(validateScreens(doc)).toMatchObject({ ok: true });
+    const fields = { clean: { status: "read" as const, value: true, inText: null }, kind: { status: "read" as const, value: "soil", inText: null } };
+    return renderApp(root, doc, { client: fakeClient({ reading: { ...READING, fields } }).client, locale: "en" });
+  }
+
+  it.each([
+    [{ field: "clean", op: "eq", value: true, tone: "good", text: "Clean" }, "Clean"],
+    [{ field: "kind", op: "eq", value: "soil", tone: "good", text: "Soil" }, "Kind"],
+  ] as const)("gives no green light for a yes/no or a choice nobody has confirmed (%#)", async (rule, label) => {
+    handle = unproven([rule]);
+    await click("Read document");
+    expect(titles().at(-1)).toBe("Acceptance: not decidable");
+    expect(root.textContent).toContain("Value not confirmed yet");
+    expect(root.textContent).toContain("The app cannot tell from the text whether this value is right.");
+    // One button: the other field has no limit, so nobody is asked about it.
+    const buttons = [...root.querySelectorAll("button")].filter((b) => b.textContent.trim() === "Value is right");
+    expect(buttons.map((b) => b.getAttribute("aria-label"))).toEqual([`Value is right: ${label}`]);
+    expect((await axe.run(root)).violations).toEqual([]);
+    await click("Value is right");
+    expect(titles().at(-1)).toBe("Acceptance: within the limits");
+  });
+
+  it("takes a changed yes/no as confirmed and asks nothing without a rule for it", async () => {
+    handle = unproven([{ field: "clean", op: "eq", value: false, tone: "bad", text: "Not clean" }]);
+    await click("Read document");
+    expect(titles().at(-1)).toBe("Acceptance: not decidable");
+    handle.destroy();
+    handle = unproven([]);
+    await click("Read document");
     expect(root.textContent).not.toContain("Value is right");
   });
 });

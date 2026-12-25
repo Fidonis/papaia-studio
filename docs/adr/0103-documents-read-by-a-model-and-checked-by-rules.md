@@ -122,7 +122,9 @@ not even as examples; the template for laboratory values starts without any, and
 - The result is `good`, `warn`, `bad` or `undecided`. A rule whose value is missing or whose unit is another
   one stops the evaluation, because it might have been the one that matches. A good result needs every rule
   decided, also later ones. A value with `in_text: false` decides nothing until the person has confirmed or
-  changed it. Rules known to match are shown even when the result stays open.
+  changed it. The same holds for `null`, which every yes/no has and a choice in other words: the text proves nothing
+  there, so a rule "yes is good" would turn green on the word of the model alone. Only a field a limit looks at, or
+  takes its unit from, asks for this; other forms get no extra press. Rules known to match are shown even when the result stays open.
 - Units are compared, never converted: `mg` and `Mg` are nine zeros apart. The unit comes from a field of its
   own; a limit without that field is compared as a plain number, and the validator refuses a limit whose unit
   nobody reads.

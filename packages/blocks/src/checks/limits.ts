@@ -6,8 +6,8 @@
  * evaluation, because it might have been the one that matches. And a good
  * result needs every rule decided, also those that come after it.
  *
- * A value the copied text does not confirm (`2.350` read as 2.35) decides nothing
- * until a person has confirmed or changed it.
+ * A value the copied text does not confirm (`2.350` read as 2.35), or about which
+ * it says nothing (a yes/no), decides nothing until a person has confirmed or changed it.
  *
  * Units are compared and never converted. `mg` and `Mg` differ by nine zeros,
  * so upper and lower case count.

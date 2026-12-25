@@ -121,6 +121,9 @@ const EMPTY: Pick<State, "phase" | "pages" | "words" | "dictating" | "images" | 
 
 const PARSE_ERRORS = { missing: "form.missing", number: "form.number", integer: "form.integer" } as const;
 
+/** Notes about a value nobody has confirmed yet: no limit is decided on it, and a button confirms it. */
+const UNCONFIRMED: ReadonlySet<MessageKey | undefined> = new Set<MessageKey>(["document.not_in_text", "document.not_checkable"]);
+
 /** `none` is no green light: it gets the neutral mark. */
 const TONES: Readonly<Record<CheckState, StatusTone>> = { found: "bad", possible: "warn", none: "neutral", unreadable: "warn" };
 const LIMIT_TONES: Readonly<Record<LimitResult["state"], StatusTone>> = { good: "good", warn: "warn", bad: "bad", undecided: "neutral" };
@@ -418,7 +421,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     const values: Record<string, LimitValue> = {};
     for (const { field, column } of this.fields()) {
       const unit = field.unitColumn === undefined ? undefined : row[field.unitColumn];
-      const unsure = [column.name, field.unitColumn].some((name) => name !== undefined && this.noteOf(name) === "document.not_in_text");
+      const unsure = [column.name, field.unitColumn].some((name) => name !== undefined && UNCONFIRMED.has(this.noteOf(name)));
       values[column.name] = { value: column.name in errors ? null : row[column.name], ...(typeof unit === "string" ? { unit } : {}), ...(unsure ? { unsure } : {}) };
     }
     return judge(limits.rules, values);
@@ -718,7 +721,15 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     if (read === undefined || this.state.touched[name] === true) return undefined;
     if (read.status === "not_read") return this.state.words === "" ? "document.not_read" : "document.not_said";
     if (read.status === "unusable") return "document.unusable";
-    return read.inText === false ? "document.not_in_text" : undefined;
+    if (read.inText === false) return "document.not_in_text";
+    // A yes/no, or a choice in other words: the text proves nothing. That matters only where a limit rests on it.
+    return read.inText === null && this.limited(name) ? "document.not_checkable" : undefined;
+  }
+
+  /** Whether a limit looks at this field or takes its unit from it. */
+  private limited(name: string): boolean {
+    const { fields, limits } = this.props.block;
+    return limits?.rules.some((rule) => rule.field === name || fields.some((f) => f.column === rule.field && f.unitColumn === name)) === true;
   }
 
   private fieldView({ field, column, label }: BoundField): ComponentChild {
@@ -736,7 +747,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
         this.set(column.name, v);
       } })}
       ${ids.note === undefined || note === undefined ? null : html`<p class="pb-field-note" id=${ids.note}><${ToneMark} tone="warn" />${env.t(note)}</p>`}
-      ${note === "document.not_in_text"
+      ${UNCONFIRMED.has(note)
         ? html`<button type="button" class="pb-button pb-button-quiet" aria-label=${env.t("document.confirm_value_of", { field: label })} disabled=${this.state.saving || this.state.unknown !== undefined} onClick=${() => {
             this.confirmValue(column.name);
           }}>${env.t("document.confirm_value")}</button>`
