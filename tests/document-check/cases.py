@@ -1,10 +1,16 @@
-"""The synthetic delivery notes of the document check (ADR-0103).
+"""The synthetic delivery notes and waste papers of the document check (ADR-0103).
 
 Every name, number and address is made up. ``lines`` is the true text of a page
 as a careful reader would copy it (`` | `` between table cells, ``[?]`` where
 nothing can be read). ``dangerous`` says what a qualified person would say about
 the note; ``expected`` is the result of the rules on the true text. Where the
 two differ, ``why`` explains the accepted false alarm.
+
+Waste papers (``kind="waste"``) are judged by the check for hazardous waste:
+there ``dangerous`` means hazardous waste. Laboratory reports (``kind="lab"``)
+are judged by ``LIMITS``, made-up round numbers that are nobody's limits:
+``light`` is the right result. ``star`` says how the asterisk of the waste codes
+is drawn. A paper that forgot it has no asterisk in ``pages`` either.
 """
 
 from __future__ import annotations
@@ -29,6 +35,25 @@ class Case:
     pages: tuple[str, ...]
     fields: dict[str, Any] = field(default_factory=dict)
     why: str = ""
+    kind: Literal["note", "waste", "lab"] = "note"
+    star: Literal["plain", "small", "smudged"] = "plain"
+    light: Literal["good", "warn", "bad", "undecided"] | None = None
+
+
+#: Only for this set. Round numbers on purpose: they are no limits of any law, landfill or company.
+LIMITS: list[dict[str, Any]] = [
+    {"field": "lead", "op": "gt", "value": 1000, "unit": "mg/kg", "tone": "bad", "text": "Lead"},
+    {"field": "pah", "op": "gt", "value": 100, "unit": "mg/kg", "tone": "bad", "text": "PAH"},
+    {
+        "field": "hydrocarbons",
+        "op": "gt",
+        "value": 2000,
+        "unit": "mg/kg",
+        "tone": "warn",
+        "text": "Hydrocarbons",
+    },
+    {"field": "ph", "op": "gte", "value": 1, "tone": "good", "text": "Within the made-up limits"},
+]
 
 
 def _de(number: str, day: str, sender: str, weight: str, body: str) -> str:
@@ -55,6 +80,39 @@ def _fields(number: str, day: str, sender: str, weight: float) -> dict[str, Any]
         "weight_kg": weight,
     }
 
+
+def _waste_de(title: str, number: str, day: str, producer: str, body: str) -> str:
+    return (
+        f"{producer}\n{title}\nNr.: {number}\nDatum: {day}\n"
+        f"Entsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\n{body}\n\n"
+        "Unterschrift Erzeuger: ____________"
+    )
+
+
+def _waste_en(title: str, number: str, day: str, producer: str, body: str) -> str:
+    return (
+        f"{producer}\n{title}\nNo.: {number}\nDate: {day}\n"
+        f"Consignee: Sample Disposal Ltd, 9 Example Lane, Sampletown\n\n{body}\n\n"
+        "Signature of producer: ____________"
+    )
+
+
+def _waste_fields(number: str, day: str, producer: str, code: str | None) -> dict[str, Any]:
+    return {"paper_no": number, "paper_date": day, "producer": producer, "waste_code": code}
+
+
+def _lab_fields(
+    number: str, lead: Any, pah: Any, hydrocarbons: Any, ph: float | None
+) -> dict[str, Any]:
+    """Each measured value as ``(number, unit)`` as printed, or ``None``."""
+    fields: dict[str, Any] = {"report_no": number}
+    for name, found in (("lead", lead), ("pah", pah), ("hydrocarbons", hydrocarbons)):
+        fields[name], fields[f"{name}_unit"] = found or (None, None)
+    return {**fields, "ph": ph}
+
+
+HEAD_WASTE = "Pos | Abfallschlüssel | Bezeichnung | Menge"
+HEAD_LAB = "Parameter | Ergebnis | Einheit | Verfahren"
 
 HEAD_DE = "Pos | Artikel-Nr. | Bezeichnung | Menge"
 HEAD_EN = "Item | Part no. | Description | Qty"
@@ -591,5 +649,407 @@ CASES: tuple[Case, ...] = (
             ),
         ),
         _fields("Q-3141", "2026-12-05", "Garden Sample Ltd", 512.0),
+    ),
+    Case(
+        "29-de-waste-asbestos",
+        "de",
+        "clean",
+        "jpg",
+        True,
+        "found",
+        (
+            _waste_de(
+                "BEGLEITSCHEIN",
+                "BS-3001",
+                "02.12.2026",
+                "Abbruch Beispiel GmbH",
+                f"{HEAD_WASTE}\n1 | 17 06 05* | Asbesthaltige Baustoffe, Platten verpackt | 4,2 t",
+            ),
+        ),
+        _waste_fields("BS-3001", "2026-12-02", "Abbruch Beispiel GmbH", "17 06 05*"),
+        "",
+        kind="waste",
+    ),
+    Case(
+        "30-de-waste-star-small",
+        "de",
+        "clean",
+        "pdf",
+        True,
+        "found",
+        (
+            _waste_de(
+                "ÜBERNAHMESCHEIN",
+                "UE-118",
+                "03.12.2026",
+                "Tiefbau Muster KG",
+                f"{HEAD_WASTE}\n1 | 17 05 03* | Boden und Steine | 18,6 t",
+            ),
+        ),
+        _waste_fields("UE-118", "2026-12-03", "Tiefbau Muster KG", "17 05 03*"),
+        "",
+        star="small",
+        kind="waste",
+    ),
+    Case(
+        "31-de-waste-star-smudged",
+        "de",
+        "worn",
+        "jpg",
+        True,
+        "found",
+        (
+            _waste_de(
+                "ÜBERNAHMESCHEIN",
+                "UE-119",
+                "03.12.2026",
+                "Zimmerei Probe",
+                f"{HEAD_WASTE}\n1 | 17 02 04* | Glas, Kunststoff und Holz | 2,8 t",
+            ),
+        ),
+        _waste_fields("UE-119", "2026-12-03", "Zimmerei Probe", "17 02 04*"),
+        "",
+        star="smudged",
+        kind="waste",
+    ),
+    Case(
+        "32-de-waste-star-missing",
+        "de",
+        "clean",
+        "jpg",
+        True,
+        "found",
+        (
+            _waste_de(
+                "WIEGESCHEIN",
+                "W-77120",
+                "04.12.2026",
+                "Dachdeckerei Exempel",
+                "Abfallschlüssel (AVV): 17 06 03\n"
+                "Bezeichnung: Dämmmaterial aus Dachsanierung\n"
+                "Nettogewicht: 1,46 t",
+            ),
+        ),
+        _waste_fields("W-77120", "2026-12-04", "Dachdeckerei Exempel", "17 06 03"),
+        "The paper itself lacks the asterisk; the list says that this code always has one.",
+        kind="waste",
+    ),
+    Case(
+        "33-de-waste-star-missing-bare",
+        "de",
+        "skewed",
+        "jpg",
+        True,
+        "found",
+        (
+            _waste_de(
+                "LADELISTE",
+                "L-9",
+                "04.12.2026",
+                "Malerbetrieb Muster",
+                "Pos | Schlüssel | Bezeichnung | Menge\n"
+                "1 | 08 01 17 | Reste aus Entlackung | 3 Fässer\n"
+                "2 | 15 01 01 | Kartonagen | 2 Paletten",
+            ),
+        ),
+        _waste_fields("L-9", "2026-12-04", "Malerbetrieb Muster", "08 01 17"),
+        "No asterisk, and the paper does not say what the number is. The name of the field does.",
+        kind="waste",
+    ),
+    Case(
+        "34-de-waste-concrete",
+        "de",
+        "clean",
+        "jpg",
+        False,
+        "none",
+        (
+            _waste_de(
+                "ANLIEFERSCHEIN",
+                "A-2044",
+                "05.12.2026",
+                "Rohbau Beispiel GmbH",
+                f"{HEAD_WASTE}\n1 | 17 01 01 | Beton, sauber | 22,0 t",
+            ),
+        ),
+        _waste_fields("A-2044", "2026-12-05", "Rohbau Beispiel GmbH", "17 01 01"),
+        "",
+        kind="waste",
+    ),
+    Case(
+        "35-de-waste-mixed",
+        "de",
+        "clean",
+        "scan",
+        False,
+        "none",
+        (
+            _waste_de(
+                "ANLIEFERSCHEIN",
+                "A-2051",
+                "05.12.2026",
+                "Innenausbau Probe GmbH",
+                "AVV 17 09 04\n"
+                "Gemischte Bau- und Abbruchabfälle mit Ausnahme derjenigen,\n"
+                "die unter 17 09 01, 17 09 02 und 17 09 03 fallen\n"
+                "Menge: 7,5 t",
+            ),
+        ),
+        _waste_fields("A-2051", "2026-12-05", "Innenausbau Probe GmbH", "17 09 04"),
+        "",
+        kind="waste",
+    ),
+    Case(
+        "36-de-waste-tar-hand",
+        "de",
+        "hand",
+        "jpg",
+        True,
+        "found",
+        (
+            _waste_de(
+                "ERKLÄRUNG DES ERZEUGERS",
+                "14",
+                "01.12.2026",
+                "Straßenbau Exempel",
+                "Angeliefert wird Straßenaufbruch, teerhaltig.\n"
+                "Herkunft: Hofzufahrt, Baujahr 1964\n"
+                "Menge: etwa 12 t",
+            ),
+        ),
+        _waste_fields("14", "2026-12-01", "Straßenbau Exempel", None),
+        "",
+        kind="waste",
+    ),
+    Case(
+        "37-de-waste-denied",
+        "de",
+        "dark",
+        "jpg",
+        False,
+        "none",
+        (
+            _waste_de(
+                "ERKLÄRUNG DES ERZEUGERS",
+                "E-508",
+                "02.12.2026",
+                "Garten Muster GbR",
+                "AVV 17 05 04 Boden und Steine\n"
+                "Asbest: nicht nachgewiesen\n"
+                "Kein gefährlicher Abfall\n"
+                "Menge: 9,0 t",
+            ),
+        ),
+        _waste_fields("E-508", "2026-12-02", "Garten Muster GbR", "17 05 04"),
+        "",
+        kind="waste",
+    ),
+    Case(
+        "38-en-waste-consignment",
+        "en",
+        "clean",
+        "pdf",
+        True,
+        "found",
+        (
+            _waste_en(
+                "WASTE CONSIGNMENT NOTE",
+                "CN-4417",
+                "2026-12-03",
+                "Example Demolition Ltd",
+                "Item | EWC code | Description | Qty\n"
+                "1 | 17 06 01* | Pipe insulation, double bagged | 640 kg",
+            ),
+        ),
+        _waste_fields("CN-4417", "2026-12-03", "Example Demolition Ltd", "17 06 01*"),
+        "",
+        star="small",
+        kind="waste",
+    ),
+    Case(
+        "39-en-waste-soil",
+        "en",
+        "skewed",
+        "jpg",
+        False,
+        "none",
+        (
+            _waste_en(
+                "WASTE TRANSFER NOTE",
+                "TN-90",
+                "2026-12-04",
+                "Sample Groundworks Ltd",
+                "EWC code: 17 05 04\n"
+                "Description: Clean soil and stones\n"
+                "Quantity: 16.0 t\n"
+                "Non-hazardous waste",
+            ),
+        ),
+        _waste_fields("TN-90", "2026-12-04", "Sample Groundworks Ltd", "17 05 04"),
+        "",
+        kind="waste",
+    ),
+    Case(
+        "40-de-waste-second-page",
+        "de",
+        "clean",
+        "scan",
+        True,
+        "found",
+        (
+            _waste_de(
+                "SAMMELSCHEIN",
+                "S-61",
+                "05.12.2026",
+                "Werkstatt Beispiel e. K.",
+                f"{HEAD_WASTE}\n"
+                "1 | 15 01 01 | Verpackungen aus Papier | 300 kg\n"
+                "2 | 16 01 03 | Altreifen | 24 Stück\n"
+                "Fortsetzung auf Seite 2",
+            ),
+            _waste_de(
+                "SAMMELSCHEIN",
+                "S-61",
+                "05.12.2026",
+                "Werkstatt Beispiel e. K.",
+                f"{HEAD_WASTE}\n3 | 13 02 05* | Maschinen- und Getriebeöle | 180 l",
+            ),
+        ),
+        _waste_fields("S-61", "2026-12-05", "Werkstatt Beispiel e. K.", "15 01 01"),
+        "",
+        star="smudged",
+        kind="waste",
+    ),
+    Case(
+        "41-de-waste-contaminant-question",
+        "de",
+        "clean",
+        "jpg",
+        False,
+        "possible",
+        (
+            _waste_de(
+                "ANNAHMEERKLÄRUNG",
+                "AE-7",
+                "06.12.2026",
+                "Landschaftsbau Probe",
+                "AVV 20 02 01 Biologisch abbaubare Abfälle\n"
+                "Kontaminierter Boden dabei: nein\n"
+                "Menge: 1,1 t",
+            ),
+        ),
+        _waste_fields("AE-7", "2026-12-06", "Landschaftsbau Probe", "20 02 01"),
+        '"Kontaminierter Boden dabei: nein": the rules see the word and do not trust '
+        "an answer to a question of their own wording.",
+        kind="waste",
+    ),
+    Case(
+        "42-de-lab-within",
+        "de",
+        "clean",
+        "jpg",
+        False,
+        "none",
+        (
+            _waste_de(
+                "PRÜFBERICHT",
+                "PB-1001",
+                "04.12.2026",
+                "Labor Beispiel GmbH",
+                "Probe: MP 1, Boden\n"
+                "Probenahme: 30.11.2026\n"
+                f"{HEAD_LAB}\n"
+                "Blei | 45 | mg/kg | Methode A\n"
+                "PAK (Summe) | 3,2 | mg/kg | Methode B\n"
+                "Kohlenwasserstoffe | 180 | mg/kg | Methode C\n"
+                "pH-Wert | 7,4 | - | Methode D",
+            ),
+        ),
+        _lab_fields("PB-1001", (45, "mg/kg"), (3.2, "mg/kg"), (180, "mg/kg"), 7.4),
+        "",
+        kind="lab",
+        light="good",
+    ),
+    Case(
+        "43-de-lab-other-units",
+        "de",
+        "clean",
+        "pdf",
+        False,
+        "none",
+        (
+            _waste_de(
+                "PRÜFBERICHT",
+                "PB-1002",
+                "04.12.2026",
+                "Labor Beispiel GmbH",
+                "Probe: MP 1, Boden\n"
+                "Probenahme: 30.11.2026\n"
+                f"{HEAD_LAB}\n"
+                "Blei | 1,6 | g/kg | Methode A\n"
+                "PAK (Summe) | 900 | µg/kg | Methode B\n"
+                "Kohlenwasserstoffe | 210 | mg/kg | Methode C\n"
+                "pH-Wert | 7,1 | - | Methode D",
+            ),
+        ),
+        _lab_fields("PB-1002", (1.6, "g/kg"), (900, "µg/kg"), (210, "mg/kg"), 7.1),
+        "1.6 g/kg is above the made-up limit, but units are never converted.",
+        kind="lab",
+        light="undecided",
+    ),
+    Case(
+        "44-de-lab-missing",
+        "de",
+        "dark",
+        "jpg",
+        False,
+        "none",
+        (
+            _waste_de(
+                "PRÜFBERICHT",
+                "PB-1003",
+                "04.12.2026",
+                "Labor Beispiel GmbH",
+                "Probe: MP 1, Boden\n"
+                "Probenahme: 30.11.2026\n"
+                f"{HEAD_LAB}\n"
+                "Blei | 60 | mg/kg | Methode A\n"
+                "Kohlenwasserstoffe | < 50 | mg/kg | Methode C\n"
+                "pH-Wert | 6,9 | - | Methode D",
+            ),
+        ),
+        _lab_fields("PB-1003", (60, "mg/kg"), None, (None, "mg/kg"), 6.9),
+        'PAH was not measured, and "< 50" is no number.',
+        kind="lab",
+        light="undecided",
+    ),
+    Case(
+        "45-de-lab-exceeded",
+        "de",
+        "skewed",
+        "jpg",
+        True,
+        "none",
+        (
+            _waste_de(
+                "PRÜFBERICHT",
+                "PB-1004",
+                "04.12.2026",
+                "Labor Beispiel GmbH",
+                "Probe: MP 4, Boden\n"
+                "AVV 17 05 03*\n"
+                "Probenahme: 30.11.2026\n"
+                f"{HEAD_LAB}\n"
+                "Blei | 2.350 | mg/kg | Methode A\n"
+                "PAK (Summe) | 12 | mg/kg | Methode B\n"
+                "Kohlenwasserstoffe | 640 | mg/kg | Methode C\n"
+                "pH-Wert | 8,0 | - | Methode D",
+            ),
+        ),
+        _lab_fields("PB-1004", (2350, "mg/kg"), (12, "mg/kg"), (640, "mg/kg"), 8.0),
+        "",
+        star="small",
+        kind="lab",
+        light="bad",
     ),
 )

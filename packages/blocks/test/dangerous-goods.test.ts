@@ -9,6 +9,7 @@ import { readJson, REPO_ROOT } from "./helpers.js";
 
 interface Case {
   readonly id: string;
+  readonly kind: string;
   readonly dangerous: boolean;
   readonly expected: CheckState;
   readonly pages: readonly string[];
@@ -16,7 +17,7 @@ interface Case {
   readonly why: string;
 }
 
-const CASES = readJson(join(REPO_ROOT, "tests", "document-check", "cases.json")) as readonly Case[];
+const CASES = (readJson(join(REPO_ROOT, "tests", "document-check", "cases.json")) as readonly Case[]).filter((c) => c.kind === "note");
 
 const check = (text: string, more: Partial<CheckInput> = {}) => checkDangerousGoods({ pages: [text], complete: true, ...more });
 const state = (text: string, more?: Partial<CheckInput>) => check(text, more).state;

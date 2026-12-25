@@ -34,12 +34,29 @@ from cases import CASES, Case  # type: ignore[import-not-found]  # noqa: E402
 from stub import Stub, serve  # type: ignore[import-not-found]  # noqa: E402
 
 PHOTOS = [c for c in CASES if c.format == "jpg" and c.expected != "unreadable"]
-FIELDS = [
+NOTE_FIELDS = [
     {"name": "delivery_note_no", "label": "Number", "type": "text"},
     {"name": "delivery_date", "label": "Date", "type": "date"},
     {"name": "sender", "label": "Supplier", "type": "text"},
     {"name": "weight_kg", "label": "Weight", "type": "decimal"},
 ]
+WASTE_FIELDS = [
+    {"name": "paper_no", "label": "Number", "type": "text"},
+    {"name": "paper_date", "label": "Date", "type": "date"},
+    {"name": "producer", "label": "Producer", "type": "text"},
+    {"name": "waste_code", "label": "Waste code", "type": "text"},
+]
+LAB_FIELDS = [
+    {"name": "report_no", "label": "Report", "type": "text"},
+    *(
+        {"name": f"{name}{end}", "label": f"{name}{end}", "type": kind}
+        for name in ("lead", "pah", "hydrocarbons")
+        for end, kind in (("", "decimal"), ("_unit", "text"))
+    ),
+    {"name": "ph", "label": "pH", "type": "decimal"},
+]
+FIELDS = {"note": NOTE_FIELDS, "waste": WASTE_FIELDS, "lab": LAB_FIELDS}
+CHECK = {"note": "dangerous_goods", "waste": "hazardous_waste", "lab": "hazardous_waste"}
 
 
 @pytest.fixture(scope="module")
@@ -96,8 +113,8 @@ async def _read(h: Harness, case: Case) -> dict[str, Any]:
         {
             "model": "vision",
             "attachments": [stored.json()["id"]],
-            "fields": FIELDS,
-            "checks": ["dangerous_goods"],
+            "fields": FIELDS[case.kind],
+            "checks": [CHECK[case.kind]],
         },
     )
     assert answer.json()["ok"], answer.text
@@ -110,6 +127,7 @@ async def test_a_note_comes_back_with_its_text_and_values(desk: Harness, case: C
     assert result["pages"] == list(case.pages)
     values = {name: field["value"] for name, field in result["fields"].items()}
     assert values == case.fields
-    # Every value of these notes stands in their text, in whatever notation.
-    assert all(field["in_text"] for field in result["fields"].values())
-    assert result["opinions"] == {"dangerous_goods": "yes" if case.dangerous else "no"}
+    # Every value of these papers stands in their text, in whatever notation.
+    read = [f for f in result["fields"].values() if f["status"] == "read"]
+    assert all(field["in_text"] for field in read)
+    assert result["opinions"] == {CHECK[case.kind]: "yes" if case.dangerous else "no"}

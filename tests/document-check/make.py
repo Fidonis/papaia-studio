@@ -22,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 sys.path.insert(0, str(Path(__file__).parent))
 
-from cases import CASES, Case
+from cases import CASES, LIMITS, Case
 
 if TYPE_CHECKING:
     from PIL.Image import Image
@@ -32,6 +32,11 @@ FILES = HERE / "files"
 WIDTH, HEIGHT = 1240, 1754
 MARGIN = 90
 SIZE = 27
+
+
+def limits_json() -> str:
+    """The made-up limits of the laboratory reports, as the scoring reads them."""
+    return json.dumps(LIMITS, indent=2, ensure_ascii=False) + "\n"
 
 
 def cases_json() -> str:
@@ -53,11 +58,15 @@ def _shown(case: Case) -> tuple[str, ...]:
 def _columns(cells: list[str]) -> list[float]:
     """Left edge of every cell, the description being the widest."""
     if len(cells) == 4:  # noqa: PLR2004
-        return [0, 0.09, 0.32, 0.8]
+        # Laboratory tables begin with a name and hold no item number.
+        numbered = cells[0][:1].isdigit() or cells[0] in {"Pos", "Item", "[?]"}
+        return [0, 0.09, 0.32, 0.8] if numbered else [0, 0.4, 0.58, 0.76]
     return [i / len(cells) for i in range(len(cells))]
 
 
-def _draw(page: str, font_path: str, *, hand: bool, rnd: random.Random) -> Image:
+def _draw(
+    page: str, font_path: str, *, hand: bool, rnd: random.Random, star: str = "plain"
+) -> Image:
     from PIL import Image, ImageDraw, ImageFont  # noqa: PLC0415 - only for drawing
 
     image = Image.new("L", (WIDTH, HEIGHT), 255)
@@ -65,10 +74,21 @@ def _draw(page: str, font_path: str, *, hand: bool, rnd: random.Random) -> Image
     size = SIZE + 3 if hand else SIZE
     font = ImageFont.truetype(font_path, size)
     big = ImageFont.truetype(font_path, int(size * 1.5))
+    tiny = ImageFont.truetype(font_path, int(size * 0.45))
     y = float(MARGIN)
     width = WIDTH - 2 * MARGIN
 
     def write(x: float, text: str, used: Any) -> None:
+        if "*" in text and star != "plain":
+            before, after = text.split("*", 1)
+            end = x + draw.textlength(before, font=used)
+            draw.text((x, y), before, font=used, fill=15)
+            draw.text((end + 1, y + 2), "*", font=tiny, fill=60 if star == "small" else 110)
+            if star == "smudged":
+                draw.ellipse((end - 3, y - 4, end + 24, y + 17), outline=185, fill=205, width=3)
+                draw.text((end + 1, y + 2), "*", font=tiny, fill=60)
+            draw.text((end + 26, y), after, font=used, fill=15)
+            return
         if not hand:
             draw.text((x, y), text, font=used, fill=15)
             return
@@ -122,7 +142,7 @@ def _look(image: Image, look: str, rnd: random.Random) -> Image:
     return image
 
 
-def _vector_pdf(pages: tuple[str, ...], target: Path) -> None:
+def _vector_pdf(pages: tuple[str, ...], target: Path, *, small_star: bool) -> None:
     from reportlab.lib.pagesizes import A4  # noqa: PLC0415 - only for drawing
     from reportlab.pdfgen.canvas import Canvas  # noqa: PLC0415 - only for drawing
 
@@ -136,24 +156,39 @@ def _vector_pdf(pages: tuple[str, ...], target: Path) -> None:
             canvas.setFont("Helvetica-Bold" if large else "Helvetica", 15 if large else 10)
             cells = line.split(" | ")
             for left, cell in zip(_columns(cells) if len(cells) > 1 else [0], cells, strict=True):
-                canvas.drawString(45 + left * (width - 90), y, cell.strip())
+                x, text = 45 + left * (width - 90), cell.strip()
+                if small_star and "*" in text:
+                    text = text.removesuffix("*")
+                    canvas.drawString(x, y, text)
+                    x, text = x + canvas.stringWidth(text) + 0.5, "*"
+                    canvas.setFont("Helvetica", 5)
+                    canvas.drawString(x, y + 4, text)
+                    canvas.setFont("Helvetica", 10)
+                    continue
+                canvas.drawString(x, y, text)
             y -= 24 if large else 18
         canvas.showPage()
     canvas.save()
 
 
-def make(font: str, hand: str) -> None:
-    """Draw every case."""
+def make(font: str, hand: str, only: list[str]) -> None:
+    """Draw every case, or those named in ``only``."""
     FILES.mkdir(exist_ok=True)
     for case in CASES:
+        if only and case.id not in only:
+            continue
         target = FILES / file_name(case)
         if case.format == "pdf":
-            _vector_pdf(_shown(case), target)
+            _vector_pdf(_shown(case), target, small_star=case.star == "small")
             continue
         rnd = random.Random(case.id)  # noqa: S311 - drawing, not security
         by_hand = case.look == "hand"
         images = [
-            _look(_draw(p, hand if by_hand else font, hand=by_hand, rnd=rnd), case.look, rnd)
+            _look(
+                _draw(p, hand if by_hand else font, hand=by_hand, rnd=rnd, star=case.star),
+                case.look,
+                rnd,
+            )
             for p in _shown(case)
         ]
         if case.format == "jpg":
@@ -169,17 +204,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--font", default="Arial.ttf")
     parser.add_argument("--hand", default="Bradley Hand Bold.ttf")
+    parser.add_argument("--only", nargs="*", default=[], help="ids of the cases to draw")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    target = HERE / "cases.json"
+    target, limits = HERE / "cases.json", HERE / "limits.json"
     if args.check:
         missing = [c.id for c in CASES if not (FILES / file_name(c)).exists()]
-        if missing or target.read_text("utf-8") != cases_json():
+        written = target.read_text("utf-8"), limits.read_text("utf-8")
+        if missing or written != (cases_json(), limits_json()):
             print(f"cases.json or files/ is outdated (missing: {missing}); run make.py")
             return 1
         return 0
-    make(args.font, args.hand)
+    make(args.font, args.hand, args.only)
     target.write_text(cases_json(), encoding="utf-8")
+    limits.write_text(limits_json(), encoding="utf-8")
     return 0
 
 

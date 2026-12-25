@@ -52,7 +52,7 @@ Foto oder PDF ─► Dialog der Plattform macht Bilder ─► Gateway speichert 
 ## Messen Sie das Modell, bevor sich jemand darauf verlässt
 
 papaia Studio kann nicht sagen, wie gut Ihr Modell liest. Im Repository liegen 28 erfundene Lieferscheine,
-deutsch und englisch, sauber, schief, dunkel, zerknittert und handschriftlich, mit und ohne Gefahrgut und mit
+13 Abfallpapiere und 4 Laborberichte, deutsch und englisch, sauber, schief, dunkel, zerknittert und handschriftlich, mit und ohne Gefahrgut und mit
 Fallen:
 
 ```sh
@@ -68,6 +68,9 @@ Der Bericht nennt getrennt:
 |---|---|
 | misses | Gefahrgut auf dem Schein, und die App sagt „keine Hinweise gefunden“. **Sollte 0 sein** |
 | false alarms | Harmloser Schein, und die App sagt „Hinweise gefunden“ oder „möglich“. Zwei Scheine tun das mit Absicht |
+| lost asterisks | Abfallschlüssel, deren Stern das Modell weggelassen hat. Die Prüfung bemerkt die meisten, die Person sieht aber einen falschen Schlüssel |
+| codes misread | Abfallschlüssel und UN-Nummern mit falscher Ziffer. Daraus kann ein anderer gültiger Schlüssel werden: **Das bemerkt keine Regel** |
+| wrongly good | Ein Laborbericht über den erfundenen Grenzwerten, der wegen eines falsch gelesenen Werts gut aussah. **Sollte 0 sein** |
 | not readable | Die App gibt kein Ergebnis. Einen Schein der Sammlung kann niemand lesen |
 | fields wrong | Werte, die vom Schein abweichen, und wie viele die App selbst kennzeichnet |
 
@@ -82,8 +85,8 @@ neu, wenn sich das Modell ändert.
 - **Sie findet nicht, was das Modell ausgelassen hat**, und keine Ware, deren Papiere nichts sagen und die nicht
   auf der Liste steht.
 - Die Prüfung auf gefährlichen Abfall arbeitet ebenso mit Abfallschlüsseln und Wörtern wie Asbest oder Teer. Sie
-  kennt die Nummern des Europäischen Abfallverzeichnisses, damit ein verlorener Stern auffällt. **Wie oft Ihr
-  Modell einen verliert, misst die Sammlung oben nicht**: Probieren Sie es mit eigenen Papieren aus.
+  kennt die Nummern des Europäischen Abfallverzeichnisses, damit ein verlorener Stern auffällt. Wie oft Ihr
+  Modell einen verliert, zählt der Bericht oben, auch bei kleinen und verschmierten Sternen.
 - Eine falsch gelesene Ziffer kann aus einem gültigen Schlüssel einen anderen machen. Das bemerkt keine Regel,
   sondern nur der Vergleich durch eine Person.
 - Sie sagt nie, dass kein Gefahrgut dabei ist. Sie ersetzt weder die vorgeschriebenen Kontrollen noch die dafür

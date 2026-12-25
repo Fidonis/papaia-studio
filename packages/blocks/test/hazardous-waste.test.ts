@@ -1,13 +1,47 @@
 /** The rules that look for hazardous waste, on their own: no model is involved (ADR-0103). */
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import { checkDangerousGoods } from "../src/checks/dangerous-goods.js";
 import type { CheckInput } from "../src/checks/engine.js";
 import { checkHazardousWaste } from "../src/checks/hazardous-waste.js";
 import { WASTE_CODES, WASTE_GROUPS } from "../src/checks/waste-codes.js";
+import { readJson, REPO_ROOT } from "./helpers.js";
+
+interface Paper {
+  readonly id: string;
+  readonly kind: string;
+  readonly dangerous: boolean;
+  readonly expected: string;
+  readonly pages: readonly string[];
+  readonly fields: Readonly<Record<string, string | null>>;
+  readonly why: string;
+}
+const PAPERS = (readJson(join(REPO_ROOT, "tests", "document-check", "cases.json")) as readonly Paper[]).filter((c) => c.kind === "waste");
 
 const check = (text: string, more: Partial<CheckInput> = {}) => checkHazardousWaste({ pages: [text], complete: true, ...more });
 const state = (text: string, more?: Partial<CheckInput>) => check(text, more).state;
+
+describe("the waste papers of the test set, on their true text", () => {
+  const results = PAPERS.map((paper) => ({ ...paper, result: checkHazardousWaste({ pages: paper.pages, complete: true, fields: Object.entries(paper.fields).map(([label, value]) => ({ label, value })) }) }));
+
+  it.each(results.map((r) => [r.id, r] as const))("%s", (_, { expected, result }) => {
+    expect(result.state, JSON.stringify(result.signs)).toBe(expected);
+  });
+
+  it("stays a vague sign when neither paper nor field says what the number is", () => {
+    const bare = PAPERS.find((p) => p.id === "33-de-waste-star-missing-bare");
+    expect(checkHazardousWaste({ pages: bare?.pages ?? [], complete: true }).state).toBe("possible");
+  });
+
+  it("misses none and raises only the false alarm that is explained", () => {
+    expect(results.length).toBeGreaterThanOrEqual(12);
+    expect(results.filter((r) => r.dangerous && r.result.state === "none").map((r) => r.id)).toEqual([]);
+    const alarms = results.filter((r) => !r.dangerous && r.result.state !== "none");
+    expect(alarms.map((r) => [r.id, r.why !== ""])).toEqual([["41-de-waste-contaminant-question", true]]);
+  });
+});
 
 describe("the list of waste codes", () => {
   it("holds the ordinance of 2020 with the battery entries of 2025", () => {
@@ -65,6 +99,11 @@ describe("waste codes", () => {
     expect(state("AVV 17 05 04 Boden und Steine mit Ausnahme derjenigen, die unter 17 05 03 fallen")).toBe("none");
     expect(state("17 09 04 mixed construction waste other than those mentioned in 17 09 01, 17 09 02 and 17 09 03")).toBe("none");
     expect(state("17 06 04 Dämmmaterial mit Ausnahme desjenigen, das unter 17 06 01 und 17 06 03 fällt")).toBe("none");
+    // Papers break the sentence wherever the column ends.
+    expect(state("AVV 17 09 04 gemischte Abfälle mit Ausnahme derjenigen,\ndie unter 17 09 01, 17 09 02 und 17 09 03 fallen")).toBe("none");
+    expect(state("AVV 17 09 04 gemischte Abfälle mit Ausnahme derjenigen, die unter\n17 09 01, 17 09 02 und 17 09 03 fallen")).toBe("none");
+    expect(state("EWC 17 05 04 soil and stones other than those mentioned\nin 17 05 03")).toBe("none");
+    expect(state("AVV 17 05 03* Boden, der unter 17 05 04 fällt")).toBe("found");
   });
 
   it.each(["Datum: 17.06.05", "Artikel 170605", "Tel. 08 55 12 34 56", "Menge 123456", "Lieferung 03.12.2026", "Kennzeichen DEG-AB 1706"])("%s is no code", (text) => {

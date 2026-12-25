@@ -105,7 +105,9 @@ pollutants in German and English.
   `packages/blocks/src/checks/waste-codes.ts`.
 
 **The customer's own limits.** The author enters rules for the fields (comparison, value, unit, result, reason)
-with the operators of the status block; the first rule that matches decides. No limits are delivered.
+with the operators of the status block; the first rule that matches decides. No limits are delivered,
+not even as examples; the template for laboratory values starts without any, and without a rule every result is
+`undecided`.
 
 - The result is `good`, `warn`, `bad` or `undecided`. A rule whose value is missing or whose unit is another
   one stops the evaluation, because it might have been the one that matches. A good result needs every rule
@@ -147,13 +149,13 @@ person like every change of a backend.
   content in records), `test_documents_stub.py` (photos of the test set over real HTTP against a
   stand-in).
 - Rules: `packages/blocks/test/dangerous-goods.test.ts`, on the true text of the test set and on single
-  phrases; `hazardous-waste.test.ts` and `limits.test.ts` on single phrases and values. The test set holds no
-  waste papers yet, so how often a model loses an asterisk is not measured. Block: `packages/blocks/test/document.test.ts`.
+  phrases; `hazardous-waste.test.ts` also on the waste papers, `limits.test.ts` on values. Block: `packages/blocks/test/document.test.ts`.
 - Shell: `apps/console/test/device/documentDialog.test.tsx`, `runnerDevice.test.tsx` and `pdf.test.ts`
   (the PDFs of the test set with the real reader).
-- Test set: `tests/document-check` with 28 made-up delivery notes. The stand-in there recognises the
+- Test set: `tests/document-check` with 28 made-up delivery notes and 17 waste papers and laboratory reports. The stand-in there recognises the
   pictures and cannot read; its results say nothing about reading quality. `measure.py` runs the set
-  against a real model and lists misses and false alarms apart.
+  against a real model and lists misses, false alarms, lost
+  asterisks and misread digits apart.
 
 ## Pros and cons of the other options
 
