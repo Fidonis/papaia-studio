@@ -2366,6 +2366,26 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/killswitches:targets": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Find Kill Targets
+         * @description What a switch of ``level`` can stop: names and ids only (role ``killswitch``).
+         */
+        readonly get: operations["find_kill_targets_api_v1_killswitches_targets_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/legacy-tools": {
         readonly parameters: {
             readonly query?: never;
@@ -7248,6 +7268,30 @@ export interface components {
             readonly target: string;
         };
         /**
+         * KillTargetOut
+         * @description Something a kill switch can stop, by name.
+         */
+        readonly KillTargetOut: {
+            /** Id */
+            readonly id: string;
+            /** Name */
+            readonly name: string;
+            /** Release Number */
+            readonly release_number: number | null;
+            /** Slug */
+            readonly slug: string | null;
+        };
+        /**
+         * KillTargetsOut
+         * @description Matches of a search for a target.
+         */
+        readonly KillTargetsOut: {
+            /** Items */
+            readonly items: readonly components["schemas"]["KillTargetOut"][];
+            /** More */
+            readonly more: boolean;
+        };
+        /**
          * KilledRelease
          * @description A bundle the app-host must stop serving.
          */
@@ -7607,6 +7651,8 @@ export interface components {
             /** Allow Unlisted */
             readonly allow_unlisted: boolean;
         };
+        /** @enum {string} */
+        readonly ListedLevel: "app" | "release" | "owner" | "connector" | "source" | "view";
         /**
          * LlmBackendIn
          * @description A chat-completions compatible endpoint serving one alias.
@@ -15689,6 +15735,39 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["KillImpactOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly find_kill_targets_api_v1_killswitches_targets_get: {
+        readonly parameters: {
+            readonly query: {
+                readonly level: components["schemas"]["ListedLevel"];
+                /** @description Words of the name, or the exact id */
+                readonly q?: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["KillTargetsOut"];
                 };
             };
             /** @description Validation Error */

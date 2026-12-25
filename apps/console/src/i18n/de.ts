@@ -1268,6 +1268,7 @@ const base = {
       cancel: "Abbrechen",
       typeToConfirm: "Geben Sie zur Bestätigung „{phrase}“ ein",
       caseSensitive: "Groß- und Kleinschreibung beachten.",
+      anyCase: "Groß- und Kleinschreibung spielt keine Rolle.",
       matches: "Eingabe stimmt überein.",
       mismatch: "Die Eingabe stimmt noch nicht überein.",
     },

@@ -5,7 +5,7 @@
  * The flow is built for an incident under stress, so every step is explicit:
  * 1. choose the level (shown as a hierarchy from narrow to broad) and target,
  * 2. look at the impact preview (affected apps with criticality),
- * 3. state a reason and type the target (or the tenant id) to confirm.
+ * 3. state a reason and type the target's name (or the tenant id) to confirm.
  * Triggering needs no second person on purpose (speed matters); a second
  * person confirms within 48 hours, and the server enforces that it is a
  * different person. Lifting always needs two people (KE-15): one requests it
@@ -41,9 +41,10 @@ import { usePageTokens } from "../../../lib/pageTokens";
 import { ImpactPreview, KILL_LEVELS } from "../KillSwitchPanel";
 import { useCan } from "../permissions";
 import { RequireCapability } from "../shared/ui";
+import { isListed, TargetPicker, useTargetName } from "./TargetPicker";
 
 /** Example of a permission pattern in the target hint, shown verbatim. */
-export const SCOPE_PATTERN_EXAMPLE = "tool:crm.*";
+export const SCOPE_PATTERN_EXAMPLE = "tool:crm";
 
 /** Hours a second person has to confirm a switch (spec §7). */
 export const CONFIRM_WINDOW_HOURS = 48;
@@ -160,6 +161,8 @@ function Trigger({ tenant }: { readonly tenant: string }): ReactNode {
     },
   });
   const current = killTarget(level, target, tenant);
+  const listed = isListed(level);
+  const name = useTargetName(level, current.target);
   const previewed = impact.variables?.[0];
   const fresh = impact.isSuccess && previewed?.level === current.level && previewed.target === current.target;
   const preview = (): void => {
@@ -186,6 +189,7 @@ function Trigger({ tenant }: { readonly tenant: string }): ReactNode {
                     checked={l === level}
                     onChange={() => {
                       setLevel(l);
+                      setTarget("");
                       impact.reset();
                     }}
                   />
@@ -202,6 +206,18 @@ function Trigger({ tenant }: { readonly tenant: string }): ReactNode {
             <p>{t("kill.tenantWarning")}</p>
             <p className="meta">{t("adminArea.kill.tenantId", { tenant })}</p>
           </Alert>
+        ) : listed ? (
+          <TargetPicker
+            key={level}
+            level={level}
+            value={target}
+            onChange={(v) => {
+              setTarget(v);
+              setError(undefined);
+              impact.reset();
+            }}
+            {...(error === undefined ? {} : { error })}
+          />
         ) : (
           <TextField
             label={t("kill.target")}
@@ -237,9 +253,10 @@ function Trigger({ tenant }: { readonly tenant: string }): ReactNode {
       <ConfirmDialog
         open={confirming}
         title={t("adminArea.kill.confirmTitle", { level: t(`kill.levels.${level}`) })}
-        description={t("adminArea.kill.confirmText")}
+        description={t(listed ? "adminArea.kill.confirmName" : "adminArea.kill.confirmText")}
         confirmLabel={t("kill.fire")}
-        confirmPhrase={current.target}
+        confirmPhrase={name}
+        confirmByName={listed}
         busy={create.isPending}
         {...(create.isError ? { failure: create.error } : {})}
         onCancel={() => {
@@ -248,6 +265,11 @@ function Trigger({ tenant }: { readonly tenant: string }): ReactNode {
         }}
         onConfirm={() => { create.mutate([{ ...current, reason: reason.trim() }]); }}
       >
+        {name === current.target ? null : (
+          <p>
+            <strong>{t("kill.target")}:</strong> {name} <ShortId value={current.target} copyLabel={t("adminArea.kill.targetId")} />
+          </p>
+        )}
         <p>
           <strong>{t("kill.reason")}:</strong> {reason.trim()}
         </p>

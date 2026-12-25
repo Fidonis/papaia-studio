@@ -36,7 +36,7 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 | `GET /gw/v1/builder/status` | `{"available": bool}`: whether the describe builder is set up, so the console can offer its guided start before anyone types. Signed-in people only, no CSRF header (read-only) |
 | `/api/v1/*` | Control-plane API for the console, with a signed principal assertion (`typ` `ty-principal+jwt`). Paths with dot segments, encoded separators or control characters are refused (`404`), and the final upstream path must stay below `/api/v1/`; this traffic never carries the gateway's internal client certificate |
 | `GET /.well-known/jwks.json` | Public keys for downstream token verification |
-| `GET /gw/v1/halt` | `{"active": bool, "message_key": "gateway.platform_halt", "update": bool, "update_message_key": "gateway.platform_update"}`: whether the platform halt or a platform update is active, for the fixed notice on every signed-in console surface (shell, app runner, Flow task, kiosk). Signed-in people only; reason and author of the halt are never returned |
+| `GET /gw/v1/halt` | `{"active": bool, "message_key": "gateway.platform_halt", "update": bool, "update_message_key": "gateway.platform_update"}`: whether the platform halt or a platform update is active, for the fixed notice on every signed-in console surface (shell, app runner, Flow task, kiosk). Signed-in people only; reason and author of the halt are never returned. An open app adds `app_id`, `app_slug` and `version` (release id) and gets `app_stopped`: `true` when an emergency stop covers the whole app, `null` while the gateway does not know |
 | `GET /healthz`, `GET /readyz` | Liveness; readiness (kill-switch state fresh, database reachable) |
 
 ## How a call is decided

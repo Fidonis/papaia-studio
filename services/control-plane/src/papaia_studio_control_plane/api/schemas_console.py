@@ -44,6 +44,8 @@ __all__ = [
     "KillImpactOut",
     "KillNoticeOut",
     "KillTargetIn",
+    "KillTargetOut",
+    "KillTargetsOut",
     "LaunchOut",
     "PersonRefOut",
     "PreviewOut",
@@ -604,6 +606,25 @@ class KillTargetIn(Input):
 
     level: Literal["tenant", "app", "release", "owner", "connector", "source", "view", "scope"]
     target: Annotated[str, Field(min_length=1, max_length=300, pattern=r"^\S+$")]
+
+
+class KillTargetOut(Output):
+    """Something a kill switch can stop, by name."""
+
+    #: What goes into ``target`` of the switch.
+    id: str
+    name: str
+    #: Short name of the app (app and release levels).
+    slug: str | None
+    release_number: int | None
+
+
+class KillTargetsOut(Output):
+    """Matches of a search for a target."""
+
+    items: list[KillTargetOut]
+    #: More targets match than the answer holds.
+    more: bool
 
 
 class KillImpactAppOut(Output):

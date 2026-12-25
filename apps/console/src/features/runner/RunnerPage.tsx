@@ -42,6 +42,7 @@ import { FavouriteButton, useFavourites } from "../catalog/favourites";
 import { noteAppOpened } from "../tour/steps";
 import { AppFrame } from "./AppFrame";
 import { AppInfoDrawer } from "./AppInfoDrawer";
+import { useAppStopped } from "./appStop";
 import { CaptureDialog } from "./CaptureDialog";
 import { DocumentDialog } from "./DocumentDialog";
 import { DisplayViewBar } from "./DisplayViewBar";
@@ -239,10 +240,12 @@ export interface RunnerViewProps {
   readonly transport?: BridgeTransport;
   /** The Flow task this app serves (S-18): its frame is bound to that task. */
   readonly taskId?: string;
+  /** Opens the app again after its stop was lifted; called on a display only. */
+  readonly onLifted?: () => void;
 }
 
 /** Runner for a resolved launch. Exported for tests. */
-export function RunnerView({ launch, messageTarget, transport: transportOverride, taskId }: RunnerViewProps): ReactNode {
+export function RunnerView({ launch, messageTarget, transport: transportOverride, taskId, onLifted }: RunnerViewProps): ReactNode {
   const tr = useI18n();
   const api = useApi();
   const config = useConfig();
@@ -290,6 +293,23 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   // A shared terminal keeps "Switch person", a Flow task its way back: no display view there.
   const displayable = kiosk === null && taskId === undefined;
   const display = displayable && view.display;
+  // A stop shows without a call of the app. On a display the question goes on
+  // while the app is stopped: nobody stands there to open it again.
+  const stopped = useAppStopped(launch, !killed || display);
+  const [stopSeen, setStopSeen] = useState(false);
+  if (stopped === true && !stopSeen) {
+    setStopSeen(true);
+    setKilled(true);
+  }
+  const lifted = display && stopSeen && stopped === false;
+  const reopen = useRef(onLifted);
+  useEffect(() => {
+    reopen.current = onLifted;
+  });
+  useEffect(() => {
+    if (lifted) reopen.current?.();
+  }, [lifted]);
+  useSelfRetry(lifted, () => reopen.current?.());
   usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !display);
   // A shared terminal and a single task of Flow are nothing for somebody's home screen.
   const installable = displayable && !killed && launch.bundle_path !== null;
@@ -620,9 +640,11 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
 
   useFrameFocus(display && !killed, main, src);
 
-  // Entries this app queued offline are dropped once it is stopped (C2).
+  // Entries this app queued offline are dropped once it is stopped (C2), and it falls silent.
   useEffect(() => {
-    if (killed) void discardApp(launch.app_id);
+    if (!killed) return;
+    stopSpeaking();
+    void discardApp(launch.app_id);
   }, [killed, launch.app_id, discardApp]);
 
   // Browser history moves (back/forward) are reported to the app.
@@ -746,7 +768,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         {body}
       </div>
       <LinkDialog
-        request={pendingLink?.request ?? null}
+        request={killed ? null : (pendingLink?.request ?? null)}
         guard={pendingLink?.guard}
         appName={launch.name}
         onDone={(opened) => {
@@ -852,6 +874,13 @@ function OpenedApp({ appRef: ref }: { readonly appRef: string }): ReactNode {
   // Already while the app loads, so that the page does not jump.
   usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !readView(search).display && (query.isPending || query.data !== undefined) && !(query.isError && !outage));
   useSelfRetry(outage && query.data === undefined, () => void query.refetch());
+  // Counts how often a display opened the app again after a stop: a fresh iframe with a fresh frame.
+  const [run, setRun] = useState(0);
+  const onLifted = (): void => {
+    void query.refetch().then(({ data, isSuccess }) => {
+      if (isSuccess && data.killed === null) setRun((n) => n + 1);
+    });
+  };
   // An app link must not be followed by the guided tour (ADR-0063).
   useEffect(noteAppOpened, []);
 
@@ -867,5 +896,5 @@ function OpenedApp({ appRef: ref }: { readonly appRef: string }): ReactNode {
     return <LaunchFailure error={query.error} onRetry={() => void query.refetch()} />;
   }
   // Key by release: a new release needs a fresh iframe and a fresh bridge.
-  return <RunnerView key={`${query.data.app_id}@${query.data.release_id}`} launch={query.data} />;
+  return <RunnerView key={`${query.data.app_id}@${query.data.release_id}#${String(run)}`} launch={query.data} onLifted={onLifted} />;
 }

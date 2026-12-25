@@ -173,6 +173,11 @@ export interface ConfirmDialogProps {
    * Enter from switching off production apps.
    */
   readonly confirmPhrase?: string;
+  /**
+   * The phrase is a name people read off the screen: upper and lower case,
+   * spacing and the kind of dash or quote do not matter.
+   */
+  readonly confirmByName?: boolean;
   readonly busy?: boolean;
   /**
    * What the last attempt threw, shown inside the dialog. When the action needs a
@@ -183,9 +188,21 @@ export interface ConfirmDialogProps {
   readonly error?: string;
 }
 
+/** A name as somebody types it: without case, invisible characters and typographic variants. */
+function plainName(name: string): string {
+  return name
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/\p{Pd}/gu, "-")
+    .replace(/["'„“”‚‘’«»‹›]/gu, "'")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .toLowerCase();
+}
+
 /** Confirmation for consequential actions, with optional typed confirmation. */
 export function ConfirmDialog({
-  open, title, description, children, confirmLabel, onConfirm, onCancel, tone = "danger", confirmPhrase, busy = false, failure, error,
+  open, title, description, children, confirmLabel, onConfirm, onCancel, tone = "danger", confirmPhrase, confirmByName = false, busy = false, failure, error,
 }: ConfirmDialogProps): ReactNode {
   const tr = useI18n();
   const { t } = tr;
@@ -195,7 +212,7 @@ export function ConfirmDialog({
   const [wasOpen, setWasOpen] = useState(open);
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
-  const matches = confirmPhrase === undefined || typed.trim() === confirmPhrase;
+  const matches = confirmPhrase === undefined || (confirmByName ? plainName(typed) === plainName(confirmPhrase) : typed.trim() === confirmPhrase);
 
   // Reset the typed phrase whenever the dialog closes (state derived during render, no effect).
   if (wasOpen !== open) {
@@ -252,7 +269,7 @@ export function ConfirmDialog({
               }}
             />
             <span id={`${inputId}-hint`} className="field__hint">
-              {typed === "" ? t("ui.confirm.caseSensitive") : matches ? t("ui.confirm.matches") : t("ui.confirm.mismatch")}
+              {typed === "" ? t(confirmByName ? "ui.confirm.anyCase" : "ui.confirm.caseSensitive") : matches ? t("ui.confirm.matches") : t("ui.confirm.mismatch")}
             </span>
           </div>
         )}

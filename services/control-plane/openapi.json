@@ -6339,6 +6339,71 @@
         "title": "KillTargetIn",
         "type": "object"
       },
+      "KillTargetOut": {
+        "description": "Something a kill switch can stop, by name.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Number"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "release_number"
+        ],
+        "title": "KillTargetOut",
+        "type": "object"
+      },
+      "KillTargetsOut": {
+        "description": "Matches of a search for a target.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/KillTargetOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ],
+        "title": "KillTargetsOut",
+        "type": "object"
+      },
       "KilledRelease": {
         "description": "A bundle the app-host must stop serving.",
         "properties": {
@@ -7301,6 +7366,17 @@
         ],
         "title": "LinkPolicyOut",
         "type": "object"
+      },
+      "ListedLevel": {
+        "enum": [
+          "app",
+          "release",
+          "owner",
+          "connector",
+          "source",
+          "view"
+        ],
+        "type": "string"
       },
       "LlmBackendIn": {
         "additionalProperties": false,
@@ -24115,6 +24191,61 @@
           }
         },
         "summary": "Kill Impact",
+        "tags": [
+          "killswitches"
+        ]
+      }
+    },
+    "/api/v1/killswitches:targets": {
+      "get": {
+        "description": "What a switch of ``level`` can stop: names and ids only (role ``killswitch``).",
+        "operationId": "find_kill_targets_api_v1_killswitches_targets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "level",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ListedLevel"
+            }
+          },
+          {
+            "description": "Words of the name, or the exact id",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "Words of the name, or the exact id",
+              "maxLength": 300,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillTargetsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Find Kill Targets",
         "tags": [
           "killswitches"
         ]

@@ -119,6 +119,7 @@ const READ_POLICY = {
   configDocuments: 30 * SECOND,
   configChanges: 0,
   killSwitches: 0,
+  killTargets: 0,
   worksCouncil: MINUTE,
   subjectRequests: 0,
   subjectRequest: 0,

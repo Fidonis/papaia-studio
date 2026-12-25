@@ -40,6 +40,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Emergency stop by name: apps, versions, owners, integrations, platform sources and data views are found by typing
+  their name, and the name confirms the stop; a pasted identifier still works, and the whole organisation still needs
+  its identifier. `GET /api/v1/killswitches:targets` gives the role `killswitch` names and ids for this and nothing else.
+- An open app shows within about 6 seconds that it was stopped, also on a display nobody touches, and a display opens
+  it again after the stop was lifted. `GET /gw/v1/halt` takes the open app and answers `app_stopped`; a visible app asks
+  every 5 seconds instead of 10, a hidden tab not at all.
 - Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
   directly (ADR-0105). Authors choose them under "On the phone" (`spec.home_screen`); the frame bar and the
   builder show a QR code, the steps for iPhone and Android, or the browser's own installation. The web app
@@ -252,6 +258,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Emergency stop for a single permission: the example in the hint was `tool:crm.*`, which stops nothing. It is now
+  `tool:crm`; a permission covers itself and everything below it.
 - **Fresh sign-in:** a confirmation that needs one, for example the approval of a pending change, now shows the button
   "Sign in again". Until now it only said so, and the person had to sign out and in by hand. The button is readable
   again as well: it had the colour of a link on the navy fill.

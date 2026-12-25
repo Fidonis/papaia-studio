@@ -241,6 +241,9 @@ export type Presets = Schemas["PresetsOut"];
 // --- Kill switches ---------------------------------------------------------------
 export type KillLevel = Schemas["KillLevel"];
 export type KillTarget = Schemas["KillTargetIn"];
+/** Levels whose targets can be found by name; `scope` is a pattern, `tenant` the own one. */
+export type KillListedLevel = Exclude<KillLevel, "scope" | "tenant">;
+export type KillFoundTarget = Schemas["KillTargetOut"];
 export type KillImpact = Schemas["KillImpactOut"];
 export type KillImpactApp = Schemas["KillImpactAppOut"];
 export type KillSwitch = Schemas["KillSwitchOut"];

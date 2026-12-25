@@ -39,7 +39,7 @@ from typing import Annotated, Any, Literal
 from urllib.parse import quote, unquote
 
 import httpx
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
@@ -1125,21 +1125,38 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         return response
 
     @app.get("/gw/v1/halt")
-    async def platform_halt(request: Request) -> Response:
+    async def platform_halt(
+        request: Request,
+        app_id: Annotated[str | None, Query(max_length=128)] = None,
+        app_slug: Annotated[str, Query(max_length=128)] = "",
+        version: Annotated[str, Query(max_length=128)] = "",
+    ) -> Response:
         """Whether halt or update is on, for the fixed notice on every page.
 
         Only the flags: reason and author of the halt and everything about the
-        update stay in the platform's files.
+        update stay in the platform's files. An open app names itself and also
+        learns whether it was stopped (``app_stopped``, ``null`` while the
+        gateway does not know), so its page needs no request of its own.
         """
         session = await gateway.load_session(request)
         if session is None:
             return _problem(401, "Unauthorized")
+        stopped = (
+            {}
+            if app_id is None
+            else {
+                "app_stopped": await gateway.rpc.app_stopped(
+                    session, app_id=app_id, slug=app_slug, release_id=version
+                )
+            }
+        )
         return JSONResponse(
             {
                 "active": gateway.halt.halted(),
                 "message_key": f"gateway.{HALT_REASON}",
                 "update": gateway.halt.updating(),
                 "update_message_key": f"gateway.{UPDATE_REASON}",
+                **stopped,
             },
             headers=_NO_STORE,
         )

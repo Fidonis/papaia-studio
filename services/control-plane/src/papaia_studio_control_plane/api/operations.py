@@ -7,7 +7,7 @@ from __future__ import annotations
 import dataclasses
 import uuid
 from datetime import timedelta
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, select
@@ -19,6 +19,8 @@ from papaia_studio_control_plane.api.schemas_console import (
     KillImpactAppOut,
     KillImpactOut,
     KillTargetIn,
+    KillTargetOut,
+    KillTargetsOut,
     QualificationModuleOut,
     QualificationSelfOut,
     QuizAnswerResultOut,
@@ -45,7 +47,7 @@ from papaia_studio_control_plane.models import (
     TrailAnchor,
 )
 from papaia_studio_control_plane.roles import COMPLIANCE_READERS, Role
-from papaia_studio_control_plane.services import killswitches, quotas, subjects
+from papaia_studio_control_plane.services import kill_targets, killswitches, quotas, subjects
 from papaia_studio_control_plane.services import qualifications as quals
 from papaia_studio_control_plane.services.catalog import schema_hash
 from papaia_studio_control_plane.services.policies import active_preset
@@ -407,6 +409,24 @@ async def kill_impact(
         total_apps=impact.apps,
         high_criticality=len(impact.high_criticality_apps),
         users=impact.users,
+    )
+
+
+@router.get("/killswitches:targets", response_model=KillTargetsOut, tags=["killswitches"])
+async def find_kill_targets(
+    session: SessionDep,
+    actor: ActorDep,
+    level: Annotated[kill_targets.ListedLevel, Query()],
+    q: Annotated[str, Query(max_length=300, description="Words of the name, or the exact id")] = "",
+) -> KillTargetsOut:
+    """What a switch of ``level`` can stop: names and ids only (role ``killswitch``)."""
+    found, more = await kill_targets.find(session, actor, level, q)
+    return KillTargetsOut(
+        items=[
+            KillTargetOut(id=t.id, name=t.name, slug=t.slug, release_number=t.release_number)
+            for t in found
+        ],
+        more=more,
     )
 
 

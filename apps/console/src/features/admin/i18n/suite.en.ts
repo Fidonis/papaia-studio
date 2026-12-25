@@ -58,7 +58,7 @@ export const suiteAdminEn = {
     },
     kill: {
       levelHint: { source: "Every integration from one platform source, for example everything Paperless provides" },
-      targetHint: { source: "platform: and the add-on, optionally followed by a slash and the source, for example platform:paperless, or platform:core:rag for a profile of the core" },
+      targetHint: { source: "Type the name of the add-on or of a single source and choose it." },
     },
   },
   audit: {

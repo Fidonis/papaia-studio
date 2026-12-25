@@ -1265,6 +1265,7 @@ const base = {
       cancel: "Cancel",
       typeToConfirm: "Type “{phrase}” to confirm",
       caseSensitive: "Case-sensitive.",
+      anyCase: "Upper and lower case do not matter.",
       matches: "The text matches.",
       mismatch: "The text does not match yet.",
     },
