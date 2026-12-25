@@ -17,7 +17,7 @@
 import schemaJson from "./schema/screens.v1.json" with { type: "json" };
 import { confirmColumns, effectiveTableClass, sourcesOf } from "./derive.js";
 import { foldPhrase } from "./phrases.js";
-import { CHECK_STATES, DATA_CLASSES, DATE_RANGE_NAMES, LIMIT_STATES, type Block, type BlockType, type Column, type DocumentBlock, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
+import { CHECK_STATES, DATA_CLASSES, DATE_RANGE_NAMES, LIMIT_STATES, type Block, type BlockType, type Column, type DocumentBlock, type FilterControl, type FilterField, type FormProcess, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
 
 export interface ValidationIssue {
   path: string;
@@ -558,6 +558,21 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       if (rule.unit !== undefined && !units.has(rule.field)) units.set(rule.field, rule.unit);
     });
   };
+  /** The hand-over names columns of the table, each field of the process once (ADR-0104). */
+  const checkProcess = (path: string, table: Table | undefined, process: FormProcess | undefined): void => {
+    const names = new Set<string>();
+    (process?.fields ?? []).forEach((field, f) => {
+      const fpath = `${path}/process/fields/${String(f)}`;
+      if (names.has(field.name)) add(`${fpath}/name`, `the process field "${field.name}" is filled twice`);
+      names.add(field.name);
+      const column = table === undefined ? undefined : columnOf(table, field.column);
+      if (table !== undefined && column === undefined) add(`${fpath}/column`, `the table "${table.name}" has no column "${field.column}"`);
+      if (column?.type === "photo") add(`${fpath}/column`, "a photo cannot be handed over to a process; use the link to the entry");
+    });
+    const link = process?.link;
+    if (link !== undefined && names.has(link)) add(`${path}/process/link`, `the process field "${link}" is filled twice`);
+  };
+
   const checkDocument = (path: string, block: DocumentBlock): void => {
     const table = checkTable(`${path}/table`, block.table);
     const kinds = new Set<string>();
@@ -575,6 +590,7 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       checkTarget(`${cpath}/articles/unColumn`, list, articles.unColumn, ["text", "integer"], used);
     });
     if (block.input === "text" && block.pageColumn !== undefined) add(`${path}/pageColumn`, "a text has no page to keep");
+    if (block.morePageColumns !== undefined && block.pageColumn === undefined) add(`${path}/morePageColumns`, "the first page has no column (pageColumn)");
     if (table === undefined) return;
     const taken = new Set<string>();
     block.fields.forEach((field, f) => {
@@ -591,6 +607,10 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       else if (!block.fields.some((other) => other.column === field.unitColumn) || (unit?.type !== "text" && unit?.type !== "choice")) add(upath, `"${field.unitColumn}" has to be a field of this block of the type text or choice`);
     });
     checkTarget(`${path}/pageColumn`, table, block.pageColumn, ["photo"], taken);
+    (block.morePageColumns ?? []).forEach((name, i) => {
+      checkTarget(`${path}/morePageColumns/${String(i)}`, table, name, ["photo"], taken);
+    });
+    checkProcess(path, table, block.process);
     checkTarget(`${path}/textColumn`, table, block.textColumn, ["longtext"], taken);
     (block.checks ?? []).forEach((check, c) => {
       checkResult(`${path}/checks/${String(c)}/resultColumn`, table, check.resultColumn, CHECK_STATES, taken);
@@ -688,17 +708,7 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
               add(fpath, `the person the entry is assigned to fills "${field.column}", not the form`);
             }
           });
-          const names = new Set<string>();
-          (block.process?.fields ?? []).forEach((field, f) => {
-            const fpath = `${path}/process/fields/${String(f)}`;
-            if (names.has(field.name)) add(`${fpath}/name`, `the process field "${field.name}" is filled twice`);
-            names.add(field.name);
-            const column = table === undefined ? undefined : columnOf(table, field.column);
-            if (table !== undefined && column === undefined) add(`${fpath}/column`, `the table "${table.name}" has no column "${field.column}"`);
-            if (column?.type === "photo") add(`${fpath}/column`, "a photo cannot be handed over to a process; use the link to the entry");
-          });
-          const link = block.process?.link;
-          if (link !== undefined && names.has(link)) add(`${path}/process/link`, `the process field "${link}" is filled twice`);
+          checkProcess(path, table, block.process);
           if (block.offline === true && table !== undefined && DATA_CLASSES.indexOf(effectiveTableClass(table)) > DATA_CLASSES.indexOf("internal")) {
             add(`${path}/offline`, "only entries up to the class internal may wait on a device");
           }

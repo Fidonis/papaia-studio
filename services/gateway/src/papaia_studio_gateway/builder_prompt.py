@@ -124,13 +124,14 @@ platform; never edit them by hand in a block app.
   state. `target` is one of the "processes" of the request, and the fields belong to the process:
   the author takes them over in the builder. Use both together for a form with approval.
 - `document {model, table, fields: [{column, label?, hint?, unitColumn?}], title?, input?:
-  document|text|both, maxPages?: 1..8, pageColumn?, textColumn?, checks?: [{kind: dangerous_goods|
+  document|text|both, maxPages?: 1..8, pageColumn?, morePageColumns?, textColumn?, checks?: [{kind: dangerous_goods|
   hazardous_waste, resultColumn?, signsColumn?, articles?: {table, articleColumn, unColumn}}],
   limits?: {title?, rules: [{field, op: eq|gte|lte|gt|lt, value, unit?, tone: good|warn|bad,
   text}], resultColumn?, reasonColumn?}, submitLabel?, successMessage?}` reads a photographed
   document, a PDF or (`input`) a dictated or typed text into the columns of an app table; the
   person compares and corrects before it is saved. `model` is one of the "image models" of the
-  request. `pageColumn` (photo, not for `text`) keeps the first page, `textColumn` (longtext) the
+  request. `pageColumn` (photo, not for `text`) keeps the first page and
+  `morePageColumns` the next ones in order, `textColumn` (longtext) the
   text; none of these columns is also a field. `checks` look for signs of dangerous goods in
   transport or of hazardous waste (codes with an asterisk, asbestos, tar), each kind once:
   `resultColumn` is a `choice` with exactly the options `found`, `possible`, `none`, `unreadable`
@@ -141,7 +142,7 @@ platform; never edit them by hand in a block app.
   `undecided`. Take only limits the author names, never one you know or guess. Without named limits
   leave `rules` empty. A number with a printed unit gets `unitColumn` (another field) and its rules
   the same `unit`; a good result needs a rule with `tone: good`.
-- `process: {target, fields: [{name, column}], link?}` of a form hands every saved entry over to a
+- `process: {target, fields: [{name, column}], link?}` of a form or a `document` hands every saved entry over to a
   process: `name` is a field of the process, `column` one of the table (never a photo), `link` a
   text field of the process that gets the address of the entry. `requests {target, table,
   labelColumn?, columns?}` then lists the entries of that table with their state. Use both when the
@@ -256,7 +257,7 @@ _SCREENS_RULES: Final = """\
 9. Use `voice` only when the description asks for speaking, dictating or hands-free use. Give each
    command two or three short phrases people would really say, and set `language`.
 10. Write titles, labels and phrases in the language of the description.
-11. A process (`workflow`, `requests`, `process` of a form) only with a target from the "processes"
+11. A process (`workflow`, `requests`, `process` of a form or document) only with a target from the "processes"
    list or one the current app already uses. Leave its `fields` as they are, and never invent a
    target. When none is listed, use a form on an app table instead.
 12. Use `document` when people photograph or upload papers whose content belongs into fields, only

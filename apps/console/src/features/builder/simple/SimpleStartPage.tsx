@@ -87,6 +87,8 @@ export function SimpleStartPage(): ReactNode {
   const [asking, setAsking] = useState<"dashboard" | "display" | undefined>();
   /** Whether the delivery-note template also checks for hazardous waste. */
   const [waste, setWaste] = useState(false);
+  /** Whether its checked notes go on to a process; the process may be enabled later. */
+  const [handOver, setHandOver] = useState(false);
   const tileList = useRef<HTMLUListElement>(null);
   const returnTo = useRef<string | undefined>(undefined);
   // The name follows the description until the person changes it.
@@ -127,7 +129,7 @@ export function SimpleStartPage(): ReactNode {
 
   const fromTemplate = (kind: TemplateKind): void => {
     setChosen(`template:${kind}`);
-    create.mutate({ description: "", template: kind, ...(kind === "document" && waste ? { waste } : {}), defaultName: templateName(kind, locale) });
+    create.mutate({ description: "", template: kind, ...(kind === "document" ? { waste, handOver } : {}), defaultName: templateName(kind, locale) });
   };
 
   const submit = (event: SubmitEvent): void => {
@@ -304,6 +306,7 @@ export function SimpleStartPage(): ReactNode {
                   </span>
                 </button>
                 {kind === "document" ? <Checkbox label={t("simple.start.templateWaste")} checked={waste} disabled={busy} onChange={setWaste} /> : null}
+                {kind === "document" ? <Checkbox label={t("simple.start.templateHandOver")} checked={handOver} disabled={busy} onChange={setHandOver} /> : null}
               </li>
             ))}
           </ul>

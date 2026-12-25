@@ -26,7 +26,7 @@ Derivation rules (both implementations):
 |---|---|
 | a view source read by a block (`source`, or `sources` of a custom block) | `{kind: view, view, params}`, sorted by view name |
 | `tables` | `spec.store.tables` and one `{kind: store, tables}`; `choice`/`longtext` -> `text`, `photo` -> `attachment`; a `personal` column raises the table class to at least `personal` |
-| `workflow` and `requests` blocks, forms with a `process` | one `{kind: egress, channel: flow, targets}`, every target once, sorted |
+| `workflow` and `requests` blocks, forms and documents with a `process` | one `{kind: egress, channel: flow, targets}`, every target once, sorted |
 | a table block with `export: true` | `{kind: export, formats: [csv]}` |
 | a photo column in a form, a list of entries (`requests` with `table`, `assignments`) or a step of an assignment | `{kind: media, capture: [photo], class}` with the highest class of those tables |
 | a `document` block | its table and article list in the store permission, the photo entry as for a photo column (not with `input: text`), and last one `{kind: llm, models, with_data: true}` with every model named |

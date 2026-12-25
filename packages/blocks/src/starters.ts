@@ -27,6 +27,8 @@ export interface StarterOptions {
   model?: string;
   /** For `document`: also check for hazardous waste. */
   waste?: boolean;
+  /** For `document`: hand every checked delivery note over to a papaia Flow process (ADR-0104). */
+  handOver?: boolean;
   /** Language of the texts; default German. */
   locale?: "de" | "en";
 }
@@ -210,6 +212,8 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "document.article_saved": "Der Artikel steht in der Liste.",
     "document.saved": "Der geprüfte Lieferschein ist gespeichert.",
     "document.states": "Letzte Prüfungen",
+    "document.handed_over": "Lieferscheine mit Stand der Freigabe",
+    "col.page_n": "Seite {n}",
     "col.note_no": "Lieferschein-Nr.",
     "col.supplier": "Lieferant",
     "col.delivered_on": "Lieferdatum",
@@ -432,6 +436,8 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "document.article_saved": "The article is on the list.",
     "document.saved": "The checked delivery note is saved.",
     "document.states": "Latest checks",
+    "document.handed_over": "Delivery notes and their approval",
+    "col.page_n": "Page {n}",
     "col.note_no": "Delivery note no.",
     "col.supplier": "Supplier",
     "col.delivered_on": "Delivery date",
@@ -839,8 +845,11 @@ function voice(x: (key: string) => string, title: string, language: "de" | "en")
   };
 }
 
+/** Columns for the pages after the first one; the template reads up to four. */
+const MORE_PAGES = ["page_2", "page_3", "page_4"] as const;
+
 /** Reads delivery notes, checks them for signs of dangerous goods and keeps what a person confirmed (ADR-0103). */
-function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean): ScreensV1 {
+function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean, handOver: boolean): ScreensV1 {
   const states = { found: x("dg.found"), possible: x("dg.possible"), none: x("dg.none"), unreadable: x("dg.unreadable") };
   return {
     version: 1,
@@ -866,6 +875,7 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             : []),
           { name: "full_text", label: x("col.full_text"), type: "longtext" },
           { name: "page", label: x("col.page"), type: "photo" },
+          ...MORE_PAGES.map((name, n) => ({ name, label: x("col.page_n").replace("{n}", String(n + 2)), type: "photo" as const })),
         ],
       },
       {
@@ -894,9 +904,25 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
             fields: [{ column: "note_no", hint: x("hint.note_no") }, { column: "supplier" }, { column: "delivered_on" }, { column: "goods", hint: x("hint.goods") }, { column: "weight" }],
             maxPages: 4,
             pageColumn: "page",
+            morePageColumns: [...MORE_PAGES],
             textColumn: "full_text",
             checks: [{ kind: "dangerous_goods", resultColumn: "dg_result", signsColumn: "dg_signs", articles: { table: "dg_articles", articleColumn: "article", unColumn: "un_number" } }, ...(waste ? [{ kind: "hazardous_waste" as const, resultColumn: "waste_result", signsColumn: "waste_signs" }] : [])],
-            successMessage: x("document.saved"),
+            ...(handOver
+              ? {
+                  process: {
+                    target: "delivery-note",
+                    fields: [
+                      { name: "note_no", column: "note_no" },
+                      { name: "supplier", column: "supplier" },
+                      { name: "delivered_on", column: "delivered_on" },
+                      { name: "goods", column: "goods" },
+                      { name: "dangerous_goods", column: "dg_result" },
+                      { name: "signs", column: "dg_signs" },
+                    ],
+                    link: "note_link",
+                  },
+                }
+              : { successMessage: x("document.saved") }),
           },
         ],
       },
@@ -904,6 +930,9 @@ function document(x: (key: string) => string, title: string, _locale: "de" | "en
         id: "notes",
         title: x("document.list_page"),
         blocks: [
+          ...(handOver
+            ? [{ id: "note-list", type: "requests" as const, target: "delivery-note", title: x("document.handed_over"), table: "delivery_notes", labelColumn: "note_no", columns: ["supplier", "delivered_on", "goods", "dg_result", "dg_signs", "page", ...MORE_PAGES] }]
+            : []),
           {
             id: "note-states",
             type: "status",
@@ -1124,7 +1153,7 @@ function orders(x: (key: string) => string, title: string): ScreensV1 {
   };
 }
 
-const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab };
+const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab };
 const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title" };
 
 /** A complete, valid starter app of the given kind. */
@@ -1132,5 +1161,5 @@ export function starterScreens(kind: TemplateKind, opts: StarterOptions = {}): S
   const texts = TEXT[opts.locale ?? "de"];
   const x = (key: string): string => texts[key] ?? key;
   const title = opts.title !== undefined && opts.title.trim() !== "" ? opts.title.trim().slice(0, 120) : x(TITLES[kind]);
-  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true);
+  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true, opts.handOver === true);
 }

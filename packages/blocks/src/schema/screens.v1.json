@@ -1615,6 +1615,17 @@
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
           "description": "Photo column that gets the first page."
         },
+        "morePageColumns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 7,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "description": "Photo columns for the second page and the following ones, in their order; needs pageColumn."
+        },
         "textColumn": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]{0,62}$",
@@ -1639,6 +1650,50 @@
         "successMessage": {
           "type": "string",
           "maxLength": 240
+        },
+        "process": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). The entry is saved whatever becomes of the start.",
+          "required": [
+            "target",
+            "fields"
+          ],
+          "properties": {
+            "target": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+              "description": "Name of a flow egress target; it fixes the process. It may be named before the administration enables it."
+            },
+            "fields": {
+              "type": "array",
+              "maxItems": 50,
+              "description": "Fields of the process and the column each one gets. Photos cannot be handed over; the link leads to them.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "column"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+                  },
+                  "column": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                  }
+                }
+              }
+            },
+            "link": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+              "description": "Text field of the process that gets the address of the entry in this app. Whoever follows it needs the right to read the entry."
+            }
+          }
         }
       },
       "required": [

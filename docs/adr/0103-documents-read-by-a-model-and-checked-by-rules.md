@@ -68,7 +68,10 @@ the app runs. No parameter is a prompt; labels and hints go into the request as 
 **Confirming.** The block shows the pages next to the fields. What was not read is an empty field
 with a note; a yes/no nobody read stays open instead of "no". Saving is a `store.insert` of a new
 row with the values as they stand in the fields, which ADR-0082 allows after a model answer. Page,
-text, result and signs can be stored with it.
+text, result and signs can be stored with it, and every further page in a column of its own.
+With `process` the block hands the saved entry over to papaia Flow (ADR-0104): the shell shows target and content first,
+because the frame holds a model answer, and whoever declines has saved and sent nothing. The pages do not go to
+Flow. Whoever decides there opens the entry through its link, and sees the pages when they may read it.
 
 **Dangerous goods check.** Plain rules in the block runtime (`packages/blocks/src/checks`) look at
 the copied text and at the fields as the person left them: UN numbers, transport entries, class,

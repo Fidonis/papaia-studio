@@ -281,12 +281,16 @@ export interface DocumentBlock extends BlockBase {
   readonly fields: readonly DocumentField[];
   readonly maxPages?: number | undefined;
   readonly pageColumn?: string | undefined;
+  /** Photo columns for the second page and the following ones. */
+  readonly morePageColumns?: readonly string[] | undefined;
   readonly textColumn?: string | undefined;
   readonly input?: DocumentInput | undefined;
   readonly checks?: readonly DocumentCheck[] | undefined;
   readonly limits?: DocumentLimits | undefined;
   readonly submitLabel?: string | undefined;
   readonly successMessage?: string | undefined;
+  /** Hands every saved entry over to a process (ADR-0104). */
+  readonly process?: FormProcess | undefined;
 }
 export const MAX_DOCUMENT_PAGES = 8;
 
@@ -756,6 +760,22 @@ export function withoutColumn(block: Block, name: string, column: string): Block
       ...(block.process === undefined ? {} : { process: { ...block.process, fields: block.process.fields.filter((f) => f.column !== column) } }),
     };
   }
+  if (block.type === "document" && block.table === name) {
+    const gone = (c: string | undefined): string | undefined => (c === column ? undefined : c);
+    const fields = block.fields.filter((f) => f.column !== column);
+    const more = block.morePageColumns?.filter((c) => c !== column);
+    const { limits, process } = block;
+    return compact({
+      ...block,
+      ...(fields.length === 0 ? {} : withFields(block, fields)),
+      pageColumn: gone(block.pageColumn),
+      morePageColumns: block.pageColumn === column || more === undefined || more.length === 0 ? undefined : more,
+      textColumn: gone(block.textColumn),
+      checks: block.checks?.map((c) => compact({ ...c, resultColumn: gone(c.resultColumn), signsColumn: gone(c.signsColumn) })),
+      ...(limits === undefined || (limits.resultColumn !== column && limits.reasonColumn !== column) ? {} : { limits: compact({ ...limits, resultColumn: gone(limits.resultColumn), reasonColumn: gone(limits.reasonColumn) }) }),
+      ...(process === undefined ? {} : { process: { ...process, fields: process.fields.filter((f) => f.column !== column) } }),
+    });
+  }
   if (block.type === "requests" && block.table === name) {
     const columns = block.columns?.filter((c) => c !== column);
     return compact({ ...block, labelColumn: block.labelColumn === column ? undefined : block.labelColumn, columns: columns === undefined || columns.length === 0 ? undefined : columns });
@@ -892,7 +912,7 @@ function anySource(screens: Screens, tableLabel: string): { screens: Screens; id
 
 /** Targets of the processes this app starts, each once. */
 export function processTargets(screens: Screens): readonly string[] {
-  return [...new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "workflow" ? [b.target] : b.type === "form" && b.process !== undefined ? [b.process.target] : [])))];
+  return [...new Set(screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "workflow" ? [b.target] : (b.type === "form" || b.type === "document") && b.process !== undefined ? [b.process.target] : [])))];
 }
 
 /** Labels new blocks and tables get, in the author's language. */
@@ -931,12 +951,13 @@ export const LIMIT_RESULTS = ["good", "warn", "bad", "undecided"] as const;
 
 /** Columns of a document block that are filled by the block itself, not read from the document. */
 export function ownColumns(block: DocumentBlock): ReadonlySet<string> {
-  return new Set([block.pageColumn, block.textColumn, block.limits?.resultColumn, block.limits?.reasonColumn, ...(block.checks ?? []).flatMap((c) => [c.resultColumn, c.signsColumn])].flatMap((c) => c ?? []));
+  return new Set([block.pageColumn, ...(block.morePageColumns ?? []), block.textColumn, block.limits?.resultColumn, block.limits?.reasonColumn, ...(block.checks ?? []).flatMap((c) => [c.resultColumn, c.signsColumn])].flatMap((c) => c ?? []));
 }
 
 /** Names and labels of what the switches of a document block add to its table. */
 export interface DocumentTexts {
   readonly page: string;
+  readonly nextPage: (page: number) => string;
   readonly text: string;
   readonly checks: Readonly<Record<DocumentCheckKind, { readonly result: string; readonly signs: string }>>;
   readonly results: Readonly<Record<(typeof CHECK_RESULTS)[number], string>>;
@@ -960,9 +981,43 @@ function columnFor(screens: Screens, block: DocumentBlock, label: string, column
 export function keepOfDocument(screens: Screens, blockId: string, what: "pageColumn" | "textColumn", on: boolean, texts: DocumentTexts): Screens {
   const block = findBlock(screens, blockId)?.block;
   if (block?.type !== "document") return screens;
+  if (what === "pageColumn") return keepPages(screens, block, on ? (block.maxPages ?? DEFAULT_DOCUMENT_PAGES) : 0, texts);
   if (!on) return updateBlock(screens, { ...block, [what]: undefined });
-  const made = columnFor(screens, block, what === "pageColumn" ? texts.page : texts.text, { type: what === "pageColumn" ? "photo" : "longtext" });
+  const made = columnFor(screens, block, texts.text, { type: "longtext" });
   return made === undefined ? screens : updateBlock(made.screens, { ...block, [what]: made.name });
+}
+
+/** Pages a document block reads when it says nothing about them. */
+const DEFAULT_DOCUMENT_PAGES = 4;
+
+/** Keeps the pictures of the first `count` pages, a column each, so that nobody misses the page with the finding. */
+function keepPages(screens: Screens, block: DocumentBlock, count: number, texts: DocumentTexts): Screens {
+  let next = screens;
+  const names: string[] = [];
+  const bare = { ...block, pageColumn: undefined, morePageColumns: undefined };
+  const before = [block.pageColumn, ...(block.morePageColumns ?? [])];
+  for (let page = 0; page < count; page += 1) {
+    const kept = before[page];
+    if (kept !== undefined) {
+      names.push(kept);
+      continue;
+    }
+    const [first, ...more] = names;
+    const made = columnFor(next, { ...bare, pageColumn: first, morePageColumns: more }, page === 0 ? texts.page : texts.nextPage(page + 1), { type: "photo" });
+    if (made === undefined) return screens;
+    next = made.screens;
+    names.push(made.name);
+  }
+  const [first, ...more] = names;
+  return updateBlock(next, compact({ ...block, pageColumn: first, morePageColumns: more.length === 0 ? undefined : more }));
+}
+
+/** Changes how many pages are read; kept pictures follow, so that every page read is a page kept. */
+export function pagesOfDocument(screens: Screens, blockId: string, maxPages: number, texts: DocumentTexts): Screens {
+  const block = findBlock(screens, blockId)?.block;
+  if (block?.type !== "document") return screens;
+  const next = { ...block, maxPages };
+  return block.pageColumn === undefined ? updateBlock(screens, next) : keepPages(screens, next, maxPages, texts);
 }
 
 /** A choice column for a result, with readable names for its values, and a long text for what led to it. */

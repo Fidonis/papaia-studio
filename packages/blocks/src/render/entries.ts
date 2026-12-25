@@ -8,7 +8,7 @@
 import type { EntryState, ProcessRequest, SubmitResult } from "@papaia-studio/sdk";
 import { Component, type ComponentChild } from "preact";
 
-import type { Column, FormBlock, FormProcess, RequestsBlock, StatusTone } from "../types.js";
+import type { Column, DocumentBlock, FormBlock, FormProcess, RequestsBlock, StatusTone } from "../types.js";
 import { formatAsOf } from "./data-facts.js";
 import { cellText, html, tableByName, uid, type Env } from "./env.js";
 import { errorKey, isKilled, type DataRow } from "./format.js";
@@ -33,9 +33,9 @@ export function processRequest(process: FormProcess, table: string, env: Pick<En
   };
 }
 
-/** The process a form of this app hands the entries of `table` over to. */
+/** The process a form or a document of this app hands the entries of `table` over to. */
 export function processOfTable(env: Pick<Env, "screens" | "screenId">, table: string, target: string): ProcessRequest | undefined {
-  const form = env.screens.screens.flatMap((s) => s.blocks).find((b): b is FormBlock => b.type === "form" && b.table === table && b.process?.target === target);
+  const form = env.screens.screens.flatMap((s) => s.blocks).find((b): b is FormBlock | DocumentBlock => (b.type === "form" || b.type === "document") && b.table === table && b.process?.target === target);
   return form?.process === undefined ? undefined : processRequest(form.process, table, env);
 }
 

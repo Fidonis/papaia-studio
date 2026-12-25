@@ -14,7 +14,7 @@ import { useI18n } from "../../../i18n";
 import { type FlowProcess, fitsColumn, isUnfilled, mapFields, NO_PROCESSES, processOf, targetOf } from "../processes/api";
 import { useDefaultTexts, useEditor } from "./context";
 import { usePatch } from "./fields";
-import { addBlock, compact, findBlock, findTable, type FormBlock, type FormProcess, type RequestsBlock, type Screens, type Table, tables, updateBlock } from "./model";
+import { addBlock, compact, type DocumentBlock, findBlock, findTable, type FormBlock, type FormProcess, type RequestsBlock, type Screens, type Table, tables, updateBlock } from "./model";
 import { Enabling } from "./ProcessEnabling";
 import { fieldId } from "./RequiredText";
 
@@ -26,7 +26,7 @@ export function mayWaitOnDevice(table: Table | undefined): boolean {
   return table !== undefined && (table.class === undefined || table.class === "public" || table.class === "internal") && !table.columns.some((c) => c.personal === true);
 }
 
-function FieldMapping({ block, process, table }: { readonly block: FormBlock; readonly process: FlowProcess; readonly table: Table }): ReactNode {
+function FieldMapping({ block, process, table }: { readonly block: FormBlock | DocumentBlock; readonly process: FlowProcess; readonly table: Table }): ReactNode {
   const { t } = useI18n();
   const patch = usePatch(block);
   const id = useId();
@@ -75,7 +75,7 @@ function FieldMapping({ block, process, table }: { readonly block: FormBlock; re
 }
 
 /** The list that shows what became of the entries, when the app has none yet. */
-function OfferEntries({ block, target }: { readonly block: FormBlock; readonly target: string }): ReactNode {
+function OfferEntries({ block, target }: { readonly block: FormBlock | DocumentBlock; readonly target: string }): ReactNode {
   const { t } = useI18n();
   const { screens, change, added } = useEditor();
   const texts = useDefaultTexts();
@@ -111,7 +111,7 @@ function OfferEntries({ block, target }: { readonly block: FormBlock; readonly t
 }
 
 /** "Afterwards": hand the entry over, and keep it while there is no connection. */
-export function FormProcessSettings({ block }: { readonly block: FormBlock }): ReactNode {
+export function FormProcessSettings({ block }: { readonly block: FormBlock | DocumentBlock }): ReactNode {
   const { t, locale } = useI18n();
   const { screens, processes = NO_PROCESSES, change } = useEditor();
   const patch = usePatch(block);
@@ -125,10 +125,10 @@ export function FormProcessSettings({ block }: { readonly block: FormBlock }): R
 
   /** The form and the lists of its entries follow a new process together. */
   const take = (next: FlowProcess): void => {
-    change(t("simple.history.changedField", { name: t("simple.blocks.form"), field: t("simple.process.historyChosen") }), (s): Screens => {
+    change(t("simple.history.changedField", { name: t(`simple.blocks.${block.type}`), field: t("simple.process.historyChosen") }), (s): Screens => {
       const found = findBlock(s, block.id);
       const columns = findTable(s, block.table)?.columns ?? [];
-      if (found?.block.type !== "form") return s;
+      if (found?.block.type !== "form" && found?.block.type !== "document") return s;
       const before = found.block.process;
       const target = targetOf(next);
       const changed = updateBlock(s, { ...found.block, process: mapFields(next, columns, before) });
@@ -181,6 +181,7 @@ export function FormProcessSettings({ block }: { readonly block: FormBlock }): R
           <OfferEntries block={block} target={chosen.target} />
         </>
       )}
+      {block.type === "document" ? null : (
       <Switch
         label={t("simple.handOver.offline")}
         description={t(device ? "simple.handOver.offlineHint" : "simple.handOver.offlineClass")}
@@ -190,6 +191,7 @@ export function FormProcessSettings({ block }: { readonly block: FormBlock }): R
           patch(t("simple.handOver.offline"), { offline: on && device });
         }}
       />
+      )}
     </fieldset>
   );
 }
@@ -202,7 +204,7 @@ export function EntriesSettings({ block }: { readonly block: RequestsBlock }): R
   const table = findTable(screens, block.table ?? "");
   const id = useId();
   // Only tables a form hands over from; and what the file says already.
-  const filled = tables(screens).filter((x) => x.name === block.table || screens.screens.some((s) => s.blocks.some((b) => b.type === "form" && b.table === x.name && b.process !== undefined)));
+  const filled = tables(screens).filter((x) => x.name === block.table || screens.screens.some((s) => s.blocks.some((b) => (b.type === "form" || b.type === "document") && b.table === x.name && b.process !== undefined)));
   if (filled.length === 0) return null;
   const label = table?.columns.find((c) => c.name === block.labelColumn) ?? table?.columns.find((c) => c.type !== "photo");
   const shown = (name: string): boolean => block.columns?.includes(name) ?? name !== label?.name;

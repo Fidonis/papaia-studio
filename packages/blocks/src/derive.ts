@@ -14,7 +14,7 @@
  * - row actions of table blocks: one tool permission per connector and
  *   access (`write` or `delete`) listing the action tools and their undo
  *   tools, after the read ones (S-04: writes are confirmed in the shell);
- * - workflow and requests blocks and forms with a process: one
+ * - workflow and requests blocks, forms and documents with a process: one
  *   `{kind: egress, channel: flow, targets}`;
  * - `spec.store.tables` holds every declared table, so that removing a block
  *   for a moment never drops a table definition; the `store` permission names
@@ -153,6 +153,7 @@ export function targetsOf(block: Block): string[] {
     case "requests":
       return [block.target];
     case "form":
+    case "document":
       return block.process === undefined ? [] : [block.process.target];
     default:
       return [];

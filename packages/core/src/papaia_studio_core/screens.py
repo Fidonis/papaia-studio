@@ -14,7 +14,7 @@ A block app is described by one file whose format is the JSON Schema
   - every view source a block reads -> ``{kind: view, view, params}``;
   - every tool source a block reads -> one ``{kind: tool, connector, tools}``
     per connector (read access only; blocks never write through tools);
-  - workflow and requests blocks and forms with a process -> one
+  - workflow and requests blocks, forms and documents with a process -> one
     ``{kind: egress, channel: flow, targets}``;
   - every table -> ``spec.store.tables`` with the type mapping
     ``choice``/``longtext`` -> ``text``, ``photo`` -> ``attachment``; a
@@ -951,6 +951,17 @@ class _Checker:
             self.document_unit(block, columns, index, path)
         for key, kind in (("pageColumn", "photo"), ("textColumn", "longtext")):
             self.document_column(table, block.get(key), (kind,), taken, [*path, key])
+        more = block.get("morePageColumns") or []
+        if more and "pageColumn" not in block:
+            self.add(
+                "document_more_pages",
+                [*path, "morePageColumns"],
+                "The first page has no column (pageColumn).",
+            )
+        for index, name in enumerate(more):
+            where = [*path, "morePageColumns", index]
+            self.document_column(table, name, ("photo",), taken, where)
+        self.form_process(block, columns, path)
         for index, check in enumerate(block.get("checks") or []):
             where = [*path, "checks", index]
             self.document_result(

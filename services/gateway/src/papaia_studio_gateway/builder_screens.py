@@ -406,7 +406,7 @@ def _check_tool(
 def _flow_targets(document: Mapping[str, Any] | None) -> set[str]:
     blocks = _blocks(document or {}).values()
     return {
-        str(b["process"]["target"] if b.get("type") == "form" else b["target"])
+        str(b["target"] if b.get("type") in {"workflow", "requests"} else b["process"]["target"])
         for b in blocks
         if b.get("type") in {"workflow", "requests"} or "process" in b
     }

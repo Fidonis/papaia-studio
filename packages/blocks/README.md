@@ -91,10 +91,13 @@ The derivation adds one `{kind: egress, channel: flow, targets}` for both. A dis
 ## Document block
 
 `{type: "document", model, table, fields: [{column, label?, hint?, unitColumn?}], input?, maxPages?, pageColumn?,
-textColumn?, checks?, limits?, submitLabel?, successMessage?}` reads a photographed document or a PDF into the columns of an app table
+morePageColumns?, textColumn?, checks?, limits?, submitLabel?, successMessage?, process?}` reads a photographed document or a PDF into the columns of an app table
 (ADR-0103). The shell takes the pages (`media.captureDocument`), a model that sees images copies them
 (`documents.read`), and the person compares, corrects and saves a new row. A value that was not read stays
 empty with a note; one that the copied text does not hold is marked.
+
+`pageColumn` keeps the first page, `morePageColumns` the next ones in their order: whoever may read the entry may see them, so
+give every page a column when others decide on it. `process` works as for a form (below).
 
 `input` is `document` (default), `text` (a dictated or typed text, no photo permission) or `both`.
 
@@ -134,7 +137,7 @@ while it is open, so pressing twice or again after a lost answer never changes t
 
 ## Entries handed over to a process
 
-`process {target, fields: [{name, column}], link?}` of a `form` hands every saved entry over to a papaia Flow
+`process {target, fields: [{name, column}], link?}` of a `form` or a `document` hands every saved entry over to a papaia Flow
 process (ADR-0104), `offline: true` lets new entries wait on the device (table class up to `internal`). `requests` with
 `table`, `labelColumn?` and `columns?` lists the entries of that table with their state and a button to hand
 over or to ask again. The address `/<screen>/<entry id>` opens one entry above that list.

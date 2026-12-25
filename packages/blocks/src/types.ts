@@ -454,6 +454,8 @@ export interface DocumentBlock {
   maxPages?: number;
   /** Photo column that gets the first page. */
   pageColumn?: string;
+  /** Photo columns for the second page and the following ones; needs `pageColumn`. */
+  morePageColumns?: string[];
   /** Longtext column that gets the copied text. */
   textColumn?: string;
   /** Each kind once. */
@@ -461,6 +463,8 @@ export interface DocumentBlock {
   limits?: DocumentLimits;
   submitLabel?: string;
   successMessage?: string;
+  /** Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). */
+  process?: FormProcess;
 }
 
 export type FilterControl = "select" | "multi" | "daterange" | "search";
