@@ -145,18 +145,19 @@ function scopeSentence(tr: Translator, labels: PlainLabels, subject: string, add
 const OPERATIONS = ["read", "insert", "update", "delete"] as const;
 
 /** What a right allows, in words ("read, add, change (only their own entries)"). */
-export function rightsWords(tr: Translator, operations: readonly string[], rows: string): string {
+export function rightsWords(tr: Translator, operations: readonly string[], rows: string, assign = false): string {
   const words = OPERATIONS.filter((op) => operations.includes(op)).map((op) => tr.t(`share.rights.operations.${op}`));
-  return tr.t(rows === "own" ? "share.rights.ownRows" : "share.rights.allRows", { operations: words.join(", ") });
+  if (assign) words.push(tr.t("share.rights.operations.assign"));
+  return tr.t(rows === "own" ? "share.rights.ownRows" : rows === "involved" ? "share.rights.involvedRows" : "share.rights.allRows", { operations: words.join(", ") });
 }
 
 /** The right a change describes (`{"ops": [...], "rows": "own"}`); `undefined` when it cannot be read. */
-function grantSignature(value: string | null): { readonly ops: readonly string[]; readonly rows: string } | undefined {
+function grantSignature(value: string | null): { readonly ops: readonly string[]; readonly rows: string; readonly assign: boolean } | undefined {
   try {
     const parsed: unknown = JSON.parse(value ?? "null");
     if (typeof parsed !== "object" || parsed === null) return undefined;
-    const { ops, rows } = parsed as { ops?: unknown; rows?: unknown };
-    return Array.isArray(ops) && typeof rows === "string" ? { ops: ops.map(String), rows } : undefined;
+    const { ops, rows, assign } = parsed as { ops?: unknown; rows?: unknown; assign?: unknown };
+    return Array.isArray(ops) && typeof rows === "string" ? { ops: ops.map(String), rows, assign: assign === true } : undefined;
   } catch {
     return undefined;
   }
@@ -177,7 +178,7 @@ function grantSentence(tr: Translator, labels: PlainLabels, change: CapabilityCh
   const after = grantSignature(change.after);
   if (after === undefined) return fallback;
   if (kind === "owner" && after.rows === "all" && after.ops.length === OPERATIONS.length) return null;
-  return tr.t("share.plain.grantAdded", { who, table: name, rights: rightsWords(tr, after.ops, after.rows) });
+  return tr.t("share.plain.grantAdded", { who, table: name, rights: rightsWords(tr, after.ops, after.rows, after.assign) });
 }
 
 function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityChange): string | null {

@@ -341,6 +341,7 @@ const base = {
       actions: {
         mail: "Send an email",
         webhook: "Send data to a webhook",
+        assign: "Assign an entry to a person",
         flow: "Start a workflow",
         task: "Complete a task",
         update: "Change entries",
@@ -972,7 +973,7 @@ const base = {
     fromPerson: "Requested by {name} through “My data”.",
     fromPersonUnknown: "Requested through “My data” by a person without a stored name.",
     noteLabel: "Note of the person:",
-    written: "{app} / {table}: {rows} entries the person wrote without being named in them",
+    written: "{app} / {table}: {rows} entries the person wrote or that are or were assigned to them, without being named in them",
     writtenErasure: "These entries belong to the app. The erasure leaves them in place; the people responsible for the app delete personal details in them.",
     completedLine: "Completed on {date}.",
     approvedLine: "Confirmed as second person by {name}.",

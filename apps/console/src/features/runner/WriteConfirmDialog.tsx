@@ -27,7 +27,7 @@ export interface WriteConfirmDialogProps {
   readonly onDone: (confirmed: boolean) => void;
 }
 
-const ACTIONS: Readonly<Record<string, "mail" | "webhook" | "flow" | "task" | "update" | "delete">> = {
+const ACTIONS: Readonly<Record<string, "mail" | "webhook" | "flow" | "task" | "update" | "delete" | "assign">> = {
   "egress.mail": "mail",
   "egress.workflow": "webhook",
   "egress.flow": "flow",
@@ -35,10 +35,11 @@ const ACTIONS: Readonly<Record<string, "mail" | "webhook" | "flow" | "task" | "u
   "task.complete": "task",
   "store.update": "update",
   "store.delete": "delete",
+  "store.assign": "assign",
 };
 
 /** Text key of an effect of the platform; `store.update/<table>` counts without its table. */
-export function actionOf(operation: string): `runner.write.actions.${"mail" | "webhook" | "flow" | "task" | "update" | "delete" | "other"}` {
+export function actionOf(operation: string): `runner.write.actions.${"mail" | "webhook" | "flow" | "task" | "update" | "delete" | "assign" | "other"}` {
   const [name = ""] = operation.split("/");
   return `runner.write.actions.${(Object.hasOwn(ACTIONS, name) ? ACTIONS[name] : undefined) ?? "other"}`;
 }

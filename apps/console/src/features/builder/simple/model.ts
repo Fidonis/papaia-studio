@@ -31,11 +31,19 @@ export interface Column {
   readonly personal?: boolean | undefined;
 }
 
+/** One thing the person an entry is assigned to confirms, with the columns for its time and photo. */
+export interface AssignmentStep {
+  readonly label: string;
+  readonly column: string;
+  readonly photo?: string | undefined;
+}
 export interface Table {
   readonly name: string;
   readonly label?: string | undefined;
   readonly class?: DataClass | undefined;
   readonly columns: readonly Column[];
+  /** Entries are given to a person who confirms them step by step (ADR-0104). */
+  readonly assignment?: { readonly steps: readonly AssignmentStep[] } | undefined;
 }
 
 export type ParamBinding = { readonly from_claim: string } | { readonly value: string | number | boolean };
@@ -66,14 +74,14 @@ export interface ToolSource {
   readonly rows?: string | undefined;
 }
 
-export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow" | "filter" | "status" | "requests";
+export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow" | "filter" | "status" | "requests" | "assignments";
 /**
  * Block types the palette offers. `custom` needs code and comes from the code
  * view; documents, page and ask need a connector tool and come from the
  * assistant or are switched over in the inspector.
  */
 export type PaletteType = Exclude<BlockType, "custom" | "documents" | "page" | "ask">;
-export const PALETTE: readonly PaletteType[] = ["heading", "text", "kpi", "chart", "status", "table", "filter", "form", "checklist", "workflow", "requests"];
+export const PALETTE: readonly PaletteType[] = ["heading", "text", "kpi", "chart", "status", "table", "filter", "form", "checklist", "workflow", "requests", "assignments"];
 
 /** Block types the palette offers for this app: a display app only shows data (ADR-0089). */
 export function paletteFor(screens: Screens): readonly PaletteType[] {
@@ -225,6 +233,16 @@ export interface RequestsBlock extends BlockBase {
   readonly labelColumn?: string | undefined;
   readonly columns?: readonly string[] | undefined;
 }
+/** Entries given to a person: their own to confirm, or all of them to assign (ADR-0104). */
+export interface AssignmentsBlock extends BlockBase {
+  readonly type: "assignments";
+  readonly table: string;
+  readonly view: "mine" | "all";
+  readonly title?: string | undefined;
+  readonly labelColumn?: string | undefined;
+  readonly columns?: readonly string[] | undefined;
+  readonly dateColumn?: string | undefined;
+}
 export type FilterControl = "select" | "multi" | "daterange" | "search";
 export const FILTER_CONTROLS: readonly FilterControl[] = ["select", "multi", "daterange", "search"];
 export const DATE_RANGES = ["today", "last_7_days", "last_30_days", "this_month", "this_quarter", "this_year"] as const;
@@ -259,7 +277,7 @@ export interface StatusBlock extends BlockBase {
   readonly limit?: number | undefined;
 }
 export const MAX_RULES = 8;
-export type Block = FilterBlock | StatusBlock | HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | RequestsBlock;
+export type Block = FilterBlock | StatusBlock | HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | RequestsBlock | AssignmentsBlock;
 
 export interface Screen {
   readonly id: string;
@@ -547,7 +565,7 @@ export function usages(screens: Screens, ref: { readonly source?: string | undef
     s.blocks.filter((b) => {
       if (ref.source !== undefined && "source" in b && b.source === ref.source) return true;
       if (ref.table === undefined) return false;
-      if ((b.type === "form" || b.type === "checklist" || b.type === "requests") && b.table === ref.table) return true;
+      if ((b.type === "form" || b.type === "checklist" || b.type === "requests" || b.type === "assignments") && b.table === ref.table) return true;
       if ("source" in b && tableSources.has(b.source)) return true;
       return b.type === "custom" && ((b.tables ?? []).includes(ref.table) || (b.sources ?? []).some((x) => tableSources.has(x)));
     }),
@@ -681,7 +699,88 @@ export function withoutColumn(block: Block, name: string, column: string): Block
     const columns = block.columns?.filter((c) => c !== column);
     return compact({ ...block, labelColumn: block.labelColumn === column ? undefined : block.labelColumn, columns: columns === undefined || columns.length === 0 ? undefined : columns });
   }
+  if (block.type === "assignments" && block.table === name) {
+    const columns = block.columns?.filter((c) => c !== column);
+    return compact({
+      ...block,
+      labelColumn: block.labelColumn === column ? undefined : block.labelColumn,
+      dateColumn: block.dateColumn === column ? undefined : block.dateColumn,
+      columns: columns === undefined || columns.length === 0 ? undefined : columns,
+    });
+  }
   return block;
+}
+
+// --- assigned entries (ADR-0104) ----------------------------------------------
+
+/** Steps a person can confirm at most (schema of `Table.assignment`). */
+export const MAX_STEPS = 5;
+
+/** Columns only the person an entry is assigned to fills. */
+export function stepColumns(table: Table | undefined): ReadonlySet<string> {
+  return new Set((table?.assignment?.steps ?? []).flatMap((s) => (s.photo === undefined ? [s.column] : [s.column, s.photo])));
+}
+
+/** Changes the steps of a table together with their columns; forms never ask for these. */
+function withSteps(screens: Screens, name: string, edit: (table: Table, add: (label: string, type: "datetime" | "photo") => string) => readonly AssignmentStep[] | undefined): Screens {
+  const table = findTable(screens, name);
+  if (table === undefined) return screens;
+  let columns = [...table.columns];
+  const add = (label: string, type: "datetime" | "photo"): string => {
+    const column = newColumn({ ...table, columns }, label, type);
+    columns = [...columns, column];
+    return column.name;
+  };
+  const steps = edit(table, add);
+  if (steps === undefined) return screens;
+  return upsertTable(screens, { ...table, columns, assignment: { steps } });
+}
+
+/** The table with steps to confirm; one that has them stays as it is. */
+export function ensureAssignment(screens: Screens, name: string, texts: Pick<DefaultTexts, "accepted" | "done">): Screens {
+  return withSteps(screens, name, (table, add) =>
+    table.assignment === undefined ? [{ label: texts.accepted, column: add(texts.accepted, "datetime") }, { label: texts.done, column: add(texts.done, "datetime") }] : undefined,
+  );
+}
+
+export function addStep(screens: Screens, name: string, label: string): Screens {
+  return withSteps(screens, name, (table, add) => ((table.assignment?.steps.length ?? 0) >= MAX_STEPS ? undefined : [...(table.assignment?.steps ?? []), { label, column: add(label, "datetime") }]));
+}
+
+/** What people press; the label of the column with the time follows it. */
+export function updateStep(screens: Screens, name: string, index: number, label: string): Screens {
+  const step = findTable(screens, name)?.assignment?.steps[index];
+  const next = withSteps(screens, name, (table) => table.assignment?.steps.map((s, i) => (i === index ? { ...s, label: label.slice(0, 60) } : s)));
+  const table = findTable(next, name);
+  return table === undefined || step === undefined ? next : upsertTable(next, { ...table, columns: table.columns.map((c) => (c.name === step.column ? { ...c, label } : c)) });
+}
+
+/** The step goes; its columns stay, because they may hold entries. */
+export function removeStep(screens: Screens, name: string, index: number): Screens {
+  return withSteps(screens, name, (table) => {
+    const left = table.assignment?.steps.filter((_, i) => i !== index) ?? [];
+    return left.length === 0 ? undefined : left;
+  });
+}
+
+/** With `label`, the step takes a photo into a column of that name; without, it takes none. */
+export function setStepPhoto(screens: Screens, name: string, index: number, label: string | undefined): Screens {
+  return withSteps(screens, name, (table, add) => table.assignment?.steps.map((s, i) => (i === index ? compact({ ...s, photo: label === undefined ? undefined : add(label, "photo") }) : s)));
+}
+
+/** Nobody is assigned to entries of this table any more; the columns of the steps stay. */
+export function removeAssignment(screens: Screens, name: string): Screens {
+  const table = findTable(screens, name);
+  return table === undefined ? screens : upsertTable(screens, compact({ ...table, assignment: undefined }));
+}
+
+/** Points a block at another table, which then has steps to confirm. */
+export function assignTable(screens: Screens, blockId: string, name: string, texts: Pick<DefaultTexts, "accepted" | "done">): Screens {
+  const found = findBlock(screens, blockId);
+  if (found?.block.type !== "assignments") return screens;
+  const next = ensureAssignment(screens, name, texts);
+  const date = findTable(next, name)?.columns.find((c) => c.type === "date");
+  return updateBlock(next, compact({ ...found.block, table: name, labelColumn: undefined, columns: undefined, dateColumn: date?.name }));
 }
 
 /** The source id for app table `table`, creating the source entry when missing. */
@@ -751,6 +850,8 @@ export interface DefaultTexts {
   readonly statusGood: string;
   readonly statusOther: string;
   readonly statusHigh: string;
+  readonly accepted: string;
+  readonly done: string;
 }
 
 /**
@@ -828,7 +929,7 @@ export function addBlock(screens: Screens, screenId: string, type: PaletteType, 
         table = newTable(next, texts.entries);
         next = upsertTable(next, table);
       }
-      block = { id, type, table: table.name, title: texts.form, fields: table.columns.map((c) => ({ column: c.name })), submitLabel: texts.submit };
+      block = { id, type, table: table.name, title: texts.form, fields: table.columns.filter((c) => !stepColumns(table).has(c.name)).map((c) => ({ column: c.name })), submitLabel: texts.submit };
       break;
     }
     case "workflow":
@@ -841,6 +942,21 @@ export function addBlock(screens: Screens, screenId: string, type: PaletteType, 
       const target = started.find((t) => !shown.has(t)) ?? started[0] ?? process?.target;
       if (target === undefined) return { screens, id: undefined };
       block = { id, type, target };
+      break;
+    }
+    case "assignments": {
+      const blocks = screens.screens.flatMap((x) => x.blocks);
+      let table = tables(next).find((x) => x.assignment !== undefined) ?? tables(next).find((x) => !isChecklistTable(x));
+      if (table === undefined) {
+        table = newTable(next, texts.entries);
+        next = upsertTable(next, table);
+      }
+      const { name } = table;
+      next = ensureAssignment(next, name, texts);
+      // The person's own list first, then the one to assign from.
+      const view = blocks.some((b) => b.type === "assignments" && b.table === name && b.view === "mine") ? "all" : "mine";
+      const date = table.columns.find((c) => c.type === "date");
+      block = compact({ id, type, table: name, view, dateColumn: date?.name });
       break;
     }
     case "checklist": {
@@ -1120,7 +1236,7 @@ export function danglingReference(screens: Screens): string | undefined {
   for (const screen of screens.screens) {
     for (const b of screen.blocks) {
       if ("source" in b && !(b.source in srcs)) return `${screen.id}.${b.id}.source`;
-      if ((b.type === "form" || b.type === "checklist") && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
+      if ((b.type === "form" || b.type === "checklist" || b.type === "assignments") && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
       if (b.type === "requests" && b.table !== undefined && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
     }
   }

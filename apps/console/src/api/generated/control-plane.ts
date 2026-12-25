@@ -3931,6 +3931,33 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/internal/v1/apps/people": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * App People
+         * @description People who may open an app, for assigning its entries (ADR-0104).
+         *
+         *     The gateway decides with the grants of the table who may assign and who can
+         *     take an entry; it needs subject, name and groups of the accounts for that.
+         *     Only active personal accounts that may open the app are listed. With
+         *     ``subs`` the answer holds the names of exactly these accounts, so an entry
+         *     still shows whom it was assigned to after that person has left. The caller
+         *     must be able to open the app; otherwise the answer is ``404``.
+         */
+        readonly post: operations["app_people_internal_v1_apps_people_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/internal/v1/assistant/apps": {
         readonly parameters: {
             readonly query?: never;
@@ -4936,6 +4963,20 @@ export interface components {
         readonly AppPatch: {
             /** Emergency Contact */
             readonly emergency_contact?: string | null;
+        };
+        /** AppPeopleIn */
+        readonly AppPeopleIn: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** Ref */
+            readonly ref?: string | null;
+            /** Search */
+            readonly search?: string | null;
+            /** Subs */
+            readonly subs?: readonly string[] | null;
         };
         /**
          * ApplyFixesIn
@@ -18038,6 +18079,43 @@ export interface operations {
                     readonly "application/json": {
                         readonly [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    readonly app_people_internal_v1_apps_people_post: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["AppPeopleIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": {
+                        readonly [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

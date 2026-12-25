@@ -109,6 +109,8 @@ export function useDefaultTexts(): DefaultTexts {
     statusGood: t("simple.defaults.statusGood"),
     statusOther: t("simple.defaults.statusOther"),
     statusHigh: t("simple.defaults.statusHigh"),
+    accepted: t("simple.assign.accepted"),
+    done: t("simple.assign.done"),
   };
 }
 

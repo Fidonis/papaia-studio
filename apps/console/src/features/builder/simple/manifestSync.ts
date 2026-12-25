@@ -24,7 +24,8 @@
  *
  * Who may use a table (`grants`, ADR-0076, ADR-0093) cannot be derived either:
  * it is chosen when the app is shared. A table that still exists keeps its
- * grants, matched by name; the grants of a removed table go with it.
+ * grants, matched by name; the grants of a removed table go with it. Whether its
+ * entries are assigned to people (ADR-0104) decides what "own entries" means.
  */
 import { deriveManifestSpec } from "@papaia-studio/blocks";
 
@@ -67,13 +68,30 @@ export function keptQueries(queries: unknown, permissions: readonly Value[], sto
   });
 }
 
+/**
+ * Grants that fit whether entries are assigned (ADR-0104). Once they are, "own
+ * entries" covers those assigned to a person, and the owners may assign unless
+ * the file already says who does. Without it both words mean nothing and go.
+ */
+export function fittedGrants(grants: readonly unknown[], assigned: boolean): Value[] {
+  const records = grants.filter(isRecord);
+  const named = records.some((g) => g["assign"] === true);
+  return records.map((grant) => {
+    const { rows, assign, ...rest } = grant;
+    const owner = isRecord(grant["who"]) && grant["who"]["kind"] === "owner";
+    const scope = rows === "own" || rows === "involved" ? (assigned ? "involved" : "own") : rows;
+    const assigns = assigned && (assign === true || (!named && owner && grant["read"] === true && scope === undefined));
+    return { ...rest, ...(assigns ? { assign: true } : {}), ...(scope === undefined ? {} : { rows: scope }) } as Value;
+  });
+}
+
 /** `store` with the grants the manifest declares today for tables of the same name. */
 export function withGrants(store: Value | undefined, current: unknown): Value | undefined {
   if (!isRecord(store) || !Array.isArray(store["tables"])) return store;
   const grants = new Map<unknown, unknown>(items(current, ["tables"]).filter(isRecord).map((t) => [t["name"], t["grants"]]));
   const tables = (store["tables"] as unknown[]).map((table) => {
     const kept = isRecord(table) ? grants.get(table["name"]) : undefined;
-    return isRecord(table) && Array.isArray(kept) && kept.length > 0 ? { ...table, grants: kept as Value[] } : table;
+    return isRecord(table) && Array.isArray(kept) && kept.length > 0 ? { ...table, grants: fittedGrants(kept, isRecord(table["assignment"])) } : table;
   });
   return { ...store, tables } as Value;
 }

@@ -818,6 +818,7 @@ export const userEn: Shape<typeof userDe> = {
       table: "Entries in “{table}”",
       choice: {
         own: "Everyone adds entries and sees only their own",
+        involved: "Everyone adds entries and sees their own and those assigned to them; the people responsible for the app assign them",
         all: "Everyone sees and edits all entries",
         read: "Everyone sees, only I edit",
         owner: "Only me",
@@ -831,9 +832,10 @@ export const userEn: Shape<typeof userDe> = {
       personalRequired: "Confirm this or choose other rights.",
       open: "Choose rights",
       unreadable: "The rights to the entries cannot be loaded right now. They stay as they are.",
-      operations: { read: "read", insert: "add", update: "change", delete: "delete" },
+      operations: { read: "read", insert: "add", update: "change", delete: "delete", assign: "assign entries to people" },
       allRows: "{operations} (all entries)",
       ownRows: "{operations} (only their own entries)",
+      involvedRows: "{operations} (only their own entries and those assigned to them)",
       who: { owner: "The people responsible for the app", audience: "Everyone who may open the app", group: "A group", team: "Group {team}" },
     },
     success: {

@@ -19,6 +19,7 @@ import { FilterInspector, StatusInspector } from "./DashboardInspectors";
 import { FieldPicker, NumberText, type Patch, SourceField, usePatch } from "./fields";
 import { FieldFormatChoice, TableFormats } from "./FormatFields";
 import { FormProcessSettings } from "./FormProcessSettings";
+import { AssignmentsInspector } from "./AssignmentInspector";
 import { RequestsInspector, WorkflowInspector } from "./ProcessInspectors";
 import { fieldId, RequiredText } from "./RequiredText";
 import {
@@ -588,6 +589,9 @@ export function BlockInspector({ blockId, onOpenCode }: { readonly blockId: stri
       break;
     case "workflow":
       body = <WorkflowInspector block={block} />;
+      break;
+    case "assignments":
+      body = <AssignmentsInspector block={block} />;
       break;
     case "requests":
       body = <RequestsInspector block={block} />;

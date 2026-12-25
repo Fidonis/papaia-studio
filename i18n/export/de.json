@@ -6690,8 +6690,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.assign",
+    "text": "Wer Einträge einer Person zuweisen darf",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.audience",
     "text": "Alle, die die App öffnen dürfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.involvedRows",
+    "text": "Jede Person sieht nur ihre eigenen und die ihr zugewiesenen Einträge",
     "kind": "text"
   },
   {
@@ -6935,6 +6945,111 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.assign.accepted",
+    "text": "Angenommen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.addStep",
+    "text": "Schritt hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.all",
+    "text": "Alle Einträge, zum Zuweisen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.date",
+    "text": "Fällig am",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.dateHint",
+    "text": "Mit einem Datum beginnt die Liste der Person mit heute und mit dem, was von vorher noch offen ist.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.done",
+    "text": "Erledigt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.mine",
+    "text": "Was der Person zugewiesen ist, zum Bestätigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.newStep",
+    "text": "Neuer Schritt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.noDate",
+    "text": "Kein Datum",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.photo",
+    "text": "Zu „{step}“ kann ein Foto kommen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.photoColumn",
+    "text": "Foto: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.removeStep",
+    "text": "Schritt entfernen: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.rights",
+    "text": "Wer Einträge zuweisen darf, legen Sie beim Teilen der App fest. Einen zugewiesenen Eintrag kann die Person lesen, der er zugewiesen ist; seinen Inhalt kann sie nicht mehr ändern.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.step",
+    "text": "Schritt {number}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.steps",
+    "text": "Was die Person bestätigt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stepsHint",
+    "text": "Ein Knopf je Schritt, in dieser Reihenfolge. Die Zeit wird dabei festgehalten. Die Schritte gehören zur Tabelle und gelten für alle ihre Listen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stop",
+    "text": "Einträge nicht mehr zuweisen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stopped",
+    "text": "Einträge aus „{table}“ werden nicht mehr zugewiesen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.table",
+    "text": "Einträge aus",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.view",
+    "text": "Zeigt",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.viewHint",
+    "text": "Nehmen Sie beide in die App: eine Liste für alle, die die Arbeit machen, und eine für die Person, die zuweist.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.assistant.hint",
     "text": "Zum Beispiel: „Füge ein Diagramm nach Schicht hinzu“.",
     "kind": "text"
@@ -6972,6 +7087,11 @@
   {
     "key": "features/builder/simple/i18n:simple.blocks.ask",
     "text": "Fragefeld",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.blocks.assignments",
+    "text": "Zugewiesene Einträge",
     "kind": "text"
   },
   {
@@ -10346,7 +10466,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.start.templates.orders",
-    "text": "Unterwegs Aufträge erfassen, auch ohne Verbindung, und zur Freigabe weitergeben.",
+    "text": "Unterwegs Aufträge erfassen, auch ohne Verbindung, zur Freigabe weitergeben und einem Fahrer zuweisen, der sie bestätigt.",
     "kind": "text"
   },
   {
@@ -17145,6 +17265,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.rights.choice.involved",
+    "text": "Jede Person trägt ein und sieht ihre eigenen und die ihr zugewiesenen Einträge; die Verantwortlichen der App weisen zu",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.rights.choice.keep",
     "text": "Festgelegte Rechte beibehalten",
     "kind": "text"
@@ -17175,8 +17300,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.rights.involvedRows",
+    "text": "{operations} (nur eigene und zugewiesene Einträge)",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.rights.open",
     "text": "Rechte wählen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.assign",
+    "text": "Einträge zuweisen",
     "kind": "text"
   },
   {
@@ -21861,7 +21996,7 @@
   },
   {
     "key": "i18n:base.privacy.written",
-    "text": "{app} / {table}: {rows} Einträge, die die Person geschrieben hat, ohne darin genannt zu sein",
+    "text": "{app} / {table}: {rows} Einträge, die die Person geschrieben hat oder die ihr zugewiesen sind oder waren, ohne darin genannt zu sein",
     "kind": "text"
   },
   {
@@ -23055,6 +23190,11 @@
     "kind": "button"
   },
   {
+    "key": "i18n:base.runner.write.actions.assign",
+    "text": "Einen Eintrag einer Person zuweisen",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.actions.delete",
     "text": "Einträge löschen",
     "kind": "text"
@@ -23161,12 +23301,12 @@
   },
   {
     "key": "i18n:base.runner.write.model",
-    "text": "Die App {app} hat eine Antwort eines Sprachmodells verwendet. Prüfen Sie deshalb, was jetzt geschehen soll. Ohne Ihre Bestätigung geschieht nichts.",
+    "text": "Die App {app} hat eine Antwort eines Modells verwendet. Sehen Sie deshalb nach, was jetzt geschehen soll. Ohne Ihre Bestätigung geschieht nichts.",
     "kind": "text"
   },
   {
     "key": "i18n:base.runner.write.modelTitle",
-    "text": "Bitte prüfen: {action}",
+    "text": "Bitte bestätigen: {action}",
     "kind": "title"
   },
   {

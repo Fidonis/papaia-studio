@@ -344,6 +344,7 @@ const base = {
       actions: {
         mail: "E-Mail senden",
         webhook: "Daten an einen Webhook senden",
+        assign: "Einen Eintrag einer Person zuweisen",
         flow: "Ablauf starten",
         task: "Aufgabe abschließen",
         update: "Einträge ändern",
@@ -975,7 +976,7 @@ const base = {
     fromPerson: "Beantragt von {name} über „Meine Daten“.",
     fromPersonUnknown: "Beantragt über „Meine Daten“ von einer Person ohne gespeicherten Namen.",
     noteLabel: "Anmerkung der Person:",
-    written: "{app} / {table}: {rows} Einträge, die die Person geschrieben hat, ohne darin genannt zu sein",
+    written: "{app} / {table}: {rows} Einträge, die die Person geschrieben hat oder die ihr zugewiesen sind oder waren, ohne darin genannt zu sein",
     writtenErasure: "Diese Einträge gehören zur App. Die Löschung lässt sie stehen; Personenbezug darin löschen die Verantwortlichen der App.",
     completedLine: "Abgeschlossen am {date}.",
     approvedLine: "Als zweite Person bestätigt von {name}.",

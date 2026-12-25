@@ -818,6 +818,7 @@ export const userDe = {
       table: "Einträge in „{table}“",
       choice: {
         own: "Jede Person trägt ein und sieht nur die eigenen Einträge",
+        involved: "Jede Person trägt ein und sieht ihre eigenen und die ihr zugewiesenen Einträge; die Verantwortlichen der App weisen zu",
         all: "Alle sehen und bearbeiten alle Einträge",
         read: "Alle sehen, nur ich bearbeite",
         owner: "Nur ich",
@@ -831,9 +832,10 @@ export const userDe = {
       personalRequired: "Bestätigen Sie das oder wählen Sie andere Rechte.",
       open: "Rechte wählen",
       unreadable: "Die Rechte an den Einträgen lassen sich gerade nicht laden. Sie bleiben, wie sie sind.",
-      operations: { read: "lesen", insert: "anlegen", update: "ändern", delete: "löschen" },
+      operations: { read: "lesen", insert: "anlegen", update: "ändern", delete: "löschen", assign: "Einträge zuweisen" },
       allRows: "{operations} (alle Einträge)",
       ownRows: "{operations} (nur eigene Einträge)",
+      involvedRows: "{operations} (nur eigene und zugewiesene Einträge)",
       who: { owner: "Verantwortliche der App", audience: "Alle, die die App öffnen dürfen", group: "Eine Gruppe", team: "Gruppe {team}" },
     },
     success: {

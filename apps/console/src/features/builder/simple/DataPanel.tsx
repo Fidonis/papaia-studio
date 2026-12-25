@@ -36,12 +36,14 @@ import {
   newColumn,
   newTable,
   type ParamBinding,
+  removeAssignment,
   removeSource,
   removeTable,
   RESERVED_COLUMNS,
   setLabel,
   setSource,
   sources,
+  stepColumns,
   type Table,
   tables,
   tidyFormats,
@@ -85,6 +87,8 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
   const { change, viewFields } = useEditor();
   const label = column.label ?? column.name;
   const tableLabel = table.label ?? table.name;
+  // Filled by the person an entry is assigned to: the steps decide about it, not this row.
+  const step = stepColumns(table).has(column.name);
   const update = (what: string, patch: Partial<Column>): void => {
     change(t("simple.history.columnChanged", { column: label, field: what }), (s) => {
       const current = tables(s).find((x) => x.name === table.name);
@@ -99,6 +103,7 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
         <SelectField
           label={t("simple.data.columnType")}
           value={column.type}
+          disabled={step}
           options={COLUMN_TYPES.map((type) => ({ value: type, label: t(`simple.data.types.${type}`) }))}
           onChange={(v) => {
             const type = v as ColumnType;
@@ -120,13 +125,13 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
         />
       ) : null}
       <div className="simple-column__flags">
-        <Checkbox label={t("simple.data.required")} checked={column.required === true} onChange={(on) => { update(t("simple.data.required"), { required: on ? true : undefined }); }} />
+        <Checkbox label={t("simple.data.required")} checked={column.required === true} disabled={step} onChange={(on) => { update(t("simple.data.required"), { required: on ? true : undefined }); }} />
         <PersonalFlag checked={column.personal === true} onChange={(on) => { update(t("simple.data.personal"), { personal: on ? true : undefined }); }} />
         <IconButton
           icon="trash-2"
           size="sm"
           label={t("simple.data.removeColumn", { column: label })}
-          disabled={table.columns.length <= 1}
+          disabled={step || table.columns.length <= 1}
           onClick={() => {
             change(t("simple.history.columnRemoved", { column: label, table: tableLabel }), (s) => {
               const current = tables(s).find((x) => x.name === table.name);
@@ -232,6 +237,16 @@ function TableEditor({ table }: { readonly table: Table }): ReactNode {
           ))}
         </ul>
         <AddColumn table={table} />
+        {table.assignment !== undefined && !used.some((b) => b.type === "assignments") ? (
+          <Button
+            size="sm"
+            onClick={() => {
+              change(t("simple.assign.stopped", { table: label }), (s) => removeAssignment(s, table.name));
+            }}
+          >
+            {t("simple.assign.stop")}
+          </Button>
+        ) : null}
         {used.length > 0 ? (
           <p className="meta">{t("simple.data.usedBy", { names: used.map(blockName).join(", ") })}</p>
         ) : (

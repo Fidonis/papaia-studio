@@ -6690,8 +6690,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.assign",
+    "text": "Who may assign entries to a person",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.audience",
     "text": "Everyone who may open the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.involvedRows",
+    "text": "Each person sees only their own entries and those assigned to them",
     "kind": "text"
   },
   {
@@ -6935,6 +6945,111 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.assign.accepted",
+    "text": "Accepted",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.addStep",
+    "text": "Add a step",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.all",
+    "text": "All entries, to assign them",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.date",
+    "text": "Due on",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.dateHint",
+    "text": "With a date, the person's list starts with today and with what is still open from before.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.done",
+    "text": "Done",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.mine",
+    "text": "What is assigned to the person, to confirm",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.newStep",
+    "text": "New step",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.noDate",
+    "text": "No date",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.photo",
+    "text": "A photo can be added to “{step}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.photoColumn",
+    "text": "Photo: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.removeStep",
+    "text": "Remove step: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.rights",
+    "text": "You decide who may assign entries when you share the app. An assigned entry can be read by the person it is assigned to, and its content no longer changes in their hands.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.step",
+    "text": "Step {number}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.steps",
+    "text": "What the person confirms",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stepsHint",
+    "text": "One button per step, in this order. The time is recorded with it. These steps belong to the table and apply to all lists of it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stop",
+    "text": "Stop assigning entries",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stopped",
+    "text": "Entries of “{table}” are no longer assigned",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.table",
+    "text": "Entries of",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.view",
+    "text": "Shows",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.viewHint",
+    "text": "Put both into the app: one for the people who do the work, one for whoever assigns it.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.assistant.hint",
     "text": "For example: “Add a chart by shift”.",
     "kind": "text"
@@ -6972,6 +7087,11 @@
   {
     "key": "features/builder/simple/i18n:simple.blocks.ask",
     "text": "Question box",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.blocks.assignments",
+    "text": "Assigned entries",
     "kind": "text"
   },
   {
@@ -7981,7 +8101,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.handOver.warnFields",
-    "text": "{name}: what the workflow needs does not match what the form hands over. Check the fields in the block.",
+    "text": "{name}: what the workflow needs does not match what the form hands over. Check the fields in the building block.",
     "kind": "text"
   },
   {
@@ -10346,7 +10466,7 @@
   },
   {
     "key": "features/builder/simple/i18n:simple.start.templates.orders",
-    "text": "Record orders on the road, also without a connection, and pass them on for approval.",
+    "text": "Record orders on the road, also without a connection, pass them on for approval, and give them to a driver who confirms them.",
     "kind": "text"
   },
   {
@@ -17145,6 +17265,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.rights.choice.involved",
+    "text": "Everyone adds entries and sees their own and those assigned to them; the people responsible for the app assign them",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.rights.choice.keep",
     "text": "Keep the rights already set",
     "kind": "text"
@@ -17175,8 +17300,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.rights.involvedRows",
+    "text": "{operations} (only their own entries and those assigned to them)",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.rights.open",
     "text": "Choose rights",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.assign",
+    "text": "assign entries to people",
     "kind": "text"
   },
   {
@@ -21861,7 +21996,7 @@
   },
   {
     "key": "i18n:base.privacy.written",
-    "text": "{app} / {table}: {rows} entries the person wrote without being named in them",
+    "text": "{app} / {table}: {rows} entries the person wrote or that are or were assigned to them, without being named in them",
     "kind": "text"
   },
   {
@@ -23055,6 +23190,11 @@
     "kind": "button"
   },
   {
+    "key": "i18n:base.runner.write.actions.assign",
+    "text": "Assign an entry to a person",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.actions.delete",
     "text": "Delete entries",
     "kind": "text"
@@ -23161,12 +23301,12 @@
   },
   {
     "key": "i18n:base.runner.write.model",
-    "text": "The app {app} has used an answer of a language model. So please check what is about to happen. Nothing happens without your confirmation.",
+    "text": "The app {app} has used an answer of a model. So please check what is about to happen. Nothing happens without your confirmation.",
     "kind": "text"
   },
   {
     "key": "i18n:base.runner.write.modelTitle",
-    "text": "Please check: {action}",
+    "text": "Please confirm: {action}",
     "kind": "title"
   },
   {
