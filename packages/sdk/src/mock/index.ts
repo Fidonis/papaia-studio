@@ -186,6 +186,8 @@ function requiredScope(call: GatewayCall): string | undefined {
       return `egress:${String(p["channel"])}/${String(p["target"])}`;
     case "flow.run":
     case "flow.runs":
+    case "flow.submit":
+    case "flow.entries":
       return `egress:flow/${String(p["target"])}`;
     default:
       return undefined;
@@ -277,6 +279,20 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
   let nextId = 1;
   /** Runs started through a flow target, newest first. */
   const flowRuns = new Map<string, { readonly run_id: string; readonly started_at: string; readonly status: string; readonly decision: null }[]>();
+  /** Run of each row handed over with `process` or `flow.submit`. */
+  const entryRuns = new Map<string, { readonly run_id: string; readonly at: string }>();
+  const startRun = (target: string): string => {
+    const runId = String((flowRuns.get(target)?.length ?? 0) + 1);
+    flowRuns.set(target, [{ run_id: runId, started_at: new Date().toISOString(), status: "waiting", decision: null }, ...(flowRuns.get(target) ?? [])]);
+    return runId;
+  };
+  /** One row, one run: a second hand-over names the first one. */
+  const handOver = (id: string, target: string): { status: "started"; run_id: string } => {
+    const known = entryRuns.get(id) ?? { run_id: startRun(target), at: new Date().toISOString() };
+    entryRuns.set(id, known);
+    return { status: "started", run_id: known.run_id };
+  };
+  const insertKeys = new Map<string, string>();
   const photos = new Map<string, MockPhoto>(Object.entries(fixtures.media ?? {}));
   let exportCount = 0;
 
@@ -352,6 +368,14 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         });
       case "store.insert":
         return withTable(p["table"], (rows) => {
+          const process = p["process"] as { readonly target: string; readonly key: string } | undefined;
+          if (process !== undefined) {
+            // Row ids are UUIDs on the platform, and `flow.submit` takes nothing else.
+            const id = insertKeys.get(process.key) ?? `00000000-0000-4000-8000-${String(nextId++).padStart(12, "0")}`;
+            if (!insertKeys.has(process.key)) rows.push({ ...(p["rows"] as Row[])[0], id });
+            insertKeys.set(process.key, id);
+            return ok({ ids: [id], process: handOver(id, process.target) });
+          }
           const ids: string[] = [];
           for (const row of p["rows"] as Row[]) {
             const id = typeof row["id"] === "string" ? row["id"] : `mock-${String(nextId++)}`;
@@ -383,16 +407,25 @@ export function createMockTransport(fixtures: MockFixtures = {}): MockTransport 
         if (p["channel"] === "flow") {
           const signal = typeof (p["payload"] as Record<string, unknown> | undefined)?.["correlation"] === "string";
           if (signal) return ok({ delivered: true, woken: 1 });
-          const target = String(p["target"]);
-          const runId = String((flowRuns.get(target)?.length ?? 0) + 1);
-          flowRuns.set(target, [{ run_id: runId, started_at: new Date().toISOString(), status: "waiting", decision: null }, ...(flowRuns.get(target) ?? [])]);
-          return ok({ delivered: true, run_id: runId, state: "running" });
+          return ok({ delivered: true, run_id: startRun(String(p["target"])), state: "running" });
         }
         return ok(p["channel"] === "mail" ? { delivered: true, recipients: 1 } : { delivered: true, status: 204 });
       case "flow.run":
         return ok({ run_id: String(p["run_id"]), state: "waiting", status: "waiting" });
       case "flow.runs":
         return ok({ items: (flowRuns.get(String(p["target"])) ?? []).slice(0, 20) });
+      case "flow.submit":
+        return withTable(p["table"], (rows) => (rows.some((r) => r["id"] === p["id"]) ? ok(handOver(String(p["id"]), String(p["target"]))) : fail(ERROR_CODES.notFound)));
+      case "flow.entries":
+        return withTable(p["table"], (rows) => {
+          const items = (p["ids"] as string[]).filter((id) => rows.some((r) => r["id"] === id));
+          return ok({
+            items: items.map((id) => {
+              const run = entryRuns.get(id);
+              return run === undefined ? { id, own: true, status: "open" } : { id, own: true, status: "waiting", decision: null, ...run };
+            }),
+          });
+        });
       case "task.context":
         // A mock approval step; the shell binds a real frame to one Flow task.
         return ok({

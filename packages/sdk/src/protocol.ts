@@ -43,6 +43,8 @@ export const GATEWAY_METHODS = [
   "egress.send",
   "flow.run",
   "flow.runs",
+  "flow.submit",
+  "flow.entries",
   "task.context",
   "task.complete",
 ] as const;
@@ -99,7 +101,7 @@ export const ERROR_CODES = {
   sessionExpired: "session_expired",
   /** The shell's double-submit token did not match (the shell reloads its session). */
   csrfFailed: "csrf_failed",
-  /** A write into a connection was not confirmed in the shell's dialog; nothing was sent. */
+  /** An effect was not confirmed in the shell's dialog; nothing was written or sent. */
   confirmationRequired: "confirmation_required",
   /** The platform is temporarily unable to decide (fail closed); retry after `retry_after`. */
   unavailable: "unavailable",

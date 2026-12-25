@@ -103,8 +103,9 @@ export interface BridgeHost {
   speak?(request: SpeakRequest, signal: AbortSignal): Promise<boolean> | boolean;
   /**
    * Shows the shell's own confirmation of a write into a connection (pattern
-   * 4, pattern 5 for deletes) outside the app frame. Resolves `true` only when
-   * the person confirmed; without it nothing is sent (S-04 no. 3). `signal`
+   * 4, pattern 5 for deletes), or of another effect after a model answer
+   * (`request.operation`, ADR-0104), outside the app frame. Resolves `true` only
+   * when the person confirmed; without it nothing is sent (S-04 no. 3). `signal`
    * aborts when the app gives up waiting. Required for writing `data.call`s.
    */
   confirmWrite?(request: WriteConfirmRequest, signal: AbortSignal): Promise<boolean>;
