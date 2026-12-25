@@ -43,13 +43,18 @@ besides standard base64, as the control plane did before.
   keep `*_KEY`, and the generated values beside them are not used.
 - Good, because an operator's own keys keep their place, their name and their check at install.
 - Bad, because the names say "cookie" for keys that are none; `.env.example` explains it.
-- Bad, because emptying a `*_KEY` in use no longer stops the start but selects the generated key. The
-  README, `.env.example` and the prompt say never to do it.
+- Bad, because emptying a `*_KEY` in use selects the generated key. The control plane therefore tries its
+  four keys on the newest stored data at every start and refuses with status 4, naming the variable
+  (`key_check.py`; `PAPAIA_STUDIO_CP_ALLOW_CHANGED_KEYS` for a key that is lost). The data itself is the
+  reference and not a stored fingerprint, which would be missing at the first start after the update.
+- Neutral, because the two keys of the gateway are not checked: another session key only makes people
+  sign in again, and an access-log pseudonym is one-way, so nothing stored tells whether its key changed.
 
 ### Confirmation
 
 `deploy/tests/test_env_examples.py` (markers, prompts, both services read the generated form) and
-`deploy/tests/test_addon_package.py` (Compose: a set key wins, an empty one selects the generated).
+`deploy/tests/test_addon_package.py` (Compose: a set key wins, an empty one selects the generated),
+`services/control-plane/tests/test_key_check.py` (a key that does not fit).
 
 ## Pros and cons of the options
 

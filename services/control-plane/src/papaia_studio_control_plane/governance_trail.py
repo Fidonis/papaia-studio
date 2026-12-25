@@ -47,7 +47,7 @@ from papaia_studio_core.trail import GENESIS_HASH, compute_event_hash
 __all__ = ["TrailEventType", "TrailService", "TrailVerification", "lock_tenant_state"]
 
 ANCHOR_LOGGER = logging.getLogger("papaia_studio.trail.anchor")
-_MAPPING_PURPOSE = "trail-actor"
+MAPPING_PURPOSE = "trail-actor"
 _BATCH = 1000
 
 
@@ -278,6 +278,11 @@ class TrailService:
         self._pseudonym_key = pseudonym_key
         self._sealer = mapping_sealer
 
+    @property
+    def mapping_sealer(self) -> Sealer:
+        """Seals the mapping of pseudonyms to people (the start check compares its key)."""
+        return self._sealer
+
     def pseudonym(self, tenant: str, sub: str) -> str:
         """Pseudonym of ``sub`` (stable per tenant and key)."""
         return pseudonymize(self._pseudonym_key, tenant, sub)
@@ -286,7 +291,7 @@ class TrailService:
         """Pseudonym of ``sub``; stores the encrypted mapping on first use."""
         pseudonym = self.pseudonym(tenant, sub)
         nonce, ciphertext = self._sealer.seal(
-            sub.encode("utf-8"), tenant=tenant, purpose=_MAPPING_PURPOSE
+            sub.encode("utf-8"), tenant=tenant, purpose=MAPPING_PURPOSE
         )
         await session.execute(
             insert(TrailActorMapping)
@@ -462,7 +467,7 @@ class TrailService:
         for row in rows:
             try:
                 result[row.pseudonym] = self._sealer.open(
-                    row.nonce, row.ciphertext, tenant=tenant, purpose=_MAPPING_PURPOSE
+                    row.nonce, row.ciphertext, tenant=tenant, purpose=MAPPING_PURPOSE
                 ).decode("utf-8")
             except DecryptionError:
                 result[row.pseudonym] = None

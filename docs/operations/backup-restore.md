@@ -110,6 +110,24 @@ STS keys; in the papaia add-on, for keys the install generated, `PAPAIA_STUDIO_*
 remain pseudonymous forever — which is the intended effect of crypto-shredding after retention;
 do not keep key backups longer than the retention period.
 
+### When a key does not fit
+
+At every start the control plane tries its four keys on the newest stored data. When a key fits none
+of it, the start ends with status 4 and one line that names the variable, never the value:
+
+```text
+papaia-studio-control-plane: start refused: PAPAIA_STUDIO_CP_DATA_ENCRYPTION_KEY is not the key the stored data was made with. ...
+```
+
+Put the previous key back. The usual causes are a `*_KEY` that was emptied or changed, and a restored
+database with the `.env` of another installation. When the key is lost for good, set
+`PAPAIA_STUDIO_ALLOW_CHANGED_KEYS=true` (Helm: `PAPAIA_STUDIO_CP_ALLOW_CHANGED_KEYS` in
+`controlPlane.extraEnv`): Studio starts, and what was made with the old key stays unreadable. After
+crypto-shredding of the trail mapping, set a new `PAPAIA_STUDIO_CP_TRAIL_MAPPING_KEY_ID` with the new
+key; that is no refusal. A key without stored data is not checked, nor are the two of the gateway: with
+another session key people sign in again, and with another pseudonym key the access log goes on under
+new pseudonyms.
+
 ## Retention of backups
 
 Document backup expiry in the TOMs. Data erased under Art. 17 GDPR remains in older backups until
