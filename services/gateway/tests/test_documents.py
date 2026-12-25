@@ -560,7 +560,7 @@ async def test_a_wrong_answer_is_no_reading(desk: Harness, eyes: Any) -> None:
     eyes.mock(return_value=_completion("Lieferschein 4711, no dangerous goods"))
     response = await _document(desk, await _page(desk))
     error = _refused(response, "unavailable", "document_failed")
-    assert "4711" not in json.dumps(error)
+    assert "Lieferschein" not in json.dumps(error)
 
 
 async def test_a_cut_off_answer_is_no_reading_but_counts(desk: Harness, eyes: Any) -> None:
