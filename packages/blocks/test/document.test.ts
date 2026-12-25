@@ -352,6 +352,32 @@ describe("starter and preview", () => {
   });
 });
 
+describe("the template for laboratory values", () => {
+  it.each(["de", "en"] as const)("has no limits and says so (%s)", async (locale) => {
+    const screens = starterScreens("lab", { locale, model: "vision" });
+    expect(validateScreens(screens)).toMatchObject({ ok: true });
+    handle = renderApp(root, screens, { client: sampleClient(screens, { locale }), locale, editor: { onSelect: () => undefined } });
+    await flush();
+    root.querySelector<HTMLButtonElement>(".pb-document-start .pb-button-primary")?.click();
+    await flush();
+    const panel = root.querySelector(".pb-finding");
+    expect(panel?.querySelector("h1, h2, h3, h4")?.textContent).toContain(locale === "de" ? "nicht entscheidbar" : "not decidable");
+    expect(panel?.textContent).toContain(locale === "de" ? "noch keine Grenzwerte" : "No limits are entered");
+    expect(panel?.querySelector(".pb-tone-good")).toBeNull();
+    expect((await axe.run(root)).violations).toEqual([]);
+  });
+
+  it("the delivery-note template takes the waste check when it is asked for", () => {
+    const checksOf = (screens: ScreensV1) => screens.screens.flatMap((s) => s.blocks).flatMap((b) => (b.type === "document" ? (b.checks ?? []).map((c) => c.kind) : []));
+    expect(checksOf(starterScreens("document"))).toEqual(["dangerous_goods"]);
+    for (const locale of ["de", "en"] as const) {
+      const both = starterScreens("document", { waste: true, locale });
+      expect(validateScreens(both)).toMatchObject({ ok: true });
+      expect(checksOf(both)).toEqual(["dangerous_goods", "hazardous_waste"]);
+    }
+  });
+});
+
 describe("a dictated or typed text", () => {
   const TEXT_BLOCK: Partial<DocumentBlock> = { input: "text", pageColumn: undefined as never };
   const words = "Number 4711, arrived on 3 December";

@@ -12,6 +12,7 @@ Only the way there is shorter: the script talks to the endpoint itself.
 catalog; in the papaia stack the alias of the platform. The key is read from the
 environment variable named by ``--key-env`` and never printed. ``--repeat``
 reads every document several times, because models do not always answer alike.
+The report counts asterisks the model lost and digits it misread on their own.
 The answers are kept in ``--out`` (synthetic documents only), so that they can
 be scored again after a change of the rules:
 
@@ -43,6 +44,7 @@ from papaia_studio_gateway.attachments import inspect_jpeg
 from papaia_studio_gateway.controlplane import LlmBackendConfig
 from papaia_studio_gateway.documents import (
     DocumentAnswerError,
+    DocumentCheck,
     DocumentField,
     Page,
     document_messages,
@@ -55,27 +57,67 @@ from papaia_studio_gateway.secrets import SecretResolver
 HERE = Path(__file__).parent
 #: Name under which the key is resolved like a key of the model catalog.
 _KEY = "PAPAIA_STUDIO_SECRET_MEASURED"
-FIELDS = {
-    "de": [
+FIELDS: dict[tuple[str, str], list[tuple[str, str, str]]] = {
+    ("note", "de"): [
         ("delivery_note_no", "Lieferschein-Nr.", "text"),
         ("delivery_date", "Lieferdatum", "date"),
         ("sender", "Lieferant", "text"),
         ("weight_kg", "Gesamtgewicht (kg)", "decimal"),
     ],
-    "en": [
+    ("note", "en"): [
         ("delivery_note_no", "Delivery note no.", "text"),
         ("delivery_date", "Delivery date", "date"),
         ("sender", "Supplier", "text"),
         ("weight_kg", "Total weight (kg)", "decimal"),
     ],
+    ("waste", "de"): [
+        ("paper_no", "Nr. des Papiers", "text"),
+        ("paper_date", "Datum", "date"),
+        ("producer", "Erzeuger", "text"),
+        ("waste_code", "Erster Abfallschlüssel", "text"),
+    ],
+    ("waste", "en"): [
+        ("paper_no", "Number of the paper", "text"),
+        ("paper_date", "Date", "date"),
+        ("producer", "Producer", "text"),
+        ("waste_code", "First waste code", "text"),
+    ],
+    ("lab", "de"): [
+        ("report_no", "Bericht-Nr.", "text"),
+        ("lead", "Blei", "decimal"),
+        ("lead_unit", "Einheit Blei", "text"),
+        ("pah", "PAK", "decimal"),
+        ("pah_unit", "Einheit PAK", "text"),
+        ("hydrocarbons", "Kohlenwasserstoffe", "decimal"),
+        ("hydrocarbons_unit", "Einheit Kohlenwasserstoffe", "text"),
+        ("ph", "pH-Wert", "decimal"),
+    ],
+}
+#: The hints of the template "Check laboratory values".
+HINTS = {
+    "decimal": "Die Zahl aus der Spalte Ergebnis. "
+    "Steht dort „<“ oder „n. n.“, bleibt das Feld leer.",
+    "text": "Genau wie gedruckt, zum Beispiel mg/kg",
+}
+CHECKS: dict[str, list[DocumentCheck]] = {
+    "note": ["dangerous_goods"],
+    "waste": ["hazardous_waste"],
+    "lab": [],
 }
 
 
 def fields_of(case: Case) -> list[DocumentField]:
-    """The fields of the starter, in the language of the note."""
+    """The fields of the template, in the language of the paper."""
     return [
-        DocumentField.model_validate({"name": name, "label": label, "type": kind})
-        for name, label, kind in FIELDS[case.language]
+        DocumentField.model_validate(
+            {
+                "name": name,
+                "label": label,
+                "type": kind,
+                "hint": HINTS[kind] if case.kind == "lab" and name != "report_no" else None,
+            }
+        )
+        for name, label, kind in FIELDS[case.kind, case.language]
     ]
 
 
@@ -97,14 +139,14 @@ async def read(
         answer, tokens = await llm.read_document(
             backend,
             data_class=DataClass(args.data_class),
-            messages=document_messages(pages, fields, ["dangerous_goods"]),
+            messages=document_messages(pages, fields, CHECKS[case.kind]),
             image_tokens=image_tokens(pages),
             max_tokens=args.max_tokens,
             max_seconds=args.timeout,
         )
         if answer is None:
             return {"error": "the answer reached the token limit"}
-        found = parse_answer(answer, fields, page_count=len(pages), checks=["dangerous_goods"])
+        found = parse_answer(answer, fields, page_count=len(pages), checks=CHECKS[case.kind])
     except (LlmBackendError, DocumentAnswerError) as exc:
         return {"error": str(exc)}
     return {

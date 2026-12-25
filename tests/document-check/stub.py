@@ -82,8 +82,9 @@ class Stub:
             "complete": "[?]" not in "".join(pages),
             "fields": {name: truth.get(name) for name in _FIELD.findall(text["text"])},
         }
-        if '"dangerous_goods"' in rules["content"]:
-            content["dangerous_goods"] = "yes" if shown[0][0].dangerous else "no"
+        for check in ("dangerous_goods", "hazardous_waste"):
+            if f'- "{check}":' in rules["content"]:
+                content[check] = "yes" if shown[0][0].dangerous else "no"
         return {
             "object": "chat.completion",
             "model": request["model"],

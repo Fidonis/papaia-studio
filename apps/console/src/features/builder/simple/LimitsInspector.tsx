@@ -88,6 +88,7 @@ export function LimitsInspector({ block }: { readonly block: DocumentBlock }): R
       <legend>{t("simple.document.limits")}</legend>
       <TextField label={t("simple.document.limitsTitle")} value={limits.title ?? ""} maxLength={120} onChange={(v) => { patch(t("simple.document.limitsTitle"), { limits: compact({ ...limits, title: v === "" ? undefined : v }) }); }} />
       <p className="meta">{t("simple.document.limitsOrder")}</p>
+      {rules.length === 0 ? <p role="status">{t("simple.document.limitsEmpty")}</p> : null}
       <ol ref={list} className="simple-rules">
         {rules.map((rule, i) => {
           const column = columns.find((c) => c.name === rule.field);
@@ -112,7 +113,7 @@ export function LimitsInspector({ block }: { readonly block: DocumentBlock }): R
               <span className="simple-rule__actions">
                 <IconButton icon="arrow-up" size="sm" label={t("simple.inspector.ruleUp", { text: rule.text })} disabled={i === 0} onClick={() => { swap(i, i - 1); }} />
                 <IconButton icon="arrow-down" size="sm" label={t("simple.inspector.ruleDown", { text: rule.text })} disabled={i === rules.length - 1} onClick={() => { swap(i, i + 1); }} />
-                <IconButton icon="trash-2" size="sm" label={t("simple.inspector.ruleRemove", { text: rule.text })} disabled={rules.length <= 1} onClick={() => {
+                <IconButton icon="trash-2" size="sm" label={t("simple.inspector.ruleRemove", { text: rule.text })} onClick={() => {
                   set(rules.filter((_, j) => j !== i));
                   announce?.(t("simple.removedAnnounce", { name: rule.text }));
                   focusEntry(() => list.current, i, () => adder.current);

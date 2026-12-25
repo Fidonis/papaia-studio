@@ -23,7 +23,7 @@ import { useRead } from "../../../api/queries";
 import { Button, LinkButton } from "../../../components/Button";
 import { Card } from "../../../components/Card";
 import { Alert, ErrorState } from "../../../components/Feedback";
-import { TextArea, TextField } from "../../../components/Form";
+import { Checkbox, TextArea, TextField } from "../../../components/Form";
 import { Icon, type IconName } from "../../../components/Icon";
 import { PageHeader } from "../../../components/PageHeader";
 import { useI18n } from "../../../i18n";
@@ -32,13 +32,13 @@ import { RecentApps } from "../BuilderHomePage";
 import { TemplateManifestError } from "../templates";
 import { isUsable, startOf, useProcesses } from "../processes/api";
 import { templateName, useCreateBlockApp } from "./create";
-import { fieldsFrom, nameFrom, STARTER_KINDS, type StarterKind } from "./infer";
+import { fieldsFrom, nameFrom, STARTER_KINDS, type StarterKind, TEMPLATE_KINDS, type TemplateKind } from "./infer";
 import { StartSource } from "./StartSource";
 import type { StartData } from "./startFromSource";
 import "../builder.css";
 import "./simple.css";
 
-const ICONS: Readonly<Record<StarterKind | "request", IconName>> = { request: "workflow", dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2", document: "scan-eye" };
+const ICONS: Readonly<Record<TemplateKind | "request", IconName>> = { request: "workflow", dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2", document: "scan-eye", lab: "gauge" };
 
 /** Wait after the last key before asking for similar apps. */
 const SIMILAR_DEBOUNCE_MS = 500;
@@ -81,10 +81,12 @@ export function SimpleStartPage(): ReactNode {
   const [search] = useSearchParams();
   // From the catalog: the search words as a first description.
   const [description, setDescription] = useState(() => (search.get("describe") ?? "").slice(0, 1000));
-  const [chosen, setChosen] = useState<StarterKind | "request" | `template:${StarterKind}` | "describe" | undefined>();
+  const [chosen, setChosen] = useState<StarterKind | "request" | `template:${TemplateKind}` | "describe" | undefined>();
   const [error, setError] = useState<string | undefined>();
   /** The dashboard or display whose source is being asked for; nothing is created meanwhile. */
   const [asking, setAsking] = useState<"dashboard" | "display" | undefined>();
+  /** Whether the delivery-note template also checks for hazardous waste. */
+  const [waste, setWaste] = useState(false);
   const tileList = useRef<HTMLUListElement>(null);
   const returnTo = useRef<string | undefined>(undefined);
   // The name follows the description until the person changes it.
@@ -123,9 +125,9 @@ export function SimpleStartPage(): ReactNode {
     });
   };
 
-  const fromTemplate = (kind: StarterKind): void => {
+  const fromTemplate = (kind: TemplateKind): void => {
     setChosen(`template:${kind}`);
-    create.mutate({ description: "", template: kind, defaultName: templateName(kind, locale) });
+    create.mutate({ description: "", template: kind, ...(kind === "document" && waste ? { waste } : {}), defaultName: templateName(kind, locale) });
   };
 
   const submit = (event: SubmitEvent): void => {
@@ -275,7 +277,7 @@ export function SimpleStartPage(): ReactNode {
           </h2>
           <p className="meta">{t("simple.start.templatesIntro")}</p>
           <ul className="starter-grid" data-tour="builder-templates">
-            {STARTER_KINDS.map((kind) => (
+            {TEMPLATE_KINDS.map((kind) => (
               <li key={kind}>
                 <button
                   type="button"
@@ -301,6 +303,7 @@ export function SimpleStartPage(): ReactNode {
                     {t("simple.start.templateGo")} <span className="btn__arrow">→</span>
                   </span>
                 </button>
+                {kind === "document" ? <Checkbox label={t("simple.start.templateWaste")} checked={waste} disabled={busy} onChange={setWaste} /> : null}
               </li>
             ))}
           </ul>

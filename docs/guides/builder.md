@@ -319,7 +319,8 @@ and only then save. The quickest start is the template **Check a delivery note**
 7. **Traffic light from your own limits.** Enter rules, for example "Lead is greater than 700: Bad, too much
    lead". The first rule that fits decides, so order them from strict to loose, and end with a rule that means
    "Good". Name the field that holds the unit: units are compared exactly and never converted. A missing value
-   or another unit gives *not decidable*, never a good result. The limits are yours; papaia Studio delivers none.
+   or another unit gives *not decidable*, never a good result. The limits are yours; papaia Studio delivers none. The template
+   **Check laboratory values** has the fields ready and waits for your rules.
 8. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
    plate …" and get a draft of the fields. They can dictate it when dictation is switched on in the voice settings.
 

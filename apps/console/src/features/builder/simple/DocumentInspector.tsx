@@ -25,7 +25,7 @@ function useDocumentTexts(): DocumentTexts {
       dangerous_goods: { result: t("simple.document.resultLabel"), signs: t("simple.document.signsLabel") },
       hazardous_waste: { result: t("simple.document.wasteResultLabel"), signs: t("simple.document.wasteSignsLabel") },
     },
-    limit: { result: t("simple.document.limitResultLabel"), reason: t("simple.document.limitReasonLabel"), rule: t("simple.document.limitDefault") },
+    limit: { result: t("simple.document.limitResultLabel"), reason: t("simple.document.limitReasonLabel") },
     limitResults: { good: t("simple.document.limitResults.good"), warn: t("simple.document.limitResults.warn"), bad: t("simple.document.limitResults.bad"), undecided: t("simple.document.limitResults.undecided") },
     results: { found: t("simple.document.results.found"), possible: t("simple.document.results.possible"), none: t("simple.document.results.none"), unreadable: t("simple.document.results.unreadable") },
   };

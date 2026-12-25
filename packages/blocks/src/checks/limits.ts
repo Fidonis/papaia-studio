@@ -34,7 +34,7 @@ export interface LimitResult {
   readonly decided?: LimitRule;
   /** Rules that could not be decided. */
   readonly open: readonly LimitFinding[];
-  /** Rules after the deciding one that match as well. */
+  /** Other rules that match and are not good: "fine" next to an exceeded limit would only mislead. */
   readonly also: readonly LimitRule[];
 }
 
@@ -62,8 +62,9 @@ export function judge(rules: readonly LimitRule[], values: Readonly<Record<strin
     else if (matches(found?.value, rule)) hits.push({ rule, blocked: open.length > 0 });
   }
   const [first, ...later] = hits;
+  const also = (found: typeof hits): LimitRule[] => found.flatMap((h) => (h.rule.tone === "good" ? [] : [h.rule]));
   if (first === undefined || first.blocked || (first.rule.tone === "good" && open.length > 0)) {
-    return { state: "undecided", open, also: hits.map((h) => h.rule) };
+    return { state: "undecided", open, also: also(hits) };
   }
-  return { state: first.rule.tone, decided: first.rule, open, also: later.map((h) => h.rule) };
+  return { state: first.rule.tone, decided: first.rule, open, also: also(later) };
 }

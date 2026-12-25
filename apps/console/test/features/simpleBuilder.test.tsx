@@ -265,6 +265,28 @@ describe("simple builder start page", () => {
     expect(calls.some((c) => c.url.includes("mode=code"))).toBe(false);
   });
 
+  it.each([
+    ["Check a delivery note", "document", true],
+    ["Check laboratory values", "lab", false],
+  ] as const)("creates %s, with the waste check only when it was chosen", async (name, kind, waste) => {
+    const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9", app_name: name };
+    const { calls } = renderApp("/build/new", {
+      routes: {
+        "GET /api/v1/builder/manifest-options": OPTIONS,
+        "GET /api/v1/me": ME,
+        "POST /api/v1/apps": json({ ...APP, id: "app-9", name, state: "draft" }, 201),
+        ...workspaceRoutes(created),
+      },
+    });
+    const gallery = present((await screen.findByRole("heading", { name: "Or take a ready-made template" })).closest("section"));
+    if (waste) await userEvent.click(within(gallery).getByRole("checkbox", { name: "Also check for hazardous waste" }));
+    await userEvent.click(within(gallery).getByRole("button", { name: new RegExp(`^${name}`, "u") }));
+    expect(await screen.findByText(new RegExp(`copy of the template “${name}”`, "u"), {}, { timeout: 5000 })).toBeInTheDocument();
+    const body = present(calls.find((c) => c.method === "POST" && c.url === "/api/v1/apps")).body as { files: { path: string; content_base64: string }[] };
+    const screensFile = present(body.files.find((f) => f.path === SCREENS_PATH));
+    expect(JSON.parse(decode(screensFile.content_base64))).toEqual(fromRuntime(starterScreens(kind, { title: name, locale: "en", waste })));
+  });
+
   it("falls back to a matching starter and says so when the assistant is not available", async () => {
     const created: Draft = { ...BLOCK_DRAFT, app_id: "app-9", id: "d-9" };
     const { calls } = renderApp("/build/new", {

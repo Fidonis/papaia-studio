@@ -455,7 +455,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
       ...(decided === undefined ? [] : [line(decided)]),
       ...also.map((rule) => t("limits.also", { text: line(rule) })),
       ...open.map(({ rule, gap }) => t(`limits.gap.${gap ?? "missing"}`, { rule: this.ruleText(rule) })),
-      ...(decided === undefined && open.length === 0 ? [t("limits.no_rule")] : []),
+      ...(decided === undefined && open.length === 0 ? [t(this.props.block.limits?.rules.length === 0 ? "limits.empty" : "limits.no_rule")] : []),
     ];
   }
 
@@ -578,7 +578,8 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     const result = this.judged();
     if (result === undefined) return null;
     const title = block.limits?.title ?? env.t("limits.title");
-    return this.panel("limits", result.state, LIMIT_TONES[result.state], `${title}: ${env.t(`limits.${result.state}`)}`, env.t(result.state === "undecided" ? "limits.undecided_text" : "limits.decided_text"), this.reasons(result), env.t("limits.advice"));
+    const text = block.limits?.rules.length === 0 ? "limits.empty_text" : result.state === "undecided" ? "limits.undecided_text" : "limits.decided_text";
+    return this.panel("limits", result.state, LIMIT_TONES[result.state], `${title}: ${env.t(`limits.${result.state}`)}`, env.t(text), this.reasons(result), env.t("limits.advice"));
   }
 
   private panel(name: string, state: string, tone: StatusTone, title: string, text: string, lines: readonly string[], advice: string): ComponentChild {

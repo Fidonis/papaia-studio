@@ -8105,6 +8105,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.document.limitsEmpty",
+    "text": "Noch keine Grenzwerte: Jedes Ergebnis ist „nicht entscheidbar“, bis Sie Regeln hinzufügen.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.document.limitsHint",
     "text": "Vergleicht die geprüften Werte mit Grenzwerten, die Sie eintragen. Ein fehlender Wert oder eine andere Einheit ist nie gut.",
     "kind": "text"
@@ -10725,6 +10730,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateWaste",
+    "text": "Auch auf gefährlichen Abfall prüfen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templates.checklist",
     "text": "Prüfpunkte pro Schicht abhaken, mit Notiz.",
     "kind": "text"
@@ -10747,6 +10757,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.form",
     "text": "Mängel mit Foto melden und die letzten Meldungen sehen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.lab",
+    "text": "Laborbericht auslesen und Werte mit eigenen Grenzwerten vergleichen. Grenzwerte tragen Sie selbst ein.",
     "kind": "text"
   },
   {

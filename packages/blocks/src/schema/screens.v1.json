@@ -1574,9 +1574,9 @@
         },
         "rules": {
           "type": "array",
-          "minItems": 1,
+          "minItems": 0,
           "maxItems": 40,
-          "description": "In the order they are looked at.",
+          "description": "In the order they are looked at. Without a rule every result is undecided.",
           "items": {
             "type": "object",
             "additionalProperties": false,

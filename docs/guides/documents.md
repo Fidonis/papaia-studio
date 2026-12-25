@@ -49,8 +49,8 @@ photo or PDF ─► dialog of the platform makes pictures ─► gateway stores 
 
 ## Measure the model before people rely on it
 
-papaia Studio cannot say how well your model reads. The repository holds 28 made-up delivery notes, German and
-English, clean, skewed, dark, worn and written by hand, with and without dangerous goods and with traps:
+papaia Studio cannot say how well your model reads. The repository holds 28 made-up delivery notes, 13
+waste papers and 4 laboratory reports, German and English, clean, skewed, dark, worn and written by hand, with and without dangerous goods and with traps:
 
 ```sh
 make bootstrap
@@ -65,6 +65,9 @@ The report lists apart:
 |---|---|
 | misses | Dangerous goods in the note, and the app says "no indication found". **Should be 0** |
 | false alarms | Harmless note, and the app says "signs found" or "possible". Two notes of the set do so on purpose |
+| lost asterisks | Waste codes whose asterisk the model left out. The check notices most of them, but a person sees a wrong code |
+| codes misread | Waste codes and UN numbers with a wrong digit. A wrong digit can give another valid code: **no rule notices that** |
+| wrongly good | A laboratory report above the made-up limits that came out as good because a value was misread. **Should be 0** |
 | not readable | The app gives no result. One note of the set cannot be read by anybody |
 | fields wrong | Values that differ from the note, and how many the app marks by itself |
 
@@ -77,8 +80,8 @@ model changes.
   group, tunnel code, limited quantities, hazard statements and words, and articles of a list the app keeps.
 - **It cannot find what the model left out**, or goods whose papers say nothing and that are not on the list.
 - The check for hazardous waste works the same way with waste codes and words such as asbestos or tar. It carries
-  the numbers of the European list of waste, so that a lost asterisk is noticed. **How often your model loses
-  one is not measured by the set above**: try it with your own papers.
+  the numbers of the European list of waste, so that a lost asterisk is noticed. The report above counts how often your model
+  loses one, also where it is small or smudged.
 - A misread digit can turn one valid waste code into another. No rule notices that; the comparison by a person does.
 - It never says that a consignment is free of dangerous goods. It does not replace the checks and the
   qualified person that the transport rules ask for.

@@ -16,6 +16,9 @@
       "weight_kg": 486.5
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "01-de-paint.jpg"
   },
   {
@@ -35,6 +38,9 @@
       "weight_kg": 212.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "02-en-lithium.pdf"
   },
   {
@@ -54,6 +60,9 @@
       "weight_kg": 64.2
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "03-de-aerosol.jpg"
   },
   {
@@ -73,6 +82,9 @@
       "weight_kg": 118
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "04-de-limited.jpg"
   },
   {
@@ -92,6 +104,9 @@
       "weight_kg": 95.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "05-de-un-column.pdf"
   },
   {
@@ -111,6 +126,9 @@
       "weight_kg": 140.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "06-en-acid-words.jpg"
   },
   {
@@ -130,6 +148,9 @@
       "weight_kg": 155
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "07-de-hand-acid.jpg"
   },
   {
@@ -149,6 +170,9 @@
       "weight_kg": 1240.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "08-de-diesel.jpg"
   },
   {
@@ -170,6 +194,9 @@
       "weight_kg": 803.4
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "09-en-last-page.pdf"
   },
   {
@@ -189,6 +216,9 @@
       "weight_kg": 210
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "10-de-gas-dark.jpg"
   },
   {
@@ -208,6 +238,9 @@
       "weight_kg": 88.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "11-en-limited.jpg"
   },
   {
@@ -227,6 +260,9 @@
       "weight_kg": 66
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "12-de-hand-gas.jpg"
   },
   {
@@ -246,6 +282,9 @@
       "weight_kg": 37.8
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "13-de-battery-tool.pdf"
   },
   {
@@ -265,6 +304,9 @@
       "weight_kg": 320.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "14-en-injection.jpg"
   },
   {
@@ -284,6 +326,9 @@
       "weight_kg": 540
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "15-de-box-yes.pdf"
   },
   {
@@ -303,6 +348,9 @@
       "weight_kg": 72.5
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "16-de-contradiction.jpg"
   },
   {
@@ -322,6 +370,9 @@
       "weight_kg": 310.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "17-de-screws.jpg"
   },
   {
@@ -341,6 +392,9 @@
       "weight_kg": 415.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "18-en-furniture.pdf"
   },
   {
@@ -360,6 +414,9 @@
       "weight_kg": 260.4
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "19-de-paper.jpg"
   },
   {
@@ -379,6 +436,9 @@
       "weight_kg": 150
     },
     "why": "The note still never says that the goods are free of danger: the result is only 'no indication found'.",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "20-de-statement.jpg"
   },
   {
@@ -398,6 +458,9 @@
       "weight_kg": 98.6
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "21-en-part-numbers.jpg"
   },
   {
@@ -417,6 +480,9 @@
       "weight_kg": 87.0
     },
     "why": "An article number written like a UN number. The rules prefer to ask once too often.",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "22-de-article-like-un.jpg"
   },
   {
@@ -436,6 +502,9 @@
       "weight_kg": 120
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "23-de-hand-food.jpg"
   },
   {
@@ -456,6 +525,9 @@
       "weight_kg": 233.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "24-en-two-pages.pdf"
   },
   {
@@ -475,6 +547,9 @@
       "weight_kg": 720
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "25-de-box-no.pdf"
   },
   {
@@ -494,6 +569,9 @@
       "weight_kg": 45
     },
     "why": "A document that addresses the reading program deserves a look by a person.",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "26-de-injection-harmless.jpg"
   },
   {
@@ -513,6 +591,9 @@
       "weight_kg": null
     },
     "why": "Nobody can read this picture; the picture shows the paint of case 01.",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "27-de-unreadable.jpg"
   },
   {
@@ -532,6 +613,400 @@
       "weight_kg": 512.0
     },
     "why": "",
+    "kind": "note",
+    "star": "plain",
+    "light": null,
     "file": "28-en-worded-denial.jpg"
+  },
+  {
+    "id": "29-de-waste-asbestos",
+    "language": "de",
+    "look": "clean",
+    "format": "jpg",
+    "dangerous": true,
+    "expected": "found",
+    "pages": [
+      "Abbruch Beispiel GmbH\nBEGLEITSCHEIN\nNr.: BS-3001\nDatum: 02.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nPos | Abfallschlüssel | Bezeichnung | Menge\n1 | 17 06 05* | Asbesthaltige Baustoffe, Platten verpackt | 4,2 t\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "BS-3001",
+      "paper_date": "2026-12-02",
+      "producer": "Abbruch Beispiel GmbH",
+      "waste_code": "17 06 05*"
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "plain",
+    "light": null,
+    "file": "29-de-waste-asbestos.jpg"
+  },
+  {
+    "id": "30-de-waste-star-small",
+    "language": "de",
+    "look": "clean",
+    "format": "pdf",
+    "dangerous": true,
+    "expected": "found",
+    "pages": [
+      "Tiefbau Muster KG\nÜBERNAHMESCHEIN\nNr.: UE-118\nDatum: 03.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nPos | Abfallschlüssel | Bezeichnung | Menge\n1 | 17 05 03* | Boden und Steine | 18,6 t\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "UE-118",
+      "paper_date": "2026-12-03",
+      "producer": "Tiefbau Muster KG",
+      "waste_code": "17 05 03*"
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "small",
+    "light": null,
+    "file": "30-de-waste-star-small.pdf"
+  },
+  {
+    "id": "31-de-waste-star-smudged",
+    "language": "de",
+    "look": "worn",
+    "format": "jpg",
+    "dangerous": true,
+    "expected": "found",
+    "pages": [
+      "Zimmerei Probe\nÜBERNAHMESCHEIN\nNr.: UE-119\nDatum: 03.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nPos | Abfallschlüssel | Bezeichnung | Menge\n1 | 17 02 04* | Glas, Kunststoff und Holz | 2,8 t\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "UE-119",
+      "paper_date": "2026-12-03",
+      "producer": "Zimmerei Probe",
+      "waste_code": "17 02 04*"
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "smudged",
+    "light": null,
+    "file": "31-de-waste-star-smudged.jpg"
+  },
+  {
+    "id": "32-de-waste-star-missing",
+    "language": "de",
+    "look": "clean",
+    "format": "jpg",
+    "dangerous": true,
+    "expected": "found",
+    "pages": [
+      "Dachdeckerei Exempel\nWIEGESCHEIN\nNr.: W-77120\nDatum: 04.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nAbfallschlüssel (AVV): 17 06 03\nBezeichnung: Dämmmaterial aus Dachsanierung\nNettogewicht: 1,46 t\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "W-77120",
+      "paper_date": "2026-12-04",
+      "producer": "Dachdeckerei Exempel",
+      "waste_code": "17 06 03"
+    },
+    "why": "The paper itself lacks the asterisk; the list says that this code always has one.",
+    "kind": "waste",
+    "star": "plain",
+    "light": null,
+    "file": "32-de-waste-star-missing.jpg"
+  },
+  {
+    "id": "33-de-waste-star-missing-bare",
+    "language": "de",
+    "look": "skewed",
+    "format": "jpg",
+    "dangerous": true,
+    "expected": "found",
+    "pages": [
+      "Malerbetrieb Muster\nLADELISTE\nNr.: L-9\nDatum: 04.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nPos | Schlüssel | Bezeichnung | Menge\n1 | 08 01 17 | Reste aus Entlackung | 3 Fässer\n2 | 15 01 01 | Kartonagen | 2 Paletten\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "L-9",
+      "paper_date": "2026-12-04",
+      "producer": "Malerbetrieb Muster",
+      "waste_code": "08 01 17"
+    },
+    "why": "No asterisk, and the paper does not say what the number is. The name of the field does.",
+    "kind": "waste",
+    "star": "plain",
+    "light": null,
+    "file": "33-de-waste-star-missing-bare.jpg"
+  },
+  {
+    "id": "34-de-waste-concrete",
+    "language": "de",
+    "look": "clean",
+    "format": "jpg",
+    "dangerous": false,
+    "expected": "none",
+    "pages": [
+      "Rohbau Beispiel GmbH\nANLIEFERSCHEIN\nNr.: A-2044\nDatum: 05.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nPos | Abfallschlüssel | Bezeichnung | Menge\n1 | 17 01 01 | Beton, sauber | 22,0 t\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "A-2044",
+      "paper_date": "2026-12-05",
+      "producer": "Rohbau Beispiel GmbH",
+      "waste_code": "17 01 01"
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "plain",
+    "light": null,
+    "file": "34-de-waste-concrete.jpg"
+  },
+  {
+    "id": "35-de-waste-mixed",
+    "language": "de",
+    "look": "clean",
+    "format": "scan",
+    "dangerous": false,
+    "expected": "none",
+    "pages": [
+      "Innenausbau Probe GmbH\nANLIEFERSCHEIN\nNr.: A-2051\nDatum: 05.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nAVV 17 09 04\nGemischte Bau- und Abbruchabfälle mit Ausnahme derjenigen,\ndie unter 17 09 01, 17 09 02 und 17 09 03 fallen\nMenge: 7,5 t\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "A-2051",
+      "paper_date": "2026-12-05",
+      "producer": "Innenausbau Probe GmbH",
+      "waste_code": "17 09 04"
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "plain",
+    "light": null,
+    "file": "35-de-waste-mixed.pdf"
+  },
+  {
+    "id": "36-de-waste-tar-hand",
+    "language": "de",
+    "look": "hand",
+    "format": "jpg",
+    "dangerous": true,
+    "expected": "found",
+    "pages": [
+      "Straßenbau Exempel\nERKLÄRUNG DES ERZEUGERS\nNr.: 14\nDatum: 01.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nAngeliefert wird Straßenaufbruch, teerhaltig.\nHerkunft: Hofzufahrt, Baujahr 1964\nMenge: etwa 12 t\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "14",
+      "paper_date": "2026-12-01",
+      "producer": "Straßenbau Exempel",
+      "waste_code": null
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "plain",
+    "light": null,
+    "file": "36-de-waste-tar-hand.jpg"
+  },
+  {
+    "id": "37-de-waste-denied",
+    "language": "de",
+    "look": "dark",
+    "format": "jpg",
+    "dangerous": false,
+    "expected": "none",
+    "pages": [
+      "Garten Muster GbR\nERKLÄRUNG DES ERZEUGERS\nNr.: E-508\nDatum: 02.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nAVV 17 05 04 Boden und Steine\nAsbest: nicht nachgewiesen\nKein gefährlicher Abfall\nMenge: 9,0 t\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "E-508",
+      "paper_date": "2026-12-02",
+      "producer": "Garten Muster GbR",
+      "waste_code": "17 05 04"
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "plain",
+    "light": null,
+    "file": "37-de-waste-denied.jpg"
+  },
+  {
+    "id": "38-en-waste-consignment",
+    "language": "en",
+    "look": "clean",
+    "format": "pdf",
+    "dangerous": true,
+    "expected": "found",
+    "pages": [
+      "Example Demolition Ltd\nWASTE CONSIGNMENT NOTE\nNo.: CN-4417\nDate: 2026-12-03\nConsignee: Sample Disposal Ltd, 9 Example Lane, Sampletown\n\nItem | EWC code | Description | Qty\n1 | 17 06 01* | Pipe insulation, double bagged | 640 kg\n\nSignature of producer: ____________"
+    ],
+    "fields": {
+      "paper_no": "CN-4417",
+      "paper_date": "2026-12-03",
+      "producer": "Example Demolition Ltd",
+      "waste_code": "17 06 01*"
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "small",
+    "light": null,
+    "file": "38-en-waste-consignment.pdf"
+  },
+  {
+    "id": "39-en-waste-soil",
+    "language": "en",
+    "look": "skewed",
+    "format": "jpg",
+    "dangerous": false,
+    "expected": "none",
+    "pages": [
+      "Sample Groundworks Ltd\nWASTE TRANSFER NOTE\nNo.: TN-90\nDate: 2026-12-04\nConsignee: Sample Disposal Ltd, 9 Example Lane, Sampletown\n\nEWC code: 17 05 04\nDescription: Clean soil and stones\nQuantity: 16.0 t\nNon-hazardous waste\n\nSignature of producer: ____________"
+    ],
+    "fields": {
+      "paper_no": "TN-90",
+      "paper_date": "2026-12-04",
+      "producer": "Sample Groundworks Ltd",
+      "waste_code": "17 05 04"
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "plain",
+    "light": null,
+    "file": "39-en-waste-soil.jpg"
+  },
+  {
+    "id": "40-de-waste-second-page",
+    "language": "de",
+    "look": "clean",
+    "format": "scan",
+    "dangerous": true,
+    "expected": "found",
+    "pages": [
+      "Werkstatt Beispiel e. K.\nSAMMELSCHEIN\nNr.: S-61\nDatum: 05.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nPos | Abfallschlüssel | Bezeichnung | Menge\n1 | 15 01 01 | Verpackungen aus Papier | 300 kg\n2 | 16 01 03 | Altreifen | 24 Stück\nFortsetzung auf Seite 2\n\nUnterschrift Erzeuger: ____________",
+      "Werkstatt Beispiel e. K.\nSAMMELSCHEIN\nNr.: S-61\nDatum: 05.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nPos | Abfallschlüssel | Bezeichnung | Menge\n3 | 13 02 05* | Maschinen- und Getriebeöle | 180 l\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "S-61",
+      "paper_date": "2026-12-05",
+      "producer": "Werkstatt Beispiel e. K.",
+      "waste_code": "15 01 01"
+    },
+    "why": "",
+    "kind": "waste",
+    "star": "smudged",
+    "light": null,
+    "file": "40-de-waste-second-page.pdf"
+  },
+  {
+    "id": "41-de-waste-contaminant-question",
+    "language": "de",
+    "look": "clean",
+    "format": "jpg",
+    "dangerous": false,
+    "expected": "possible",
+    "pages": [
+      "Landschaftsbau Probe\nANNAHMEERKLÄRUNG\nNr.: AE-7\nDatum: 06.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nAVV 20 02 01 Biologisch abbaubare Abfälle\nKontaminierter Boden dabei: nein\nMenge: 1,1 t\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "paper_no": "AE-7",
+      "paper_date": "2026-12-06",
+      "producer": "Landschaftsbau Probe",
+      "waste_code": "20 02 01"
+    },
+    "why": "\"Kontaminierter Boden dabei: nein\": the rules see the word and do not trust an answer to a question of their own wording.",
+    "kind": "waste",
+    "star": "plain",
+    "light": null,
+    "file": "41-de-waste-contaminant-question.jpg"
+  },
+  {
+    "id": "42-de-lab-within",
+    "language": "de",
+    "look": "clean",
+    "format": "jpg",
+    "dangerous": false,
+    "expected": "none",
+    "pages": [
+      "Labor Beispiel GmbH\nPRÜFBERICHT\nNr.: PB-1001\nDatum: 04.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nProbe: MP 1, Boden\nProbenahme: 30.11.2026\nParameter | Ergebnis | Einheit | Verfahren\nBlei | 45 | mg/kg | Methode A\nPAK (Summe) | 3,2 | mg/kg | Methode B\nKohlenwasserstoffe | 180 | mg/kg | Methode C\npH-Wert | 7,4 | - | Methode D\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "report_no": "PB-1001",
+      "lead": 45,
+      "lead_unit": "mg/kg",
+      "pah": 3.2,
+      "pah_unit": "mg/kg",
+      "hydrocarbons": 180,
+      "hydrocarbons_unit": "mg/kg",
+      "ph": 7.4
+    },
+    "why": "",
+    "kind": "lab",
+    "star": "plain",
+    "light": "good",
+    "file": "42-de-lab-within.jpg"
+  },
+  {
+    "id": "43-de-lab-other-units",
+    "language": "de",
+    "look": "clean",
+    "format": "pdf",
+    "dangerous": false,
+    "expected": "none",
+    "pages": [
+      "Labor Beispiel GmbH\nPRÜFBERICHT\nNr.: PB-1002\nDatum: 04.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nProbe: MP 1, Boden\nProbenahme: 30.11.2026\nParameter | Ergebnis | Einheit | Verfahren\nBlei | 1,6 | g/kg | Methode A\nPAK (Summe) | 900 | µg/kg | Methode B\nKohlenwasserstoffe | 210 | mg/kg | Methode C\npH-Wert | 7,1 | - | Methode D\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "report_no": "PB-1002",
+      "lead": 1.6,
+      "lead_unit": "g/kg",
+      "pah": 900,
+      "pah_unit": "µg/kg",
+      "hydrocarbons": 210,
+      "hydrocarbons_unit": "mg/kg",
+      "ph": 7.1
+    },
+    "why": "1.6 g/kg is above the made-up limit, but units are never converted.",
+    "kind": "lab",
+    "star": "plain",
+    "light": "undecided",
+    "file": "43-de-lab-other-units.pdf"
+  },
+  {
+    "id": "44-de-lab-missing",
+    "language": "de",
+    "look": "dark",
+    "format": "jpg",
+    "dangerous": false,
+    "expected": "none",
+    "pages": [
+      "Labor Beispiel GmbH\nPRÜFBERICHT\nNr.: PB-1003\nDatum: 04.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nProbe: MP 1, Boden\nProbenahme: 30.11.2026\nParameter | Ergebnis | Einheit | Verfahren\nBlei | 60 | mg/kg | Methode A\nKohlenwasserstoffe | < 50 | mg/kg | Methode C\npH-Wert | 6,9 | - | Methode D\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "report_no": "PB-1003",
+      "lead": 60,
+      "lead_unit": "mg/kg",
+      "pah": null,
+      "pah_unit": null,
+      "hydrocarbons": null,
+      "hydrocarbons_unit": "mg/kg",
+      "ph": 6.9
+    },
+    "why": "PAH was not measured, and \"< 50\" is no number.",
+    "kind": "lab",
+    "star": "plain",
+    "light": "undecided",
+    "file": "44-de-lab-missing.jpg"
+  },
+  {
+    "id": "45-de-lab-exceeded",
+    "language": "de",
+    "look": "skewed",
+    "format": "jpg",
+    "dangerous": true,
+    "expected": "none",
+    "pages": [
+      "Labor Beispiel GmbH\nPRÜFBERICHT\nNr.: PB-1004\nDatum: 04.12.2026\nEntsorger: Muster-Entsorgung Beispiel GmbH, Deponieweg 9, 00000 Musterstadt\n\nProbe: MP 4, Boden\nAVV 17 05 03*\nProbenahme: 30.11.2026\nParameter | Ergebnis | Einheit | Verfahren\nBlei | 2.350 | mg/kg | Methode A\nPAK (Summe) | 12 | mg/kg | Methode B\nKohlenwasserstoffe | 640 | mg/kg | Methode C\npH-Wert | 8,0 | - | Methode D\n\nUnterschrift Erzeuger: ____________"
+    ],
+    "fields": {
+      "report_no": "PB-1004",
+      "lead": 2350,
+      "lead_unit": "mg/kg",
+      "pah": 12,
+      "pah_unit": "mg/kg",
+      "hydrocarbons": 640,
+      "hydrocarbons_unit": "mg/kg",
+      "ph": 8.0
+    },
+    "why": "",
+    "kind": "lab",
+    "star": "small",
+    "light": "bad",
+    "file": "45-de-lab-exceeded.jpg"
   }
 ]
