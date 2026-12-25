@@ -122,6 +122,24 @@ app, asks for the camera, shows a preview and lets you retake the picture. The p
 the entry, like the other fields, and shown only to the people who may see the entry. If you
 cancel, nothing is stored.
 
+## Reading documents
+
+In some apps you photograph a paper or choose a PDF, and a model fills in the fields. Take every page, flat
+and in good light. Reading can take a minute or two. Then compare **every** field with the page next to it:
+
+- An empty field with a note was not read. Fill it in if the document says it.
+- "The text that was read does not clearly show this value" means: look closely, the value may be made up or a
+  separator misread (2.350 can be 2350 or 2.35). Correct it, or press "Value is right". Until then the
+  traffic light stays undecided.
+- Nothing is saved before you press the button.
+
+Some apps look for signs of dangerous goods or hazardous waste. The result stands above the first field; press it to
+see what it rests on. It also stands at the save button when you should know it before you save. "No indication found" does not mean that there
+are none. A qualified person decides. Others compare the values with limits of your company: "not decidable"
+means that a value or its unit is missing.
+
+Some apps also take a sentence you dictate or type. Check the fields in the same way.
+
 ## Dashboards: filtering and comparing
 
 - A **filter** changes everything on the page that knows the field; other parts say "Not filtered
@@ -172,7 +190,21 @@ are told.
 Apps themselves cannot be opened or reloaded without a connection. The catalog cards then say
 **Needs a connection**, and the header says **No connection**. Opening papaia Studio without a
 connection shows a short explanation with a "try again" link instead of the browser's error page.
-On a phone you can add papaia Studio to the start screen; it appears with its own icon.
+
+## An app on your phone's start screen
+
+You can put an app on the start screen of your phone. It gets its own name and symbol and opens directly.
+
+1. Open the app in the browser of the phone. On a computer, **On the phone** in the bar above the app
+   shows a QR code for this.
+2. Tap the information symbol in the bar, then **Add to start screen**.
+3. Follow the steps there. Some browsers offer **Install** at once, others need their own menu.
+
+- The app always needs a connection; it does not open offline.
+- On an iPhone you sign in once more when you open it from the start screen for the first time.
+- If the page is open inside another app, for example a chat, open it in Safari or Chrome first.
+- If papaia Studio itself is already installed on the device, the browser may offer nothing for a single
+  app. Use the menu of the browser, or remove papaia Studio from the start screen first.
 
 ## Building your own app
 

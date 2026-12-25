@@ -23,6 +23,7 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 | `POST /gw/v1/kiosk/enrol` | Redeems a one-time enrolment code (5 per minute and address) and sets `__Host-ty_device` (S9) |
 | `GET /gw/v1/kiosk/device` | Name and location of the enrolled device of this browser, for the signed-out kiosk start page (device cookie only, no session; 404 otherwise) |
 | `POST /gw/v1/attachments`, `GET /gw/v1/attachments/{id}` | Photos captured by the shell (JPEG only, metadata stripped, `media:photo` required); app, release and frame travel in `X-Papaia-Studio-App`, `-Version`, `-Frame` (S6) |
+| `GET /gw/v1/home-screen-icons/{symbol}-{colour}-{side}.png` | Symbol of an app on a home screen (ADR-0105), drawn from fixed lists of symbols and colours; sides 180, 192 and 512. No session: the address names no app |
 | `POST /gw/v1/speech` | Text of a recording made by the shell's dialog (ADR-0090): raw body `audio/webm`, `audio/ogg`, `audio/mp4` or `audio/wav`, app, release and frame in the same headers as photos, optional `X-Papaia-Studio-Language` (`de`, `en`); answers `{"text", "language"}`, an empty `text` when nothing was understood. Needs `media:speech`; recorded as `media.listen`; recording and text are neither stored nor logged. `403` with `speech_not_set_up` without `PAPAIA_STUDIO_SPEECH_MODEL`. Counter `papaia_studio_speech_requests_total` by outcome |
 | `POST /gw/v1/builder/knowledge-hints` | Where data for a stated purpose lives, from the knowledge map with the person's own token; `{"available": false}` on any failure (KM-5) |
 | `POST /gw/v1/rpc` | Every SDK method of [PROTOCOL.md](../../packages/sdk/PROTOCOL.md) |
@@ -62,7 +63,7 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 7. Writes into connections (ADR-0079): a `data.call` of a writing function needs the person's
    confirmation in the shell. Without the envelope field `confirm` the call ends with
    `confirmation_required` plus a `confirmation` (dialog content and a sealed token bound to
-   session, release and the exact arguments, 60 s, single use); nothing reaches the source. A
+   session, frame, release and the exact arguments, 60 s, single use); nothing reaches the source. A
    function whose declared effect needs more access than pinned is `write_not_enabled`. A
    confirmed write answers with a `receipt` (time, decision id, undo token for 15 s when the
    function declares a reversing one); a refusal by the source is `downstream_denied`

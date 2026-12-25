@@ -10,7 +10,7 @@ import { Button } from "../../../components/Button";
 import { Checkbox, FormSection, SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
 import { At, GovNote } from "./controls";
-import { AUDIENCE, type GrantChoices, grantChoices, grantsFor, OWNER, setOwnRows, toggle } from "./grants";
+import { AUDIENCE, type GrantChoices, grantChoices, grantsFor, OWNER, setAssign, setOwnRows, toggle } from "./grants";
 import { type Data, isRecord, items, permissions, storeTables, strings, text, useForm } from "./model";
 import { propertyPattern, schemaEnum } from "./schema";
 import { classRank, errorProp, numberValue, tableClass } from "./sections";
@@ -157,8 +157,22 @@ function TableGrants({ index, table }: { readonly index: number; readonly table:
         {list("read", t("manifestForm.storage.grants.read"))}
         {list("write", t("manifestForm.storage.grants.write"))}
       </div>
+      {choices.assigned ? (
+        <fieldset className="manifest-subgroup">
+          <legend>{t("manifestForm.storage.grants.assign")}</legend>
+          {subjects.map((subject) => (
+            <Checkbox
+              key={subject.id}
+              label={subject.label}
+              checked={choices.assign.includes(subject.id)}
+              disabled={readOnly || empty}
+              onChange={(on) => { write(setAssign(choices, subject.id, on, subject.id === OWNER || subject.id === AUDIENCE ? undefined : subject.label)); }}
+            />
+          ))}
+        </fieldset>
+      ) : null}
       <Checkbox
-        label={t("manifestForm.storage.grants.ownRows")}
+        label={t(choices.assigned ? "manifestForm.storage.grants.involvedRows" : "manifestForm.storage.grants.ownRows")}
         description={t("manifestForm.storage.grants.ownRowsHint")}
         checked={choices.ownRows}
         disabled={readOnly || empty}

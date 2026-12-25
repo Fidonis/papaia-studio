@@ -66,9 +66,11 @@ def request_hash(connector: str, tool: str, args: Mapping[str, Any]) -> str:
 
 @dataclass(frozen=True, slots=True)
 class ConfirmBinding:
-    """Who confirms what: the session, the release and the exact request."""
+    """Who confirms what: the session, the frame, the release and the exact request."""
 
     session_hash: str
+    #: The dialog stands over one open page of the app; another one asks for itself.
+    frame: str
     app_id: str
     release_id: str
     request: str
@@ -102,6 +104,7 @@ class WriteConfirmations:
             "jti": secrets.token_urlsafe(18),
             "exp": int((self._clock() + timedelta(seconds=ttl)).timestamp()),
             "sid": binding.session_hash,
+            "frm": binding.frame,
             "app": binding.app_id,
             "rel": binding.release_id,
             "req": binding.request,
@@ -122,6 +125,7 @@ class WriteConfirmations:
             raise ConfirmationError("expired")
         expected = {
             "sid": binding.session_hash,
+            "frm": binding.frame,
             "app": binding.app_id,
             "rel": binding.release_id,
             "req": binding.request,

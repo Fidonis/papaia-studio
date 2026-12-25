@@ -156,6 +156,8 @@ class LlmOptionOut(BaseModel):
     location: str
     #: Highest data class this alias may receive.
     max_class: str
+    #: The alias reads images, so an app may send it documents (ADR-0103).
+    images: bool
     decision: OptionDecisionOut
     #: Decision for ``with_data`` (data from views, tools or the store in prompts).
     with_data: OptionDecisionOut

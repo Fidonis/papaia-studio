@@ -21,6 +21,8 @@ export default tseslint.config(
       ".pk/**",
       // Kit assets copied from the vendored wheel (apps/console/scripts/kit-assets.mjs).
       "**/public/_kit/**",
+      // Fonts and decoders of pdfjs-dist (apps/console/scripts/pdf-assets.mjs).
+      "**/public/assets/**",
     ],
   },
   js.configs.recommended,

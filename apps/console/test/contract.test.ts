@@ -441,6 +441,8 @@ describe("route contract", () => {
       "POST /api/v1/apps/{}/drafts",
       "GET /api/v1/apps/{}/drafts/{}",
       "GET /api/v1/apps/{}/drafts/{}/bundle",
+      // Read by the browser itself through the document's link (ADR-0105).
+      "GET /api/v1/apps/{}/manifest.webmanifest",
       "GET /api/v1/apps/{}/drafts/{}/files/{}",
       "PATCH /api/v1/apps/{}",
       "PATCH /api/v1/legacy-tools/{}",

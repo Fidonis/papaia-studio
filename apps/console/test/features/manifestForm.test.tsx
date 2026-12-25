@@ -56,7 +56,7 @@ const OPTIONS: ManifestOptions = {
       ],
     },
   ],
-  llm_models: [{ alias: "local", location: "on_prem", max_class: "confidential", decision: allowed("G", "Q1"), with_data: refused("H") }],
+  llm_models: [{ alias: "local", location: "on_prem", max_class: "confidential", images: false, decision: allowed("G", "Q1"), with_data: refused("H") }],
   export_formats: [
     { ...allowed("G"), format: "xlsx" },
     { ...allowed("G"), format: "csv" },
@@ -445,5 +445,29 @@ describe("sharing with assistants (ADR-0072)", () => {
     const box = await screen.findByRole("checkbox", { name: "Allow questions about the data view open-orders" });
     expect(box).toBeDisabled();
     expect(screen.getByText(/only up to Public/iu)).toBeInTheDocument();
+  });
+});
+
+describe("the app on the home screen (ADR-0105)", () => {
+  const look = (yaml: string): unknown => (parse(yaml) as { spec: { home_screen?: unknown } }).spec.home_screen;
+
+  it("sets name, symbol and colour and shows the picture people get", async () => {
+    const { latest, container } = setup();
+    expect(look(latest())).toBeUndefined();
+    await userEvent.type(await screen.findByRole("textbox", { name: /^Label on the start screen/u }), "My orders ");
+    await userEvent.click(screen.getByRole("radio", { name: "Lorry" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Teal" }));
+    // The space at the end is not part of the name.
+    expect(look(latest())).toEqual({ name: "My orders", icon: "truck", color: "teal" });
+    expect(container.querySelector(".home-screen__icon")?.getAttribute("src")).toBe("/gw/v1/home-screen-icons/truck-teal-192.png");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("reports a value the list does not have at its field and shows the default", async () => {
+    const { container } = setup(`${MANIFEST}  home_screen:\n    icon: skull\n`);
+    const symbol = await screen.findByRole("group", { name: "Symbol" });
+    expect(within(symbol).getByRole("radio", { name: "Tiles" })).toBeChecked();
+    expect(container.querySelector(".manifest-issues")?.textContent).toContain("On the phone");
   });
 });

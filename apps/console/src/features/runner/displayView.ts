@@ -10,14 +10,26 @@ export const VIEW_ATTRIBUTE = "data-studio-view";
 
 /** Hides the console's frame as long as the display view is shown. */
 export function useDisplayDocument(active: boolean): void {
+  useViewDocument("display", active);
+}
+
+/**
+ * On phones an open app takes the whole page (ADR-0105): the header of the kit
+ * frame goes, notices of the platform and the frame bar stay.
+ */
+export function usePhoneDocument(active: boolean): void {
+  useViewDocument("phone", active);
+}
+
+function useViewDocument(view: "display" | "phone", active: boolean): void {
   useEffect(() => {
     if (!active) return undefined;
     const root = document.documentElement;
-    root.setAttribute(VIEW_ATTRIBUTE, "display");
+    root.setAttribute(VIEW_ATTRIBUTE, view);
     return () => {
       root.removeAttribute(VIEW_ATTRIBUTE);
     };
-  }, [active]);
+  }, [view, active]);
 }
 
 /** How long a display waits before it asks again on its own. */

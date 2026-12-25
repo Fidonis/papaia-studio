@@ -145,7 +145,7 @@ test("an order waits in the own list, is decided in a Studio app by someone else
   await expect.poll(async () => (await flowTasks(approver)).some((left) => left.id === task.id)).toBe(false);
   await approverPage.context().close();
 
-  await mine.getByRole("button", { name: /^Aktualisieren/u }).click();
+  await frame.getByRole("button", { name: "Aktualisieren", exact: true }).click();
   await expect(mine.getByText("Abgelehnt")).toHaveCount(1);
   await expect(mine.getByText("Abgeschlossen")).toHaveCount(0);
   await page.context().close();

@@ -235,6 +235,19 @@ const FLOW_REASONS: Readonly<Record<string, MessageKey>> = {
   "gateway.flow_quota": "error.flow_quota",
   "gateway.flow_input_invalid": "error.flow_input",
   "gateway.flow_sign_in_again": "error.flow_sign_in",
+  "gateway.assignee_unknown": "assign.unknown",
+  "gateway.assignment_limit": "assign.limit",
+  "gateway.entry_changed": "entry.changed",
+  "gateway.flow_not_connected": "entry.no_process",
+  "gateway.flow_target_missing": "entry.no_process",
+};
+
+/** Why a document was not read, by the gateway's reason (ADR-0103). */
+const DOCUMENT_REASONS: Readonly<Record<string, MessageKey>> = {
+  "gateway.document_no_image_model": "document.no_model",
+  "gateway.document_failed": "document.failed",
+  "gateway.document_too_long": "document.too_long",
+  "gateway.document_too_large": "document.too_large",
 };
 
 /** Plain-language message for an error thrown by the SDK (or anything else). */
@@ -245,7 +258,7 @@ export function errorKey(error: unknown, fallback: MessageKey): MessageKey {
   if (messageKey === "gateway.data_export_refused") return "error.data_export";
   // Writes wait while the platform is being updated.
   if (messageKey === "gateway.platform_update") return "error.update";
-  const reason = typeof messageKey === "string" ? FLOW_REASONS[messageKey] : undefined;
+  const reason = typeof messageKey === "string" ? (FLOW_REASONS[messageKey] ?? DOCUMENT_REASONS[messageKey]) : undefined;
   if (reason !== undefined) return reason;
   switch (code) {
     case "killed":

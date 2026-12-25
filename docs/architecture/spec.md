@@ -353,6 +353,7 @@ spec:
     system_prompts: [prompts/summary.md]  # versioned, part of review
   tests:
     expectations: [tests/expectations.csv] # calculator target-value tables
+  home_screen: { name: Purchases, icon: inbox, color: teal }  # optional; appearance only (ADR-0105)
 ```
 
 ## 11. Builder paths

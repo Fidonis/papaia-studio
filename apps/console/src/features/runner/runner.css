@@ -12,6 +12,8 @@
 /* Phones (FrameBar COMPACT_QUERY, ADR-0063): one line of about 48 px; the
    rest opens in a bottom sheet. */
 .frame-bar--compact { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: var(--space-1); padding: var(--space-0-5, 0.125rem) var(--space-2); min-height: 3rem; }
+/* The app has its pages at the lower edge (ADR-0105): notices come below the frame bar instead of over them. */
+body:has(.frame-bar--compact) .toasts { top: calc(3.5rem + env(safe-area-inset-top, 0px)); bottom: auto; }
 .frame-bar__line { display: flex; align-items: center; gap: var(--space-1); min-width: 0; flex: 1 1 auto; }
 .frame-bar--compact .frame-bar__back { flex: none; min-width: var(--target-touch); min-height: var(--target-touch); justify-content: center; }
 .frame-bar--compact .frame-bar__title { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--text-base); }
@@ -46,6 +48,11 @@
 .capture__preview { display: block; width: 100%; max-height: 60vh; object-fit: contain; border-radius: var(--radius-md); background: var(--color-border-subtle); }
 .capture__result { margin: 0; display: grid; gap: var(--space-2); }
 .capture__result figcaption { font-size: var(--text-sm); color: var(--color-text-muted); }
+.capture__count { margin: 0; font-weight: var(--weight-medium); }
+.capture__pages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: var(--space-3); }
+.capture__pages li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-1); }
+.capture__pages li > [role="img"] { grid-column: 1 / -1; }
+.capture__page { display: block; width: 100%; height: 11rem; object-fit: contain; border-radius: var(--radius-md); background: var(--color-border-subtle); }
 .offline-status { display: inline-flex; align-items: center; }
 .offline-status__text { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-sm); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-warning-text); }
 
@@ -84,3 +91,17 @@
 .display-notice__title { margin: 0; font-size: clamp(2rem, 5vw, 6rem); line-height: 1.1; overflow-wrap: anywhere; }
 .display-notice__action { min-height: 4rem; padding: var(--space-3) var(--space-8); font-size: inherit; }
 .display-notice .display-notice__app { max-width: none; font-size: 0.6em; color: var(--color-text-muted); overflow-wrap: anywhere; }
+
+/* An open app on a phone (ADR-0105): one page of the height that is really
+   there, so that only the app scrolls and its navigation stays at the thumb.
+   The header of the kit's frame is hidden, not removed; its notices stay. The
+   shell keeps clear of notch and home indicator: the app's own document cannot
+   read these insets. */
+:root[data-studio-view="phone"] .pk-page-header { display: none; }
+:root[data-studio-view="phone"] .pk-shell { min-height: 0; }
+:root[data-studio-view="phone"] .pk-content { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+:root[data-studio-view="phone"] #pk-main { flex: 1 1 auto; display: flex; flex-direction: column; width: 100%; min-height: 0; max-width: none; padding: 0; }
+/* Without the kit's frame, as on a shared terminal, the content area itself has that height. */
+:root[data-studio-view="phone"] body > #pk-main { box-sizing: border-box; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+:root[data-studio-view="phone"] #pk-main :is(.runner, .halt-surface--active) { flex: 1 1 auto; height: auto; min-height: 0; }
+.frame-bar__sheet { padding-bottom: env(safe-area-inset-bottom, 0); }

@@ -195,6 +195,10 @@ class Settings(BaseModel):
     #: Largest recording and longest recognition, in bytes and seconds.
     speech_max_bytes: Annotated[int, Field(ge=65_536, le=10_485_760)] = 1_048_576
     speech_timeout: Annotated[float, Field(gt=0, le=300)] = 60.0
+    #: Reading documents (ADR-0103): longest answer (the copied text of all
+    #: pages) in tokens and longest reading in seconds. The shell waits 130 s.
+    document_max_tokens: Annotated[int, Field(ge=1_024, le=131_072)] = 8_192
+    document_timeout: Annotated[float, Field(gt=0, le=125)] = 120.0
     #: TLS towards the language-model backends and the builder model
     #: (ADR-0068): a private CA bundle, a client certificate with key, and the
     #: lowest TLS version (``kritis`` always uses 1.3).

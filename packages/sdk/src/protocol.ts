@@ -36,13 +36,19 @@ export const GATEWAY_METHODS = [
   "store.insert",
   "store.update",
   "store.delete",
+  "store.assign",
+  "store.assignees",
+  "store.assignments",
   "export.create",
   "user.me",
   "app.info",
   "media.read",
+  "document.read",
   "egress.send",
   "flow.run",
   "flow.runs",
+  "flow.submit",
+  "flow.entries",
   "task.context",
   "task.complete",
 ] as const;
@@ -56,6 +62,7 @@ export const SHELL_METHODS = [
   "ui.openLink",
   "ui.speak",
   "media.capture",
+  "media.document",
   "media.listen",
 ] as const;
 
@@ -99,7 +106,7 @@ export const ERROR_CODES = {
   sessionExpired: "session_expired",
   /** The shell's double-submit token did not match (the shell reloads its session). */
   csrfFailed: "csrf_failed",
-  /** A write into a connection was not confirmed in the shell's dialog; nothing was sent. */
+  /** An effect was not confirmed in the shell's dialog; nothing was written or sent. */
   confirmationRequired: "confirmation_required",
   /** The platform is temporarily unable to decide (fail closed); retry after `retry_after`. */
   unavailable: "unavailable",
@@ -109,7 +116,7 @@ export const ERROR_CODES = {
   unsupported: "unsupported",
   timeout: "timeout",
   cancelled: "cancelled",
-  /** The person closed the shell's dialog without a photo or a spoken text (`media.capture`, `media.listen`). */
+  /** The person closed the shell's dialog without a photo or a spoken text (`media.capture`, `media.document`, `media.listen`). */
   mediaCancelled: "media_cancelled",
   notEmbedded: "not_embedded",
   protocolError: "protocol_error",
@@ -122,6 +129,9 @@ export const ERROR_CODES = {
  * no speech recognition set up. Apps then offer typing instead of the microphone.
  */
 export const SPEECH_NOT_SET_UP_KEY = "error.speech_not_set_up";
+
+/** Message key of the refusal of `document.read` when no backend of the model reads images (ADR-0103). */
+export const NO_IMAGE_MODEL_KEY = "gateway.document_no_image_model";
 
 /** Any error code defined by protocol v1. Receivers must tolerate unknown codes. */
 export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];

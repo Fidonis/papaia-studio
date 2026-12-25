@@ -979,6 +979,8 @@ class LlmBackendIn(Input):
     api_key_ref: SecretRef | None = None
     location: Literal["local", "eu", "third_country"]
     max_class: DataClass
+    #: The model behind it reads images: apps may send it documents (ADR-0103).
+    images: bool = False
 
 
 class LlmModelIn(Input):

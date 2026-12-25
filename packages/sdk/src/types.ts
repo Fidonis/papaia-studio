@@ -5,6 +5,7 @@
  * uses snake_case. The mapping happens in exactly one place, `client.ts`, so the
  * two vocabularies never mix inside app code.
  */
+import type { FieldError } from "./protocol.js";
 
 /** A JSON scalar. */
 export type Scalar = string | number | boolean | null;
@@ -193,6 +194,105 @@ export interface StoreInsertResult {
    * signed in; until then they are not in the store, so do not query for them.
    */
   readonly queued?: boolean;
+  /**
+   * What became of the hand-over to a process (only with `process`, ADR-0104).
+   * Absent when the insert was queued: the shell hands the row over with it.
+   */
+  readonly process?: SubmitResult;
+}
+
+/**
+ * Hands a saved row over to a papaia Flow process, a declared `flow` start
+ * target. The platform builds the input from the stored row, so what runs in
+ * Flow is what was saved.
+ */
+export interface ProcessRequest {
+  /** Name of the `flow` egress target. */
+  readonly target: string;
+  /** Names of the process mapped to columns of the table. Photos cannot be handed over; use `link`. */
+  readonly fields: Readonly<Record<string, string>>;
+  /** Field of the process that gets the address of the row in this app, and the screen it opens. */
+  readonly link?: { readonly field: string; readonly screen: string };
+}
+
+/** `process` of `store.insert`. */
+export interface InsertProcess extends ProcessRequest {
+  /**
+   * A random UUID for this one entry. Keep it until the outcome is known and send
+   * it again after an error: the row is then found instead of entered twice.
+   */
+  readonly key: string;
+}
+
+/**
+ * Outcome of a hand-over:
+ *
+ * - `started`: the process runs, `runId` names it;
+ * - `open`: the row is saved, nothing was started. `code`, `messageKey` and
+ *   `fields` say why; try again with `flow.submit`;
+ * - `unclear`: the row is saved, the answer of Flow never came. With
+ *   `repeatable`, `flow.submit` finds out without starting a second process;
+ *   without, only Flow itself can tell.
+ */
+export type SubmitResult =
+  | { readonly status: "started"; readonly runId: string }
+  | { readonly status: "open"; readonly code: string; readonly messageKey: string; readonly fields?: readonly FieldError[] }
+  | { readonly status: "unclear"; readonly repeatable: boolean };
+
+/** The hand-over state of one stored row (`studio.flow.entries`). */
+export interface EntryState {
+  /** Id of the row. */
+  readonly id: string;
+  /** Whether the signed-in person entered it; only they can hand it over. */
+  readonly own: boolean;
+  /**
+   * `open` and `unclear` as in {@link SubmitResult}; `submitted`: handed over by
+   * somebody else, whose run Flow shows only to them; otherwise the state of the
+   * person's own run now.
+   */
+  readonly status: FlowRunItem["status"] | "open" | "unclear" | "submitted";
+  /** Only with `unclear`. */
+  readonly repeatable?: boolean;
+  readonly runId?: string;
+  readonly decision?: string;
+  /** Time of the last attempt (RFC 3339). */
+  readonly at?: string;
+}
+
+/** Somebody an entry can be assigned to (`studio.store.assignees`). */
+export interface Assignee {
+  /** What names the person in this app; not their account. */
+  readonly ref: string;
+  readonly name: string;
+}
+
+/** A person in the history of an entry. Only whoever may assign gets `ref` and `name`. */
+export interface PersonMark {
+  /** Whether it is the signed-in person. */
+  readonly me: boolean;
+  readonly ref?: string;
+  /** Empty when the directory no longer knows the person. */
+  readonly name?: string;
+}
+
+/** One step in the history of an entry, recorded by the platform. */
+export interface AssignmentStep {
+  readonly kind: "assigned" | "withdrawn" | "changed" | "confirmed";
+  /** Time of the platform (RFC 3339). */
+  readonly at: string;
+  readonly by: PersonMark;
+  /** Only with `assigned`. */
+  readonly to?: PersonMark;
+  /** Columns written by `changed` and `confirmed`. */
+  readonly columns?: readonly string[];
+}
+
+/** Whom an entry is assigned to and what happened to it (`studio.store.assignments`). */
+export interface AssignmentState {
+  readonly id: string;
+  readonly assignee?: PersonMark;
+  readonly createdBy?: PersonMark;
+  readonly steps: readonly AssignmentStep[];
 }
 
 /** Result of `store.update` and `store.delete`. */
@@ -476,6 +576,84 @@ export interface CapturedPhoto {
   readonly mime: "image/jpeg";
 }
 
+/** Options for `studio.media.captureDocument`. */
+export interface CaptureDocumentOptions extends CallOptions {
+  /** Longest edge of a stored page in pixels, 640 to 4096. Default 2048. */
+  readonly maxEdge?: number;
+  /** Most pages the person can hand over, 1 to 8. Default 4. A longer PDF is refused, never shortened. */
+  readonly maxPages?: number;
+}
+
+/** The pages of a document, photographed or taken from a PDF, in order. */
+export interface CapturedDocument {
+  readonly pages: readonly CapturedPhoto[];
+}
+
+// ---------------------------------------------------------------------------
+// Documents read by a model (ADR-0103)
+// ---------------------------------------------------------------------------
+
+export type DocumentFieldType = "text" | "longtext" | "integer" | "decimal" | "boolean" | "date" | "datetime" | "choice";
+
+/** A field the app wants to have read. */
+export interface DocumentFieldRequest {
+  /** Lower-case letters, digits and `_`, starting with a letter. */
+  readonly name: string;
+  /** What the field is called for people; the model looks for it. */
+  readonly label: string;
+  readonly type: DocumentFieldType;
+  /** Allowed values of a `choice` field. */
+  readonly options?: readonly string[];
+  /** Where the value usually stands or what it looks like (at most 300 characters). */
+  readonly hint?: string;
+}
+
+/** A check of the app the model may give its own view on; a signal, never a result. */
+export type DocumentCheckName = "dangerous_goods" | "hazardous_waste";
+
+/** Request for `studio.documents.read`. */
+export type DocumentReadRequest = {
+  /** Alias of a model; for pages one that reads images. */
+  readonly model: string;
+  readonly fields: readonly DocumentFieldRequest[];
+  /** Each name once. */
+  readonly checks?: readonly DocumentCheckName[];
+} & (
+  | {
+      /** Attachment ids of the pages, in order, 1 to 8; only the person's own photos of this app. */
+      readonly pages: readonly string[];
+      readonly text?: undefined;
+    }
+  | {
+      /** A dictated or typed text instead of pages, at most 12,000 characters. */
+      readonly text: string;
+      readonly pages?: undefined;
+    }
+);
+
+/**
+ * What came out for a field. `not_read`: the document does not say it or it was
+ * not legible. `unusable`: the model gave a value that does not fit the field;
+ * it was dropped. In both cases the person fills the field in.
+ */
+export interface DocumentFieldReading {
+  readonly status: "read" | "not_read" | "unusable";
+  readonly value: Scalar;
+  /** Whether the copied text holds the value; `null` where that says nothing. */
+  readonly inText: boolean | null;
+}
+
+/** Result of `studio.documents.read`. It is model output: show it, let the person check it. */
+export interface DocumentReading {
+  /** The copied text, one entry per page; for a request with `text` that text. */
+  readonly pages: readonly string[];
+  /** Every page was copied in full, without a gap. */
+  readonly complete: boolean;
+  readonly fields: Readonly<Record<string, DocumentFieldReading>>;
+  readonly opinions: Readonly<Partial<Record<DocumentCheckName, "yes" | "no" | "unclear">>>;
+  readonly model: string;
+}
+
 /** Languages speech can be recognised and spoken in. */
 export type SpeechLanguage = "de" | "en";
 
@@ -539,6 +717,14 @@ export interface AppInfo {
   readonly status: AppStatus;
   /** Whether speech recognition is set up; absent when the platform does not say (ADR-0090). */
   readonly speech?: boolean;
+  /** Models of this app that read images; absent when the platform does not say (ADR-0103). */
+  readonly imageModels?: readonly string[];
+  /**
+   * What the signed-in person may do in each table of the app: `read`, `insert`,
+   * `update`, `delete`, `assign`; absent when the platform does not say. For
+   * leaving out what is of no use to them: the platform decides on every call.
+   */
+  readonly tables?: Readonly<Record<string, readonly string[]>>;
 }
 
 // ---------------------------------------------------------------------------

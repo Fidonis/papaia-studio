@@ -1,0 +1,116 @@
+{
+  "description": "A display only shows data; it cannot read documents.",
+  "screens": {
+    "version": 1,
+    "display": {},
+    "tables": [
+      {
+        "name": "notes",
+        "label": "Notes",
+        "columns": [
+          {
+            "name": "note_no",
+            "label": "Number",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "supplier",
+            "type": "text",
+            "personal": true
+          },
+          {
+            "name": "arrived_on",
+            "type": "date"
+          },
+          {
+            "name": "page",
+            "type": "photo"
+          },
+          {
+            "name": "full_text",
+            "type": "longtext"
+          },
+          {
+            "name": "result",
+            "type": "choice",
+            "options": [
+              "found",
+              "possible",
+              "none",
+              "unreadable"
+            ]
+          },
+          {
+            "name": "signs",
+            "type": "longtext"
+          }
+        ]
+      },
+      {
+        "name": "articles",
+        "columns": [
+          {
+            "name": "article",
+            "type": "text"
+          },
+          {
+            "name": "un",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Notes",
+        "blocks": [
+          {
+            "id": "read",
+            "type": "document",
+            "title": "Read",
+            "model": "vision",
+            "table": "notes",
+            "fields": [
+              {
+                "column": "note_no",
+                "label": "Number",
+                "hint": "Top right"
+              },
+              {
+                "column": "supplier"
+              },
+              {
+                "column": "arrived_on"
+              }
+            ],
+            "maxPages": 6,
+            "pageColumn": "page",
+            "textColumn": "full_text",
+            "checks": [
+              {
+                "kind": "dangerous_goods",
+                "resultColumn": "result",
+                "signsColumn": "signs",
+                "articles": {
+                  "table": "articles",
+                  "articleColumn": "article",
+                  "unColumn": "un"
+                }
+              }
+            ],
+            "submitLabel": "Save",
+            "successMessage": "Saved"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "display_read_only",
+      "path": "/screens/0/blocks/0/type"
+    }
+  ]
+}

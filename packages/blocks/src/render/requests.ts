@@ -51,37 +51,43 @@ export class Requests extends Component<{ readonly block: RequestsBlock; readonl
 
   override componentDidMount(): void {
     this.unsubscribe = this.props.env.hub.subscribe((changed) => {
-      if (changed === REFRESH_ALL || changed === requestKey(this.props.block.target)) void this.load(false);
+      if (changed === REFRESH_ALL || changed === requestKey(this.props.block.target)) this.load();
     });
-    void this.load(false);
+    this.load();
   }
 
   override componentDidUpdate(previous: { readonly block: RequestsBlock }): void {
-    if (previous.block.target !== this.props.block.target) void this.load(false);
+    if (previous.block.target !== this.props.block.target) this.load();
   }
 
   override componentWillUnmount(): void {
     this.unsubscribe?.();
     this.generation += 1;
+    this.props.env.hub.forget(this.props.block.id);
   }
 
-  private async load(announce: boolean): Promise<void> {
+  private load(): void {
+    void this.props.env.hub.reads(this.props.block.id, this.read());
+  }
+
+  /** Whether the list is there now; the line about the last refresh asks. */
+  private async read(): Promise<boolean> {
     const { block, env } = this.props;
     const generation = ++this.generation;
     this.setState({ busy: true });
     try {
       const items = await env.hub.client.flow.runs(block.target);
-      if (generation !== this.generation) return;
+      if (generation !== this.generation) return false;
       this.setState({ status: "ready", items, error: undefined, busy: false });
-      if (announce) env.announce(env.t("requests.refreshed"));
+      return true;
     } catch (error) {
-      if (generation !== this.generation) return;
+      if (generation !== this.generation) return false;
       if (isKilled(error)) env.killed();
       const key = errorKey(error, "run.unknown");
       // Only what the person can act on is named; everything else is "not right now".
       const known = key === "error.killed" || key === "error.scope" || key === "error.flow_sign_in" ? key : "run.unknown";
       this.setState({ status: "error", items: [], error: known, busy: false });
-      if (announce) env.announce(env.t(known));
+      return false;
     }
   }
 
@@ -108,9 +114,6 @@ export class Requests extends Component<{ readonly block: RequestsBlock; readonl
       <div class="pb-card-head">
         <${env.heading(1)} class="pb-card-title" id=${this.titleId}>${title}<//>
         ${env.editor ? html`<span class="pb-badge">${env.t("requests.sample")}</span>` : null}
-        <button type="button" class="pb-button" aria-label=${env.t("requests.refresh_named", { title })} aria-disabled=${this.state.busy ? "true" : undefined} onClick=${() => {
-          if (!this.state.busy) void this.load(true);
-        }}>${env.t("requests.refresh")}</button>
       </div>
       ${this.body()}
     </section>`;

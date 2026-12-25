@@ -65,6 +65,11 @@ in Worten, der technische Name daneben), die automatischen Prüfungen (Hinweise 
 Warnungen und Blocker sichtbar), die bisherigen Entscheidungen mit Namen und die
 **Code-Änderungen**.
 
+Unter „Was sich ändert“ steht auch, wenn eine Tabelle, ein Feld, ein Wert oder ein Schritt eine **andere
+Bezeichnung** bekommt. Die Rückfrage von Studio verwendet diese Wörter. Sagen sie noch, was gespeichert
+wird? Achten Sie auf zwei Felder mit derselben Bezeichnung und auf vertauschte Bezeichnungen. **Werte für eine
+Anbindung oder einen Ablauf** sagt, welche Werte einer Zeile, feste oder eingegebene Werte eine Funktion oder ein Ablauf bekommt.
+
 Die Code-Änderungen zeigen **alles, was sich seit der letzten Version geändert hat, die eine Prüfung
 freigegeben hat**; die Seite nennt diese Version. Versionen, die dazwischen ohne Prüfung live gingen, sind
 enthalten. Wurde noch keine Version der App in einer Prüfung freigegeben, sehen Sie den ganzen Inhalt.

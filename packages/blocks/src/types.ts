@@ -88,11 +88,22 @@ export interface Column {
   personal?: boolean;
 }
 
+/** One thing the person an entry is assigned to confirms (ADR-0104). */
+export interface AssignmentStepDef {
+  label: string;
+  /** Column of type `datetime` that takes the time. */
+  column: string;
+  /** Column of type `photo`; the person may add one. */
+  photo?: string;
+}
+
 export interface Table {
   name: string;
   label?: string;
   class?: DataClass;
   columns: Column[];
+  /** Entries are given to a person who confirms them step by step (ADR-0104). */
+  assignment?: { steps: AssignmentStepDef[] };
 }
 
 export type ScreenMode = "normal" | "floor";
@@ -229,6 +240,24 @@ export interface FormBlock {
   submitLabel?: string;
   successMessage?: string;
   clearAfterSubmit?: boolean;
+  /** Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). */
+  process?: FormProcess;
+  /** Keep new entries on the device while there is no connection; left out: as the manifest says. */
+  offline?: boolean;
+}
+
+export interface FormProcess {
+  /** Name of a flow egress target; it fixes the process. */
+  target: string;
+  fields: FormProcessField[];
+  /** Text field of the process that gets the address of the entry in this app. */
+  link?: string;
+}
+
+/** A field of the process and the column it gets. */
+export interface FormProcessField {
+  name: string;
+  column: string;
 }
 
 export type ChecklistPeriod = "day" | "shift" | "none";
@@ -326,6 +355,116 @@ export interface RequestsBlock {
   /** Name of the flow egress target the requests were sent through. */
   target: string;
   title?: string;
+  /** Lists the entries of this app table with the state of their hand-over (ADR-0104). */
+  table?: string;
+  /** Column that names an entry; default the first one. */
+  labelColumn?: string;
+  /** Columns shown with an entry; default all. */
+  columns?: string[];
+}
+
+/** Entries of a table with `assignment`: the person's own to confirm, or all of them to assign (ADR-0104). */
+export interface AssignmentsBlock {
+  id: string;
+  type: "assignments";
+  width?: Width;
+  table: string;
+  view: "mine" | "all";
+  title?: string;
+  /** Column that names an entry; default the first one. */
+  labelColumn?: string;
+  /** Columns shown with an entry; default all. */
+  columns?: string[];
+  /** Date the entry is due; the person's list then starts with today and what is still open. */
+  dateColumn?: string;
+}
+
+/** A field read from a document; type, options and required come from the column. */
+export interface DocumentField {
+  column: string;
+  label?: string;
+  /** Where the value usually stands or what it looks like; for the person and the model. */
+  hint?: string;
+  /** Another field of the block that holds the unit of this number. */
+  unitColumn?: string;
+}
+
+/** The customer's own list: articles and their UN numbers. */
+export interface DocumentArticles {
+  table: string;
+  articleColumn: string;
+  unColumn: string;
+}
+
+export type DocumentCheckKind = "dangerous_goods" | "hazardous_waste";
+
+/** A check of the read document by fixed rules, separate from the model. */
+export interface DocumentCheck {
+  kind: DocumentCheckKind;
+  /** A choice column with every state of the check as an option, or a text column. */
+  resultColumn?: string;
+  /** Longtext column that gets what was found and where. */
+  signsColumn?: string;
+  /** Only for `dangerous_goods`. */
+  articles?: DocumentArticles;
+}
+
+export type LimitTone = "good" | "warn" | "bad";
+
+/** A limit of the customer. The first rule that matches decides. */
+export interface LimitRule {
+  /** Column of a field of the block. */
+  field: string;
+  op: StatusRule["op"];
+  value: StatusRule["value"];
+  /** Unit of `value`; needed as soon as the field has a `unitColumn`. */
+  unit?: string;
+  tone: LimitTone;
+  /** The reason, always shown with the result. */
+  text: string;
+}
+
+/** A traffic light from the customer's own limits; none are delivered. */
+export interface DocumentLimits {
+  title?: string;
+  /** Without a rule every result is undecided. */
+  rules: LimitRule[];
+  /** A choice column with good, warn, bad and undecided as options, or a text column. */
+  resultColumn?: string;
+  /** Longtext column that gets the reasons. */
+  reasonColumn?: string;
+}
+
+/** What the block reads: pages, a dictated or typed text, or either. */
+export type DocumentInput = "document" | "text" | "both";
+
+/** Reads a photographed document or a PDF into fields; the person confirms before saving (ADR-0103). */
+export interface DocumentBlock {
+  id: string;
+  type: "document";
+  width?: Width;
+  title?: string;
+  /** Alias of a model of the catalog; it has to read images unless `input` is `text`. */
+  model: string;
+  table: string;
+  fields: DocumentField[];
+  /** Default `document`. */
+  input?: DocumentInput;
+  /** 1 to 8, default 4. A longer document is refused, never shortened. */
+  maxPages?: number;
+  /** Photo column that gets the first page. */
+  pageColumn?: string;
+  /** Photo columns for the second page and the following ones; needs `pageColumn`. */
+  morePageColumns?: string[];
+  /** Longtext column that gets the copied text. */
+  textColumn?: string;
+  /** Each kind once. */
+  checks?: DocumentCheck[];
+  limits?: DocumentLimits;
+  submitLabel?: string;
+  successMessage?: string;
+  /** Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). */
+  process?: FormProcess;
 }
 
 export type FilterControl = "select" | "multi" | "daterange" | "search";
@@ -384,7 +523,7 @@ export interface StatusBlock {
   limit?: number;
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock;
+export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock | DocumentBlock | AssignmentsBlock;
 
 export type BlockType = Block["type"];
 
@@ -392,8 +531,13 @@ export interface Screen {
   id: string;
   title: string;
   mode?: ScreenMode;
+  /** Leaves the screen out for people without this right. A convenience, not a protection. */
+  onlyFor?: { table: string; right: TableRight };
   blocks: Block[];
 }
+
+/** What a person may do in a table of the app; `assign`: say whom an entry is given to (ADR-0104). */
+export type TableRight = "read" | "insert" | "update" | "delete" | "assign";
 
 export type DisplayTheme = "auto" | "light" | "dark";
 
@@ -478,7 +622,13 @@ export const DATA_CLASSES: readonly DataClass[] = [
 
 export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
 
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests", "document", "assignments"];
+
+/** Results of a check of a document as they are stored (ADR-0103). */
+export const CHECK_STATES = ["found", "possible", "none", "unreadable"] as const;
+
+/** Results of the customer's limits as they are stored (ADR-0103). */
+export const LIMIT_STATES = ["good", "warn", "bad", "undecided"] as const;
 
 export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "year"];
 

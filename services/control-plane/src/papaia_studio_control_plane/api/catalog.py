@@ -1435,7 +1435,12 @@ def _write_model(
         row = LlmModel(tenant_id=actor.tenant, alias=body.alias)
         session.add(row)
     first = body.backends[0]
-    row.backends = [b.model_dump(mode="json", exclude_none=True) for b in body.backends]
+    # ``images`` is written only when it is set, so that an entry without it stays
+    # byte for byte what the documents of config-as-code say.
+    row.backends = [
+        b.model_dump(mode="json", exclude_none=True, exclude=None if b.images else {"images"})
+        for b in body.backends
+    ]
     # The catalog used at release time mirrors the gateway without a routing
     # choice: the first backend represents the alias (ADR-0016).
     row.location = first.location

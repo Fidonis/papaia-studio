@@ -14,14 +14,19 @@ A block app is described by one file whose format is the JSON Schema
   - every view source a block reads -> ``{kind: view, view, params}``;
   - every tool source a block reads -> one ``{kind: tool, connector, tools}``
     per connector (read access only; blocks never write through tools);
-  - workflow and requests blocks -> one ``{kind: egress, channel: flow, targets}``;
+  - workflow and requests blocks, forms and documents with a process -> one
+    ``{kind: egress, channel: flow, targets}``;
   - every table -> ``spec.store.tables`` with the type mapping
     ``choice``/``longtext`` -> ``text``, ``photo`` -> ``attachment``; a
     personal column raises the table class to at least ``personal``; all
     tables -> one ``{kind: store, tables}`` permission;
   - a table block with ``export: true`` -> ``{kind: export, formats: [csv]}``;
-  - a photo column shown in a form -> ``{kind: media, capture: [photo],
-    class}`` with the highest class of those tables;
+  - a photo column shown in a form or a list of entries -> ``{kind: media,
+    capture: [photo], class}`` with the highest class of those tables;
+  - a form with ``offline: true`` -> its table in ``spec.offline`` (new entries
+    may wait on a device);
+  - a document block -> the photo entry like a photo column and, last,
+    ``{kind: llm, models, with_data: true}`` with every model such blocks name;
   - ``voice`` -> ``{kind: media, capture: [speech], class}`` with the class the
     voice section names, as an entry of its own after the photo one.
 
@@ -40,7 +45,7 @@ import functools
 import json
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from importlib import resources
@@ -61,6 +66,8 @@ __all__ = [
     "derive_manifest_spec",
     "fold_phrase",
     "is_valid",
+    "release_labels",
+    "reviewed_screen_facts",
     "referenced_tools",
     "referenced_views",
     "screens_json_schema",
@@ -100,10 +107,24 @@ _DATE_RANGES: Final = frozenset(
 )
 #: Blocks a display app cannot hold: they write, ask, or run code of the author.
 _DISPLAY_BLOCKS: Final = frozenset(
-    {"form", "checklist", "workflow", "requests", "ask", "custom", "filter"}
+    {
+        "form",
+        "checklist",
+        "workflow",
+        "requests",
+        "assignments",
+        "ask",
+        "custom",
+        "filter",
+        "document",
+    }
 )
 #: Blocks that name a flow egress target.
 _FLOW_BLOCKS: Final = frozenset({"workflow", "requests"})
+#: Results of the dangerous goods check as they are stored (ADR-0103).
+_CHECK_STATES: Final = ("found", "possible", "none", "unreadable")
+_LIMIT_STATES: Final = ("good", "warn", "bad", "undecided")
+_NUMBERS: Final = frozenset({"integer", "decimal"})
 #: Options a display app cannot use, per block type.
 _DISPLAY_OPTIONS: Final[dict[str, tuple[str, ...]]] = {
     "table": ("editable", "action", "export"),
@@ -335,6 +356,26 @@ class _Checker:
                         [*path, "options"],
                         "Only choice columns have options.",
                     )
+            self.check_assignment(table, ["tables", t_index, "assignment", "steps"])
+
+    def check_assignment(self, table: Mapping[str, Any], path: list[Any]) -> None:
+        """Every step has a time of its own, and a photo of its own if it takes one."""
+        columns = self.columns(str(table["name"]))
+        seen: set[str] = set()
+        for index, step in enumerate(_steps(table)):
+            for key, kind in (("column", "datetime"), ("photo", "photo")):
+                if key not in step:
+                    continue
+                name = str(step[key])
+                if name in seen:
+                    self.add("duplicate_column", [*path, index, key], f"Column {name!r} twice.")
+                seen.add(name)
+                if columns.get(name, {}).get("type") != kind:
+                    self.add(
+                        "assignment_step_column",
+                        [*path, index, key],
+                        f"Table {table['name']!r} needs a column {name!r} of type {kind}.",
+                    )
 
     def check_sources(self) -> None:
         views: dict[str, tuple[str, Any]] = {}
@@ -399,6 +440,7 @@ class _Checker:
                     f"Screen id {screen['id']!r} twice.",
                 )
             screen_ids.add(screen["id"])
+            self.check_only_for(screen, ["screens", s_index, "onlyFor"])
             self.filter_fields = set()
             self.screen_sources = [
                 self.sources[key]
@@ -415,6 +457,26 @@ class _Checker:
                 block_ids.add(block["id"])
                 self.blocks.setdefault(str(block["id"]), block)
                 getattr(self, f"block_{block['type']}", lambda _b, _p: None)(block, path)
+
+        if self.doc["screens"] and all("onlyFor" in screen for screen in self.doc["screens"]):
+            self.add(
+                "screens_all_limited",
+                ["screens", 0, "onlyFor"],
+                "One screen has to be there for everybody.",
+            )
+
+    def check_only_for(self, screen: Mapping[str, Any], path: list[Any]) -> None:
+        only = screen.get("onlyFor")
+        if only is None or not self.table_ref(str(only["table"]), [*path, "table"]):
+            return
+        if only["right"] == "assign" and not _steps(self.tables[str(only["table"])]):
+            self.add(
+                "table_without_assignment",
+                [*path, "right"],
+                f"The entries of table {only['table']!r} are not assigned to anybody.",
+            )
+        if "display" in self.doc:
+            self.add("display_only_for", path, "A display shows the same to everybody.")
 
     def block_kpi(self, block: Mapping[str, Any], path: list[Any]) -> None:
         source = self.source(str(block["source"]), [*path, "source"])
@@ -570,7 +632,20 @@ class _Checker:
                     [*path, "fields", f_index, "column"],
                     f"The column {name!r} appears twice in the form.",
                 )
+            elif name in _confirm_columns(self.tables[table]):
+                self.add(
+                    "confirmation_in_form",
+                    [*path, "fields", f_index, "column"],
+                    f"The person the entry is assigned to fills {name!r}, not the form.",
+                )
             shown.add(name)
+        self.form_process(block, columns, path)
+        if block.get("offline") is True and _table_class(self.tables[table]) > DataClass.INTERNAL:
+            self.add(
+                "offline_class",
+                [*path, "offline"],
+                "Only entries up to the class internal may wait on a device.",
+            )
         for name, column in columns.items():
             if column.get("required") and name not in shown:
                 self.add(
@@ -579,6 +654,85 @@ class _Checker:
                     f"Required column {name!r} is not in the form.",
                     "warning",
                 )
+
+    def form_process(
+        self, block: Mapping[str, Any], columns: Mapping[str, Mapping[str, Any]], path: list[Any]
+    ) -> None:
+        """The hand-over names columns of the table, each process field once (ADR-0104)."""
+        process = block.get("process")
+        if process is None:
+            return
+        names: set[str] = set()
+        for index, field in enumerate(process["fields"]):
+            where = [*path, "process", "fields", index]
+            if field["name"] in names:
+                self.add(
+                    "duplicate_process_field",
+                    [*where, "name"],
+                    f"The process field {field['name']!r} is filled twice.",
+                )
+            names.add(field["name"])
+            column = columns.get(field["column"])
+            if column is None:
+                self.add(
+                    "unknown_column",
+                    [*where, "column"],
+                    f"Table {block['table']!r} has no column {field['column']!r}.",
+                )
+            elif column["type"] == "photo":
+                self.add(
+                    "process_photo",
+                    [*where, "column"],
+                    "A photo cannot be handed over to a process; use the link to the entry.",
+                )
+        if process.get("link") in names:
+            self.add(
+                "duplicate_process_field",
+                [*path, "process", "link"],
+                f"The process field {process['link']!r} is filled twice.",
+            )
+
+    def block_requests(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        if "table" not in block:
+            for key in ("labelColumn", "columns"):
+                if key in block:
+                    self.add("columns_without_table", [*path, key], "Columns need a table.")
+            return
+        table = str(block["table"])
+        if not self.table_ref(table, [*path, "table"]):
+            return
+        named: list[tuple[list[Any], str]] = [
+            ([*path, "columns", i], str(c)) for i, c in enumerate(block.get("columns") or [])
+        ]
+        if "labelColumn" in block:
+            named.append(([*path, "labelColumn"], str(block["labelColumn"])))
+        for where, name in named:
+            if name not in self.columns(table):
+                self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
+
+    def block_assignments(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        table = str(block["table"])
+        if not self.table_ref(table, [*path, "table"]):
+            return
+        if not _steps(self.tables[table]):
+            self.add(
+                "table_without_assignment",
+                [*path, "table"],
+                f"The entries of table {table!r} are not assigned to anybody.",
+            )
+        columns = self.columns(table)
+        named: list[tuple[list[Any], str]] = [
+            ([*path, "columns", i], str(c)) for i, c in enumerate(block.get("columns") or [])
+        ]
+        named += [
+            ([*path, key], str(block[key])) for key in ("labelColumn", "dateColumn") if key in block
+        ]
+        for where, name in named:
+            if name not in columns:
+                self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
+        date = columns.get(str(block.get("dateColumn")))
+        if date is not None and date["type"] not in _DATES:
+            self.add("assignment_date", [*path, "dateColumn"], "The due date needs a date column.")
 
     def block_checklist(self, block: Mapping[str, Any], path: list[Any]) -> None:
         table = str(block["table"])
@@ -637,6 +791,204 @@ class _Checker:
                 self.add("choice_without_options", where, "A choice field needs options.")
             if field["type"] != "choice" and "options" in field:
                 self.add("options_on_non_choice", where, "Only choice fields have options.")
+
+    def document_column(
+        self,
+        table: str,
+        name: Any,
+        types: tuple[str, ...],
+        taken: set[str],
+        path: list[Any],
+    ) -> Mapping[str, Any] | None:
+        """A setting of a document block that names a column with a fixed purpose."""
+        if name is None:
+            return None
+        if name in taken:
+            self.add("duplicate_form_column", path, f"The column {name!r} is used twice.")
+        taken.add(str(name))
+        column = self.columns(table).get(str(name))
+        if column is None:
+            self.add("unknown_column", path, f"Table {table!r} has no column {name!r}.")
+        elif column["type"] not in types:
+            self.add(
+                "document_column_type",
+                path,
+                f"{name!r} is {column['type']}; needed is {' or '.join(types)}.",
+            )
+        return column
+
+    def document_result(
+        self, table: str, name: Any, states: tuple[str, ...], taken: set[str], path: list[Any]
+    ) -> None:
+        """A column for a result: a text, or a choice that offers every state."""
+        result = self.document_column(table, name, ("choice", "text"), taken, path)
+        if (
+            result is not None
+            and result["type"] == "choice"
+            and not set(states) <= set(result.get("options") or [])
+        ):
+            self.add(
+                "document_result_options",
+                path,
+                f"The result needs the options {', '.join(states)}.",
+            )
+
+    def document_checks(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        """Each check is there once; only the one for dangerous goods has a list of articles."""
+        kinds: set[str] = set()
+        for index, check in enumerate(block.get("checks") or []):
+            where = [*path, "checks", index]
+            if check["kind"] in kinds:
+                self.add(
+                    "document_check_twice",
+                    [*where, "kind"],
+                    f"The check {check['kind']!r} is there twice.",
+                )
+            kinds.add(check["kind"])
+            articles = check.get("articles")
+            if articles is None:
+                continue
+            if check["kind"] != "dangerous_goods":
+                self.add(
+                    "document_check_articles",
+                    [*where, "articles"],
+                    "A list of articles belongs to the check for dangerous goods.",
+                )
+            name = str(articles["table"])
+            if self.table_ref(name, [*where, "articles", "table"]):
+                listed: set[str] = set()
+                for key in ("articleColumn", "unColumn"):
+                    self.document_column(
+                        name, articles[key], ("text", "integer"), listed, [*where, "articles", key]
+                    )
+
+    def document_unit(
+        self, block: Mapping[str, Any], columns: Mapping[str, Any], index: int, path: list[Any]
+    ) -> None:
+        """The unit of a number stands in another field of the block."""
+        field = block["fields"][index]
+        name = field.get("unitColumn")
+        if name is None:
+            return
+        where = [*path, "fields", index, "unitColumn"]
+        column = columns.get(str(field["column"]))
+        unit = columns.get(str(name))
+        if column is not None and column["type"] not in _NUMBERS:
+            self.add("document_unit", where, f"Only a number has a unit, not {field['column']!r}.")
+        elif (
+            all(f["column"] != name for f in block["fields"])
+            or unit is None
+            or unit["type"] not in {"text", "choice"}
+        ):
+            self.add(
+                "document_unit",
+                where,
+                f"{name!r} has to be a field of this block of the type text or choice.",
+            )
+
+    def document_limits(
+        self, block: Mapping[str, Any], columns: Mapping[str, Any], path: list[Any]
+    ) -> None:
+        """The customer's limits fit their fields, and every unit can be compared."""
+        fields = {str(f["column"]): f for f in block["fields"]}
+        units: dict[str, str] = {}
+        for index, rule in enumerate((block.get("limits") or {}).get("rules") or []):
+            where = [*path, "limits", "rules", index]
+            name = str(rule["field"])
+            if name not in fields or name not in columns:
+                self.add("limit_field", [*where, "field"], f"{name!r} is no field of this block.")
+                continue
+            self.limit_value(rule, str(columns[name]["type"]), where)
+            unit = rule.get("unit")
+            if (unit is None) != (fields[name].get("unitColumn") is None):
+                self.add(
+                    "limit_unit",
+                    [*where, "unit"],
+                    f"{name!r} has a field for its unit; name the unit of this limit."
+                    if unit is None
+                    else f"No field holds the unit of {name!r} (unitColumn), "
+                    "so it cannot be compared.",
+                )
+            elif unit is not None and units.setdefault(name, unit) != unit:
+                self.add(
+                    "limit_unit",
+                    [*where, "unit"],
+                    f"The limits of {name!r} need one and the same unit.",
+                )
+
+    def limit_value(self, rule: Mapping[str, Any], kind: str, where: list[Any]) -> None:
+        """Sizes are compared for numbers only, and a value has the type of its field."""
+        value = rule["value"]
+        expected = (int, float) if kind in _NUMBERS else bool if kind == "boolean" else str
+        if rule["op"] != "eq" and kind not in _NUMBERS:
+            self.add("limit_op", [*where, "op"], f"{rule['op']!r} compares numbers, not {kind}.")
+        elif not isinstance(value, expected) or (kind in _NUMBERS and isinstance(value, bool)):
+            self.add("limit_value", [*where, "value"], f"This value does not fit {kind}.")
+
+    def block_document(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        """Fields, extra columns, checks and limits of a document block (ADR-0103)."""
+        self.document_checks(block, path)
+        if block.get("input") == "text" and "pageColumn" in block:
+            self.add("document_text_page", [*path, "pageColumn"], "A text has no page to keep.")
+        table = str(block["table"])
+        if not self.table_ref(table, [*path, "table"]):
+            return
+        columns = self.columns(table)
+        taken: set[str] = set()
+        for index, field in enumerate(block["fields"]):
+            name = str(field["column"])
+            where = [*path, "fields", index, "column"]
+            if name in taken:
+                self.add("duplicate_form_column", where, f"The column {name!r} appears twice.")
+            taken.add(name)
+            if name not in columns:
+                self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
+            elif columns[name]["type"] == "photo":
+                self.add(
+                    "document_field_photo",
+                    where,
+                    f"A photo cannot be read from a document; name {name!r} in pageColumn "
+                    "to keep the first page.",
+                )
+            self.document_unit(block, columns, index, path)
+        for key, kind in (("pageColumn", "photo"), ("textColumn", "longtext")):
+            self.document_column(table, block.get(key), (kind,), taken, [*path, key])
+        more = block.get("morePageColumns") or []
+        if more and "pageColumn" not in block:
+            self.add(
+                "document_more_pages",
+                [*path, "morePageColumns"],
+                "The first page has no column (pageColumn).",
+            )
+        for index, name in enumerate(more):
+            where = [*path, "morePageColumns", index]
+            self.document_column(table, name, ("photo",), taken, where)
+        self.form_process(block, columns, path)
+        for index, check in enumerate(block.get("checks") or []):
+            where = [*path, "checks", index]
+            self.document_result(
+                table, check.get("resultColumn"), _CHECK_STATES, taken, [*where, "resultColumn"]
+            )
+            self.document_column(
+                table, check.get("signsColumn"), ("longtext",), taken, [*where, "signsColumn"]
+            )
+        self.document_limits(block, columns, path)
+        limits = block.get("limits") or {}
+        where = [*path, "limits"]
+        self.document_result(
+            table, limits.get("resultColumn"), _LIMIT_STATES, taken, [*where, "resultColumn"]
+        )
+        self.document_column(
+            table, limits.get("reasonColumn"), ("longtext",), taken, [*where, "reasonColumn"]
+        )
+        for name, column in columns.items():
+            if column.get("required") and name not in taken:
+                self.add(
+                    "required_column_missing",
+                    [*path, "fields"],
+                    f"Required column {name!r} is not filled by this block.",
+                    "warning",
+                )
 
     def check_formats(self) -> None:
         """The parts of a value format fit its kind (ADR-0097)."""
@@ -853,6 +1205,15 @@ def action_tools(document: Mapping[str, Any]) -> dict[tuple[str, str], list[str]
     return {key: sorted(tools) for key, tools in result.items()}
 
 
+def _steps(table: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
+    """What the person an entry is assigned to confirms (ADR-0104)."""
+    return (table.get("assignment") or {}).get("steps") or ()
+
+
+def _confirm_columns(table: Mapping[str, Any]) -> list[str]:
+    return [str(step[key]) for step in _steps(table) for key in ("column", "photo") if key in step]
+
+
 def _table_class(table: Mapping[str, Any]) -> DataClass:
     declared = parse_data_class(table.get("class", DataClass.INTERNAL.value))
     if any(c.get("personal") for c in table["columns"]) and declared < DataClass.PERSONAL:
@@ -860,21 +1221,249 @@ def _table_class(table: Mapping[str, Any]) -> DataClass:
     return declared
 
 
-def _store_table(table: Mapping[str, Any]) -> dict[str, Any]:
+def _own_list(document: Mapping[str, Any], table: str) -> str | None:
+    """The first screen that lists a person's own entries of ``table``."""
+    for screen in document["screens"]:
+        for block in screen["blocks"]:
+            if (block["type"], block.get("table"), block.get("view")) == (
+                "assignments",
+                table,
+                "mine",
+            ):
+                return str(screen["id"])
+    return None
+
+
+def _store_table(table: Mapping[str, Any], own_list: str | None = None) -> dict[str, Any]:
     columns: list[dict[str, Any]] = []
     for column in table["columns"]:
         out: dict[str, Any] = {"name": column["name"], "type": _COLUMN_TYPES[column["type"]]}
         if column.get("personal"):
             out["personal"] = True
         columns.append(out)
-    return {"name": table["name"], "class": _table_class(table).value, "columns": columns}
+    result = {"name": table["name"], "class": _table_class(table).value, "columns": columns}
+    if confirm := _confirm_columns(table):
+        screen = {} if own_list is None else {"screen": own_list}
+        result["assignment"] = {"confirm": confirm, **screen}
+    return result
+
+
+def _flow_targets(block: Mapping[str, Any]) -> list[str]:
+    """Flow targets a block names, a form through its process."""
+    if block.get("type") in _FLOW_BLOCKS:
+        return [str(block["target"])]
+    process = block.get("process")
+    return [str(process["target"])] if isinstance(process, Mapping) else []
+
+
+def _valid_document(screens: bytes | None) -> dict[str, Any] | None:
+    """The parsed screens file, or ``None`` when it is missing or not well formed."""
+    if not screens:
+        return None
+    try:
+        document = json.loads(screens.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError, RecursionError):
+        return None
+    return document if isinstance(document, dict) and not _schema_issues(document) else None
+
+
+def release_labels(screens: bytes | None) -> dict[str, Any]:
+    """What people read instead of the names of tables, columns and stored values.
+
+    The gateway words the shell's confirmations with it (ADR-0104). A file that
+    is not well formed has no labels; the names are shown then.
+    """
+    document = _valid_document(screens)
+    if document is None:
+        return {"tables": {}, "values": {}}
+    return {
+        "tables": {
+            table["name"]: {
+                "label": table.get("label", ""),
+                "columns": {c["name"]: c["label"] for c in table["columns"] if "label" in c},
+            }
+            for table in document.get("tables") or []
+        },
+        "values": document.get("labels") or {},
+    }
+
+
+def reviewed_screen_facts(screens: bytes | None) -> dict[str, dict[str, str]]:
+    """What a screens file decides beyond the looks, for the capability diff.
+
+    ``handover``: ``<target>:<field of the process>`` and the columns it gets.
+    ``rule``: ``<block>:<check>`` and ``<block>:limits`` with their settings.
+    ``reading``: ``<block>`` and what a model reads there and where it is kept.
+    ``call``: the scope of a function or a process, and every way the blocks call
+    it: with which values of which source, which fixed ones, which typed ones.
+    ``label``: what people read instead of the name of a table (``orders``), of a
+    column (``orders.price``), of an option (``state=ok``) or for a step
+    (``orders.done_at:step``); the name itself where there is no label.
+    ``value_label``: the same for other stored values (``region=n``).
+    None of this is in the manifest, so the manifest alone would let such a
+    change go live without a review. A file that is not well formed has no facts;
+    the checks refuse it on their own.
+    """
+    facts: dict[str, dict[str, str]] = {
+        name: {} for name in ("handover", "rule", "reading", "call", "label", "value_label")
+    }
+    document = _valid_document(screens)
+    if document is None:
+        return facts
+    facts["call"] = _calls(document)
+    facts["label"], facts["value_label"] = _label_facts(document)
+    handed: dict[str, set[str]] = {}
+    for block in _blocks(document):
+        process = block.get("process")
+        if isinstance(process, Mapping):
+            name = f"{process['target']}:"
+            for item in process["fields"]:
+                handed.setdefault(name + item["name"], set()).add(
+                    f"{block['table']}.{item['column']}"
+                )
+            if link := process.get("link"):
+                handed.setdefault(name + link, set()).add(f"{block['table']}: link")
+        if block.get("type") != "document":
+            continue
+        for check in block.get("checks") or []:
+            facts["rule"][f"{block['id']}:{check['kind']}"] = _fact(check)
+        if limits := block.get("limits"):
+            facts["rule"][f"{block['id']}:limits"] = _fact(
+                {key: value for key, value in limits.items() if key != "title"}
+            )
+        facts["reading"][str(block["id"])] = _fact(
+            {key: block[key] for key in _READING if key in block}
+        )
+    facts["handover"] = {name: ", ".join(sorted(columns)) for name, columns in handed.items()}
+    return facts
+
+
+def _calls(document: Mapping[str, Any]) -> dict[str, str]:
+    """``{scope: every way it is called}``; which block does it is not said, that is looks.
+
+    Scopes are written as ``format_scope`` does, unchecked: the manifest refuses names
+    that make no scope, and the comparison looks only at scopes of the manifest.
+    """
+    sources: Mapping[str, Any] = document.get("sources") or {}
+    found: dict[str, set[str]] = {}
+
+    def add(scope: str, how: Mapping[str, Any]) -> None:
+        found.setdefault(scope, set()).add(_fact(how))
+
+    for block in _blocks(document):
+        for key in _block_sources(block):
+            source = sources.get(key)
+            if isinstance(source, Mapping) and source["kind"] == "tool":
+                typed = {k: block[k] for k in ("questionArg", "searchArg") if k in block}
+                scope = f"tool:{source['connector']}/{source['tool']}:read"
+                add(scope, {"args": source.get("args") or {}, **typed})
+        if block["type"] == "table" and "action" in block:
+            action = block["action"]
+            how = {"args": action["args"], "rows": sources.get(block["source"])}
+            if "undo" in action:
+                how["undo"] = action["undo"]
+            access = action.get("access", "write")
+            add(f"tool:{action['connector']}/{action['tool']}:{access}", how)
+        if block["type"] == "workflow":
+            # What somebody types goes out under this name, and only the label tells them so.
+            typed_in = {
+                f["name"]: {k: f[k] for k in ("label", "type", "options") if k in f}
+                for f in block.get("fields") or []
+            }
+            add(f"egress:flow/{block['target']}", {"typed": typed_in})
+    return {scope: f"[{','.join(sorted(ways))}]" for scope, ways in found.items()}
+
+
+def _label_facts(document: Mapping[str, Any]) -> tuple[dict[str, str], dict[str, str]]:
+    labels: dict[str, str] = {}
+    values: Mapping[str, Mapping[str, str]] = document.get("labels") or {}
+    for table in document.get("tables") or []:
+        name = table["name"]
+        labels[name] = table.get("label", name)
+        for column in table["columns"]:
+            labels[f"{name}.{column['name']}"] = column.get("label", column["name"])
+            for option in column.get("options") or []:
+                labels[f"{column['name']}={option}"] = values.get(column["name"], {}).get(
+                    option, option
+                )
+        for step in _steps(table):
+            labels[f"{name}.{step['column']}:step"] = step["label"]
+    others = {
+        key: text
+        for field, texts in values.items()
+        for value, text in texts.items()
+        if (key := f"{field}={value}") not in labels
+    }
+    return labels, others
+
+
+#: What a document block sends to the model and where it keeps what came of it.
+_READING: Final = (
+    "model",
+    "input",
+    "table",
+    "fields",
+    "maxPages",
+    "pageColumn",
+    "morePageColumns",
+    "textColumn",
+)
+
+
+def _fact(value: Mapping[str, Any]) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def _photo_class(
+    document: Mapping[str, Any], tables: Mapping[str, Mapping[str, Any]]
+) -> DataClass | None:
+    """The highest class of the tables whose photos a form or a document takes or a list shows."""
+    classes: list[DataClass] = []
+    for block in _blocks(document):
+        if (
+            block.get("type") not in {"form", "document", "requests", "assignments"}
+            or block.get("table") not in tables
+        ):
+            continue
+        table = tables[str(block["table"])]
+        photos = {str(c["name"]) for c in table["columns"] if c["type"] == "photo"}
+        if block["type"] == "document" and block.get("input") != "text":
+            # The pages are photos, whether a column keeps one or not; a text has none.
+            classes.append(_table_class(table))
+            continue
+        if block["type"] in {"form", "document"}:
+            shown = {str(f["column"]) for f in block.get("fields") or []}
+        else:
+            # A list of entries without ``columns`` shows them all.
+            shown = {str(c) for c in block.get("columns") or photos}
+            if block["type"] == "assignments":
+                shown |= set(_confirm_columns(table))
+        if photos & shown:
+            classes.append(_table_class(table))
+    return max(classes, default=None)
+
+
+def _offline_tables(
+    document: Mapping[str, Any], tables: Mapping[str, Mapping[str, Any]]
+) -> list[str]:
+    """Tables whose forms let new entries wait on the device."""
+    return sorted(
+        {
+            str(block["table"])
+            for block in _blocks(document)
+            if block.get("type") == "form"
+            and block.get("offline") is True
+            and block.get("table") in tables
+        }
+    )
 
 
 def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
     """``{"permissions": [...], "store": {"tables": [...]}}`` derived from a valid document.
 
     Order is fixed (views by name, tools by connector, flow targets, then store,
-    export, photo, speech) so that the same screens always yield byte-identical manifests.
+    export, photo, speech, models of documents) so that the same screens always yield
+    byte-identical manifests.
     """
     sources: Mapping[str, Any] = document.get("sources") or {}
     tables = list(document.get("tables") or [])
@@ -892,31 +1481,33 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append(
             {"kind": "tool", "connector": connector, "tools": tools, "access": access}
         )
-    flows = sorted({str(b["target"]) for b in _blocks(document) if b.get("type") in _FLOW_BLOCKS})
+    flows = sorted({target for b in _blocks(document) for target in _flow_targets(b)})
     if flows:
         permissions.append({"kind": "egress", "channel": "flow", "targets": flows})
     if tables:
         permissions.append({"kind": "store", "tables": [str(t["name"]) for t in tables]})
     if any(b.get("type") == "table" and b.get("export") for b in _blocks(document)):
         permissions.append({"kind": "export", "formats": ["csv"]})
-    photo_classes: list[DataClass] = []
-    for block in _blocks(document):
-        if block.get("type") != "form" or block.get("table") not in by_name:
-            continue
-        table = by_name[str(block["table"])]
-        types = {str(c["name"]): c["type"] for c in table["columns"]}
-        if any(types.get(str(f["column"])) == "photo" for f in block.get("fields") or []):
-            photo_classes.append(_table_class(table))
-    if photo_classes:
-        permissions.append(
-            {"kind": "media", "capture": ["photo"], "class": max(photo_classes).value}
-        )
+    photo_class = _photo_class(document, by_name)
+    if photo_class is not None:
+        permissions.append({"kind": "media", "capture": ["photo"], "class": photo_class.value})
     voice = document.get("voice")
     if isinstance(voice, Mapping):
         # An entry of its own: photos and spoken words can differ in class.
         spoken = parse_data_class(voice.get("class", DataClass.INTERNAL.value))
         permissions.append({"kind": "media", "capture": ["speech"], "class": spoken.value})
-    return {"permissions": permissions, "store": {"tables": [_store_table(t) for t in tables]}}
+    models = sorted({str(b["model"]) for b in _blocks(document) if b.get("type") == "document"})
+    if models:
+        # The pages are the app's data: without it nothing above public reaches the model.
+        permissions.append({"kind": "llm", "models": models, "with_data": True})
+    derived: dict[str, Any] = {
+        "permissions": permissions,
+        "store": {"tables": [_store_table(t, _own_list(document, str(t["name"]))) for t in tables]},
+    }
+    offline = _offline_tables(document, by_name)
+    if offline:
+        derived["offline"] = {"tables": offline}
+    return derived
 
 
 #: Permission kinds that follow from the blocks; others (LLM, egress) stay as written.
@@ -952,6 +1543,11 @@ def apply_manifest_spec(manifest: Mapping[str, Any], derived: Mapping[str, Any])
     spec["store"] = dict(derived["store"])
     if not spec["store"]["tables"]:
         spec.pop("store")
+    wanted = (derived.get("offline") or {}).get("tables") or []
+    if wanted:
+        # Tables somebody named by hand stay; a form only adds its own.
+        named = (spec.get("offline") or {}).get("tables") or []
+        spec["offline"] = {"tables": [*named, *(t for t in wanted if t not in named)]}
     offline = spec.get("offline")
     if isinstance(offline, dict):
         names = {t["name"] for t in derived["store"]["tables"]}

@@ -18,8 +18,56 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Chart:** the backup job runs `papaia-studio-postgres` as `70:70` and uses `global.imagePullSecrets`.
   `backup.image.repository` and `tag` are empty by default; a repository of your own needs a tag.
 
+- **Photos** are readable only for the person who took them and for whoever may read an entry that holds them
+  (ADR-0104). Until now every user of an app could read a photo of that app whose id they knew. An app that
+  shows photos to others without keeping their id in a table column of the type `attachment` has to do so.
+
+- **Reviews** also see what a page hands over to a workflow, the checks and limits for read documents, what a model
+  reads there, who an entry can be assigned to with which fields, and the class of photos and speech. A release that
+  changes only one of these waits for a review (ADR-0104).
+- **Reviews** also see other labels of tables, fields, values and steps that existed before, and other values for a
+  connection or a workflow: the arguments of a row action, fixed arguments of a source, the inputs of a start button.
+- **Hand-over:** an entry that somebody changed between the first and the second try no longer goes to papaia Flow
+  unseen in an app without a model; the person sees it first. An entry sent once more after it was deleted is not
+  stored again (ADR-0104).
+- **Limits for read documents:** a yes/no, or a choice the text does not name word for word, no longer turns the
+  traffic light green before a person has confirmed it with "Value is right" or changed it (ADR-0103).
+- **Assigned entries:** people with the same name who can take an entry have a short code behind it, in the list and in
+  the confirmation. After 500 assignments and withdrawals an entry cannot be assigned again, and the app says so (ADR-0104).
+- **Confirmation** of a write into a connection shows every argument that is sent. All confirmations show the names of
+  table and fields below their labels, name the conditions of a filter by columns, make invisible characters visible and
+  say how many characters of a long value are left out. A text full of emoji can be confirmed (ADR-0079, ADR-0104).
+
 ### Added
 
+- Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
+  directly (ADR-0105). Authors choose them under "On the phone" (`spec.home_screen`); the frame bar and the
+  builder show a QR code, the steps for iPhone and Android, or the browser's own installation. The web app
+  manifest of an app (`GET /api/v1/apps/{app}/manifest.webmanifest`) answers only people who may open the
+  app. Apps still need a connection.
+- Block apps are made for phones: the screens are a bar at the lower edge, the rows of a table are cards
+  with a list for sorting, fields do not make Safari zoom, and an open app takes the whole page. Published
+  apps get this with their next version.
+- Entries that go on to a workflow (ADR-0104): a form saves an entry and hands it over to papaia Flow in one
+  step. An entry starts at most one workflow, also after a lost answer, a second try or a time without a
+  connection. "My requests" can list the entries of a table with their state and a button to hand over later;
+  a link in the workflow opens the entry with its photo for people who may see it. The template "Driver orders" is
+  usable before the workflow is enabled. SDK: `store.insert` with `process`, `flow.submit`, `flow.entries`. App tables get
+  the system column `_flow` when a release is first used.
+- Entries assigned to a person (ADR-0104): whoever has the new right `assign` gives an entry to somebody of the
+  directory. That person sees it next to their own entries, confirms it step by step with time and optionally a
+  photo, and can change nothing else about it. The building block "Assigned entries" shows both sides, and the
+  template "Driver orders" has "My orders today" and "Assign orders". Who assigned, changed and confirmed an entry
+  and when is kept with it, and privacy requests cover it. Manifest: `assignment` of a table, `rows: involved` and
+  `assign` of a grant; an app with such a table needs a retention period. SDK: `store.assign`, `store.assignees`,
+  `store.assignments`, filter `_assigned`. An entry a person has not confirmed yet is a task in "My tasks" of the
+  console and the other modules; it names the app, never the entry. A page can be left out for people without a
+  right (`onlyFor`), which is a convenience and no protection. App tables get the system columns `_assignee_sub` and `_trail`.
+- Forms have the switch "Record without a connection too".
+- After an answer of a language model, Studio asks before a mail, a webhook, a start or a decision in papaia Flow and
+  before changing, assigning or deleting entries, and shows target and content (ADR-0104, amends ADR-0082). Until now
+  these were refused. Conditions and recipients that do not fit into the dialog are counted. It names
+  tables, fields and values as the app does, and an entry by its content instead of its id.
 - Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
   papaia Flow and papaia Data in the platform catalog and follows it without a restart, offers its tasks
   to Mein Bereich and Flow and the person's apps to Flow, and translates the roles
@@ -59,6 +107,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Display view: "Show on screen" above an app or `/a/<short name>?view=display` hides the console, offers
   full screen, keeps the screen on where the browser can, and always shows the exit. Not on kiosk
   devices and not for tasks of papaia Flow. An ended session leads to the sign-in, not to old figures.
+- Apps read documents (ADR-0103): the building block "Read document" takes photos or a PDF, a model that sees
+  images copies the pages and fills in the fields, and the person compares and corrects before a new entry
+  is saved. Values that were not read or are not in the text are marked. With the option "Check for dangerous
+  goods", fixed rules look for UN numbers and other signs in the text and the fields; the app never says that
+  goods are free of danger. "Check for hazardous waste" does the same for codes of the European list of waste
+  (also when the asterisk was lost in reading), asbestos and tar. "Traffic light from your own limits" compares
+  the checked values with rules of the author; a missing value or another unit is never good. The block also
+  takes a dictated or typed text instead of pages. Templates "Check a delivery note" (with a
+  choice to look for hazardous waste too) and "Check laboratory values", which holds no limits: until the author
+  enters some, every result is "not decidable". SDK: `studio.media.captureDocument`,
+  `studio.documents.read` and `imageModels` of `studio.app.info`; new bridge host hook `captureDocument`.
+- Model catalog: a backend has the field `images`. **Pages go only to backends marked with it**; without one
+  apps say what the administration has to do. Settings `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` and
+  `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (Helm: `documents.*`). Guide: `docs/guides/documents.md`.
 - Voice input through the shell: a recording dialog with visible state, level and time limit, and
   `POST /gw/v1/speech`, which has the recording recognised by a model of the existing catalog and
   drops it. Off until `PAPAIA_STUDIO_SPEECH_MODEL` names an alias; further settings

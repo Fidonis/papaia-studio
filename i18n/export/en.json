@@ -6095,6 +6095,201 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.applies",
+    "text": "Applies from the next published version. Phones that already have the app may keep the old symbol; removing and adding it again helps.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.color",
+    "text": "Colour",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.blue",
+    "text": "Blue",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.brown",
+    "text": "Brown",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.green",
+    "text": "Green",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.grey",
+    "text": "Grey",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.navy",
+    "text": "Navy",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.purple",
+    "text": "Purple",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.red",
+    "text": "Red",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.teal",
+    "text": "Teal",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icon",
+    "text": "Symbol",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.book-open",
+    "text": "Book",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.boxes",
+    "text": "Warehouse",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.building-2",
+    "text": "Building",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.calendar",
+    "text": "Calendar",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.camera",
+    "text": "Camera",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.chart-column",
+    "text": "Chart",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.clipboard-check",
+    "text": "Clipboard",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.clock",
+    "text": "Clock",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.file-text",
+    "text": "Document",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.gauge",
+    "text": "Gauge",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.house",
+    "text": "House",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.inbox",
+    "text": "Tray",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.layout-grid",
+    "text": "Tiles",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.lightbulb",
+    "text": "Light bulb",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.list-checks",
+    "text": "List with ticks",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.message-square",
+    "text": "Message",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.package",
+    "text": "Parcel",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.route",
+    "text": "Route",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.star",
+    "text": "Star",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.table-2",
+    "text": "Table",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.triangle-alert",
+    "text": "Warning triangle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.truck",
+    "text": "Lorry",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.users",
+    "text": "People",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.wrench",
+    "text": "Wrench",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.name",
+    "text": "Label on the start screen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.nameHint",
+    "text": "About 12 characters; the phone cuts longer names. Without one, the app's name is used.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.phone",
+    "text": "Open on the phone",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.previewLabel",
+    "text": "This is how the app looks on the start screen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.intro",
     "text": "Set everything that the manifest of the app contains here, without writing YAML. Each change edits only the affected line of the file; comments and order stay as they are.",
     "kind": "text"
@@ -6515,6 +6710,16 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.section.homeScreen",
+    "text": "On the phone",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.section.homeScreenIntro",
+    "text": "What the app is called and looks like on the start screen of a phone. Each person adds it there themselves.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.section.llm",
     "text": "Language models",
     "kind": "text"
@@ -6690,8 +6895,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.assign",
+    "text": "Who may assign entries to a person",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.storage.grants.audience",
     "text": "Everyone who may open the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.storage.grants.involvedRows",
+    "text": "Each person sees only their own entries and those assigned to them",
     "kind": "text"
   },
   {
@@ -6935,6 +7150,111 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.assign.accepted",
+    "text": "Accepted",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.addStep",
+    "text": "Add a step",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.all",
+    "text": "All entries, to assign them",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.date",
+    "text": "Due on",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.dateHint",
+    "text": "With a date, the person's list starts with today and with what is still open from before.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.done",
+    "text": "Done",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.mine",
+    "text": "What is assigned to the person, to confirm",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.newStep",
+    "text": "New step",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.noDate",
+    "text": "No date",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.photo",
+    "text": "A photo can be added to “{step}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.photoColumn",
+    "text": "Photo: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.removeStep",
+    "text": "Remove step: {step}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.rights",
+    "text": "You decide who may assign entries when you share the app. An assigned entry can be read by the person it is assigned to, and its content no longer changes in their hands.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.step",
+    "text": "Step {number}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.steps",
+    "text": "What the person confirms",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stepsHint",
+    "text": "One button per step, in this order. The time is recorded with it. These steps belong to the table and apply to all lists of it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stop",
+    "text": "Stop assigning entries",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.stopped",
+    "text": "Entries of “{table}” are no longer assigned",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.table",
+    "text": "Entries of",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.view",
+    "text": "Shows",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.assign.viewHint",
+    "text": "Put both into the app: one for the people who do the work, one for whoever assigns it.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.assistant.hint",
     "text": "For example: “Add a chart by shift”.",
     "kind": "text"
@@ -6975,6 +7295,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.blocks.assignments",
+    "text": "Assigned entries",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.blocks.chart",
     "text": "Chart",
     "kind": "text"
@@ -6987,6 +7312,11 @@
   {
     "key": "features/builder/simple/i18n:simple.blocks.custom",
     "text": "Code building block",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.blocks.document",
+    "text": "Read document",
     "kind": "text"
   },
   {
@@ -7525,6 +7855,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.defaults.document",
+    "text": "Read a document",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.defaults.entries",
     "text": "Entries",
     "kind": "text"
@@ -7735,6 +8070,311 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.document.articleColumn",
+    "text": "Column with the article",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articles",
+    "text": "Your list of dangerous goods articles",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articlesHint",
+    "text": "A table of this app with article and UN number.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articlesNone",
+    "text": "For this, add a table with article and UN number on the “Data” tab.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articlesOff",
+    "text": "No list",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.check",
+    "text": "Check for dangerous goods",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checkHint",
+    "text": "Looks for UN numbers, classes, packing groups and other signs. The app never says that goods are free of danger; a qualified person decides.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checkWaste",
+    "text": "Check for hazardous waste",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checkWasteHint",
+    "text": "Looks for waste codes with an asterisk and words such as asbestos or tar. A code without its asterisk is pointed out. The app never says that waste is harmless; a qualified person decides.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checks",
+    "text": "Checks",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.fields",
+    "text": "Fields to read",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.fieldsHint",
+    "text": "People see every value next to the document and correct it before it is saved.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.hintFor",
+    "text": "Where to find “{field}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.input",
+    "text": "What is read",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputHint",
+    "text": "A text can be typed. The button for dictation appears when voice input with dictation is switched on for the app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.both",
+    "text": "Photo, PDF or text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.document",
+    "text": "Photo or PDF",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.text",
+    "text": "Dictated or typed text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.keepPage",
+    "text": "Keep the pictures of the pages",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.keepText",
+    "text": "Keep the text that was read",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.keepTextHint",
+    "text": "Helps when somebody wants to look something up later.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitDefault",
+    "text": "Limit exceeded",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitField",
+    "text": "Field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitReason",
+    "text": "Reason shown",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitReasonLabel",
+    "text": "Reasons for the result",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResultLabel",
+    "text": "Result of the limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.bad",
+    "text": "Not within the limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.good",
+    "text": "Within the limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.undecided",
+    "text": "Not decidable",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.warn",
+    "text": "Attention",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limits",
+    "text": "Traffic light from your own limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsEmpty",
+    "text": "No limits yet: every result is “not decidable” until you add rules.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsHint",
+    "text": "Compares the checked values with limits you enter. A missing value or another unit is never good.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsOrder",
+    "text": "The rules are looked at from top to bottom, and the first one that fits decides. For a good result add a last rule with the meaning “Good”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsTitle",
+    "text": "Name of the assessment",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.maxPages",
+    "text": "Most pages per document",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.maxPagesHint",
+    "text": "A longer document is refused, so that nobody takes a part for the whole.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.model",
+    "text": "Model",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelBlind",
+    "text": "{name} (reads no images)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelHint",
+    "text": "Only models that read images. The administration marks them in the model catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelTextHint",
+    "text": "A text can be read by every model you may use.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.nextPageLabel",
+    "text": "Picture of page {page}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.noModel",
+    "text": "The administration has to set up a model that reads images and mark it in the model catalog. You can go on building; until then people fill in the fields themselves.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.noModelTitle",
+    "text": "No model reads images yet",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.pageLabel",
+    "text": "Picture of the document",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.resultLabel",
+    "text": "Dangerous goods check",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.found",
+    "text": "Signs found",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.none",
+    "text": "No indication found",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.possible",
+    "text": "Possible",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.unreadable",
+    "text": "Not readable",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.saveIntoHint",
+    "text": "Every checked document becomes one new entry in this table.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.signsLabel",
+    "text": "Signs of dangerous goods",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.textLabel",
+    "text": "Text of the document",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unColumn",
+    "text": "Column with the UN number",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitFor",
+    "text": "Unit of “{field}” is in the field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitHint",
+    "text": "Without this the unit is not checked.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitNone",
+    "text": "Nowhere, do not check it",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitOf",
+    "text": "Unit of the limits for “{field}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitOfHint",
+    "text": "Compared exactly and never converted, for example mg/kg.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.wasteResultLabel",
+    "text": "Hazardous waste check",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.wasteSignsLabel",
+    "text": "Signs of hazardous waste",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.formats.add",
     "text": "Add field",
     "kind": "text"
@@ -7857,6 +8497,131 @@
   {
     "key": "features/builder/simple/i18n:simple.formats.unitHint",
     "text": "Stands after the number, for example kg or hrs.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.addList",
+    "text": "Add a list of the entries",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.choose",
+    "text": "Choose a column",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.columnsHint",
+    "text": "These details are shown with every entry. A photo opens at the press of a button.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.enableText",
+    "text": "Apps may not start this workflow yet. You can use the app already: entries are saved and can be handed over once it is enabled.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.entriesHint",
+    "text": "With a table, entries that are not handed over yet are listed too.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.entriesOf",
+    "text": "Show",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.fields",
+    "text": "What the workflow gets",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.fieldsHint",
+    "text": "Choose the matching column for each field of the workflow.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.labelColumn",
+    "text": "Name of an entry",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.link",
+    "text": "Link to the entry",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.missing",
+    "text": "The workflow needs this field.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.noList",
+    "text": "A list of the entries shows later what became of each one.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.nothing",
+    "text": "Hand over nothing",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offline",
+    "text": "Record without a connection too",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offlineClass",
+    "text": "This works only for data up to the level “Internal” and without columns about people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.offlineHint",
+    "text": "New entries stay encrypted on the device and are sent as soon as the connection is back. Photos need a connection.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.photo",
+    "text": "A photo cannot be handed over. With the link to the entry, everyone who may see it can open the photo.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.requestsNote",
+    "text": "You decide who sees which entries when you share the app. The preview shows examples.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.runsOnly",
+    "text": "Sent requests only",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.switch",
+    "text": "Hand over to a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.switchHint",
+    "text": "Every saved entry starts a workflow in papaia Flow, for example an approval. If that does not work, the entry stays saved and can be handed over later.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.title",
+    "text": "After saving",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.unknownTarget",
+    "text": "The workflow behind “{target}” does not exist yet, or you cannot see it here. Entries are saved and wait until it is enabled. You can also choose another one.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.warnEnable",
+    "text": "{name}: the workflow is not enabled for apps yet. Until then entries are only saved.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.handOver.warnFields",
+    "text": "{name}: what the workflow needs does not match what the form hands over. Check the fields in the building block.",
     "kind": "text"
   },
   {
@@ -8007,6 +8772,11 @@
   {
     "key": "features/builder/simple/i18n:simple.history.screenMoved",
     "text": "Pages reordered",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.history.screenOnlyFor",
+    "text": "Changed who sees a page",
     "kind": "text"
   },
   {
@@ -8552,6 +9322,36 @@
   {
     "key": "features/builder/simple/i18n:simple.inspector.nothingSelected",
     "text": "Select a building block in the preview or the outline to adjust it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyFor",
+    "text": "Show this page to",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForAll",
+    "text": "Everybody who may open the app",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForAssign",
+    "text": "People who may assign entries: {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForHint",
+    "text": "Others do not see the page. This keeps the app tidy and protects nothing: who may read and write is decided by the rights of the table.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForInsert",
+    "text": "People who may add entries: {table}",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.inspector.onlyForLast",
+    "text": "One page has to be there for everybody.",
     "kind": "text"
   },
   {
@@ -10040,6 +10840,26 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.defaultName",
+    "text": "My documents",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.kicker",
+    "text": "Read",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.text",
+    "text": "Photograph papers or choose a PDF, check the values and save them.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.title",
+    "text": "Read documents",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.kinds.form.defaultName",
     "text": "My form",
     "kind": "text"
@@ -10190,8 +11010,18 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templateHandOver",
+    "text": "Hand over to a workflow for approval",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templateKicker",
     "text": "Template",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templateWaste",
+    "text": "Also check for hazardous waste",
     "kind": "text"
   },
   {
@@ -10210,13 +11040,28 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templates.document",
+    "text": "Check a delivery note: read it, compare it and look for dangerous goods.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templates.form",
     "text": "Report defects with a photo and see the latest reports.",
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.templates.lab",
+    "text": "Read a laboratory report and compare its values with your own limits. You enter the limits yourself.",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.templates.list",
     "text": "Keep and search stock with location and quantity.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.orders",
+    "text": "Record orders on the road, also without a connection, pass them on for approval, and give them to a driver who confirms them.",
     "kind": "text"
   },
   {
@@ -10997,6 +11842,11 @@
   {
     "key": "features/inbox/i18n:inbox.kinds.app_view",
     "text": "View app",
+    "kind": "text"
+  },
+  {
+    "key": "features/inbox/i18n:inbox.kinds.assigned_entry",
+    "text": "Assigned entry",
     "kind": "text"
   },
   {
@@ -12160,6 +13010,211 @@
     "kind": "text"
   },
   {
+    "key": "features/runner/i18n:device.document.choose",
+    "text": "Choose file",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.count",
+    "text": "{pages} of at most {count} pages",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.pdf_empty",
+    "text": "This PDF has no pages.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.pdf_locked",
+    "text": "This PDF is protected with a password. Please choose a PDF without a password or photograph the pages.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.pdf_unreadable",
+    "text": "This PDF cannot be read. Please choose another file or photograph the pages.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.too_many",
+    "text": "The document has {pages} pages, this app reads at most {count}. Nothing was taken over. Please split the document or choose a shorter one.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.upload",
+    "text": "The pages could not be saved. Check the connection and try again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.hint",
+    "text": "Photograph every page or choose a PDF. At most {count} pages; a longer document is not taken over.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.intro",
+    "text": "{app} asks for a document. The app gets only pictures of the pages, without location or device data, and stores them under its own data class: {class}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.page",
+    "text": "Page {page}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.preparing",
+    "text": "Preparing the pages …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.remove",
+    "text": "Remove page {page}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.storing",
+    "text": "Saving page {page} of {pages} …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.takePage",
+    "text": "Take page {page}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.title",
+    "text": "Document for {app}",
+    "kind": "title"
+  },
+  {
+    "key": "features/runner/i18n:device.document.use",
+    "text": "Use {count} pages",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.useOne",
+    "text": "Use 1 page",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.action",
+    "text": "On the phone",
+    "kind": "button"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.add",
+    "text": "Add to start screen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.note",
+    "text": "If the entry is missing, this browser cannot do it or the app is already installed. Chrome and Edge can.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.step1",
+    "text": "Open the menu of the browser, usually the three dots.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.step2",
+    "text": "Choose “Install app” or the entry that adds the page to the start screen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.step3",
+    "text": "Confirm. “{name}” is then on the start screen or in the list of apps.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.copied",
+    "text": "The address is copied.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.copy",
+    "text": "Copy address",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.copyFailed",
+    "text": "Copying did not work. Please select the address and copy it by hand.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.declined",
+    "text": "The app was not added. You can do it at any time in the menu of the browser:",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.embedded",
+    "text": "This page is open inside another app, for example a chat. It does not work from here. Open the page in Safari or Chrome and try again there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.install",
+    "text": "Install",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.installHere",
+    "text": "Install on this computer",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.installed",
+    "text": "“{name}” is installed. The symbol may take a few seconds to appear.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.note",
+    "text": "When you open it from the start screen for the first time, you sign in once more.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.step1",
+    "text": "Tap “Share”, the square with the arrow pointing up. In newer versions of Safari it is behind the three dots.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.step2",
+    "text": "Choose the entry with the plus sign in a square; it puts the page on the start screen. If you do not see it, scroll down or tap “More”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.step3",
+    "text": "Leave “Open as Web App” switched on if it is shown, and tap “Add”. “{name}” is then on the start screen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.limits",
+    "text": "The app always needs a connection and does not open offline. Rights and sign-in stay the same.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.offer",
+    "text": "The app gets a symbol of its own and opens directly, without the bars of the browser.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.qrLabel",
+    "text": "QR code with the address {address}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.scan",
+    "text": "Scan the code with your phone's camera, or open this address there. You can then add the app to the start screen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.title",
+    "text": "App on the phone",
+    "kind": "title"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.unreleased",
+    "text": "This app has no published version yet. Share it first; the QR code and the address are then here.",
+    "kind": "text"
+  },
+  {
     "key": "features/runner/i18n:device.listen.cancel",
     "text": "Cancel",
     "kind": "button"
@@ -12277,6 +13332,16 @@
   {
     "key": "features/runner/i18n:device.offline.limits",
     "text": "Only new entries are kept, never changes or deletions, and only data up to the class “internal”. Entries older than 72 hours, entries of other people and entries of stopped apps are discarded. Signing out discards them too.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.offline.notHandedOver.one",
+    "text": "{count} entry is saved, but not handed over yet. Open the app and hand it over there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.offline.notHandedOver.other",
+    "text": "{count} entries are saved, but not handed over yet. Open the app and hand them over there.",
     "kind": "text"
   },
   {
@@ -16715,8 +17780,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.assigneeRemoved",
+    "text": "Entries of “{table}” are no longer assigned to people.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.assigneeWrites",
+    "text": "Entries of “{table}” can be assigned to a person, who may then fill in: {columns}.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.auditRelevant",
     "text": "Whether the app counts as audit-relevant changes.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.call",
+    "text": "Which values “{target}” gets changes.",
     "kind": "text"
   },
   {
@@ -16785,8 +17865,28 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.plain.handover",
+    "text": "The process “{process}” gets in the field “{field}”: {value}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.handoverRemoved",
+    "text": "The process “{process}” no longer gets the field “{field}”.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.plain.intro",
     "text": "What changes with this version:",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.label",
+    "text": "The wording for “{name}” changes.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.labelChanged",
+    "text": "“{before}” will be called “{after}” ({name}).",
     "kind": "text"
   },
   {
@@ -16832,6 +17932,46 @@
   {
     "key": "i18n/user:user.share.plain.reach",
     "text": "Visible to: {after} (before: {before}).",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.reading",
+    "text": "What a model reads from documents, or what of it is stored, changes.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.readingRemoved",
+    "text": "A model no longer reads documents here.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.added",
+    "text": "New check of read documents: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.changed",
+    "text": "The check of read documents changes: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.rule.removed",
+    "text": "This check of read documents is dropped: {rule}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.dangerous_goods",
+    "text": "dangerous goods",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.hazardous_waste",
+    "text": "hazardous waste",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.plain.ruleName.limits",
+    "text": "own limits",
     "kind": "text"
   },
   {
@@ -17005,6 +18145,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.rights.choice.involved",
+    "text": "Everyone adds entries and sees their own and those assigned to them; the people responsible for the app assign them",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.rights.choice.keep",
     "text": "Keep the rights already set",
     "kind": "text"
@@ -17035,8 +18180,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.share.rights.involvedRows",
+    "text": "{operations} (only their own entries and those assigned to them)",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.share.rights.open",
     "text": "Choose rights",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.rights.operations.assign",
+    "text": "assign entries to people",
     "kind": "text"
   },
   {
@@ -18417,6 +19572,11 @@
   {
     "key": "i18n:base.admin.llm.enabled",
     "text": "Active",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.llm.images",
+    "text": "Reads images",
     "kind": "text"
   },
   {
@@ -19885,6 +21045,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.connection_call",
+    "text": "Values for a connection or a workflow",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.constraint",
     "text": "Query restriction",
     "kind": "text"
@@ -19892,6 +21057,11 @@
   {
     "key": "i18n:base.diff.kind.dependency",
     "text": "Library",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.document_reading",
+    "text": "Reading of documents by a model",
     "kind": "text"
   },
   {
@@ -19910,6 +21080,16 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.diff.kind.handover",
+    "text": "Hand-over to a process",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.label",
+    "text": "Other wording",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.diff.kind.llm_tool_use",
     "text": "Function use by a language model",
     "kind": "text"
@@ -19917,6 +21097,11 @@
   {
     "key": "i18n:base.diff.kind.permission",
     "text": "Permission",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.diff.kind.screen_rule",
+    "text": "Check or limit for read documents",
     "kind": "text"
   },
   {
@@ -21721,7 +22906,7 @@
   },
   {
     "key": "i18n:base.privacy.written",
-    "text": "{app} / {table}: {rows} entries the person wrote without being named in them",
+    "text": "{app} / {table}: {rows} entries the person wrote or that are or were assigned to them, without being named in them",
     "kind": "text"
   },
   {
@@ -22745,6 +23930,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.delegation.saved",
+    "text": "The entry is saved, do not enter it again. Grant the delegation once in a new tab, then hand the entry over in {app}.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.delegation.text",
     "text": "Grant it once. The page opens in a new tab, and your entries in {app} stay here. Then send again.",
     "kind": "text"
@@ -22910,6 +24100,51 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.action",
+    "text": "Action",
+    "kind": "button"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.assign",
+    "text": "Assign an entry to a person",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.delete",
+    "text": "Delete entries",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.flow",
+    "text": "Start a workflow",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.mail",
+    "text": "Send an email",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.other",
+    "text": "Carry out an action",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.task",
+    "text": "Complete a task",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.update",
+    "text": "Change entries",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.actions.webhook",
+    "text": "Send data to a webhook",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.affects",
     "text": "Affected: {affected}.",
     "kind": "text"
@@ -22920,13 +24155,48 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.assignee",
+    "text": "Assigned to",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.cancel",
     "text": "Cancel",
     "kind": "button"
   },
   {
+    "key": "i18n:base.runner.write.changed",
+    "text": "The stored entry in {app} is no longer what you entered. So please check what is about to be sent. Nothing happens without your confirmation.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.conditionsMore.one",
+    "text": "and one more condition not shown here",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.conditionsMore.other",
+    "text": "and {count} more conditions not shown here",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.connection",
     "text": "Connection",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.content",
+    "text": "Content",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.contentMore.one",
+    "text": "One more field is not shown here.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.contentMore.other",
+    "text": "{count} more fields are not shown here.",
     "kind": "text"
   },
   {
@@ -22965,6 +24235,26 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.link",
+    "text": "Link to the entry",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.model",
+    "text": "The app {app} has used an answer of a model. So please check what is about to happen. Nothing happens without your confirmation.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.modelTitle",
+    "text": "Please confirm: {action}",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.runner.write.no",
+    "text": "No",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.noObject",
     "text": "not given",
     "kind": "text"
@@ -22975,8 +24265,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.nobody",
+    "text": "Nobody (take the entry back)",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.object",
     "text": "Object",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.photo",
+    "text": "Photo",
     "kind": "text"
   },
   {
@@ -22985,8 +24285,23 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.runner.write.recipientsMore.one",
+    "text": "and one more recipient not shown here",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.recipientsMore.other",
+    "text": "and {count} more recipients not shown here",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.runner.write.reversible",
     "text": "You can undo the change briefly afterwards.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.target",
+    "text": "Target",
     "kind": "text"
   },
   {
@@ -23007,6 +24322,21 @@
   {
     "key": "i18n:base.runner.write.undone",
     "text": "Undone.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.valueMore.one",
+    "text": "One more character is not shown here.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.valueMore.other",
+    "text": "{count} more characters are not shown here.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.runner.write.yes",
+    "text": "Yes",
     "kind": "text"
   },
   {

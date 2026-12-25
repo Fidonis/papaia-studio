@@ -28,9 +28,9 @@ import type { ManifestOptions } from "../../../api/types";
 import { useI18n } from "../../../i18n";
 import { builderPath } from "../../myapps/MyAppsPage";
 import { blockAppFiles, loadBlockTemplate } from "./bundle";
-import { chooseStarter, fieldsFrom, nameFrom, type StarterKind, uniqueSlug } from "./infer";
+import { chooseStarter, fieldsFrom, nameFrom, type StarterKind, type TemplateKind, uniqueSlug } from "./infer";
 import type { ProcessStart } from "../processes/api";
-import { fillable, fromRuntime, type Screens } from "./model";
+import { fillable, fromRuntime, imageModel, type Screens } from "./model";
 import { screensFromSource, type StartData } from "./startFromSource";
 
 /** How long the start page waits for the assistant before using a starter. */
@@ -41,7 +41,7 @@ export interface StartNotice {
   /** `guided`: built from the fields the author named, because no assistant is set up. */
   readonly source: "assistant" | "fallback" | "starter" | "template" | "guided";
   /** Starter or template used (fallback, starter, template). */
-  readonly kind?: StarterKind | "request";
+  readonly kind?: TemplateKind | "request";
   /** Whether keywords matched (fallback). */
   readonly matched?: boolean;
   /** Assistant summary and governance consequence. */
@@ -69,7 +69,11 @@ export interface CreateInput {
    * A ready-made example app from the template gallery (the starter of that
    * kind with its example content and name); wins over `kind`.
    */
-  readonly template?: StarterKind;
+  readonly template?: TemplateKind;
+  /** For the delivery-note template: also check for hazardous waste. */
+  readonly waste?: boolean;
+  /** For the delivery-note template: every checked note goes on to a process (ADR-0104). */
+  readonly handOver?: boolean;
   /** "Request with approval": the app starts this process and shows the person's requests. */
   readonly process?: ProcessStart;
   /** Default name when the description is empty (the card's title). */
@@ -120,7 +124,7 @@ export function defaultTeam(options: ManifestOptions | undefined, groups: readon
 }
 
 /** The example name of a template (its first screen's title) in the given language. */
-export function templateName(kind: StarterKind, locale: "de" | "en"): string {
+export function templateName(kind: TemplateKind, locale: "de" | "en"): string {
   return starterScreens(kind, { locale }).screens[0]?.title ?? kind;
 }
 
@@ -147,15 +151,18 @@ export function useCreateBlockApp(options: ManifestOptions | undefined, groups: 
   const navigate = useNavigate();
   const session = useSession();
   const { t, locale } = useI18n();
+  // Document blocks need a model that reads images; the block says so when there is none.
+  const alias = imageModel(options);
+  const model = alias === undefined ? {} : { model: alias };
   const team = defaultTeam(options, groups, session.user.department);
 
   const startScreens = async (input: CreateInput, name: string): Promise<{ screens: Screens; notice: StartNotice }> => {
     if (input.template !== undefined) {
-      return { screens: fromRuntime(starterScreens(input.template, { title: name, locale })), notice: { source: "template", kind: input.template } };
+      return { screens: fromRuntime(starterScreens(input.template, { title: name, locale, ...model, waste: input.waste === true, handOver: input.handOver === true })), notice: { source: "template", kind: input.template } };
     }
     if (input.process !== undefined) return { screens: requestScreens(input.process, name), notice: { source: "starter", kind: "request" } };
     const neutral = (of: StarterKind, fields = input.fields): Screens =>
-      fromRuntime(neutralScreens(of, { title: name, locale, ...(input.description === "" ? {} : { intro: input.description }), ...(fields === undefined ? {} : { fields }) }));
+      fromRuntime(neutralScreens(of, { title: name, locale, ...model, ...(input.description === "" ? {} : { intro: input.description }), ...(fields === undefined ? {} : { fields }) }));
     const { kind, source } = input;
     if ((kind === "dashboard" || kind === "display") && source !== undefined && source.kind !== "table") {
       const texts = { count: t("simple.start.page.count"), sum: t("simple.start.page.sum", { field: "{field}" }), by: t("simple.start.page.by", { field: "{field}" }), trend: t("simple.start.page.trend"), list: t("simple.start.page.list") };

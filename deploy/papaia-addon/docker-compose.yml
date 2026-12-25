@@ -221,7 +221,7 @@ services:
 
   papaia-studio-console:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_CONSOLE_IMAGE:-ghcr.io/fidonis/papaia-studio-console:0.3.0@sha256:d126b4d54d2832961c297442f886393a9f498edbf2643dad43e4987bd618c542}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_CONSOLE_IMAGE:-ghcr.io/fidonis/papaia-studio-console:0.3.0@sha256:f40a69d8b7c5bef01445e3264df4283137fbcf608311cd4ab723cb1b4f54e54e}  # yamllint disable-line rule:line-length
     environment:
       <<: *common-env
       # The one upstream of the studio host: the console passes these paths on
@@ -251,7 +251,7 @@ services:
   # ---------------------------------------------------------------------------
   papaia-studio-gateway:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.3.0@sha256:dcf2c533f42eb6ab9f5c5030d0e2d2967ec55bc52f98838aa1f11a258ea6da46}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.3.0@sha256:335101de326d002a6565f835bb67051b004c972362ffc85e1e254c798323dd7e}  # yamllint disable-line rule:line-length
     environment:
       <<: *common-env
       PAPAIA_STUDIO_DATABASE_URL: >-
@@ -326,6 +326,8 @@ services:
       PAPAIA_STUDIO_SPEECH_MODEL: ${PAPAIA_STUDIO_SPEECH_MODEL:-}
       PAPAIA_STUDIO_SPEECH_MAX_BYTES: ${PAPAIA_STUDIO_SPEECH_MAX_BYTES:-1048576}
       PAPAIA_STUDIO_SPEECH_TIMEOUT: ${PAPAIA_STUDIO_SPEECH_TIMEOUT:-60}
+      PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS: ${PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS:-8192}
+      PAPAIA_STUDIO_DOCUMENT_TIMEOUT: ${PAPAIA_STUDIO_DOCUMENT_TIMEOUT:-120}
       # Token endpoints of `token_exchange` connectors (ADR-0035). Empty: only
       # the token endpoint of OIDC_ISSUER, which covers every papAIa MCP server.
       PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST: ${PAPAIA_STUDIO_TOKEN_ENDPOINT_ALLOWLIST:-}
@@ -413,7 +415,7 @@ services:
     # The account of the configuration directory: the owner of the erasure
     # journal the core binds in (ADR-0087). The restore action runs as it too.
     user: "${UID:-1000}:${GID:-1000}"
-    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.3.0@sha256:83337924969e4e3aca10bca15e28b3496191692d10e09fa8ed1a2110e15180bc}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.3.0@sha256:30a3245f77200ee447d0ca8a12d899c19ed2232cc35ff30ae619ff608feb2013}  # yamllint disable-line rule:line-length
     environment:
       <<: [*control-plane-env, *erasure-env]
     volumes:
@@ -450,7 +452,7 @@ services:
     # PKI folder for the account of the configuration directory (mode 0700),
     # and migrate reads its CA bundle there.
     user: "${UID:-1000}:${GID:-1000}"
-    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.3.0@sha256:83337924969e4e3aca10bca15e28b3496191692d10e09fa8ed1a2110e15180bc}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.3.0@sha256:30a3245f77200ee447d0ca8a12d899c19ed2232cc35ff30ae619ff608feb2013}  # yamllint disable-line rule:line-length
     restart: "no"
     # The image entrypoint is the control-plane CLI; `migrate` applies the
     # schema and exits.
@@ -483,7 +485,7 @@ services:
   # (uid 10001), which mounts it read-only.
   papaia-studio-erasure-key:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.3.0@sha256:83337924969e4e3aca10bca15e28b3496191692d10e09fa8ed1a2110e15180bc}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_CONTROL_PLANE_IMAGE:-ghcr.io/fidonis/papaia-studio-control-plane:0.3.0@sha256:30a3245f77200ee447d0ca8a12d899c19ed2232cc35ff30ae619ff608feb2013}  # yamllint disable-line rule:line-length
     restart: "no"
     user: "0:0"
     cap_add: [CHOWN, DAC_READ_SEARCH]
@@ -537,7 +539,7 @@ services:
   # the gateway starts.
   papaia-studio-audit-init:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.3.0@sha256:dcf2c533f42eb6ab9f5c5030d0e2d2967ec55bc52f98838aa1f11a258ea6da46}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.3.0@sha256:335101de326d002a6565f835bb67051b004c972362ffc85e1e254c798323dd7e}  # yamllint disable-line rule:line-length
     restart: "no"
     user: "0:0"
     cap_add: [CHOWN, DAC_OVERRIDE]
@@ -570,7 +572,7 @@ services:
   # networks only).
   papaia-studio-app-host:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_APP_HOST_IMAGE:-ghcr.io/fidonis/papaia-studio-app-host:0.3.0@sha256:0e0ac0e67c9fe21cbdc839f802f39bb781be09dbd7f71790904603eaee123b24}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_APP_HOST_IMAGE:-ghcr.io/fidonis/papaia-studio-app-host:0.3.0@sha256:ce0455b43c62e8e2ffaa42426378a7ff267778022d87b1820222e438927e3b07}  # yamllint disable-line rule:line-length
     environment:
       <<: *common-env
       PAPAIA_STUDIO_BUNDLE_STORAGE: filesystem
@@ -608,7 +610,7 @@ services:
   # menu. It never returns data above class `internal` (ADR-0008).
   papaia-studio-builder-mcp:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_BUILDER_MCP_IMAGE:-ghcr.io/fidonis/papaia-studio-builder-mcp:0.3.0@sha256:591c1152ad3e06a019a9cd3eef0fdd27287e9d290bf692c1003c5f9a973bf7ab}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_BUILDER_MCP_IMAGE:-ghcr.io/fidonis/papaia-studio-builder-mcp:0.3.0@sha256:3d99f85b82da520c3687b21178a42a242aca65ff55910b5727ae4ff480f178bf}  # yamllint disable-line rule:line-length
     environment:
       <<: *common-env
       # Gateway and control-plane API at PAPAIA_STUDIO_PUBLIC_URL (the issuer
@@ -640,7 +642,7 @@ services:
   # Synthetic customers, invoices and employees for previews and training.
   papaia-studio-demo-connector:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE:-ghcr.io/fidonis/papaia-studio-demo-connector:0.3.0@sha256:44b4d65d1a078499b18e418333f668913c36fbe67e5d7b55d2392cf09b7d4b20}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_DEMO_CONNECTOR_IMAGE:-ghcr.io/fidonis/papaia-studio-demo-connector:0.3.0@sha256:f1c1790d07f6e5002b5fb519501997d0d07682766f31c69689e3346c572e6ee1}  # yamllint disable-line rule:line-length
     environment:
       PAPAIA_STUDIO_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
       PAPAIA_STUDIO_LOG_FORMAT: json
@@ -666,7 +668,7 @@ services:
   # attaches to the app network, with the public host name as Host and TLS name.
   papaia-studio-doctor:
     <<: *hardening
-    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.3.0@sha256:dcf2c533f42eb6ab9f5c5030d0e2d2967ec55bc52f98838aa1f11a258ea6da46}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_GATEWAY_IMAGE:-ghcr.io/fidonis/papaia-studio-gateway:0.3.0@sha256:335101de326d002a6565f835bb67051b004c972362ffc85e1e254c798323dd7e}  # yamllint disable-line rule:line-length
     entrypoint: ["papaia-studio-doctor"]
     profiles: [actions]
     restart: "no"
@@ -692,7 +694,7 @@ services:
     <<: *hardening
     # The official PostgreSQL 16 on Alpine without gosu (services/postgres, ADR-0101);
     # it runs as 70:70 only and refuses to start as root.
-    image: ${PAPAIA_STUDIO_POSTGRES_IMAGE:-ghcr.io/fidonis/papaia-studio-postgres:0.3.0@sha256:517e9a1f6c7ddd3d4a5837e275e1802c68cd26cff9a9f07d5295b17cc28a3895}  # yamllint disable-line rule:line-length
+    image: ${PAPAIA_STUDIO_POSTGRES_IMAGE:-ghcr.io/fidonis/papaia-studio-postgres:0.3.0@sha256:57634a6910807f353250beeca9d7aea72b76c454e97d8d785b4ed46503343630}  # yamllint disable-line rule:line-length
     user: "70:70"
     # Both files include the configuration initdb wrote. postgresql-tls.conf
     # (suite PKI present) adds TLS 1.3 with the certificate below and a

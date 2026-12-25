@@ -240,11 +240,78 @@ Good to know:
 - **An entry the workflow does not accept** is marked in the form with the reason. The entries stay.
 - When the app has read data above the class the target allows, nothing is sent.
 
+## Entries that go on to a workflow
+
+Use this when entries should stay in the app **and** somebody else has to act on them, for example drivers who
+record orders. The template **Driver orders** shows it ready to use: key figures, the recorded orders with
+their state, and a form with customer, pick-up, delivery, date, goods, dangerous goods and a photo. Two more pages
+show each driver their orders for today and let the dispatcher assign them.
+
+In the settings of a **form**, under **After saving**:
+
+- **Hand over to a workflow**: every saved entry starts a workflow of papaia Flow. Choose for each field of
+  the workflow the column it gets; columns with the same name are matched for you.
+- **A photo cannot be handed over.** Give a text field of the workflow **Link to the entry** instead. Whoever
+  decides opens the link, signs in and sees entry and photo, if they may see the entry in the app.
+- **Record without a connection too**: new entries wait, encrypted, on the device. This works up to the
+  level "Internal" and without columns about people. Photos need a connection.
+
+**My requests** can list the entries of the table instead of the sent requests alone. Every entry then says
+where it stands:
+
+| State | Meaning | What the person can do |
+|---|---|---|
+| Saved, not handed over yet | Nothing was started: the workflow is not enabled yet, papaia Flow could not be reached, or it refused the entry. Or somebody changed the entry before it was sent once more; Studio then shows what goes out and asks | **Hand over now** |
+| Hand-over not confirmed yet | papaia Flow did not answer. The workflow may run already | **Check again**; it never starts a second one |
+| In progress, waiting, approved, rejected, ... | The state in papaia Flow | nothing |
+| Handed over | Somebody else's entry. What became of it is shown in papaia Flow to those who may see it | nothing |
+
+**Before the workflow exists** you can use the app already. Entries are saved and wait in the list; once two
+administrators have enabled the workflow, everyone hands over their own.
+
+**Who sees what:** when you share the app, choose "everyone adds entries and sees only their own". For
+dispatchers, who see all of them, open the settings of the app, **Storage**, and add their group with *read*
+and all entries. Only the person who recorded an entry can hand it over.
+
+### Entries for a particular person
+
+Work also comes the other way: somebody plans it and gives it to a person, for example an order to a driver. Add
+the building block **Assigned entries** twice:
+
+- **What is assigned to the person, to confirm.** With a date column the list starts with today and with what is
+  still open from before. Each step is one button, for example **Accepted** and **Done**; the time is recorded, and
+  you can allow a photo per step.
+- **All entries, to assign them.** Choose a person and press **Assign**. The list offers people who can open the app
+  and may see and edit entries in it. **Take back** makes the entry free again. If you give an entry that is
+  already confirmed to somebody else, the confirmation is removed; the history keeps it. People with the same name
+  have a short code behind it, the same one in the list and in the question before assigning. After an entry
+  has been assigned and taken back 500 times in all, it has to be entered anew.
+
+A person finds a newly assigned entry in **My tasks** as well, also in the other modules of the platform, until the first
+step is confirmed. The task names the app and nothing of the entry; there is no mail.
+
+While an entry is assigned, the person can only confirm it. Its content is changed by those who may edit all
+entries. **History** shows who assigned, changed and confirmed it and when; names are shown only to people who
+assign.
+
+**Who may assign:** when you share the app and choose "everyone adds entries and sees their own and those
+assigned to them", the people responsible for the app assign. For another group, such as dispatchers, open the
+settings of the app, **Storage**, and tick it under **Who may assign entries to a person**. That group sees all entries.
+
+**A page only for some people.** In the settings of a page, **Show this page to** leaves it out for everybody who may
+not assign (or add) entries. The template does this with "Assign orders". This keeps the app tidy and is no protection:
+who may read and write is decided by the rights of the table, also when the page is hidden.
+
+The app needs a retention period, because it now records who did what. Confirming needs a connection.
+
+After an answer of a model in the app, Studio shows what is about to be saved and sent, and asks
+first.
+
 ## Building a display app
 
 A display app hangs on a screen and only shows data. Start with **Display** on the new-app page, or
 turn an app into one with **Show only**; the builder first says what will be removed. It cannot
-contain forms, checklists, workflows, own requests, question boxes, filters, own code, editable tables, row
+contain forms, checklists, workflows, own requests, assigned entries, question boxes, filters, own code, editable tables, row
 buttons, exports or voice; the builder and the check refuse them.
 
 **A display needs company data as its source**: a data view or a function of a connected system. The
@@ -283,6 +350,54 @@ other, and try them by typing.
 Speech recognition needs a model that your administration sets up ([voice.md](voice.md)). Without
 it the app still works: it says that speech recognition is not set up, and people type. With
 **Try out** you can type the commands in the preview; it uses sample data and never records.
+
+## Apps for the phone
+
+- **Preview:** choose **Phone** above the preview. Screens move into a bar at the lower edge, and the rows
+  of a table become cards. This happens by itself; you set nothing.
+- Keep the titles of the screens short, and put the most used ones first: five fit into the bar. With six
+  or more, four stay there and **More** lists the others.
+- **Name, symbol and colour** for the start screen are under **Settings**, **On the phone**. They apply from
+  the next published version. Without a choice the app has its own name and a plain symbol.
+- **Open on the phone** above the preview shows a QR code once the app has a published version.
+- Apps published before 0.3.0 get the new navigation and tables with their next version.
+
+These are web apps: people add them from the browser, not from an app store.
+
+## Reading documents and checking them for dangerous goods
+
+The building block **Read document** lets people photograph a paper or choose a PDF. A model copies the
+text and fills in your fields; the people compare every value with the page next to it, correct it
+and only then save. The quickest start is the template **Check a delivery note**.
+
+1. **Model.** You see the models that read images. If there is none, your administration has to set one
+   up ([documents.md](documents.md)). You can build on; until then people fill in the fields themselves.
+2. **Table and fields.** Every checked document becomes one new entry. Choose the columns to read. A hint
+   such as "top right, starts with LS" helps the model and the people.
+3. **Most pages.** One to eight. A longer document is refused, so that nobody takes a part for the whole.
+4. **Keep picture and text**, if somebody may want to look something up later. Both can hold names: set
+   the class of the table accordingly, because it decides which model may read the pages.
+5. **Check for dangerous goods.** Fixed rules look for UN numbers, classes, packing groups, tunnel codes,
+   limited quantities and other signs, in the text and in the fields. With a table of your own articles
+   and their UN numbers the app also points out goods whose papers say nothing.
+6. **Check for hazardous waste.** Looks for waste codes with an asterisk ("17 06 05*") and words such as
+   asbestos or tar. When a code always has an asterisk and none was read, the app says so. This is another
+   question than dangerous goods; switch on both if you need both answers.
+7. **Traffic light from your own limits.** Enter rules, for example "Lead is greater than 700: Bad, too much
+   lead". The first rule that fits decides, so order them from strict to loose, and end with a rule that means
+   "Good". Name the field that holds the unit: units are compared exactly and never converted. A missing value
+   or another unit gives *not decidable*, never a good result. So does a yes/no, or a choice that is not in the text
+   word for word, until somebody has pressed **Value is right** or changed it. The limits are yours; papaia Studio delivers none. The template
+   **Check laboratory values** has the fields ready and waits for your rules.
+8. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
+   plate …" and get a draft of the fields. They can dictate it when dictation is switched on in the voice settings.
+
+Each check has four results: *signs found*, *possible*, *no indication found* and *not readable*. **It never
+says that a consignment is free of dangerous goods or that waste is harmless.** A model can overlook a line, and the rules only see
+what it copied. A qualified person decides; do not build a process that skips this person.
+
+An app with this building block uses a model. After reading its tables, changing entries, ticking off a checklist
+and sending wait for a confirmation. Put such parts into an app of their own when that gets in the way.
 
 ## Sharing
 

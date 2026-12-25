@@ -9,6 +9,7 @@
  *
  * Run: `node tests/e2e/console/server.ts` after `npm run build -w @papaia-studio/console`.
  */
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
@@ -21,6 +22,8 @@ const DIST = resolve(dirname(fileURLToPath(import.meta.url)), "../../../apps/con
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".pfb": "application/octet-stream",
+  ".ttf": "font/ttf",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
@@ -109,6 +112,16 @@ function stateAnswer(state: string | undefined, key: string): { status: number; 
   return undefined;
 }
 
+/**
+ * The policy of the production console (`apps/console/nginx`), for specs that
+ * depend on it: they set the cookie `smoke_csp`. Inline styles stay allowed,
+ * because the nonce of a request exists only behind nginx.
+ */
+const CSP = /Content-Security-Policy "([^"]+)"/u
+  .exec(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../apps/console/nginx/security-headers.conf.template"), "utf8"))?.[1]
+  ?.replaceAll("${PAPAIA_STUDIO_USERCONTENT_URL}", "http://localhost:4731")
+  .replace("'nonce-$request_id'", "'unsafe-inline'");
+
 /** Pages served from a static file of the build at another path. */
 const ALIASES: Readonly<Record<string, string>> = { "/_kit/specimen": "/_kit/specimen.html" };
 
@@ -163,6 +176,11 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   // `/` is the overview (S-25): the entry document, served as HTML.
   const path = url.pathname === "/" ? "/index.html" : (ALIASES[url.pathname] ?? url.pathname);
   const body = await staticFile(path);
+  if (/(?:^|;\s*)smoke_csp=1/u.test(req.headers.cookie ?? "")) {
+    if (CSP === undefined || CSP.includes("$")) throw new Error("the policy of the console was not understood");
+    // Scripts and workers carry it too, as from nginx.
+    res.setHeader("Content-Security-Policy", CSP);
+  }
   if (body !== undefined) {
     send(res, 200, TYPES[extname(path)] ?? "application/octet-stream", body);
     return;

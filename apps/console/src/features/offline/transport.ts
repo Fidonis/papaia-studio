@@ -18,8 +18,14 @@
  * arrived, the queued entry keeps that id and its replay (`offline.entry_id`)
  * finds the gateway's receipt instead of inserting again. The online call
  * stays an ordinary insert: no offline ceiling, not marked offline.
+ *
+ * An entry that is handed over to a process (ADR-0104) brings the id its form
+ * chose, and takes the process with it into the queue: the replay stores the
+ * row and starts the process, both once. An attempt without any answer for
+ * {@link ANSWER_MS} counts as a lost connection: in a dead spot the browser
+ * still says "online", and nobody waits minutes for a form.
  */
-import type { BridgeTransport, RpcResponse } from "@papaia-studio/sdk/bridge";
+import type { BridgeTransport, GatewayCall, RpcResponse, TransportResponse } from "@papaia-studio/sdk/bridge";
 
 import type { DataClass } from "../../api/types";
 import { type OfflineState } from "./OfflineProvider";
@@ -36,9 +42,14 @@ export interface OfflineQueueOptions {
   readonly isOnline?: () => boolean;
   /** Entry ids (random UUIDs); tests inject them. */
   readonly newId?: () => string;
+  /** {@link ANSWER_MS}; tests shorten it. */
+  readonly answerMs?: number;
 }
 
 const TRANSPORT_ERROR: RpcResponse = { ok: false, error: { code: "transport_error", message_key: "error.transport_error" } };
+
+/** Longest wait for the answer to an insert that can go into the queue. */
+export const ANSWER_MS = 20_000;
 
 /** Message key of a refusal while the platform is updated. */
 const UPDATE_KEY = "gateway.platform_update";
@@ -47,6 +58,12 @@ function keepsForLater(response: RpcResponse): boolean {
   if (response.ok) return false;
   const { code, message_key: key } = response.error;
   return code === "transport_error" || (code === "unavailable" && key === UPDATE_KEY);
+}
+
+/** The id a form chose for an entry with a process; the bridge has checked its shape. */
+function keyOf(process: unknown): string | undefined {
+  const key = typeof process === "object" && process !== null && "key" in process ? process.key : undefined;
+  return typeof key === "string" ? key : undefined;
 }
 
 function online(): boolean {
@@ -60,7 +77,7 @@ export function withOfflineQueue(inner: BridgeTransport, options: OfflineQueueOp
 
   const newId = options.newId ?? (() => crypto.randomUUID());
 
-  async function queue(id: string, table: string, rows: unknown, fallback: RpcResponse): Promise<RpcResponse> {
+  async function queue(id: string, table: string, rows: unknown, process: unknown, fallback: RpcResponse): Promise<RpcResponse> {
     const label = options.bound();
     if (!offlineClassAllowed(label) || !Array.isArray(rows)) return fallback;
     try {
@@ -72,6 +89,7 @@ export function withOfflineQueue(inner: BridgeTransport, options: OfflineQueueOp
         table,
         rows: rows as Readonly<Record<string, unknown>>[],
         label,
+        ...(process === undefined ? {} : { process }),
       });
     } catch {
       // Queue full or storage refused: the app gets the network error.
@@ -80,19 +98,29 @@ export function withOfflineQueue(inner: BridgeTransport, options: OfflineQueueOp
     return { ok: true, result: { ids: [], queued: true } };
   }
 
+  /** The answer, or a transport error when none came in time. */
+  async function answered(call: GatewayCall, signal: AbortSignal): Promise<TransportResponse> {
+    const limit = AbortSignal.timeout(options.answerMs ?? ANSWER_MS);
+    try {
+      return await inner.call(call, AbortSignal.any([signal, limit]));
+    } catch (error) {
+      if (limit.aborted && !signal.aborted) return TRANSPORT_ERROR;
+      throw error;
+    }
+  }
+
   return {
     async call(call, signal) {
       const table = call.params["table"];
       const eligible =
         options.offline.available && call.method === "store.insert" && typeof table === "string" && tables.has(table);
       if (!eligible) return inner.call(call, signal);
-      const id = newId();
-      if (!isOnline()) return queue(id, table, call.params["rows"], TRANSPORT_ERROR);
-      const response = await inner.call({ ...call, params: { ...call.params, idempotency_key: id } }, signal);
-      if (keepsForLater(response)) {
-        return queue(id, table, call.params["rows"], response);
-      }
-      return response;
+      const { rows, process } = call.params;
+      const id = keyOf(process) ?? newId();
+      if (!isOnline()) return queue(id, table, rows, process, TRANSPORT_ERROR);
+      const response = await answered({ ...call, params: { ...call.params, idempotency_key: id } }, signal);
+      // A person confirms in the shell's dialog first; what they are asked about is not stored yet.
+      return keepsForLater(response) ? queue(id, table, rows, process, response) : response;
     },
   };
 }

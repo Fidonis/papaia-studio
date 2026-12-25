@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import cache
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.routing import BaseRoute
 
 from papaia_studio_control_plane import __version__
 from papaia_studio_control_plane.api import (
@@ -75,43 +77,18 @@ accept `Idempotency-Key`.
 """
 
 
-def create_app(settings: Settings | None = None, *, context: AppContext | None = None) -> FastAPI:
-    """Build the ASGI application (``context`` lets tests inject collaborators)."""
-    ctx = context or build_context(settings or Settings())  # type: ignore[call-arg]
-    scheduler = Scheduler(ctx)
-    catalog_loop = catalog_scheduler(ctx)
+@cache
+def _routes() -> tuple[BaseRoute, ...]:
+    """The route table, assembled once per process.
 
-    @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        # Start check first (sicherheit §4.9 (2)): a database behind the erasure
-        # journal serves nothing and runs no job until the core replays it.
-        if ctx.erasure is not None:
-            await ctx.erasure.check(ctx)
-        # Operator-provided catalog entries (B-4EYES); never overwrites. Not while
-        # behind the journal: no work of its own until the core has replayed.
-        if ctx.erasure is None or ctx.erasure.ready:
-            await apply_seed_dir(ctx)
-        if ctx.settings.scheduler_enabled:
-            scheduler.start()
-            if ctx.settings.platform_services_file is not None:
-                catalog_loop.start()
-        try:
-            yield
-        finally:
-            await catalog_loop.stop()
-            await scheduler.stop()
-            await ctx.db.dispose()
-
-    app = FastAPI(
-        title="papaia Studio control plane",
-        version=__version__,
-        description=API_DESCRIPTION,
-        license_info={"name": "MIT", "identifier": "MIT"},
-        lifespan=lifespan,
-    )
-    app.state.ctx = ctx
-    install_error_handlers(app)
-
+    Routes hold no state of an application: handlers read the container from
+    ``request.app``. FastAPI analyses the signature of every endpoint and its
+    dependencies when a router is included and keeps the result with the
+    inclusion, so a further application in the same process starts without
+    repeating that work: the test suite starts one for almost every test. The
+    routes belong to no application, so ``dependency_overrides`` does not reach them.
+    """
+    root = APIRouter()
     api = APIRouter(prefix="/api/v1")
     # Literal paths first: ``/builder/prompt-pack`` and ``/presets:validate``.
     api.include_router(policy_editor.builder_router)
@@ -165,7 +142,47 @@ def create_app(settings: Settings | None = None, *, context: AppContext | None =
         scim.router,
         health.router,
     ):
-        app.include_router(router)
+        root.include_router(router)
+    return tuple(root.routes)
+
+
+def create_app(settings: Settings | None = None, *, context: AppContext | None = None) -> FastAPI:
+    """Build the ASGI application (``context`` lets tests inject collaborators)."""
+    ctx = context or build_context(settings or Settings())  # type: ignore[call-arg]
+    scheduler = Scheduler(ctx)
+    catalog_loop = catalog_scheduler(ctx)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        # Start check first (sicherheit §4.9 (2)): a database behind the erasure
+        # journal serves nothing and runs no job until the core replays it.
+        if ctx.erasure is not None:
+            await ctx.erasure.check(ctx)
+        # Operator-provided catalog entries (B-4EYES); never overwrites. Not while
+        # behind the journal: no work of its own until the core has replayed.
+        if ctx.erasure is None or ctx.erasure.ready:
+            await apply_seed_dir(ctx)
+        if ctx.settings.scheduler_enabled:
+            scheduler.start()
+            if ctx.settings.platform_services_file is not None:
+                catalog_loop.start()
+        try:
+            yield
+        finally:
+            await catalog_loop.stop()
+            await scheduler.stop()
+            await ctx.db.dispose()
+
+    app = FastAPI(
+        title="papaia Studio control plane",
+        version=__version__,
+        description=API_DESCRIPTION,
+        license_info={"name": "MIT", "identifier": "MIT"},
+        lifespan=lifespan,
+        routes=list(_routes()),
+    )
+    app.state.ctx = ctx
+    install_error_handlers(app)
 
     @app.exception_handler(scim.ScimError)
     async def _scim_error(_: Request, exc: scim.ScimError) -> JSONResponse:

@@ -1,0 +1,128 @@
+/**
+ * One app on the home screen (ADR-0105): the document's links to the app's web
+ * app manifest and symbol, the browser's offer to install, and what this
+ * browser can do.
+ *
+ * The links are set by the console after the launch answered, never by the
+ * server for an address: a document of an app somebody may not open names
+ * nothing. The manifest itself is read with the person's session
+ * (`use-credentials`) and answers 404 without the right to open the app.
+ */
+import { useEffect, useState } from "react";
+
+import type { AppLaunch } from "../../api/types";
+import { useMediaQuery } from "../../lib/hooks";
+
+export type HomeScreenApp = Pick<AppLaunch, "app_id" | "slug" | "name" | "home_screen">;
+
+/** Address the app starts with; the slash belongs to it (scope of the manifest). */
+export function appAddress(slug: string, origin: string = window.location.origin): string {
+  return `${origin}/a/${encodeURIComponent(slug)}/`;
+}
+
+/** Address of the symbol the gateway draws (`home_screen.py`). */
+export function homeScreenIconUrl(gatewayBase: string, icon: string, color: string, size: 180 | 192 | 512): string {
+  return `${gatewayBase}/v1/home-screen-icons/${icon}-${color}-${String(size)}.png`;
+}
+
+function element(tag: "link" | "meta", attributes: Readonly<Record<string, string>>): HTMLElement {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);
+  return node;
+}
+
+/** While the app is open, "add to home screen" of the browser means this app. */
+export function useHomeScreenLinks(app: HomeScreenApp, active: boolean, bases: { readonly api: string; readonly gateway: string }): void {
+  const { app_id: appId, home_screen: look } = app;
+  const { name, icon, color } = look;
+  const { api, gateway } = bases;
+  useEffect(() => {
+    if (!active) return undefined;
+    // The links of the page before (the development page has some) come back afterwards.
+    const others = Array.from(document.head.querySelectorAll('link[rel="manifest"], link[rel="apple-touch-icon"]'));
+    for (const other of others) other.remove();
+    const own = [
+      element("link", { rel: "manifest", href: `${api}/apps/${encodeURIComponent(appId)}/manifest.webmanifest`, crossorigin: "use-credentials" }),
+      element("link", { rel: "apple-touch-icon", sizes: "180x180", href: homeScreenIconUrl(gateway, icon, color, 180) }),
+      element("meta", { name: "apple-mobile-web-app-title", content: name }),
+      element("meta", { name: "apple-mobile-web-app-capable", content: "yes" }),
+    ];
+    document.head.append(...own);
+    return () => {
+      for (const node of own) node.remove();
+      document.head.append(...others);
+    };
+  }, [active, appId, name, icon, color, api, gateway]);
+}
+
+/** Chromium's event; not part of the DOM library types. */
+export interface InstallPromptEvent extends Event {
+  prompt(): Promise<unknown>;
+  readonly userChoice: Promise<{ readonly outcome: "accepted" | "dismissed" }>;
+}
+
+export interface InstallOffer {
+  /** Asks the browser; `true` when the person accepted. Absent while the browser offers nothing. */
+  readonly install: (() => Promise<boolean>) | undefined;
+  /** The browser reported the installation while the app was open. */
+  readonly installed: boolean;
+}
+
+/** The browser's own offer to install this app, kept until the person asks for it. */
+export function useInstallOffer(active: boolean): InstallOffer {
+  const [offer, setOffer] = useState<InstallPromptEvent | undefined>();
+  const [installed, setInstalled] = useState(false);
+  useEffect(() => {
+    if (!active) return undefined;
+    const keep = (event: Event): void => {
+      // No banner over the app: the person finds the offer in the frame bar.
+      event.preventDefault();
+      setOffer(event as InstallPromptEvent);
+    };
+    const done = (): void => {
+      setOffer(undefined);
+      setInstalled(true);
+    };
+    window.addEventListener("beforeinstallprompt", keep);
+    window.addEventListener("appinstalled", done);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", keep);
+      window.removeEventListener("appinstalled", done);
+      setOffer(undefined);
+    };
+  }, [active]);
+  return {
+    installed,
+    install:
+      offer === undefined
+        ? undefined
+        : async () => {
+            // An offer can be used once.
+            setOffer(undefined);
+            await offer.prompt();
+            return (await offer.userChoice).outcome === "accepted";
+          },
+  };
+}
+
+/** What the person can do with this browser. */
+export type HomeScreenWay = "ios" | "android" | "embedded" | "desktop";
+
+/**
+ * Judged by the browser's name, because no browser says whether it can add to
+ * the home screen; the texts therefore describe the way and promise nothing.
+ */
+export function homeScreenWay(userAgent: string, touchPoints: number): HomeScreenWay {
+  // iPadOS calls itself a Mac; no Mac has a touch screen.
+  const ios = /iPhone|iPad|iPod/u.test(userAgent) || (userAgent.includes("Macintosh") && touchPoints > 1);
+  // Browser windows inside other apps (chat, mail) have no way to the home screen.
+  if (ios) return userAgent.includes("Safari/") ? "ios" : "embedded";
+  if (userAgent.includes("Android")) return userAgent.includes("; wv)") ? "embedded" : "android";
+  return "desktop";
+}
+
+/** Whether the page runs as an app of its own, opened from the home screen. */
+export function useStandalone(): boolean {
+  const displayMode = useMediaQuery("(display-mode: standalone)");
+  return displayMode || (navigator as Navigator & { readonly standalone?: boolean }).standalone === true;
+}

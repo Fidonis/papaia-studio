@@ -220,6 +220,12 @@ def _body(kind: ConfigKind, name: str, spec: Mapping[str, Any]) -> dict[str, Any
     key = "alias" if kind is ConfigKind.LLM_MODEL else "name"
     body = {field: spec.get(field, default) for field, default in fields.items()}
     body.update({f: spec[f] for f in _OPTIONAL.get(kind, ()) if spec.get(f) is not None})
+    if kind is ConfigKind.LLM_MODEL and isinstance(body["backends"], list):
+        # The server keeps ``images`` only where it is true (ADR-0103).
+        body["backends"] = [
+            {k: v for k, v in b.items() if k != "images" or v} if isinstance(b, Mapping) else b
+            for b in body["backends"]
+        ]
     if kind is ConfigKind.VIEW:
         if spec.get("k_min") is not None and "aggregating" not in spec:
             body["aggregating"] = True
@@ -301,6 +307,8 @@ def _llm_models_from_backends(docs: Sequence[ConfigDocument]) -> list[ConfigDocu
             key_ref = spec.get("api_key_ref") or spec.get("credential_ref")
             if key_ref is not None:
                 backend["api_key_ref"] = key_ref
+            if spec.get("images"):
+                backend["images"] = True
             aliases.setdefault(str(alias), []).append(backend)
             groups.setdefault(str(alias), []).extend(spec.get("required_groups") or [])
             sources[str(alias)] = doc.source

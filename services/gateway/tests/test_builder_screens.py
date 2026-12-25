@@ -531,6 +531,62 @@ def test_processes_only_with_a_target_the_author_may_use() -> None:
         assert len(notes) == 1 and "'leave-request'" in notes[0] and name in notes[0]
 
 
+def _document_app(model: str) -> dict[str, Any]:
+    columns = [{"name": "number", "type": "text"}]
+    blocks = [
+        {"id": "text", "type": "text", "text": "Notes"},
+        {
+            "id": "read",
+            "type": "document",
+            "model": model,
+            "table": "notes",
+            "fields": [{"column": "number"}],
+        },
+    ]
+    return {
+        "version": 1,
+        "tables": [{"name": "notes", "columns": columns}],
+        "screens": [{"id": "main", "title": "Notes", "blocks": blocks}],
+    }
+
+
+def test_documents_only_with_a_model_that_reads_images() -> None:
+    document = _document_app("vision")
+    two = Grounding(image_models=["vision", "eyes"])
+    assert check_sources(document, two, "en") == (document, [])
+    # What the app uses already stays.
+    assert check_sources(document, Grounding(), "en", document) == (document, [])
+    corrected, notes = check_sources(
+        _document_app("default"), Grounding(image_models=["eyes"]), "de"
+    )
+    assert corrected == _document_app("eyes")
+    assert "'default'" in notes[0] and "'eyes'" in notes[0]
+    for grounding in (Grounding(), two):
+        checked, notes = check_sources(_document_app("default"), grounding, "en")
+        assert [b["id"] for b in checked["screens"][0]["blocks"]] == ["text"]
+        assert len(notes) == 1 and "does not read images" in notes[0]
+
+
+def test_a_form_keeps_saving_when_its_process_is_not_available() -> None:
+    form = {
+        "id": "form",
+        "type": "form",
+        "table": "orders",
+        "fields": [{"column": "customer"}],
+        "process": {"target": "driver-orders", "fields": [{"name": "c", "column": "customer"}]},
+    }
+    document = {
+        "version": 1,
+        "tables": [{"name": "orders", "columns": [{"name": "customer", "type": "text"}]}],
+        "screens": [{"id": "main", "title": "Orders", "blocks": [form]}],
+    }
+    allowed = Grounding(allowed_processes=["driver-orders"])
+    assert check_sources(document, allowed, "en") == (document, [])
+    checked, notes = check_sources(document, Grounding(), "en")
+    assert checked["screens"][0]["blocks"] == [{k: v for k, v in form.items() if k != "process"}]
+    assert len(notes) == 1 and "'driver-orders'" in notes[0]
+
+
 def test_summary_names_the_request_blocks() -> None:
     assert "1× process start" in summarize(None, _request_app("leave"), "en")
     assert "1× Liste der eigenen Anträge" in summarize(None, _request_app("leave"), "de")

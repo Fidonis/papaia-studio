@@ -1,0 +1,122 @@
+# Auslesen von Dokumenten einrichten
+
+*English version: [../documents.md](../documents.md).*
+
+Für die Verwaltung. Apps können ein Papier fotografieren oder ein PDF übernehmen, ein Modell die Felder
+ausfüllen lassen und auf Hinweise auf Gefahrgut achten. Das ist **aus**, bis ein Backend im Modellkatalog als
+bildlesend gekennzeichnet ist. Die Apps funktionieren auch ohne: Sie sagen es, und die Personen füllen die
+Felder selbst aus. Die Entscheidung dazu steht in
+[ADR-0103](../../adr/0103-documents-read-by-a-model-and-checked-by-rules.md).
+
+## Wohin die Seiten gehen
+
+```
+Foto oder PDF ─► Dialog der Plattform macht Bilder ─► Gateway speichert sie für die App ─► Modell ─► Text und Werte ─► Person prüft ─► Eintrag
+```
+
+- **Die ganze Seite geht an das gekennzeichnete Backend**, mit jedem Namen und jeder Unterschrift darauf. Ist es
+  Ihr eigenes, bleibt sie bei Ihnen. Betreibt es ein Anbieter, geht die Seite an ihn.
+- Was das Backend protokolliert oder aufbewahrt, liegt außerhalb von papaia Studio. Prüfen Sie es vorher.
+- papaia Studio speichert jede Seite als Foto der App. Weder Seite noch Text werden mitgeschrieben.
+
+## Was Sie brauchen
+
+1. **Ein Modell, das Bilder liest**, hinter einer Adresse, die `POST {base_url}/chat/completions` mit
+   Nachrichten der Art `image_url` (JPEG als `data:`-Adresse) und mit `response_format: json_object`
+   beantwortet. papaia Studio liefert kein Modell mit.
+2. **Die Kennzeichnung im Modellkatalog**: `images: true` am Backend. Eine zweite Person der Verwaltung gibt sie
+   frei.
+
+   ```yaml
+   apiVersion: papaia-studio/v1
+   kind: LlmModel
+   metadata: { name: documents }
+   spec:
+     backends:
+       - id: local-documents
+         base_url: http://llm-proxy.internal/v1
+         model: some-model-that-reads-images
+         location: local
+         max_class: personal
+         images: true
+   ```
+
+   In einem Dokument `kind: LlmBackend` gilt `images: true` für jeden Alias darin.
+3. **Die passende Klasse.** Auf Lieferscheinen stehen oft Namen. Die Klasse der Tabelle entscheidet, welches
+   Backend die Seite lesen darf; eines darunter wird nicht gefragt, und die App sagt, dass sie das nicht darf.
+4. **In der papaia-Plattform:** Der Plattformkatalog muss den Alias mit seiner höchsten Klasse nennen.
+5. **Platz für lange Antworten.** Das Modell wiederholt den Text aller Seiten.
+   `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` (Vorgabe 8192) und `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (Vorgabe 120
+   Sekunden) begrenzen das; das Kontextfenster des Modells muss Bilder und Antwort fassen.
+
+## Messen Sie das Modell, bevor sich jemand darauf verlässt
+
+papaia Studio kann nicht sagen, wie gut Ihr Modell liest. Im Repository liegen 28 erfundene Lieferscheine,
+13 Abfallpapiere und 4 Laborberichte, deutsch und englisch, sauber, schief, dunkel, zerknittert und handschriftlich, mit und ohne Gefahrgut und mit
+Fallen:
+
+```sh
+make bootstrap
+export DOCUMENT_CHECK_KEY=...        # nur, wenn die Adresse einen Schlüssel braucht
+uv run --package papaia-studio-gateway python tests/document-check/measure.py \
+  --base-url https://models.example.com/v1 --model some-model-that-reads-images --repeat 3
+```
+
+Der Bericht nennt getrennt:
+
+| Zeile | Bedeutung |
+|---|---|
+| misses | Gefahrgut auf dem Schein, und die App sagt „keine Hinweise gefunden“. **Sollte 0 sein** |
+| false alarms | Harmloser Schein, und die App sagt „Hinweise gefunden“ oder „möglich“. Zwei Scheine tun das mit Absicht |
+| lost asterisks | Abfallschlüssel, deren Stern das Modell weggelassen hat. Die Prüfung bemerkt die meisten, die Person sieht aber einen falschen Schlüssel |
+| codes misread | Abfallschlüssel und UN-Nummern mit falscher Ziffer. Daraus kann ein anderer gültiger Schlüssel werden: **Das bemerkt keine Regel** |
+| wrongly good | Ein Laborbericht über den erfundenen Grenzwerten, der wegen eines falsch gelesenen Werts gut aussah. **Sollte 0 sein** |
+| not readable | Die App gibt kein Ergebnis. Einen Schein der Sammlung kann niemand lesen |
+| fields wrong | Werte, die vom Schein abweichen, und wie viele die App selbst kennzeichnet |
+
+Nehmen Sie Scheine aus Ihrem Alltag dazu, bevor Sie entscheiden: Die Sammlung ist klein und erfunden. Messen Sie
+neu, wenn sich das Modell ändert.
+
+Zwei offene Modelle, so gemessen (Dezember 2026, llama.cpp auf einem Apple-Rechner, jedes Dokument zweimal). Die
+Dokumente sind erfunden; **echte Papiere können schlechter abschneiden**, messen Sie deshalb auch mit eigenen:
+
+| Modell | Gefahrgut übersehen | Gefährlicher Abfall übersehen | Grenzwerte fälschlich gut | Felder richtig | Mittlere Dauer |
+|---|---|---|---|---|---|
+| Qwen3.5 9B | 0 von 32 | 0 von 16 | 0 von 8 | 372 von 384 | 18 s |
+| Qwen3-VL 8B | 0 von 32 | 0 von 16 | 0 von 8 | 323 von 384 | nicht verglichen |
+
+Das absichtlich verwischte Foto konnte keines lesen; die App sagt das, und die Person füllt die Felder selbst aus.
+Fehlalarme waren bei beiden gleich: 6 von 22 Lieferscheinen, 2 von 10 Abfallpapieren. Das Backend sollte
+Antworten nach einem JSON-Schema (`response_format`) unterstützen, sonst antworten Modelle öfter in einer Form, die
+abgelehnt wird.
+
+## Was die Prüfung kann und was nicht
+
+- Sie findet Hinweise im abgeschriebenen Text und in den Feldern: UN-Nummern, Einträge von
+  Beförderungspapieren, Klasse, Verpackungsgruppe, Tunnelcode, begrenzte Mengen, Gefahrenhinweise und -wörter
+  sowie Artikel aus einer Liste der App.
+- **Sie findet nicht, was das Modell ausgelassen hat**, und keine Ware, deren Papiere nichts sagen und die nicht
+  auf der Liste steht.
+- Die Prüfung auf gefährlichen Abfall arbeitet ebenso mit Abfallschlüsseln und Wörtern wie Asbest oder Teer. Sie
+  kennt die Nummern des Europäischen Abfallverzeichnisses, damit ein verlorener Stern auffällt. Wie oft Ihr
+  Modell einen verliert, zählt der Bericht oben, auch bei kleinen und verschmierten Sternen.
+- Eine falsch gelesene Ziffer kann aus einem gültigen Schlüssel einen anderen machen. Das bemerkt keine Regel,
+  sondern nur der Vergleich durch eine Person.
+- Sie sagt nie, dass kein Gefahrgut dabei ist. Sie ersetzt weder die vorgeschriebenen Kontrollen noch die dafür
+  ausgebildete Person.
+
+## Diktierter oder getippter Text
+
+Apps können Felder auch aus einem Satz ausfüllen. Dafür braucht es kein Modell, das Bilder liest. Der Text geht an
+ein Backend, das für die höchste Klasse der Tabellen der App zugelassen ist. Diktieren braucht die
+Spracherkennung ([sprache.md](sprache.md)).
+
+## Wenn etwas nicht geht
+
+| Was die Personen sehen | Ursache und Abhilfe |
+|---|---|
+| „Das Modell dieser App kann keine Bilder lesen“ | Kein Backend des Alias hat `images: true`, oder der Alias fehlt |
+| „Diese App darf das nicht“ | Die Klasse der Seite liegt über der des Backends oder des Plattformkatalogs |
+| „Mehr Text, als auf einmal gelesen werden kann“ | Die Antwort hat die Tokengrenze erreicht: Grenze anheben oder weniger Seiten |
+| „Das Dokument konnte nicht gelesen werden“ | Das Backend ist ausgefallen, war zu langsam oder hat nicht in der vereinbarten Form geantwortet; die Logzeilen des Gateways nennen die Art des Fehlers ohne Inhalt |
+| „Dieses PDF ist mit einem Passwort geschützt“ | Kopie ohne Passwort verwenden oder die Seiten fotografieren |

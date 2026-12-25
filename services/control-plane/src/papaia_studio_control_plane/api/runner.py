@@ -11,6 +11,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
 from papaia_studio_control_plane.api.schemas_console import (
@@ -19,6 +20,7 @@ from papaia_studio_control_plane.api.schemas_console import (
     CatalogSuggestionOut,
     DataAccessItemOut,
     FramePolicyOut,
+    HomeScreenOut,
     KillNoticeOut,
     LaunchOut,
     LinkPolicyOut,
@@ -210,9 +212,29 @@ async def launch(app_ref: str, ctx: ContextDep, session: SessionDep, actor: Acto
         ),
         media_class=runner.media_class(manifest),  # type: ignore[arg-type]
         offline_tables=runner.offline_tables(manifest),
+        home_screen=HomeScreenOut.model_validate(runner.home_screen(app.name, manifest)),
         issued_at=result.issued_at,
         expires_at=result.expires_at,
         signature=result.signature,
+    )
+
+
+@router.get(
+    "/{app_ref}/manifest.webmanifest",
+    response_class=JSONResponse,
+    summary="Web app manifest of one app, for the home screen",
+)
+async def web_app_manifest(app_ref: str, session: SessionDep, actor: ActorDep) -> JSONResponse:
+    """The web app manifest of an app the caller may open; else 404, as for an unknown app.
+
+    Browsers read it in the background and again after the app was put on the
+    home screen, so it is no use of the app: "recently used" stays as it is.
+    """
+    app, facts = await runner.visible_app(session, actor, app_ref)
+    return JSONResponse(
+        runner.web_app_manifest(app, facts.manifest),
+        media_type="application/manifest+json",
+        headers={"Cache-Control": "no-store"},
     )
 
 

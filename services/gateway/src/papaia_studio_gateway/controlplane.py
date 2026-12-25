@@ -447,6 +447,8 @@ class LlmBackendConfig(_Model):
     #: Highest class this backend is cleared for, read strictly by
     #: :func:`backend_entry`: missing or not exactly a name of the scale closes it.
     max_class: str | None = None
+    #: The administrators marked this backend as able to read images (ADR-0103).
+    images: bool = False
 
 
 def route_ceiling(backend: LlmBackendConfig, routes: PlatformRoutes | None) -> RouteCeiling | None:
@@ -779,6 +781,28 @@ class AssistantMembers(BaseModel):
     members: tuple[AssistantMember, ...] = Field(default=(), max_length=100)
 
 
+class AppPerson(BaseModel):
+    """A person entries of an app can be assigned to (``/internal/v1/apps/people``)."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    sub: Annotated[str, Field(min_length=1, max_length=255)]
+    name: Annotated[str, Field(max_length=255)] = ""
+    groups: tuple[str, ...] = ()
+    #: Active personal account that may open the app; a person looked up by
+    #: subject only to show their name may have lost either.
+    may_open: bool = False
+
+
+class AppPeople(BaseModel):
+    """People of one app; ``more``: the search matched others that were not looked at."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    people: tuple[AppPerson, ...] = Field(default=(), max_length=500)
+    more: bool = False
+
+
 class DataMetricRef(_Model):
     """One version of a metric of papaia Data."""
 
@@ -796,6 +820,34 @@ class DataMetricBinding(_Model):
     def key(self) -> str:
         """Canonical form for comparing a request with the binding."""
         return json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+
+
+_Text = Annotated[str, Field(max_length=120)]
+
+
+class TableLabels(_Model):
+    """What people read instead of the names of one table and its columns."""
+
+    label: _Text = ""
+    columns: dict[str, _Text] = Field(default_factory=dict)
+
+
+class ScreenLabels(_Model):
+    """Labels of the release's screens, for the shell's own dialogs (ADR-0104)."""
+
+    tables: dict[str, TableLabels] = Field(default_factory=dict)
+    #: By column: what people read instead of a stored value.
+    values: dict[str, dict[str, _Text]] = Field(default_factory=dict)
+
+    def table(self, name: str) -> str:
+        """The label of a table, or nothing."""
+        found = self.tables.get(name)
+        return found.label if found is not None else ""
+
+    def column(self, table: str, name: str) -> str:
+        """The label of a column, or nothing."""
+        found = self.tables.get(table)
+        return found.columns.get(name, "") if found is not None else ""
 
 
 class ReleaseDocument(_Model):
@@ -823,6 +875,8 @@ class ReleaseDocument(_Model):
     system_prompts: tuple[Annotated[str, Field(max_length=65_536)], ...] = ()
     #: Data metric selections of the release's screens (S-16); none for older control planes.
     data_metrics: tuple[DataMetricBinding, ...] = ()
+    #: Labels of the release's screens; none for older control planes and hand-written apps.
+    labels: ScreenLabels = Field(default_factory=ScreenLabels)
 
     @field_validator("approved_scopes")
     @classmethod
@@ -1158,6 +1212,41 @@ class ControlPlaneClient:
         except ValueError as exc:
             raise ControlPlaneError("control plane sent invalid JSON for members") from exc
         return list(_validate(AssistantMembers, data, "assistant members").members)
+
+    async def app_people(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        assertion: str,
+        app_id: str,
+        search: str | None = None,
+        ref: str | None = None,
+        subs: Sequence[str] | None = None,
+    ) -> AppPeople:
+        """People who may open an app, the one behind ``ref``, or the names of ``subs``."""
+        body: dict[str, Any] = {"app_id": app_id}
+        if search:
+            body["search"] = search
+        if ref is not None:
+            body["ref"] = ref
+        if subs is not None:
+            body["subs"] = list(subs)
+        try:
+            response = await self._http.post(
+                "/internal/v1/apps/people",
+                params={"tenant": tenant},
+                json=body,
+                headers=self._request_headers(**{"X-Papaia-Studio-Principal": assertion}),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+        if response.status_code != 200:  # noqa: PLR2004
+            raise ControlPlaneError(f"control plane answered {response.status_code} for people")
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise ControlPlaneError("control plane sent invalid JSON for people") from exc
+        return _validate(AppPeople, data, "people")
 
     async def resolve_release(
         self, *, tenant: str, slug: str, release_id: str, assertion: str

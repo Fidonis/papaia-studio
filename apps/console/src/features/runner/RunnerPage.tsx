@@ -10,7 +10,9 @@
 import {
   type Bridge,
   type BridgeHost,
+  type CapturedAttachment,
   type CaptureOutcome,
+  type DocumentOutcome,
   type BridgeTransport,
   createFetchTransport,
   isHostPattern,
@@ -35,18 +37,22 @@ import type { Tone } from "../../components/Feedback";
 import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
 import { useFrameTitle } from "../../lib/frameHeader";
+import { useMediaQuery } from "../../lib/hooks";
 import { FavouriteButton, useFavourites } from "../catalog/favourites";
 import { noteAppOpened } from "../tour/steps";
 import { AppFrame } from "./AppFrame";
 import { AppInfoDrawer } from "./AppInfoDrawer";
 import { CaptureDialog } from "./CaptureDialog";
+import { DocumentDialog } from "./DocumentDialog";
 import { DisplayViewBar } from "./DisplayViewBar";
-import { leaveFullscreen, useFrameFocus, useSelfRetry } from "./displayView";
+import { leaveFullscreen, useFrameFocus, usePhoneDocument, useSelfRetry } from "./displayView";
 import { LaunchFailure } from "./LaunchFailure";
 import { ListenDialog } from "./ListenDialog";
 import { appCeiling, copyDecision, FlowBound, guardLink, type GuardReason, initialBound } from "./flowGuard";
 import { BundleUrlError, bundleUrl, innerPathFrom, readView, safeDownloadUrl, withView } from "./frame";
-import { distinctPageTitle, FrameBar } from "./FrameBar";
+import { COMPACT_QUERY, distinctPageTitle, FrameBar } from "./FrameBar";
+import { HomeScreenDialog } from "./HomeScreenDialog";
+import { useHomeScreenLinks, useInstallOffer, useStandalone } from "./homeScreen";
 import { useFrameSource } from "./frameToken";
 import { createActivitySource } from "../kiosk/idle";
 import { KioskIdleGuard, useKiosk, useSwitchPerson } from "../kiosk/KioskIdle";
@@ -56,7 +62,7 @@ import { withOfflineQueue } from "../offline/transport";
 import type { PreparedPhoto } from "./photo";
 import { SPEECH_SCOPE, speakLocally, speechRefusal, speechSetUp, stopSpeaking, transcribe } from "./speech";
 import { LinkDialog } from "./LinkDialog";
-import { WriteConfirmDialog } from "./WriteConfirmDialog";
+import { actionOf, WriteConfirmDialog } from "./WriteConfirmDialog";
 import { type ProblemCategory, ReportProblemDialog } from "./ReportProblemDialog";
 import { isFirstAddress, useWayBack, WayBackProvider, withoutOrigin } from "./wayBack";
 
@@ -71,6 +77,14 @@ interface PendingCapture {
   readonly resolve: (outcome: CaptureOutcome) => void;
 }
 
+/** A document request waiting for the person; pages already stored survive a retry. */
+interface PendingDocument {
+  readonly maxEdge: number;
+  readonly maxPages: number;
+  readonly stored: Map<PreparedPhoto, CapturedAttachment>;
+  readonly resolve: (outcome: DocumentOutcome) => void;
+}
+
 /** A voice request waiting for the person in the recording dialog. */
 interface PendingListen {
   readonly maxSeconds: number;
@@ -82,7 +96,7 @@ interface PendingListen {
  * Turns a failed upload into the app's answer. Network trouble and server
  * errors are thrown, so the dialog stays open and the person can retry.
  */
-export function uploadRefusal(error: unknown): CaptureOutcome {
+export function uploadRefusal(error: unknown): Extract<CaptureOutcome, { status: "refused" }> {
   if (error instanceof ApiError && error.status !== 0 && error.status < 500) {
     const retryAfter = error.problem.retry_after;
     return { status: "refused", code: error.code, ...(typeof retryAfter === "number" ? { retryAfter } : {}) };
@@ -125,17 +139,30 @@ export function withFlowBound(inner: BridgeTransport, onCall: () => void): Bridg
 
 const NO_DELEGATION = "gateway.flow_delegation_required";
 
+/** What became of a start: the answer itself, or its part `process` when an entry was saved with it (ADR-0104). */
+function startOf(method: string, result: unknown): { readonly status?: unknown; readonly message_key?: unknown } | undefined {
+  if (method !== "store.insert" && method !== "flow.submit") return undefined;
+  const answer = method === "store.insert" ? (result as { readonly process?: unknown } | null)?.process : result;
+  return typeof answer === "object" && answer !== null ? answer : undefined;
+}
+
+/** What waits for the delegation: a start to send again, a saved entry to hand over, or nothing any more. */
+export type DelegationNeed = "send" | "saved" | "none";
+
 /**
  * Wraps the gateway transport so that the shell learns when papaia Flow
- * refuses a start for want of the person's delegation (`true`), and when a
- * later one went through (`false`). The app cannot open Flow's page itself.
+ * refuses a start for want of the person's delegation, and when a
+ * later one went through. An entry is saved whatever becomes of its
+ * start, so the refusal may stand inside a successful answer. The app cannot
+ * open Flow's page itself.
  */
-export function withDelegationWatch(inner: BridgeTransport, onChange: (needed: boolean) => void): BridgeTransport {
+export function withDelegationWatch(inner: BridgeTransport, onChange: (need: DelegationNeed) => void): BridgeTransport {
   return {
     async call(call, signal) {
       const response = await inner.call(call, signal);
-      if (!response.ok && response.error.message_key === NO_DELEGATION) onChange(true);
-      else if (response.ok && call.method === "egress.send") onChange(false);
+      const start = response.ok ? startOf(call.method, response.result) : undefined;
+      if ((response.ok ? start?.message_key : response.error.message_key) === NO_DELEGATION) onChange(call.method === "egress.send" ? "send" : "saved");
+      else if (response.ok && (call.method === "egress.send" || start?.status === "started")) onChange("none");
       return response;
     },
   };
@@ -237,9 +264,10 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   const speechAvailable = speechSetUp(useSession());
   const switchPerson = useSwitchPerson();
   /** Flow's page for the delegation, while a start waits for it; `null`: the platform lists none. */
-  const [delegation, setDelegation] = useState<{ readonly url: string | null } | undefined>();
+  const [delegation, setDelegation] = useState<{ readonly url: string | null; readonly saved: boolean } | undefined>();
   const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
   const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
+  const [pendingDocument, setPendingDocument] = useState<PendingDocument | null>(null);
   const [pendingListen, setPendingListen] = useState<PendingListen | null>(null);
   /** When the person last closed the recording dialog without a recording. */
   const listenClosedAt = useRef(Number.NEGATIVE_INFINITY);
@@ -262,6 +290,13 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   // A shared terminal keeps "Switch person", a Flow task its way back: no display view there.
   const displayable = kiosk === null && taskId === undefined;
   const display = displayable && view.display;
+  usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !display);
+  // A shared terminal and a single task of Flow are nothing for somebody's home screen.
+  const installable = displayable && !killed && launch.bundle_path !== null;
+  useHomeScreenLinks(launch, installable, { api: config.apiBase, gateway: config.gatewayBase });
+  const installOffer = useInstallOffer(installable);
+  const standalone = useStandalone();
+  const [homeScreenOpen, setHomeScreenOpen] = useState(false);
   const inner = innerPathFrom(params["*"], view.search, location.hash);
   const lastInner = useRef(inner);
   // The deep link is applied once when the app loads; later moves go through `navigate` events.
@@ -283,13 +318,15 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   }, [config.usercontentOrigin, launch.bundle_path, initialInner]);
 
   const watchDelegation = useCallback(
-    (needed: boolean): void => {
-      if (!needed) {
+    (need: DelegationNeed): void => {
+      if (need === "none") {
         setDelegation(undefined);
         return;
       }
       // Without an address the app's own sentence says where to go.
-      api.flowDelegation().then(setDelegation, () => undefined);
+      api.flowDelegation().then(({ url }) => {
+        setDelegation({ url, saved: need === "saved" });
+      }, () => undefined);
     },
     [api],
   );
@@ -398,6 +435,26 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         );
       });
     },
+    captureDocument: (request, signal) => {
+      if (!launch.granted_scopes.includes(MEDIA_SCOPE) || launch.media_class == null) {
+        return Promise.resolve({ status: "refused", code: "undeclared" });
+      }
+      return new Promise<DocumentOutcome>((resolve) => {
+        const pending: PendingDocument = { maxEdge: request.maxEdge, maxPages: request.maxPages, stored: new Map(), resolve };
+        setPendingDocument((previous) => {
+          previous?.resolve({ status: "cancelled" });
+          return pending;
+        });
+        signal.addEventListener(
+          "abort",
+          () => {
+            resolve({ status: "cancelled" });
+            setPendingDocument((current) => (current === pending ? null : current));
+          },
+          { once: true },
+        );
+      });
+    },
     listen: (request, signal) => {
       if (!launch.granted_scopes.includes(SPEECH_SCOPE)) {
         return Promise.resolve({ status: "refused", code: "undeclared" });
@@ -448,7 +505,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
       const receipt = tr.t("runner.write.receipt", { time: tr.dateTime(done.executedAt), id: done.id });
       const undo = done.undo;
       toast.show(receipt, "success", {
-        title: `${done.connection}: ${done.function}`,
+        title: `${done.connection}: ${done.operation === undefined ? done.function : tr.t(actionOf(done.operation))}`,
         // The kit's undo window (at least 10 s), as long as the gateway's undo token lives.
         ...(undo === undefined
           ? {}
@@ -489,6 +546,32 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   };
 
   const discardApp = offline.discardApp;
+  const upload = async (photo: PreparedPhoto): Promise<CapturedAttachment> => {
+    const receipt = await api.uploadAttachment(photo.blob, { appSlug: launch.slug, releaseId: launch.release_id, frame: await frame() });
+    return { attachmentId: receipt.id, width: receipt.width, height: receipt.height, bytes: receipt.bytes };
+  };
+  const storeDocument = async (pages: readonly PreparedPhoto[], onPage: (page: number) => void): Promise<void> => {
+    const pending = pendingDocument;
+    if (pending === null) return;
+    let outcome: DocumentOutcome;
+    try {
+      const stored: CapturedAttachment[] = [];
+      for (const [i, page] of pages.entries()) {
+        onPage(i + 1);
+        // Raised first, like every gateway call: the upload is decided in the frame.
+        bound.raise();
+        const receipt = pending.stored.get(page) ?? (await upload(page));
+        pending.stored.set(page, receipt);
+        stored.push(receipt);
+      }
+      outcome = { status: "captured", pages: stored };
+    } catch (error) {
+      outcome = uploadRefusal(error);
+      if (outcome.code === "session_expired") markExpired();
+    }
+    pending.resolve(outcome);
+    setPendingDocument(null);
+  };
   const usePhoto = async (photo: PreparedPhoto): Promise<void> => {
     const pending = pendingCapture;
     if (pending === null) return;
@@ -496,11 +579,10 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     try {
       // Raised first, like every gateway call: the upload is decided in the frame.
       bound.raise();
-      const receipt = await api.uploadAttachment(photo.blob, { appSlug: launch.slug, releaseId: launch.release_id, frame: await frame() });
-      outcome = { status: "captured", photo: { attachmentId: receipt.id, width: receipt.width, height: receipt.height, bytes: receipt.bytes } };
+      outcome = { status: "captured", photo: await upload(photo) };
     } catch (error) {
       outcome = uploadRefusal(error);
-      if (outcome.status === "refused" && outcome.code === "session_expired") markExpired();
+      if (outcome.code === "session_expired") markExpired();
     }
     pending.resolve(outcome);
     setPendingCapture(null);
@@ -619,6 +701,13 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
                 },
               }
             : {})}
+          {...(installable && !standalone
+            ? {
+                onHomeScreen: () => {
+                  setHomeScreenOpen(true);
+                },
+              }
+            : {})}
           onReportProblem={openReport}
           onOpenInfo={() => {
             setInfoOpen(true);
@@ -650,7 +739,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
             </>
           }
         >
-          <p>{tr.t("runner.delegation.text", { app: launch.name })}</p>
+          <p>{tr.t(delegation.saved ? "runner.delegation.saved" : "runner.delegation.text", { app: launch.name })}</p>
         </Alert>
       )}
       <div ref={main} id="main" className="runner__main" tabIndex={-1}>
@@ -683,6 +772,16 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
           setPendingCapture(null);
         }}
       />
+      <DocumentDialog
+        request={pendingDocument}
+        appName={launch.name}
+        className={launch.media_class == null ? "" : tr.label("dataClass", launch.media_class)}
+        onUse={storeDocument}
+        onCancel={() => {
+          pendingDocument?.resolve({ status: "cancelled" });
+          setPendingDocument(null);
+        }}
+      />
       <ListenDialog
         request={pendingListen}
         appName={launch.name}
@@ -691,6 +790,14 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
           listenClosedAt.current = performance.now();
           pendingListen?.resolve({ status: "cancelled" });
           setPendingListen(null);
+        }}
+      />
+      <HomeScreenDialog
+        open={homeScreenOpen}
+        app={launch}
+        offer={installOffer}
+        onClose={() => {
+          setHomeScreenOpen(false);
         }}
       />
       <AppInfoDrawer
@@ -742,6 +849,8 @@ function OpenedApp({ appRef: ref }: { readonly appRef: string }): ReactNode {
   // app that could not be opened at all is asked for again. A refusal (rights,
   // withdrawn app) still removes it and is not repeated.
   const outage = query.isError && readView(search).display && (query.error.status === 0 || query.error.status >= 500);
+  // Already while the app loads, so that the page does not jump.
+  usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !readView(search).display && (query.isPending || query.data !== undefined) && !(query.isError && !outage));
   useSelfRetry(outage && query.data === undefined, () => void query.refetch());
   // An app link must not be followed by the guided tour (ADR-0063).
   useEffect(noteAppOpened, []);

@@ -89,6 +89,38 @@ function stubImagePipeline(): { drawn: { width: number; height: number }[] } {
   return { drawn };
 }
 
+describe("documents in the runner (ADR-0103)", () => {
+  it("stores every page in the app's frame and stores none twice after a retry", async () => {
+    stubImagePipeline();
+    let uploads = 0;
+    const { port, calls } = await mount(MEDIA_LAUNCH, () => json({ ok: true, result: null }), {
+      "POST /gw/v1/attachments": () => {
+        uploads += 1;
+        // The second page is lost once.
+        if (uploads === 2) return json({ ok: false, error: { code: "unavailable", message_key: "gateway.unavailable" } }, 503);
+        return json({ id: `6f1c1f43-3c55-4b52-9d5c-2f1f6f9f6a1${String(uploads)}`, width: 2048, height: 1536, bytes: 8 }, 201);
+      },
+    });
+    const answer = request(port, "d1", "media.document", { max_pages: 2 });
+    await screen.findByRole("dialog", { name: "Document for Purchase requests" });
+    await userEvent.upload(screen.getByTestId("document-file"), [new File(["1"], "1.png", { type: "image/png" }), new File(["2"], "2.png", { type: "image/png" })]);
+    await userEvent.click(await screen.findByRole("button", { name: "Use 2 pages" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("could not be saved");
+    await userEvent.click(screen.getByRole("button", { name: "Use 2 pages" }));
+    const result = (await answer) as { ok: boolean; result: { pages: { attachment_id: string }[] } };
+    expect(result.ok).toBe(true);
+    expect(result.result.pages.map((p) => p.attachment_id.slice(-1))).toEqual(["1", "3"]);
+    expect(calls.filter((c) => c.url.endsWith("/gw/v1/attachments"))).toHaveLength(3);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("refuses an app without the photo permission before a dialog opens", async () => {
+    const { port } = await mount(LAUNCH, () => json({ ok: true, result: null }));
+    expect(await request(port, "d1", "media.document", {})).toMatchObject({ ok: false, error: { code: "undeclared" } });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
 describe("photo capture in the runner (S6)", () => {
   it("opens the dialog, re-encodes the chosen file and stores it in the app's frame", async () => {
     const { drawn } = stubImagePipeline();

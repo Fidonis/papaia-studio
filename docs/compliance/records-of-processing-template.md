@@ -39,6 +39,7 @@ There are two kinds of entries:
 | Sources | Connectors / views in scopes | View `open-orders` (ERP) |
 | Recipients | Reach, egress targets, export scopes | Department purchasing (≈ 40 users); export xlsx |
 | LLM processing | `llm` scopes and routing | Local model only |
+| Document reading (**manual**) | Permission `media:photo` of the app and its class; `llm` scope and the backend marked `images` behind it | Delivery notes with names of contacts; local model; picture and text kept with the entry |
 | Speech processing (**manual**) | Permission `media:speech` of the app and its class; backend of the model in `PAPAIA_STUDIO_SPEECH_MODEL`. The export names the use of speech, not the backend | Dictation of notes; local speech model; recording not kept |
 | Third-country transfers | Connector and LLM catalog; the backend of the speech model has to be added by hand | None |
 | Retention | `metadata.retention_days` | 365 days |

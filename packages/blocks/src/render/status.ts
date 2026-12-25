@@ -7,6 +7,7 @@ import type { ComponentChild } from "preact";
 
 import type { StoreFigureGroup } from "@papaia-studio/sdk";
 
+import { matches } from "../checks/compare.js";
 import type { StatusBlock, StatusRule, StatusTone, Table } from "../types.js";
 import { cellText, html, tableOfSource, uid, type Env } from "./env.js";
 import { formatNumber, toNumber, type DataRow, type Value } from "./format.js";
@@ -16,27 +17,6 @@ import { columnOf, isGroupable, MAX_GROUPS, question, type Choice, type Question
 
 const DEFAULT_LIMIT = 20;
 const ORDER: readonly StatusTone[] = ["bad", "warn", "neutral", "good"];
-
-function matches(cell: Value, rule: StatusRule): boolean {
-  if (rule.op === "eq" && typeof rule.value !== "number") {
-    return (typeof cell === "string" || typeof cell === "number" || typeof cell === "boolean") && String(cell) === String(rule.value);
-  }
-  const value = toNumber(cell);
-  const bound = typeof rule.value === "number" ? rule.value : undefined;
-  if (value === undefined || bound === undefined) return false;
-  switch (rule.op) {
-    case "eq":
-      return value === bound;
-    case "gte":
-      return value >= bound;
-    case "lte":
-      return value <= bound;
-    case "gt":
-      return value > bound;
-    case "lt":
-      return value < bound;
-  }
-}
 
 export interface Entry {
   readonly label: string;

@@ -10,6 +10,11 @@ import type { StarterKind } from "./starters.js";
 import { foldPhrase } from "./phrases.js";
 import type { Block, Column, ColumnType, FilterField, KpiBlock, ScreensV1, Voice, VoiceCommand } from "./types.js";
 
+/** Kinds with a neutral version. `orders` is an example only: its process and its fields belong together. */
+export type NeutralKind = Exclude<StarterKind, "orders">;
+
+export const NEUTRAL_KINDS: readonly NeutralKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document"];
+
 /** A field the author named, with the type the console inferred from the words. */
 export interface NeutralField {
   readonly label: string;
@@ -17,6 +22,8 @@ export interface NeutralField {
 }
 
 export interface NeutralOptions {
+  /** Alias of a model that reads images, for `document`; default `default`. */
+  model?: string;
   /** Title of the first screen (the app's name). */
   title?: string;
   /** A first line of text for the app (the author's description). */
@@ -28,13 +35,14 @@ export interface NeutralOptions {
 
 const TEXT = {
   de: {
-    title: { dashboard: "Übersicht", form: "Erfassung", checklist: "Checkliste", list: "Liste", display: "Anzeige", voice: "Sprach-App" },
+    title: { dashboard: "Übersicht", form: "Erfassung", checklist: "Checkliste", list: "Liste", display: "Anzeige", voice: "Sprach-App", document: "Dokumente auslesen" },
     intro: {
       dashboard: "Kennzahlen zu Ihren Einträgen.",
       form: "Erfassen Sie hier neue Einträge.",
       checklist: "Haken Sie jeden Punkt ab, sobald er erledigt ist.",
       list: "Einträge sammeln, suchen und bearbeiten.",
       display: "Der aktuelle Stand auf einen Blick.",
+      document: "Fotografieren Sie ein Dokument oder wählen Sie ein PDF, vergleichen Sie die Werte und speichern Sie sie.",
       voice: "Bedienen Sie diese App mit Sprache oder tippen Sie die Befehle. „Hilfe“ zeigt, was möglich ist.",
     },
     entries: "Einträge",
@@ -58,16 +66,19 @@ const TEXT = {
       categoryA: "Kategorie A",
       categoryB: "Kategorie B",
     },
+    page: "Erste Seite",
+    fullText: "Gelesener Text",
     checklistColumns: { item: "Punkt", done: "Erledigt", period: "Zeitraum", note: "Notiz" },
   },
   en: {
-    title: { dashboard: "Overview", form: "Records", checklist: "Checklist", list: "List", display: "Display", voice: "Voice app" },
+    title: { dashboard: "Overview", form: "Records", checklist: "Checklist", list: "List", display: "Display", voice: "Voice app", document: "Read documents" },
     intro: {
       dashboard: "Key figures of your entries.",
       form: "Record new entries here.",
       checklist: "Tick each point as soon as it is done.",
       list: "Collect, search and edit entries.",
       display: "The current state at a glance.",
+      document: "Photograph a document or choose a PDF, compare the values and save them.",
       voice: "Use this app by voice or type the commands. \"Help\" shows what is possible.",
     },
     entries: "Entries",
@@ -91,6 +102,8 @@ const TEXT = {
       categoryA: "Category A",
       categoryB: "Category B",
     },
+    page: "First page",
+    fullText: "Text that was read",
     checklistColumns: { item: "Point", done: "Done", period: "Period", note: "Note" },
   },
 } as const;
@@ -175,7 +188,7 @@ function voiceCommands(say: (typeof TEXT)["de" | "en"]["say"], columns: readonly
 }
 
 /** A complete, valid app of the given kind without example content. */
-export function neutralScreens(kind: StarterKind, opts: NeutralOptions = {}): ScreensV1 {
+export function neutralScreens(kind: NeutralKind, opts: NeutralOptions = {}): ScreensV1 {
   const x = TEXT[opts.locale ?? "de"];
   const fill = (text: string, values: Readonly<Record<string, string>>): string => text.replace(/\{(\w+)\}/gu, (all, key: string) => values[key] ?? all);
   const title = (opts.title ?? "").trim().slice(0, 120) || x.title[kind];
@@ -206,14 +219,17 @@ export function neutralScreens(kind: StarterKind, opts: NeutralOptions = {}): Sc
   }
 
   const f = x.fields;
-  const defaults: Readonly<Record<Exclude<StarterKind, "checklist">, NeutralField[]>> = {
+  const defaults: Readonly<Record<Exclude<NeutralKind, "checklist">, NeutralField[]>> = {
     form: [{ label: f.title, type: "text" }, { label: f.date, type: "date" }, { label: f.note, type: "longtext" }],
     list: [{ label: f.name, type: "text" }, { label: f.quantity, type: "integer" }, { label: f.note, type: "longtext" }],
+    document: [{ label: f.title, type: "text" }, { label: f.date, type: "date" }, { label: f.note, type: "longtext" }],
     voice: [{ label: f.name, type: "text" }, { label: f.date, type: "date" }, { label: f.note, type: "longtext" }],
     display: [{ label: f.name, type: "text" }, { label: f.category, type: "choice" }, { label: f.value, type: "decimal" }, { label: f.date, type: "date" }],
     dashboard: [{ label: f.name, type: "text" }, { label: f.category, type: "choice" }, { label: f.value, type: "decimal" }, { label: f.date, type: "date" }],
   };
-  const columns = columnsOf(fields.length > 0 ? fields : defaults[kind]);
+  // Pictures cannot be read from a document; an app that only names pictures starts with the usual fields.
+  const named = kind === "document" ? fields.filter((field) => field.type !== "photo") : fields;
+  const columns = columnsOf(named.length > 0 ? named : defaults[kind]);
   // The neutral dashboard and display group by a category with two generic choices.
   const withChoices = fields.length === 0 && (kind === "dashboard" || kind === "display") ? columns.map((col) => (col.label === f.category ? { ...col, type: "choice" as const, options: [f.categoryA, f.categoryB] } : col)) : columns;
   const table = { name: "entries", label: x.entries, class: "internal" as const, columns: withChoices };
@@ -221,6 +237,28 @@ export function neutralScreens(kind: StarterKind, opts: NeutralOptions = {}): Sc
   const list: Block = { id: "entries-table", type: "table", source: "entries", title: x.allEntries, search: true };
   const base = { version: 1 as const, sources: { entries: { kind: "table" as const, table: "entries" } }, tables: [table] };
 
+  if (kind === "document") {
+    // The page and its text are kept, so that a value can be looked up later.
+    const page = { name: columnName(x.page, new Set(withChoices.map((c) => c.name))), label: x.page, type: "photo" as const };
+    const text = { name: columnName(x.fullText, new Set([...withChoices.map((c) => c.name), page.name])), label: x.fullText, type: "longtext" as const };
+    const read: Block = {
+      id: "read-document",
+      type: "document",
+      model: opts.model ?? "default",
+      table: "entries",
+      fields: withChoices.map((c) => ({ column: c.name })),
+      pageColumn: page.name,
+      textColumn: text.name,
+    };
+    return {
+      ...base,
+      tables: [{ ...table, columns: [...withChoices, page, text] }],
+      screens: [
+        { id: "main", title, blocks: [introBlock, read] },
+        { id: "entries", title: x.allEntries, blocks: [{ ...list, title: x.entries, columns: withChoices.map((c) => ({ field: c.name })) }] },
+      ],
+    };
+  }
   if (kind === "form") {
     return { ...base, screens: [{ id: "main", title, blocks: [introBlock, { ...form, width: "half" }, { ...list, width: "half" }] }] };
   }

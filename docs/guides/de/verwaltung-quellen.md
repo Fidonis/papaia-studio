@@ -166,6 +166,12 @@ unbekannte Stufe des Modells als „nicht verfügbar“. Jede dieser Ablehnungen
 ins Audit-Log mit dem Code des Gateways (`class_exceeded`, `invalid_data_class` oder
 `route_class_unknown`) als Fehlercode.
 
+### Modell zum Auslesen von Dokumenten
+
+Apps können fotografierte Dokumente und PDFs auslesen lassen, sobald ein Backend im Modellkatalog mit
+`images: true` gekennzeichnet ist. **Ab dann gehen die Seiten mit allem, was darauf steht, an dieses
+Backend.** Einrichten und ein Modell messen: [dokumente.md](dokumente.md).
+
 ### Modell zur Spracherkennung
 
 Auch das Modell, das gesprochene Worte in Text umwandelt, steht in diesem Katalog und unterliegt

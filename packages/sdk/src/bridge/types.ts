@@ -87,6 +87,13 @@ export interface BridgeHost {
    */
   capturePhoto?(request: CaptureRequest, signal: AbortSignal): Promise<CaptureOutcome>;
   /**
+   * Opens the shell's document dialog for `media.document` (ADR-0103): several
+   * photos, or a PDF whose pages the shell turns into JPEGs. Every page is
+   * uploaded like a photo. A document with more than `maxPages` pages is refused
+   * in the dialog, never shortened. Required for `media.document`.
+   */
+  captureDocument?(request: DocumentRequest, signal: AbortSignal): Promise<DocumentOutcome>;
+  /**
    * Opens the shell's own recording dialog for `media.listen` (ADR-0090):
    * visible recording state, start and stop by button, stop at `maxSeconds`,
    * recognition through the gateway. Audio never reaches the app frame.
@@ -103,8 +110,9 @@ export interface BridgeHost {
   speak?(request: SpeakRequest, signal: AbortSignal): Promise<boolean> | boolean;
   /**
    * Shows the shell's own confirmation of a write into a connection (pattern
-   * 4, pattern 5 for deletes) outside the app frame. Resolves `true` only when
-   * the person confirmed; without it nothing is sent (S-04 no. 3). `signal`
+   * 4, pattern 5 for deletes), or of another effect after a model answer
+   * (`request.operation`, ADR-0104), outside the app frame. Resolves `true` only
+   * when the person confirmed; without it nothing is sent (S-04 no. 3). `signal`
    * aborts when the app gives up waiting. Required for writing `data.call`s.
    */
   confirmWrite?(request: WriteConfirmRequest, signal: AbortSignal): Promise<boolean>;
@@ -145,6 +153,20 @@ export interface CapturedAttachment {
  */
 export type CaptureOutcome =
   | { readonly status: "captured"; readonly photo: CapturedAttachment }
+  | { readonly status: "cancelled" }
+  | { readonly status: "refused"; readonly code: string; readonly retryAfter?: number };
+
+/** What the app asked for in `media.document`. */
+export interface DocumentRequest {
+  /** Longest edge of a stored page in pixels (640 to 4096; default 2048). */
+  readonly maxEdge: number;
+  /** Most pages (1 to 8; default 4). */
+  readonly maxPages: number;
+}
+
+/** Result of the shell's document dialog, see {@link CaptureOutcome}; `pages` is never empty. */
+export type DocumentOutcome =
+  | { readonly status: "captured"; readonly pages: readonly CapturedAttachment[] }
   | { readonly status: "cancelled" }
   | { readonly status: "refused"; readonly code: string; readonly retryAfter?: number };
 

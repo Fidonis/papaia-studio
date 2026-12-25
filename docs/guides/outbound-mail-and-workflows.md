@@ -168,6 +168,16 @@ const { status } = await studio.flow.run("leave-request", runId);   // "waiting"
 const mine = await studio.flow.runs("leave-request");               // the person's own requests, newest first
 ```
 
+To keep the entry in a table of the app as well, save it and start the workflow in one step
+([ADR-0104](../adr/0104-entries-handed-over-to-a-process.md)):
+
+```js
+const key = crypto.randomUUID();                                    // one per entry; keep it until the outcome is known
+const process = { target: "driver-orders", fields: { customer: "customer", due_on: "due" }, link: { field: "order_link", screen: "orders" } };
+const { ids, process: outcome } = await studio.store.insert("orders", row, { process: { ...process, key } });
+if (outcome.status !== "started") await studio.flow.submit("orders", ids[0], process);   // later, as often as you like
+```
+
 The manifest declares `{kind: egress, channel: flow, targets: [leave-request]}`. The app learns the state and
 the word of the decision, never who decided or a comment.
 
@@ -189,4 +199,5 @@ For papaia Flow the message key names the reason (`gateway.<reason>`):
 | `flow_not_startable` | The workflow does not exist, is not active, or the person may not start it |
 | `flow_quota` | Flow takes no more requests of this kind right now |
 | `flow_input_invalid` | Entries do not fit the workflow; `error.fields` names field and rule, never a value |
+| `flow_target_missing` | The administration has not enabled the workflow for apps yet; an entry can be handed over later |
 | `flow_sign_in_again` | The sign-in is too old for the token exchange |
