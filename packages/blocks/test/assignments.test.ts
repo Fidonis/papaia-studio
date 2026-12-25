@@ -187,6 +187,14 @@ describe("assigning", () => {
     await press("Assign: Example Ltd");
     expect(root.querySelector('[role="alert"]')?.textContent).toContain("cannot take the entry");
   });
+
+  it("explains that an entry has been assigned too often", async () => {
+    mount("assign", [order()], {}, { assign: () => Promise.reject(refusal("conflict", "gateway.assignment_limit")) });
+    await flush();
+    await choose(ANNA.ref);
+    await press("Assign: Example Ltd");
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain("assigned so often");
+  });
 });
 
 it.each(["mine", "assign"] as const)("the screen %s has no accessibility findings and shows sample entries", async (screenId) => {

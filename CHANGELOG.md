@@ -30,6 +30,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Hand-over:** an entry that somebody changed between the first and the second try no longer goes to papaia Flow
   unseen in an app without a model; the person sees it first. An entry sent once more after it was deleted is not
   stored again (ADR-0104).
+- **Limits for read documents:** a yes/no, or a choice the text does not name word for word, no longer turns the
+  traffic light green before a person has confirmed it with "Value is right" or changed it (ADR-0103).
+- **Assigned entries:** people with the same name who can take an entry have a short code behind it, in the list and in
+  the confirmation. After 500 assignments and withdrawals an entry cannot be assigned again, and the app says so (ADR-0104).
 - **Confirmation** of a write into a connection shows every argument that is sent. All confirmations show the names of
   table and fields below their labels, name the conditions of a filter by columns, make invisible characters visible and
   say how many characters of a long value are left out. A text full of emoji can be confirmed (ADR-0079, ADR-0104).

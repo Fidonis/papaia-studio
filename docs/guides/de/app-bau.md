@@ -315,7 +315,8 @@ ihn und speichert erst dann. Am schnellsten beginnen Sie mit der Vorlage **Liefe
    zu viel Blei“. Die erste zutreffende Regel entscheidet. Ordnen Sie also von streng nach locker und enden Sie
    mit einer Regel, die „Gut“ bedeutet. Nennen Sie das Feld, in dem die Einheit steht: Einheiten werden genau
    verglichen und nie umgerechnet. Ein fehlender Wert oder eine andere Einheit ergibt *nicht entscheidbar*, nie
-   ein gutes Ergebnis. Die Grenzwerte sind Ihre; papaia Studio liefert keine. Die Vorlage
+   ein gutes Ergebnis. Ebenso ein Ja/Nein oder eine Auswahl, die so nicht im Text steht: Die Regel zählt erst, wenn
+   jemand **Wert stimmt** gedrückt oder den Wert geändert hat. Die Grenzwerte sind Ihre; papaia Studio liefert keine. Die Vorlage
    **Laborwerte prüfen** hat die Felder schon und wartet auf Ihre Regeln.
 8. **Was ausgelesen wird.** Statt einer Seite kann man einen Satz tippen, etwa „Bauschutt für die Baustelle
    Nord, Kennzeichen …“, und erhält einen Entwurf der Felder. Diktieren geht, wenn es in den Einstellungen zur
@@ -507,7 +508,7 @@ sein Stand:
 
 | Stand | Bedeutung | Was die Person tun kann |
 |---|---|---|
-| Gespeichert, noch nicht übergeben | Es wurde nichts gestartet: Der Ablauf ist noch nicht freigeschaltet, papaia Flow war nicht erreichbar oder hat den Eintrag abgelehnt | **Jetzt übergeben** |
+| Gespeichert, noch nicht übergeben | Es wurde nichts gestartet: Der Ablauf ist noch nicht freigeschaltet, papaia Flow war nicht erreichbar oder hat den Eintrag abgelehnt. Oder jemand hat den Eintrag geändert, bevor er noch einmal gesendet wurde; Studio zeigt dann, was hinausgeht, und fragt nach | **Jetzt übergeben** |
 | Übergabe noch nicht bestätigt | papaia Flow hat nicht geantwortet. Der Ablauf läuft vielleicht schon | **Erneut prüfen**; das startet nie einen zweiten |
 | In Bearbeitung, wartet, genehmigt, abgelehnt, ... | Der Stand in papaia Flow | nichts |
 | Übergeben | Der Eintrag einer anderen Person. Was daraus wurde, zeigt papaia Flow denen, die es sehen dürfen | nichts |
@@ -530,6 +531,8 @@ Fahrer. Fügen Sie den Baustein **Zugewiesene Einträge** zweimal hinzu:
 - **Alle Einträge, zum Zuweisen.** Wählen Sie eine Person und drücken Sie **Zuweisen**. Zur Wahl stehen Personen, die die
   App öffnen können und darin Einträge sehen und bearbeiten dürfen. **Zurücknehmen** macht den Eintrag wieder frei.
   Geben Sie einen schon bestätigten Eintrag einer anderen Person, entfällt die Bestätigung; der Verlauf behält sie.
+  Hinter Personen mit demselben Namen steht ein kurzes Kürzel, in der Liste dasselbe wie in der Rückfrage vor dem
+  Zuweisen. Wurde ein Eintrag zusammen 500-mal zugewiesen und zurückgenommen, legen Sie ihn neu an.
 
 Einen neu zugewiesenen Eintrag findet die Person auch unter **Meine Aufgaben**, ebenso in den anderen Modulen der
 Plattform, bis der erste Schritt bestätigt ist. Die Aufgabe nennt die App und nichts aus dem Eintrag; eine E-Mail

@@ -38,7 +38,12 @@ from papaia_studio_core.manifest import StoreTable, person_ref
 from papaia_studio_gateway.attachments import AttachmentRecord
 from papaia_studio_gateway.dialog_text import entry_title
 from papaia_studio_gateway.ifc import Label
-from papaia_studio_gateway.store import MAX_TRAIL, AppStore, schema_name
+from papaia_studio_gateway.store import (
+    MAX_ASSIGNMENT_STEPS,
+    MAX_TRAIL,
+    AppStore,
+    schema_name,
+)
 
 pytestmark = pytest.mark.postgres
 

@@ -135,12 +135,16 @@ The smallest change that holds on every way to a row:
 
 **Trail.** Every row of such a table keeps who assigned, took back, changed and confirmed it, and when, by the
 clock of the platform (`_trail`). Who assigned and took back stays for good; of changes and confirmations the last
-200 stay, so nobody can push out who gave them the entry. The decision log has them all. The time a person's
+200 stay, so nobody can push out who gave them the entry. That history must not grow without end either: after 500 steps
+of assigning and taking back, the gateway refuses to assign the row again and says so. Nothing is dropped, the
+person who has the row still confirms it, and it can be taken back once more. The decision log has them all. The time a person's
 device writes into a confirmation column is what they say; the trail is what the platform saw.
 
 **People.** `store.assignees` lists the active personal accounts that may open the app **and** whose grants let
 them see and confirm the row. An app gets a reference that is only valid in this app, and the display name, never
-the subject. Names go only to whoever may assign. The control plane checks that right as well, against the release in
+the subject. Two people who can take a row and share a name get the first six characters of this reference behind it, in
+the list and in the dialog. It does not say who is who. Department, account or groups would, but they are not in the
+answer of `store.assignees` and would be a new disclosure about people to every app with the right. Names go only to whoever may assign. The control plane checks that right as well, against the release in
 force. Owners also try out versions that are not in force; for them it relies on the gateway. Everybody else sees the steps with "you" or "somebody else".
 
 **Class, copy, erasure.** A table with `assignment` holds personal data: the check asks for a retention period.

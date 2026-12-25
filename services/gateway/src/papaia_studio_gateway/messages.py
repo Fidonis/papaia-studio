@@ -328,6 +328,13 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "Diese Person kann den Eintrag nicht übernehmen: Sie kann die App nicht öffnen "
         "oder darf darin keine Einträge bearbeiten.",
     ),
+    "assignment_limit": (
+        "This entry has been assigned so often that it cannot be assigned again. Enter it anew "
+        "and assign the new entry. The history of this one is kept.",
+        "Dieser Eintrag wurde so oft zugewiesen, dass er sich nicht noch einmal zuweisen lässt. "
+        "Legen Sie ihn neu an und weisen Sie den neuen Eintrag zu. Der Verlauf dieses Eintrags "
+        "bleibt erhalten.",
+    ),
     "offline_entry_expired": (
         "This entry was saved offline more than 72 hours ago and was discarded.",
         "Dieser Eintrag wurde vor mehr als 72 Stunden offline gespeichert und verworfen.",

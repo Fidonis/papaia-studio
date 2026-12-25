@@ -123,6 +123,7 @@ __all__ = [
     "RowClaim",
     "StoreBusyError",
     "StoreConflictError",
+    "StoreLimitError",
     "StoreParamError",
     "StoreWriteDownError",
     "WriteResult",
@@ -179,6 +180,10 @@ class StoreConflictError(RuntimeError):
 
 class StoreBusyError(RuntimeError):
     """A calculation took longer than its time limit (``unavailable``)."""
+
+
+class StoreLimitError(RuntimeError):
+    """The row was assigned as often as a row can be (:data:`MAX_ASSIGNMENT_STEPS`)."""
 
 
 class StoreWriteDownError(RuntimeError):
@@ -864,6 +869,10 @@ _ASSIGNEE_RULE = sql.SQL(
 #: Changes and confirmations kept per row; the first ones give way, the decision log keeps them all.
 MAX_TRAIL = 200
 
+#: Assignments per row. They never give way, so a row could grow without end; after this
+#: many it is not assigned again. Taking it back always works: one more step at most.
+MAX_ASSIGNMENT_STEPS = 500
+
 #: Every statement of one store operation sees the same snapshot, so the probe
 #: label covers exactly the rows the operation's predicate was evaluated on.
 _SNAPSHOT = sql.SQL("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ")
@@ -977,6 +986,9 @@ class Assignment:
     trail: tuple[TrailStep, ...]
 
 
+#: Whether a step ``ty_t.e`` gives the entry to somebody or takes it back.
+_GIVEN = sql.SQL("(ty_t.e->>'kind' IN ('assigned', 'withdrawn'))")
+
 #: Adds a step. Only the oldest changes and confirmations give way: whoever may
 #: confirm must not be able to push out who gave them the entry.
 _TRAIL_ADD = sql.SQL(
@@ -985,9 +997,7 @@ _TRAIL_ADD = sql.SQL(
     "count(*) FILTER (WHERE NOT {given}) OVER (ORDER BY ty_t.n DESC) AS place "
     "FROM jsonb_array_elements(COALESCE(_trail, '[]'::jsonb)) WITH ORDINALITY AS ty_t(e, n)"
     ") AS ty_s WHERE ty_s.given OR ty_s.place < {most}) || %s::jsonb"
-).format(
-    given=sql.SQL("(ty_t.e->>'kind' IN ('assigned', 'withdrawn'))"), most=sql.Literal(MAX_TRAIL)
-)
+).format(given=_GIVEN, most=sql.Literal(MAX_TRAIL))
 
 
 @dataclass(frozen=True, slots=True)
@@ -2118,9 +2128,11 @@ class AppStore:
             await access.bind(conn)
             result = await conn.execute(
                 sql.SQL(
-                    "SELECT _assignee_sub, _label, _readers FROM {} "
-                    "WHERE _tenant = %s AND id = %s AND {} FOR UPDATE"
-                ).format(source, visible),
+                    "SELECT _assignee_sub, _label, _readers, "
+                    "(SELECT count(*) FROM jsonb_array_elements(COALESCE(_trail, '[]'::jsonb)) "
+                    "AS ty_t(e) WHERE {given}) FROM {source} "
+                    "WHERE _tenant = %s AND id = %s AND {visible} FOR UPDATE"
+                ).format(source=source, visible=visible, given=_GIVEN),
                 params,
             )
             found = await result.fetchone()
@@ -2133,6 +2145,8 @@ class AppStore:
                 raise StoreWriteDownError(label.join(row))
             if found[0] == assignee:
                 return True
+            if assignee is not None and found[3] >= MAX_ASSIGNMENT_STEPS:
+                raise StoreLimitError("the entry was assigned too often")
             step = TrailStep("withdrawn" if assignee is None else "assigned", now, by, assignee)
             emptied = sql.SQL("").join(
                 sql.SQL("{} = NULL, ").format(sql.Identifier(name))

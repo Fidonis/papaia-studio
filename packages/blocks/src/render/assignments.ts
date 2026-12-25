@@ -289,6 +289,9 @@ export class Assignments extends Component<Props, State> {
   private personName(mark: PersonMark | undefined): string {
     const { t } = this.props.env;
     if (mark === undefined) return "";
+    // The list of people tells two with the same name apart.
+    const listed = mark.ref === undefined ? undefined : this.state.people?.find((p) => p.ref === mark.ref)?.name;
+    if (listed !== undefined && listed !== "") return listed;
     if (mark.name !== undefined && mark.name !== "") return mark.name;
     if (mark.me) return t("assign.you");
     return t(mark.name === undefined ? "assign.other" : "assign.gone");

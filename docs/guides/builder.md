@@ -261,7 +261,7 @@ where it stands:
 
 | State | Meaning | What the person can do |
 |---|---|---|
-| Saved, not handed over yet | Nothing was started: the workflow is not enabled yet, papaia Flow could not be reached, or it refused the entry | **Hand over now** |
+| Saved, not handed over yet | Nothing was started: the workflow is not enabled yet, papaia Flow could not be reached, or it refused the entry. Or somebody changed the entry before it was sent once more; Studio then shows what goes out and asks | **Hand over now** |
 | Hand-over not confirmed yet | papaia Flow did not answer. The workflow may run already | **Check again**; it never starts a second one |
 | In progress, waiting, approved, rejected, ... | The state in papaia Flow | nothing |
 | Handed over | Somebody else's entry. What became of it is shown in papaia Flow to those who may see it | nothing |
@@ -283,7 +283,9 @@ the building block **Assigned entries** twice:
   you can allow a photo per step.
 - **All entries, to assign them.** Choose a person and press **Assign**. The list offers people who can open the app
   and may see and edit entries in it. **Take back** makes the entry free again. If you give an entry that is
-  already confirmed to somebody else, the confirmation is removed; the history keeps it.
+  already confirmed to somebody else, the confirmation is removed; the history keeps it. People with the same name
+  have a short code behind it, the same one in the list and in the question before assigning. After an entry
+  has been assigned and taken back 500 times in all, it has to be entered anew.
 
 A person finds a newly assigned entry in **My tasks** as well, also in the other modules of the platform, until the first
 step is confirmed. The task names the app and nothing of the entry; there is no mail.
@@ -384,7 +386,8 @@ and only then save. The quickest start is the template **Check a delivery note**
 7. **Traffic light from your own limits.** Enter rules, for example "Lead is greater than 700: Bad, too much
    lead". The first rule that fits decides, so order them from strict to loose, and end with a rule that means
    "Good". Name the field that holds the unit: units are compared exactly and never converted. A missing value
-   or another unit gives *not decidable*, never a good result. The limits are yours; papaia Studio delivers none. The template
+   or another unit gives *not decidable*, never a good result. So does a yes/no, or a choice that is not in the text
+   word for word, until somebody has pressed **Value is right** or changed it. The limits are yours; papaia Studio delivers none. The template
    **Check laboratory values** has the fields ready and waits for your rules.
 8. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
    plate …" and get a draft of the fields. They can dictate it when dictation is switched on in the voice settings.

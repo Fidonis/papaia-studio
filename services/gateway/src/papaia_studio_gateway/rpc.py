@@ -51,6 +51,7 @@ import logging
 import re
 import time
 import uuid
+from collections import Counter
 from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
@@ -299,6 +300,7 @@ from papaia_studio_gateway.store import (
     RowClaim,
     StoreBusyError,
     StoreConflictError,
+    StoreLimitError,
     StoreParamError,
     StoreWriteDownError,
     TrailStep,
@@ -637,9 +639,13 @@ class _StoreAssign(_Strict):
     assignee: Annotated[str, Field(pattern=_UUID)] | None
 
 
+#: Longest part of a name the directory searches for.
+_SEARCH_LIMIT: Final = 100
+
+
 class _StoreAssignees(_Strict):
     table: Identifier
-    search: Annotated[str, Field(max_length=100)] | None = None
+    search: Annotated[str, Field(max_length=_SEARCH_LIMIT)] | None = None
 
 
 class _StoreAssignments(_Strict):
@@ -895,6 +901,23 @@ def _may_take(table: StoreTable, release: ReleaseDocument, person: AppPerson) ->
 
 def _person_ref(call: _Call, sub: str) -> str:
     return person_ref(call.principal.tenant, call.release.app_id, sub)
+
+
+def _told_apart(call: _Call, people: Sequence[AppPerson]) -> dict[str, str]:
+    """``{sub: name}``; people with one name get a part of their reference behind it.
+
+    Whoever may assign gets the reference and the name of a person and nothing else
+    (ADR-0104), so department or account are no way to tell two of them apart. The
+    reference says nothing about them, but it is the same in the list and in the dialog.
+    """
+    names = {p.sub: plain(p.name) for p in people}
+    shared = Counter(name.casefold() for name in names.values())
+    return {
+        sub: f"{plain(name, TITLE_LIMIT - 9)} ({_person_ref(call, sub)[:6]})"
+        if name and shared[name.casefold()] > 1
+        else name
+        for sub, name in names.items()
+    }
 
 
 _LANGUAGE_TAG = re.compile(r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8}){0,3}$")
@@ -3641,7 +3664,9 @@ class RpcService:
             params.id,
             request=raw,
             connection=self._table_label(call, params.table),
-            content={"assignee": "" if person is None else plain(person.name)},
+            content={
+                "assignee": "" if person is None else await self._assignee_name(call, table, person)
+            },
             words=self._words(
                 call, table, kinds={"assignee": "unassigned" if person is None else "assignee"}
             ),
@@ -3662,11 +3687,21 @@ class RpcService:
             )
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        except StoreLimitError as exc:
+            raise reason_error("assignment_limit", ErrorCode.CONFLICT) from exc
         except StoreWriteDownError as exc:
             await self._raise(call, exc.label)
             raise ifc_error(IfcReason.STORE_WRITE_DOWN.value) from exc
         call.result_size = int(found)
         return {"count": int(found)}
+
+    async def _assignee_name(self, call: _Call, table: StoreTable, person: AppPerson) -> str:
+        """The name for the dialog, told apart from others who could take the entry."""
+        if not call.label.model or call.confirm is not None:
+            return person.name  # nobody is asked, or has been already
+        found = (await self._people(call, search=person.name[:_SEARCH_LIMIT])).people
+        others = [p for p in found if p.sub != person.sub and _may_take(table, call.release, p)]
+        return _told_apart(call, [person, *others])[person.sub]
 
     async def _store_assignees(self, call: _Call, raw: dict[str, Any]) -> Any:
         """The people an entry can be assigned to, for whoever may assign."""
@@ -3678,10 +3713,10 @@ class RpcService:
             raise error_for_reason(ReasonCode.UNDECLARED)
         found = await self._people(call, search=params.search)
         await self._raise(call, Label(DataClass.INTERNAL))
+        able = [person for person in found.people if _may_take(table, call.release, person)]
         people = [
-            {"ref": _person_ref(call, person.sub), "name": person.name}
-            for person in found.people
-            if _may_take(table, call.release, person)
+            {"ref": _person_ref(call, sub), "name": name}
+            for sub, name in _told_apart(call, able).items()
         ]
         call.rows = call.result_size = len(people)
         return {"people": people, "more": found.more}
@@ -3726,9 +3761,7 @@ class RpcService:
             }
             if subs:
                 await self._raise(call, Label(DataClass.INTERNAL))
-                names = {
-                    p.sub: p.name for p in (await self._people(call, subs=sorted(subs))).people
-                }
+                names = _told_apart(call, (await self._people(call, subs=sorted(subs))).people)
         me = call.principal.sub
 
         def person(sub: str | None) -> dict[str, Any] | None:

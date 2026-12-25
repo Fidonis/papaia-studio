@@ -429,7 +429,9 @@ only backends the model catalog marks with `images` are asked.
 
 The answer is checked strictly against the fields. `fields` maps every declared name to
 `{status: "read"|"not_read"|"unusable", value, in_text: boolean | null}`; `value` is `null` unless
-the status is `read`, and `in_text` is `false` when the copied text does not hold the value.
+the status is `read`, and `in_text` is `false` when the copied text does not hold the value and `null` when the
+text proves nothing about it: always for a yes/no, and for a choice that names it in other words. An app that
+decides something on a value SHOULD have a person confirm it unless `in_text` is `true`.
 `complete` is `false` when a page was not copied in full. `opinions` holds the model's own view per
 requested check (`yes`, `no`, `unclear`), a signal and never a result.
 
@@ -470,7 +472,9 @@ their run is Flow's to say.
 A table with `assignment` in the manifest gives rows to people (ADR-0104). `store.assign` needs a grant with
 `assign`; `assignee` is a `ref` of `store.assignees`, which is valid in this app only, or `null` to take the row
 back. A person who cannot open the app or could not confirm the row is refused with `assignee_unknown`. When
-another person gets the row, its confirmation columns are emptied.
+another person gets the row, its confirmation columns are emptied. A row that has been assigned and taken back 500 times in all
+is refused with `assignment_limit` (`conflict`); it can still be taken back. When several people who can take the row
+have one name, `name` ends with the first six characters of their `ref` in brackets.
 
 In `store.assignments` a person is `{me, ref?, name?}`; `ref` and `name` are present only for holders of the right to
 assign, and `name` is empty for somebody the directory no longer knows. `steps` are `{kind, at, by, to?, columns?}` with `kind`
