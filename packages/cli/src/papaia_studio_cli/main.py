@@ -925,6 +925,7 @@ _ACTION_TEXT: Final = {
     Action.PROPOSE: "[cyan]propose (needs a second administrator)[/]",
     Action.APPLIED: "[green]applied[/]",
     Action.PENDING_CONFIRMATION: "[yellow]waiting for a second administrator[/]",
+    Action.FAILED: "[red]not applied[/]",
 }
 
 
@@ -963,9 +964,13 @@ def admin_apply(
     results = _run(run())
     if as_json:
         _emit_json({"dry_run": dry_run, "operations": [op.to_dict() for op in results]})
+        if any(op.action is Action.FAILED for op in results):
+            raise typer.Exit(EXIT_NEGATIVE)
         return
     for op in results:
         out.print(f"{op.kind.value}/{escape(op.name)}: {_ACTION_TEXT[op.action]}")
+        if op.problem:
+            out.print(f"  {escape(op.problem)}")
         if op.action is not Action.UNCHANGED and (
             dry_run or op.action is Action.PENDING_CONFIRMATION
         ):
@@ -975,6 +980,10 @@ def admin_apply(
     pending = sum(1 for op in results if op.action is Action.PENDING_CONFIRMATION)
     if pending:
         out.print(f"{pending} change(s) take effect after a second administrator approves them.")
+        if any(op.action is Action.PENDING_CONFIRMATION and op.tools for op in results):
+            out.print("Run the command again after the approval: it then adds the functions.")
+    if any(op.action is Action.FAILED for op in results):
+        raise typer.Exit(EXIT_NEGATIVE)
 
 
 @admin_app.command("export")

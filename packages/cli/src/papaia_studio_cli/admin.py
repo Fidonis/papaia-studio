@@ -28,7 +28,7 @@ Rules that keep the plan honest:
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from typing import Any, Final
 
@@ -50,6 +50,8 @@ __all__ = [
 ]
 
 _HTTP_FORBIDDEN: Final = 403
+#: ``state`` of an entry whose creation still needs a second administrator.
+_PENDING_CREATION: Final = "pending_creation"
 
 
 class Action(StrEnum):
@@ -61,6 +63,7 @@ class Action(StrEnum):
     PROPOSE = "propose"
     APPLIED = "applied"
     PENDING_CONFIRMATION = "pending_confirmation"
+    FAILED = "failed"
 
 
 #: Request fields per collection (``ConnectorIn``, ``ViewIn``, ...), with the
@@ -103,6 +106,32 @@ _SOURCE_FIELDS: Final[dict[str, Any]] = {
     "statement_timeout_ms": 15000,
     "enabled": True,
 }
+#: Fields the server takes that have no default to compare with: sent when a document sets them.
+_OPTIONAL: Final[dict[ConfigKind, tuple[str, ...]]] = {
+    ConfigKind.CONNECTOR: (
+        "knowledge_source",
+        "context_assertion",
+        "document_classification",
+        "write_actions",
+        "data_owner",
+    ),
+    ConfigKind.VIEW: ("file_view", "stale_after_hours"),
+    ConfigKind.DATA_SOURCE: (
+        "dsn",
+        "identity",
+        "user_context",
+        "token_exchange",
+        "dialect",
+        "odata_version",
+        "path",
+        "format",
+        "encoding",
+        "delimiter",
+        "decimal",
+        "dataset_id",
+        "workspace_id",
+    ),
+}
 _TOOL_FIELDS: Final[dict[str, Any]] = {"access": "read", "data_class": None, "required_groups": []}
 _TOOL_EXTRA: Final = ("description", "input_schema", "output_schema")
 
@@ -132,6 +161,10 @@ class Operation:
     current_tools: Sequence[Mapping[str, Any]] | None = None
     tools_changed: bool = False
     source: str = ""
+    #: The entry exists only as a proposal that a second administrator has to approve.
+    waiting: bool = False
+    #: Why applying it failed, for a person (``failed`` only).
+    problem: str = ""
 
     @property
     def diff(self) -> str:
@@ -164,6 +197,7 @@ class Operation:
             "name": self.name,
             "action": self.action.value,
             "diff": self.diff if self.action is not Action.UNCHANGED else "",
+            **({"problem": self.problem} if self.problem else {}),
         }
 
 
@@ -185,6 +219,7 @@ def _body(kind: ConfigKind, name: str, spec: Mapping[str, Any]) -> dict[str, Any
     fields = _FIELDS[kind]
     key = "alias" if kind is ConfigKind.LLM_MODEL else "name"
     body = {field: spec.get(field, default) for field, default in fields.items()}
+    body.update({f: spec[f] for f in _OPTIONAL.get(kind, ()) if spec.get(f) is not None})
     if kind is ConfigKind.VIEW:
         if spec.get("k_min") is not None and "aggregating" not in spec:
             body["aggregating"] = True
@@ -218,7 +253,7 @@ def _tool_pins(spec: Mapping[str, Any]) -> list[dict[str, Any]] | None:
 def _project(current: Mapping[str, Any], fields: Iterable[str]) -> dict[str, Any]:
     """Server object reduced to the request fields (nested ``config``/``definition`` too)."""
     nested: dict[str, Any] = {}
-    for container in ("config", "definition"):
+    for container in ("config", "definition", "options"):
         value = current.get(container)
         if isinstance(value, Mapping):
             nested.update(value)
@@ -262,8 +297,10 @@ def _llm_models_from_backends(docs: Sequence[ConfigDocument]) -> list[ConfigDocu
                 "location": spec.get("location"),
                 "max_class": spec.get("max_class"),
             }
-            if spec.get("api_key_ref") is not None:
-                backend["api_key_ref"] = spec["api_key_ref"]
+            # ``credential_ref`` is the name the documents of the other kinds use.
+            key_ref = spec.get("api_key_ref") or spec.get("credential_ref")
+            if key_ref is not None:
+                backend["api_key_ref"] = key_ref
             aliases.setdefault(str(alias), []).append(backend)
             groups.setdefault(str(alias), []).extend(spec.get("required_groups") or [])
             sources[str(alias)] = doc.source
@@ -355,6 +392,10 @@ async def build_plan(api: ApiClient, documents: Sequence[ConfigDocument]) -> lis
         desired = _body(doc.kind, doc.name, spec)
         existing = state[collection].get(doc.name)
         current = _project(existing, desired) if existing is not None else None
+        waiting = existing is not None and existing.get("state") == _PENDING_CREATION
+        if waiting and current is not None and "enabled" in desired:
+            # The proposal is stored switched off, whatever the document says.
+            current["enabled"] = desired["enabled"]
         tools = _tool_pins(spec) if doc.kind is ConfigKind.CONNECTOR else None
         current_tools: list[dict[str, Any]] | None = None
         if tools is not None and existing is not None:
@@ -377,6 +418,7 @@ async def build_plan(api: ApiClient, documents: Sequence[ConfigDocument]) -> lis
                 current_tools,
                 tools_changed,
                 doc.source,
+                waiting,
             )
         )
     return plan
@@ -392,38 +434,54 @@ async def _plan_preset(api: ApiClient, doc: ConfigDocument, spec: Mapping[str, A
 
 
 async def apply_plan(api: ApiClient, plan: Sequence[Operation]) -> list[Operation]:
-    """Send every changed operation in order; stops at the first refusal."""
+    """Send every changed operation in order and say what each one really did.
+
+    The server answers a change that needs a second administrator with the id
+    of the pending change: it is not in force, and the functions of a new
+    connector can be pinned only after its approval. A refusal concerns its
+    own document; the others are still sent.
+    """
     done: list[Operation] = []
     for op in plan:
-        if op.action is Action.UNCHANGED:
-            done.append(op)
-            continue
-        if op.kind is ConfigKind.PRESET:
-            spec = {k: v for k, v in op.desired.items() if k != "name"}
-            await api.propose_policy(_preset_content(op.name, spec))
-            result = Action.PENDING_CONFIRMATION
-        else:
-            collection = op.kind.collection
-            assert collection is not None  # noqa: S101 - checked while planning
-            if op.current is None or op.current != op.desired:
-                await api.put_document(collection, op.name, op.desired)
-            result = Action.APPLIED
-            if op.tools and op.tools_changed:
-                await api.put_tools(op.name, op.tools)
-        done.append(
-            Operation(
-                op.kind,
-                op.name,
-                result,
-                op.desired,
-                op.current,
-                op.tools,
-                op.current_tools,
-                op.tools_changed,
-                op.source,
-            )
-        )
+        try:
+            done.append(replace(op, action=await _apply(api, op)))
+        except ApiError as exc:
+            done.append(replace(op, action=Action.FAILED, problem=str(exc)))
     return done
+
+
+async def _apply(api: ApiClient, op: Operation) -> Action:
+    """Send one document; ``pending_confirmation`` when any part of it is not in force yet."""
+    # Proposed by an earlier run: a new proposal would only replace that one.
+    proposed = op.waiting and op.current == op.desired
+    if op.action is Action.UNCHANGED and not proposed:
+        return op.action
+    pending = op.waiting
+    if op.kind is ConfigKind.PRESET:
+        spec = {k: v for k, v in op.desired.items() if k != "name"}
+        await api.propose_policy(_preset_content(op.name, spec))
+        pending = True
+    elif not proposed:
+        pending = await _write(api, op)
+    return Action.PENDING_CONFIRMATION if pending else Action.APPLIED
+
+
+async def _write(api: ApiClient, op: Operation) -> bool:
+    """Write the entry and its functions; True while a second person has to approve."""
+    collection = op.kind.collection
+    assert collection is not None  # noqa: S101 - checked while planning
+    pending = op.waiting
+    if op.current is None or op.current != op.desired:
+        answer = await api.put_document(collection, op.name, op.desired)
+        pending = answer.get("pending_change_id") is not None or (
+            answer.get("state") == _PENDING_CREATION
+        )
+    # The functions of a connector that is only proposed cannot be pinned yet.
+    exists = op.current is not None and not op.waiting
+    if op.tools and op.tools_changed and (exists or not pending):
+        pins = await api.put_tools(op.name, op.tools)
+        pending = pending or any(isinstance(p, Mapping) and p.get("pending_change") for p in pins)
+    return pending
 
 
 def render_operation(op: Operation) -> str:
