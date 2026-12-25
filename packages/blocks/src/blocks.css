@@ -1807,6 +1807,20 @@ textarea.pb-input {
     font-size: max(1em, 16px);
   }
 
+  /* Safari draws its own list box and ignores the height; the arrow is drawn here instead. */
+  select.pb-input {
+    appearance: none;
+    padding-inline-end: 2.25rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentcolor 50%),
+      linear-gradient(135deg, currentcolor 50%, transparent 50%);
+    background-position:
+      right 1.125rem center,
+      right 0.8125rem center;
+    background-repeat: no-repeat;
+    background-size: 0.3125rem 0.3125rem;
+  }
+
   .pb-sort,
   .pb-details summary {
     min-height: 2.75rem;

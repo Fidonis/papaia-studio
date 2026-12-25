@@ -15,7 +15,7 @@ import { open, signIn } from "./helpers.ts";
 
 const TEXT = {
   de: { title: "Aufträge für Fahrer", nav: "Seiten", orders: "Aufträge", create: "Neuer Auftrag", more: "Mehr", help: "Hilfe", add: "Zum Startbildschirm hinzufügen", dialog: "App auf dem Handy", customer: "Kunde", edit: "Bearbeiten", sort: "Sortieren nach" },
-  en: { title: "Aufträge für Fahrer", nav: "Screens", orders: "Orders", create: "New order", more: "More", help: "Help", add: "Add to home screen", dialog: "App on the phone", customer: "Customer", edit: "Edit", sort: "Sort by" },
+  en: { title: "Aufträge für Fahrer", nav: "Screens", orders: "Orders", create: "New order", more: "More", help: "Help", add: "Add to start screen", dialog: "App on the phone", customer: "Customer", edit: "Edit", sort: "Sort by" },
 } as const;
 
 /** Screenshots for people, only when asked for: PAPAIA_STUDIO_E2E_PHONE_SHOTS=<folder>. */
@@ -52,6 +52,7 @@ for (const lang of ["de", "en"] as const) {
         const size = await tab.boundingBox();
         expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThanOrEqual(44);
       }
+      expect((await frame.locator(".pb-data-auto").boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
       expect(await violations(page)).toEqual([]);
       await shot(page, `${lang}-overview`);
     });
@@ -147,13 +148,6 @@ test("on a wide screen the tabs stay on top and the table stays a table", async 
   const [nav, main] = [await frame.getByRole("navigation").boundingBox(), await frame.getByRole("main").boundingBox()];
   expect((nav?.y ?? 0) + (nav?.height ?? 0)).toBeLessThanOrEqual(main?.y ?? 0);
   await expect(page.locator(".pk-page-header")).toBeVisible();
-  // From the computer to the phone: the address as a QR code.
-  await page.getByRole("button", { name: "Auf dem Handy" }).click();
-  const dialog = page.getByRole("dialog", { name: TEXT.de.dialog });
-  await expect(dialog.getByRole("img", { name: `QR-Code mit der Adresse ${PHONE_ORIGIN}/a/${ORDERS.slug}/` })).toBeVisible();
-  await dialog.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));
-  await shot(page, "de-computer");
-  expect(await violations(page)).toEqual([]);
 });
 
 test("a photo goes through the shell's dialog", async ({ page }) => {
@@ -179,4 +173,18 @@ test("the manifest reveals an app only to people who may open it", async ({ page
   await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
   await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveCount(0);
   expect(await page.content()).not.toContain("Geheimer Plan");
+});
+
+test.describe("on a computer", () => {
+  test.use({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36", viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test("a QR code leads to the phone", async ({ page }) => {
+    await open(page, "de");
+    await page.getByRole("button", { name: "Auf dem Handy" }).click();
+    const dialog = page.getByRole("dialog", { name: TEXT.de.dialog });
+    await expect(dialog.getByRole("img", { name: `QR-Code mit der Adresse ${PHONE_ORIGIN}/a/${ORDERS.slug}/` })).toBeVisible();
+    await dialog.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+    await shot(page, "de-computer");
+    expect(await violations(page)).toEqual([]);
+  });
 });
