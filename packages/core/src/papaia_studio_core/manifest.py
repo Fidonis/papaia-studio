@@ -49,6 +49,10 @@ __all__ = [
     "Access",
     "ColumnType",
     "Criticality",
+    "HOME_SCREEN_COLORS",
+    "HomeScreenColor",
+    "HomeScreenIcon",
+    "HomeScreenSpec",
     "EgressChannel",
     "EgressPermission",
     "ExportFormat",
@@ -696,6 +700,85 @@ class OfflineSpec(_Model):
         return value
 
 
+class HomeScreenIcon(StrEnum):
+    """Symbols an app can carry on a home screen (ADR-0105).
+
+    A fixed set: the gateway draws the picture, so no app brings an image of
+    its own that could copy the mark of another product.
+    """
+
+    LAYOUT_GRID = "layout-grid"
+    TRUCK = "truck"
+    PACKAGE = "package"
+    CLIPBOARD_CHECK = "clipboard-check"
+    LIST_CHECKS = "list-checks"
+    FILE_TEXT = "file-text"
+    CAMERA = "camera"
+    CALENDAR = "calendar"
+    CLOCK = "clock"
+    CHART_COLUMN = "chart-column"
+    GAUGE = "gauge"
+    TABLE = "table-2"
+    BOXES = "boxes"
+    BUILDING = "building-2"
+    HOUSE = "house"
+    WRENCH = "wrench"
+    TRIANGLE_ALERT = "triangle-alert"
+    ROUTE = "route"
+    USERS = "users"
+    MESSAGE = "message-square"
+    BOOK = "book-open"
+    LIGHTBULB = "lightbulb"
+    INBOX = "inbox"
+    STAR = "star"
+
+
+class HomeScreenColor(StrEnum):
+    """Ground colours of the home screen symbol; the symbol itself is white."""
+
+    NAVY = "navy"
+    BLUE = "blue"
+    TEAL = "teal"
+    GREEN = "green"
+    BROWN = "brown"
+    RED = "red"
+    PURPLE = "purple"
+    GREY = "grey"
+
+
+#: The colours as the gateway draws them. White on each reaches 4.5:1 (WCAG 1.4.3).
+HOME_SCREEN_COLORS: Mapping[HomeScreenColor, str] = {
+    HomeScreenColor.NAVY: "#0a2f4d",
+    HomeScreenColor.BLUE: "#1b5e8c",
+    HomeScreenColor.TEAL: "#0f6b66",
+    HomeScreenColor.GREEN: "#0d724e",
+    HomeScreenColor.BROWN: "#8a5a00",
+    HomeScreenColor.RED: "#a63131",
+    HomeScreenColor.PURPLE: "#5b3aa6",
+    HomeScreenColor.GREY: "#4e5967",
+}
+
+#: One line without control characters and without marks that turn the writing
+#: direction: the name stands alone on the home screen, next to other apps.
+_HIDDEN = r"\x00-\x1f\x7f-\x9f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff"
+HOME_SCREEN_NAME_PATTERN = rf"^[^\s{_HIDDEN}](?:[^{_HIDDEN}]*[^\s{_HIDDEN}])?$"
+
+
+class HomeScreenSpec(_Model):
+    """Name, symbol and colour of the app on a home screen (ADR-0105).
+
+    Appearance only: it changes neither rights nor what the app can do.
+    """
+
+    #: Home screens show about twelve characters; without it the app's name is used.
+    name: (
+        Annotated[StrictStr, Field(min_length=1, max_length=30, pattern=HOME_SCREEN_NAME_PATTERN)]
+        | None
+    ) = None
+    icon: HomeScreenIcon = HomeScreenIcon.LAYOUT_GRID
+    color: HomeScreenColor = HomeScreenColor.NAVY
+
+
 #: Name of an assistant query: part of the scope ``assistant:<name>`` and of the
 #: tool name an assistant sees, so it is short and plain.
 ASSISTANT_QUERY_PATTERN = r"^[a-z][a-z0-9_]{1,30}$"
@@ -934,6 +1017,8 @@ class Spec(_Model):
     offline: OfflineSpec | None = None
     #: Read-only queries offered to assistants (ADR-0072); absent means none.
     assistant: AssistantSpec | None = None
+    #: How the app looks on a home screen (ADR-0105); absent means its name and the defaults.
+    home_screen: HomeScreenSpec | None = None
 
     @field_validator("entry")
     @classmethod

@@ -590,6 +590,83 @@
       "title": "GrantSubjectKind",
       "type": "string"
     },
+    "HomeScreenColor": {
+      "description": "Ground colours of the home screen symbol; the symbol itself is white.",
+      "enum": [
+        "navy",
+        "blue",
+        "teal",
+        "green",
+        "brown",
+        "red",
+        "purple",
+        "grey"
+      ],
+      "title": "HomeScreenColor",
+      "type": "string"
+    },
+    "HomeScreenIcon": {
+      "description": "Symbols an app can carry on a home screen (ADR-0105).\n\nA fixed set: the gateway draws the picture, so no app brings an image of\nits own that could copy the mark of another product.",
+      "enum": [
+        "layout-grid",
+        "truck",
+        "package",
+        "clipboard-check",
+        "list-checks",
+        "file-text",
+        "camera",
+        "calendar",
+        "clock",
+        "chart-column",
+        "gauge",
+        "table-2",
+        "boxes",
+        "building-2",
+        "house",
+        "wrench",
+        "triangle-alert",
+        "route",
+        "users",
+        "message-square",
+        "book-open",
+        "lightbulb",
+        "inbox",
+        "star"
+      ],
+      "title": "HomeScreenIcon",
+      "type": "string"
+    },
+    "HomeScreenSpec": {
+      "additionalProperties": false,
+      "description": "Name, symbol and colour of the app on a home screen (ADR-0105).\n\nAppearance only: it changes neither rights nor what the app can do.",
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/HomeScreenColor",
+          "default": "navy"
+        },
+        "icon": {
+          "$ref": "#/$defs/HomeScreenIcon",
+          "default": "layout-grid"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "maxLength": 30,
+              "minLength": 1,
+              "pattern": "^[^\\s\\x00-\\x1f\\x7f-\\x9f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff](?:[^\\x00-\\x1f\\x7f-\\x9f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]*[^\\s\\x00-\\x1f\\x7f-\\x9f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff])?$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        }
+      },
+      "title": "HomeScreenSpec",
+      "type": "object"
+    },
     "LlmPermission": {
       "additionalProperties": false,
       "description": "Use of logical LLM model aliases from the LLM catalog.\n\n``with_data`` allows connector/view data in prompts. ``tool_use`` lets the\nmodel invoke the app's declared tool scopes (see ADR-0006); together with\na write-capable tool this is a critical-tier trigger.",
@@ -964,6 +1041,17 @@
           "pattern": "^[A-Za-z0-9_.\\-][A-Za-z0-9_.\\-/]{0,254}$",
           "title": "Entry",
           "type": "string"
+        },
+        "home_screen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HomeScreenSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
         },
         "llm": {
           "$ref": "#/$defs/LlmSpec"

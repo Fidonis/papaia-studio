@@ -80,6 +80,9 @@ from papaia_studio_control_plane.services.reporting import display_names
 from papaia_studio_control_plane.services.security_events import EventIn, record_events
 from papaia_studio_control_plane.services.shares import in_force_shares
 from papaia_studio_core.manifest import (
+    HOME_SCREEN_COLORS,
+    HomeScreenColor,
+    HomeScreenSpec,
     Manifest,
     MediaCapture,
     MediaPermission,
@@ -297,10 +300,8 @@ def _kill_for(rows: Sequence[KillSwitch], app: App, facts: ReleaseFacts) -> Kill
     return None
 
 
-async def build_launch(
-    ctx: AppContext, session: AsyncSession, actor: Actor, ref: str
-) -> LaunchFacts:
-    """Launch facts for the current release of ``ref`` (slug or id) or 404."""
+async def visible_app(session: AsyncSession, actor: Actor, ref: str) -> tuple[App, ReleaseFacts]:
+    """The app ``ref`` (slug or id) and its current release, or 404 without the right to open it."""
     app = await _app_by_ref(session, actor.tenant, ref)
     if app.state not in _RESOLVABLE:
         raise not_found("app")
@@ -310,6 +311,14 @@ async def build_launch(
     visible, _ = await principal_sees(session, actor.principal, app, facts.manifest, facts.owners)
     if not visible:
         raise not_found("app")
+    return app, facts
+
+
+async def build_launch(
+    ctx: AppContext, session: AsyncSession, actor: Actor, ref: str
+) -> LaunchFacts:
+    """Launch facts for the current release of ``ref`` (slug or id) or 404."""
+    app, facts = await visible_app(session, actor, ref)
     now = ctx.clock()
     preset = await active_preset(ctx, session, actor.tenant)
     catalog = await load_catalog(session, actor.tenant)
@@ -444,6 +453,50 @@ def offline_tables(manifest: Manifest) -> list[str]:
     """Tables the shell may queue offline inserts for (C2)."""
     offline = manifest.spec.offline
     return [] if offline is None else list(offline.tables)
+
+
+def home_screen(app_name: str, manifest: Manifest) -> dict[str, str]:
+    """Name, symbol and colour of the app on a home screen (ADR-0105)."""
+    spec = manifest.spec.home_screen or HomeScreenSpec()
+    return {"name": spec.name or app_name, "icon": spec.icon.value, "color": spec.color.value}
+
+
+#: Sides of the symbol's pictures: 192 and 512 are what browsers ask for.
+HOME_SCREEN_ICON_SIZES = (192, 512)
+#: Route of the gateway that draws the symbols; they name no app.
+HOME_SCREEN_ICON_PATH = "/gw/v1/home-screen-icons"
+
+
+def web_app_manifest(app: App, manifest: Manifest) -> dict[str, Any]:
+    """The web app manifest of one app (W3C Web Application Manifest, ADR-0105).
+
+    Every app has an ``id`` of its own, and one that survives a new slug; the
+    scope ends with a slash, so ``/a/orders/`` never covers ``/a/orders-old``.
+    """
+    look = home_screen(app.name, manifest)
+    color = HOME_SCREEN_COLORS[HomeScreenColor(look["color"])]
+    own = f"/a/{app.slug}/"
+    return {
+        "id": f"/run/{app.id}",
+        "name": look["name"],
+        "short_name": look["name"],
+        "start_url": own,
+        "scope": own,
+        "display": "standalone",
+        "background_color": color,
+        "theme_color": color,
+        "prefer_related_applications": False,
+        "icons": [
+            {
+                "src": f"{HOME_SCREEN_ICON_PATH}/{look['icon']}-{look['color']}-{size}.png",
+                "sizes": f"{size}x{size}",
+                "type": "image/png",
+                "purpose": purpose,
+            }
+            for purpose in ("any", "maskable")
+            for size in HOME_SCREEN_ICON_SIZES
+        ],
+    }
 
 
 def llm_notice(manifest: Manifest) -> bool:

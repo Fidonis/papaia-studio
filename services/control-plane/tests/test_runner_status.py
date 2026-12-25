@@ -181,3 +181,75 @@ async def test_an_app_without_photos_has_no_media_class(flow: Any) -> None:
     )
     assert response.json()["media_class"] is None
     assert response.json()["offline_tables"] == []
+
+
+# --- home screen (ADR-0105) ------------------------------------------------------------------
+
+
+async def _web_app_manifest(flow: Any, ref: str, sub: str, claims: dict[str, Any]) -> Any:
+    return await flow.api.request(
+        "GET", f"/api/v1/apps/{ref}/manifest.webmanifest", sub, claims=claims
+    )
+
+
+async def test_an_app_has_its_own_web_app_manifest(flow: Any) -> None:
+    """Name, symbol and colour are the author's; id, start and scope are the app's alone."""
+    manifest = yaml.safe_load(_manifest("orders", "private"))
+    manifest["spec"]["home_screen"] = {"name": "Aufträge", "icon": "truck", "color": "teal"}
+    app = await flow.create_app("orders")
+    await flow.commit(app["id"], {"papaia-studio.yaml": yaml.safe_dump(manifest)})
+    assert (await flow.request_release(app["id"])).status_code == 201
+    response = await _web_app_manifest(flow, "orders", flow.AUTHOR, flow.author_claims())
+    assert response.status_code == 200, response.text
+    assert response.headers["content-type"] == "application/manifest+json"
+    assert response.headers["cache-control"] == "no-store"
+    body = response.json()
+    assert body["name"] == body["short_name"] == "Aufträge"
+    assert body["id"] == f"/run/{app['id']}"
+    # The slash keeps the scope apart from an app whose slug only starts the same.
+    assert body["start_url"] == body["scope"] == "/a/orders/"
+    assert body["display"] == "standalone"
+    assert body["theme_color"] == "#0f6b66"
+    assert {(i["sizes"], i["purpose"]) for i in body["icons"]} == {
+        (size, purpose) for size in ("192x192", "512x512") for purpose in ("any", "maskable")
+    }
+    assert body["icons"][0]["src"] == "/gw/v1/home-screen-icons/truck-teal-192.png"
+    launch = await flow.api.request(
+        "GET", "/api/v1/apps/orders/launch", flow.AUTHOR, claims=flow.author_claims()
+    )
+    assert launch.json()["home_screen"] == {"name": "Aufträge", "icon": "truck", "color": "teal"}
+
+
+async def test_an_app_without_a_choice_gets_its_name_and_the_defaults(flow: Any) -> None:
+    app_id = await _released(flow, "plain", "private")
+    body = (await _web_app_manifest(flow, app_id, flow.AUTHOR, flow.author_claims())).json()
+    assert body["name"] == "Plain"
+    assert body["icons"][0]["src"].endswith("/layout-grid-navy-192.png")
+
+
+async def test_a_web_app_manifest_does_not_reveal_an_app(flow: Any) -> None:
+    """A hidden app, one without a release and an unknown one answer alike."""
+    await _released(flow, "secret-plan", "private")
+    await flow.create_app("only-a-draft")
+    stranger = {"groups": ("logistics",)}
+    hidden = await _web_app_manifest(flow, "secret-plan", "u-stranger", stranger)
+    unknown = await _web_app_manifest(flow, "no-such-app", "u-stranger", stranger)
+    draft = await _web_app_manifest(flow, "only-a-draft", flow.AUTHOR, flow.author_claims())
+    assert hidden.status_code == unknown.status_code == draft.status_code == 404
+
+    def told(response: Any) -> dict[str, Any]:
+        return {k: v for k, v in response.json().items() if k not in {"instance", "request_id"}}
+
+    assert told(hidden) == told(unknown)
+    assert "secret" not in hidden.text.replace("/apps/secret-plan/", "").lower()
+    nobody = await flow.api.request("GET", "/api/v1/apps/secret-plan/manifest.webmanifest")
+    assert nobody.status_code == 401
+
+
+async def test_reading_the_web_app_manifest_is_no_use_of_the_app(flow: Any) -> None:
+    await _released(flow, "quiet", "private")
+    await _web_app_manifest(flow, "quiet", flow.AUTHOR, flow.author_claims())
+    mine = await flow.api.request(
+        "GET", "/api/v1/me/apps", flow.AUTHOR, claims=flow.author_claims()
+    )
+    assert mine.json()["recent"] == []
