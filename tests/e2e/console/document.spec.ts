@@ -13,7 +13,7 @@ import { readFileSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 
 import { AxeBuilder } from "@axe-core/playwright";
-import { expect, type FrameLocator, type Page, test } from "@playwright/test";
+import { expect, type FrameLocator, type Locator, type Page, test } from "@playwright/test";
 
 import { CONSOLE_ORIGIN } from "./config.ts";
 
@@ -193,7 +193,7 @@ for (const locale of ["de", "en"] as const) {
       await dialog.getByRole("button", { name: t.use }).click();
 
       // Pictures only, drawn by this browser: A4 at 2048 pixels.
-      await expect(app.getByText(t.found)).toBeVisible();
+      await expect(finding(app, t.found)).toBeVisible();
       expect(uploads).toHaveLength(3);
       for (const upload of uploads) {
         const { width, height, dark } = await look(page, upload);
@@ -238,7 +238,7 @@ test("a photo and a scanned PDF go together; a PDF that is too long is refused a
   await expect(pages).toHaveCount(3);
   await page.getByRole("button", { name: "Seite 3 entfernen" }).click();
   await page.getByRole("button", { name: "2 Seiten verwenden" }).click();
-  await expect(app.getByText("Gefahrgut: keine Hinweise gefunden")).toBeVisible();
+  await expect(finding(app, "Gefahrgut: keine Hinweise gefunden")).toBeVisible();
   await expect(app.locator(".pb-finding")).toContainText("Das heißt nicht, dass kein Gefahrgut dabei ist.");
   expect(uploads).toHaveLength(2);
   await app.locator(".pb-finding").scrollIntoViewIfNeeded();
@@ -252,7 +252,7 @@ test("the page and the fields fit a phone without scrolling sideways", async ({ 
   await app.getByRole("button", { name: "Dokument auslesen", exact: true }).click();
   await page.getByTestId("document-file").setInputFiles(join(SET, "files", truth.file));
   await page.getByRole("button", { name: "1 Seite verwenden" }).click();
-  await expect(app.getByText("Gefahrgut: Hinweise gefunden")).toBeVisible();
+  await expect(finding(app, "Gefahrgut: Hinweise gefunden")).toBeVisible();
   const overflow = await app.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });
@@ -275,11 +275,41 @@ test("two checks answer two questions: dangerous goods and hazardous waste", asy
   await use(page, 1);
   await expect(finding(app, "Gefahrgut: Hinweise gefunden")).toContainText("UN 1263");
   await expect(finding(app, "Gefährlicher Abfall: keine Hinweise gefunden")).toContainText("Das heißt nicht, dass der Abfall ungefährlich ist.");
+  // Before the first field: a line per result, on a phone long before the boxes.
+  const lines = app.locator(".pb-finding-line");
+  await expect(lines).toHaveText([/Gefahrgut: Hinweise gefunden/u, /Gefährlicher Abfall: keine Hinweise gefunden/u]);
+  const top = async (locator: Locator): Promise<number> => (await locator.boundingBox())?.y ?? Number.NaN;
+  expect(await top(lines.last())).toBeLessThan(await top(app.getByLabel("Lieferschein-Nr.")));
+  expect(await top(app.getByLabel("Lieferschein-Nr."))).toBeLessThan(await top(finding(app, "Gefahrgut")));
+  await lines.first().click();
+  await expect(finding(app, "Gefahrgut").locator(".pb-finding-title")).toBeFocused();
+  await expect(finding(app, "Gefahrgut")).toBeInViewport({ ratio: 0.5 });
+  const save = app.getByRole("button", { name: "Geprüft, speichern" });
+  await expect(save).toHaveAccessibleDescription(/Gefahrgut: Hinweise gefunden/u);
+  // A correction reaches line, box and note, and is said once.
+  const region = app.locator(".pb-visually-hidden[role=status]");
+  await region.evaluate((element) => {
+    const said: string[] = [];
+    Object.assign(window, { said });
+    new MutationObserver(() => { if (element.textContent !== "") said.push(element.textContent); }).observe(element, { childList: true, characterData: true, subtree: true });
+  });
+  const said = (): Promise<string[]> => region.evaluate(() => (window as unknown as { said: string[] }).said);
+  await app.getByLabel("Ware", { exact: true }).pressSequentially("Asbestplatten", { delay: 20 });
+  await expect(lines.last()).toContainText("Gefährlicher Abfall: Hinweise gefunden");
+  await expect(save).toHaveAccessibleDescription(/Gefährlicher Abfall: Hinweise gefunden/u);
+  await expect.poll(said).toEqual(["Gefährlicher Abfall: Hinweise gefunden."]);
+  await app.getByLabel("Ware", { exact: true }).fill("");
+  await expect(lines.last()).toContainText("keine Hinweise gefunden");
+  await expect.poll(said).toHaveLength(2);
   await expect(app.locator(".pb-document-page img")).toBeVisible();
   await app.locator(".pb-document-review").evaluate((e) => { e.scrollIntoView({ block: "start" }); });
   await shot(page, "de-2-compare");
+  await lines.first().evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await shot(page, "de-3-found-lines");
   await finding(app, "Gefahrgut").evaluate((e) => { e.scrollIntoView({ block: "center" }); });
   await shot(page, "de-3-found");
+  await save.evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await shot(page, "de-3-found-save");
   await app.getByRole("button", { name: "Geprüft, speichern" }).click();
   await expect(app.getByText("Der geprüfte Lieferschein ist gespeichert.")).toBeVisible();
   expect(rowsOf(calls)[0]).toMatchObject({ dg_result: "found", waste_result: "none" });
@@ -328,7 +358,11 @@ test("the traffic light follows the author's limits, units and corrections", asy
   await app.getByLabel("Einheit PAK", { exact: true }).fill("mg/kg");
   await expect(light).toContainText("Testgrenzwerte (erfunden): nicht eingehalten");
   await light.evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await expect(app.locator(".pb-finding-line")).toHaveText(/nicht eingehalten/u);
+  await expect(app.getByRole("button", { name: "Geprüft, speichern" })).toHaveAccessibleDescription(/nicht eingehalten/u);
   await shot(page, "de-5-traffic-light-bad");
+  await app.locator(".pb-finding-line").evaluate((e) => { e.scrollIntoView({ block: "center" }); });
+  await shot(page, "de-5-traffic-light-bad-line");
   await app.getByLabel("Blei", { exact: true }).fill("160");
   await expect(light).toContainText("Testgrenzwerte (erfunden): eingehalten");
   await expect(light.locator(".pb-tone-good")).toHaveCount(1);

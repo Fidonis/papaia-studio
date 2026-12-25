@@ -23,6 +23,8 @@ import { columnInput, parseDraft, toDraft, type Draft } from "./inputs.js";
 import { MicMark, ToneMark } from "./marks.js";
 
 export const DEFAULT_PAGES = 4;
+/** Pause after the last key before changed results are said, in milliseconds. */
+const SAY_AFTER = 800;
 /** Longest text that is read at once, as in the gateway. */
 export const MAX_TEXT = 12_000;
 /** Rows of the customer's list read at most, in pages of a thousand. */
@@ -38,6 +40,19 @@ interface BoundField {
 interface Articles {
   readonly rows: readonly CheckArticle[];
   readonly missing: boolean;
+}
+
+/** One result, for the line above the fields, the box below them and the note at the button. */
+interface Finding {
+  readonly name: string;
+  readonly state: string;
+  readonly tone: StatusTone;
+  /** Nobody should save without knowing it. */
+  readonly heed: boolean;
+  readonly title: string;
+  readonly text: string;
+  readonly lines: readonly string[];
+  readonly advice: string;
 }
 
 interface State {
@@ -118,6 +133,10 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
   private mounted = false;
   /** Counts documents: an answer that belongs to an earlier one is dropped. */
   private generation = 0;
+  private found: { readonly from: readonly unknown[]; readonly all: readonly Finding[] } | undefined;
+  /** Results a screen reader has been told. */
+  private said: readonly string[] = [];
+  private sayTimer: ReturnType<typeof setTimeout> | undefined;
 
   override state: State = { ...EMPTY, success: "", canRead: true };
 
@@ -126,7 +145,11 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     void this.askForModel();
   }
 
-  override componentDidUpdate(previous: { readonly block: DocumentBlock }): void {
+  override componentDidUpdate(previous: { readonly block: DocumentBlock }, before: State): void {
+    if (this.state.phase === "review" && before.phase === "review" && before.drafts !== this.state.drafts) {
+      this.stopSaying();
+      this.sayTimer = setTimeout(this.sayFindings, SAY_AFTER);
+    }
     if (previous.block.model !== this.props.block.model) void this.askForModel();
     if (previous.block.table !== this.props.block.table) this.reset();
   }
@@ -149,6 +172,7 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
 
   private reset(success = ""): void {
     this.generation += 1;
+    this.stopSaying();
     this.abort?.abort();
     this.abort = undefined;
     for (const url of this.state.images) if (typeof url === "string") URL.revokeObjectURL(url);
@@ -264,13 +288,14 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
 
   /** Opens the fields: filled from a reading, or empty when there is none. */
   private review(reading: DocumentReading | undefined, articles: Articles, failure: MessageKey | undefined): void {
-    const { env } = this.props;
     const drafts = Object.fromEntries(this.fields().map(({ column }) => [column.name, this.draftOf(column, reading?.fields[column.name])]));
     this.abort = undefined;
     this.setState({ phase: "review", reading, articles, drafts, touched: {}, errors: {}, failure }, () => {
+      // The sentence that gets the focus is read anyway; the results are said once after it.
       this.reviewRef.current?.focus();
+      this.said = [];
+      this.sayFindings();
     });
-    env.announce(env.t(this.leadKey(reading)));
   }
 
   private leadKey(reading: DocumentReading | undefined): MessageKey {
@@ -565,28 +590,106 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
     </div>`;
   }
 
-  private checkView(check: DocumentCheck): ComponentChild {
+  private checkFinding(check: DocumentCheck): Finding {
     const { env } = this.props;
     const result = this.check(check);
     const { kind } = check;
-    const text = result.state === "unreadable" ? env.t("check.unreadable_text") : env.t(`check.${kind}.${result.state}_text`);
-    return this.panel(kind, result.state, TONES[result.state], `${env.t(`check.${kind}.title`)}: ${env.t(`check.${result.state}`)}`, text, this.lines(kind, result), env.t(`check.${kind}.advice`));
+    return {
+      name: kind,
+      state: result.state,
+      tone: TONES[result.state],
+      heed: result.state !== "none",
+      title: `${env.t(`check.${kind}.title`)}: ${env.t(`check.${result.state}`)}`,
+      text: result.state === "unreadable" ? env.t("check.unreadable_text") : env.t(`check.${kind}.${result.state}_text`),
+      lines: this.lines(kind, result),
+      advice: env.t(`check.${kind}.advice`),
+    };
   }
 
-  private limitsView(): ComponentChild {
+  private limitFinding(result: LimitResult): Finding {
     const { block, env } = this.props;
-    const result = this.judged();
-    if (result === undefined) return null;
-    const title = block.limits?.title ?? env.t("limits.title");
     const text = block.limits?.rules.length === 0 ? "limits.empty_text" : result.state === "undecided" ? "limits.undecided_text" : "limits.decided_text";
-    return this.panel("limits", result.state, LIMIT_TONES[result.state], `${title}: ${env.t(`limits.${result.state}`)}`, env.t(text), this.reasons(result), env.t("limits.advice"));
+    return {
+      name: "limits",
+      state: result.state,
+      tone: LIMIT_TONES[result.state],
+      heed: result.state !== "good",
+      title: `${block.limits?.title ?? env.t("limits.title")}: ${env.t(`limits.${result.state}`)}`,
+      text: env.t(text),
+      lines: this.reasons(result),
+      advice: env.t("limits.advice"),
+    };
   }
 
-  private panel(name: string, state: string, tone: StatusTone, title: string, text: string, lines: readonly string[], advice: string): ComponentChild {
+  /** Every result on what stands in the fields right now, worked out once for all places that show it. */
+  private findings(): readonly Finding[] {
+    const { block, env } = this.props;
+    const { reading, articles, drafts } = this.state;
+    const from = [block, env.locale, reading, articles, drafts] as const;
+    if (this.found === undefined || from.some((x, i) => x !== this.found?.from[i])) {
+      const judged = this.judged();
+      this.found = { from, all: [...(block.checks ?? []).map((check) => this.checkFinding(check)), ...(judged === undefined ? [] : [this.limitFinding(judged)])] };
+    }
+    return this.found.all;
+  }
+
+  /**
+   * Says results that are new or have changed, once: the lines and boxes on the
+   * page are no live regions. While somebody types, it waits for a pause.
+   */
+  private readonly sayFindings = (): void => {
+    this.sayTimer = undefined;
+    const titles = this.findings().map((f) => f.title);
+    const changed = titles.filter((title) => !this.said.includes(title));
+    this.said = titles;
+    if (changed.length > 0) this.props.env.announce(`${changed.join(". ")}.`);
+  };
+
+  private stopSaying(): void {
+    if (this.sayTimer !== undefined) clearTimeout(this.sayTimer);
+    this.sayTimer = undefined;
+  }
+
+  private findingId(name: string): string {
+    return `${this.prefix}--${name}`;
+  }
+
+  private showFinding(name: string): void {
+    const title = this.rootRef.current?.querySelector<HTMLElement>(`#${this.findingId(name)}`);
+    title?.focus();
+    title?.scrollIntoView({ block: "center" });
+  }
+
+  /** One line per result above the first field: on a phone the boxes are far below. */
+  private summaryView(): ComponentChild {
     const { env } = this.props;
-    const titleId = `${this.prefix}--${name}`;
+    const findings = this.findings();
+    if (findings.length === 0) return null;
+    return html`<ul class="pb-finding-lines" aria-label=${env.t("check.results")}>
+      ${findings.map(
+        ({ name, state, tone, title }) => html`<li key=${name}>
+          <button type="button" class=${`pb-finding-line pb-finding-${state}`} onClick=${() => { this.showFinding(name); }}><${ToneMark} tone=${tone} /><span>${title}</span><span class="pb-finding-more">${env.t("check.show")}</span></button>
+        </li>`,
+      )}
+    </ul>`;
+  }
+
+  /** What a person should know before saving, next to the button and part of its description. */
+  private heedView(): ComponentChild {
+    const { env } = this.props;
+    const heed = this.findings().filter((f) => f.heed);
+    if (heed.length === 0) return null;
+    return html`<div class="pb-finding-heed" id=${`${this.prefix}-heed`}>
+      <p>${env.t("check.heed")}</p>
+      <ul>${heed.map(({ name, tone, title }) => html`<li key=${name}><${ToneMark} tone=${tone} /><span>${title}</span></li>`)}</ul>
+    </div>`;
+  }
+
+  private panel({ name, state, tone, title, text, lines, advice }: Finding): ComponentChild {
+    const { env } = this.props;
+    const titleId = this.findingId(name);
     return html`<section class=${`pb-finding pb-finding-${state}`} aria-labelledby=${titleId} key=${name}>
-      <${env.heading(2)} class="pb-finding-title" id=${titleId}><${ToneMark} tone=${tone} />${title}<//>
+      <${env.heading(2)} class="pb-finding-title" id=${titleId} tabindex="-1"><${ToneMark} tone=${tone} />${title}<//>
       <p>${text}</p>
       ${lines.length === 0 ? null : html`<ul class="pb-finding-signs">${lines.map((line) => html`<li key=${line}>${line}</li>`)}</ul>`}
       <p class="pb-finding-advice">${advice}</p>
@@ -604,12 +707,13 @@ export class DocumentReader extends Component<{ readonly block: DocumentBlock; r
         ${reading !== undefined && env.editor ? html`<p><span class="pb-badge">${env.t("document.sample")}</span></p>` : null}
         ${reading !== undefined && !reading.complete ? html`<p class="pb-note" role="status">${env.t("document.incomplete")}</p>` : null}
         <form class="pb-form" ref=${this.formRef} novalidate aria-labelledby=${`${this.prefix}--Heading`} onSubmit=${this.save}>
+          ${this.summaryView()}
           ${this.fields().map((f) => this.fieldView(f))}
-          ${(block.checks ?? []).map((check) => this.checkView(check))}
-          ${this.limitsView()}
+          ${this.findings().map((finding) => this.panel(finding))}
           ${text.trim() === "" ? null : html`<details class="pb-document-text" open=${words !== ""}><summary>${env.t(words === "" ? "document.text" : "document.words")}</summary><pre>${text}</pre></details>`}
+          ${this.heedView()}
           <div class="pb-form-actions">
-            <button type="submit" class="pb-button pb-button-primary pb-button-large" disabled=${saving || env.isKilled}>${block.submitLabel !== undefined && block.submitLabel !== "" ? block.submitLabel : env.t("document.save")}</button>
+            <button type="submit" class="pb-button pb-button-primary pb-button-large" aria-describedby=${this.findings().some((f) => f.heed) ? `${this.prefix}-heed` : undefined} disabled=${saving || env.isKilled}>${block.submitLabel !== undefined && block.submitLabel !== "" ? block.submitLabel : env.t("document.save")}</button>
             ${reading === undefined && (words !== "" || (pages.length > 0 && this.state.canRead))
               ? html`<button type="button" class="pb-button" disabled=${saving || env.isKilled} onClick=${() => void this.read(words === "" ? { pages } : { words })}>${env.t("document.again")}</button>`
               : null}

@@ -102,6 +102,10 @@ rules per kind. A new kind is a new set in `src/checks/index.ts`. The states are
 `found`, `possible`, `none` and `unreadable`; `none` is no all-clear, and the block says so. The view of the
 model can only raise the result.
 
+Each result (checks and limits) stands in three places with the same words: a line above the first field that
+leads to the box, the box with the evidence, and a note at the save button unless the result is `none` or
+`good`. Only the live region of the app speaks: once per changed result, after a pause in typing.
+
 `limits {title?, rules: [{field, op, value, unit?, tone: good|warn|bad, text}], resultColumn?, reasonColumn?}` is
 a traffic light from the customer's own limits (`src/checks/limits.ts`). The first rule that matches decides; a
 missing value or another unit gives `undecided`, and `good` needs every rule decided.
