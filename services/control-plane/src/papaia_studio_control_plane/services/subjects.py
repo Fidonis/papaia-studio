@@ -689,7 +689,10 @@ async def export_rows(
             if _is_permission_error(exc):
                 raise _store_access_missing() from None
             raise
-        clean_rows = [_row_copy(json.loads(r), people) for r in rows]
+        # A row that names the person is theirs to read whoever has it; one they only
+        # worked on is not theirs any more once somebody else has got it.
+        named = not result.get("written")
+        clean_rows = [_row_copy(json.loads(r), people, named=named) for r in rows]
         output.append(
             {
                 "app": result["app"],
@@ -711,9 +714,19 @@ async def export_rows(
     return output
 
 
-def _row_copy(row: dict[str, Any], people: set[str]) -> dict[str, Any]:
-    """A row for the copy: its columns, and what the person themselves had to do with it."""
-    copy = {k: v for k, v in row.items() if k not in _SYSTEM_COLUMNS}
+def _row_copy(row: dict[str, Any], people: set[str], *, named: bool) -> dict[str, Any]:
+    """A row for the copy: its columns, and what the person themselves had to do with it.
+
+    Its present content only for whoever is named in it, created it or has it
+    assigned now. Someone who had it earlier gets their own steps: what others
+    entered since is not about them (Art. 15 (4) GDPR).
+    """
+    content = named or bool({row.get(OWNER_COLUMN), row.get(ASSIGNEE_COLUMN)} & people)
+    copy = {
+        k: v
+        for k, v in row.items()
+        if k not in _SYSTEM_COLUMNS and (content or k == ROW_KEY_COLUMN)
+    }
     steps = [
         {
             "step": step.get("kind"),
@@ -743,7 +756,11 @@ async def _people_of(ctx: AppContext, session: AsyncSession, row: SubjectRequest
         _LOG.warning("identifiers of subject request %s cannot be read", row.id)
         return []
     identifiers = [str(i) for i in json.loads(sealed)]
-    return await resolve_subjects(session, row.tenant_id, identifiers) if identifiers else []
+    if not identifiers:
+        return []
+    # Rows keep the subject of an account that is gone; the search looks for it as well.
+    accounts = await resolve_subjects(session, row.tenant_id, identifiers)
+    return sorted({*accounts, *identifiers})
 
 
 async def _account_copy(

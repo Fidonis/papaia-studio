@@ -202,11 +202,32 @@ async def _people(flow: Any, sub: str, groups: tuple[str, ...], body: dict[str, 
     )
 
 
+def _assigning_manifest(group: str) -> str:
+    """An app whose entries ``group`` may assign."""
+    manifest = yaml.safe_load(manifest_yaml("orders-app"))
+    manifest["metadata"]["retention_days"] = 90
+    manifest["spec"]["permissions"].append({"kind": "store", "tables": ["orders"]})
+    manifest["spec"]["store"] = {
+        "tables": [
+            {
+                "name": "orders",
+                "columns": [{"name": "done_at", "type": "datetime"}],
+                "assignment": {"confirm": ["done_at"]},
+                "grants": [
+                    {"who": {"kind": "owner"}, "read": True},
+                    {"who": {"kind": "group", "id": group}, "read": True, "assign": True},
+                ],
+            }
+        ]
+    }
+    return yaml.safe_dump(manifest, sort_keys=False)
+
+
 async def test_people_are_those_of_the_directory_who_may_open_the_app(
     flow: Any, ctx: AppContext
 ) -> None:
     await flow.register_view()
-    app_id, release = await _released(flow, "orders-app", manifest_yaml("orders-app"))
+    app_id, release = await _released(flow, "orders-app", _assigning_manifest(TEAM))
     await _approve(flow, release["id"])
     await flow.touch("u-dora", groups=(TEAM,), name="Dora Driver")
     await flow.touch("u-left", groups=(TEAM,), name="Lena Left")
@@ -239,3 +260,17 @@ async def test_people_are_those_of_the_directory_who_may_open_the_app(
     assert await names({"subs": ["u-left", "u-ghost"]}) == ["Lena Left"]
     outsider = await _people(flow, "u-out", ("sales",), {"app_id": app_id})
     assert outsider.status_code == 404
+
+
+async def test_only_who_may_assign_reads_the_directory(flow: Any) -> None:
+    """The control plane checks the right itself and does not rely on the gateway."""
+    await flow.register_view()
+    app_id, release = await _released(flow, "orders-app", _assigning_manifest("dispatch"))
+    await _approve(flow, release["id"])
+    await flow.touch("u-dora", groups=(TEAM,), name="Dora Driver")
+    for body in ({}, {"subs": ["u-dora"]}, {"ref": person_ref("acme", app_id, "u-dora")}):
+        driver = await _people(flow, "u-reader", (TEAM,), {"app_id": app_id, **body})
+        assert driver.status_code == 403, driver.text
+        assert "Dora" not in driver.text
+        dispatcher = await _people(flow, "u-reader", (TEAM, "dispatch"), {"app_id": app_id, **body})
+        assert [p["name"] for p in dispatcher.json()["people"] if p["sub"] == "u-dora"]

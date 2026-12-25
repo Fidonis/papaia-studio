@@ -84,7 +84,7 @@ from papaia_studio_control_plane.services.subjects import ROW_KEY_COLUMN, store_
 from papaia_studio_control_plane.services.tenant_settings import load_tenant_settings
 from papaia_studio_core.classes import parse_data_class
 from papaia_studio_core.handover import release_data_metrics
-from papaia_studio_core.manifest import SLUG_PATTERN, manifest_from_mapping, person_ref
+from papaia_studio_core.manifest import SLUG_PATTERN, manifest_from_mapping, may_assign, person_ref
 from papaia_studio_core.policy import KillLevel
 from papaia_studio_core.principal import AccountType, Principal
 from papaia_studio_core.screens import SCREENS_FILE
@@ -739,7 +739,10 @@ async def app_people(
     Only active personal accounts that may open the app are listed. With
     ``subs`` the answer holds the names of exactly these accounts, so an entry
     still shows whom it was assigned to after that person has left. The caller
-    must be able to open the app; otherwise the answer is ``404``.
+    must be able to open the app, otherwise the answer is ``404``, and a grant of
+    the release in force must let them assign entries of some table, otherwise it
+    is ``403``. Owners also try out versions that are not in force yet; for them
+    the gateway alone decides about the right.
     """
     actor = await _requesting_actor(request, ctx, session, tenant)
     app = await session.get(App, body.app_id)
@@ -752,8 +755,14 @@ async def app_people(
             )
         ).scalars()
     )
-    if actor.sub not in owners and await visible_release(session, actor, app) is None:
-        raise not_found("app")
+    if actor.sub not in owners:
+        release = await visible_release(session, actor, app)
+        if release is None:
+            raise not_found("app")
+        tables = manifest_from_mapping(release.manifest).spec.store.tables
+        groups = actor.principal.groups
+        if not any(may_assign(t, is_owner=False, groups=groups, audience=True) for t in tables):
+            raise forbidden("assign_not_allowed", "This person may not assign entries.")
     query = select(PrincipalRecord).where(PrincipalRecord.tenant_id == tenant)
     if body.subs is not None:
         query = query.where(PrincipalRecord.sub.in_(sorted(set(body.subs))))

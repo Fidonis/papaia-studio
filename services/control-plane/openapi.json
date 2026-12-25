@@ -27900,7 +27900,7 @@
     },
     "/internal/v1/apps/people": {
       "post": {
-        "description": "People who may open an app, for assigning its entries (ADR-0104).\n\nThe gateway decides with the grants of the table who may assign and who can\ntake an entry; it needs subject, name and groups of the accounts for that.\nOnly active personal accounts that may open the app are listed. With\n``subs`` the answer holds the names of exactly these accounts, so an entry\nstill shows whom it was assigned to after that person has left. The caller\nmust be able to open the app; otherwise the answer is ``404``.",
+        "description": "People who may open an app, for assigning its entries (ADR-0104).\n\nThe gateway decides with the grants of the table who may assign and who can\ntake an entry; it needs subject, name and groups of the accounts for that.\nOnly active personal accounts that may open the app are listed. With\n``subs`` the answer holds the names of exactly these accounts, so an entry\nstill shows whom it was assigned to after that person has left. The caller\nmust be able to open the app, otherwise the answer is ``404``, and a grant of\nthe release in force must let them assign entries of some table, otherwise it\nis ``403``. Owners also try out versions that are not in force yet; for them\nthe gateway alone decides about the right.",
         "operationId": "app_people_internal_v1_apps_people_post",
         "parameters": [
           {

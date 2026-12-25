@@ -3972,7 +3972,10 @@ export interface paths {
          *     Only active personal accounts that may open the app are listed. With
          *     ``subs`` the answer holds the names of exactly these accounts, so an entry
          *     still shows whom it was assigned to after that person has left. The caller
-         *     must be able to open the app; otherwise the answer is ``404``.
+         *     must be able to open the app, otherwise the answer is ``404``, and a grant of
+         *     the release in force must let them assign entries of some table, otherwise it
+         *     is ``403``. Owners also try out versions that are not in force yet; for them
+         *     the gateway alone decides about the right.
          */
         readonly post: operations["app_people_internal_v1_apps_people_post"];
         readonly delete?: never;

@@ -639,6 +639,8 @@ async def test_entries_assigned_to_a_person_are_found_and_copied_without_other_n
         "GET", f"/api/v1/subjects/requests/{copy['id']}/export", "u-priv1", claims=claims
     )
     (table,) = [t for t in exported.json() if t["table"] == "notes"]
+    # Who had the entry earlier reads what they did, not what it says today.
+    assert {r["id"]: r.get("body") for r in table["rows"]} == {"now": "Order", "before": None}
     rows = {r["id"]: r["assignment"] for r in table["rows"]}
     mine = {"step": "assigned", "at": at, "by_you": False, "to_you": True}
     assert rows == {
