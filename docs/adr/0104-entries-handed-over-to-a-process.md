@@ -115,6 +115,10 @@ The smallest change that holds on every way to a row:
 - When somebody else gets the row, its confirmation columns are emptied: the confirmation belongs to the person
   who gave it. It stays in the trail.
 
+- The rule against writing down holds: a page that has read data above the class of the entry cannot assign it,
+  because the choice of a person would tell them something. A new row starts at the class of its table, so that a
+  photo of that class can confirm it.
+
 **Trail.** Every row of such a table keeps who assigned, took back, changed and confirmed it, and when, by the
 clock of the platform (`_trail`, the last 200 steps; the decision log has them all). The time a person's
 device writes into a confirmation column is what they say; the trail is what the platform saw.

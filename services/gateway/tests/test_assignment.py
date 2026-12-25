@@ -432,3 +432,25 @@ async def test_the_trail_keeps_the_last_steps(rig: Rig) -> None:
     steps = (await rig.entry(row))["steps"]
     assert len(steps) == MAX_TRAIL
     assert {s["kind"] for s in steps} == {"changed"}
+
+
+async def test_a_choice_never_tells_the_driver_what_the_dispatcher_saw(rig: Rig) -> None:
+    await rig.h.login(DISPATCHER)
+    row = await rig.order()
+    await rig.h.raise_label(DataClass.CONFIDENTIAL, sub="u-dora")
+    params = {"table": "orders", "id": row, "assignee": ref("u-ben")}
+    error = await rig.refused("store.assign", params)
+    assert error["message_key"] == "gateway.ifc_store_write_down"
+
+
+async def test_an_entry_from_before_the_assignment_can_be_given_and_confirmed(rig: Rig) -> None:
+    await rig.h.login(DISPATCHER)
+    row = await rig.order()
+    async with rig.pool.connection() as conn:
+        await conn.execute(
+            f"UPDATE \"{schema_name(APP_ID)}\".orders SET _label = 'public'"  # noqa: S608 - test
+        )
+    await rig.ok("store.assignees", {"table": "orders"})  # the frame now counts as internal
+    await rig.give(row, "u-ben")
+    await rig.h.login(DRIVER_B)
+    assert await rig.update(row, done_at="2027-01-04T11:00:00Z", proof=await rig.photo("u-ben"))

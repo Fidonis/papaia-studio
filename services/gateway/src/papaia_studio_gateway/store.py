@@ -63,6 +63,12 @@ own-rows access; without the setting, for example for erasure and retention,
 the policy lets every row through). Rows from before the column existed keep
 ``_owner_sub = NULL`` and are only reachable through ``rows: all``.
 
+**Rows assigned to a person (ADR-0104).** In a table with ``assignment``,
+``_assignee_sub`` names the person a row is given to and ``_trail`` who
+assigned, changed and confirmed it. Only :meth:`AppStore.assign` writes the
+first. With ``rows: involved`` the condition and a second policy also let
+through the rows assigned to the person.
+
 **Figures (ADR-0096).** :meth:`AppStore.aggregate` counts, adds up and groups
 over every row the caller may see. It is the closed counterpart of a query
 language: columns come from the manifest, periods from a fixed list, values are
@@ -2025,6 +2031,7 @@ class AppStore:
         row_id: str,
         access: RowAccess,
         assignee: str | None,
+        label: Label,
         by: str,
         now: dt.datetime,
     ) -> bool:
@@ -2033,6 +2040,10 @@ class AppStore:
         The confirmation belongs to the person who gave it, so its columns are
         emptied when somebody else gets the row. Naming the same person again
         changes nothing.
+
+        The choice of a person says something to them, so a frame that saw
+        more than the row may show cannot make it (:class:`StoreWriteDownError`),
+        as for an update. The row counts with the class of its table at least.
         """
         if table.assignment is None:
             raise StoreParamError("the entries of this table are not assigned")
@@ -2043,13 +2054,19 @@ class AppStore:
             await access.bind(conn)
             result = await conn.execute(
                 sql.SQL(
-                    "SELECT _assignee_sub FROM {} WHERE _tenant = %s AND id = %s AND {} FOR UPDATE"
+                    "SELECT _assignee_sub, _label, _readers FROM {} "
+                    "WHERE _tenant = %s AND id = %s AND {} FOR UPDATE"
                 ).format(source, visible),
                 params,
             )
             found = await result.fetchone()
             if found is None:
                 return False
+            row = Label.from_json({"class": found[1], "readers": found[2]}).join(
+                Label(table.effective_class)
+            )
+            if not label.flows_to(row):
+                raise StoreWriteDownError(label.join(row))
             if found[0] == assignee:
                 return True
             step = TrailStep("withdrawn" if assignee is None else "assigned", now, by, assignee)
@@ -2059,10 +2076,10 @@ class AppStore:
             )
             await conn.execute(
                 sql.SQL(
-                    "UPDATE {} SET {}_assignee_sub = %s, _updated_at = now(), {} "
+                    "UPDATE {} SET {}_assignee_sub = %s, _label = %s, _updated_at = now(), {} "
                     "WHERE _tenant = %s AND id = %s"
                 ).format(source, emptied, _TRAIL_ADD),
-                (assignee, Jsonb([step.to_json()]), tenant, _row_id(row_id)),
+                (assignee, row.data_class.value, Jsonb([step.to_json()]), tenant, _row_id(row_id)),
             )
             return True
 

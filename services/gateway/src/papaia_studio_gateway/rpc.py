@@ -3362,11 +3362,15 @@ class RpcService:
                 row_id=params.id,
                 access=access,
                 assignee=None if person is None else person.sub,
+                label=call.label,
                 by=call.principal.sub,
                 now=call.now,
             )
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        except StoreWriteDownError as exc:
+            await self._raise(call, exc.label)
+            raise ifc_error(IfcReason.STORE_WRITE_DOWN.value) from exc
         call.result_size = int(found)
         return {"count": int(found)}
 
