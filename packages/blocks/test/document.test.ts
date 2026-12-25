@@ -286,6 +286,86 @@ describe("the check in the block", () => {
   });
 });
 
+describe("the results above the fields and at the button", () => {
+  const lines = (): string[] => [...root.querySelectorAll(".pb-finding-line")].map((e) => e.querySelector("span")?.textContent ?? "");
+  const heed = (): string[] => [...root.querySelectorAll(".pb-finding-heed li")].map((e) => e.textContent);
+  const save = (): HTMLButtonElement => button("Checked, save");
+  /** Everything the one live region of the app says from now on. */
+  const listen = (): string[] => {
+    const said: string[] = [];
+    const region = root.querySelector(".pb-visually-hidden[role=status]");
+    if (region === null) throw new Error("no live region");
+    new MutationObserver(() => {
+      if (region.textContent !== "") said.push(region.textContent);
+    }).observe(region, { childList: true, characterData: true, subtree: true });
+    return said;
+  };
+  const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+  const goods = { fields: [{ column: "number", label: "Goods" }] };
+
+  it("stand before the first field, lead to the box and describe the save button", async () => {
+    const scrolled = vi.fn();
+    Element.prototype.scrollIntoView = scrolled;
+    open(fakeClient());
+    await click("Read document");
+    expect(lines()).toEqual(["Dangerous goods: signs found"]);
+    const line = root.querySelector<HTMLElement>(".pb-finding-line");
+    expect(line?.compareDocumentPosition(input("Number"))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    line?.click();
+    expect(document.activeElement).toBe(root.querySelector(".pb-finding-title"));
+    expect(scrolled).toHaveBeenCalledOnce();
+    expect(heed()).toEqual(["Dangerous goods: signs found"]);
+    expect(root.querySelector(`#${save().getAttribute("aria-describedby") ?? "none"}`)?.textContent).toContain("Please note before you save:Dangerous goods: signs found");
+    // One place speaks: neither lines nor boxes nor the note are live regions.
+    expect(root.querySelector(".pb-finding [aria-live], .pb-finding [role=status], .pb-finding-lines [role=status], .pb-finding-heed[role]")).toBeNull();
+    expect((await axe.run(root)).violations).toEqual([]);
+  });
+
+  it("follow a correction, and every change is said once", async () => {
+    open(fakeClient({ reading: { ...READING, pages: ["Tables"] } }), goods);
+    await flush();
+    const said = listen();
+    await click("Read document");
+    await pause(150);
+    expect(said.filter((s) => s.includes("Dangerous goods"))).toEqual(["Dangerous goods: no indication found."]);
+    // Nothing to heed: the button stands alone.
+    expect(heed()).toEqual([]);
+    expect(save().hasAttribute("aria-describedby")).toBe(false);
+    said.length = 0;
+    for (const text of ["B", "Battery ac", "Battery acid", "Battery acid 1"]) await type("Goods", text);
+    expect(lines()).toEqual(["Dangerous goods: possible"]);
+    expect(heed()).toEqual(["Dangerous goods: possible"]);
+    expect(said).toEqual([]);
+    await pause(1_000);
+    expect(said).toEqual(["Dangerous goods: possible."]);
+    // The same result again is no news.
+    await type("Goods", "Battery acid 12");
+    await pause(1_000);
+    expect(said).toHaveLength(1);
+  });
+
+  it.each([
+    ["not readable", { ...READING, pages: ["Tables [?]"], complete: false }],
+    ["signs found", READING],
+  ])("name '%s' at the button", async (state, reading) => {
+    open(fakeClient({ reading }));
+    await click("Read document");
+    expect(heed()).toEqual([`Dangerous goods: ${state}`]);
+  });
+
+  it("say nothing after the document was discarded", async () => {
+    open(fakeClient({ reading: { ...READING, pages: ["Tables"] } }), goods);
+    await flush();
+    await click("Read document");
+    await pause(150);
+    const said = listen();
+    await type("Goods", "Battery acid");
+    await click("Discard");
+    await pause(1_000);
+    expect(said).toEqual([]);
+  });
+});
+
 describe("when nothing can be read", () => {
   it("says beforehand that the model reads no images and offers the fields", async () => {
     const fakes = fakeClient({ imageModels: ["other"] });
@@ -488,8 +568,12 @@ describe("two checks and the customer's limits", () => {
     await type("Unit", "g/kg");
     expect(root.textContent).toContain("Other unit than in the rule");
     expect(root.querySelector(".pb-finding .pb-tone-good")).toBeNull();
+    const heed = (): string => root.querySelector(".pb-finding-heed ul")?.textContent ?? "";
+    expect(heed()).toBe("Hazardous waste: signs foundAcceptance: not decidable");
+    expect(root.querySelectorAll(".pb-finding-line")).toHaveLength(3);
     await type("Unit", "mg/kg");
     expect(titles()[2]).toBe("Acceptance: within the limits");
+    expect(heed()).toBe("Hazardous waste: signs found");
     await type("Weight", "12.5");
     expect(titles()[2]).toBe("Acceptance: not within the limits");
     expect((await axe.run(root)).violations).toEqual([]);

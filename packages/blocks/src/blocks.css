@@ -1111,6 +1111,69 @@ textarea.pb-input {
   border-color: var(--pb-danger-text);
 }
 
+/* The short lines above the fields and the note at the save button. */
+.pb-finding-lines,
+.pb-finding-heed ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-finding-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.25rem 0.5rem;
+  width: 100%;
+  min-height: var(--pb-control);
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--pb-border);
+  border-radius: var(--pb-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pb-finding-line.pb-finding-found,
+.pb-finding-line.pb-finding-bad {
+  border-color: var(--pb-danger-text);
+}
+
+.pb-finding-more {
+  grid-column: 2;
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+@media (min-width: 40rem) {
+  .pb-finding-line {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .pb-finding-more {
+    grid-column: 3;
+  }
+}
+
+.pb-finding-heed {
+  font-weight: 600;
+}
+
+.pb-finding-heed p {
+  margin: 0 0 0.5rem;
+}
+
+.pb-finding-heed li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
 .pb-finding-title {
   display: flex;
   align-items: flex-start;
