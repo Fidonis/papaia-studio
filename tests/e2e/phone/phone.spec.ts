@@ -1,0 +1,182 @@
+/**
+ * Apps on phones (ADR-0105) in the phone profiles of Chromium and WebKit: the
+ * console's production build in the gateway's frame, a block app in its sandbox.
+ *
+ * What only a device can show is not claimed here: the entry on the home
+ * screen, the start from it, the insets of notch and home indicator, and the
+ * camera of the phone.
+ */
+import AxeBuilder from "@axe-core/playwright";
+import { expect, type Page, test } from "@playwright/test";
+import { join } from "node:path";
+
+import { HIDDEN, ORDERS, PHONE_ORIGIN } from "./config.ts";
+import { open, signIn } from "./helpers.ts";
+
+const TEXT = {
+  de: { title: "Aufträge für Fahrer", nav: "Seiten", orders: "Aufträge", create: "Neuer Auftrag", more: "Mehr", help: "Hilfe", add: "Zum Startbildschirm hinzufügen", dialog: "App auf dem Handy", customer: "Kunde", edit: "Bearbeiten", sort: "Sortieren nach" },
+  en: { title: "Aufträge für Fahrer", nav: "Screens", orders: "Orders", create: "New order", more: "More", help: "Help", add: "Add to home screen", dialog: "App on the phone", customer: "Customer", edit: "Edit", sort: "Sort by" },
+} as const;
+
+/** Screenshots for people, only when asked for: PAPAIA_STUDIO_E2E_PHONE_SHOTS=<folder>. */
+async function shot(page: Page, name: string): Promise<void> {
+  const folder = process.env["PAPAIA_STUDIO_E2E_PHONE_SHOTS"];
+  if (folder !== undefined) await page.screenshot({ path: join(folder, `${test.info().project.name}-${name}.png`) });
+}
+
+async function violations(page: Page): Promise<string[]> {
+  const { violations: found } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  return found.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`);
+}
+
+for (const lang of ["de", "en"] as const) {
+  const text = TEXT[lang];
+
+  test.describe(lang, () => {
+    // The app takes its language from the browser, the console from the frame.
+    test.use({ locale: lang === "de" ? "de-DE" : "en-GB" });
+
+    test("the app fills the phone and its navigation is at the lower edge", async ({ page }) => {
+      const frame = await open(page, lang);
+      const height = page.viewportSize()?.height ?? 0;
+      // One page of the height that is there: only the app scrolls.
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBeLessThanOrEqual(0);
+      await expect(page.locator(".pk-page-header")).toBeHidden();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+      const nav = frame.getByRole("navigation", { name: text.nav });
+      const box = await nav.locator("ul").boundingBox();
+      expect(Math.abs((box?.y ?? 0) + (box?.height ?? 0) - height)).toBeLessThanOrEqual(1);
+      const tabs = nav.getByRole("button");
+      await expect(tabs).toHaveCount(5);
+      for (const tab of await tabs.all()) {
+        const size = await tab.boundingBox();
+        expect(Math.min(size?.width ?? 0, size?.height ?? 0)).toBeGreaterThanOrEqual(44);
+      }
+      expect(await violations(page)).toEqual([]);
+      await shot(page, `${lang}-overview`);
+    });
+
+    test("tables are cards that need no sideways scrolling, and the bar stays while one reads", async ({ page }) => {
+      const frame = await open(page, lang);
+      const nav = frame.getByRole("navigation", { name: text.nav });
+      await nav.getByRole("button", { name: text.orders, exact: true }).click();
+      const table = frame.getByRole("table");
+      await expect(table.getByRole("row")).toHaveCount(12);
+      await expect(table.getByRole("rowheader", { name: "Baustoffe Donau GmbH" }).first()).toBeVisible();
+      const root = frame.locator("html");
+      expect(await root.evaluate((html) => html.scrollWidth - html.clientWidth)).toBeLessThanOrEqual(0);
+      expect(await frame.locator(".pb-table-wrap").evaluate((wrap) => wrap.scrollWidth - wrap.clientWidth)).toBeLessThanOrEqual(0);
+      // Every value stands with the label of its column.
+      expect(await table.locator("tbody tr").first().locator("[data-label]").evaluateAll((cells) => cells.map((cell) => getComputedStyle(cell, "::before").content))).toContain(`"${text.customer}"`);
+      await frame.getByLabel(text.sort, { exact: true }).selectOption("-pallets");
+      const pallets = (await table.locator("tbody tr td:nth-child(5)").allTextContents()).map(Number);
+      expect(pallets).toEqual([...pallets].sort((a, b) => b - a));
+      await shot(page, `${lang}-orders`);
+      const before = await nav.locator("ul").boundingBox();
+      await root.evaluate((html) => {
+        html.scrollTop = html.scrollHeight / 2;
+      });
+      expect(await nav.locator("ul").boundingBox()).toEqual(before);
+      expect(await violations(page)).toEqual([]);
+      // Another screen starts at its top.
+      await nav.getByRole("button", { name: text.create }).click();
+      await expect.poll(() => root.evaluate((html) => html.scrollTop)).toBe(0);
+    });
+
+    test("fields do not make the page zoom, and the bar never covers the one in use", async ({ page }) => {
+      const frame = await open(page, lang);
+      await frame.getByRole("navigation").getByRole("button", { name: text.create }).click();
+      const fields = frame.locator("form :is(input, select, textarea)");
+      await expect(fields.first()).toBeVisible();
+      for (const size of await fields.evaluateAll((all) => all.map((field) => parseFloat(getComputedStyle(field).fontSize)))) expect(size).toBeGreaterThanOrEqual(16);
+      const submit = frame.locator("form button[type=submit]");
+      await submit.focus();
+      const bar = await frame.locator(".pb-nav ul").boundingBox();
+      const button = await submit.boundingBox();
+      expect((button?.y ?? 0) + (button?.height ?? 0)).toBeLessThanOrEqual((bar?.y ?? 0) + 1);
+      await shot(page, `${lang}-form`);
+    });
+
+    test("screens without a place in the bar are behind the last entry", async ({ page }) => {
+      const frame = await open(page, lang);
+      const nav = frame.getByRole("navigation", { name: text.nav });
+      await expect(nav.getByRole("button", { name: text.help })).toBeHidden();
+      await nav.getByRole("button", { name: text.more }).click();
+      await expect(nav.getByRole("button", { name: text.help })).toBeVisible();
+      await shot(page, `${lang}-more`);
+      expect(await violations(page)).toEqual([]);
+      await nav.getByRole("button", { name: text.help }).click();
+      await expect(frame.getByRole("heading", { name: text.help }).first()).toBeVisible();
+      await expect(nav.getByRole("button", { name: text.help })).toBeHidden();
+    });
+
+    test("the way to the home screen is explained", async ({ page }) => {
+      await open(page, lang);
+      await page.locator(".frame-bar__details-button").click();
+      await page.getByRole("button", { name: text.add }).click();
+      const dialog = page.getByRole("dialog", { name: text.dialog });
+      await expect(dialog.getByRole("listitem")).toHaveCount(3);
+      await expect(dialog.getByText("Aufträge", { exact: true })).toBeVisible();
+      // The symbol is really there.
+      await expect.poll(() => dialog.locator("img").evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(192);
+      // Axe judges the colours of the finished dialog, not of its entrance.
+      await dialog.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+      await shot(page, `${lang}-home-screen`);
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
+test("at 320 px nothing needs sideways scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const frame = await open(page, "de");
+  for (const name of [TEXT.de.orders, TEXT.de.create]) {
+    await frame.getByRole("navigation").getByRole("button", { name, exact: true }).click();
+    expect(await frame.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth)).toBeLessThanOrEqual(0);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("on a wide screen the tabs stay on top and the table stays a table", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const frame = await open(page, "de");
+  await frame.getByRole("navigation").getByRole("button", { name: TEXT.de.orders, exact: true }).click();
+  await expect(frame.getByRole("columnheader", { name: /Kunde/u })).toBeVisible();
+  await expect(frame.getByLabel(TEXT.de.sort, { exact: true })).toBeHidden();
+  await expect(frame.getByRole("navigation").getByRole("button")).toHaveCount(6);
+  const [nav, main] = [await frame.getByRole("navigation").boundingBox(), await frame.getByRole("main").boundingBox()];
+  expect((nav?.y ?? 0) + (nav?.height ?? 0)).toBeLessThanOrEqual(main?.y ?? 0);
+  await expect(page.locator(".pk-page-header")).toBeVisible();
+  // From the computer to the phone: the address as a QR code.
+  await page.getByRole("button", { name: "Auf dem Handy" }).click();
+  const dialog = page.getByRole("dialog", { name: TEXT.de.dialog });
+  await expect(dialog.getByRole("img", { name: `QR-Code mit der Adresse ${PHONE_ORIGIN}/a/${ORDERS.slug}/` })).toBeVisible();
+  await dialog.evaluate((node) => Promise.all(node.getAnimations({ subtree: true }).map((animation) => animation.finished)));
+  await shot(page, "de-computer");
+  expect(await violations(page)).toEqual([]);
+});
+
+test("a photo goes through the shell's dialog", async ({ page }) => {
+  const frame = await open(page, "de");
+  await frame.getByRole("navigation").getByRole("button", { name: TEXT.de.create }).click();
+  await frame.locator(".pb-photo button").first().click();
+  const dialog = page.getByRole("dialog", { name: /Foto für/u });
+  await expect(dialog).toBeVisible();
+  await dialog.getByTestId("capture-file").setInputFiles(join(import.meta.dirname, "..", "full-stack", "fixtures", "photo-with-gps.jpg"));
+  await dialog.getByRole("button", { name: "Foto verwenden" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(frame.locator(".pb-photo-status")).not.toBeEmpty();
+});
+
+test("the manifest reveals an app only to people who may open it", async ({ page, request }) => {
+  const manifest = (id: string): string => `${PHONE_ORIGIN}/api/v1/apps/${id}/manifest.webmanifest`;
+  expect((await request.get(manifest(ORDERS.id))).status()).toBe(401);
+  await signIn(page, "de");
+  expect((await page.request.get(manifest(HIDDEN.id))).status()).toBe(404);
+  // The document of an app the person may not open names neither the app nor a manifest.
+  await page.goto(`/a/${HIDDEN.slug}/`);
+  await expect(page.locator(".launch-failure")).toBeVisible();
+  await expect(page.locator('link[rel="manifest"]')).toHaveCount(0);
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveCount(0);
+  expect(await page.content()).not.toContain("Geheimer Plan");
+});

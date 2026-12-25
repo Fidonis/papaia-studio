@@ -3,6 +3,7 @@ import { defineConfig, devices, type Project } from "@playwright/test";
 import { CONSOLE_ORIGIN } from "./console/config.ts";
 import { ORIGIN_MODE as EXFIL_ORIGIN_MODE, SHELL_API as EXFIL_SHELL_API, SHELL_ORIGIN as EXFIL_SHELL_ORIGIN } from "./exfil/config.ts";
 import { SHELL_ORIGIN } from "./harness/config.ts";
+import { PHONE_ORIGIN } from "./phone/config.ts";
 
 /**
  * End-to-end suites.
@@ -18,6 +19,9 @@ import { SHELL_ORIGIN } from "./harness/config.ts";
  * - **Console smoke** (`console/`): the production console build with a
  *   fixed API; axe in light and dark mode and 320 px reflow per route. Needs
  *   nothing but Node and Chromium (ADR-0064).
+ * - **Phone suite** (`phone/`): the production console in the frame the
+ *   gateway renders with a sandboxed block app, on phone profiles of Chromium
+ *   and WebKit (ADR-0105). Needs `uv`.
  * - **Exfiltration suite** (`exfil/`): malicious fixture apps served by the
  *   real Python app-host, framed like the console does, against attacker
  *   HTTP/TCP/UDP listeners; Chromium, Firefox and WebKit. Needs `uv`. With
@@ -68,7 +72,13 @@ const consoleProjects: Project[] = [
   { name: "console-mobile-chromium", use: { ...devices["Pixel 7"] } },
 ].map((project) => ({ ...project, testMatch: CONSOLE_SPECS, use: { ...project.use, baseURL: CONSOLE_ORIGIN, locale: "de-DE" } }));
 
-const projects: Project[] = [...harnessProjects, ...exfilProjects, ...consoleProjects, { name: "unit", testMatch: /\.unit\.spec\.ts$/u }];
+const phoneProjects: Project[] = [
+  // Only Chromium tells whether it would install an app (`install.spec.ts`).
+  { name: "phone-chromium", testMatch: /phone\/(phone|install)\.spec\.ts$/u, use: { ...devices["Pixel 7"] } },
+  { name: "phone-webkit", testMatch: /phone\/phone\.spec\.ts$/u, use: { ...devices["iPhone 13"] } },
+].map((project) => ({ ...project, use: { ...project.use, baseURL: PHONE_ORIGIN, locale: "de-DE" } }));
+
+const projects: Project[] = [...harnessProjects, ...exfilProjects, ...consoleProjects, ...phoneProjects, { name: "unit", testMatch: /\.unit\.spec\.ts$/u }];
 
 /*
  * Full-stack projects: the publish flow, RBAC and kill switch
@@ -122,6 +132,15 @@ export default defineConfig({
     {
       command: "npm run build --prefix ../../apps/console && node console/server.ts",
       url: `${CONSOLE_ORIGIN}/__console/health`,
+      reuseExistingServer: !ci,
+      stdout: "ignore",
+      stderr: "pipe",
+      timeout: 120_000,
+    },
+    {
+      // The console server builds the console; this one starts once the build is there.
+      command: "node phone/server.ts",
+      url: `${PHONE_ORIGIN}/__phone/health`,
       reuseExistingServer: !ci,
       stdout: "ignore",
       stderr: "pipe",
