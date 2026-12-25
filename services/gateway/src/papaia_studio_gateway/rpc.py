@@ -35,6 +35,10 @@ decision stays "allow" because the gateway allowed it), per-document classes
 of tool results (S4), the person's identity for ``user_context`` and
 ``user_token`` data sources (S5), photos and form PDFs (S6), kiosk session
 restrictions (S9), outbound mail (S12) and idempotent offline inserts (C2).
+
+An insert can hand its row over to a papaia Flow process in the same call, and
+``flow.submit`` does it later (ADR-0104, :mod:`.submissions`). An effect after a
+model answer waits for the shell's dialog, whichever method it is.
 """
 
 from __future__ import annotations
@@ -64,6 +68,7 @@ from papaia_studio_core.decision import Decision, ObligationKind, ReasonCode
 from papaia_studio_core.manifest import (
     Access,
     AssistantQuery,
+    ColumnType,
     EgressChannel,
     ExportFormat,
     LlmPermission,
@@ -259,6 +264,7 @@ from papaia_studio_gateway.store import (
     FigureQuery,
     Grouping,
     RowAccess,
+    RowClaim,
     StoreBusyError,
     StoreConflictError,
     StoreParamError,
@@ -266,6 +272,13 @@ from papaia_studio_gateway.store import (
     WriteResult,
 )
 from papaia_studio_gateway.sts import CONTEXT_HEADER, TokenService
+from papaia_studio_gateway.submissions import (
+    FlowMark,
+    SubmissionInputError,
+    entry_link,
+    flow_input,
+    submission_key,
+)
 from papaia_studio_gateway.token_exchange import (
     ExchangeNotAllowedError,
     IdentityRevokedError,
@@ -443,9 +456,36 @@ class _Offline(_Strict):
     label: Annotated[str, Field(min_length=1, max_length=40)] | None = None
 
 
+class _EntryLink(_Strict):
+    """Which entry of the process gets the address of the saved row, and the screen it opens."""
+
+    field: Annotated[str, Field(min_length=1, max_length=64)]
+    screen: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,40}$")]
+
+
+class _Process(_Strict):
+    """The process a row is handed over to: a declared target, names mapped to columns."""
+
+    target: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
+    fields: Annotated[
+        dict[Annotated[str, Field(min_length=1, max_length=64)], Identifier], Field(max_length=50)
+    ]
+    link: _EntryLink | None = None
+
+
+class _InsertProcess(_Process):
+    #: Chosen by the form for one entry and kept until it knows the outcome: a
+    #: second attempt finds the saved row instead of entering it again.
+    key: Annotated[
+        str, Field(pattern=r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+    ]
+
+
 class _StoreInsert(_Strict):
     table: Identifier
     rows: Annotated[list[dict[str, Any]], Field(min_length=1, max_length=1000)]
+    #: Hands the one row over to a process after it is stored (ADR-0104).
+    process: _InsertProcess | None = None
     offline: _Offline | None = None
     #: Set by the shell (never by the app) for inserts into offline tables:
     #: the id the entry gets if the shell queues it after a lost answer, so
@@ -543,6 +583,19 @@ class _FlowRuns(_Strict):
     target: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
 
 
+class _FlowSubmit(_Process):
+    """Hands a stored row of the calling person over to a process, again if need be."""
+
+    table: Identifier
+    id: Annotated[str, Field(pattern=_UUID)]
+
+
+class _FlowEntries(_Strict):
+    target: Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9:_.-]{0,127}$")]
+    table: Identifier
+    ids: Annotated[list[Annotated[str, Field(pattern=_UUID)]], Field(min_length=1, max_length=50)]
+
+
 class _TaskContext(_Strict):
     #: The app may name its task; any other than the frame's is refused (STU-21-A2).
     task_id: Annotated[str, Field(pattern=TASK_ID_PATTERN)] | None = None
@@ -561,6 +614,8 @@ class _TaskComplete(_Strict):
 TASK_DATA_CLASS = DataClass.PERSONAL
 #: Largest serialised ``fields`` object of one completion.
 _MAX_TASK_FIELDS = 64 * 1024
+#: What the shell's dialog calls the module a process runs in.
+FLOW_NAME: Final = "papaia Flow"
 #: ``flow.runs``: runs answered at most, states read from Flow at the same time
 #: and seconds for all of them; what is missing then has the status ``unknown``.
 _MAX_RUNS: Final = 20
@@ -604,6 +659,8 @@ class RpcSettings:
     #: Hosts of the installation: addresses on them (and their subdomains) stay
     #: in model answers; every other address is removed (PLT-60 (3)).
     own_hosts: tuple[str, ...] = ()
+    #: Address of the console (``PAPAIA_STUDIO_PUBLIC_URL``) for links to an entry.
+    public_url: str = ""
     #: Claim of the session's IdP token that names the person (``PAPAIA_STUDIO_CLAIM_SUBJECT``).
     subject_claim: str = "sub"
     #: Speech recognition (ADR-0090); the default has none.
@@ -777,6 +834,7 @@ _HALTED_METHODS: Final[Mapping[str, HaltEffect]] = {
     "media.capture": HaltEffect.WRITE,
     "egress.send": HaltEffect.SEND,
     "flow.run": HaltEffect.FLOW_START,
+    "flow.submit": HaltEffect.FLOW_START,
     "task.complete": HaltEffect.WRITE,
     "llm.chat": HaltEffect.MODEL,
     "media.listen": HaltEffect.MODEL,
@@ -909,6 +967,8 @@ class RpcService:
             "egress.send": self._egress_send,
             "flow.run": self._flow_run,
             "flow.runs": self._flow_runs,
+            "flow.submit": self._flow_submit,
+            "flow.entries": self._flow_entries,
             "task.context": self._task_context,
             "task.complete": self._task_complete,
             "user.me": self._user_me,
@@ -1683,6 +1743,8 @@ class RpcService:
             "egress.send",
             "flow.run",
             "flow.runs",
+            "flow.submit",
+            "flow.entries",
             "task.context",
             "task.complete",
         }:
@@ -2057,8 +2119,8 @@ class RpcService:
         """
         if method == "data.call":
             return self._connection_target(call, params)
-        if method == "egress.send":
-            channel = params.get("channel")
+        if method in {"egress.send", "flow.submit"}:
+            channel = "flow" if method == "flow.submit" else params.get("channel")
             catalog = safe_catalog_id(f"egress.{channel}") if isinstance(channel, str) else None
             if catalog is None:
                 return None
@@ -2264,18 +2326,69 @@ class RpcService:
             raise error
         return decision
 
-    def _require_person_after_model(
-        self, call: _Call, kind: str, operation: str, target: str
+    async def _require_person_after_model(  # noqa: PLR0913 - the parts of one dialog
+        self,
+        call: _Call,
+        kind: str,
+        operation: str,
+        target: str,
+        *,
+        request: Mapping[str, Any],
+        connection: str,
+        content: Mapping[str, Any] | None = None,
+        stored: bool = False,
     ) -> None:
         """Model output is data, never an instruction (PLT-60 (1), L-10).
 
         Once the frame holds an answer of a language model, the app cannot
         write, send or delete on its own: arguments and targets may come from
-        that answer. The effect waits for the person's confirmation; the
-        refusal carries what it would do, taken from the call, not the model.
+        that answer. The effect waits for the person in the shell's dialog
+        (ADR-0104): the refusal carries what it would do, taken from the call,
+        and a token bound to exactly this ``request``. ``stored`` says that the
+        effect sends stored rows, which may hold an answer from another frame.
         """
-        if call.label.model:
+        if not call.label.model and not stored:
+            return
+        binding = self._confirm_binding(call, "papaia-studio", operation, request)
+        if call.confirm is not None:
+            await self._redeem_confirmation(call, binding)
+            call.receipt = {"executed_at": call.now.isoformat(), "id": call.decision_id}
+            return
+        if call.channel != "shell":
             raise model_effect_error(kind, operation, target)
+        details, more = _shown_content(content or {})
+        raise model_effect_error(
+            kind,
+            operation,
+            target,
+            {
+                "connection": connection[:128] or operation,
+                "function": operation[:120],
+                "object": target[:200] or None,
+                "class": "final" if kind == "delete" else "affects_others",
+                "affects": [],
+                "details": details,
+                "details_more": more,
+                "token": self._confirmations.issue(binding),
+                "expires_in": CONFIRM_TTL,
+            },
+        )
+
+    async def _redeem_confirmation(self, call: _Call, binding: ConfirmBinding) -> str:
+        """Accept the shell's token once for exactly this call; returns its kind."""
+        try:
+            return (await self._confirmations.redeem(call.confirm or "", binding)).kind
+        except ConfirmationError as exc:
+            self._security.emit(
+                "write_confirmation_refused",
+                tenant=call.principal.tenant,
+                user=call.pseudonym,
+                app=call.release.app_id,
+                reason=str(exc),
+            )
+            raise reason_error(
+                "confirmation_invalid", ErrorCode.CONFIRMATION_REQUIRED, str(exc)
+            ) from exc
 
     def _require_argument_flow(self, call: _Call, destination: Label, *, sends_data: bool) -> None:
         """Refuse when the frame's data would reach a less protected source (RT-4, SR-01).
@@ -2692,20 +2805,7 @@ class RpcService:
         """
         binding = self._confirm_binding(call, connector, params.tool, params.args)
         if call.confirm is not None:
-            try:
-                redeemed = await self._confirmations.redeem(call.confirm, binding)
-            except ConfirmationError as exc:
-                self._security.emit(
-                    "write_confirmation_refused",
-                    tenant=call.principal.tenant,
-                    user=call.pseudonym,
-                    app=call.release.app_id,
-                    reason=str(exc),
-                )
-                raise reason_error(
-                    "confirmation_invalid", ErrorCode.CONFIRMATION_REQUIRED, str(exc)
-                ) from exc
-            return redeemed.kind == "undo"
+            return await self._redeem_confirmation(call, binding) == "undo"
         error = RpcError.gateway(ErrorCode.CONFIRMATION_REQUIRED, "write needs confirmation")
         if call.label.model:
             # The frame holds a model answer (PLT-60 (1), ADR-0082): the
@@ -3235,8 +3335,23 @@ class RpcService:
         entry: uuid.UUID | None = None
         if params.offline is not None:
             entry = self._offline_entry(call, params.offline)
+        process = params.process
+        if process is not None and len(params.rows) != 1:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "a process takes one row")
         await self._decide(call, scope, offline=entry is not None)
         call.table_access(table, TableOperation.INSERT)
+        if process is not None:
+            # Asked before anything is stored: whoever declines has neither an
+            # entry nor a start.
+            await self._require_person_after_model(
+                call,
+                "send",
+                "flow.submit",
+                process.target,
+                request={"table": params.table, "rows": params.rows, "process": raw["process"]},
+                connection=FLOW_NAME,
+                content=params.rows[0],
+            )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, params.rows)
         if entry is not None and params.offline is not None and params.offline.label is not None:
@@ -3271,24 +3386,37 @@ class RpcService:
                 if duplicate:
                     call.notes.append("insert_duplicate")
                     call.result_size = len(ids)
-                    return {"ids": ids, "duplicate": True}
+                    answer: dict[str, Any] = {"ids": ids, "duplicate": True}
+                    if process is not None and ids:
+                        answer["process"] = await self._hand_over(call, params, process, ids[0])
+                    return answer
         except StoreParamError as exc:
             raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
         await self._observe_write(call, store, table)
         call.result_size = len(ids)
-        return {"ids": ids}
+        if process is None:
+            return {"ids": ids}
+        return {"ids": ids, "process": await self._hand_over(call, params, process, ids[0])}
 
     @staticmethod
     def _insert_key(params: _StoreInsert, entry: uuid.UUID | None) -> uuid.UUID | None:
-        """The idempotency key of an insert: the queue entry id, online or replayed."""
-        if params.idempotency_key is None:
-            return entry
-        key = uuid.UUID(params.idempotency_key)
-        if entry is not None and entry != key:
+        """The idempotency key of an insert: the queue entry id, online or replayed,
+        and for an entry with a process the key its form chose."""
+        keys = {
+            uuid.UUID(value)
+            for value in (
+                params.idempotency_key,
+                None if params.process is None else params.process.key,
+            )
+            if value is not None
+        }
+        if entry is not None:
+            keys.add(entry)
+        if len(keys) > 1:
             raise RpcError.gateway(
                 ErrorCode.INVALID_PARAMS, "idempotency_key and offline.entry_id differ"
             )
-        return key
+        return next(iter(keys), None)
 
     def _offline_entry(self, call: _Call, offline: _Offline) -> uuid.UUID:
         """The entry id of an offline-queued insert; refuses entries older than 72 hours."""
@@ -3324,12 +3452,44 @@ class RpcService:
         if self._attachments is None:
             raise reason_error("attachment_unknown", ErrorCode.INVALID_PARAMS)
         labels = await self._attachments.labels(call.principal.tenant, call.release.app_id, ids)
-        if len(labels) != len(ids):
+        if len(labels) != len(ids) or not await self._may_use_photos(call, ids):
             raise reason_error("attachment_unknown", ErrorCode.INVALID_PARAMS)
         label = call.label
         for item in labels.values():
             label = label.join(item)
         return label
+
+    async def _may_use_photos(self, call: _Call, ids: Sequence[str]) -> bool:
+        """Whether the person took each photo or may read an entry that holds it (ADR-0104)."""
+        if self._attachments is None:  # pragma: no cover - callers checked
+            return False
+        owners = await self._attachments.owners(
+            call.principal.tenant, call.release.app_id, list(ids)
+        )
+        foreign = [i for i in ids if owners.get(i) != call.principal.sub]
+        for photo in foreign:
+            if photo not in owners or not await self._photo_in_readable_entry(call, photo):
+                return False
+        return True
+
+    async def _photo_in_readable_entry(self, call: _Call, photo: str) -> bool:
+        for table in call.manifest.spec.store.tables:
+            if not any(c.type is ColumnType.ATTACHMENT for c in table.columns):
+                continue
+            try:
+                access = call.table_access(table, TableOperation.READ)
+                store, _ = await self._store_ready(call, table)
+            except RpcError:
+                continue
+            if await store.references(
+                tenant=call.principal.tenant,
+                app_id=call.release.app_id,
+                table=table,
+                attachment_id=photo,
+                access=access,
+            ):
+                return True
+        return False
 
     async def _store_write(self, call: _Call, operation: Any) -> WriteResult:
         """Run an update or delete; the count is data, so the frame takes its label first.
@@ -3355,8 +3515,14 @@ class RpcService:
         call.detail = True
         await self._decide(call, scope)
         access = call.table_access(table, TableOperation.UPDATE)
-        self._require_person_after_model(
-            call, "write", f"store.update/{params.table}", _target_text(params.where)
+        await self._require_person_after_model(
+            call,
+            "write",
+            f"store.update/{params.table}",
+            _target_text(params.where),
+            request=raw,
+            connection=params.table,
+            content=params.set,
         )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, [params.set])
@@ -3382,8 +3548,13 @@ class RpcService:
         call.detail = True
         await self._decide(call, scope)
         access = call.table_access(table, TableOperation.DELETE)
-        self._require_person_after_model(
-            call, "delete", f"store.delete/{params.table}", _target_text(params.where)
+        await self._require_person_after_model(
+            call,
+            "delete",
+            f"store.delete/{params.table}",
+            _target_text(params.where),
+            request=raw,
+            connection=params.table,
         )
         store, table = await self._store_ready(call, table)
         written = await self._store_write(
@@ -3538,6 +3709,9 @@ class RpcService:
             record = await self._attachments.get(call.principal.tenant, attachment_id)
             if record is None or record.app_id != call.release.app_id:
                 raise reason_error("attachment_unknown", ErrorCode.NOT_FOUND)
+            if not await self._may_use_photos(call, [record.id]):
+                # The same answer as for an id that does not exist.
+                raise reason_error("attachment_unknown", ErrorCode.NOT_FOUND)
             records.append(record)
         return records
 
@@ -3625,16 +3799,24 @@ class RpcService:
         # rights decision (PLT-60 (1)): an app without the grant gets that refusal.
         operation = f"egress.{params.channel.value}"
         if params.channel.value == "mail":
-            return await self._egress_mail(call, scope, params.payload, operation, params.target)
+            return await self._egress_mail(call, scope, raw, operation, params.target)
         if params.channel.value == "flow":
             self._require_flow()
-            return await self._egress_flow(call, scope, params.payload, operation, params.target)
+            return await self._egress_flow(call, scope, raw, operation, params.target)
         if not self._egress.enabled:
             raise RpcError.gateway(ErrorCode.METHOD_NOT_ALLOWED, "egress disabled")
         await self._decide(
             call, scope, data_class=call.label.data_class, ifc_reason=IfcReason.EGRESS_LABEL
         )
-        self._require_person_after_model(call, "send", operation, params.target)
+        await self._require_person_after_model(
+            call,
+            "send",
+            operation,
+            params.target,
+            request=raw,
+            connection=params.target,
+            content=_content_of(params.payload),
+        )
         try:
             target = self._egress.target(call.bundle, scope)
             self._egress.check_label(target, call.label)
@@ -3671,7 +3853,7 @@ class RpcService:
         return {"delivered": True, "status": status}
 
     async def _egress_flow(
-        self, call: _Call, scope: Scope, payload: Any, operation: str, target_name: str
+        self, call: _Call, scope: Scope, raw: Mapping[str, Any], operation: str, target_name: str
     ) -> Any:
         """Start or signal a Flow workflow as the person (ADR-0071).
 
@@ -3683,7 +3865,16 @@ class RpcService:
         await self._decide(
             call, scope, data_class=call.label.data_class, ifc_reason=IfcReason.EGRESS_LABEL
         )
-        self._require_person_after_model(call, "send", operation, target_name)
+        payload = raw["payload"]
+        await self._require_person_after_model(
+            call,
+            "send",
+            operation,
+            target_name,
+            request=raw,
+            connection=FLOW_NAME,
+            content=_content_of(payload),
+        )
         try:
             target = self._egress.target(call.bundle, scope)
             self._egress.check_label(target, call.label)
@@ -3698,15 +3889,7 @@ class RpcService:
                 base_url=base_url,
             )
         except FlowRefusedError as exc:
-            if exc.kind == "refused" and exc.refusal.reason is not None:
-                raise flow_error(
-                    exc.refusal.reason,
-                    retry_after=exc.refusal.retry_after,
-                    fields=exc.refusal.fields,
-                ) from exc
-            if exc.kind == "input":
-                raise flow_error("flow_input_invalid", fields=exc.refusal.fields) from exc
-            raise RpcError.gateway(ErrorCode.DOWNSTREAM_DENIED, "flow refused") from exc
+            raise _flow_refused(exc) from exc
         except EgressNotAllowedError as exc:
             code = (
                 ErrorCode.USER_FORBIDDEN
@@ -3922,6 +4105,323 @@ class RpcService:
             _LOG.info("flow answered only a part of the runs in time")
         return found
 
+    # -------------------------------------------------------------- entries
+    async def _nested(
+        self,
+        call: _Call,
+        method: str,
+        params: Mapping[str, Any],
+        body: Callable[[_Call], Awaitable[Any]],
+    ) -> Any:
+        """A second effect inside a call, with a decision and an audit row of its own.
+
+        What the call may do does not follow from what it did before: the
+        emergency stop and the limits of a shared terminal are asked again.
+        """
+        sub = replace(
+            call,
+            method=method,
+            decision_id=new_decision_id(),
+            scope=None,
+            decision=None,
+            result_size=0,
+            detail=True,
+            arguments={},
+            notes=[],
+            details={},
+            rows=0,
+            confirm=None,
+            receipt=None,
+            audit=self._audit_target(call, method, params),
+        )
+        started = time.monotonic()
+        error: RpcError | None = None
+        try:
+            effect = _HALTED_METHODS.get(method)
+            if effect is not None:
+                self._require_no_halt(sub, effect)
+            if sub.session.is_kiosk:
+                self._check_kiosk(sub)
+            return await body(sub)
+        except RpcError as exc:
+            exc.decision_id = sub.decision_id
+            error = exc
+            raise
+        except BaseException:
+            error = RpcError.gateway(ErrorCode.INTERNAL)
+            raise
+        finally:
+            call.label, call.frame = sub.label, sub.frame
+            await self._audit_row(sub, error)
+            await self._record(sub, error, started)
+
+    async def _hand_over(
+        self, call: _Call, params: _StoreInsert, process: _InsertProcess, row_id: str
+    ) -> dict[str, Any]:
+        """The second half of an insert with a process. The entry is stored by now, so
+        nothing here fails the call: the answer says what became of the start.
+        """
+        submit = _FlowSubmit(
+            table=params.table,
+            id=row_id,
+            target=process.target,
+            fields=process.fields,
+            link=process.link,
+        )
+        # Values the person just typed into this frame need no dialog: a frame
+        # with a model answer was asked before the insert. An entry that waited on
+        # the device comes in a fresh frame, which cannot know what the first one held.
+        fresh = params.offline is None
+        try:
+            answer: dict[str, Any] = await self._nested(
+                call,
+                "flow.submit",
+                {"target": process.target},
+                lambda sub: self._submit(sub, submit, confirmed=fresh),
+            )
+        except RpcError as exc:
+            answer = {"status": "open", "code": exc.code.value, "message_key": exc.message_key}
+            if exc.fields:
+                answer["fields"] = [dict(f) for f in exc.fields]
+        except Exception:
+            # The row says what is known; a repeat finds it there.
+            _LOG.exception("hand-over of a stored entry failed")
+            answer = {"status": "unclear", "repeatable": True}
+        if answer["status"] != "started":
+            call.receipt = None
+        return answer
+
+    async def _flow_submit(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Hand an entry over later, or once more after an answer that never came."""
+        params: _FlowSubmit = self._parse(_FlowSubmit, raw)
+        return await self._submit(call, params, confirmed=False)
+
+    async def _own_row(self, call: _Call, params: _FlowSubmit) -> tuple[Scope, _OwnRow]:
+        """The rights of table and channel, and the row as only its creator reaches it."""
+        store_scope, table = self._store_table(call, params.table)
+        call.detail = True
+        await self._decide(call, store_scope, consume_rate=False)
+        call.table_access(table, TableOperation.INSERT)
+        try:
+            scope = Scope.egress(EgressChannel.FLOW, params.target)
+        except ScopeError as exc:
+            raise error_for_reason(ReasonCode.UNDECLARED) from exc
+        self._require_flow()
+        if call.bundle.egress_target(EgressChannel.FLOW.value, params.target) is None:
+            # The app may name a process before the administration enables it (ADR-0095).
+            raise reason_error("flow_target_missing", ErrorCode.UNAVAILABLE)
+        store, table = await self._store_ready(call, table)
+        return scope, _OwnRow(
+            store=store,
+            table=table,
+            tenant=call.principal.tenant,
+            app_id=call.release.app_id,
+            row_id=params.id,
+            access=RowAccess(call.clearance, call.principal.groups, owner_sub=call.principal.sub),
+        )
+
+    async def _submit(self, call: _Call, params: _FlowSubmit, *, confirmed: bool) -> dict[str, Any]:
+        """Start the process of one stored row, at most once (ADR-0104).
+
+        Only the person who entered the row may hand it over: the run belongs
+        to them, and Flow recognises a repeat per person. The input is read
+        from the row, not taken from the app, so what runs in Flow is what was
+        saved. Everything that can fail without Flow comes before the row is
+        marked; from the mark on, only a definite refusal opens it again.
+        """
+        scope, row = await self._own_row(call, params)
+        table = row.table
+        seen: list[RowClaim] = []
+
+        def look(claim: RowClaim) -> None:
+            seen.append(claim)
+
+        mark = await row.claim(look)
+        if not seen:
+            raise RpcError.gateway(ErrorCode.NOT_FOUND, "no such entry of this person")
+        if mark is not None and mark.state == "started":
+            return _submitted(mark)
+        label = call.label.join(seen[0].label)
+        await self._decide(
+            call, scope, data_class=label.data_class, ifc_reason=IfcReason.EGRESS_LABEL
+        )
+        entry = (
+            None
+            if params.link is None
+            else (
+                params.link.field,
+                entry_link(
+                    self._settings.public_url, call.release.slug, params.link.screen, params.id
+                ),
+            )
+        )
+
+        def build(claim: RowClaim) -> dict[str, Any]:
+            try:
+                return flow_input(table, claim.row, params.fields, link=entry)
+            except SubmissionInputError as exc:
+                raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+
+        if not confirmed:
+            await self._require_person_after_model(
+                call,
+                "send",
+                "flow.submit",
+                params.target,
+                request=params.model_dump(mode="json"),
+                connection=FLOW_NAME,
+                content=build(seen[0]),
+                # The row may hold a model answer that another frame stored.
+                stored=bool(call.manifest.permissions_of(LlmPermission)),
+            )
+        try:
+            target = self._egress.target(call.bundle, scope)
+            self._egress.check_label(target, label)
+        except EgressNotAllowedError as exc:
+            raise _egress_refused(exc) from exc
+        if target.mode != "start":
+            raise RpcError.gateway(ErrorCode.NOT_FOUND, "no start target")
+        base_url, token = await self._flow_access(call, target)
+        now = self._clock()
+        repeat = False
+
+        def mark_sent(claim: RowClaim) -> FlowMark | None:
+            nonlocal repeat
+            before = claim.mark
+            if not label.join(claim.label).flows_to(label):
+                # Changed to a higher class since it was decided on.
+                raise RpcError.gateway(ErrorCode.CONFLICT, "entry changed, retry")
+            if before is None or before.state == "open":
+                return FlowMark("sent", params.target, now, first_at=now, input=build(claim))
+            if (
+                before.state == "started"
+                or before.target != params.target
+                or before.under_way(now)
+                or not before.repeatable(now)
+            ):
+                return None
+            repeat = True
+            return replace(before, at=now)
+
+        mark = await row.claim(mark_sent)
+        if mark is None:  # pragma: no cover - deleted between the two looks
+            raise RpcError.gateway(ErrorCode.NOT_FOUND, "no such entry of this person")
+        if mark.state == "started":
+            return _submitted(mark)
+        if mark.at != now or mark.input is None:
+            return _unclear(mark, now, params.target)
+        return await self._send_entry(call, row, mark, target, base_url, token, repeat=repeat)
+
+    async def _send_entry(  # noqa: PLR0913, PLR0917 - the parts of one start
+        self,
+        call: _Call,
+        row: _OwnRow,
+        mark: FlowMark,
+        target: EgressTargetConfig,
+        base_url: str,
+        token: str,
+        *,
+        repeat: bool,
+    ) -> dict[str, Any]:
+        """Send a marked row and write down what is certain about the outcome.
+
+        A refusal of the *first* attempt proves that nothing runs. A refusal of
+        a repeat does not: Flow checks rights and quotas before it looks up the
+        key, so the first start may well have run. Only its check of the input,
+        which comes after the key, tells.
+        """
+        try:
+            result = await self._egress.deliver_flow(
+                target,
+                token=token,
+                payload=dict(mark.input or {}),
+                request_id=current_request_id(),
+                idempotency_key=submission_key(
+                    tenant=row.tenant,
+                    app_id=row.app_id,
+                    table=row.table.name,
+                    row_id=row.row_id,
+                    target=mark.target,
+                ),
+                origin=origin_label(call.release.name, slug=call.release.slug),
+                base_url=base_url,
+            )
+        except FlowRefusedError as exc:
+            error = _flow_refused(exc)
+            certain = not repeat or bool(error.fields) or exc.kind == "input"
+            if not certain:
+                call.notes.append("flow_start_unclear")
+                return _unclear(mark, mark.at, mark.target)
+            await row.settle(FlowMark("open", mark.target, mark.at))
+            raise error from exc
+        except EgressNotAllowedError as exc:
+            await row.settle(FlowMark("open", mark.target, mark.at))
+            raise _egress_refused(exc) from exc
+        except EgressPayloadError as exc:
+            await row.settle(FlowMark("open", mark.target, mark.at))
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        except EgressDeliveryError as exc:
+            if exc.sent or repeat:
+                call.notes.append("flow_start_unclear")
+                return _unclear(mark, mark.at, mark.target)
+            await row.settle(FlowMark("open", mark.target, mark.at))
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, str(exc), retry_after=30) from exc
+        if result.run_id is None:
+            call.notes.append("flow_start_unclear")
+            return _unclear(mark, mark.at, mark.target)
+        started = FlowMark("started", mark.target, mark.at, run_id=result.run_id)
+        await row.settle(started)
+        await self._record_run(call, mark.target, result.run_id)
+        return _submitted(started)
+
+    async def _flow_entries(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """What became of the named entries, for whoever may read them (ADR-0104).
+
+        The person who handed an entry over sees the state Flow gives them now.
+        Everybody else sees that it was handed over, not what became of it:
+        Flow decides who may see a run, and Studio keeps no copy of its state.
+        """
+        params: _FlowEntries = self._parse(_FlowEntries, raw)
+        scope, table = self._store_table(call, params.table)
+        await self._decide(call, scope)
+        access = call.table_access(table, TableOperation.READ)
+        store, table = await self._store_ready(call, table)
+        marks, label = await store.flow_marks(
+            tenant=call.principal.tenant,
+            app_id=call.release.app_id,
+            table=table,
+            ids=params.ids,
+            access=access,
+            owner_sub=call.principal.sub,
+        )
+        await self._raise(call, label)
+        own = [
+            FlowRunRecord(run_id=mark.run_id, started_at=mark.at)
+            for mark, mine in marks.values()
+            if mine
+            and mark is not None
+            and mark.run_id is not None
+            and mark.target == params.target
+        ][:_MAX_RUNS]
+        states: dict[str, FlowRun] = {}
+        if own:
+            try:
+                target = await self._start_target(call, params.target)
+                states = await self._run_states(call, target, own)
+                await self._raise(call, _run_label(target))
+            except RpcError as exc:
+                if exc.code is ErrorCode.SESSION_EXPIRED:
+                    raise
+                # Without Flow the entries stay readable; their state is unknown.
+                call.notes.append("flow_states_unavailable")
+        items = [
+            _entry_item(row_id, *marks[row_id], states, call.now)
+            for row_id in dict.fromkeys(params.ids)
+            if row_id in marks
+        ]
+        call.rows = call.result_size = len(items)
+        return {"items": items}
+
     async def flow_processes(self, session: Session) -> tuple[FlowProcess, ...]:
         """The workflows the session's person may start, as Flow lists them (ADR-0092)."""
         config = self._flow_steps.config
@@ -4009,11 +4509,14 @@ class RpcService:
         # Deciding a step or filling a form in Flow is a write as the person:
         # after a model answer, a decision taken from it waits for the person
         # (PLT-60). The card names the task and the decision from the call.
-        self._require_person_after_model(
+        await self._require_person_after_model(
             call,
             "write",
             "task.complete",
             f"task {task.task_id}: {params.decision if params.decision is not None else 'form'}",
+            request={**raw, "task_id": task.task_id},
+            connection=FLOW_NAME,
+            content=params.fields,
         )
         token = await self._flow_token(call)
         try:
@@ -4043,9 +4546,15 @@ class RpcService:
         return answer
 
     async def _egress_mail(
-        self, call: _Call, scope: Scope, raw: Any, operation: str, target_name: str
+        self,
+        call: _Call,
+        scope: Scope,
+        request: Mapping[str, Any],
+        operation: str,
+        target_name: str,
     ) -> Any:
         """Outbound mail to a fixed target (S12, ADR-0043)."""
+        raw = request["payload"]
         if self._mailer is None or not self._mailer.enabled:
             raise reason_error("egress_mail_disabled", ErrorCode.METHOD_NOT_ALLOWED)
         if not isinstance(raw, dict):
@@ -4062,7 +4571,16 @@ class RpcService:
             consume_rate=False,
             ifc_reason=IfcReason.EGRESS_LABEL,
         )
-        self._require_person_after_model(call, "send", operation, target_name)
+        await self._require_person_after_model(
+            call,
+            "send",
+            operation,
+            target_name,
+            request=request,
+            connection=self._mail_recipients(call, scope) or target_name,
+            content={"subject": payload.subject, "text": payload.text}
+            | ({"attachments": len(payload.attachments)} if payload.attachments else {}),
+        )
         files: list[MailAttachment] = []
         label = call.label
         total = 0
@@ -4131,6 +4649,13 @@ class RpcService:
         call.result_size = total + len(payload.text)
         return {"delivered": True, "recipients": len(target.recipients)}
 
+    def _mail_recipients(self, call: _Call, scope: Scope) -> str:
+        """Who gets the mail, from the administrators' target; empty when it is not allowlisted."""
+        try:
+            return ", ".join(self._egress.target(call.bundle, scope).recipients)
+        except EgressNotAllowedError:
+            return ""
+
     # ---------------------------------------------------------------- media
     async def _media_read(self, call: _Call, raw: dict[str, Any]) -> Any:
         """Read one of the app's photos (S6); the frame takes the photo's label."""
@@ -4178,14 +4703,43 @@ class RpcService:
 MODEL_ADDRESSES_REMOVED = "model_addresses_removed"
 
 
+def _value_text(value: Any) -> str:
+    """A value as the person reads it in the dialog; anything but a scalar as JSON."""
+    if isinstance(value, str):
+        return value
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+
+
 def _target_text(values: Mapping[str, Any]) -> str:
-    """The scalar arguments of an effect as ``name=value`` text for its confirmation."""
-    parts = [
-        f"{name}={value}"
-        for name, value in sorted(values.items())
-        if isinstance(value, str | int | float | bool) or value is None
+    """The arguments of an effect as ``name=value`` text for its confirmation.
+
+    Every condition is named, also ``{"ne": ...}`` and lists: a filter that is
+    left out would make "all entries" look like nothing.
+    """
+    return _cut(", ".join(f"{k}={_value_text(v)}" for k, v in sorted(values.items())), 200)
+
+
+def _cut(text: str, limit: int) -> str:
+    """``text`` with a visible sign where it was shortened."""
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+#: Entries and characters per entry the dialog shows of what is written or sent.
+_DIALOG_ENTRIES: Final = 20
+_DIALOG_TEXT: Final = 300
+
+
+def _content_of(payload: Any) -> Mapping[str, Any]:
+    return payload if isinstance(payload, dict) else {"payload": payload}
+
+
+def _shown_content(content: Mapping[str, Any]) -> tuple[list[dict[str, str]], int]:
+    """What the dialog lists of the content, and how many entries it leaves out."""
+    shown = [
+        {"name": _cut(str(name), 64), "value": _cut(_value_text(value), _DIALOG_TEXT)}
+        for name, value in list(content.items())[:_DIALOG_ENTRIES]
     ]
-    return ", ".join(parts)[:256]
+    return shown, max(0, len(content) - _DIALOG_ENTRIES)
 
 
 _ACCESS_ORDER = tuple(Access)
@@ -4229,6 +4783,78 @@ def _route_classes(model: LlmModelConfig, routes: PlatformRoutes) -> tuple[str, 
     return catalog_class, "unknown" if own is None else own.value
 
 
+@dataclass(frozen=True, slots=True)
+class _OwnRow:
+    """One stored row of the calling person, for its hand-over."""
+
+    store: AppStore
+    table: StoreTable
+    tenant: str
+    app_id: str
+    row_id: str
+    access: RowAccess
+
+    async def claim(self, decide: Callable[[RowClaim], FlowMark | None]) -> FlowMark | None:
+        return await self.store.claim_flow(
+            tenant=self.tenant,
+            app_id=self.app_id,
+            table=self.table,
+            row_id=self.row_id,
+            access=self.access,
+            decide=decide,
+        )
+
+    async def settle(self, mark: FlowMark) -> None:
+        await self.store.settle_flow(
+            tenant=self.tenant,
+            app_id=self.app_id,
+            table=self.table,
+            row_id=self.row_id,
+            mark=mark,
+        )
+
+
+def _submitted(mark: FlowMark) -> dict[str, Any]:
+    return {"status": "started", "run_id": mark.run_id}
+
+
+def _unclear(mark: FlowMark, now: datetime, target: str) -> dict[str, Any]:
+    """Nobody knows yet whether the process runs; ``repeatable``: asking again is safe."""
+    return {"status": "unclear", "repeatable": mark.target == target and mark.repeatable(now)}
+
+
+def _entry_item(
+    row_id: str,
+    mark: FlowMark | None,
+    mine: bool,
+    states: Mapping[str, FlowRun],
+    now: datetime,
+) -> dict[str, Any]:
+    """The hand-over state of one entry as the app sees it."""
+    item: dict[str, Any] = {"id": row_id, "own": mine}
+    if mark is None or mark.state == "open":
+        return item | {"status": "open"}
+    item["at"] = mark.at.astimezone(UTC).isoformat()
+    if mark.state == "sent":
+        return item | _unclear(mark, now, mark.target)
+    item["run_id"] = mark.run_id
+    if not mine:
+        return item | {"status": "submitted"}
+    run = states.get(mark.run_id or "")
+    return item | {
+        "status": "unknown" if run is None else run.status,
+        "decision": None if run is None else run.decision,
+    }
+
+
+def _egress_refused(exc: EgressNotAllowedError) -> RpcError:
+    """The target is not allowlisted, or the data is above what it may receive."""
+    return ifc_error(
+        exc.reason.value,
+        ErrorCode.USER_FORBIDDEN if exc.reason is IfcReason.EGRESS_TARGET else ErrorCode.DATA_CLASS,
+    )
+
+
 #: Store methods and their effect in the audit row.
 _STORE_EFFECTS: dict[str, Effect] = {
     "store.insert": "write",
@@ -4267,6 +4893,17 @@ def _run_label(target: EgressTargetConfig) -> Label:
     """
     ceiling = parse_data_class(target.max_class) if target.max_class else TASK_DATA_CLASS
     return Label.of_source(max(DataClass.INTERNAL, min(ceiling, TASK_DATA_CLASS)))
+
+
+def _flow_refused(exc: FlowRefusedError) -> RpcError:
+    """The protocol error for a start or signal Flow refused (no text of Flow's)."""
+    if exc.kind == "refused" and exc.refusal.reason is not None:
+        return flow_error(
+            exc.refusal.reason, retry_after=exc.refusal.retry_after, fields=exc.refusal.fields
+        )
+    if exc.kind == "input":
+        return flow_error("flow_input_invalid", fields=exc.refusal.fields)
+    return RpcError.gateway(ErrorCode.DOWNSTREAM_DENIED, "flow refused")
 
 
 def _flow_exchange_error(exc: TokenExchangeError) -> RpcError:

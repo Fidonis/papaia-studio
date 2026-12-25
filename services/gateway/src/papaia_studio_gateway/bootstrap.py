@@ -768,6 +768,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
                 implicit_frame_ttl=settings.ifc_implicit_frame_ttl,
             ),
             own_hosts=(urlsplit(settings.public_url).hostname or "",),
+            public_url=settings.public_url,
             speech=SpeechSettings(
                 model=settings.speech_model,
                 max_bytes=settings.speech_max_bytes,

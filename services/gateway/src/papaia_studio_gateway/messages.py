@@ -333,6 +333,12 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "Flow steht Studio derzeit nicht zur Verfügung. Es wurde nichts gesendet; bitte "
         "versuchen Sie es später erneut oder wenden Sie sich an die Verwaltung.",
     ),
+    "flow_target_missing": (
+        "The administration has not enabled this process for apps yet. Nothing was started; the "
+        "entry can be handed over later.",
+        "Die Administration hat diesen Ablauf noch nicht für Apps freigeschaltet. Es wurde nichts "
+        "gestartet; der Eintrag lässt sich später übergeben.",
+    ),
     "flow_process_enabled": (
         "This workflow is already enabled for apps.",
         "Dieser Ablauf ist bereits für Apps freigeschaltet.",

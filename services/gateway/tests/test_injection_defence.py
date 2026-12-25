@@ -347,13 +347,65 @@ async def test_a_send_after_a_model_answer_waits_for_the_person(
             )
         ).json()["error"]
     assert error["reason_codes"] == [MODEL_OUTPUT_EFFECT]
-    assert error["confirmation"] == {
-        "kind": "send",
-        "operation": f"egress.{channel}",
-        "target": target,
+    card = error["confirmation"]
+    assert (card["kind"], card["operation"], card["target"]) == (
+        "send",
+        f"egress.{channel}",
+        target,
+    )
+    # The dialog names who gets it and what is sent, built from the call.
+    assert card["connection"] == ("leads@acme.example" if channel == "mail" else "onboarding")
+    assert {d["name"]: d["value"] for d in card["details"]} == {
+        name: str(value) for name, value in PAYLOADS[channel].items()
     }
     assert not hook.called
     assert list(send_harness.decisions()[-1].reason_codes) == [MODEL_OUTPUT_EFFECT]
+
+
+async def test_a_confirmed_send_runs_once_and_only_as_shown(send_harness: Harness) -> None:
+    """The shell's token carries exactly the call it was issued for (ADR-0104)."""
+    await _chat(send_harness)
+    send = {"channel": "workflow", "target": "onboarding", "payload": {"x": 1}}
+    with respx.mock(assert_all_called=False) as router:
+        hook = router.post(HOOK).mock(return_value=httpx.Response(200))
+
+        async def ask() -> str:
+            error = (await send_harness.rpc("egress.send", send)).json()["error"]
+            return str(error["confirmation"]["token"])
+
+        token = await ask()
+        changed = await send_harness.rpc("egress.send", send | {"payload": {"x": 2}}, confirm=token)
+        assert changed.json()["error"]["reason_codes"] == ["confirmation_invalid"]
+        assert not hook.called
+        done = (await send_harness.rpc("egress.send", send, confirm=token)).json()
+        assert done["ok"] is True, done
+        assert done["receipt"]["id"]
+        again = (await send_harness.rpc("egress.send", send, confirm=token)).json()
+        assert again["error"]["reason_codes"] == ["confirmation_invalid"]
+        assert hook.call_count == 1
+        # Another person's session cannot use a token either.
+        token = await ask()
+        await send_harness.login(default_identity(sub="u-bob"))
+        await _chat(send_harness)
+        foreign = (await send_harness.rpc("egress.send", send, confirm=token)).json()
+        assert foreign["error"]["reason_codes"] == ["confirmation_invalid"]
+    assert hook.call_count == 1
+
+
+async def test_the_dialog_names_every_condition_of_a_change(harness: Harness) -> None:
+    """A filter that is no plain value must not look like "nothing"."""
+    await harness.login()
+    await _chat(harness)
+    params = {"table": "requests", "where": {"title": {"ne": "x"}}, "set": {"title": "y" * 400}}
+    card = (await harness.rpc("store.update", params)).json()["error"]["confirmation"]
+    assert card["object"] == 'title={"ne":"x"}'
+    assert card["connection"] == "requests"
+    assert card["class"] == "affects_others"
+    (shown,) = card["details"]
+    assert shown["name"] == "title" and shown["value"].endswith("…") and len(shown["value"]) == 300
+    delete = {"table": "requests", "where": {"title": "x"}}
+    card = (await harness.rpc("store.delete", delete)).json()["error"]["confirmation"]
+    assert card["class"] == "final"
 
 
 @pytest.mark.parametrize(("channel", "target"), [("mail", "elsewhere"), ("workflow", "elsewhere")])

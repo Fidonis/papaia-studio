@@ -78,7 +78,15 @@ class EgressNotAllowedError(PermissionError):
 
 
 class EgressDeliveryError(RuntimeError):
-    """The target could not be reached or refused the delivery."""
+    """The target could not be reached or refused the delivery.
+
+    ``sent`` is ``False`` only when it is certain that no request left: the
+    connection never stood. A lost answer says nothing about what the target did.
+    """
+
+    def __init__(self, message: str, *, sent: bool = True) -> None:
+        super().__init__(message)
+        self.sent = sent
 
 
 class EgressPayloadError(ValueError):
@@ -210,7 +218,7 @@ class EgressGate:
             raise EgressPayloadError(str(exc)) from exc
         data = json.dumps(body, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         if len(data) > MAX_EGRESS_BYTES:
-            raise EgressDeliveryError("payload too large")
+            raise EgressDeliveryError("payload too large", sent=False)
         try:
             response = await self._http.post(
                 str(base).rstrip("/") + path,
@@ -227,7 +235,10 @@ class EgressGate:
                 follow_redirects=False,
             )
         except httpx.HTTPError as exc:
-            raise EgressDeliveryError(f"target unreachable: {type(exc).__name__}") from exc
+            raise EgressDeliveryError(
+                f"target unreachable: {type(exc).__name__}",
+                sent=not isinstance(exc, httpx.ConnectError | httpx.ConnectTimeout),
+            ) from exc
         if response.status_code >= 400:  # noqa: PLR2004
             refusal = read_refusal(response, names=_sent_names(target.mode, body))
             if refusal.reason is not None:

@@ -17,8 +17,10 @@ release). Changing the type of an existing column is refused with
 ``_tenant`` (spec principle 10), ``_created_at``, ``_updated_at``,
 ``_created_by`` (the creator's pseudonym, so retention and erasure tooling can
 find rows without storing identities) and ``_owner_sub`` (the creator's
-``sub``, for ``rows: own`` grants; never returned to the app). Manifest columns cannot start with an
-underscore (manifest grammar) and may not be named ``id``.
+``sub``, for ``rows: own`` grants; never returned to the app) and ``_flow`` (the
+hand-over of the row to a papaia Flow process, :mod:`.submissions`; written by
+the gateway only). Manifest columns cannot start with an underscore (manifest
+grammar) and may not be named ``id``.
 
 **Class tracking.** ``gateway.app_tables`` records the declared class and the
 highest class *observed* in the request context of writes;
@@ -89,7 +91,7 @@ import re
 import time
 import uuid
 import zoneinfo
-from collections.abc import AsyncIterator, Mapping, Sequence
+from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import Any, Final
@@ -102,6 +104,7 @@ from psycopg_pool import AsyncConnectionPool
 from papaia_studio_core.classes import DataClass, parse_data_class
 from papaia_studio_core.manifest import ColumnType, Manifest, StoreColumn, StoreTable
 from papaia_studio_gateway.ifc import Label, classes_up_to
+from papaia_studio_gateway.submissions import FlowMark
 from papaia_studio_gateway.views import json_value
 
 __all__ = [
@@ -111,6 +114,7 @@ __all__ = [
     "LabelledFigures",
     "LabelledRows",
     "RowAccess",
+    "RowClaim",
     "StoreBusyError",
     "StoreConflictError",
     "StoreParamError",
@@ -850,6 +854,15 @@ class LabelledRows:
         self.probe_label = label
 
 
+@dataclass(frozen=True, slots=True)
+class RowClaim:
+    """A row that is about to be handed over, and the mark it carries now."""
+
+    row: Mapping[str, Any]
+    label: Label
+    mark: FlowMark | None
+
+
 def _split_labels(names: list[str], raw: Sequence[Any]) -> tuple[list[dict[str, Any]], Label]:
     """Strip the system label columns from rows and join their labels."""
     label = Label()
@@ -979,6 +992,7 @@ class AppStore:
                     conn, tenant=tenant, app_id=app_id, schema=schema, table=table
                 )
                 await self._ensure_owner_rows(conn, schema=schema, table=table)
+                await self._ensure_flow_column(conn, schema=schema, table=table)
         self._migrated.add(key)
 
     async def _ensure_label_columns(
@@ -1066,6 +1080,23 @@ class AppStore:
                 )
             )
 
+    async def _ensure_flow_column(self, conn: Any, *, schema: str, table: StoreTable) -> None:
+        """``_flow`` for tables created before entries could be handed over (idempotent)."""
+        result = await conn.execute(
+            """
+            SELECT count(*) FILTER (WHERE column_name = '_flow'), count(*)
+            FROM information_schema.columns WHERE table_schema = %s AND table_name = %s
+            """,
+            (schema, table.name),
+        )
+        row = await result.fetchone()
+        if row is not None and row[1] > 0 and row[0] == 0:
+            await conn.execute(
+                sql.SQL("ALTER TABLE {} ADD COLUMN _flow jsonb").format(
+                    sql.Identifier(schema, table.name)
+                )
+            )
+
     async def _migrate_table(
         self,
         conn: Any,
@@ -1097,6 +1128,7 @@ class AppStore:
                 sql.SQL("_owner_sub text"),
                 sql.SQL("_label text NOT NULL"),
                 sql.SQL("_readers jsonb NOT NULL DEFAULT '[]'::jsonb"),
+                sql.SQL("_flow jsonb"),
             ] + [
                 sql.SQL("{} {}").format(sql.Identifier(c.name), sql.SQL(PG_TYPES[c.type]))
                 for c in table.columns
@@ -1742,6 +1774,139 @@ class AppStore:
             )
             result = await conn.execute(statement, params)
             return WriteResult(int(result.rowcount), probe)
+
+    async def claim_flow(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        row_id: str,
+        access: RowAccess,
+        decide: Callable[[RowClaim], FlowMark | None],
+    ) -> FlowMark | None:
+        """Lock one row and let ``decide`` set its mark before anything is sent.
+
+        ``decide`` gets the row and its mark and returns the mark to write, or
+        ``None`` to leave the row as it is; whatever it raises leaves the row
+        unchanged. The lock makes two calls for the same row one after the
+        other, and the mark is committed before the start leaves the gateway:
+        a crash afterwards leaves ``sent``, never a row that looks untouched.
+        Returns ``None`` when the caller may not see the row.
+        """
+        source = sql.Identifier(schema_name(app_id), table.name)
+        params: list[Any] = [tenant, _row_id(row_id)]
+        visible = access.predicate(params)
+        columns = sql.SQL(", ").join([sql.Identifier(c.name) for c in table.columns])
+        async with self._pool.connection() as conn, conn.transaction():
+            await access.bind(conn)
+            result = await conn.execute(
+                sql.SQL(
+                    "SELECT _label, _readers, _flow, {} FROM {} "
+                    "WHERE _tenant = %s AND id = %s AND {} FOR UPDATE"
+                ).format(columns, source, visible),
+                params,
+            )
+            found = await result.fetchone()
+            if found is None:
+                return None
+            data_class, readers, stored, *values = found
+            mark = FlowMark.from_json(stored)
+            claim = RowClaim(
+                row=dict(zip([c.name for c in table.columns], values, strict=True)),
+                label=Label.from_json({"class": data_class, "readers": readers}),
+                mark=mark,
+            )
+            wanted = decide(claim)
+            if wanted is None:
+                return mark
+            await conn.execute(
+                sql.SQL("UPDATE {} SET _flow = %s WHERE _tenant = %s AND id = %s").format(source),
+                (Jsonb(wanted.to_json()), tenant, _row_id(row_id)),
+            )
+            return wanted
+
+    async def settle_flow(
+        self, *, tenant: str, app_id: str, table: StoreTable, row_id: str, mark: FlowMark
+    ) -> None:
+        """Write the outcome of an attempt; a started row never changes again.
+
+        A refusal counts only for the attempt it belongs to (``mark.at``): a late
+        one must not open a row that a newer attempt has sent.
+        """
+        async with self._pool.connection() as conn:
+            await conn.execute(
+                sql.SQL(
+                    "UPDATE {} SET _flow = %s WHERE _tenant = %s AND id = %s "
+                    "AND _flow->>'state' IS DISTINCT FROM 'started' "
+                    "AND (%s OR _flow->>'at' = %s)"
+                ).format(sql.Identifier(schema_name(app_id), table.name)),
+                (
+                    Jsonb(mark.to_json()),
+                    tenant,
+                    _row_id(row_id),
+                    mark.state == "started",
+                    mark.at.isoformat(),
+                ),
+            )
+
+    async def flow_marks(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        ids: Sequence[str],
+        access: RowAccess,
+        owner_sub: str,
+    ) -> tuple[dict[str, tuple[FlowMark | None, bool]], Label]:
+        """``{row id: (mark, whether the caller entered it)}`` of the rows the
+        caller may see, and the label the answer depends on."""
+        params: list[Any] = [owner_sub, tenant, [_row_id(i) for i in ids]]
+        visible = access.predicate(params)
+        async with self._pool.connection() as conn, conn.transaction():
+            await conn.execute(_SNAPSHOT)
+            await access.bind(conn)
+            result = await conn.execute(
+                sql.SQL(
+                    "SELECT id::text, _flow, COALESCE(_owner_sub = %s, false) FROM {} "
+                    "WHERE _tenant = %s AND id = ANY(%s) AND {}"
+                ).format(sql.Identifier(schema_name(app_id), table.name), visible),
+                params,
+            )
+            rows = await result.fetchall()
+            label = await self._probe_label(
+                conn, tenant=tenant, app_id=app_id, table=table, access=access
+            )
+        return {str(r[0]): (FlowMark.from_json(r[1]), bool(r[2])) for r in rows}, label
+
+    async def references(
+        self,
+        *,
+        tenant: str,
+        app_id: str,
+        table: StoreTable,
+        attachment_id: str,
+        access: RowAccess,
+    ) -> bool:
+        """Whether a row the caller may see holds this photo."""
+        columns = [c.name for c in table.columns if c.type is ColumnType.ATTACHMENT]
+        if not columns:
+            return False
+        params: list[Any] = [tenant, *([_row_id(attachment_id)] * len(columns))]
+        holds = sql.SQL(" OR ").join(
+            [sql.SQL("{} = %s").format(sql.Identifier(name)) for name in columns]
+        )
+        visible = access.predicate(params)
+        async with self._pool.connection() as conn, conn.transaction():
+            await access.bind(conn)
+            result = await conn.execute(
+                sql.SQL("SELECT 1 FROM {} WHERE _tenant = %s AND ({}) AND {} LIMIT 1").format(
+                    sql.Identifier(schema_name(app_id), table.name), holds, visible
+                ),
+                params,
+            )
+            return await result.fetchone() is not None
 
     async def delete(  # noqa: PLR0913 - one argument per part of the request
         self,

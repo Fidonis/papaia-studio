@@ -710,6 +710,7 @@ class Harness:
         version: str = RELEASE_ID,
         csrf: str | None = None,
         frame: str | None = None,
+        confirm: str | None = None,
     ) -> httpx.Response:
         body: dict[str, Any] = {
             "v": 1,
@@ -722,6 +723,8 @@ class Harness:
         }
         if frame is not None:
             body["frame"] = frame
+        if confirm is not None:
+            body["confirm"] = confirm
         return await self.client.post(
             "/gw/v1/rpc",
             json=body,
@@ -863,6 +866,7 @@ def build_harness(
             # Most tests exercise the implicit frame; frame enforcement has its own tests.
             ifc=ifc or IfcSettings(require_frames=False),
             own_hosts=own_hosts,
+            public_url=PUBLIC_URL,
             speech=speech or SpeechSettings(),
         ),
         state=state,

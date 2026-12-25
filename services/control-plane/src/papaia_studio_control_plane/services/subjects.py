@@ -168,10 +168,13 @@ LABEL_CLASS_COLUMN = "_label"
 LABEL_READERS_COLUMN = "_readers"
 #: System column with the subject of the person who created the row (spec S-10).
 OWNER_COLUMN = "_owner_sub"
-#: Platform columns removed from an Art. 15 copy: the labels, the tenant and
-#: the writer's pseudonym (which may be another person's).
+#: System column with the state of the row's hand-over to papaia Flow (ADR-0104).
+FLOW_COLUMN = "_flow"
+#: Platform columns removed from an Art. 15 copy: the labels, the tenant, the
+#: writer's pseudonym (which may be another person's) and the hand-over state,
+#: which repeats values of the row; the started runs have a section of their own.
 _SYSTEM_COLUMNS = frozenset(
-    {LABEL_CLASS_COLUMN, LABEL_READERS_COLUMN, "_tenant", "_created_by", OWNER_COLUMN}
+    {LABEL_CLASS_COLUMN, LABEL_READERS_COLUMN, "_tenant", "_created_by", OWNER_COLUMN, FLOW_COLUMN}
 )
 _IDENT = re.compile(r"[a-z_][a-z0-9_]{0,62}")
 _PURPOSE = "subject-identifiers"
