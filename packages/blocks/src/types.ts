@@ -88,11 +88,22 @@ export interface Column {
   personal?: boolean;
 }
 
+/** One thing the person an entry is assigned to confirms (ADR-0104). */
+export interface AssignmentStepDef {
+  label: string;
+  /** Column of type `datetime` that takes the time. */
+  column: string;
+  /** Column of type `photo`; the person may add one. */
+  photo?: string;
+}
+
 export interface Table {
   name: string;
   label?: string;
   class?: DataClass;
   columns: Column[];
+  /** Entries are given to a person who confirms them step by step (ADR-0104). */
+  assignment?: { steps: AssignmentStepDef[] };
 }
 
 export type ScreenMode = "normal" | "floor";
@@ -352,6 +363,22 @@ export interface RequestsBlock {
   columns?: string[];
 }
 
+/** Entries of a table with `assignment`: the person's own to confirm, or all of them to assign (ADR-0104). */
+export interface AssignmentsBlock {
+  id: string;
+  type: "assignments";
+  width?: Width;
+  table: string;
+  view: "mine" | "all";
+  title?: string;
+  /** Column that names an entry; default the first one. */
+  labelColumn?: string;
+  /** Columns shown with an entry; default all. */
+  columns?: string[];
+  /** Date the entry is due; the person's list then starts with today and what is still open. */
+  dateColumn?: string;
+}
+
 export type FilterControl = "select" | "multi" | "daterange" | "search";
 
 /** Named ranges of a `daterange` filter; they move with the calendar. */
@@ -408,7 +435,7 @@ export interface StatusBlock {
   limit?: number;
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock;
+export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock | AssignmentsBlock;
 
 export type BlockType = Block["type"];
 
@@ -502,7 +529,7 @@ export const DATA_CLASSES: readonly DataClass[] = [
 
 export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
 
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests", "assignments"];
 
 export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "year"];
 

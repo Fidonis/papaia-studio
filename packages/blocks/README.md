@@ -88,6 +88,16 @@ same target. The preview shows samples and says so.
 
 The derivation adds one `{kind: egress, channel: flow, targets}` for both. A display app takes neither.
 
+## Entries assigned to a person
+
+`assignment {steps: [{label, column, photo?}]}` of a table names what the person an entry is assigned to confirms
+(ADR-0104): `column` is a `datetime`, `photo` a `photo` column. Forms cannot fill these columns. `{type: "assignments", table,
+view, title?, labelColumn?, columns?, dateColumn?}` shows the entries: `view: "mine"` those assigned to the
+person, with a button for the next step and, with `dateColumn`, first those of today and what is open from before; `view:
+"all"` every entry the person may read, with a choice of people for whoever may assign. The derivation writes
+`assignment.confirm` into the store table. Who may assign is a grant and never derived. A step is written only
+while it is open, so pressing twice or again after a lost answer never changes the first time.
+
 ## Entries handed over to a process
 
 `process {target, fields: [{name, column}], link?}` of a `form` hands every saved entry over to a papaia Flow

@@ -43,7 +43,7 @@ import functools
 import json
 import re
 import unicodedata
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from importlib import resources
@@ -103,7 +103,7 @@ _DATE_RANGES: Final = frozenset(
 )
 #: Blocks a display app cannot hold: they write, ask, or run code of the author.
 _DISPLAY_BLOCKS: Final = frozenset(
-    {"form", "checklist", "workflow", "requests", "ask", "custom", "filter"}
+    {"form", "checklist", "workflow", "requests", "assignments", "ask", "custom", "filter"}
 )
 #: Blocks that name a flow egress target.
 _FLOW_BLOCKS: Final = frozenset({"workflow", "requests"})
@@ -337,6 +337,26 @@ class _Checker:
                         "options_on_non_choice",
                         [*path, "options"],
                         "Only choice columns have options.",
+                    )
+            self.check_assignment(table, ["tables", t_index, "assignment", "steps"])
+
+    def check_assignment(self, table: Mapping[str, Any], path: list[Any]) -> None:
+        """Every step has a time of its own, and a photo of its own if it takes one."""
+        columns = self.columns(str(table["name"]))
+        seen: set[str] = set()
+        for index, step in enumerate(_steps(table)):
+            for key, kind in (("column", "datetime"), ("photo", "photo")):
+                if key not in step:
+                    continue
+                name = str(step[key])
+                if name in seen:
+                    self.add("duplicate_column", [*path, index, key], f"Column {name!r} twice.")
+                seen.add(name)
+                if columns.get(name, {}).get("type") != kind:
+                    self.add(
+                        "assignment_step_column",
+                        [*path, index, key],
+                        f"Table {table['name']!r} needs a column {name!r} of type {kind}.",
                     )
 
     def check_sources(self) -> None:
@@ -573,6 +593,12 @@ class _Checker:
                     [*path, "fields", f_index, "column"],
                     f"The column {name!r} appears twice in the form.",
                 )
+            elif name in _confirm_columns(self.tables[table]):
+                self.add(
+                    "confirmation_in_form",
+                    [*path, "fields", f_index, "column"],
+                    f"The person the entry is assigned to fills {name!r}, not the form.",
+                )
             shown.add(name)
         self.form_process(block, columns, path)
         if block.get("offline") is True and _table_class(self.tables[table]) > DataClass.INTERNAL:
@@ -644,6 +670,30 @@ class _Checker:
         for where, name in named:
             if name not in self.columns(table):
                 self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
+
+    def block_assignments(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        table = str(block["table"])
+        if not self.table_ref(table, [*path, "table"]):
+            return
+        if not _steps(self.tables[table]):
+            self.add(
+                "table_without_assignment",
+                [*path, "table"],
+                f"The entries of table {table!r} are not assigned to anybody.",
+            )
+        columns = self.columns(table)
+        named: list[tuple[list[Any], str]] = [
+            ([*path, "columns", i], str(c)) for i, c in enumerate(block.get("columns") or [])
+        ]
+        named += [
+            ([*path, key], str(block[key])) for key in ("labelColumn", "dateColumn") if key in block
+        ]
+        for where, name in named:
+            if name not in columns:
+                self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
+        date = columns.get(str(block.get("dateColumn")))
+        if date is not None and date["type"] not in _DATES:
+            self.add("assignment_date", [*path, "dateColumn"], "The due date needs a date column.")
 
     def block_checklist(self, block: Mapping[str, Any], path: list[Any]) -> None:
         table = str(block["table"])
@@ -918,6 +968,15 @@ def action_tools(document: Mapping[str, Any]) -> dict[tuple[str, str], list[str]
     return {key: sorted(tools) for key, tools in result.items()}
 
 
+def _steps(table: Mapping[str, Any]) -> Sequence[Mapping[str, Any]]:
+    """What the person an entry is assigned to confirms (ADR-0104)."""
+    return (table.get("assignment") or {}).get("steps") or ()
+
+
+def _confirm_columns(table: Mapping[str, Any]) -> list[str]:
+    return [str(step[key]) for step in _steps(table) for key in ("column", "photo") if key in step]
+
+
 def _table_class(table: Mapping[str, Any]) -> DataClass:
     declared = parse_data_class(table.get("class", DataClass.INTERNAL.value))
     if any(c.get("personal") for c in table["columns"]) and declared < DataClass.PERSONAL:
@@ -932,7 +991,10 @@ def _store_table(table: Mapping[str, Any]) -> dict[str, Any]:
         if column.get("personal"):
             out["personal"] = True
         columns.append(out)
-    return {"name": table["name"], "class": _table_class(table).value, "columns": columns}
+    result = {"name": table["name"], "class": _table_class(table).value, "columns": columns}
+    if confirm := _confirm_columns(table):
+        result["assignment"] = {"confirm": confirm}
+    return result
 
 
 def _flow_targets(block: Mapping[str, Any]) -> list[str]:
@@ -949,7 +1011,10 @@ def _photo_class(
     """The highest class of the tables whose photos a form takes or a list of entries shows."""
     classes: list[DataClass] = []
     for block in _blocks(document):
-        if block.get("type") not in {"form", "requests"} or block.get("table") not in tables:
+        if (
+            block.get("type") not in {"form", "requests", "assignments"}
+            or block.get("table") not in tables
+        ):
             continue
         table = tables[str(block["table"])]
         photos = {str(c["name"]) for c in table["columns"] if c["type"] == "photo"}
@@ -958,6 +1023,8 @@ def _photo_class(
         else:
             # A list of entries without ``columns`` shows them all.
             shown = {str(c) for c in block.get("columns") or photos}
+            if block["type"] == "assignments":
+                shown |= set(_confirm_columns(table))
         if photos & shown:
             classes.append(_table_class(table))
     return max(classes, default=None)

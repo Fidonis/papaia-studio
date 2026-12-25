@@ -23,9 +23,11 @@
  *   attachment; personal columns stay `personal: true` and raise the table
  *   class to at least `personal`;
  * - a table block with `export` adds `{kind: export, formats: [csv]}`;
- * - a photo column in a form or a list of entries adds
+ * - a photo column in a form, a list of entries or a step adds
  *   `{kind: media, capture: [photo], class}` with the most sensitive class of
  *   the tables involved;
+ * - a table with `assignment` names the columns of its steps as
+ *   `assignment.confirm`; who may assign is a grant, which the author chooses;
  * - forms with `offline: true` name their tables in `spec.offline`;
  * - `voice` adds `{kind: media, capture: [speech], class}` with the class the
  *   voice section names, as an entry of its own after the photo one.
@@ -48,6 +50,7 @@ export interface StoreTableSpec {
   name: string;
   class: DataClass;
   columns: StoreColumnSpec[];
+  assignment?: { confirm: string[] };
 }
 
 export interface ViewPermissionSpec { kind: "view"; view: string; params?: Record<string, ParamBinding> }
@@ -102,6 +105,11 @@ export function effectiveTableClass(table: Table): DataClass {
   return table.columns.some((c) => c.personal === true) ? maxClass(declared, "personal") : declared;
 }
 
+/** Columns only the person an entry is assigned to fills, in the order of the steps (ADR-0104). */
+export function confirmColumns(table: Table): string[] {
+  return (table.assignment?.steps ?? []).flatMap((step) => (step.photo === undefined ? [step.column] : [step.column, step.photo]));
+}
+
 function sortedParams(params: Record<string, ParamBinding>): Record<string, ParamBinding> {
   return Object.fromEntries(
     Object.entries(params)
@@ -145,6 +153,7 @@ export function targetsOf(block: Block): string[] {
 function photoColumns(block: Block): { readonly table: string; readonly columns: readonly string[] | undefined } | undefined {
   if (block.type === "form") return { table: block.table, columns: block.fields.map((f) => f.column) };
   if (block.type === "requests" && block.table !== undefined) return { table: block.table, columns: block.columns };
+  if (block.type === "assignments") return { table: block.table, columns: block.columns };
   return undefined;
 }
 
@@ -153,6 +162,7 @@ export function tablesOf(block: Block): string[] {
   switch (block.type) {
     case "form":
     case "checklist":
+    case "assignments":
       return [block.table];
     case "requests":
       return block.table === undefined ? [] : [block.table];
@@ -242,7 +252,8 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     const shown = photoColumns(block);
     const table = shown === undefined ? undefined : declared.get(shown.table);
     if (shown === undefined || table === undefined) continue;
-    const photo = table.columns.some((c) => c.type === "photo" && (shown.columns?.includes(c.name) ?? true));
+    const confirmed = block.type === "assignments" ? confirmColumns(table) : [];
+    const photo = table.columns.some((c) => c.type === "photo" && ((shown.columns?.includes(c.name) ?? true) || confirmed.includes(c.name)));
     if (photo) {
       const tableClass = effectiveTableClass(table);
       mediaClass = mediaClass === undefined ? tableClass : maxClass(mediaClass, tableClass);
@@ -270,6 +281,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
             if (column.personal === true) spec.personal = true;
             return spec;
           }),
+          ...(table.assignment === undefined ? {} : { assignment: { confirm: confirmColumns(table) } }),
         }),
       ),
     };

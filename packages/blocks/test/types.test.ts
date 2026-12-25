@@ -122,7 +122,7 @@ const CASES: [string, Schema, Record<string, string>][] = [
   ["ToolSource", at(sources[2], "source 2"), { kind: "required", connector: "required", tool: "required", args: "optional", rows: "optional" } satisfies Keys<ToolSource>],
   ["DataSource", at(sources[3], "source 3"), { kind: "required", metric: "required", dimensions: "optional", filters: "optional" } satisfies Keys<DataSource>],
   ["DataFilter", def("DataFilter"), { field: "required", op: "required", value: "optional", viewer_changeable: "required" } satisfies Keys<DataFilter>],
-  ["Table", def("Table"), { name: "required", label: "optional", class: "optional", columns: "required" } satisfies Keys<Table>],
+  ["Table", def("Table"), { name: "required", label: "optional", class: "optional", columns: "required", assignment: "optional" } satisfies Keys<Table>],
   ["Column", def("Column"), { name: "required", label: "optional", type: "required", options: "optional", required: "optional", personal: "optional" } satisfies Keys<Column>],
   ["Screen", def("Screen"), { id: "required", title: "required", mode: "optional", blocks: "required" } satisfies Keys<Screen>],
   ["HeadingBlock", def("HeadingBlock"), { id: "required", type: "required", width: "optional", text: "required", level: "optional" } satisfies Keys<HeadingBlock>],

@@ -364,6 +364,47 @@
           },
           "minItems": 1,
           "maxItems": 64
+        },
+        "assignment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "steps"
+          ],
+          "description": "Entries are given to a person who confirms them step by step (ADR-0104). Who may assign is a right of the manifest.",
+          "properties": {
+            "steps": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 5,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "label",
+                  "column"
+                ],
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "What the person confirms, for example Accepted."
+                  },
+                  "column": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                    "description": "Column of type datetime that takes the time."
+                  },
+                  "photo": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                    "description": "Column of type photo; the person may add a photo to this step."
+                  }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -501,6 +542,9 @@
         },
         {
           "$ref": "#/$defs/RequestsBlock"
+        },
+        {
+          "$ref": "#/$defs/AssignmentsBlock"
         }
       ]
     },
@@ -1457,6 +1501,66 @@
         "id",
         "type",
         "target"
+      ]
+    },
+    "AssignmentsBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Entries of a table with `assignment` (ADR-0104): the ones given to the person, with a button per step, or all of them for whoever may assign.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "assignments"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+        },
+        "view": {
+          "enum": [
+            "mine",
+            "all"
+          ],
+          "description": "mine: entries given to the person, to confirm; all: every entry they may read, to assign."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "labelColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Column that names an entry; default the first one."
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "description": "Columns shown with an entry; a photo opens on demand. Default all."
+        },
+        "dateColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Date the entry is due; with it the person's list starts with today and what is still open from before."
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "table",
+        "view"
       ]
     },
     "FilterBlock": {

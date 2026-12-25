@@ -259,6 +259,42 @@ export interface EntryState {
   readonly at?: string;
 }
 
+/** Somebody an entry can be assigned to (`studio.store.assignees`). */
+export interface Assignee {
+  /** What names the person in this app; not their account. */
+  readonly ref: string;
+  readonly name: string;
+}
+
+/** A person in the history of an entry. Only whoever may assign gets `ref` and `name`. */
+export interface PersonMark {
+  /** Whether it is the signed-in person. */
+  readonly me: boolean;
+  readonly ref?: string;
+  /** Empty when the directory no longer knows the person. */
+  readonly name?: string;
+}
+
+/** One step in the history of an entry, recorded by the platform. */
+export interface AssignmentStep {
+  readonly kind: "assigned" | "withdrawn" | "changed" | "confirmed";
+  /** Time of the platform (RFC 3339). */
+  readonly at: string;
+  readonly by: PersonMark;
+  /** Only with `assigned`. */
+  readonly to?: PersonMark;
+  /** Columns written by `changed` and `confirmed`. */
+  readonly columns?: readonly string[];
+}
+
+/** Whom an entry is assigned to and what happened to it (`studio.store.assignments`). */
+export interface AssignmentState {
+  readonly id: string;
+  readonly assignee?: PersonMark;
+  readonly createdBy?: PersonMark;
+  readonly steps: readonly AssignmentStep[];
+}
+
 /** Result of `store.update` and `store.delete`. */
 export interface StoreCountResult {
   readonly count: number;

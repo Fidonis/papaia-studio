@@ -26,7 +26,11 @@ import type {
   DataMetricStatus,
   EgressChannel,
   EgressResult,
+  Assignee,
+  AssignmentState,
+  AssignmentStep,
   EntryState,
+  PersonMark,
   FlowResult,
   FlowRunItem,
   FlowRunState,
@@ -127,6 +131,21 @@ export interface StudioClient {
     update(table: string, where: Where, set: Row, call?: CallOptions): Promise<StoreCountResult>;
     /** Deletes matching rows. `where` must contain at least one condition. */
     delete(table: string, where: Where, call?: CallOptions): Promise<StoreCountResult>;
+    /**
+     * Assigns an entry to a person, or takes it back with `null` (ADR-0104). Needs
+     * the right to assign; the table declares `assignment`. The person then reads
+     * the entry and may write its confirmation columns, nobody else but holders of
+     * rights on all rows may. Naming somebody else empties these columns.
+     */
+    assign(table: string, id: string, assignee: string | null, call?: CallOptions): Promise<StoreCountResult>;
+    /** People an entry can be assigned to, for whoever may assign. `more`: narrow it with `search`. */
+    assignees(table: string, search?: string, call?: CallOptions): Promise<{ readonly people: readonly Assignee[]; readonly more: boolean }>;
+    /**
+     * Whom entries are assigned to and who did what when, at most 50 at a time.
+     * Entries the person may not read are left out. The filter
+     * `{_assigned: "me" | "nobody" | "somebody"}` of `query` finds them.
+     */
+    assignments(table: string, ids: readonly string[], call?: CallOptions): Promise<AssignmentState[]>;
   };
   /** Server-generated files (XLSX/CSV/PDF), delivered to the user by the shell. */
   readonly export: {
@@ -465,6 +484,51 @@ function toEntryStates(value: unknown): EntryState[] {
       ...(typeof runId === "string" && FLOW_ID.test(runId) ? { runId } : {}),
       ...(typeof at === "string" && !Number.isNaN(Date.parse(at)) ? { at } : {}),
       ...decisionOf(r["decision"]),
+    };
+  });
+}
+
+function toPersonMark(value: unknown): PersonMark {
+  const r = asRecord(value);
+  return {
+    me: r["me"] === true,
+    ...(typeof r["ref"] === "string" ? { ref: r["ref"] } : {}),
+    ...(typeof r["name"] === "string" ? { name: r["name"] } : {}),
+  };
+}
+
+const STEP_KINDS: ReadonlySet<string> = new Set(["assigned", "withdrawn", "changed", "confirmed"]);
+
+function toAssignmentStates(value: unknown): AssignmentState[] {
+  const items = asRecord(value)["items"];
+  if (!Array.isArray(items)) {
+    throw protocolError();
+  }
+  return items.map((item: unknown): AssignmentState => {
+    const r = asRecord(item);
+    const steps = r["steps"];
+    if (!Array.isArray(steps)) {
+      throw protocolError();
+    }
+    return {
+      id: asString(r["id"]),
+      ...(r["assignee"] === null ? {} : { assignee: toPersonMark(r["assignee"]) }),
+      ...(r["created_by"] === null ? {} : { createdBy: toPersonMark(r["created_by"]) }),
+      // A kind this version does not know is left out, not shown as something else.
+      steps: steps.map(asRecord).flatMap((step) => {
+        const kind = asString(step["kind"]);
+        if (!STEP_KINDS.has(kind)) return [];
+        const columns = step["columns"];
+        return [
+          {
+            kind: kind as AssignmentStep["kind"],
+            at: asString(step["at"]),
+            by: toPersonMark(step["by"]),
+            ...(step["to"] === undefined ? {} : { to: toPersonMark(step["to"]) }),
+            ...(Array.isArray(columns) ? { columns: columns.map(String) } : {}),
+          },
+        ];
+      }),
     };
   });
 }
@@ -812,6 +876,21 @@ export function createClient(options: ClientOptions = {}): StudioClient {
       async delete(table: string, where: Where, o?: CallOptions): Promise<StoreCountResult> {
         const r = asRecord(await call("store.delete", { table, where }, asking(o)));
         return { count: asCount(r["count"]) };
+      },
+      async assign(table: string, id: string, assignee: string | null, o?: CallOptions): Promise<StoreCountResult> {
+        const r = asRecord(await call("store.assign", { table, id, assignee }, asking(o)));
+        return { count: asCount(r["count"]) };
+      },
+      async assignees(table: string, search?: string, o?: CallOptions): Promise<{ readonly people: readonly Assignee[]; readonly more: boolean }> {
+        const r = asRecord(await call("store.assignees", compact({ table, search: search === "" ? undefined : search }), o));
+        const people = r["people"];
+        if (!Array.isArray(people)) {
+          throw protocolError();
+        }
+        return { people: people.map(asRecord).map((p) => ({ ref: asString(p["ref"]), name: asString(p["name"]) })), more: r["more"] === true };
+      },
+      async assignments(table: string, ids: readonly string[], o?: CallOptions): Promise<AssignmentState[]> {
+        return ids.length === 0 ? [] : toAssignmentStates(await call("store.assignments", { table, ids }, o));
       },
     },
     export: {

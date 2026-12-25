@@ -712,6 +712,23 @@
   overflow-wrap: anywhere;
 }
 
+.pb-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pb-entry-actions .pb-button[aria-pressed="true"] {
+  border-color: var(--pb-accent);
+  box-shadow: inset 0 -3px 0 var(--pb-accent);
+}
+
+.pb-entry-history {
+  width: 100%;
+  font-size: 0.875em;
+}
+
 .pb-entry-image {
   display: block;
   max-width: 100%;

@@ -15,7 +15,7 @@
  * Paths are JSON Pointers (`/screens/0/blocks/2/source`); the root is `""`.
  */
 import schemaJson from "./schema/screens.v1.json" with { type: "json" };
-import { effectiveTableClass, sourcesOf } from "./derive.js";
+import { confirmColumns, effectiveTableClass, sourcesOf } from "./derive.js";
 import { foldPhrase } from "./phrases.js";
 import { DATA_CLASSES, DATE_RANGE_NAMES, type Block, type BlockType, type Column, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
 
@@ -263,7 +263,7 @@ export const CHECKLIST_COLUMNS: Readonly<Record<string, readonly string[]>> = {
 export const RESERVED_COLUMNS: readonly string[] = ["id"];
 
 /** Blocks a display app cannot hold: they write, ask, or run code of the author (ADR-0089). */
-export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "requests", "ask", "custom", "filter"];
+export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "requests", "assignments", "ask", "custom", "filter"];
 
 /** Options a display app cannot use, per block type. */
 export const DISPLAY_REFUSED_OPTIONS: Readonly<Partial<Record<BlockType, readonly string[]>>> = {
@@ -435,6 +435,17 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
         add(`${cpath}/options`, "options are only allowed for choice columns");
       }
     });
+    const taken = new Set<string>();
+    (table.assignment?.steps ?? []).forEach((step, i) => {
+      for (const [key, type] of [["column", "datetime"], ["photo", "photo"]] as const) {
+        const name = step[key];
+        if (name === undefined) continue;
+        const spath = `${path}/assignment/steps/${String(i)}/${key}`;
+        if (taken.has(name)) add(spath, `the column "${name}" is used by two steps`);
+        taken.add(name);
+        if (table.columns.find((c) => c.name === name)?.type !== type) add(spath, `the table "${table.name}" needs a column "${name}" of type ${type}`);
+      }
+    });
   });
 
   const viewParams = new Map<string, string>();
@@ -585,6 +596,9 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
             if (table !== undefined && columnOf(table, field.column) === undefined) {
               add(fpath, `the table "${table.name}" has no column "${field.column}"`);
             }
+            if (table !== undefined && confirmColumns(table).includes(field.column)) {
+              add(fpath, `the person the entry is assigned to fills "${field.column}", not the form`);
+            }
           });
           const names = new Set<string>();
           (block.process?.fields ?? []).forEach((field, f) => {
@@ -661,6 +675,21 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
           for (const [key, name] of named) {
             if (columnOf(table, name) === undefined) add(`${path}/${key}`, `the table "${table.name}" has no column "${name}"`);
           }
+          break;
+        }
+        case "assignments": {
+          const table = checkTable(`${path}/table`, block.table);
+          if (table === undefined) break;
+          if (table.assignment === undefined) add(`${path}/table`, `the entries of the table "${table.name}" are not assigned to anybody`);
+          const named = [
+            ...(["labelColumn", "dateColumn"] as const).flatMap((key) => (block[key] === undefined ? [] : [[key, block[key]] as const])),
+            ...(block.columns ?? []).map((c, i) => [`columns/${String(i)}`, c] as const),
+          ];
+          for (const [key, name] of named) {
+            if (columnOf(table, name) === undefined) add(`${path}/${key}`, `the table "${table.name}" has no column "${name}"`);
+          }
+          const date = block.dateColumn === undefined ? undefined : columnOf(table, block.dateColumn);
+          if (date !== undefined && !DATE_TYPES.includes(date.type)) add(`${path}/dateColumn`, "the due date needs a date column");
           break;
         }
         case "filter":

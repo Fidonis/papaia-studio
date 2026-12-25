@@ -16,7 +16,9 @@ import { IDENTIFIER, isWhere } from "../where.js";
 
 /** Limits that do not depend on configuration. */
 export const LIMITS = {
-  /** Rows of one `flow.entries` call. */
+  /** Characters of a search for people. */
+  search: 100,
+  /** Rows of one `flow.entries` or `store.assignments` call. */
   entries: 50,
   messages: 256,
   stop: 8,
@@ -444,6 +446,11 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
   "store.update": (p) =>
     isId(p["table"]) && isWhere(p["where"], true) && isRowArray([p["set"]], 1, 1) && Object.keys(p["set"] as object).length > 0,
   "store.delete": (p) => isId(p["table"]) && isWhere(p["where"], true),
+  "store.assign": (p) =>
+    isId(p["table"]) && isAttachmentId(p["id"]) && (p["assignee"] === null || isAttachmentId(p["assignee"])) && onlyKeys(p, ["table", "id", "assignee"]),
+  "store.assignees": (p) => isId(p["table"]) && optional(p["search"], (v) => isText(v, LIMITS.search)) && onlyKeys(p, ["table", "search"]),
+  "store.assignments": (p) =>
+    isId(p["table"]) && isStringArray(p["ids"], LIMITS.entries, isAttachmentId) && (p["ids"] as unknown[]).length > 0 && onlyKeys(p, ["table", "ids"]),
   "export.create": isExport,
   "user.me": () => true,
   "app.info": () => true,

@@ -139,6 +139,9 @@ Parameters and results use snake_case. Unless stated otherwise, results are JSON
 | `store.insert` | `table`, `rows: object[1..1000]` | `{ids: string[]}`; `{ids: [], queued: true}` when the shell queued it offline (4.7). With `process: Process & {key: uuid}` exactly one row and `process: SubmitResult` in the answer (4.12) | gateway (shell queue, 4.7) |
 | `store.update` | `table`, `where: Where` (non-empty), `set: object` (non-empty) | `{count}` | gateway |
 | `store.delete` | `table`, `where: Where` (non-empty) | `{count}` | gateway |
+| `store.assign` | `table`, `id: uuid`, `assignee: uuid \| null` (a `ref`) | `{count}` | gateway |
+| `store.assignees` | `table`, `search?` (100 characters) | `{people: [{ref, name}], more}` | gateway |
+| `store.assignments` | `table`, `ids: uuid[1..50]` | `{items: [{id, assignee, created_by, steps}]}`, rows the person may not read left out | gateway |
 | `export.create` | `format: "xlsx"\|"csv"\|"pdf"`, exactly one of `rows: object[]` or `table`, `where?` (with `table`), `columns?: Identifier[]`, `filename?: string(≤200, no / or \)`, `meta?: {title?, description?, fields?}`, `attach?: boolean`; or the PDF form layout (4.3) | see 4.3 | gateway, delivered by shell |
 | `user.me` | `{}` | `{display_name, locale}` | gateway |
 | `app.info` | `{}` | `{slug, name, version, status: "draft"\|"team"\|"reviewed"}` | gateway |
@@ -423,6 +426,20 @@ same key with the same row answers with the stored row (`duplicate: true`) and g
 `flow.entries` answers for rows the person may read: `open`, `unclear`, for own rows the state of the run as in
 `flow.run` (`unknown` without an answer of Flow), for rows of others `submitted`, because what became of
 their run is Flow's to say.
+
+### Assigned rows
+
+A table with `assignment` in the manifest gives rows to people (ADR-0104). `store.assign` needs a grant with
+`assign`; `assignee` is a `ref` of `store.assignees`, which is valid in this app only, or `null` to take the row
+back. A person who cannot open the app or could not confirm the row is refused with `assignee_unknown`. When
+another person gets the row, its confirmation columns are emptied.
+
+In `store.assignments` a person is `{me, ref?, name?}`; `ref` and `name` are present only for holders of the right to
+assign, and `name` is empty for somebody the directory no longer knows. `steps` are `{kind, at, by, to?, columns?}` with `kind`
+`assigned`, `withdrawn`, `changed` or `confirmed`, oldest first. A receiver MUST ignore a kind it does not know.
+
+`where` of the `store` methods and of `export.create` takes the key `_assigned` for such a table: `"me"`, `"nobody"` or
+`"somebody"`.
 
 ## 5. Gateway binding (`POST /gw/v1/rpc`)
 

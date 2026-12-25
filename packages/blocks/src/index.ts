@@ -43,6 +43,8 @@ export type {
   PageBlock,
   ParamBinding,
   Period,
+  AssignmentsBlock,
+  AssignmentStepDef,
   RequestsBlock,
   Screen,
   ScreenMode,
