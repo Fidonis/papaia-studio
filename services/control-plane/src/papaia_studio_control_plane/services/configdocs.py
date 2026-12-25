@@ -51,6 +51,7 @@ __all__ = [
     "decide_change",
     "get_document",
     "identity_key",
+    "is_same_person",
     "list_documents",
     "propose_change",
     "store_document",
@@ -252,6 +253,13 @@ async def identity_key(session: AsyncSession, tenant: str, sub: str) -> str:
 
 
 _identity_key = identity_key
+
+
+async def is_same_person(session: AsyncSession, actor: Actor, sub: str) -> bool:
+    """Whether ``sub`` is the caller, under this or another of her accounts."""
+    if sub == actor.sub:
+        return True
+    return await identity_key(session, actor.tenant, sub) == actor.principal.identity_key
 
 
 async def decide_change(

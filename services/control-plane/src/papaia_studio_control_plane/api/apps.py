@@ -54,6 +54,7 @@ from papaia_studio_control_plane.pagination import Page, PageDep, paginate
 from papaia_studio_control_plane.roles import COMPLIANCE_READERS, Role
 from papaia_studio_control_plane.services import apps as service
 from papaia_studio_control_plane.services import (
+    configdocs,
     deputy_picker,
     four_eyes,
     lifecycle,
@@ -675,7 +676,9 @@ async def set_audit_relevant(
         return AppOut.model_validate(app)
     flag = four_eyes.decide_own(
         ctx.settings,
-        own=not body.value and app.audit_relevant_forced_by == actor.sub,
+        own=not body.value
+        and app.audit_relevant_forced_by is not None
+        and await configdocs.is_same_person(session, actor, app.audit_relevant_forced_by),
         detail="Another person must clear the flag you set.",
     )
     app.audit_relevant_forced = body.value
