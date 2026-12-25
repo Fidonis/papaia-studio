@@ -13,6 +13,13 @@ Workflow (docs/compliance/gdpr.md):
    The deletion journal records request, app, table and row keys - never
    the deleted content - and can be re-applied after a backup restore.
 
+The gateway stores with each row who created it (:data:`OWNER_COLUMN`). Rows the
+person created without being named in them are a result of their own
+(``written``): "My data" counts them, the coordinators see them and a copy
+holds them. An erasure leaves them in place and both sides are told so: they are
+the app's records, such as an order or a report, and one approval for a whole
+table must not destroy them.
+
 Beside the app stores a search covers the lists the platform itself keeps for
 a person (:data:`~papaia_studio_control_plane.erasure.OWN_LISTS`, ADR-0100):
 which Flow processes they started and asked for, their favourites and recent
@@ -51,7 +58,8 @@ platform data, not data about the subject.
 App store layout (shared with the gateway, see ``/internal/v1`` store
 schema): one PostgreSQL schema per app named ``app_<app id hex>``, one table
 per manifest table, and the row key column ``id``. Identifiers are matched
-by exact text equality; tables that do not exist yet are skipped. The gateway
+by exact text equality, mail addresses without regard to case; tables that do
+not exist yet are skipped. The gateway
 owns the schemas and grants the control plane's database role ``USAGE`` and
 ``SELECT, DELETE`` on them (``PAPAIA_STUDIO_STORE_ERASURE_ROLE``).
 """
@@ -59,20 +67,25 @@ owns the schemas and grants the control plane's database role ``USAGE`` and
 from __future__ import annotations
 
 import json
+import logging
 import re
 import uuid
 from collections.abc import Sequence
+from datetime import datetime
 from typing import Any, Literal
 
 from sqlalchemy import (
     ColumnElement,
     Text,
+    and_,
     any_,
     bindparam,
     cast,
     delete,
+    false,
     func,
     literal_column,
+    not_,
     null,
     or_,
     quoted_name,
@@ -88,6 +101,7 @@ from sqlalchemy.sql import table as table_clause
 from papaia_studio_control_plane import erasure
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import AppContext
+from papaia_studio_control_plane.crypto import DecryptionError
 from papaia_studio_control_plane.errors import (
     ProblemError,
     conflict,
@@ -98,11 +112,13 @@ from papaia_studio_control_plane.errors import (
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import (
     App,
+    AppOwner,
     DeletionJournalEntry,
     FlowRunStart,
     MeErasure,
     PersonalApp,
     PrincipalRecord,
+    QualificationEvidence,
     Release,
     SubjectRequest,
 )
@@ -119,6 +135,7 @@ __all__ = [
     "LABEL_CLASS_COLUMN",
     "LABEL_READERS_COLUMN",
     "ME_ERASURE_KINDS",
+    "OWNER_COLUMN",
     "PLATFORM_APP",
     "RECTIFICATION",
     "ROW_KEY_COLUMN",
@@ -128,6 +145,7 @@ __all__ = [
     "close_rectification",
     "delete_all_rows",
     "delete_rows",
+    "erasable",
     "export_rows",
     "list_requests",
     "reapply_journal",
@@ -139,6 +157,8 @@ __all__ = [
     "store_schema_name",
 ]
 
+_LOG = logging.getLogger(__name__)
+
 #: Primary key of every app-store table, as created by the gateway's store
 #: (``papaia_studio_gateway.store``: ``id uuid PRIMARY KEY``).
 ROW_KEY_COLUMN = "id"
@@ -146,10 +166,12 @@ ROW_KEY_COLUMN = "id"
 #: store writes them (ADR-0020: ``_label``, ``_readers``).
 LABEL_CLASS_COLUMN = "_label"
 LABEL_READERS_COLUMN = "_readers"
+#: System column with the subject of the person who created the row (spec S-10).
+OWNER_COLUMN = "_owner_sub"
 #: Platform columns removed from an Art. 15 copy: the labels, the tenant and
 #: the writer's pseudonym (which may be another person's).
 _SYSTEM_COLUMNS = frozenset(
-    {LABEL_CLASS_COLUMN, LABEL_READERS_COLUMN, "_tenant", "_created_by", "_owner_sub"}
+    {LABEL_CLASS_COLUMN, LABEL_READERS_COLUMN, "_tenant", "_created_by", OWNER_COLUMN}
 )
 _IDENT = re.compile(r"[a-z_][a-z0-9_]{0,62}")
 _PURPOSE = "subject-identifiers"
@@ -212,7 +234,9 @@ def _text_in(value: ColumnElement[Any], name: str) -> ColumnElement[bool]:
 async def _searchable_tables(
     session: AsyncSession, tenant: str
 ) -> list[tuple[App, str, str, list[str], DataClass]]:
-    """Personal and principal columns per app table, over *every* release.
+    """Every app table with its personal and principal columns, over *every* release.
+
+    A table without such a column is listed too: its rows can still be the person's own.
 
     Store migrations are forward-only: a column dropped from a later manifest
     still exists and still holds data, and archived apps or apps whose current
@@ -237,11 +261,10 @@ async def _searchable_tables(
         manifest = manifest_from_mapping(release.manifest)
         for table in manifest.spec.store.tables:
             found = {c.name for c in table.columns if c.personal or c.type.value == "principal"}
-            if found:
-                key = (app.id, table.name)
-                columns.setdefault(key, set()).update(found)
-                cls = catalog.class_of(Scope.store(table.name), manifest)
-                classes[key] = max(classes.get(key, DataClass.PUBLIC), cls)
+            key = (app.id, table.name)
+            columns.setdefault(key, set()).update(found)
+            cls = catalog.class_of(Scope.store(table.name), manifest)
+            classes[key] = max(classes.get(key, DataClass.PUBLIC), cls)
     return [
         (apps[app_id], store_schema_name(app_id), table, sorted(names), classes[(app_id, table)])
         for (app_id, table), names in columns.items()
@@ -288,21 +311,48 @@ async def _find(  # noqa: PLR0913 - one parameter per query fact
     table: str,
     columns: list[str],
     identifiers: list[str],
+    written_by: Sequence[str],
     *,
     labelled: bool,
-) -> list[tuple[str, str | None]]:
-    """Row keys of matching rows, with the stored label class when the table has one."""
-    store = _store_table(schema, table, [*columns, *([LABEL_CLASS_COLUMN] if labelled else [])])
+) -> tuple[list[tuple[str, str | None]], list[tuple[str, str | None]]]:
+    """Rows that name an identifier, and rows only created by one of ``written_by``.
+
+    Each row is its key and the stored label class when the table has one.
+    """
+    extra = [*([LABEL_CLASS_COLUMN] if labelled else []), *([OWNER_COLUMN] if written_by else [])]
+    store = _store_table(schema, table, [*columns, *extra])
     label = _as_text(store.c[LABEL_CLASS_COLUMN]) if labelled else null()
-    query = (
-        select(_as_text(store.c[ROW_KEY_COLUMN]), label)
-        .where(or_(*(_text_in(store.c[c], "ids") for c in columns)))
-        .limit(MAX_ROWS_PER_TABLE)
-    )
-    return [
-        (str(key), None if cls is None else str(cls))
-        for key, cls in (await session.execute(query, {"ids": identifiers})).all()
-    ]
+    # A mail address is the same in capitals; any other identifier is compared as it stands.
+    mails = [i.lower() for i in identifiers if "@" in i]
+    params: dict[str, Any] = {}
+    named: ColumnElement[bool] = false()
+    if columns:
+        named = or_(*(func.coalesce(_text_in(store.c[c], "ids"), false()) for c in columns))
+        params["ids"] = identifiers
+        if mails:
+            named = or_(
+                named,
+                *(
+                    func.coalesce(
+                        func.lower(_as_text(store.c[c]))
+                        == any_(bindparam("mails", type_=ARRAY(Text))),
+                        false(),
+                    )
+                    for c in columns
+                ),
+            )
+            params["mails"] = mails
+
+    async def rows(condition: ColumnElement[bool]) -> list[tuple[str, str | None]]:
+        query = select(_as_text(store.c[ROW_KEY_COLUMN]), label).where(condition)
+        found = await session.execute(query.limit(MAX_ROWS_PER_TABLE), params)
+        return [(str(key), None if cls is None else str(cls)) for key, cls in found.all()]
+
+    naming = await rows(named) if columns else []
+    if not written_by:
+        return naming, []
+    params["writers"] = list(written_by)
+    return naming, await rows(and_(_text_in(store.c[OWNER_COLUMN], "writers"), not_(named)))
 
 
 def _max_label(stored: list[str | None], table_class: DataClass) -> DataClass:
@@ -319,39 +369,52 @@ def _max_label(stored: list[str | None], table_class: DataClass) -> DataClass:
 
 
 async def scan_stores(
-    session: AsyncSession, tenant: str, identifiers: list[str]
+    session: AsyncSession, tenant: str, identifiers: list[str], subs: Sequence[str] = ()
 ) -> list[dict[str, Any]]:
-    """Rows in all app stores that mention one of ``identifiers`` (keys and classes only)."""
+    """Rows in all app stores that name one of ``identifiers`` (keys and classes only).
+
+    Rows that a person of ``subs`` created and that name nobody searched for
+    follow as entries of their own with ``written: True``.
+    """
     results: list[dict[str, Any]] = []
     for app, schema, table, wanted, table_class in await _searchable_tables(session, tenant):
         existing = await _existing_columns(session, schema, table)
         columns = [c for c in wanted if existing is not None and c in existing]
-        if not columns or existing is None:
+        writers = subs if existing is not None and OWNER_COLUMN in existing else ()
+        if existing is None or not (columns or writers):
             continue
         try:
-            found = await _find(
+            naming, written = await _find(
                 session,
                 schema,
                 table,
                 columns,
                 identifiers,
+                writers,
                 labelled=LABEL_CLASS_COLUMN in existing,
             )
         except DBAPIError as exc:
             if _is_permission_error(exc):
                 raise _store_access_missing() from None
             raise
-        if found:
-            results.append(
-                {
-                    "app_id": str(app.id),
-                    "app": app.slug,
-                    "table": table,
-                    "row_keys": [key for key, _ in found],
-                    "data_class": _max_label([cls for _, cls in found], table_class).value,
-                }
-            )
+        for found, by_person in ((naming, False), (written, True)):
+            if found:
+                results.append(
+                    {
+                        "app_id": str(app.id),
+                        "app": app.slug,
+                        "table": table,
+                        "row_keys": [key for key, _ in found],
+                        "data_class": _max_label([cls for _, cls in found], table_class).value,
+                        **({"written": True} if by_person else {}),
+                    }
+                )
     return results
+
+
+def erasable(results: Sequence[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The results an erasure deletes: not the rows the person only created."""
+    return [result for result in results if not result.get("written")]
 
 
 async def resolve_subjects(
@@ -436,10 +499,11 @@ async def search(  # noqa: PLR0913 - request facts
     ).first()
     if exists is not None:
         raise conflict("reference_exists", "A request with this reference already exists.")
-    results = await scan_stores(session, actor.tenant, clean)
     accounts = await resolve_subjects(session, actor.tenant, clean)
-    # The lists hold subjects themselves: one the platform no longer has an account for counts.
-    own_lists = await scan_lists(session, actor.tenant, sorted({*accounts, *clean}))
+    # Lists and rows hold subjects themselves: one the platform no longer has an account for counts.
+    subs = sorted({*accounts, *clean})
+    results = await scan_stores(session, actor.tenant, clean, subs)
+    own_lists = await scan_lists(session, actor.tenant, subs)
     nonce, ciphertext = ctx.data_sealer.seal(
         json.dumps(clean).encode("utf-8"), tenant=actor.tenant, purpose=_PURPOSE
     )
@@ -580,6 +644,7 @@ async def export_rows(
             }
         )
     output += [await _list_copy(session, actor.tenant, entry) for entry in row.own_lists]
+    output += await _account_copy(session, actor.tenant, await _people_of(ctx, session, row))
     await ctx.trail.append(
         session,
         tenant=actor.tenant,
@@ -589,6 +654,84 @@ async def export_rows(
         subject={"request_id": str(row.id)},
     )
     return output
+
+
+async def _people_of(ctx: AppContext, session: AsyncSession, row: SubjectRequest) -> list[str]:
+    """The accounts a request is about: the person who asked, else those the identifiers name."""
+    if row.subject_sub is not None:
+        return [row.subject_sub]
+    try:
+        sealed = ctx.data_sealer.open(
+            row.nonce, row.identifiers_ciphertext, tenant=row.tenant_id, purpose=_PURPOSE
+        )
+    except (DecryptionError, ValueError):
+        # Sealed with a key this installation no longer has: the found rows are still handed out.
+        _LOG.warning("identifiers of subject request %s cannot be read", row.id)
+        return []
+    identifiers = [str(i) for i in json.loads(sealed)]
+    return await resolve_subjects(session, row.tenant_id, identifiers) if identifiers else []
+
+
+async def _account_copy(
+    session: AsyncSession, tenant: str, subs: Sequence[str]
+) -> list[dict[str, Any]]:
+    """What the platform keeps about the accounts themselves: profile, training, apps."""
+    if not subs:
+        return []
+    people = await session.execute(
+        select(PrincipalRecord)
+        .where(PrincipalRecord.tenant_id == tenant, PrincipalRecord.sub.in_(subs))
+        .order_by(PrincipalRecord.sub)
+    )
+    evidence = await session.execute(
+        select(QualificationEvidence)
+        .where(QualificationEvidence.tenant_id == tenant, QualificationEvidence.sub.in_(subs))
+        .order_by(QualificationEvidence.achieved_at)
+    )
+    owned = await session.execute(
+        select(App.name, AppOwner.role)
+        .join(AppOwner, AppOwner.app_id == App.id)
+        .where(AppOwner.tenant_id == tenant, AppOwner.sub.in_(subs))
+        .order_by(App.name)
+    )
+
+    def moment(value: datetime | None) -> str | None:
+        return value.isoformat() if value is not None else None
+
+    tables: dict[str, list[dict[str, Any]]] = {
+        "profile": [
+            {
+                "display_name": p.display_name,
+                "user_name": p.user_name,
+                "department": p.department,
+                "groups": list(p.groups),
+                "roles": list(p.roles),
+                "qualification_at_sign_in": p.qualification,
+                "last_seen_at": moment(p.last_seen_at),
+            }
+            for p in people.scalars()
+        ],
+        "qualifications": [
+            {
+                "level": e.level,
+                "source": e.source,
+                "achieved_at": moment(e.achieved_at),
+                "valid_until": moment(e.valid_until),
+            }
+            for e in evidence.scalars()
+        ],
+        "apps_responsible_for": [{"app": name, "role": role} for name, role in owned.all()],
+    }
+    return [
+        {
+            "app": PLATFORM_APP,
+            "table": table,
+            "data_class": DataClass.PERSONAL.value,
+            "rows": rows,
+        }
+        for table, rows in tables.items()
+        if rows
+    ]
 
 
 async def _list_copy(session: AsyncSession, tenant: str, entry: dict[str, Any]) -> dict[str, Any]:
@@ -687,7 +830,7 @@ async def approve_erasure(
     try:
         refs = [
             erasure.row_ref(actor.tenant, uuid.UUID(result["app_id"]), str(result["table"]), str(k))
-            for result in row.results
+            for result in erasable(row.results)
             for k in result["row_keys"]
         ]
         refs += [
@@ -708,7 +851,8 @@ async def approve_erasure(
     for ref in refs:
         await erasure.record(ctx, session, ref, sub=journal_sub, reason="art17")
     deleted = 0
-    for result in row.results:
+    covered = erasable(row.results)
+    for result in covered:
         app_id = uuid.UUID(result["app_id"])
         schema = store_schema_name(app_id)
         keys = [str(k) for k in result["row_keys"]]
@@ -737,7 +881,7 @@ async def approve_erasure(
         actor_sub=actor.sub,
         now=now,
         subject={"request_id": str(row.id)},
-        data={"rows": deleted, "tables": len(row.results), "list_entries": listed},
+        data={"rows": deleted, "tables": len(covered), "list_entries": listed},
     )
     await notify_role(
         session, actor.tenant, Role.DPO_READER, "subject.erased", data={"request_id": str(row.id)}

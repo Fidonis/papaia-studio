@@ -208,6 +208,7 @@ def _summary(row: SubjectRequest, actor: Actor) -> SubjectRequestSummaryOut:
                 table=str(r["table"]),
                 rows=len(r.get("row_keys") or []),
                 data_class=r.get("data_class"),
+                written=bool(r.get("written")),
             )
             for r in row.results
         ],

@@ -52,15 +52,16 @@ const REVIEW: ReviewDetail = {
   },
 };
 
-/** The code diff is loaded on demand: release -> commit -> diff. */
-const CODE_ROUTES = {
-  "GET /api/v1/apps/app-123/releases/rel-8": { id: "rel-8", commit_sha: "c-8" },
-  "GET /api/v1/apps/app-123/commits/c-8/diff": {
-    commit_id: "c-8",
-    base_commit_id: "c-7",
-    files: [{ path: "index.html", status: "modified", binary: false, hunks: [{ header: "@@ -1 +1 @@", lines: [{ op: "-", text: "<h1>Old</h1>" }, { op: "+", text: "<h1>New</h1>" }] }] }],
-  },
+/** Every change since the last version a review approved. */
+const CODE_DIFF = {
+  release_number: 8,
+  base_release_number: 5,
+  files: [
+    { path: "vendor/runtime.js", status: "modified", binary: true, hunks: [] },
+    { path: "index.html", status: "modified", binary: false, hunks: [{ header: "@@ -1 +1 @@", lines: [{ op: "-", text: "<h1>Old</h1>" }, { op: "+", text: "<h1>New</h1>" }] }] },
+  ],
 };
+const CODE_ROUTES = { "GET /api/v1/reviews/rv-1/code-diff": CODE_DIFF };
 
 describe("ReviewDecisionDialog", () => {
   it("requires a reason to reject and does not call the API without one", async () => {
@@ -147,6 +148,16 @@ describe("ReviewDetailView", () => {
     // Only the role that has not decided yet is offered.
     expect(screen.getByText(/Data owner/u, { selector: "p" })).toBeInTheDocument();
     expect(await screen.findByText("<h1>New</h1>")).toBeInTheDocument();
+    expect(screen.getByText("All changes since version 5, the last version that a review approved.")).toBeInTheDocument();
+    // What the author wrote comes before the vetted runtime.
+    expect(screen.getAllByRole("region", { name: /^Changes in |index\.html|runtime\.js/u }).map((r) => r.querySelector(".diff__path")?.textContent)).toEqual(["index.html", "vendor/runtime.js"]);
+  });
+
+  it("says that a first version is shown as a whole, and why somebody decided as they did", async () => {
+    const refused = { ...REVIEW, review: { ...REVIEW.review, decisions: [{ role: "team_reviewer", decision: "reject", created_at: "2026-11-12T09:00:00Z", decided_by_name: "Rolf Second", reason: "Purpose and data do not match." }] } };
+    renderWithProviders(<ReviewDetailView detail={refused} />, { routes: { "GET /api/v1/reviews/rv-1/code-diff": { ...CODE_DIFF, base_release_number: null } } });
+    expect(await screen.findByText(/No version of this app has been approved in a review yet/u)).toBeInTheDocument();
+    expect(screen.getByText("Purpose and data do not match.")).toBeInTheDocument();
   });
 
   it("opens the decision dialog from the decision buttons", async () => {
@@ -224,7 +235,7 @@ describe("ReviewDetailView", () => {
 
   it("explains a code diff the caller may not read instead of a generic error", async () => {
     renderWithProviders(<ReviewDetailView detail={REVIEW} />, {
-      routes: { ...CODE_ROUTES, "GET /api/v1/apps/app-123/commits/c-8/diff": json({ code: "not_found" }, 404) },
+      routes: { ...CODE_ROUTES, "GET /api/v1/reviews/rv-1/code-diff": json({ code: "not_found" }, 404) },
     });
     expect(await screen.findByText(/code changes are not available to you/u)).toBeInTheDocument();
   });

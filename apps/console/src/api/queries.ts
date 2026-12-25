@@ -85,6 +85,7 @@ const READ_POLICY = {
   shareOptions: MINUTE,
   commits: 30 * SECOND,
   commitDiff: 10 * MINUTE,
+  reviewCodeDiff: MINUTE,
   releases: 30 * SECOND,
   release: MINUTE,
   // Two immutable releases always compare the same.

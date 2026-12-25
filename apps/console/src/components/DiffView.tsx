@@ -25,6 +25,13 @@ export function diffStats(file: FileDiff): { readonly added: number; readonly re
   return { added, removed };
 }
 
+const VENDORED = "vendor/";
+
+/** What the author wrote first; the vetted runtime files, checked by their digest, last. */
+export function vendoredLast(files: readonly FileDiff[]): readonly FileDiff[] {
+  return [...files].sort((a, b) => Number(a.path.startsWith(VENDORED)) - Number(b.path.startsWith(VENDORED)));
+}
+
 export function DiffView({ files }: { readonly files: readonly FileDiff[] }): ReactNode {
   const { t, tp } = useI18n();
   if (files.length === 0) {
@@ -36,7 +43,7 @@ export function DiffView({ files }: { readonly files: readonly FileDiff[] }): Re
         const stats = diffStats(file);
         return (
           <section className="diff" key={file.path} aria-label={t("codeDiff.file", { path: file.path })}>
-            <details open>
+            <details open={!file.path.startsWith(VENDORED)}>
               <summary className="diff__file">
                 <Icon name="chevron-right" size={14} className="diff__chevron" />
                 <span className="diff__path">{file.path}</span>

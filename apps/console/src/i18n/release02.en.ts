@@ -45,6 +45,7 @@ export const release02En = {
       withVersion: "{status} · Version {version}",
     },
     access: {
+      speech: "May record speech and have it turned into text (microphone, only after you press “Speak”)",
       media: "Asks you for photos (taken in a platform dialog, without location data)",
       offline: "May keep new entries on this device while there is no connection",
     },

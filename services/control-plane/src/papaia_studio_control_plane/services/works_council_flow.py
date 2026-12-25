@@ -27,7 +27,11 @@ from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services.apps import continue_held, set_frozen
 from papaia_studio_control_plane.services.common import get_app, owner_subs
 from papaia_studio_control_plane.services.notifications import notify, notify_role
-from papaia_studio_control_plane.services.works_council import FREEZE_REASON, objected_items
+from papaia_studio_control_plane.services.works_council import (
+    FREEZE_REASON,
+    objected_items,
+    waits_for_nobody,
+)
 
 __all__ = ["get_item", "object_to", "record_agreement", "run_deadlines", "withdraw_objection"]
 
@@ -266,6 +270,7 @@ async def run_deadlines(ctx: AppContext, session: AsyncSession, now: datetime) -
                     WcFeedItem.deadline_notified_at.is_(None),
                     WcFeedItem.objection_deadline <= now + _NEAR,
                     WcFeedItem.objection_deadline > now,
+                    ~waits_for_nobody(),
                 )
             )
         )
@@ -291,7 +296,11 @@ async def run_deadlines(ctx: AppContext, session: AsyncSession, now: datetime) -
         (
             await session.execute(
                 select(WcFeedItem)
-                .where(WcFeedItem.status == "open", WcFeedItem.objection_deadline < now)
+                .where(
+                    WcFeedItem.status == "open",
+                    WcFeedItem.objection_deadline < now,
+                    ~waits_for_nobody(),
+                )
                 .with_for_update(skip_locked=True)
             )
         )

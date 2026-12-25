@@ -11333,6 +11333,42 @@
         "title": "ReleaseCreate",
         "type": "object"
       },
+      "ReleaseDecisionOut": {
+        "description": "One approver decision as the people responsible for the app see it: no name.\n\n``reason`` is set for a rejection and for requested changes.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "decision",
+          "created_at"
+        ],
+        "title": "ReleaseDecisionOut",
+        "type": "object"
+      },
       "ReleaseDetailOut": {
         "description": "Release with manifest, check report and SBOM.",
         "properties": {
@@ -11416,6 +11452,16 @@
             ],
             "title": "Restored From Release Id"
           },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "reviewed": {
             "title": "Reviewed",
             "type": "boolean"
@@ -11441,6 +11487,16 @@
           "tier": {
             "title": "Tier",
             "type": "string"
+          },
+          "works_council": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseWorksCouncilOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11539,6 +11595,16 @@
             ],
             "title": "Restored From Release Id"
           },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "reviewed": {
             "title": "Reviewed",
             "type": "boolean"
@@ -11559,6 +11625,16 @@
           "tier": {
             "title": "Tier",
             "type": "string"
+          },
+          "works_council": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseWorksCouncilOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11579,6 +11655,81 @@
           "created_at"
         ],
         "title": "ReleaseOut",
+        "type": "object"
+      },
+      "ReleaseReviewOut": {
+        "description": "Where the review of a release stands: who has to approve, who has, until when.",
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseDecisionOut"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "required_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Roles",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "required_roles",
+          "due_at",
+          "decisions"
+        ],
+        "title": "ReleaseReviewOut",
+        "type": "object"
+      },
+      "ReleaseWorksCouncilOut": {
+        "description": "The works council's state of a release; reasons without the name of who objected.",
+        "properties": {
+          "holds": {
+            "title": "Holds",
+            "type": "boolean"
+          },
+          "objection_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objection Deadline"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "holds",
+          "reasons"
+        ],
+        "title": "ReleaseWorksCouncilOut",
         "type": "object"
       },
       "RestoreIn": {
@@ -11696,8 +11847,42 @@
         "title": "ReviewChangesIn",
         "type": "object"
       },
+      "ReviewCodeDiffOut": {
+        "description": "Every file that differs from the last version a reviewer approved.",
+        "properties": {
+          "base_release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Release Number"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileDiffOut"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "release_number": {
+            "title": "Release Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "release_number",
+          "base_release_number",
+          "files"
+        ],
+        "title": "ReviewCodeDiffOut",
+        "type": "object"
+      },
       "ReviewDecisionOut": {
-        "description": "One approver decision on a review.\n\n``decided_by_name`` is the display name of the person who decided (never\nthe subject id): the next approver must know whom to ask (ADR-0065).",
+        "description": "One approver decision on a review.\n\n``decided_by_name`` is the display name of the person who decided (never\nthe subject id): the next approver must know whom to ask (ADR-0065).\n``reason`` is what the person wrote; everybody who may read the review reads it.",
         "properties": {
           "created_at": {
             "format": "date-time",
@@ -11718,6 +11903,17 @@
           "decision": {
             "title": "Decision",
             "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           },
           "role": {
             "title": "Role",
@@ -13190,6 +13386,43 @@
         "title": "ShareOut",
         "type": "object"
       },
+      "ShareReachOut": {
+        "description": "Who may open the app through the audience of its live version.",
+        "properties": {
+          "audience_kind": {
+            "title": "Audience Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShareLabel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "principal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal"
+          }
+        },
+        "required": [
+          "audience_kind",
+          "principal",
+          "label"
+        ],
+        "title": "ShareReachOut",
+        "type": "object"
+      },
       "ShareSubjectOut": {
         "description": "Who a table grant is for: the owners, everyone who may open the app, or a group.",
         "properties": {
@@ -13254,6 +13487,17 @@
       "SharesOut": {
         "description": "The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68).",
         "properties": {
+          "from_release": {
+            "items": {
+              "$ref": "#/components/schemas/ShareReachOut"
+            },
+            "title": "From Release",
+            "type": "array"
+          },
+          "list_decides": {
+            "title": "List Decides",
+            "type": "boolean"
+          },
           "owner_active": {
             "title": "Owner Active",
             "type": "boolean"
@@ -13268,7 +13512,9 @@
         },
         "required": [
           "owner_active",
-          "shares"
+          "shares",
+          "list_decides",
+          "from_release"
         ],
         "title": "SharesOut",
         "type": "object"
@@ -13671,6 +13917,11 @@
           "table": {
             "title": "Table",
             "type": "string"
+          },
+          "written": {
+            "default": false,
+            "title": "Written",
+            "type": "boolean"
           }
         },
         "required": [
@@ -13718,6 +13969,17 @@
       "SubjectRequestOut": {
         "description": "A data subject request (no identifiers).",
         "properties": {
+          "approved_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By Name"
+          },
           "completed_at": {
             "anyOf": [
               {
@@ -14684,6 +14946,17 @@
               }
             ],
             "title": "Enum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
           },
           "type": {
             "anyOf": [
@@ -16466,6 +16739,22 @@
             "title": "Release Number",
             "type": "integer"
           },
+          "release_status": {
+            "title": "Release Status",
+            "type": "string"
+          },
+          "review_waiting": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Waiting"
+          },
           "sources": {
             "default": [],
             "items": {
@@ -16504,7 +16793,8 @@
           "published_at",
           "decided_at",
           "agreement_ref",
-          "can_object"
+          "can_object",
+          "release_status"
         ],
         "title": "WcFeedItemOut",
         "type": "object"
@@ -25776,6 +26066,50 @@
         ]
       }
     },
+    "/api/v1/reviews/{review_id}/code-diff": {
+      "get": {
+        "description": "All files that changed since the last version a reviewer approved.\n\nWithout one, every file of the version. Changes that reached the live app\nwithout a review since then are part of it.",
+        "operationId": "get_code_diff_api_v1_reviews__review_id__code_diff_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCodeDiffOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Code Diff",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/api/v1/reviews/{review_id}/diff": {
       "get": {
         "description": "Capability diff, risk triggers and check findings of the reviewed release.",
@@ -26182,7 +26516,7 @@
     },
     "/api/v1/subjects/requests/{request_id}": {
       "get": {
-        "description": "A request (without identifiers); a correction names whose entry it is about.",
+        "description": "A request (without identifiers), with the name of the person who asked.",
         "operationId": "subject_request_api_v1_subjects_requests__request_id__get",
         "parameters": [
           {

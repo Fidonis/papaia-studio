@@ -23,6 +23,7 @@ import { Icon } from "../../components/Icon";
 import { AppStatusBadge, DataClassBadge, PlatformIdentityBadge } from "../../components/Governance";
 import { useI18n } from "../../i18n";
 import { whyPath } from "../explainer/reasons";
+import { readableResource } from "./dataAccess";
 import { needsLlmNotice } from "./FrameBar";
 
 export interface AppInfoDrawerProps {
@@ -36,7 +37,8 @@ export interface AppInfoDrawerProps {
 function AccessRow({ item }: { readonly item: DataAccessItem }): ReactNode {
   const tr = useI18n();
   const { t, label } = tr;
-  const what = item.granted && item.label !== null ? item.label : t("runner.access.unnamed");
+  const named = item.granted && item.label !== null ? item.label : null;
+  const what = named === null ? t("runner.access.unnamed") : item.kind === "media" ? label("frameUi.recordings", named) : readableResource(item.kind, named);
   return (
     <li className="access-row">
       <span className="access-row__head">

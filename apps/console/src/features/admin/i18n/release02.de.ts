@@ -120,8 +120,6 @@ export const adminArea02De = {
   },
   users: {
     revokeAccess: "Alle Sitzungen und Anmeldungen beenden",
-    revokeAccessTitle: "Zugang von {name} beenden",
-    revokeAccessIntro: "Beendet sofort alle Sitzungen in Konsole und Apps und entzieht allen Apps den Zugriff im Namen der Person. Das Konto beim Identitätsanbieter bleibt unverändert; sperren Sie es dort, wenn die Person nicht mehr anmelden darf.",
     revokeAccessStepUp: "Für diese Aktion ist eine frische Anmeldung nötig.",
     revokeAccessDone: "Alle Sitzungen von {name} wurden beendet.",
   },

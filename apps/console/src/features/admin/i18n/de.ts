@@ -32,6 +32,7 @@ export const adminAreaDe = {
     title: "Einrichtung",
     intro: "Drei Schritte, bis die ersten Apps gebaut, geprüft und geteilt werden können.",
     userManagement: "Zur Benutzerverwaltung",
+    rolesAtProvider: "Rollen und Gruppen vergeben Sie beim Identitätsanbieter Ihrer Organisation.",
     sources: {
       title: "Anbindungen freischalten",
       intro: "Schalten Sie die Quellen frei, die Apps lesen oder beschreiben dürfen.",

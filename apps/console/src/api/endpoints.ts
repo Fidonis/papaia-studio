@@ -185,6 +185,8 @@ export interface Api {
   /** S-14 Nr. 2: remove a co-author (owners); earlier commits keep naming them. */
   removeCoAuthor(appId: string, sub: string): R<"/api/v1/apps/{app_id}/co-authors/{sub}", "delete">;
   commits(appId: string, pageToken?: string, order?: PageOrder): R<"/api/v1/apps/{app_id}/commits", "get">;
+  /** Every change since the last version a review approved. */
+  reviewCodeDiff(reviewId: string): R<"/api/v1/reviews/{review_id}/code-diff", "get">;
   commitDiff(appId: string, sha: string): R<"/api/v1/apps/{app_id}/commits/{sha}/diff", "get">;
   restoreCommit(appId: string, sha: string, note: string): R<"/api/v1/apps/{app_id}/commits/{sha}:restore", "post">;
   releases(appId: string, pageToken?: string, order?: PageOrder): R<"/api/v1/apps/{app_id}/releases", "get">;
@@ -546,6 +548,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
     removeCoAuthor: (appId, sub) => cp.call("delete", "/api/v1/apps/{app_id}/co-authors/{sub}", { path: { app_id: appId, sub } }),
     commits: (appId, pageToken, order) =>
       cp.call("get", "/api/v1/apps/{app_id}/commits", { path: { app_id: appId }, query: { ...token(pageToken), ...ordered(order) } }),
+    reviewCodeDiff: (reviewId) => cp.call("get", "/api/v1/reviews/{review_id}/code-diff", { path: { review_id: reviewId } }),
     commitDiff: (appId, sha) => cp.call("get", "/api/v1/apps/{app_id}/commits/{sha}/diff", { path: { app_id: appId, sha } }),
     restoreCommit: (appId, sha, note) =>
       cp.call("post", "/api/v1/apps/{app_id}/commits/{sha}:restore", { path: { app_id: appId, sha }, body: { note } }),

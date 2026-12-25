@@ -185,6 +185,7 @@ export const userEn: Shape<typeof userDe> = {
     releaseState: {
       live: "Live",
       ready: "Ready to activate",
+      held: "Approved, on hold",
       pending: "In review",
       rejected: "Rejected",
       returned: "Changes requested",
@@ -254,7 +255,10 @@ export const userEn: Shape<typeof userDe> = {
       store: "App storage: {label}",
       export: "Export: {label}",
       egress: "External interface: {label}",
+      media: "Recording: {label}",
+      offline: "Offline use",
     },
+    recordings: { photo: "photos", speech: "speech" },
     whyLink: "Why?",
     limitedTitle: "{count} accesses are not available to you",
     limitedText: "The app then works only partly. If you need the access for your work, you can request it. The request goes to the app's accountable person.",
@@ -434,8 +438,8 @@ export const userEn: Shape<typeof userDe> = {
     sodText: "Whoever built or changed an app cannot approve it, and one person signs off only one role per review. The platform enforces this.",
     stepUpNote: "On higher tiers the platform asks you to confirm your sign-in before the decision.",
     approveReasonRequired: "Please give a reason for the approval (at least {min} characters).",
-    approveReasonHint: "Why are purpose, data access and display appropriate? The reason goes into the review trail.",
-    trailNote: "Your decision and reason are stored with your role in the review trail.",
+    approveReasonHint: "Why are purpose, data access and display appropriate? The reason stays with this review.",
+    trailNote: "Your decision is in the audit log with your role, the reason with this review.",
   },
   learn: {
     ladder: "Levels",
@@ -759,6 +763,23 @@ export const userEn: Shape<typeof userDe> = {
     mine: "Correction",
     statuses: { rectification_open: "In progress", rectified: "Done", rectification_rejected: "Rejected" },
   },
+  /** Where a version stands on its way to release, for the people responsible for the app. */
+  releaseProgress: {
+    waiting: "Still needed: {roles}",
+    done: "Approved: {roles}",
+    due: "Target: {date}",
+    rejected: "Rejected ({role}): {reason}",
+    changes: "Changes requested ({role}): {reason}",
+    councilReason: "Reason of the works council: {reason}",
+  },
+  /** End all sessions of a person (Administration, overview). */
+  endAccess: {
+    title: "End a person's access",
+    intro: "Ends all sessions in the console, in apps and on the command line within seconds. Disable the account at the identity provider first, or the person signs in again.",
+    reason: "Reason",
+    reasonHint: "At least 10 characters. The reason is in the audit log.",
+    missing: "Choose a person and give a reason of at least 10 characters.",
+  },
   /** The platform's own lists a request of a data subject covers (ADR-0100). */
   subjectLists: {
     intro: "The platform itself also stores about this person:",
@@ -782,10 +803,11 @@ export const userEn: Shape<typeof userDe> = {
       question: "Who should use the app?",
       intro: "You can change this at any time. Every widening is checked again.",
       private: { title: "Only me", text: "Nobody else sees the app. No review needed." },
-      team: { title: "My team ({team})", text: "Everyone in your team. Someone from the team reviews the app first." },
+      team: { title: "My team ({team})", text: "Everyone in your team. The app is reviewed first; the last step says by whom." },
       department: { title: "My department", text: "Everyone in your department. The app is reviewed first." },
       org: { title: "Everyone in the company", text: "All employees. The app is reviewed carefully first." },
       needsLevel: "You need level {level} for this.",
+      listDecides: "You have shared or restricted this app under “Share”. Since then that list decides who may open the app. Your choice here does not change it; it decides how the version is reviewed.",
       history: "Audience: {audience}",
       error: "The audience could not be saved. Try again or change it under “Settings”.",
       who: { private: "only you", testgroup: "your test group", team: "your team", department: "your department", org: "everyone in the company" },
@@ -823,6 +845,9 @@ export const userEn: Shape<typeof userDe> = {
       copy: "Copy link",
       copied: "Link copied.",
       copyFailed: "Copying is not possible. The link is: {link}",
+      listDecidesLive: "The version is live. Who may open the app is still decided by the list under “Share”, not by the audience you just chose.",
+      listDecidesWaiting: "The app waits for approval. Who may open it afterwards is still decided by the list under “Share”, not by the audience you just chose.",
+      toSharing: "Go to “Share”",
     },
     deputy: {
       title: "Deputy",

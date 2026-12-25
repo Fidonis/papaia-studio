@@ -162,6 +162,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   inviteCoAuthor: (a) => a.inviteCoAuthor(ARG, ARG),
   removeCoAuthor: (a) => a.removeCoAuthor(ARG, ARG),
   commits: (a) => a.commits(ARG),
+  reviewCodeDiff: (a) => a.reviewCodeDiff(ARG),
   commitDiff: (a) => a.commitDiff(ARG, ARG),
   restoreCommit: (a) => a.restoreCommit(ARG, ARG, "note"),
   releases: (a) => a.releases(ARG),

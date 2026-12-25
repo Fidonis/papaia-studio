@@ -60,11 +60,24 @@ class ShareOut(BaseModel):
     revoked_at: datetime | None
 
 
+class ShareReachOut(BaseModel):
+    """Who may open the app through the audience of its live version."""
+
+    audience_kind: str
+    principal: str | None
+    label: ShareLabel | None
+
+
 class SharesOut(BaseModel):
     """The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68)."""
 
     owner_active: bool
     shares: list[ShareOut]
+    #: True once a share took effect: from then on this list alone says who may open the
+    #: app, and the audience chosen when submitting changes nothing.
+    list_decides: bool
+    #: The recipients while the list does not decide yet.
+    from_release: list[ShareReachOut]
 
 
 class ShareGroupOut(BaseModel):

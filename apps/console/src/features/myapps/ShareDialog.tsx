@@ -195,7 +195,16 @@ export function SharingTab({ app }: { readonly app: AppSummary }): ReactNode {
       setRevoking(undefined);
     },
   });
+  const [ending, setEnding] = useState(false);
+  const end = useWrite("createShare", {
+    onSuccess: () => {
+      toast.show(t("sharing.restricted"), "success");
+      setEnding(false);
+    },
+  });
   const rows = shares.data?.shares ?? [];
+  // Until the first share takes effect, the audience chosen when submitting decides.
+  const reach = shares.data?.from_release ?? [];
   const open = rows.filter((s) => s.state !== "revoked");
   const history = rows.filter((s) => s.state === "revoked");
   const columns: readonly Column<AppShare>[] = [
@@ -243,7 +252,32 @@ export function SharingTab({ app }: { readonly app: AppSummary }): ReactNode {
       >
         <p className="meta">{t("sharing.listIntro")}</p>
         {shares.isError ? <ErrorState error={shares.error} onRetry={() => void shares.refetch()} /> : null}
-        {shares.isError ? null : (
+        {reach.length === 0 ? null : (
+          <div className="stack-sm">
+            <ul className="share-tables">
+              {reach.map((r) => (
+                <li key={`${r.audience_kind}-${r.principal ?? ""}`}>
+                  <strong>{shareLabel(tr, r)}</strong> · {audienceText(tr, r.audience_kind)} <Badge tone="success" dot>{t("sharing.state.active")}</Badge>
+                </li>
+              ))}
+            </ul>
+            <p className="meta">{t("sharing.fromRelease")}</p>
+            <div className="btn-row">
+              <Button size="sm" icon="x" onClick={() => {
+                end.reset();
+                setEnding(true);
+              }}>
+                {t("sharing.endAll")}
+              </Button>
+            </div>
+          </div>
+        )}
+        {open.some((s) => s.state === "pending_review") ? (
+          <Alert tone="info">
+            <p>{t("sharing.waitingNote")}</p>
+          </Alert>
+        ) : null}
+        {shares.isError || (reach.length > 0 && open.length === 0) ? null : (
           <DataTable caption={t("sharing.listTitle")} columns={columns} rows={shares.isPending ? undefined : open} loading={shares.isPending} getRowId={(s) => s.id} emptyTitle={t("sharing.none")} />
         )}
         {history.length === 0 ? null : (
@@ -276,6 +310,22 @@ export function SharingTab({ app }: { readonly app: AppSummary }): ReactNode {
         }}
       >
         <p>{t("sharing.revokeText")}</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={ending}
+        title={t("sharing.endAllTitle")}
+        confirmLabel={t("sharing.endAll")}
+        tone="danger"
+        busy={end.isPending}
+        {...(end.isError ? { error: errorText(tr, end.error) } : {})}
+        onCancel={() => {
+          setEnding(false);
+        }}
+        onConfirm={() => {
+          end.mutate([app.id, { audience_kind: "only_me", principal: null, role: "viewer" }]);
+        }}
+      >
+        <p>{t("sharing.endAllText")}</p>
       </ConfirmDialog>
     </div>
   );

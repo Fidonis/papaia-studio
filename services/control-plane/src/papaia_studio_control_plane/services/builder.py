@@ -73,6 +73,7 @@ __all__ = [
     "DraftState",
     "PublishPreview",
     "cli_commit",
+    "changed_files",
     "commit_diff",
     "create_preview",
     "draft_state",
@@ -399,7 +400,12 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
         "personal_data": personal,
         "reach": manifest.spec.visibility.reach.value,
         "audience_size": audience,
-        "llm_with_data": any(s.kind is ScopeKind.LLM and s.with_data for s in scopes),
+        # A recording goes to a speech model as soon as one is set up.
+        "llm_with_data": any(
+            (s.kind is ScopeKind.LLM and s.with_data)
+            or (s.kind is ScopeKind.MEDIA and s.resource == "speech")
+            for s in scopes
+        ),
         "export_formats": sorted(s.resource for s in scopes if s.kind is ScopeKind.EXPORT),
         "egress_targets": sorted(s.resource for s in scopes if s.kind is ScopeKind.EGRESS),
         "sources": sorted(
@@ -454,6 +460,13 @@ async def commit_diff(
     """Per-file changes of commit ``sha`` against its parent (caller authorizes)."""
     row = await _commit_row(session, app, sha)
     base = row.parent_sha
+    return base, await changed_files(ctx, app, sha, base)
+
+
+async def changed_files(
+    ctx: AppContext, app: App, sha: str, base: str | None
+) -> list[dict[str, Any]]:
+    """Per-file changes from commit ``base`` (``None``: nothing) to ``sha`` (caller authorizes)."""
     after = await asyncio.to_thread(ctx.git.files_at, app.tenant_id, str(app.id), sha)
     before: dict[str, bytes] = (
         await asyncio.to_thread(ctx.git.files_at, app.tenant_id, str(app.id), base) if base else {}
@@ -466,7 +479,7 @@ async def commit_diff(
         status = "added" if old is None else "removed" if new is None else "modified"
         binary, hunks = _hunks(old, new)
         files.append({"path": path, "status": status, "binary": binary, "hunks": hunks})
-    return base, files
+    return files
 
 
 async def restore_commit(  # noqa: PLR0913 - restore facts

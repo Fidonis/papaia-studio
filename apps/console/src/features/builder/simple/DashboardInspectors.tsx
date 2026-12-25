@@ -12,6 +12,7 @@ import { FieldPicker, NumberText, SourceField, usePatch } from "./fields";
 import { FieldFormatChoice } from "./FormatFields";
 import {
   type ColumnType,
+  compact,
   controlFor,
   DATE_RANGES,
   FILTER_CONTROLS,
@@ -134,6 +135,7 @@ export function FilterInspector({ block }: { readonly block: FilterBlock }): Rea
                     onChange={(v) => { update(i, { field: field.field, ...(field.label === undefined ? {} : { label: field.label }), control: v as FilterControl }); }}
                   />
                 ) : null}
+                <TextField label={t("simple.inspector.filterLabel")} value={field.label ?? ""} maxLength={120} placeholder={info?.label ?? field.field} onChange={(v) => { update(i, compact({ ...field, label: v === "" ? undefined : v })); }} />
                 <StartValue field={field} known={info} onChange={(next) => { update(i, next); }} />
                 <IconButton
                   icon="trash-2"

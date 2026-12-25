@@ -16,8 +16,9 @@
  */
 import { classes } from "@papaia/kit";
 import { type ReactNode, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 
+import { releaseWorksCouncilOf } from "../../api/contract02";
 import { describeError } from "../../api/errors";
 import { useRead, useWrite } from "../../api/queries";
 import { asDataClass, type AppSummary, type Release } from "../../api/types";
@@ -39,6 +40,7 @@ import { DeputyPicker } from "./DeputyPicker";
 import { builderPath, isRunnable } from "./MyAppsPage";
 import { WorksCouncilReleaseNote } from "../workscouncil/ReleaseNote";
 import { AuditRelevantCard } from "./AuditRelevant";
+import { ReleaseProgress } from "./ReleaseProgress";
 import { SharingTab } from "./ShareDialog";
 import "./myapps.css";
 import { TableWrap } from "../../components/TableWrap";
@@ -58,6 +60,8 @@ function OverviewTab({ app }: { readonly app: AppSummary }): ReactNode {
   const warningText = useWarningText();
   const flows = useRead("appDataFlows", [app.id]);
   const sinks = flows.data?.sinks ?? [];
+  // Once a share took effect, the reach of the version says nothing about who may open the app.
+  const listDecides = useRead("shares", [app.id]).data?.list_decides === true;
   const allowed = sinks.reduce((sum, s) => sum + s.observed.allowed, 0);
   const denied = sinks.reduce((sum, s) => sum + s.observed.denied, 0);
   const violations = sinks.filter((s) => s.status === "violation").length;
@@ -76,7 +80,7 @@ function OverviewTab({ app }: { readonly app: AppSummary }): ReactNode {
             { term: t("myApps.state"), value: <LifecycleBadge state={app.state} /> },
             { term: t("myApps.tier"), value: <TierBadge tier={app.tier} /> },
             { term: t("browse.dataClass"), value: app.data_class === null ? "–" : <DataClassBadge value={asDataClass(app.data_class)} /> },
-            { term: t("browse.reach"), value: label("reach", app.reach) },
+            { term: t("browse.reach"), value: listDecides ? <Link to="?tab=sharing">{t("sharing.listDecides")}</Link> : label("reach", app.reach) },
             { term: t("browse.criticality"), value: label("criticality", app.criticality) },
             { term: t("browse.team"), value: app.team },
             { term: t("manage.created"), value: date(app.created_at) },
@@ -172,13 +176,14 @@ function useWarningText(): (warning: string) => string {
   };
 }
 
-function releaseState(release: Release, currentId: string | null): "live" | "ready" | "pending" | "rejected" | "returned" | "withdrawn" | "superseded" {
+function releaseState(release: Release, currentId: string | null): "live" | "ready" | "held" | "pending" | "rejected" | "returned" | "withdrawn" | "superseded" {
   if (release.id === currentId) return "live";
   if (release.status === "pending_review") return "pending";
   if (release.status === "rejected") return "rejected";
   if (release.status === "returned") return "returned";
   if (release.status === "withdrawn") return "withdrawn";
-  return release.promoted_at === null ? "ready" : "superseded";
+  if (release.promoted_at !== null) return "superseded";
+  return releaseWorksCouncilOf(release)?.holds === true ? "held" : "ready";
 }
 
 function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
@@ -211,10 +216,11 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
         const state = releaseState(r, app.current_release_id);
         return (
           <span className="stack-xs">
-            <Badge tone={state === "live" ? "success" : state === "rejected" ? "danger" : state === "returned" ? "warning" : state === "pending" || state === "ready" ? "info" : "neutral"} dot>
+            <Badge tone={state === "live" ? "success" : state === "rejected" ? "danger" : state === "returned" || state === "held" ? "warning" : state === "pending" || state === "ready" ? "info" : "neutral"} dot>
               {t(`manage.releaseState.${state}`)}
             </Badge>
             <WorksCouncilReleaseNote subject={r} />
+            <ReleaseProgress release={r} />
           </span>
         );
       },

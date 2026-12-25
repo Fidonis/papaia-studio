@@ -622,3 +622,39 @@ async def test_the_builder_offers_a_team_once_and_by_name(flow: Any) -> None:
     )
     assert response.status_code == 200, response.text
     assert [t["name"] for t in response.json()["teams"]] == ["vertrieb"]
+
+
+async def test_the_list_names_who_opens_the_app_before_the_first_share(flow: Any) -> None:
+    """The audience chosen when submitting is a share too, for the person who asks."""
+    app, release = await _app_in_review(flow)
+    before = await _shares(flow, app["id"])
+    assert (before["list_decides"], before["from_release"]) == (False, [])
+    await _approve(flow, release)
+    listing = await _shares(flow, app["id"])
+    assert listing["shares"] == [] and listing["list_decides"] is False
+    assert [(r["audience_kind"], r["principal"]) for r in listing["from_release"]] == [
+        ("idp_group", TEAM)
+    ]
+    assert (await _share(flow, app["id"], {"audience_kind": "only_me"})).status_code == 201
+    restricted = await _shares(flow, app["id"])
+    assert (restricted["list_decides"], restricted["from_release"]) == (True, [])
+
+
+async def test_a_waiting_share_gets_its_review_although_no_right_changes(flow: Any) -> None:
+    """After "only me" the way back is a share and a new version; the version is reviewed."""
+    app = await _released(flow)
+    await _share(flow, app["id"], {"audience_kind": "only_me"})
+    waiting = await _share(
+        flow, app["id"], {"audience_kind": "idp_group", "principal": BUCHHALTUNG}
+    )
+    assert waiting.json()["state"] == "pending_review", waiting.text
+    again = await flow.request_release(app["id"])
+    assert again.status_code == 201, again.text
+    assert again.json()["status"] == "pending_review"
+    await _approve(flow, again.json()["id"])
+    states = {
+        (s["audience_kind"], s["principal"]): s["state"]
+        for s in (await _shares(flow, app["id"]))["shares"]
+    }
+    assert states[("idp_group", BUCHHALTUNG)] == "active"
+    assert states[("only_me", None)] == "revoked"

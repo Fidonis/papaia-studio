@@ -118,7 +118,7 @@ export const NAVIGATION: readonly NavSection[] = [
     label: "nav.sections.compliance",
     items: [
       { id: "works-council", to: "/compliance/works-council", label: "worksCouncil.title", icon: "landmark", roles: CAP.worksCouncilRead },
-      { id: "privacy", to: "/compliance/privacy", label: "privacy.title", icon: "fingerprint", roles: CAP.subjectsRead },
+      { id: "privacy", to: "/compliance/privacy", label: "privacy.title", icon: "fingerprint", roles: [...CAP.subjectsRead, ...CAP.vvtRead] },
       { id: "metrics", to: "/compliance/metrics", label: "metrics.title", icon: "chart-column", roles: CAP.reportsRead },
     ],
   },

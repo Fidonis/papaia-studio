@@ -424,3 +424,50 @@ describe("no start path leaves a display nobody can fill", () => {
     expect(await result(calls)).toEqual(fromRuntime(neutralScreens("list", { title: "My list", locale: "en" })));
   });
 });
+
+describe("how many entries a function gives", () => {
+  const LIMITED = {
+    ...CONNECTED,
+    connectors: [{ name: "erp", auth_mode: "gateway_sts", tools: [tool("list_invoices", { arguments: ["limit"], input_schema: { properties: { limit: { type: "integer", maximum: 100 } }, required: [] }, output_lists: [{ path: "items", fields: INVOICES }] })] }],
+  } as unknown as ManifestOptions;
+  const TEXTS = { count: "Count", sum: "Sum", by: "By", trend: "Trend", list: "List" };
+
+  it("asks for the largest page instead of the small standard one", () => {
+    const build = (catalog: ManifestOptions, args?: Record<string, number>) => screensFromSource("dashboard", { kind: "tool", connector: "erp", tool: "list_invoices", rows: "items", args }, { title: "T", intro: "", texts: TEXTS, catalog }).screens.sources;
+    expect(Object.values(build(LIMITED) ?? {})[0]).toMatchObject({ args: { limit: 100 } });
+    expect(Object.values(build(LIMITED, { limit: 5 }) ?? {})[0]).toMatchObject({ args: { limit: 5 } });
+    // A function that does not say how much it gives is called as it is.
+    expect(Object.values(build(CONNECTED) ?? {})[0]).not.toHaveProperty("args");
+  });
+
+  it("keeps the headings when a column is taken out, and lets the author name each one", async () => {
+    const { calls } = start(LIMITED, { "POST /api/v1/apps/app-9/drafts/d-9/changes": { sha: "c3" } });
+    await userEvent.click(await tile("Dashboard"));
+    await userEvent.click(await screen.findByRole("radio", { name: /Function of a connected system/u }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Function/u }), "erp/list_invoices");
+    await createApp();
+    expect(posted(calls)).toBe(true);
+    const outline = await screen.findByRole("list", { name: /^Building blocks on/u }, { timeout: 5000 });
+    await userEvent.click(within(outline).getByRole("button", { name: /^Table:/u }));
+    const heading = (name: string): HTMLElement => screen.getByRole("textbox", { name: `Heading of the column “${name}”` });
+    expect(heading("issue_date")).toHaveValue("Issue date");
+    await userEvent.click(screen.getByRole("checkbox", { name: "customer_no" }));
+    expect(heading("issue_date")).toHaveValue("Issue date");
+    await userEvent.click(screen.getByRole("checkbox", { name: "customer_no" }));
+    // Back again: readable, not the technical name.
+    expect(heading("customer_no")).toHaveValue("Customer no");
+    await userEvent.clear(heading("issue_date"));
+    await userEvent.type(heading("issue_date"), "Issued on");
+    expect(heading("issue_date")).toHaveValue("Issued on");
+    expect(await screen.findByRole("columnheader", { name: /Issued on/u })).toBeInTheDocument();
+  });
+
+  it("says before the app exists that figures may cover only a part", async () => {
+    start(LIMITED);
+    await userEvent.click(await screen.findByRole("button", { name: /^Dashboard/u }));
+    await userEvent.click(await screen.findByRole("radio", { name: /Function of a connected system/u }));
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /Function/u }), "erp/list_invoices");
+    expect(screen.getByText(/The function gives at most 100 entries/u)).toBeInTheDocument();
+  });
+});
+

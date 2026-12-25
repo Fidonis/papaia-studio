@@ -10,11 +10,23 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import update
+from sqlalchemy import select, update
 
 from papaia_studio_control_plane.context import AppContext
+from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import Review
 
+TEAM = "controlling"
+MANIFEST = """
+apiVersion: papaia-studio/v1
+kind: App
+metadata: {slug: kpi-board, name: KPI board, team: controlling, purpose: KPIs}
+spec:
+  runtime: static
+  entry: index.html
+  visibility: {reach: REACH, groups: [controlling]}
+  permissions: [{kind: view, view: open-orders}]
+"""
 REVIEWER = {
     "roles": ("team_reviewer",),
     "qual": "Q4",
@@ -189,3 +201,152 @@ async def test_post_and_sample_reviews_cannot_be_returned(flow: Any, ctx: AppCon
     )
     assert refused.status_code == 409, refused.text
     assert refused.json()["code"] == "review_not_returnable"
+
+
+async def _code(flow: Any, review_id: str, sub: str, claims: dict[str, Any]) -> Any:
+    return await flow.api.request(
+        "GET", f"/api/v1/reviews/{review_id}/code-diff", sub, claims=claims
+    )
+
+
+def _added(body: dict[str, Any], path: str) -> list[str]:
+    (file,) = [f for f in body["files"] if f["path"] == path]
+    return [line["text"] for h in file["hunks"] for line in h["lines"] if line["op"] == "+"]
+
+
+async def test_the_reviewer_sees_every_change_since_the_last_approved_version(
+    flow: Any, ctx: AppContext
+) -> None:
+    """Not only the last saved step, which can be a harmless one (audience, data sheet)."""
+    await flow.touch(flow.AUTHOR, **flow.author_claims())
+    await flow.touch(flow.REVIEWER, **REVIEWER)
+    await flow.register_view()
+    app = await flow.create_app("kpi-board")
+    await flow.set_owners(app["id"])
+    await flow.commit(app["id"], {"texts.json": '{"text": "first"}\n'})
+    await flow.commit(app["id"], {"papaia-studio.yaml": MANIFEST.replace("REACH", "team")})
+    release = (await flow.request_release(app["id"])).json()
+    review = await flow.review_of(release["id"], **REVIEWER)
+    first = await _code(flow, review["id"], flow.REVIEWER, REVIEWER)
+    assert first.status_code == 200, first.text
+    # The first version: every file, although the last commit changed only the manifest.
+    assert (first.json()["release_number"], first.json()["base_release_number"]) == (1, None)
+    assert _added(first.json(), "texts.json") == ['{"text": "first"}']
+    approved = await flow.api.request(
+        "POST",
+        f"/api/v1/reviews/{review['id']}:approve",
+        flow.REVIEWER,
+        claims=REVIEWER,
+        json={"role": "team_reviewer"},
+    )
+    assert approved.status_code == 200, approved.text
+
+    # A text change goes live without a review; nobody has looked at it.
+    await flow.commit(app["id"], {"texts.json": '{"text": "enter your password"}\n'})
+    unseen = (await flow.request_release(app["id"])).json()
+    assert unseen["status"] == "approved", unseen
+    wider = MANIFEST.replace("REACH", "department")
+    await flow.commit(app["id"], {"papaia-studio.yaml": wider})
+    third = (await flow.request_release(app["id"])).json()
+    assert third["status"] == "pending_review", third
+    async with ctx.db.session() as session:
+        row = (
+            await session.execute(select(Review).where(Review.release_id == uuid.UUID(third["id"])))
+        ).scalar_one()
+    seen = await _code(flow, str(row.id), "u-audit", {"roles": ("auditor",)})
+    assert seen.status_code == 200, seen.text
+    assert (seen.json()["release_number"], seen.json()["base_release_number"]) == (3, 1)
+    assert _added(seen.json(), "texts.json") == ['{"text": "enter your password"}']
+    assert _added(seen.json(), "papaia-studio.yaml")
+    # Whoever may not decide the review gets the answer of an unknown one.
+    assert (await _code(flow, str(row.id), "u-sam", {"qual": "Q3"})).status_code == 404
+
+
+async def test_the_author_reads_who_must_approve_and_why_it_was_refused(flow: Any) -> None:
+    app_id, release, review = await _setup(flow)
+
+    async def releases(sub: str, claims: dict[str, Any]) -> Any:
+        return await flow.api.request("GET", f"/api/v1/apps/{app_id}/releases", sub, claims=claims)
+
+    waiting = (await releases(flow.AUTHOR, flow.author_claims())).json()["items"][0]["review"]
+    assert (waiting["status"], waiting["required_roles"]) == ("open", ["team_reviewer"])
+    assert waiting["decisions"] == [] and waiting["due_at"] == review["due_at"]
+    rejected = await flow.api.request(
+        "POST",
+        f"/api/v1/reviews/{review['id']}:reject",
+        flow.REVIEWER,
+        claims=REVIEWER,
+        json={"role": "team_reviewer", "reason": "The purpose does not match the data."},
+    )
+    assert rejected.status_code == 200, rejected.text
+    # The reviewer finds it again on the review itself.
+    assert rejected.json()["decisions"][0]["reason"] == "The purpose does not match the data."
+    told = await releases(flow.AUTHOR, flow.author_claims())
+    (decision,) = told.json()["items"][0]["review"]["decisions"]
+    assert (decision["role"], decision["decision"]) == ("team_reviewer", "reject")
+    assert decision["reason"] == "The purpose does not match the data."
+    # By role, never by person.
+    assert "Carol" not in told.text and flow.REVIEWER not in told.text
+    one = await flow.api.request(
+        "GET",
+        f"/api/v1/apps/{app_id}/releases/{release['id']}",
+        flow.AUTHOR,
+        claims=flow.author_claims(),
+    )
+    assert one.json()["review"]["decisions"] == [decision]
+
+
+async def test_the_reason_reaches_only_the_people_responsible(flow: Any) -> None:
+    """A team member who may open the app reads its versions, not what reviewers wrote."""
+    app_id, _, review = await _setup(flow)
+    approved = await flow.api.request(
+        "POST",
+        f"/api/v1/reviews/{review['id']}:approve",
+        flow.REVIEWER,
+        claims=REVIEWER,
+        json={"role": "team_reviewer", "comment": "fine for me"},
+    )
+    assert approved.status_code == 200, approved.text
+    path = f"/api/v1/apps/{app_id}/releases"
+    owner = await flow.api.request("GET", path, flow.AUTHOR, claims=flow.author_claims())
+    # A comment on an approval is for the other reviewers, not for the author.
+    assert owner.json()["items"][0]["review"]["decisions"][0]["reason"] is None
+    member = await flow.api.request("GET", path, "u-tom", claims={"groups": (TEAM,)})
+    assert member.status_code == 200, member.text
+    assert member.json()["items"][0]["review"] is None
+    assert "fine for me" not in member.text
+
+
+async def test_the_audit_of_an_app_holds_the_decisions_about_it(flow: Any, ctx: AppContext) -> None:
+    app_id, release, review = await _setup(flow)
+    rejected = await flow.api.request(
+        "POST",
+        f"/api/v1/reviews/{review['id']}:reject",
+        flow.REVIEWER,
+        claims=REVIEWER,
+        json={"role": "team_reviewer", "reason": "Not like this"},
+    )
+    assert rejected.status_code == 200, rejected.text
+    # As an older version wrote it: without the app. The chain is never rewritten.
+    for subject in ({"review_id": review["id"]}, {"release_id": release["id"]}):
+        async with ctx.db.session() as session:
+            await ctx.trail.append(
+                session,
+                tenant="acme",
+                event_type=TrailEventType.REVIEW_APPROVED,
+                actor_sub=flow.REVIEWER,
+                now=ctx.clock(),
+                subject=subject,
+            )
+    found = await flow.api.request(
+        "GET", f"/api/v1/trail?app_id={app_id}", "u-audit", claims={"roles": ("auditor",)}
+    )
+    events = [e for e in found.json()["items"] if e["event_type"].startswith("review.")]
+    assert [e["event_type"] for e in events] == [
+        "review.created",
+        "review.rejected",
+        "review.approved",
+        "review.approved",
+    ]
+    assert {e["app_id"] for e in events} == {app_id}
+    assert all(e["app_name"] for e in events)

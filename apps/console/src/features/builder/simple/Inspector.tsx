@@ -26,6 +26,7 @@ import {
   CHART_KINDS,
   type ChartBlock,
   type ChecklistBlock,
+  compact,
   type DocumentsBlock,
   duplicateBlock,
   findBlock,
@@ -33,6 +34,7 @@ import {
   type FormBlock,
   isChecklistTable,
   isDateType,
+  type KnownField,
   type KpiBlock,
   type PageBlock,
   type Period,
@@ -43,11 +45,13 @@ import {
   sourceFields,
   sources,
   type TableBlock,
+  type TableColumnRef,
   tables,
   updateBlock,
   updateScreen,
   WIDTHS,
 } from "./model";
+import { readableName } from "./startFromSource";
 
 function WidthField({ block }: { readonly block: Block }): ReactNode {
   const { t } = useI18n();
@@ -320,6 +324,12 @@ function TableInspector({ block }: { readonly block: TableBlock }): ReactNode {
   const shown = block.columns?.map((c) => c.field);
   const isTable = sources(screens)[block.source]?.kind === "table";
   const id = useId();
+  /** The column as it is shown now; a field of a company system without a heading gets a readable one. */
+  const refOf = (f: KnownField): TableColumnRef => block.columns?.find((c) => c.field === f.name) ?? (isTable || f.label !== f.name ? { field: f.name } : { field: f.name, label: readableName(f.name).slice(0, 120) });
+  const setColumns = (next: readonly TableColumnRef[]): void => {
+    const all = next.length === fields.length && next.every((c) => c.label === undefined);
+    patch(t("simple.inspector.columns"), { columns: next.length === 0 || all ? undefined : next });
+  };
   return (
     <>
       <TextField label={t("simple.inspector.title")} value={block.title ?? ""} maxLength={120} onChange={(v) => { patch(t("simple.inspector.title"), { title: v === "" ? undefined : v }); }} />
@@ -337,11 +347,25 @@ function TableInspector({ block }: { readonly block: TableBlock }): ReactNode {
               checked={shown === undefined || shown.includes(f.name)}
               onChange={(on) => {
                 const base = shown ?? fields.map((x) => x.name);
-                const next = fields.map((x) => x.name).filter((n) => (n === f.name ? on : base.includes(n)));
-                patch(t("simple.inspector.columns"), { columns: next.length === fields.length || next.length === 0 ? undefined : next.map((field) => ({ field })) });
+                const next = fields.filter((x) => (x.name === f.name ? on : base.includes(x.name)));
+                setColumns(next.length === 0 ? [] : next.map(refOf));
               }}
             />
           ))}
+          {fields
+            .filter((f) => shown === undefined || shown.includes(f.name))
+            .map((f) => (
+              <TextField
+                key={f.name}
+                label={t("simple.inspector.columnHeading", { name: f.name })}
+                value={block.columns?.find((c) => c.field === f.name)?.label ?? ""}
+                maxLength={120}
+                placeholder={refOf(f).label ?? f.label}
+                onChange={(v) => {
+                  setColumns(fields.filter((x) => shown === undefined || shown.includes(x.name)).map((x) => (x.name === f.name ? compact({ field: x.name, label: v === "" ? undefined : v }) : refOf(x))));
+                }}
+              />
+            ))}
         </fieldset>
       )}
       <TableFormats names={shown ?? fields.map((f) => f.name)} />

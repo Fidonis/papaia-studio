@@ -20,7 +20,7 @@ import { levelNumber, PERSONAL_DATA_LEVEL, useBlockName, useEditor } from "./con
 import { FormatSection } from "./FormatFields";
 import { fieldId, RequiredText } from "./RequiredText";
 import { FixedValue, ParamInput } from "./SourceInputs";
-import { requiredArgs, viewInput } from "./startFromSource";
+import { largestPage, PAGE_SIZE, pageLimit, requiredArgs, viewInput } from "./startFromSource";
 import {
   addColumn,
   answerLists,
@@ -276,17 +276,20 @@ function ParamField({ sourceId, param, binding }: { readonly sourceId: string; r
   );
 }
 
-/** The required arguments of a function the app reads, as fixed values. */
+/** The required arguments of a function the app reads, and how many entries it loads, as fixed values. */
 function ArgFields({ id, name, source, tool }: { readonly id: string; readonly name: string; readonly source: ToolSource; readonly tool: ManifestOptions["connectors"][number]["tools"][number] }): ReactNode {
   const { t } = useI18n();
   const { change } = useEditor();
-  return requiredArgs(tool).inputs.map((spec) => (
+  const { inputs } = requiredArgs(tool);
+  const limit = pageLimit(tool);
+  const size = limit === undefined || inputs.some((i) => i.name === PAGE_SIZE) ? [] : [{ name: PAGE_SIZE, type: "integer" as const }];
+  const fields = [...inputs, ...size].map((spec) => (
     <FixedValue
       key={spec.name}
-      label={t("simple.source.argument", { argument: spec.name })}
+      label={spec.name === PAGE_SIZE && limit !== undefined ? t("simple.data.toolLimit", { max: limit }) : t("simple.source.argument", { argument: spec.name })}
       spec={spec}
       value={source.args?.[spec.name]}
-      missing
+      missing={spec.name !== PAGE_SIZE}
       onChange={(value) => {
         change(t("simple.history.toolArgument", { argument: spec.name, function: name }), (s) => {
           const current = sources(s)[id];
@@ -297,6 +300,12 @@ function ArgFields({ id, name, source, tool }: { readonly id: string; readonly n
       }}
     />
   ));
+  return (
+    <>
+      {fields}
+      {limit === undefined ? null : <p className="meta">{t("simple.data.toolLimitHint", { max: limit })}</p>}
+    </>
+  );
 }
 
 function ViewSources(): ReactNode {
@@ -562,7 +571,12 @@ function ToolSources(): ReactNode {
             if (picked === undefined) return;
             // The list of entries is known from the function's schema; with several the author chooses below.
             const lists = answerLists(options, picked.connector, picked.tool.name);
-            change(t("simple.history.toolAdded", { function: picked.key }), (s) => ensureToolSource(s, picked.connector, picked.tool.name, lists.length === 1 ? lists[0]?.path : undefined).screens);
+            change(t("simple.history.toolAdded", { function: picked.key }), (s) => {
+              const { screens: next, id } = ensureToolSource(s, picked.connector, picked.tool.name, lists.length === 1 ? lists[0]?.path : undefined);
+              const added = sources(next)[id];
+              const args = largestPage(picked.tool);
+              return added?.kind !== "tool" || Object.keys(args).length === 0 ? next : setSource(next, id, { ...added, args: { ...args, ...added.args } });
+            });
             setChoice("");
           }}
         >

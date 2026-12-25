@@ -37,6 +37,7 @@ import { type CsvColumn, saveFile, saveJson, stamp, toCsv } from "../shared/down
 import { classRank } from "../shared/classes";
 import { ClassPill, DecisionBadge, Obligations, QueryView, ReasonChain, RequireCapability, useReasonText } from "../shared/ui";
 import { parseList } from "../shared/people";
+import { PersonPicker } from "../shared/PersonPicker";
 import { reachRows, ReachTable } from "./ReachTable";
 
 type Mode = "person" | "group";
@@ -69,32 +70,6 @@ export function groupReach(rbac: RbacOverview, groups: readonly string[]): { rea
       const entries = Object.values(app.required_groups);
       return { app, scopes: entries.length, met: entries.filter((req) => req.every((g) => has.has(g))).length };
     });
-}
-
-function PersonPicker({ value, onChange }: { readonly value: string; readonly onChange: (sub: string) => void }): ReactNode {
-  const { t } = useI18n();
-  const [q, setQ] = useState("");
-  const users = useRead("users", [{ q: q.trim(), limit: 20, active: true }], { enabled: q.trim().length >= 2 });
-  return (
-    <div className="stack-sm">
-      <TextField type="search" icon="search" label={t("adminArea.access.findPerson")} hint={t("adminArea.access.findPersonHint")} value={q} onChange={setQ} />
-      {users.isError ? <ErrorState error={users.error} /> : null}
-      {users.data !== undefined && q.trim().length >= 2 ? (
-        users.data.items.length === 0 ? (
-          <EmptyState>{t("adminArea.access.noPeople")}</EmptyState>
-        ) : (
-          <RadioGroup
-            label={t("adminArea.access.person")}
-            variant="cards"
-            value={value}
-            onChange={onChange}
-            options={users.data.items.map((u) => ({ value: u.sub, label: u.display_name ?? u.sub, description: [u.department, u.sub].filter((x) => x !== null && x !== "").join(" · ") }))}
-          />
-        )
-      ) : null}
-      <TextField label={t("adminArea.access.subject")} hint={t("adminArea.access.subjectHint")} value={value} onChange={onChange} />
-    </div>
-  );
 }
 
 function DecisionMatrix({ result }: { readonly result: AccessSimulation }): ReactNode {

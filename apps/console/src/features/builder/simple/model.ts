@@ -121,11 +121,16 @@ export interface ChartBlock extends BlockBase {
   readonly limit?: number | undefined;
   readonly drill?: boolean | undefined;
 }
+/** One column of a table with the heading the author gave it. */
+export interface TableColumnRef {
+  readonly field: string;
+  readonly label?: string | undefined;
+}
 export interface TableBlock extends BlockBase {
   readonly type: "table";
   readonly source: string;
   readonly title?: string | undefined;
-  readonly columns?: readonly { readonly field: string; readonly label?: string }[] | undefined;
+  readonly columns?: readonly TableColumnRef[] | undefined;
   readonly search?: boolean | undefined;
   readonly editable?: boolean | undefined;
   readonly export?: boolean | undefined;

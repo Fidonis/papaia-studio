@@ -928,7 +928,9 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
     promotion = promotion_decision(
         diff, preset, release_digest=digest, report_relevant=manifest.metadata.report_relevant
     )
-    needs_review = diff.requires_review and risk.tier > RiskTier.G
+    # A share that waits for "the next review" needs one, also when nothing else does.
+    waiting_shares = risk.tier > RiskTier.G and await shares.has_waiting(session, app)
+    needs_review = risk.tier > RiskTier.G and (diff.requires_review or waiting_shares)
     post_review = needs_review and risk.post_review_allowed
     if needs_review and not post_review:
         status, reviewed, promote_now = ReleaseStatus.PENDING_REVIEW, False, False

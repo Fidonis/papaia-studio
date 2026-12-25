@@ -184,6 +184,7 @@ export const userDe = {
     releaseState: {
       live: "Aktiv",
       ready: "Bereit zum Freischalten",
+      held: "Freigegeben, angehalten",
       pending: "In Prüfung",
       rejected: "Abgelehnt",
       returned: "Änderungen angefordert",
@@ -253,7 +254,10 @@ export const userDe = {
       store: "App-Speicher: {label}",
       export: "Export: {label}",
       egress: "Externe Schnittstelle: {label}",
+      media: "Aufnahme: {label}",
+      offline: "Offline-Nutzung",
     },
+    recordings: { photo: "Fotos", speech: "Gesprochenes" },
     whyLink: "Warum?",
     limitedTitle: "{count} Zugriffe sind für Sie nicht freigegeben",
     limitedText: "Die App funktioniert dann nur eingeschränkt. Wenn Sie den Zugriff für Ihre Arbeit brauchen, können Sie ihn anfragen. Die Anfrage geht an die verantwortliche Person der App.",
@@ -433,8 +437,8 @@ export const userDe = {
     sodText: "Wer eine App gebaut oder geändert hat, kann sie nicht selbst freigeben, und eine Person zeichnet pro Prüfung nur eine Rolle ab. Die Plattform setzt das durch.",
     stepUpNote: "Bei höheren Stufen bittet die Plattform Sie vor der Entscheidung, Ihre Anmeldung zu bestätigen.",
     approveReasonRequired: "Bitte begründen Sie die Freigabe (mindestens {min} Zeichen).",
-    approveReasonHint: "Warum sind Zweck, Datenzugriffe und Darstellung angemessen? Die Begründung steht im Audit-Log.",
-    trailNote: "Ihre Entscheidung und Begründung werden mit Ihrer Rolle im Audit-Log gespeichert.",
+    approveReasonHint: "Warum sind Zweck, Datenzugriffe und Darstellung angemessen? Die Begründung steht bei dieser Prüfung.",
+    trailNote: "Ihre Entscheidung steht mit Ihrer Rolle im Audit-Log, die Begründung bei dieser Prüfung.",
   },
   learn: {
     ladder: "Stufen",
@@ -759,6 +763,23 @@ export const userDe = {
     mine: "Berichtigung",
     statuses: { rectification_open: "In Bearbeitung", rectified: "Erledigt", rectification_rejected: "Abgelehnt" },
   },
+  /** Where a version stands on its way to release, for the people responsible for the app. */
+  releaseProgress: {
+    waiting: "Es fehlt noch: {roles}",
+    done: "Freigegeben: {roles}",
+    due: "Ziel: {date}",
+    rejected: "Abgelehnt ({role}): {reason}",
+    changes: "Änderungen gewünscht ({role}): {reason}",
+    councilReason: "Begründung des Betriebsrats: {reason}",
+  },
+  /** End all sessions of a person (Administration, overview). */
+  endAccess: {
+    title: "Zugang einer Person beenden",
+    intro: "Beendet binnen Sekunden alle Sitzungen in Konsole, Apps und Kommandozeile. Sperren Sie das Konto vorher beim Identitätsanbieter, sonst meldet sich die Person wieder an.",
+    reason: "Grund",
+    reasonHint: "Mindestens 10 Zeichen. Der Grund steht im Audit-Log.",
+    missing: "Wählen Sie eine Person und nennen Sie einen Grund mit mindestens 10 Zeichen.",
+  },
   /** The platform's own lists a request of a data subject covers (ADR-0100). */
   subjectLists: {
     intro: "Dazu speichert die Plattform selbst über diese Person:",
@@ -782,10 +803,11 @@ export const userDe = {
       question: "Wer soll die App nutzen?",
       intro: "Sie können das später jederzeit ändern. Jede Erweiterung wird erneut geprüft.",
       private: { title: "Nur ich", text: "Niemand sonst sieht die App. Keine Prüfung nötig." },
-      team: { title: "Mein Team ({team})", text: "Alle in Ihrem Team. Eine Person aus dem Team prüft die App vorher." },
+      team: { title: "Mein Team ({team})", text: "Alle in Ihrem Team. Die App wird vorher geprüft; wer prüft, steht im letzten Schritt." },
       department: { title: "Meine Abteilung", text: "Alle in Ihrer Abteilung. Die App wird vorher geprüft." },
       org: { title: "Alle im Unternehmen", text: "Alle Beschäftigten. Die App wird vorher sorgfältig geprüft." },
       needsLevel: "Dafür brauchen Sie Stufe {level}.",
+      listDecides: "Sie haben diese App unter „Teilen“ freigegeben oder eingeschränkt. Seitdem entscheidet diese Liste, wer die App öffnen darf. Ihre Wahl hier ändert daran nichts; sie bestimmt, wie die Version geprüft wird.",
       history: "Nutzerkreis: {audience}",
       error: "Der Nutzerkreis konnte nicht gespeichert werden. Versuchen Sie es erneut oder ändern Sie ihn unter „Einstellungen“.",
       who: { private: "nur Sie", testgroup: "Ihre Testgruppe", team: "Ihr Team", department: "Ihre Abteilung", org: "alle im Unternehmen" },
@@ -823,6 +845,9 @@ export const userDe = {
       copy: "Link kopieren",
       copied: "Link kopiert.",
       copyFailed: "Kopieren nicht möglich. Der Link lautet: {link}",
+      listDecidesLive: "Die Version ist freigeschaltet. Wer die App öffnen darf, entscheidet weiter die Liste unter „Teilen“, nicht der eben gewählte Nutzerkreis.",
+      listDecidesWaiting: "Die App wartet auf die Freigabe. Wer sie danach öffnen darf, entscheidet weiter die Liste unter „Teilen“, nicht der eben gewählte Nutzerkreis.",
+      toSharing: "Zu „Teilen“",
     },
     deputy: {
       title: "Vertretung",

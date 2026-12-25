@@ -110,13 +110,18 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
   const waiting = request.state === "awaiting_second_person";
   // What the platform itself keeps for the person: read before deciding, so nobody
   // approves a copy or an erasure without having seen how much it covers.
-  const detail = useRead("subjectRequest", [request.id], { enabled: writer && waiting });
-  // Only while the request waits: afterwards the entries are gone, and what was read is out of date.
-  const read = waiting && detail.isSuccess ? detail.data : undefined;
+  // A closed request is the record for the file: what was covered, when, and who confirmed it.
+  const detail = useRead("subjectRequest", [request.id], { enabled: writer });
+  const read = detail.isSuccess ? detail.data : undefined;
+  const erased = request.kind === "erasure" && request.state === "completed";
   const lists = read === undefined ? [] : listEntries(read);
   // "No data" is said only where the platform's own lists were looked at as well.
   const nothing = (read?.matched_accounts ?? 0) > 0 ? "privacy.noMatches" : "privacy.noAppMatches";
-  const total = request.matches.reduce((n, m) => n + m.rows, 0);
+  const named = request.matches.filter((m) => m.written !== true);
+  const written = request.matches.filter((m) => m.written === true);
+  const total = named.reduce((n, m) => n + m.rows, 0);
+  const note = read?.note ?? "";
+  const self = request.reference.startsWith("self-");
   return (
     <article className="card">
       <h4>
@@ -124,13 +129,26 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
       </h4>
       <p className="meta">{t("privacy.referenceLine", { reference: request.reference, date: dateTime(request.created_at) })}</p>
       {request.state === "awaiting_second_person" || request.state === "searching" ? <DueLine request={request} /> : null}
-      {request.matches.length === 0 ? (
-        lists.length === 0 ? <p>{t(nothing)}</p> : null
+      {request.completed_at === null || waiting ? null : (
+        <p>
+          {t("privacy.completedLine", { date: dateTime(request.completed_at) })}
+          {read?.approved_by_name == null ? null : ` ${t("privacy.approvedLine", { name: read.approved_by_name })}`}
+        </p>
+      )}
+      {self && read !== undefined ? <p>{read.person_name == null ? t("privacy.fromPersonUnknown") : t("privacy.fromPerson", { name: read.person_name })}</p> : null}
+      {note === "" ? null : (
+        <>
+          <p className="meta">{t("privacy.noteLabel")}</p>
+          <blockquote style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{note}</blockquote>
+        </>
+      )}
+      {named.length === 0 ? (
+        lists.length === 0 && written.length === 0 ? <p>{t(erased ? "privacy.erasedNothing" : nothing)}</p> : null
       ) : (
         <>
-          <p>{t("privacy.matches", { rows: total, apps: request.matches.length })}</p>
+          <p>{t(erased ? "privacy.erasedMatches" : "privacy.matches", { rows: total, apps: new Set(named.map((m) => m.app_id)).size })}</p>
           <ul>
-            {request.matches.map((m) => (
+            {named.map((m) => (
               <li key={`${m.app_id}-${m.table}`}>
                 {m.app} / <code>{m.table}</code>: {m.rows}
               </li>
@@ -138,7 +156,17 @@ function RequestCard({ request }: { readonly request: SubjectRequest }): ReactNo
           </ul>
         </>
       )}
-      {read !== undefined ? <OwnLists detail={read} erasure={request.kind === "erasure"} /> : null}
+      {written.length === 0 ? null : (
+        <>
+          <ul>
+            {written.map((m) => (
+              <li key={`${m.app_id}-${m.table}`}>{t("privacy.written", { app: m.app, table: m.table, rows: m.rows })}</li>
+            ))}
+          </ul>
+          {request.kind === "erasure" ? <p className="meta">{t("privacy.writtenErasure")}</p> : null}
+        </>
+      )}
+      {read !== undefined && (waiting || erased) ? <OwnLists detail={read} erasure={request.kind === "erasure"} done={erased} /> : null}
       {waiting && detail.isError ? <ErrorState error={detail.error} onRetry={() => void detail.refetch()} /> : null}
       {waiting ? (
         <>
@@ -212,7 +240,7 @@ function Privacy(): ReactNode {
   return (
     <>
       <PageHeader title={t("privacy.title")} intro={t("privacy.intro")} />
-      {can("reportsRead") ? (
+      {can("vvtRead") ? (
         <section className="card" aria-labelledby="vvt">
           <h2 id="vvt">{t("privacy.vvtTitle")}</h2>
           <p>{t("privacy.vvtIntro")}</p>
@@ -233,7 +261,7 @@ function Privacy(): ReactNode {
 export function PrivacyPage(): ReactNode {
   const { t } = useI18n();
   return (
-    <RequireCapability capability={["subjectsRead", "reportsRead"]} title={t("privacy.title")}>
+    <RequireCapability capability={["subjectsRead", "vvtRead"]} title={t("privacy.title")}>
       <Privacy />
     </RequireCapability>
   );

@@ -42,6 +42,7 @@ import { AppKind, DisplayPanel, VoicePanel } from "./ModePanels";
 import { Outline, Palette } from "./Outline";
 import { useProcessWarnings } from "./ProcessInspectors";
 import { type Problem, screenProblems } from "./problems";
+import { useWaitingText } from "../../myapps/ReleaseProgress";
 import { ProblemList, useProblemText } from "./ProblemList";
 import { fieldId } from "./RequiredText";
 import { TrafficLight } from "./TrafficLight";
@@ -323,6 +324,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
   const releases = useRead("releases", [draft.app_id, undefined, "desc"]);
   const withdraw = useWrite("withdrawRelease");
   const waiting = releases.data?.items.find((r) => r.status === "pending_review");
+  const waitingText = useWaitingText();
 
   const currentScreen = screens.screens.find((s) => s.id === screenId) ?? screens.screens[0];
   const selectedExists = selected !== undefined && screens.screens.some((s) => s.blocks.some((b) => b.id === selected));
@@ -650,6 +652,7 @@ function SimpleEditor({ draft, initial }: { readonly draft: Draft; readonly init
               : {
                   createdAt: waiting.created_at,
                   audience: label("share.audience.who", submittedReach(waiting.diff, reach)),
+                  progress: waitingText(waiting),
                   withdraw: () => withdraw.mutateAsync([draft.app_id, waiting.id]),
                 }
           }

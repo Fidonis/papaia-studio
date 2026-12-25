@@ -35,6 +35,7 @@ export const adminAreaEn: Widen<typeof adminAreaDe> = {
     title: "Setup",
     intro: "Three steps until the first apps can be built, reviewed and shared.",
     userManagement: "Go to user management",
+    rolesAtProvider: "You assign roles and groups at the identity provider of your organisation.",
     sources: {
       title: "Enable integrations",
       intro: "Enable the integrations apps may read from or write to.",
