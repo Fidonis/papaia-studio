@@ -150,7 +150,7 @@ describe("ReviewDetailView", () => {
     expect(await screen.findByText("<h1>New</h1>")).toBeInTheDocument();
     expect(screen.getByText("All changes since version 5, the last version that a review approved.")).toBeInTheDocument();
     // What the author wrote comes before the vetted runtime.
-    expect(screen.getAllByRole("region", { name: /^Changes in |index\.html|runtime\.js/u }).map((r) => r.querySelector(".diff__path")?.textContent)).toEqual(["index.html", "vendor/runtime.js"]);
+    expect(screen.getAllByRole("region", { name: /index\.html|runtime\.js/u }).map((r) => r.querySelector(".diff__path")?.textContent)).toEqual(["index.html", "vendor/runtime.js"]);
   });
 
   it("says that a first version is shown as a whole, and why somebody decided as they did", async () => {
