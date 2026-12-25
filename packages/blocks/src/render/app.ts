@@ -20,6 +20,7 @@ import { Workflow } from "./workflow.js";
 import { DataHub } from "./hub.js";
 import { errorKey, isKilled } from "./format.js";
 import { detectLocale, translator, type Locale, type MessageKey, type Translate } from "./i18n.js";
+import { BarMark } from "./marks.js";
 import { Status } from "./status.js";
 import { Table } from "./table.js";
 import { VoiceBar } from "./voice.js";
@@ -120,6 +121,8 @@ interface AppState {
   readonly filters: Readonly<Record<string, FilterValues>>;
   /** Phones: the screens that do not fit into the bar are listed above it. */
   readonly moreOpen: boolean;
+  /** Phones: the choice of the automatic refresh is shown. */
+  readonly autoOpen: boolean;
 }
 
 /**
@@ -130,6 +133,19 @@ export const BAR_PLACES = 5;
 
 /** Choices of the automatic refresh: off, 1, 5 or 15 minutes (S-16 Nr. 3). */
 const AUTO_REFRESH = [0, 60, 300, 900] as const;
+
+/**
+ * A title in words, each a box of its own on phones: a line of the narrow bar
+ * then ends between words, and a word is hyphenated only when it is wider than its place.
+ */
+function words(title: string): ComponentChild {
+  return html`<span class="pb-tab-words">${title.trim().split(/\s+/u).map((word, i) => html`${i === 0 ? "" : " "}<span class="pb-tab-word">${word}</span>`)}</span>`;
+}
+
+/** Whether some block of the screen shows figures of a source that can be read again. */
+function showsSources(screen: Screen): boolean {
+  return screen.blocks.some((b) => b.type !== "ask" && sourcesOf(b).length > 0);
+}
 
 function blockBody(block: Block, env: Env): ComponentChild {
   switch (block.type) {
@@ -167,7 +183,7 @@ function blockBody(block: Block, env: Env): ComponentChild {
 }
 
 class App extends Component<AppProps, AppState> {
-  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, filters: {}, moreOpen: false };
+  override state: AppState = { screenId: this.props.options.screenId, announcement: "", killed: false, auto: 0, refreshing: false, failed: false, asOf: undefined, speech: true, filters: {}, moreOpen: false, autoOpen: false };
   private announceTimer: ReturnType<typeof setTimeout> | undefined;
   private autoTimer: ReturnType<typeof setInterval> | undefined;
   private offKilled: (() => void) | undefined;
@@ -223,7 +239,7 @@ class App extends Component<AppProps, AppState> {
 
   /** Whether some block shows figures of a source that can be read again. */
   private readsSources(): boolean {
-    return this.props.screens.screens.some((s) => s.blocks.some((b) => b.type !== "ask" && sourcesOf(b).length > 0));
+    return this.props.screens.screens.some(showsSources);
   }
 
   /** Notes when the sources of a screen that has just appeared are there, or that some failed. */
@@ -267,20 +283,31 @@ class App extends Component<AppProps, AppState> {
     this.setState({ auto: allowed });
   }
 
-  private dataBar(t: Translate, env: Env): ComponentChild {
+  /**
+   * Refresh, age of the figures and the automatic refresh. On phones it is one
+   * line (`blocks.css`, ADR-0105): symbols instead of words, and the choice of
+   * the automatic refresh behind a button. A screen without figures has no use for it there.
+   */
+  private dataBar(t: Translate, env: Env, screen: Screen): ComponentChild {
     if (this.props.options.editor !== undefined || this.props.screens.display !== undefined || !this.readsSources()) return null;
-    const { asOf, failed, refreshing } = this.state;
+    const { asOf, auto, autoOpen, failed, refreshing } = this.state;
     const id = "pb-data-auto";
-    return html`<div class="pb-data-bar">
-      <button type="button" class="pb-button" aria-disabled=${refreshing ? "true" : undefined} onClick=${() => {
+    const choice = t(`data.auto.${String(auto)}` as MessageKey);
+    return html`<div class=${`pb-data-bar${showsSources(screen) ? "" : " pb-data-idle"}`}>
+      <button type="button" class="pb-button pb-data-refresh" aria-disabled=${refreshing ? "true" : undefined} onClick=${() => {
         void this.refresh(true);
-      }}>${t("data.refresh")}</button>
+      }}><${BarMark} shape="refresh" /><span class="pb-data-word">${t("data.refresh")}</span></button>
+      <button type="button" class=${`pb-button pb-data-more${auto > 0 ? " pb-data-on" : ""}`} aria-label=${`${t("data.auto")}: ${choice}`} aria-expanded=${autoOpen ? "true" : "false"} onClick=${() => {
+        this.setState({ autoOpen: !autoOpen });
+      }}><${BarMark} shape="clock" /></button>
+      <div class=${`pb-data-choice${autoOpen ? " pb-data-choice-open" : ""}`}>
       <label for=${id}>${t("data.auto")}</label>
       <select id=${id} class="pb-input pb-data-auto" value=${String(this.state.auto)} onChange=${(event: Event) => {
         this.setAuto(Number((event.currentTarget as HTMLSelectElement).value));
       }}>
         ${AUTO_REFRESH.map((seconds) => html`<option value=${String(seconds)}>${t(`data.auto.${String(seconds)}` as MessageKey)}</option>`)}
       </select>
+      </div>
       ${refreshing ? html`<span class="pb-data-state">${t("refresh.running")}</span>` : asOf === undefined ? null : html`<span class="pb-data-state">${t("data.as_of", { time: formatAsOf(asOf.toISOString(), env) })}</span>`}
       ${failed && !refreshing ? html`<span class="pb-data-state pb-data-partly">${t("refresh.partly")}</span>` : null}
     </div>`;
@@ -444,7 +471,7 @@ class App extends Component<AppProps, AppState> {
           (s, i) => html`<li key=${s.id} class=${i < inBar ? undefined : "pb-nav-rest"}>
             <button type="button" class=${`pb-tab${s.id === screen.id ? " pb-tab-active" : ""}`} aria-current=${s.id === screen.id ? "page" : undefined} onClick=${() => {
               this.choose(s.id);
-            }}><span class="pb-tab-text">${s.title}</span></button>
+            }}><span class="pb-tab-text">${words(s.title)}</span></button>
           </li>`,
         )}
         ${hidden.length === 0
@@ -514,7 +541,7 @@ class App extends Component<AppProps, AppState> {
         <${env.heading(0)} class="pb-title">${screen.title}<//>
         ${this.navigation(t, screen)}
       </header>
-      ${this.dataBar(t, env)}
+      ${this.dataBar(t, env, screen)}
       ${display !== undefined
         ? html`<${DisplayBar} display=${display} env=${env} still=${editor !== undefined} asOf=${this.state.asOf} failed=${this.state.failed} show=${(id: string) => {
             this.choose(id);

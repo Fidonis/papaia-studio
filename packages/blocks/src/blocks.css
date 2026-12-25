@@ -1570,8 +1570,15 @@ textarea.pb-input {
    builder shows it as well. */
 
 .pb-nav-more-item,
-.pb-sort-list {
+.pb-sort-list,
+.pb-data-more,
+.pb-bar-mark {
   display: none;
+}
+
+/* From tablets on the label and its list stand in the line of the bar. */
+.pb-data-choice {
+  display: contents;
 }
 
 @container pb-root (max-width: 640px) {
@@ -1644,7 +1651,7 @@ textarea.pb-input {
     flex: 1 1 auto;
     min-width: 0;
     min-height: 3.5rem;
-    padding: 0.25rem;
+    padding: 0.25rem 0.125rem;
     border-top: 3px solid transparent;
     border-radius: 0;
     background: transparent;
@@ -1659,7 +1666,16 @@ textarea.pb-input {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 4;
+  }
+
+  .pb-nav .pb-tab-words {
+    display: block;
+  }
+
+  .pb-nav .pb-tab-word {
+    display: inline-block;
+    max-width: 100%;
   }
 
   .pb-nav .pb-nav-rest .pb-tab {
@@ -1681,6 +1697,78 @@ textarea.pb-input {
   /* Inside the bar an outline outside of the button would be cut off. */
   .pb-nav .pb-tab:focus-visible {
     outline-offset: -3px;
+  }
+
+  /* Refresh, age of the figures and the automatic refresh in one line. */
+  .pb-data-bar {
+    gap: 0 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .pb-data-idle {
+    display: none;
+  }
+
+  .pb-bar-mark {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+  }
+
+  .pb-data-refresh,
+  .pb-data-more {
+    display: inline-flex;
+    flex: none;
+    width: var(--pb-control);
+    padding: 0;
+  }
+
+  .pb-data-more {
+    order: 2;
+    margin-inline-start: auto;
+  }
+
+  /* Switched on: the thick frame says it without the colour as well. */
+  .pb-data-on {
+    border: 3px solid var(--pb-primary-text);
+    color: var(--pb-primary-text);
+  }
+
+  .pb-data-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .pb-data-state {
+    order: 1;
+    font-size: 0.875rem;
+  }
+
+  .pb-data-partly {
+    flex: 1 0 100%;
+    order: 3;
+  }
+
+  .pb-data-choice {
+    display: none;
+  }
+
+  .pb-data-choice-open {
+    display: flex;
+    flex: 1 0 100%;
+    flex-direction: column;
+    order: 4;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .pb-data-choice .pb-input {
+    width: 100%;
   }
 
   /* Rows as cards: every value carries the label of its column. */
@@ -1791,6 +1879,15 @@ textarea.pb-input {
   /* One thumb: the main button of a form takes the whole width. */
   .pb-form-actions .pb-button {
     flex: 1 1 100%;
+  }
+}
+
+/* The narrowest phones: everyday words of nine letters still fit into a fifth of the width. */
+@container pb-root (max-width: 360px) {
+  .pb-nav li:not(.pb-nav-rest) .pb-tab {
+    padding-inline: 0;
+    font-size: 0.75rem;
+    letter-spacing: -0.02em;
   }
 }
 

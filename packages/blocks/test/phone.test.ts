@@ -72,6 +72,33 @@ describe("block apps on phones", () => {
     expect(document.activeElement).toBe(more);
   });
 
+  it("keeps the automatic refresh behind a button that says what is chosen", async () => {
+    show(1);
+    await tick();
+    const more = root.querySelector<HTMLButtonElement>(".pb-data-more");
+    expect(more?.getAttribute("aria-label")).toBe("Automatisch aktualisieren: aus");
+    expect(more?.getAttribute("aria-expanded")).toBe("false");
+    more?.click();
+    await tick();
+    expect(more?.getAttribute("aria-expanded")).toBe("true");
+    const list = root.querySelector<HTMLSelectElement>(".pb-data-choice-open select");
+    if (list === null) throw new Error("no choice");
+    list.value = "300";
+    list.dispatchEvent(new Event("change", { bubbles: true }));
+    await tick();
+    expect(more?.getAttribute("aria-label")).toBe("Automatisch aktualisieren: alle 5 Minuten");
+    expect(root.querySelector(".pb-data-refresh")?.textContent.trim()).toBe("Aktualisieren");
+  });
+
+  it("marks the bar as idle on a screen without figures", async () => {
+    show(2);
+    await tick();
+    expect(root.querySelector(".pb-data-idle")).toBeNull();
+    [...root.querySelectorAll<HTMLButtonElement>(".pb-nav button")][1]?.click();
+    await tick();
+    expect(root.querySelector(".pb-data-bar")?.classList.contains("pb-data-idle")).toBe(true);
+  });
+
   it("names every value of a table by its column and says explicitly that it is a table", async () => {
     show(1);
     await tick();
