@@ -931,6 +931,8 @@ export const userEn: Shape<typeof userDe> = {
       grantAdded: "{who} – rights to “{table}”: {rights}.",
       grantRemoved: "{who} – no rights to “{table}” any more.",
       grantChanged: "Who may read or write “{table}” changes.",
+      assigneeWrites: "Entries of “{table}” can be assigned to a person, who may then fill in: {columns}.",
+      assigneeRemoved: "Entries of “{table}” are no longer assigned to people.",
       columnAdded: "New field “{column}” in “{table}”.",
       columnRemoved: "The field “{column}” in “{table}” is removed.",
       columnChanged: "The field “{column}” in “{table}” changes.",

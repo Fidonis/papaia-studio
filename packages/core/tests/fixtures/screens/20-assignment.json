@@ -137,7 +137,8 @@
               "accepted_at",
               "done_at",
               "proof"
-            ]
+            ],
+            "screen": "mine"
           }
         }
       ]

@@ -138,6 +138,7 @@ from papaia_studio_core.manifest import manifest_from_mapping
 from papaia_studio_core.scopes import Scope
 
 __all__ = [
+    "ASSIGNEE_COLUMN",
     "LABEL_CLASS_COLUMN",
     "LABEL_READERS_COLUMN",
     "ME_ERASURE_KINDS",
@@ -145,6 +146,7 @@ __all__ = [
     "PLATFORM_APP",
     "RECTIFICATION",
     "ROW_KEY_COLUMN",
+    "TRAIL_COLUMN",
     "approve",
     "approve_erasure",
     "approve_export",
@@ -152,6 +154,7 @@ __all__ = [
     "delete_all_rows",
     "delete_rows",
     "erasable",
+    "existing_columns",
     "export_rows",
     "list_requests",
     "reapply_journal",
@@ -161,6 +164,7 @@ __all__ = [
     "scan_lists",
     "search",
     "store_schema_name",
+    "store_table",
 ]
 
 _LOG = logging.getLogger(__name__)
@@ -230,7 +234,7 @@ def _name(identifier: str) -> quoted_name:
     return quoted_name(identifier, quote=True)
 
 
-def _store_table(schema: str, name: str, columns: Sequence[str]) -> TableClause:
+def store_table(schema: str, name: str, columns: Sequence[str]) -> TableClause:
     """``schema.name`` with the given columns, built as SQL constructs, never as text.
 
     App stores are defined by app manifests, so schema, table and column
@@ -293,7 +297,7 @@ async def _searchable_tables(
     ]
 
 
-async def _existing_columns(session: AsyncSession, schema: str, table: str) -> set[str] | None:
+async def existing_columns(session: AsyncSession, schema: str, table: str) -> set[str] | None:
     """Columns of ``schema.table`` or ``None`` when the table does not exist.
 
     Uses the system catalog (readable without schema privileges) instead of
@@ -315,7 +319,7 @@ async def _existing_columns(session: AsyncSession, schema: str, table: str) -> s
 
 
 async def _table_exists(session: AsyncSession, schema: str, table: str) -> bool:
-    return await _existing_columns(session, schema, table) is not None
+    return await existing_columns(session, schema, table) is not None
 
 
 def _store_access_missing() -> ProblemError:
@@ -348,7 +352,7 @@ async def _find(  # noqa: PLR0913 - one parameter per query fact
     extra = [*([LABEL_CLASS_COLUMN] if labelled else []), *([OWNER_COLUMN] if written_by else [])]
     if assignable:
         extra += [ASSIGNEE_COLUMN, TRAIL_COLUMN]
-    store = _store_table(schema, table, [*columns, *extra])
+    store = store_table(schema, table, [*columns, *extra])
     label = _as_text(store.c[LABEL_CLASS_COLUMN]) if labelled else null()
     # A mail address is the same in capitals; any other identifier is compared as it stands.
     mails = [i.lower() for i in identifiers if "@" in i]
@@ -429,7 +433,7 @@ async def scan_stores(
     """
     results: list[dict[str, Any]] = []
     for app, schema, table, wanted, table_class in await _searchable_tables(session, tenant):
-        existing = await _existing_columns(session, schema, table)
+        existing = await existing_columns(session, schema, table)
         columns = [c for c in wanted if existing is not None and c in existing]
         writers = subs if existing is not None and OWNER_COLUMN in existing else ()
         if existing is None or not (columns or writers):
@@ -673,7 +677,7 @@ async def export_rows(
         table = str(result["table"])
         if not await _table_exists(session, schema, table):
             continue
-        store = _store_table(schema, table, []).alias("t")
+        store = store_table(schema, table, []).alias("t")
         query = (
             select(_as_text(func.row_to_json(literal_column("t"))))
             .select_from(store)
@@ -853,7 +857,7 @@ async def delete_rows(session: AsyncSession, schema: str, table: str, keys: Sequ
     """Delete the rows with these keys from an app-store table; rows deleted."""
     if not await _table_exists(session, schema, table):
         return 0
-    store = _store_table(schema, table, [])
+    store = store_table(schema, table, [])
     query = delete(store).where(_text_in(store.c[ROW_KEY_COLUMN], "keys"))
     return await _execute_delete(session, query, {"keys": list(keys)})
 
@@ -862,7 +866,7 @@ async def delete_all_rows(session: AsyncSession, schema: str, table: str) -> int
     """Delete every row of an app-store table (the app is erased); rows deleted."""
     if not await _table_exists(session, schema, table):
         return 0
-    return await _execute_delete(session, delete(_store_table(schema, table, [])), {})
+    return await _execute_delete(session, delete(store_table(schema, table, [])), {})
 
 
 async def _execute_delete(session: AsyncSession, query: Any, params: dict[str, Any]) -> int:

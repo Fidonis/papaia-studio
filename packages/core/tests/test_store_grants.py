@@ -324,3 +324,24 @@ def test_the_right_to_assign_and_wider_rows_are_reviewed() -> None:
     assert tier([DRIVERS], [own]) is RiskTier.G
     assert tier([read], [DISPATCH]) >= RiskTier.T
     assert tier([DISPATCH], [read]) is RiskTier.G
+
+
+def test_what_the_assignee_may_write_is_reviewed() -> None:
+    def changes(before: list[str], after: list[str]) -> list[tuple[str, ChangeOp, RiskTier]]:
+        documents = []
+        for confirm in (before, after):
+            document = _assigned([DRIVERS, DISPATCH], confirm=confirm or ["done_at"])
+            if not confirm:
+                table = document["spec"]["store"]["tables"][0]
+                del table["assignment"]
+                table["grants"] = [SALES_READ]
+            documents.append(ReleaseSnapshot(manifest_from_mapping(document)))
+        found = capability_diff(*documents).changes
+        return [(c.subject, c.op, c.tier) for c in found if c.subject == "vermerke:assignee"]
+
+    assert changes([], ["done_at"])[0][1] is ChangeOp.ADDED
+    ((_, op, tier),) = changes(["done_at"], ["done_at", "note"])
+    assert op is ChangeOp.CHANGED
+    assert tier >= RiskTier.T
+    assert changes(["done_at", "note"], ["done_at"])[0][2] is RiskTier.G
+    assert changes(["done_at", "note"], ["note", "done_at"]) == []

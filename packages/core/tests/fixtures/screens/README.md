@@ -30,7 +30,7 @@ Derivation rules (both implementations):
 | a table block with `export: true` | `{kind: export, formats: [csv]}` |
 | a photo column in a form, a list of entries (`requests` with `table`, `assignments`) or a step of an assignment | `{kind: media, capture: [photo], class}` with the highest class of those tables |
 | a `document` block | its table and article list in the store permission, the photo entry as for a photo column (not with `input: text`), and last one `{kind: llm, models, with_data: true}` with every model named |
-| `assignment` of a table | `assignment.confirm` of the store table: the columns of the steps, in their order; who may assign is a grant and never derived |
+| `assignment` of a table | `assignment.confirm` of the store table: the columns of the steps, in their order, and `screen`: the first screen with an `assignments` block of view `mine`; who may assign is a grant and never derived |
 | a form with `offline: true` | `spec.offline.tables`, sorted; tables named by hand stay |
 | `voice` | `{kind: media, capture: [speech], class}` with the class of the voice section (default `internal`), a separate entry after the photo one |
 | `labels` and `formats` | nothing: they change what people read, never the data |

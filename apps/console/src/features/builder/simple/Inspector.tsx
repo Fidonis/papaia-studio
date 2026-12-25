@@ -49,6 +49,7 @@ import {
   sources,
   type TableBlock,
   type TableColumnRef,
+  type TableRight,
   tables,
   updateBlock,
   updateScreen,

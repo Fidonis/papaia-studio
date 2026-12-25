@@ -163,6 +163,18 @@ function grantSignature(value: string | null): { readonly ops: readonly string[]
   }
 }
 
+/** What the person an entry is assigned to may fill in (ADR-0104), by the names of the columns. */
+function assigneeSentence(tr: Translator, table: string, change: CapabilityChange): string {
+  if (change.op === "removed") return tr.t("share.plain.assigneeRemoved", { table });
+  try {
+    const { columns } = JSON.parse(change.after ?? "null") as { columns?: unknown };
+    if (Array.isArray(columns)) return tr.t("share.plain.assigneeWrites", { table, columns: columns.map(String).join(", ") });
+  } catch {
+    // Told without the columns.
+  }
+  return tr.t("share.plain.grantChanged", { table });
+}
+
 /**
  * Who gets which right on a table. The group is named only by its display
  * name; `null` for the owners' own full right, which every table has.
@@ -172,6 +184,7 @@ function grantSentence(tr: Translator, labels: PlainLabels, change: CapabilityCh
   const name = tableName(labels, table);
   const fallback = tr.t("share.plain.grantChanged", { table: name });
   const group = rest.join(":");
+  if (kind === "assignee") return assigneeSentence(tr, name, change);
   const known = labels.teams?.[group];
   const who = kind === "owner" || kind === "audience" ? tr.t(`share.rights.who.${kind}`) : known === undefined ? tr.t("share.rights.who.group") : tr.t("share.rights.who.team", { team: known });
   if (change.op === "removed") return grantSignature(change.before) === undefined ? fallback : tr.t("share.plain.grantRemoved", { who, table: name });

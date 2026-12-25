@@ -931,6 +931,8 @@ export const userDe = {
       grantAdded: "{who} – Rechte an „{table}“: {rights}.",
       grantRemoved: "{who} – keine Rechte mehr an „{table}“.",
       grantChanged: "Wer „{table}“ lesen oder schreiben darf, ändert sich.",
+      assigneeWrites: "Einträge aus „{table}“ lassen sich einer Person zuweisen, die dann ausfüllen darf: {columns}.",
+      assigneeRemoved: "Einträge aus „{table}“ werden niemandem mehr zugewiesen.",
       columnAdded: "Neues Feld „{column}“ in „{table}“.",
       columnRemoved: "Das Feld „{column}“ in „{table}“ entfällt.",
       columnChanged: "Das Feld „{column}“ in „{table}“ ändert sich.",

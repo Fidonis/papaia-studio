@@ -44,6 +44,7 @@ type Kind =
   | "tool_change"
   | "privacy_request"
   | "app_view"
+  | "assigned_entry"
   | "build_request"
   | "integration_request"
   | "run_approval"
@@ -65,6 +66,7 @@ const KINDS: readonly Kind[] = [
   "tool_change",
   "privacy_request",
   "app_view",
+  "assigned_entry",
   "build_request",
   "integration_request",
   "run_approval",

@@ -53,7 +53,7 @@ export interface StoreTableSpec {
   name: string;
   class: DataClass;
   columns: StoreColumnSpec[];
-  assignment?: { confirm: string[] };
+  assignment?: { confirm: string[]; screen?: string };
 }
 
 export interface ViewPermissionSpec { kind: "view"; view: string; params?: Record<string, ParamBinding> }
@@ -112,6 +112,12 @@ export function effectiveTableClass(table: Table): DataClass {
 /** Columns only the person an entry is assigned to fills, in the order of the steps (ADR-0104). */
 export function confirmColumns(table: Table): string[] {
   return (table.assignment?.steps ?? []).flatMap((step) => (step.photo === undefined ? [step.column] : [step.column, step.photo]));
+}
+
+/** The first screen that lists a person's own entries of `table`: tasks open it. */
+function ownList(screens: ScreensV1, table: string): { screen?: string } {
+  const screen = screens.screens.find((s) => s.blocks.some((b) => b.type === "assignments" && b.table === table && b.view === "mine"));
+  return screen === undefined ? {} : { screen: screen.id };
 }
 
 function sortedParams(params: Record<string, ParamBinding>): Record<string, ParamBinding> {
@@ -295,7 +301,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
             if (column.personal === true) spec.personal = true;
             return spec;
           }),
-          ...(table.assignment === undefined ? {} : { assignment: { confirm: confirmColumns(table) } }),
+          ...(table.assignment === undefined ? {} : { assignment: { confirm: confirmColumns(table), ...ownList(screens, table.name) } }),
         }),
       ),
     };

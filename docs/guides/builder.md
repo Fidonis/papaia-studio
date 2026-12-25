@@ -285,6 +285,9 @@ the building block **Assigned entries** twice:
   and may see and edit entries in it. **Take back** makes the entry free again. If you give an entry that is
   already confirmed to somebody else, the confirmation is removed; the history keeps it.
 
+A person finds a newly assigned entry in **My tasks** as well, also in the other modules of the platform, until the first
+step is confirmed. The task names the app and nothing of the entry; there is no mail.
+
 While an entry is assigned, the person can only confirm it. Its content is changed by those who may edit all
 entries. **History** shows who assigned, changed and confirmed it and when; names are shown only to people who
 assign.

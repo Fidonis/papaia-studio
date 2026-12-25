@@ -136,7 +136,21 @@ that clearance and forbid the offline form, although the content is unchanged. T
 `internal`: they are shown to a person with a reviewed right to them, who can see them in the directory of the
 company as well.
 
-**What it does not do.** There is no notification, one person per row, and a confirmation needs a connection.
+**The task.** An entry assigned to a person and not confirmed yet is an item in "My tasks" (ADR-0066), so the console,
+the personal area and Work show it as well. The control plane computes it per request from the rows, which it may
+read already for search and erasure; it reads the row id and the time of the assignment and nothing else. The item
+names the app, opens the person's list in it (`assignment.screen`, derived from the screens), and is gone with the first
+confirmation, when the entry is taken back, or when the person can no longer open the app. There is no second record.
+
+A notice by mail or chat (ADR-0080) is left out. That queue belongs to the control plane and its decisions on
+releases and shares; an assignment happens in the gateway, many times a day. It would need a kind of its own in the
+table (a migration), an event in the governance trail per assignment, and rules for bundling, so that a dispatcher who
+plans thirty orders does not send thirty mails. That is worth a decision of its own once somebody asks for it.
+
+**Pages for some people.** `onlyFor` of a screen leaves it out for people without a right, so that drivers do not see
+"Assign orders". It uses the rights `app.info` names. It is a convenience and no protection: the gateway decides on every call.
+
+**What it does not do.** There is one person per row, and a confirmation needs a connection.
 
 ### Confirmed effects
 

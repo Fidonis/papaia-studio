@@ -619,6 +619,8 @@ class TableAssignment(_Model):
     """
 
     confirm: tuple[SqlIdent, ...] = Field(min_length=1, max_length=16)
+    #: Screen of the app that lists a person's own entries; tasks open it.
+    screen: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_]{0,40}$")] | None = None
 
     @field_validator("confirm")
     @classmethod

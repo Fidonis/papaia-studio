@@ -531,6 +531,10 @@ Fahrer. Fügen Sie den Baustein **Zugewiesene Einträge** zweimal hinzu:
   App öffnen können und darin Einträge sehen und bearbeiten dürfen. **Zurücknehmen** macht den Eintrag wieder frei.
   Geben Sie einen schon bestätigten Eintrag einer anderen Person, entfällt die Bestätigung; der Verlauf behält sie.
 
+Einen neu zugewiesenen Eintrag findet die Person auch unter **Meine Aufgaben**, ebenso in den anderen Modulen der
+Plattform, bis der erste Schritt bestätigt ist. Die Aufgabe nennt die App und nichts aus dem Eintrag; eine E-Mail
+gibt es nicht.
+
 Solange ein Eintrag zugewiesen ist, kann die Person ihn nur bestätigen. Den Inhalt ändert, wer alle Einträge
 bearbeiten darf. Der **Verlauf** zeigt, wer wann zugewiesen, geändert und bestätigt hat; Namen sieht nur, wer zuweist.
 

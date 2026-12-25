@@ -26,6 +26,7 @@ export const inboxDe = {
     integration_request: "Freischaltung",
     privacy_request: "Datenschutzanfrage",
     app_view: "App ansehen",
+    assigned_entry: "Zugewiesener Eintrag",
     run_approval: "Freigabe",
     run_form: "Formular",
     run_review: "Laufprüfung",

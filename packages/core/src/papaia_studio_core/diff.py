@@ -338,7 +338,28 @@ def _grant_changes(name: str, before: StoreTable | None, after: StoreTable) -> l
         op = ChangeOp.ADDED if previous is None else ChangeOp.CHANGED
         before_sig = None if previous is None else _grant_signature(previous)
         changes.append(Change(ChangeKind.STORE_GRANT, op, subject, tier, before_sig, after_sig))
+    changes.extend(_assignment_changes(name, before, after, floor))
     return changes
+
+
+def _assignment_changes(
+    name: str, before: StoreTable | None, after: StoreTable, floor: RiskTier
+) -> list[Change]:
+    """What the person an entry is assigned to may write (ADR-0104): more columns widen it."""
+    old = () if before is None or before.assignment is None else before.assignment.confirm
+    new = () if after.assignment is None else after.assignment.confirm
+    if set(old) == set(new):
+        return []
+
+    def signature(columns: tuple[str, ...]) -> str | None:
+        if not columns:
+            return None
+        return _canonical({"ops": ["update"], "rows": "assigned", "columns": sorted(columns)})
+
+    op = ChangeOp.ADDED if not old else ChangeOp.CHANGED if new else ChangeOp.REMOVED
+    tier = floor if set(new) - set(old) else RiskTier.G
+    subject = f"{name}:assignee"
+    return [Change(ChangeKind.STORE_GRANT, op, subject, tier, signature(old), signature(new))]
 
 
 _REACH_TIER = {

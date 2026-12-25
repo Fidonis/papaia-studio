@@ -44,7 +44,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   template "Driver orders" has "My orders today" and "Assign orders". Who assigned, changed and confirmed an entry
   and when is kept with it, and privacy requests cover it. Manifest: `assignment` of a table, `rows: involved` and
   `assign` of a grant; an app with such a table needs a retention period. SDK: `store.assign`, `store.assignees`,
-  `store.assignments`, filter `_assigned`. App tables get the system columns `_assignee_sub` and `_trail`.
+  `store.assignments`, filter `_assigned`. An entry a person has not confirmed yet is a task in "My tasks" of the
+  console and the other modules; it names the app, never the entry. A page can be left out for people without a
+  right (`onlyFor`), which is a convenience and no protection. App tables get the system columns `_assignee_sub` and `_trail`.
 - Forms have the switch "Record without a connection too".
 - After an answer of a language model, Studio asks before a mail, a webhook, a start or a decision in papaia Flow and
   before changing or deleting entries, and shows target and content (ADR-0104, amends ADR-0082). Until now

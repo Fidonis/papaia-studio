@@ -1208,7 +1208,20 @@ def _table_class(table: Mapping[str, Any]) -> DataClass:
     return declared
 
 
-def _store_table(table: Mapping[str, Any]) -> dict[str, Any]:
+def _own_list(document: Mapping[str, Any], table: str) -> str | None:
+    """The first screen that lists a person's own entries of ``table``."""
+    for screen in document["screens"]:
+        for block in screen["blocks"]:
+            if (block["type"], block.get("table"), block.get("view")) == (
+                "assignments",
+                table,
+                "mine",
+            ):
+                return str(screen["id"])
+    return None
+
+
+def _store_table(table: Mapping[str, Any], own_list: str | None = None) -> dict[str, Any]:
     columns: list[dict[str, Any]] = []
     for column in table["columns"]:
         out: dict[str, Any] = {"name": column["name"], "type": _COLUMN_TYPES[column["type"]]}
@@ -1217,7 +1230,8 @@ def _store_table(table: Mapping[str, Any]) -> dict[str, Any]:
         columns.append(out)
     result = {"name": table["name"], "class": _table_class(table).value, "columns": columns}
     if confirm := _confirm_columns(table):
-        result["assignment"] = {"confirm": confirm}
+        screen = {} if own_list is None else {"screen": own_list}
+        result["assignment"] = {"confirm": confirm, **screen}
     return result
 
 
@@ -1317,7 +1331,9 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append({"kind": "llm", "models": models, "with_data": True})
     derived: dict[str, Any] = {
         "permissions": permissions,
-        "store": {"tables": [_store_table(t) for t in tables]},
+        "store": {"tables": [
+                _store_table(t, _own_list(document, str(t["name"]))) for t in tables
+            ]},
     }
     offline = _offline_tables(document, by_name)
     if offline:

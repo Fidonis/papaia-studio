@@ -705,7 +705,13 @@ export function upsertTable(screens: Screens, table: Table): Screens {
 /** Removes a table and its table sources; callers check {@link usages} first. */
 export function removeTable(screens: Screens, name: string, fieldsOf: FieldsOf = () => []): Screens {
   const kept = Object.fromEntries(Object.entries(sources(screens)).filter(([, s]) => !(s.kind === "table" && s.table === name)));
-  return tidyFormats({ ...screens, tables: tables(screens).filter((t) => t.name !== name), sources: kept }, fieldsOf);
+  return withoutLimit(tidyFormats({ ...screens, tables: tables(screens).filter((t) => t.name !== name), sources: kept }, fieldsOf), name);
+}
+
+/** Screens limited by a right on a table that is gone, or by `right` when nobody can have it any more, are there for everybody. */
+function withoutLimit(screens: Screens, table: string, right?: TableRight): Screens {
+  const gone = (s: Screen): boolean => s.onlyFor?.table === table && (right === undefined || s.onlyFor.right === right);
+  return { ...screens, screens: screens.screens.map((s) => (gone(s) ? compact({ ...s, onlyFor: undefined }) : s)) };
 }
 
 export function newTable(screens: Screens, label: string, columns: readonly Column[] = [{ name: "title", label, type: "text", required: true }]): Table {
@@ -826,7 +832,7 @@ export function setStepPhoto(screens: Screens, name: string, index: number, labe
 /** Nobody is assigned to entries of this table any more; the columns of the steps stay. */
 export function removeAssignment(screens: Screens, name: string): Screens {
   const table = findTable(screens, name);
-  return table === undefined ? screens : upsertTable(screens, compact({ ...table, assignment: undefined }));
+  return table === undefined ? screens : withoutLimit(upsertTable(screens, compact({ ...table, assignment: undefined })), name, "assign");
 }
 
 /** Points a block at another table, which then has steps to confirm. */
