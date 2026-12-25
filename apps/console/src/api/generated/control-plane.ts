@@ -1683,6 +1683,29 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/apps/{app_ref}/manifest.webmanifest": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Web app manifest of one app, for the home screen
+         * @description The web app manifest of an app the caller may open; else 404, as for an unknown app.
+         *
+         *     Browsers read it in the background and again after the app was put on the
+         *     home screen, so it is no use of the app: "recently used" stays as it is.
+         */
+        readonly get: operations["web_app_manifest_api_v1_apps__app_ref__manifest_webmanifest_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/apps:import": {
         readonly parameters: {
             readonly query?: never;
@@ -6889,6 +6912,18 @@ export interface components {
             readonly team: string;
         };
         /**
+         * HomeScreenOut
+         * @description How the app looks on a home screen (ADR-0105).
+         */
+        readonly HomeScreenOut: {
+            /** Color */
+            readonly color: string;
+            /** Icon */
+            readonly icon: string;
+            /** Name */
+            readonly name: string;
+        };
+        /**
          * ImpactOut
          * @description Impact preview.
          */
@@ -7317,6 +7352,7 @@ export interface components {
             readonly frozen: boolean;
             /** Granted Scopes */
             readonly granted_scopes: readonly string[];
+            readonly home_screen: components["schemas"]["HomeScreenOut"];
             /**
              * Issued At
              * Format: date-time
@@ -14520,6 +14556,37 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["LaunchOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly web_app_manifest_api_v1_apps__app_ref__manifest_webmanifest_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly app_ref: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": unknown;
                 };
             };
             /** @description Validation Error */

@@ -31,6 +31,7 @@ import { refusalOf } from "../shareText";
 import { GovNote } from "./controls";
 import { type FormContext, isRecord, items, MANIFEST_PATH, ManifestFormContext, pathKey, permissions, strings } from "./model";
 import { AssistantSection } from "./AssistantSection";
+import { HomeScreenSection } from "./HomeScreenSection";
 import { PermissionsSection } from "./PermissionsSection";
 import { type SchemaIssue, validateManifest } from "./schema";
 import { AdvancedSection, LlmSection, classRank, GeneralSection, MediaSection, OfflineSection, RetentionSection, tableClass, VisibilitySection } from "./sections";
@@ -66,7 +67,7 @@ export interface ManifestSettingsProps {
   readonly embedded?: boolean;
 }
 
-export type SectionId = "general" | "visibility" | "data" | "llm" | "storage" | "media" | "offline" | "assistant" | "retention" | "advanced";
+export type SectionId = "general" | "visibility" | "data" | "llm" | "storage" | "media" | "offline" | "assistant" | "homeScreen" | "retention" | "advanced";
 
 interface Located {
   readonly path: Path | undefined;
@@ -83,6 +84,7 @@ const SECTION_OF: readonly (readonly [Path, string])[] = [
   [["spec", "offline"], "offline"],
   [["spec", "assistant"], "assistant"],
   [["spec", "llm"], "llm"],
+  [["spec", "home_screen"], "homeScreen"],
   [["spec"], "advanced"],
 ];
 
@@ -316,6 +318,7 @@ export function ManifestSettings({ text, saved, onChange, onSave, onDiscard, sav
         {shows("media") ? <MediaSection /> : null}
         {shows("offline") ? <OfflineSection /> : null}
         {shows("assistant") ? <AssistantSection simple={sections !== undefined} /> : null}
+        {shows("homeScreen") ? <HomeScreenSection /> : null}
         {shows("retention") ? <RetentionSection appClassRank={appClassRank} /> : null}
         {shows("advanced") ? <AdvancedSection /> : null}
 

@@ -6095,6 +6095,201 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.applies",
+    "text": "Gilt ab der nächsten veröffentlichten Version. Auf Handys, die die App schon haben, kann das alte Symbol bleiben; dann hilft Entfernen und neu Hinzufügen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.color",
+    "text": "Farbe",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.blue",
+    "text": "Blau",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.brown",
+    "text": "Braun",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.green",
+    "text": "Grün",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.grey",
+    "text": "Grau",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.navy",
+    "text": "Dunkelblau",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.purple",
+    "text": "Violett",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.red",
+    "text": "Rot",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.colors.teal",
+    "text": "Petrol",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icon",
+    "text": "Symbol",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.book-open",
+    "text": "Buch",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.boxes",
+    "text": "Lager",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.building-2",
+    "text": "Gebäude",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.calendar",
+    "text": "Kalender",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.camera",
+    "text": "Kamera",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.chart-column",
+    "text": "Diagramm",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.clipboard-check",
+    "text": "Klemmbrett",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.clock",
+    "text": "Uhr",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.file-text",
+    "text": "Dokument",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.gauge",
+    "text": "Anzeige",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.house",
+    "text": "Haus",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.inbox",
+    "text": "Eingang",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.layout-grid",
+    "text": "Kacheln",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.lightbulb",
+    "text": "Glühbirne",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.list-checks",
+    "text": "Liste mit Haken",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.message-square",
+    "text": "Nachricht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.package",
+    "text": "Paket",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.route",
+    "text": "Strecke",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.star",
+    "text": "Stern",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.table-2",
+    "text": "Tabelle",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.triangle-alert",
+    "text": "Warndreieck",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.truck",
+    "text": "Lastwagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.users",
+    "text": "Personen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.icons.wrench",
+    "text": "Schraubenschlüssel",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.name",
+    "text": "Beschriftung auf dem Startbildschirm",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.nameHint",
+    "text": "Etwa 12 Zeichen; längere Namen kürzt das Handy. Ohne Angabe gilt der Name der App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.phone",
+    "text": "Auf dem Handy öffnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.homeScreen.previewLabel",
+    "text": "So sieht die App auf dem Startbildschirm aus",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/manifest/i18n:manifestForm.intro",
     "text": "Hier stellen Sie alles ein, was in der Einstellungsdatei der App steht – ohne YAML zu schreiben. Jede Änderung ändert nur die betroffene Zeile der Datei; Kommentare und Reihenfolge bleiben erhalten.",
     "kind": "text"
@@ -6512,6 +6707,16 @@
   {
     "key": "features/builder/manifest/i18n:manifestForm.section.generalIntro",
     "text": "Wie die App heißt, wozu sie dient und wem sie gehört.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.section.homeScreen",
+    "text": "Auf dem Handy",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/manifest/i18n:manifestForm.section.homeScreenIntro",
+    "text": "Wie die App auf dem Startbildschirm eines Handys heißt und aussieht. Jede Person fügt sie dort selbst hinzu.",
     "kind": "text"
   },
   {
@@ -12157,6 +12362,126 @@
   {
     "key": "features/runner/i18n:device.display.unreachable",
     "text": "Die Plattform antwortet nicht. Die Werte können veraltet sein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.action",
+    "text": "Auf dem Handy",
+    "kind": "button"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.add",
+    "text": "Zum Startbildschirm hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.note",
+    "text": "Fehlt der Eintrag, kann dieser Browser es nicht, oder die App ist schon installiert. Chrome und Edge können es.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.step1",
+    "text": "Öffnen Sie das Menü des Browsers, meist die drei Punkte.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.step2",
+    "text": "Wählen Sie „Zum Startbildschirm hinzufügen“ oder „App installieren“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.android.step3",
+    "text": "Bestätigen Sie. Danach liegt „{name}“ auf dem Startbildschirm oder in der App-Übersicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.copied",
+    "text": "Die Adresse ist kopiert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.copy",
+    "text": "Adresse kopieren",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.copyFailed",
+    "text": "Das Kopieren hat nicht geklappt. Bitte markieren Sie die Adresse und kopieren Sie sie von Hand.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.declined",
+    "text": "Die App wurde nicht hinzugefügt. Über das Menü des Browsers geht es jederzeit:",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.embedded",
+    "text": "Diese Seite ist in einer anderen App geöffnet, zum Beispiel in einem Chat. Von hier aus geht es nicht. Öffnen Sie die Seite in Safari oder Chrome und versuchen Sie es dort noch einmal.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.install",
+    "text": "Installieren",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.installHere",
+    "text": "Auf diesem Computer installieren",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.installed",
+    "text": "„{name}“ ist installiert. Das Symbol kann nach einigen Sekunden erscheinen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.note",
+    "text": "Beim ersten Öffnen vom Home-Bildschirm melden Sie sich noch einmal an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.step1",
+    "text": "Tippen Sie auf „Teilen“, das Quadrat mit dem Pfeil nach oben. In neueren Versionen von Safari finden Sie es hinter den drei Punkten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.step2",
+    "text": "Wählen Sie „Zum Home-Bildschirm“. Fehlt der Eintrag, scrollen Sie nach unten oder tippen Sie auf „Mehr“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.ios.step3",
+    "text": "Lassen Sie „Als Web-App öffnen“ eingeschaltet, falls es angezeigt wird, und tippen Sie auf „Hinzufügen“. Danach liegt „{name}“ auf dem Home-Bildschirm.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.limits",
+    "text": "Die App braucht immer eine Verbindung und öffnet sich nicht offline. Rechte und Anmeldung bleiben gleich.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.offer",
+    "text": "Die App bekommt ein eigenes Symbol und öffnet sich direkt, ohne die Leisten des Browsers.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.qrLabel",
+    "text": "QR-Code mit der Adresse {address}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.scan",
+    "text": "Scannen Sie den Code mit der Kamera Ihres Handys, oder öffnen Sie dort diese Adresse. Danach können Sie die App zum Startbildschirm hinzufügen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.title",
+    "text": "App auf dem Handy",
+    "kind": "title"
+  },
+  {
+    "key": "features/runner/i18n:device.homeScreen.unreleased",
+    "text": "Diese App hat noch keine veröffentlichte Version. Teilen Sie sie zuerst; danach stehen hier der QR-Code und die Adresse.",
     "kind": "text"
   },
   {

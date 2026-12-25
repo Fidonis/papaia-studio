@@ -35,18 +35,21 @@ import type { Tone } from "../../components/Feedback";
 import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
 import { useFrameTitle } from "../../lib/frameHeader";
+import { useMediaQuery } from "../../lib/hooks";
 import { FavouriteButton, useFavourites } from "../catalog/favourites";
 import { noteAppOpened } from "../tour/steps";
 import { AppFrame } from "./AppFrame";
 import { AppInfoDrawer } from "./AppInfoDrawer";
 import { CaptureDialog } from "./CaptureDialog";
 import { DisplayViewBar } from "./DisplayViewBar";
-import { leaveFullscreen, useFrameFocus, useSelfRetry } from "./displayView";
+import { leaveFullscreen, useFrameFocus, usePhoneDocument, useSelfRetry } from "./displayView";
 import { LaunchFailure } from "./LaunchFailure";
 import { ListenDialog } from "./ListenDialog";
 import { appCeiling, copyDecision, FlowBound, guardLink, type GuardReason, initialBound } from "./flowGuard";
 import { BundleUrlError, bundleUrl, innerPathFrom, readView, safeDownloadUrl, withView } from "./frame";
-import { distinctPageTitle, FrameBar } from "./FrameBar";
+import { COMPACT_QUERY, distinctPageTitle, FrameBar } from "./FrameBar";
+import { HomeScreenDialog } from "./HomeScreenDialog";
+import { useHomeScreenLinks, useInstallOffer, useStandalone } from "./homeScreen";
 import { useFrameSource } from "./frameToken";
 import { createActivitySource } from "../kiosk/idle";
 import { KioskIdleGuard, useKiosk, useSwitchPerson } from "../kiosk/KioskIdle";
@@ -262,6 +265,13 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   // A shared terminal keeps "Switch person", a Flow task its way back: no display view there.
   const displayable = kiosk === null && taskId === undefined;
   const display = displayable && view.display;
+  usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !display);
+  // A shared terminal and a single task of Flow are nothing for somebody's home screen.
+  const installable = displayable && !killed && launch.bundle_path !== null;
+  useHomeScreenLinks(launch, installable, { api: config.apiBase, gateway: config.gatewayBase });
+  const installOffer = useInstallOffer(installable);
+  const standalone = useStandalone();
+  const [homeScreenOpen, setHomeScreenOpen] = useState(false);
   const inner = innerPathFrom(params["*"], view.search, location.hash);
   const lastInner = useRef(inner);
   // The deep link is applied once when the app loads; later moves go through `navigate` events.
@@ -619,6 +629,13 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
                 },
               }
             : {})}
+          {...(installable && !standalone
+            ? {
+                onHomeScreen: () => {
+                  setHomeScreenOpen(true);
+                },
+              }
+            : {})}
           onReportProblem={openReport}
           onOpenInfo={() => {
             setInfoOpen(true);
@@ -693,6 +710,14 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
           setPendingListen(null);
         }}
       />
+      <HomeScreenDialog
+        open={homeScreenOpen}
+        app={launch}
+        offer={installOffer}
+        onClose={() => {
+          setHomeScreenOpen(false);
+        }}
+      />
       <AppInfoDrawer
         open={infoOpen}
         launch={launch}
@@ -742,6 +767,8 @@ function OpenedApp({ appRef: ref }: { readonly appRef: string }): ReactNode {
   // app that could not be opened at all is asked for again. A refusal (rights,
   // withdrawn app) still removes it and is not repeated.
   const outage = query.isError && readView(search).display && (query.error.status === 0 || query.error.status >= 500);
+  // Already while the app loads, so that the page does not jump.
+  usePhoneDocument(useMediaQuery(COMPACT_QUERY) && !readView(search).display && (query.isPending || query.data !== undefined) && !(query.isError && !outage));
   useSelfRetry(outage && query.data === undefined, () => void query.refetch());
   // An app link must not be followed by the guided tour (ADR-0063).
   useEffect(noteAppOpened, []);

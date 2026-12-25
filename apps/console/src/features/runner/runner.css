@@ -84,3 +84,15 @@
 .display-notice__title { margin: 0; font-size: clamp(2rem, 5vw, 6rem); line-height: 1.1; overflow-wrap: anywhere; }
 .display-notice__action { min-height: 4rem; padding: var(--space-3) var(--space-8); font-size: inherit; }
 .display-notice .display-notice__app { max-width: none; font-size: 0.6em; color: var(--color-text-muted); overflow-wrap: anywhere; }
+
+/* An open app on a phone (ADR-0105): one page of the height that is really
+   there, so that only the app scrolls and its navigation stays at the thumb.
+   The header of the kit's frame is hidden, not removed; its notices stay. The
+   shell keeps clear of notch and home indicator: the app's own document cannot
+   read these insets. */
+:root[data-studio-view="phone"] .pk-page-header { display: none; }
+:root[data-studio-view="phone"] .pk-shell { min-height: 0; }
+:root[data-studio-view="phone"] .pk-content { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
+:root[data-studio-view="phone"] #pk-main { flex: 1 1 auto; display: flex; flex-direction: column; width: 100%; min-height: 0; max-width: none; padding: 0; }
+:root[data-studio-view="phone"] #pk-main :is(.runner, .halt-surface--active) { flex: 1 1 auto; height: auto; min-height: 0; }
+.frame-bar__sheet { padding-bottom: env(safe-area-inset-bottom, 0); }

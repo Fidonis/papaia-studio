@@ -123,6 +123,8 @@
 }
 .textarea { padding: var(--space-2) var(--space-3); min-height: 6rem; resize: vertical; line-height: var(--leading-normal); }
 .textarea--mono, .input--mono { font-family: var(--font-mono); font-size: var(--text-sm); }
+/* Safari on phones zooms into a field with smaller type and does not zoom back (ADR-0105). */
+@media (pointer: coarse) { .input, .select, .textarea { font-size: max(1rem, 16px); } }
 .input::placeholder, .textarea::placeholder { color: var(--color-text-muted); opacity: 1; }
 .input:hover, .select:hover, .textarea:hover { border-color: var(--color-border-strong); }
 .input:focus-visible, .select:focus-visible, .textarea:focus-visible {
