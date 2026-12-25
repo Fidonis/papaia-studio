@@ -101,5 +101,7 @@ body:has(.frame-bar--compact) .toasts { top: calc(3.5rem + env(safe-area-inset-t
 :root[data-studio-view="phone"] .pk-shell { min-height: 0; }
 :root[data-studio-view="phone"] .pk-content { display: flex; flex-direction: column; box-sizing: border-box; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
 :root[data-studio-view="phone"] #pk-main { flex: 1 1 auto; display: flex; flex-direction: column; width: 100%; min-height: 0; max-width: none; padding: 0; }
+/* Without the kit's frame, as on a shared terminal, the content area itself has that height. */
+:root[data-studio-view="phone"] body > #pk-main { box-sizing: border-box; height: 100vh; height: 100dvh; padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0); }
 :root[data-studio-view="phone"] #pk-main :is(.runner, .halt-surface--active) { flex: 1 1 auto; height: auto; min-height: 0; }
 .frame-bar__sheet { padding-bottom: env(safe-area-inset-bottom, 0); }
