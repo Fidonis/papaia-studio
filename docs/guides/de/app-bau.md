@@ -231,7 +231,7 @@ Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Sei
 
 Eine Anzeige-App hängt auf einem Bildschirm und zeigt nur Daten. Beginnen Sie auf der Seite „Neue
 App“ mit **Anzeige**, oder wandeln Sie eine App mit **Nur anzeigen** um; der Baukasten sagt vorher,
-was dabei entfernt wird. Formulare, Checklisten, Abläufe, eigene Anträge, Fragefelder, Filter, eigener Code,
+was dabei entfernt wird. Formulare, Checklisten, Abläufe, eigene Anträge, zugewiesene Einträge, Fragefelder, Filter, eigener Code,
 bearbeitbare Tabellen, Schaltflächen in Zeilen, Export und Sprache sind darin nicht möglich;
 Baukasten und Prüfung lehnen sie ab.
 
@@ -435,6 +435,7 @@ Gut zu wissen:
 Das passt, wenn Einträge in der App bleiben sollen **und** jemand anderes damit weiterarbeitet, zum Beispiel wenn
 Fahrer Aufträge erfassen. Die Vorlage **Aufträge für Fahrer** zeigt es fertig: Kennzahlen, die erfassten
 Aufträge mit ihrem Stand und ein Formular mit Kunde, Abholung, Lieferung, Termin, Ware, Gefahrgut und Foto.
+Zwei weitere Seiten zeigen jedem Fahrer seine Aufträge für heute und lassen die Disposition sie zuweisen.
 
 In den Einstellungen eines **Formulars** unter **Nach dem Speichern**:
 
@@ -462,6 +463,28 @@ Liste. Haben zwei Personen aus der Verwaltung den Ablauf freigeschaltet, übergi
 **Wer was sieht:** Wählen Sie beim Teilen, dass alle Einträge hinzufügen und nur die eigenen sehen. Für die
 Disposition, die alle sieht, fügen Sie in den Einstellungen der App unter **Speicher** deren Gruppe mit *Lesen* und
 allen Einträgen hinzu. Übergeben kann einen Eintrag nur, wer ihn erfasst hat.
+
+### Einträge für eine bestimmte Person
+
+Arbeit kommt auch in der anderen Richtung: Jemand plant sie und gibt sie einer Person, etwa einen Auftrag einem
+Fahrer. Fügen Sie den Baustein **Zugewiesene Einträge** zweimal hinzu:
+
+- **Was der Person zugewiesen ist, zum Bestätigen.** Mit einer Datumsspalte beginnt die Liste mit heute und mit
+  dem, was von vorher noch offen ist. Jeder Schritt ist ein Knopf, etwa **Angenommen** und **Erledigt**; die Zeit
+  wird festgehalten, und je Schritt können Sie ein Foto erlauben.
+- **Alle Einträge, zum Zuweisen.** Wählen Sie eine Person und drücken Sie **Zuweisen**. Zur Wahl stehen Personen, die die
+  App öffnen können und darin Einträge sehen und bearbeiten dürfen. **Zurücknehmen** macht den Eintrag wieder frei.
+  Geben Sie einen schon bestätigten Eintrag einer anderen Person, entfällt die Bestätigung; der Verlauf behält sie.
+
+Solange ein Eintrag zugewiesen ist, kann die Person ihn nur bestätigen. Den Inhalt ändert, wer alle Einträge
+bearbeiten darf. Der **Verlauf** zeigt, wer wann zugewiesen, geändert und bestätigt hat; Namen sieht nur, wer zuweist.
+
+**Wer zuweisen darf:** Wählen Sie beim Teilen „Jede Person trägt ein und sieht ihre eigenen und die ihr
+zugewiesenen Einträge“, dann weisen die Verantwortlichen der App zu. Für eine andere Gruppe, etwa die Disposition,
+öffnen Sie die Einstellungen der App, **Speicher**, und haken sie unter **Wer Einträge einer Person zuweisen darf** an. Diese
+Gruppe sieht alle Einträge.
+
+Die App braucht eine Aufbewahrungsfrist, weil sie nun festhält, wer was getan hat. Das Bestätigen braucht eine Verbindung.
 
 Hat die App eine Antwort eines Modells verwendet, zeigt Studio vorher, was gespeichert und gesendet wird, und
 fragt nach.

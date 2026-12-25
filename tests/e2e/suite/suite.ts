@@ -262,6 +262,7 @@ metadata:
   purpose: Send orders for approval
   criticality: low
   report_relevant: false
+  retention_days: 365
   labels: [blocks]
 spec:
   runtime: static

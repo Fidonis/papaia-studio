@@ -244,7 +244,8 @@ Good to know:
 
 Use this when entries should stay in the app **and** somebody else has to act on them, for example drivers who
 record orders. The template **Driver orders** shows it ready to use: key figures, the recorded orders with
-their state, and a form with customer, pick-up, delivery, date, goods, dangerous goods and a photo.
+their state, and a form with customer, pick-up, delivery, date, goods, dangerous goods and a photo. Two more pages
+show each driver their orders for today and let the dispatcher assign them.
 
 In the settings of a **form**, under **After saving**:
 
@@ -272,6 +273,28 @@ administrators have enabled the workflow, everyone hands over their own.
 dispatchers, who see all of them, open the settings of the app, **Storage**, and add their group with *read*
 and all entries. Only the person who recorded an entry can hand it over.
 
+### Entries for a particular person
+
+Work also comes the other way: somebody plans it and gives it to a person, for example an order to a driver. Add
+the building block **Assigned entries** twice:
+
+- **What is assigned to the person, to confirm.** With a date column the list starts with today and with what is
+  still open from before. Each step is one button, for example **Accepted** and **Done**; the time is recorded, and
+  you can allow a photo per step.
+- **All entries, to assign them.** Choose a person and press **Assign**. The list offers people who can open the app
+  and may see and edit entries in it. **Take back** makes the entry free again. If you give an entry that is
+  already confirmed to somebody else, the confirmation is removed; the history keeps it.
+
+While an entry is assigned, the person can only confirm it. Its content is changed by those who may edit all
+entries. **History** shows who assigned, changed and confirmed it and when; names are shown only to people who
+assign.
+
+**Who may assign:** when you share the app and choose "everyone adds entries and sees their own and those
+assigned to them", the people responsible for the app assign. For another group, such as dispatchers, open the
+settings of the app, **Storage**, and tick it under **Who may assign entries to a person**. That group sees all entries.
+
+The app needs a retention period, because it now records who did what. Confirming needs a connection.
+
 After an answer of a model in the app, Studio shows what is about to be saved and sent, and asks
 first.
 
@@ -279,7 +302,7 @@ first.
 
 A display app hangs on a screen and only shows data. Start with **Display** on the new-app page, or
 turn an app into one with **Show only**; the builder first says what will be removed. It cannot
-contain forms, checklists, workflows, own requests, question boxes, filters, own code, editable tables, row
+contain forms, checklists, workflows, own requests, assigned entries, question boxes, filters, own code, editable tables, row
 buttons, exports or voice; the builder and the check refuse them.
 
 **A display needs company data as its source**: a data view or a function of a connected system. The

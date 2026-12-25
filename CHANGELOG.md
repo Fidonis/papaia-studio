@@ -30,6 +30,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   a link in the workflow opens the entry with its photo for people who may see it. The template "Driver orders" is
   usable before the workflow is enabled. SDK: `store.insert` with `process`, `flow.submit`, `flow.entries`. App tables get
   the system column `_flow` when a release is first used.
+- Entries assigned to a person (ADR-0104): whoever has the new right `assign` gives an entry to somebody of the
+  directory. That person sees it next to their own entries, confirms it step by step with time and optionally a
+  photo, and can change nothing else about it. The building block "Assigned entries" shows both sides, and the
+  template "Driver orders" has "My orders today" and "Assign orders". Who assigned, changed and confirmed an entry
+  and when is kept with it, and privacy requests cover it. Manifest: `assignment` of a table, `rows: involved` and
+  `assign` of a grant; an app with such a table needs a retention period. SDK: `store.assign`, `store.assignees`,
+  `store.assignments`, filter `_assigned`. App tables get the system columns `_assignee_sub` and `_trail`.
 - Forms have the switch "Record without a connection too".
 - After an answer of a language model, Studio asks before a mail, a webhook, a start or a decision in papaia Flow and
   before changing or deleting entries, and shows target and content (ADR-0104, amends ADR-0082). Until now

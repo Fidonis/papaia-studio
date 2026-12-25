@@ -6,7 +6,7 @@ consulted: ADR-0057 (offline queue), ADR-0071, ADR-0077, ADR-0092, ADR-0095 (pap
 informed: papaia-flow maintainers, authors of apps with forms, administrators, data protection officers
 ---
 
-# Entries handed over to a process, once, and confirmed effects after a model answer
+# Entries handed over to a process or assigned to a person, and confirmed effects after a model answer
 
 ## Context and problem statement
 
@@ -15,6 +15,11 @@ save an entry, and the block "Start workflow" could only start a run without kee
 from two calls leaves gaps: saved but not started, started but the answer lost, a dead spot in between. A
 photo belongs to the order, and Flow has no field for a file. The dispatcher sees all orders, a driver only
 their own.
+
+Orders travel the other way as well: the dispatcher records an order, or takes one a driver recorded, and gives
+it to a driver, who sees it on the phone and confirms it, accepted and done, with the time and perhaps a photo.
+"Own entries" means created by the person, so a driver could not see such an order at all, or would have to
+see everybody's.
 
 Besides, ADR-0082 left a gap: after an answer of a language model a mail, a webhook, a start in Flow, a
 change of an app table and a step decision were refused, because the shell had no dialog for them. An app that
@@ -27,6 +32,9 @@ reads a delivery note with a model could not pass the result on.
 - What runs in Flow is what was saved; a photo does not become readable to whoever has a link.
 - Nothing follows from a model answer without a person who saw the real target and content.
 - Without Flow, or before a process is enabled, the app is still of use.
+- A driver reaches what is theirs to do and nothing else, on every way to a row, and cannot give themselves
+  an order or change what it says.
+- An assignment is a statement about a person. It names somebody of the directory and is treated as such.
 - No second record about people, and no copy of Flow's state (ADR-0092).
 
 ## Considered options
@@ -85,8 +93,46 @@ otherwise writing it into an own row would open it.
 
 ### Rights
 
-`rows: own` for the drivers and a group with `rows: all` for the dispatcher (ADR-0076) say everything that is
-needed. Nothing was added.
+For the hand-over `rows: own` for the drivers and a group with `rows: all` for the dispatcher (ADR-0076) say
+everything that is needed. The assignment needs a little more.
+
+### Entries assigned to a person
+
+The smallest change that holds on every way to a row:
+
+- A table may declare `assignment: {confirm: [columns]}`. The assignment itself is no column but a system column
+  (`_assignee_sub`), so no insert, update or import of an app can name it.
+- The row scope `involved` lies between `own` and `all`: rows the person created **and** rows assigned to them. It
+  is a condition in every statement (query, figures, export, photo, hand-over states, labels, withheld rows) and
+  a second row-level policy in the database, joined with the one for `own`.
+- The grant `assign: true` allows `store.assign` and nothing else does. It needs `read` and `rows: all`, because
+  whoever distributes the work sees all of it. Without declared grants the owners have it.
+- Below `rows: all`, a write depends on what it touches. Only confirmation columns: rows assigned to the
+  person. Anything else, and deleting: rows the person created, and only while they are assigned to nobody. An
+  order somebody drives does not change under them, not even by the driver who wrote it.
+- Assigning is the release to the driver: before it no driver sees the order. An approval in papaia Flow stays a
+  decision of its own, with Flow's evidence.
+- When somebody else gets the row, its confirmation columns are emptied: the confirmation belongs to the person
+  who gave it. It stays in the trail.
+
+**Trail.** Every row of such a table keeps who assigned, took back, changed and confirmed it, and when, by the
+clock of the platform (`_trail`, the last 200 steps; the decision log has them all). The time a person's
+device writes into a confirmation column is what they say; the trail is what the platform saw.
+
+**People.** `store.assignees` lists the active personal accounts that may open the app **and** whose grants let
+them see and confirm the row. An app gets a reference that is only valid in this app, and the display name, never
+the subject. Names go only to whoever may assign. Everybody else sees the steps with "you" or "somebody else".
+
+**Class, copy, erasure.** A table with `assignment` holds personal data: the check asks for a retention period.
+A search for a person finds rows assigned to them now or earlier and rows they worked on, together with those
+they wrote; the copy says what they did and when and names nobody else. An erasure leaves these rows, as it leaves
+rows a person wrote, because they are the app's records, and tells both sides so; the retention period
+ends them. **The row keeps its class.** Raising it to `personal` would close the orders to every driver without
+that clearance and forbid the offline form, although the content is unchanged. The names in the answer count as
+`internal`: they are shown to a person with a reviewed right to them, who can see them in the directory of the
+company as well.
+
+**What it does not do.** There is no notification, one person per row, and a confirmation needs a connection.
 
 ### Confirmed effects
 
@@ -105,16 +151,20 @@ another frame.
 - Good, because apps that use a model can pass a checked result on.
 - Bad, because an entry whose start stays unanswered for a day has to be looked up in Flow by hand.
 - Bad, because the dispatcher does not see in Studio whether an order was approved.
-- Bad, because photos still need a connection when they are taken.
+- Bad, because photos and confirmations still need a connection.
+- Bad, because a widened scope has to be thought of in every new way to read rows. It sits in `RowAccess`, which
+  each of them takes, and the policy in the database is the second line.
 - Neutral, because an entry changed after its start stays as it was in Flow.
-- Neutral, because the column is added when a release is first used, like the other system columns; there is no
-  numbered migration.
+- Neutral, because the column is added when a release is first used, like the other system columns, `_assignee_sub`
+  and `_trail` included; there is no numbered migration.
 
 ### Confirmation
 
 `services/gateway/tests/test_flow_submissions.py` runs every failure against PostgreSQL and a stand-in that keeps
 keys as Flow does: refused, unreachable, answer lost, key expired, five at the same time, replay from the device,
 model answer in the same and in another frame, two drivers and a dispatcher, foreign photos.
+`test_assignment.py` does the same for the assignment: every way to read, every write a driver must not do, people who
+cannot take an entry, the trail, a change of the driver, the row policy without any condition.
 `test_injection_defence.py` and `test_flow_steps.py` cover token, changed content, another session and a second use.
 `packages/blocks/test/process.test.ts` covers what the person reads; `packages/sdk/test/process.test.ts` the bridge;
 `apps/console/test` the builder, the dialog and the queue. `tests/e2e/suite/driver-orders.spec.ts` runs the whole way

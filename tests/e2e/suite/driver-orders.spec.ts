@@ -1,7 +1,8 @@
 /**
  * Entries that go on to a process (ADR-0104), on a phone: drivers record orders
  * with the template "Driver orders", each order starts one run in papaia Flow,
- * and the dispatcher decides. Two drivers and a dispatcher prove who sees what.
+ * and the dispatcher decides. The other way, the dispatcher gives an order to a
+ * driver, who confirms it. Two drivers and a dispatcher prove who sees what.
  */
 import { join } from "node:path";
 
@@ -22,12 +23,14 @@ const DISPATCH = `dispatch-${run}`;
 const EARLY = `Kranich Bau ${run}`;
 const WITH_PHOTO = `Lindengrund ${run}`;
 const OFFLINE = `Silberau ${run}`;
+const GIVEN = `Ahornhof ${run}`;
 
 const idp = new IdpAdmin();
 let groupId = "";
 let app: PublishedApp;
 let photoOrder = "";
 let photoId = "";
+let givenOrder = "";
 
 const frameOf = (page: Page): FrameLocator => page.frameLocator('iframe[name^="ty:"]');
 const entry = (page: Page, customer: string) => frameOf(page).locator(".pb-entry").filter({ hasText: customer });
@@ -51,11 +54,40 @@ async function openForm(page: Page): Promise<FrameLocator> {
   return frame;
 }
 
-async function fill(frame: FrameLocator, customer: string): Promise<void> {
+/** One call of the app, as the shell would send it for the person of `page`. */
+async function call(page: Page, method: string, params: object): Promise<{ ok: boolean; result?: unknown; error?: { code: string } }> {
+  const api = new Api(page);
+  const launch = await api.json<{ app_id: string; release_id: string }>("GET", `/api/v1/apps/${app.slug}/launch`);
+  const { frame } = await api.json<{ frame: string }>("POST", "/gw/v1/frames", { app_slug: app.slug, version: launch.release_id });
+  const response = await api.request("POST", "/gw/v1/rpc", { v: 1, id: "probe", app_id: launch.app_id, app_slug: app.slug, version: launch.release_id, method, params, frame });
+  return (await response.json()) as { ok: boolean; result?: unknown; error?: { code: string } };
+}
+
+async function takePhoto(page: Page, button: string | RegExp): Promise<string> {
+  await frameOf(page).getByRole("button", { name: button }).click();
+  const dialog = page.getByRole("dialog");
+  const chooser = page.waitForEvent("filechooser");
+  await dialog.getByRole("button", { name: "Foto auswählen" }).click();
+  await (await chooser).setFiles(PHOTO);
+  const uploaded = page.waitForResponse((r) => r.url().endsWith("/gw/v1/attachments") && r.request().method() === "POST");
+  await dialog.getByRole("button", { name: "Foto verwenden" }).click();
+  return ((await (await uploaded).json()) as { id: string }).id;
+}
+
+async function open(page: Page, screen: string): Promise<FrameLocator> {
+  await page.goto(`/a/${app.slug}`);
+  await frameOf(page).getByRole("button", { name: screen, exact: true }).click();
+  return frameOf(page);
+}
+
+/** Today in the time zone of the browser, as a date field takes it. */
+const today = (page: Page): Promise<string> => page.evaluate(() => new Date().toLocaleDateString("sv-SE"));
+
+async function fill(frame: FrameLocator, customer: string, due = "2027-01-04"): Promise<void> {
   await frame.getByRole("textbox", { name: /^Kunde/u }).fill(customer);
   await frame.getByRole("textbox", { name: /^Abholung/u }).fill("Lager Nord, Tor 3");
   await frame.getByRole("textbox", { name: /^Lieferung/u }).fill("Baustelle Süd");
-  await frame.getByLabel(/^Termin/u).fill("2027-01-04");
+  await frame.getByLabel(/^Termin/u).fill(due);
   await frame.getByRole("textbox", { name: /^Ware/u }).fill("Farbe, 20 Eimer");
   await frame.getByRole("textbox", { name: /^Paletten/u }).fill("3");
   await frame.getByRole("radio", { name: "Ja" }).check();
@@ -98,10 +130,14 @@ test.beforeAll(async ({ browser }) => {
           - {name: pallets, type: integer}
           - {name: dangerous, type: text}
           - {name: photo, type: attachment}
+          - {name: accepted_at, type: datetime}
+          - {name: done_at, type: datetime}
+          - {name: done_photo, type: attachment}
+        assignment: {confirm: [accepted_at, done_at, done_photo]}
         grants:
           - {who: {kind: owner}, ${everything}}
-          - {who: {kind: audience}, ${everything}, rows: own}
-          - {who: {kind: group, id: ${DISPATCH}, label: Disposition}, read: true}
+          - {who: {kind: audience}, ${everything}, rows: involved}
+          - {who: {kind: group, id: ${DISPATCH}, label: Disposition}, ${everything}, assign: true}
   offline:
     tables: [orders]
 `,
@@ -136,14 +172,7 @@ test("an order with a photo starts one run in the same step", async ({ browser }
   const page = await phone(browser, DRIVER);
   const frame = await openForm(page);
   await fill(frame, WITH_PHOTO);
-  await frame.getByRole("button", { name: "Foto aufnehmen" }).click();
-  const dialog = page.getByRole("dialog");
-  const chooser = page.waitForEvent("filechooser");
-  await dialog.getByRole("button", { name: "Foto auswählen" }).click();
-  await (await chooser).setFiles(PHOTO);
-  const uploaded = page.waitForResponse((r) => r.url().endsWith("/gw/v1/attachments") && r.request().method() === "POST");
-  await dialog.getByRole("button", { name: "Foto verwenden" }).click();
-  photoId = ((await (await uploaded).json()) as { id: string }).id;
+  photoId = await takePhoto(page, "Foto aufnehmen");
   await expect(frame.getByText("Foto hinzugefügt.").first()).toBeVisible();
   const answered = page.waitForResponse((r) => r.url().endsWith("/gw/v1/rpc") && (r.request().postData() ?? "").includes('"store.insert"'));
   await save(frame);
@@ -178,13 +207,7 @@ test("another driver sees neither the orders nor the photo, also with the link",
   await page.goto(`/a/${app.slug}/orders/${photoOrder}`);
   await expect(frameOf(page).getByText("Diesen Eintrag gibt es nicht, oder Sie dürfen ihn nicht sehen.")).toBeVisible();
   // The id of the photo opens nothing either: asked with a frame of the app, as the shell would.
-  const api = new Api(page);
-  const launch = await api.json<{ app_id: string; release_id: string }>("GET", `/api/v1/apps/${app.slug}/launch`);
-  const { frame } = await api.json<{ frame: string }>("POST", "/gw/v1/frames", { app_slug: app.slug, version: launch.release_id });
-  const response = await api.request("POST", "/gw/v1/rpc", {
-    v: 1, id: "photo", app_id: launch.app_id, app_slug: app.slug, version: launch.release_id, method: "media.read", params: { attachment_id: photoId }, frame,
-  });
-  expect(await response.json()).toMatchObject({ ok: false, error: { code: "not_found" } });
+  expect(await call(page, "media.read", { attachment_id: photoId })).toMatchObject({ ok: false, error: { code: "not_found" } });
   await page.context().close();
 });
 
@@ -232,5 +255,79 @@ test("the driver reads what became of each order", async ({ browser }, info) => 
   await shot(page, info, "states-de");
   // Nothing is wider than the phone.
   expect(await frameOf(page).locator("body").evaluate((body) => body.scrollWidth <= body.ownerDocument.documentElement.clientWidth)).toBe(true);
+  await page.context().close();
+});
+
+test("the dispatcher records an order for today and gives it to a driver", async ({ browser }, info) => {
+  const driver = await phone(browser, OTHER_DRIVER);
+  const { display_name: name } = await new Api(driver).json<{ display_name: string }>("GET", "/api/v1/me");
+  await driver.context().close();
+
+  const page = await phone(browser, APPROVER);
+  const form = await openForm(page);
+  await fill(form, GIVEN, await today(page));
+  const answered = page.waitForResponse((r) => r.url().endsWith("/gw/v1/rpc") && (r.request().postData() ?? "").includes('"store.insert"'));
+  await save(form);
+  givenOrder = ((await (await answered).json()) as { result: { ids: string[] } }).result.ids[0] ?? "";
+  await expect(form.getByText("Gespeichert und übergeben.", { exact: false })).toBeVisible();
+
+  const list = await open(page, "Aufträge zuweisen");
+  const order = entry(page, GIVEN);
+  await order.getByRole("combobox").selectOption({ label: name });
+  await order.getByRole("button", { name: /^Zuweisen/u }).click();
+  await expect(list.getByText(`„${GIVEN}“ ist ${name} zugewiesen.`)).toBeVisible();
+  await expect(order).toHaveCount(0); // no longer among those nobody has
+  await list.getByRole("button", { name: "Zugewiesen", exact: true }).click();
+  await expect(order).toContainText(`${name} zugewiesen`);
+  await shot(page, info, "assigned-de");
+  await page.context().close();
+});
+
+test("only this driver sees it, confirms it with a photo and can do nothing else with it", async ({ browser }, info) => {
+  const other = await phone(browser, DRIVER);
+  await open(other, "Meine Aufträge heute");
+  await expect(frameOf(other).getByText("Für heute steht nichts an, und von vorher ist nichts offen.")).toBeVisible();
+  expect(await call(other, "store.query", { table: "orders", where: { id: givenOrder } })).toMatchObject({ ok: true, result: { rows: [] } });
+  expect(await call(other, "store.assignments", { table: "orders", ids: [givenOrder] })).toMatchObject({ ok: true, result: { items: [] } });
+  await other.context().close();
+
+  const page = await phone(browser, OTHER_DRIVER);
+  const list = await open(page, "Meine Aufträge heute");
+  const order = entry(page, GIVEN);
+  await expect(order).toContainText("Noch nicht bestätigt");
+  await shot(page, info, "my-orders-de");
+  await order.getByRole("button", { name: /^Angenommen/u }).click();
+  await expect(order).toContainText(/Angenommen: \d/u);
+  const proof = await takePhoto(page, /^Foto hinzufügen/u);
+  await order.getByRole("button", { name: /^Erledigt/u }).click();
+  await expect(list.getByText(`„${GIVEN}“: Erledigt.`)).toBeVisible();
+  await expect(order).toContainText(/Erledigt: \d/u);
+  await shot(page, info, "done-de");
+  expect(await frameOf(page).locator("body").evaluate((body) => body.scrollWidth <= body.ownerDocument.documentElement.clientWidth)).toBe(true);
+
+  // Past the building block, with the rights of the driver.
+  expect(await call(page, "store.update", { table: "orders", where: { id: givenOrder }, set: { goods: "Sand" } })).toMatchObject({ ok: true, result: { count: 0 } });
+  expect(await call(page, "store.delete", { table: "orders", where: { id: givenOrder } })).toMatchObject({ ok: true, result: { count: 0 } });
+  expect(await call(page, "store.assign", { table: "orders", id: givenOrder, assignee: null })).toMatchObject({ ok: false, error: { code: "forbidden_or_not_found" } });
+  expect(await call(page, "store.assignees", { table: "orders" })).toMatchObject({ ok: false, error: { code: "forbidden_or_not_found" } });
+  await page.context().close();
+
+  const outsider = await phone(browser, DRIVER);
+  expect(await call(outsider, "media.read", { attachment_id: proof })).toMatchObject({ ok: false, error: { code: "not_found" } });
+  await outsider.context().close();
+});
+
+test("the dispatcher sees who confirmed it and when, with the photo", async ({ browser }, info) => {
+  const page = await phone(browser, APPROVER);
+  const list = await open(page, "Aufträge zuweisen");
+  await list.getByRole("button", { name: "Zugewiesen", exact: true }).click();
+  const order = entry(page, GIVEN);
+  await expect(order).toContainText(/Erledigt: \d/u);
+  await order.getByText("Verlauf").click();
+  await expect(order.locator("details li")).toHaveCount(3);
+  await expect(order.locator("details li").last()).toContainText(/Erledigt, bestätigt von \S/u);
+  await order.getByRole("button", { name: /Foto der Lieferung: Foto anzeigen/u }).click();
+  await expect(order.getByRole("img", { name: `Foto zu ${GIVEN}` })).toBeVisible();
+  await shot(page, info, "history-de");
   await page.context().close();
 });
