@@ -136,6 +136,7 @@ test("3: the driver reads the delivery note, and the rules find dangerous goods"
   const page = await phone(browser, DRIVER);
   await page.goto(`/a/${notes.slug}`);
   const app = frameOf(page);
+  await expect(app.getByRole("button", { name: "Dokument auslesen", exact: true })).toBeVisible();
   await shot(page, info, "08-fahrer-lieferschein-start");
   await readNote(page, () => shot(page, info, "09-fahrer-seiten"));
   await expect(app.getByLabel(/^Lieferschein-Nr/u)).toHaveValue(NOTE_NO, { timeout: 60_000 });

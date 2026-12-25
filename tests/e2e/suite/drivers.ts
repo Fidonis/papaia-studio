@@ -26,7 +26,7 @@ export async function reaches(page: Page, customer: string, state: string): Prom
 }
 
 export async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
-  await info.attach(name, { body: await page.screenshot(), contentType: "image/png" });
+  await info.attach(name, { body: await page.screenshot({ animations: "disabled" }), contentType: "image/png" });
 }
 
 export async function openForm(page: Page, slug: string): Promise<FrameLocator> {
