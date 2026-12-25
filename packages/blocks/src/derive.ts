@@ -14,7 +14,8 @@
  * - row actions of table blocks: one tool permission per connector and
  *   access (`write` or `delete`) listing the action tools and their undo
  *   tools, after the read ones (S-04: writes are confirmed in the shell);
- * - workflow and requests blocks: one `{kind: egress, channel: flow, targets}`;
+ * - workflow and requests blocks and forms with a process: one
+ *   `{kind: egress, channel: flow, targets}`;
  * - `spec.store.tables` holds every declared table, so that removing a block
  *   for a moment never drops a table definition; the `store` permission names
  *   only the tables a block uses;
@@ -22,8 +23,10 @@
  *   attachment; personal columns stay `personal: true` and raise the table
  *   class to at least `personal`;
  * - a table block with `export` adds `{kind: export, formats: [csv]}`;
- * - a photo column in a form adds `{kind: media, capture: [photo], class}`
- *   with the most sensitive class of the tables involved;
+ * - a photo column in a form or a list of entries adds
+ *   `{kind: media, capture: [photo], class}` with the most sensitive class of
+ *   the tables involved;
+ * - forms with `offline: true` name their tables in `spec.offline`;
  * - `voice` adds `{kind: media, capture: [speech], class}` with the class the
  *   voice section names, as an entry of its own after the photo one.
  *
@@ -59,6 +62,8 @@ export type DerivedPermission = ViewPermissionSpec | ToolPermissionSpec | FlowPe
 export interface ManifestSpecPart {
   permissions: object[];
   store?: { tables: object[] };
+  /** Tables whose new entries may wait on a device; only when a form asks for it. */
+  offline?: { tables: string[] };
   /**
    * Always undefined: the manifest has no `spec.media`. Photos and speech are
    * `{kind: "media", capture: [...], class}` entries in `permissions`.
@@ -123,12 +128,34 @@ export function sourcesOf(block: Block): string[] {
   }
 }
 
-/** Table names a block uses directly (forms, checklists, custom blocks). */
+/** Flow targets a block names. */
+export function targetsOf(block: Block): string[] {
+  switch (block.type) {
+    case "workflow":
+    case "requests":
+      return [block.target];
+    case "form":
+      return block.process === undefined ? [] : [block.process.target];
+    default:
+      return [];
+  }
+}
+
+/** Columns whose photos a block takes or shows, with their table. */
+function photoColumns(block: Block): { readonly table: string; readonly columns: readonly string[] | undefined } | undefined {
+  if (block.type === "form") return { table: block.table, columns: block.fields.map((f) => f.column) };
+  if (block.type === "requests" && block.table !== undefined) return { table: block.table, columns: block.columns };
+  return undefined;
+}
+
+/** Table names a block uses directly (forms, checklists, lists of entries, custom blocks). */
 export function tablesOf(block: Block): string[] {
   switch (block.type) {
     case "form":
     case "checklist":
       return [block.table];
+    case "requests":
+      return block.table === undefined ? [] : [block.table];
     case "custom":
       return [...(block.tables ?? [])];
     default:
@@ -194,7 +221,7 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     const [connector, access] = JSON.parse(key) as [string, "write" | "delete"];
     permissions.push({ kind: "tool", connector, tools: [...(writes.get(key) ?? [])].sort(), access });
   }
-  const flows = [...new Set(blocks.flatMap((b) => (b.type === "workflow" || b.type === "requests" ? [b.target] : [])))].sort();
+  const flows = [...new Set(blocks.flatMap(targetsOf))].sort();
   if (flows.length > 0) {
     permissions.push({ kind: "egress", channel: "flow", targets: flows });
   }
@@ -212,10 +239,10 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
 
   let mediaClass: DataClass | undefined;
   for (const block of blocks) {
-    if (block.type !== "form") continue;
-    const table = declared.get(block.table);
-    if (table === undefined) continue;
-    const photo = block.fields.some((f) => table.columns.find((c) => c.name === f.column)?.type === "photo");
+    const shown = photoColumns(block);
+    const table = shown === undefined ? undefined : declared.get(shown.table);
+    if (shown === undefined || table === undefined) continue;
+    const photo = table.columns.some((c) => c.type === "photo" && (shown.columns?.includes(c.name) ?? true));
     if (photo) {
       const tableClass = effectiveTableClass(table);
       mediaClass = mediaClass === undefined ? tableClass : maxClass(mediaClass, tableClass);
@@ -247,6 +274,8 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
       ),
     };
   }
+  const offline = [...new Set(blocks.flatMap((b) => (b.type === "form" && b.offline === true && declared.has(b.table) ? [b.table] : [])))].sort();
+  if (offline.length > 0) part.offline = { tables: offline };
   return part;
 }
 

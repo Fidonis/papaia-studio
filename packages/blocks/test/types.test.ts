@@ -39,6 +39,8 @@ import {
   type DataFilter,
   type FormBlock,
   type FormField,
+  type FormProcess,
+  type FormProcessField,
   type HeadingBlock,
   type KpiBlock,
   type Screen,
@@ -170,7 +172,7 @@ const CASES: [string, Schema, Record<string, string>][] = [
       fields: "required",
       submitLabel: "optional",
       successMessage: "optional",
-      clearAfterSubmit: "optional",
+      clearAfterSubmit: "optional", process: "optional", offline: "optional",
     } satisfies Keys<FormBlock>,
   ],
   ["FormField", items(def("FormBlock"), "fields"), { column: "required", label: "optional", help: "optional", default: "optional" } satisfies Keys<FormField>],
@@ -204,7 +206,9 @@ const CASES: [string, Schema, Record<string, string>][] = [
   ],
   ["WorkflowBlock", def("WorkflowBlock"), { id: "required", type: "required", width: "optional", target: "required", title: "optional", label: "optional", fields: "optional", successMessage: "optional" } satisfies Keys<WorkflowBlock>],
   ["WorkflowField", items(def("WorkflowBlock"), "fields"), { name: "required", label: "optional", type: "required", required: "optional", options: "optional" } satisfies Keys<WorkflowField>],
-  ["RequestsBlock", def("RequestsBlock"), { id: "required", type: "required", width: "optional", target: "required", title: "optional" } satisfies Keys<RequestsBlock>],
+  ["RequestsBlock", def("RequestsBlock"), { id: "required", type: "required", width: "optional", target: "required", title: "optional", table: "optional", labelColumn: "optional", columns: "optional" } satisfies Keys<RequestsBlock>],
+  ["FormProcess", prop(def("FormBlock"), "process"), { target: "required", fields: "required", link: "optional" } satisfies Keys<FormProcess>],
+  ["FormProcessField", items(prop(def("FormBlock"), "process"), "fields"), { name: "required", column: "required" } satisfies Keys<FormProcessField>],
   ["CustomBlock", def("CustomBlock"), { id: "required", type: "required", width: "optional", module: "required", sources: "optional", tables: "optional" } satisfies Keys<CustomBlock>],
 ];
 

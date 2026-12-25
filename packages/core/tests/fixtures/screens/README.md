@@ -26,9 +26,10 @@ Derivation rules (both implementations):
 |---|---|
 | a view source read by a block (`source`, or `sources` of a custom block) | `{kind: view, view, params}`, sorted by view name |
 | `tables` | `spec.store.tables` and one `{kind: store, tables}`; `choice`/`longtext` -> `text`, `photo` -> `attachment`; a `personal` column raises the table class to at least `personal` |
-| `workflow` and `requests` blocks | one `{kind: egress, channel: flow, targets}`, every target once, sorted |
+| `workflow` and `requests` blocks, forms with a `process` | one `{kind: egress, channel: flow, targets}`, every target once, sorted |
 | a table block with `export: true` | `{kind: export, formats: [csv]}` |
-| a photo column in a form | `{kind: media, capture: [photo], class}` with the highest class of those tables |
+| a photo column in a form or a list of entries (`requests` with `table`) | `{kind: media, capture: [photo], class}` with the highest class of those tables |
+| a form with `offline: true` | `spec.offline.tables`, sorted; tables named by hand stay |
 | `voice` | `{kind: media, capture: [speech], class}` with the class of the voice section (default `internal`), a separate entry after the photo one |
 | `labels` and `formats` | nothing: they change what people read, never the data |
 | `display` | nothing of its own; the rules refuse every block and option that writes, asks, exports or listens, so only reading is derived |

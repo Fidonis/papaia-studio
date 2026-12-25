@@ -14,14 +14,17 @@ A block app is described by one file whose format is the JSON Schema
   - every view source a block reads -> ``{kind: view, view, params}``;
   - every tool source a block reads -> one ``{kind: tool, connector, tools}``
     per connector (read access only; blocks never write through tools);
-  - workflow and requests blocks -> one ``{kind: egress, channel: flow, targets}``;
+  - workflow and requests blocks and forms with a process -> one
+    ``{kind: egress, channel: flow, targets}``;
   - every table -> ``spec.store.tables`` with the type mapping
     ``choice``/``longtext`` -> ``text``, ``photo`` -> ``attachment``; a
     personal column raises the table class to at least ``personal``; all
     tables -> one ``{kind: store, tables}`` permission;
   - a table block with ``export: true`` -> ``{kind: export, formats: [csv]}``;
-  - a photo column shown in a form -> ``{kind: media, capture: [photo],
-    class}`` with the highest class of those tables;
+  - a photo column shown in a form or a list of entries -> ``{kind: media,
+    capture: [photo], class}`` with the highest class of those tables;
+  - a form with ``offline: true`` -> its table in ``spec.offline`` (new entries
+    may wait on a device);
   - ``voice`` -> ``{kind: media, capture: [speech], class}`` with the class the
     voice section names, as an entry of its own after the photo one.
 
@@ -571,6 +574,13 @@ class _Checker:
                     f"The column {name!r} appears twice in the form.",
                 )
             shown.add(name)
+        self.form_process(block, columns, path)
+        if block.get("offline") is True and _table_class(self.tables[table]) > DataClass.INTERNAL:
+            self.add(
+                "offline_class",
+                [*path, "offline"],
+                "Only entries up to the class internal may wait on a device.",
+            )
         for name, column in columns.items():
             if column.get("required") and name not in shown:
                 self.add(
@@ -579,6 +589,61 @@ class _Checker:
                     f"Required column {name!r} is not in the form.",
                     "warning",
                 )
+
+    def form_process(
+        self, block: Mapping[str, Any], columns: Mapping[str, Mapping[str, Any]], path: list[Any]
+    ) -> None:
+        """The hand-over names columns of the table, each process field once (ADR-0104)."""
+        process = block.get("process")
+        if process is None:
+            return
+        names: set[str] = set()
+        for index, field in enumerate(process["fields"]):
+            where = [*path, "process", "fields", index]
+            if field["name"] in names:
+                self.add(
+                    "duplicate_process_field",
+                    [*where, "name"],
+                    f"The process field {field['name']!r} is filled twice.",
+                )
+            names.add(field["name"])
+            column = columns.get(field["column"])
+            if column is None:
+                self.add(
+                    "unknown_column",
+                    [*where, "column"],
+                    f"Table {block['table']!r} has no column {field['column']!r}.",
+                )
+            elif column["type"] == "photo":
+                self.add(
+                    "process_photo",
+                    [*where, "column"],
+                    "A photo cannot be handed over to a process; use the link to the entry.",
+                )
+        if process.get("link") in names:
+            self.add(
+                "duplicate_process_field",
+                [*path, "process", "link"],
+                f"The process field {process['link']!r} is filled twice.",
+            )
+
+    def block_requests(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        if "table" not in block:
+            for key in ("labelColumn", "columns"):
+                if key in block:
+                    self.add("columns_without_table", [*path, key], "Columns need a table.")
+            return
+        table = str(block["table"])
+        if not self.table_ref(table, [*path, "table"]):
+            return
+        named: list[tuple[list[Any], str]] = [
+            ([*path, "columns", i], str(c)) for i, c in enumerate(block.get("columns") or [])
+        ]
+        if "labelColumn" in block:
+            named.append(([*path, "labelColumn"], str(block["labelColumn"])))
+        for where, name in named:
+            if name not in self.columns(table):
+                self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
 
     def block_checklist(self, block: Mapping[str, Any], path: list[Any]) -> None:
         table = str(block["table"])
@@ -870,6 +935,49 @@ def _store_table(table: Mapping[str, Any]) -> dict[str, Any]:
     return {"name": table["name"], "class": _table_class(table).value, "columns": columns}
 
 
+def _flow_targets(block: Mapping[str, Any]) -> list[str]:
+    """Flow targets a block names, a form through its process."""
+    if block.get("type") in _FLOW_BLOCKS:
+        return [str(block["target"])]
+    process = block.get("process")
+    return [str(process["target"])] if isinstance(process, Mapping) else []
+
+
+def _photo_class(
+    document: Mapping[str, Any], tables: Mapping[str, Mapping[str, Any]]
+) -> DataClass | None:
+    """The highest class of the tables whose photos a form takes or a list of entries shows."""
+    classes: list[DataClass] = []
+    for block in _blocks(document):
+        if block.get("type") not in {"form", "requests"} or block.get("table") not in tables:
+            continue
+        table = tables[str(block["table"])]
+        photos = {str(c["name"]) for c in table["columns"] if c["type"] == "photo"}
+        if block["type"] == "form":
+            shown = {str(f["column"]) for f in block.get("fields") or []}
+        else:
+            # A list of entries without ``columns`` shows them all.
+            shown = {str(c) for c in block.get("columns") or photos}
+        if photos & shown:
+            classes.append(_table_class(table))
+    return max(classes, default=None)
+
+
+def _offline_tables(
+    document: Mapping[str, Any], tables: Mapping[str, Mapping[str, Any]]
+) -> list[str]:
+    """Tables whose forms let new entries wait on the device."""
+    return sorted(
+        {
+            str(block["table"])
+            for block in _blocks(document)
+            if block.get("type") == "form"
+            and block.get("offline") is True
+            and block.get("table") in tables
+        }
+    )
+
+
 def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
     """``{"permissions": [...], "store": {"tables": [...]}}`` derived from a valid document.
 
@@ -892,31 +1000,29 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append(
             {"kind": "tool", "connector": connector, "tools": tools, "access": access}
         )
-    flows = sorted({str(b["target"]) for b in _blocks(document) if b.get("type") in _FLOW_BLOCKS})
+    flows = sorted({target for b in _blocks(document) for target in _flow_targets(b)})
     if flows:
         permissions.append({"kind": "egress", "channel": "flow", "targets": flows})
     if tables:
         permissions.append({"kind": "store", "tables": [str(t["name"]) for t in tables]})
     if any(b.get("type") == "table" and b.get("export") for b in _blocks(document)):
         permissions.append({"kind": "export", "formats": ["csv"]})
-    photo_classes: list[DataClass] = []
-    for block in _blocks(document):
-        if block.get("type") != "form" or block.get("table") not in by_name:
-            continue
-        table = by_name[str(block["table"])]
-        types = {str(c["name"]): c["type"] for c in table["columns"]}
-        if any(types.get(str(f["column"])) == "photo" for f in block.get("fields") or []):
-            photo_classes.append(_table_class(table))
-    if photo_classes:
-        permissions.append(
-            {"kind": "media", "capture": ["photo"], "class": max(photo_classes).value}
-        )
+    photo_class = _photo_class(document, by_name)
+    if photo_class is not None:
+        permissions.append({"kind": "media", "capture": ["photo"], "class": photo_class.value})
     voice = document.get("voice")
     if isinstance(voice, Mapping):
         # An entry of its own: photos and spoken words can differ in class.
         spoken = parse_data_class(voice.get("class", DataClass.INTERNAL.value))
         permissions.append({"kind": "media", "capture": ["speech"], "class": spoken.value})
-    return {"permissions": permissions, "store": {"tables": [_store_table(t) for t in tables]}}
+    derived: dict[str, Any] = {
+        "permissions": permissions,
+        "store": {"tables": [_store_table(t) for t in tables]},
+    }
+    offline = _offline_tables(document, by_name)
+    if offline:
+        derived["offline"] = {"tables": offline}
+    return derived
 
 
 #: Permission kinds that follow from the blocks; others (LLM, egress) stay as written.
@@ -952,6 +1058,11 @@ def apply_manifest_spec(manifest: Mapping[str, Any], derived: Mapping[str, Any])
     spec["store"] = dict(derived["store"])
     if not spec["store"]["tables"]:
         spec.pop("store")
+    wanted = (derived.get("offline") or {}).get("tables") or []
+    if wanted:
+        # Tables somebody named by hand stay; a form only adds its own.
+        named = (spec.get("offline") or {}).get("tables") or []
+        spec["offline"] = {"tables": [*named, *(t for t in wanted if t not in named)]}
     offline = spec.get("offline")
     if isinstance(offline, dict):
         names = {t["name"] for t in derived["store"]["tables"]}

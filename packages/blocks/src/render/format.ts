@@ -235,6 +235,8 @@ const FLOW_REASONS: Readonly<Record<string, MessageKey>> = {
   "gateway.flow_quota": "error.flow_quota",
   "gateway.flow_input_invalid": "error.flow_input",
   "gateway.flow_sign_in_again": "error.flow_sign_in",
+  "gateway.flow_not_connected": "entry.no_process",
+  "gateway.flow_target_missing": "entry.no_process",
 };
 
 /** Plain-language message for an error thrown by the SDK (or anything else). */

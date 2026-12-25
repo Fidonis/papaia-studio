@@ -15,9 +15,9 @@
  * Paths are JSON Pointers (`/screens/0/blocks/2/source`); the root is `""`.
  */
 import schemaJson from "./schema/screens.v1.json" with { type: "json" };
-import { sourcesOf } from "./derive.js";
+import { effectiveTableClass, sourcesOf } from "./derive.js";
 import { foldPhrase } from "./phrases.js";
-import { DATE_RANGE_NAMES, type Block, type BlockType, type Column, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
+import { DATA_CLASSES, DATE_RANGE_NAMES, type Block, type BlockType, type Column, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
 
 export interface ValidationIssue {
   path: string;
@@ -586,6 +586,20 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
               add(fpath, `the table "${table.name}" has no column "${field.column}"`);
             }
           });
+          const names = new Set<string>();
+          (block.process?.fields ?? []).forEach((field, f) => {
+            const fpath = `${path}/process/fields/${String(f)}`;
+            if (names.has(field.name)) add(`${fpath}/name`, `the process field "${field.name}" is filled twice`);
+            names.add(field.name);
+            const column = table === undefined ? undefined : columnOf(table, field.column);
+            if (table !== undefined && column === undefined) add(`${fpath}/column`, `the table "${table.name}" has no column "${field.column}"`);
+            if (column?.type === "photo") add(`${fpath}/column`, "a photo cannot be handed over to a process; use the link to the entry");
+          });
+          const link = block.process?.link;
+          if (link !== undefined && names.has(link)) add(`${path}/process/link`, `the process field "${link}" is filled twice`);
+          if (block.offline === true && table !== undefined && DATA_CLASSES.indexOf(effectiveTableClass(table)) > DATA_CLASSES.indexOf("internal")) {
+            add(`${path}/offline`, "only entries up to the class internal may wait on a device");
+          }
           break;
         }
         case "checklist": {
@@ -634,8 +648,21 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
             if (field.type !== "choice" && field.options !== undefined) add(fpath, "options are only allowed for choice fields");
           });
           break;
-        case "requests":
+        case "requests": {
+          if (block.table === undefined) {
+            for (const key of ["labelColumn", "columns"] as const) {
+              if (block[key] !== undefined) add(`${path}/${key}`, "columns need a table");
+            }
+            break;
+          }
+          const table = checkTable(`${path}/table`, block.table);
+          if (table === undefined) break;
+          const named = [...(block.labelColumn === undefined ? [] : [["labelColumn", block.labelColumn] as const]), ...(block.columns ?? []).map((c, i) => [`columns/${String(i)}`, c] as const)];
+          for (const [key, name] of named) {
+            if (columnOf(table, name) === undefined) add(`${path}/${key}`, `the table "${table.name}" has no column "${name}"`);
+          }
           break;
+        }
         case "filter":
           block.fields.forEach((field, f) => {
             checkFilterField(`${path}/fields/${String(f)}`, field, screenSources);

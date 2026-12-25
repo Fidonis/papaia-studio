@@ -934,7 +934,7 @@
     "FormBlock": {
       "type": "object",
       "additionalProperties": false,
-      "description": "A form that inserts a row into an app table.",
+      "description": "A form that inserts a row into an app table and can hand it over to a papaia Flow process.",
       "properties": {
         "id": {
           "type": "string",
@@ -1001,6 +1001,54 @@
         "clearAfterSubmit": {
           "type": "boolean",
           "default": true
+        },
+        "process": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). The entry is saved whatever becomes of the start.",
+          "required": [
+            "target",
+            "fields"
+          ],
+          "properties": {
+            "target": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9:_.-]{0,127}$",
+              "description": "Name of a flow egress target; it fixes the process. It may be named before the administration enables it."
+            },
+            "fields": {
+              "type": "array",
+              "maxItems": 50,
+              "description": "Fields of the process and the column each one gets. Photos cannot be handed over; the link leads to them.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "column"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$"
+                  },
+                  "column": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                  }
+                }
+              }
+            },
+            "link": {
+              "type": "string",
+              "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,63}$",
+              "description": "Text field of the process that gets the address of the entry in this app. Whoever follows it needs the right to read the entry."
+            }
+          }
+        },
+        "offline": {
+          "type": "boolean",
+          "description": "Keep new entries on the device while there is no connection and send them later. Only for tables up to the class internal. Left out: as the manifest says."
         }
       },
       "required": [
@@ -1361,7 +1409,7 @@
     "RequestsBlock": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The person's own requests to a papaia Flow workflow with date and state, newest first (ADR-0095).",
+      "description": "The person's own requests to a papaia Flow workflow with date and state, newest first (ADR-0095). With a table: its entries with the state of their hand-over (ADR-0104).",
       "properties": {
         "id": {
           "type": "string",
@@ -1382,6 +1430,27 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 120
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Lists the entries of this app table the person may read, also those not handed over yet, instead of the runs alone."
+        },
+        "labelColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Column that names an entry; default the first one."
+        },
+        "columns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,62}$"
+          },
+          "description": "Columns shown with an entry; a photo opens on demand. Default all."
         }
       },
       "required": [

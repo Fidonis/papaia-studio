@@ -15,6 +15,7 @@ import { html, type CustomBlockFunction, type Env, type FilterValue, type Filter
 import { applyFilters, Filter, startValues } from "./filter.js";
 import { Form } from "./form.js";
 import { Ask, Documents, Page } from "./knowledge.js";
+import { Entries } from "./entries.js";
 import { Requests } from "./requests.js";
 import { Workflow } from "./workflow.js";
 import { DataHub } from "./hub.js";
@@ -67,6 +68,8 @@ export interface RenderOptions {
   client: StudioClient;
   /** Screen to show; default the first one. */
   screenId?: string;
+  /** Entry to open in the list of entries of that screen (a link to one entry, ADR-0104). */
+  entryId?: string | undefined;
   /** Language of the runtime's own texts; default from the browser. */
   locale?: "de" | "en";
   /** Called when the person switches to another screen. */
@@ -150,7 +153,7 @@ function blockBody(block: Block, env: Env): ComponentChild {
     case "workflow":
       return html`<${Workflow} block=${block} env=${env} />`;
     case "requests":
-      return html`<${Requests} block=${block} env=${env} />`;
+      return block.table === undefined ? html`<${Requests} block=${block} env=${env} />` : html`<${Entries} block=${block} env=${env} />`;
     case "filter":
       return html`<${Filter} block=${block} env=${env} />`;
     case "status":
@@ -364,6 +367,7 @@ class App extends Component<AppProps, AppState> {
     const values = this.state.filters[screen.id] ?? startValues(screen);
     return {
       screenId: screen.id,
+      ...(options.entryId !== undefined && screen.id === (options.screenId ?? screens.screens[0]?.id) ? { entryId: options.entryId } : {}),
       filters: {
         values,
         set: (field, value) => {

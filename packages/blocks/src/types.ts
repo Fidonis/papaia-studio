@@ -229,6 +229,24 @@ export interface FormBlock {
   submitLabel?: string;
   successMessage?: string;
   clearAfterSubmit?: boolean;
+  /** Hands every saved entry over to a papaia Flow process in the same step (ADR-0104). */
+  process?: FormProcess;
+  /** Keep new entries on the device while there is no connection; left out: as the manifest says. */
+  offline?: boolean;
+}
+
+export interface FormProcess {
+  /** Name of a flow egress target; it fixes the process. */
+  target: string;
+  fields: FormProcessField[];
+  /** Text field of the process that gets the address of the entry in this app. */
+  link?: string;
+}
+
+/** A field of the process and the column it gets. */
+export interface FormProcessField {
+  name: string;
+  column: string;
 }
 
 export type ChecklistPeriod = "day" | "shift" | "none";
@@ -326,6 +344,12 @@ export interface RequestsBlock {
   /** Name of the flow egress target the requests were sent through. */
   target: string;
   title?: string;
+  /** Lists the entries of this app table with the state of their hand-over (ADR-0104). */
+  table?: string;
+  /** Column that names an entry; default the first one. */
+  labelColumn?: string;
+  /** Columns shown with an entry; default all. */
+  columns?: string[];
 }
 
 export type FilterControl = "select" | "multi" | "daterange" | "search";

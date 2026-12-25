@@ -6,6 +6,7 @@
  */
 import type {
   CapturedPhoto,
+  EntryState,
   ExportRequest,
   ExportResult,
   FlowRunItem,
@@ -374,6 +375,15 @@ function sampleRuns(): FlowRunItem[] {
   });
 }
 
+/** Hand-over states for the preview: every state people ask about, the first entry waits. */
+function sampleStates(ids: readonly string[]): EntryState[] {
+  const runs = sampleRuns();
+  return ids.map((id, i): EntryState => {
+    const run = runs[i % (runs.length + 1)];
+    return run === undefined ? { id, own: true, status: "open" } : { id, own: true, status: run.status, runId: String(i + 1), at: run.startedAt };
+  });
+}
+
 /**
  * Creates the preview client. Tables used by checklists start empty (a
  * checklist is filled by ticking); every other table gets sample rows.
@@ -487,7 +497,7 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
           return Promise.reject(error instanceof Error ? error : new Error(String(error)));
         }
       },
-      insert: (table: string, input: Row | readonly Row[]): Promise<StoreInsertResult> => {
+      insert: (table: string, input: Row | readonly Row[], options): Promise<StoreInsertResult> => {
         try {
           const rows = tableRows(table);
           const list: readonly Row[] = Array.isArray(input) ? input : [input as Row];
@@ -498,7 +508,7 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
             rows.push({ ...row, id });
             return id;
           });
-          return Promise.resolve({ ids });
+          return Promise.resolve(options?.process === undefined ? { ids } : { ids, process: { status: "started", runId: "1" } });
         } catch (error) {
           return Promise.reject(error instanceof Error ? error : new Error(String(error)));
         }
@@ -544,6 +554,8 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
       signal: () => Promise.reject(unsupported("Starting a workflow")),
       run: () => Promise.reject(unsupported("Starting a workflow")),
       runs: () => Promise.resolve(sampleRuns()),
+      submit: () => Promise.reject(unsupported("Starting a workflow")),
+      entries: (_table: string, ids: readonly string[]) => Promise.resolve(sampleStates(ids)),
     },
     task: {
       context: () => Promise.reject(unsupported("Working on a task")),
