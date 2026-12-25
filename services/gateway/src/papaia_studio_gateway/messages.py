@@ -293,6 +293,11 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "The attachment does not exist or belongs to another app.",
         "Der Anhang existiert nicht oder gehört zu einer anderen App.",
     ),
+    "assignee_unknown": (
+        "This person cannot take the entry: they cannot open the app or may not edit its entries.",
+        "Diese Person kann den Eintrag nicht übernehmen: Sie kann die App nicht öffnen "
+        "oder darf darin keine Einträge bearbeiten.",
+    ),
     "offline_entry_expired": (
         "This entry was saved offline more than 72 hours ago and was discarded.",
         "Dieser Eintrag wurde vor mehr als 72 Stunden offline gespeichert und verworfen.",

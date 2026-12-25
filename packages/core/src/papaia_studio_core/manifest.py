@@ -22,6 +22,7 @@ models by :func:`manifest_json_schema`; a test asserts the two never drift.
 from __future__ import annotations
 
 import json
+import uuid
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
@@ -80,6 +81,7 @@ __all__ = [
     "GrantSubject",
     "GrantSubjectKind",
     "RowScope",
+    "TableAssignment",
     "Spec",
     "StoreColumn",
     "StoreGrant",
@@ -95,6 +97,8 @@ __all__ = [
     "manifest_from_mapping",
     "manifest_json_schema",
     "render_manifest_json_schema",
+    "may_assign",
+    "person_ref",
     "table_access",
 ]
 
@@ -512,6 +516,14 @@ class RowScope(StrEnum):
     ALL = "all"
     #: Only rows the person created (system column ``_owner_sub``).
     OWN = "own"
+    #: Rows the person created and rows assigned to them (``_assignee_sub``,
+    #: ADR-0104); only for a table with ``assignment``.
+    INVOLVED = "involved"
+
+    @property
+    def rank(self) -> int:
+        """Order from narrow to wide: own, involved, all."""
+        return ("own", "involved", "all").index(self.value)
 
 
 class TableOperation(StrEnum):
@@ -562,12 +574,17 @@ class StoreGrant(_Model):
     insert: StrictBool = False
     update: StrictBool = False
     delete: StrictBool = False
+    #: May say whom an entry is assigned to (ADR-0104); needs ``read`` and ``rows: all``.
+    assign: StrictBool = False
     rows: RowScope = RowScope.ALL
 
     @model_validator(mode="after")
     def _allows_something(self) -> StoreGrant:
         if not self.operations:
             raise ValueError("a grant must allow at least one of read, insert, update, delete")
+        if self.assign and not (self.read and self.rows is RowScope.ALL):
+            # Whoever assigns decides about everybody's entries, so they see them.
+            raise ValueError("'assign' needs 'read' and 'rows: all'")
         return self
 
     @property
@@ -588,6 +605,24 @@ _OWNER_DEFAULT = (
 )
 
 
+class TableAssignment(_Model):
+    """Entries of a table are assigned to a person who confirms them (ADR-0104).
+
+    The assignment is no column: no insert or update can touch it, only
+    ``store.assign`` by a grant with ``assign``. While an entry is assigned, the
+    person it is assigned to may change the ``confirm`` columns and nothing
+    else; whoever created it may change it only while it is assigned to nobody.
+    """
+
+    confirm: tuple[SqlIdent, ...] = Field(min_length=1, max_length=16)
+
+    @field_validator("confirm")
+    @classmethod
+    def _unique_columns(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        _unique(value, "confirmation column")
+        return value
+
+
 class StoreTable(_Model):
     """An app store table; its class is the floor for every row.
 
@@ -599,6 +634,18 @@ class StoreTable(_Model):
     columns: tuple[StoreColumn, ...] = Field(min_length=1, max_length=256)
     class_: DataClass = Field(default=DataClass.INTERNAL, alias="class")
     grants: tuple[StoreGrant, ...] = Field(default=(), max_length=64)
+    assignment: TableAssignment | None = None
+
+    @model_validator(mode="after")
+    def _assignment_fits(self) -> StoreTable:
+        if self.assignment is None:
+            if any(g.assign or g.rows is RowScope.INVOLVED for g in self.grants):
+                raise ValueError("'assign' and 'rows: involved' need 'assignment' on the table")
+            return self
+        missing = set(self.assignment.confirm) - {c.name for c in self.columns}
+        if missing:
+            raise ValueError("unknown confirmation column(s): " + ", ".join(sorted(missing)))
+        return self
 
     @field_validator("columns")
     @classmethod
@@ -615,12 +662,17 @@ class StoreTable(_Model):
     @property
     def effective_grants(self) -> tuple[StoreGrant, ...]:
         """The declared grants, or the owner default when none are declared."""
-        return self.grants or _OWNER_DEFAULT
+        if self.grants:
+            return self.grants
+        if self.assignment is not None:
+            return tuple(g.model_copy(update={"assign": True}) for g in _OWNER_DEFAULT)
+        return _OWNER_DEFAULT
 
     @property
     def holds_personal_data(self) -> bool:
-        """True when any column is personal or the class is at least ``personal``."""
-        return self.effective_class >= DataClass.PERSONAL
+        """True when any column is personal, the class is at least ``personal`` or
+        entries are assigned to a person."""
+        return self.assignment is not None or self.effective_class >= DataClass.PERSONAL
 
     @property
     def effective_class(self) -> DataClass:
@@ -650,7 +702,7 @@ def table_access(
     """The operations a person may run on ``table`` and the rows each reaches.
 
     An operation missing from the result is not allowed. When several grants
-    match, the widest row scope wins (``all`` over ``own``). A table without
+    match, the widest row scope wins (``all`` over ``involved`` over ``own``). A table without
     grants allows everything to the owners and nothing to anybody else.
 
     ``audience`` says that the caller is a person (not a device or a service
@@ -662,9 +714,30 @@ def table_access(
         if not _grant_matches(grant.who, is_owner=is_owner, groups=groups, audience=audience):
             continue
         for operation in grant.operations:
-            if result.get(operation) is not RowScope.ALL:
+            known = result.get(operation)
+            if known is None or grant.rows.rank > known.rank:
                 result[operation] = grant.rows
     return result
+
+
+#: Namespace of :func:`person_ref`; another value would change every reference.
+_PERSON_REFS = uuid.UUID("6f0b7a52-2f0e-5c0e-9d55-0a1c8f6f3b11")
+
+
+def person_ref(tenant: str, app_id: str, sub: str) -> str:
+    """What an app gets instead of a subject: equal within one app, unrelated between apps."""
+    return str(uuid.uuid5(_PERSON_REFS, "\x1f".join((tenant, app_id, sub))))
+
+
+def may_assign(
+    table: StoreTable, *, is_owner: bool, groups: frozenset[str], audience: bool = False
+) -> bool:
+    """Whether a grant lets the caller say whom entries of ``table`` are assigned to."""
+    return table.assignment is not None and any(
+        grant.assign
+        and _grant_matches(grant.who, is_owner=is_owner, groups=groups, audience=audience)
+        for grant in table.effective_grants
+    )
 
 
 class StoreSpec(_Model):

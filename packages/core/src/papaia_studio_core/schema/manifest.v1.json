@@ -939,7 +939,8 @@
       "description": "Which rows a table grant reaches.",
       "enum": [
         "all",
-        "own"
+        "own",
+        "involved"
       ],
       "title": "RowScope",
       "type": "string"
@@ -1101,6 +1102,11 @@
       "additionalProperties": false,
       "description": "Rights of one subject on one app table (spec S-10).\n\nEvery right defaults to ``false``: a grant names what it allows.",
       "properties": {
+        "assign": {
+          "default": false,
+          "title": "Assign",
+          "type": "boolean"
+        },
         "delete": {
           "default": false,
           "title": "Delete",
@@ -1183,6 +1189,17 @@
       "additionalProperties": false,
       "description": "An app store table; its class is the floor for every row.\n\n``grants`` decide who may read and change the table's rows. Without\ngrants only the app's owners may do anything; everybody else nothing.",
       "properties": {
+        "assignment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TableAssignment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "class": {
           "$ref": "#/$defs/DataClass",
           "default": "internal"
@@ -1216,6 +1233,27 @@
         "columns"
       ],
       "title": "StoreTable",
+      "type": "object"
+    },
+    "TableAssignment": {
+      "additionalProperties": false,
+      "description": "Entries of a table are assigned to a person who confirms them (ADR-0104).\n\nThe assignment is no column: no insert or update can touch it, only\n``store.assign`` by a grant with ``assign``. While an entry is assigned, the\nperson it is assigned to may change the ``confirm`` columns and nothing\nelse; whoever created it may change it only while it is assigned to nobody.",
+      "properties": {
+        "confirm": {
+          "items": {
+            "pattern": "^[a-z][a-z0-9_]{0,62}$",
+            "type": "string"
+          },
+          "maxItems": 16,
+          "minItems": 1,
+          "title": "Confirm",
+          "type": "array"
+        }
+      },
+      "required": [
+        "confirm"
+      ],
+      "title": "TableAssignment",
       "type": "object"
     },
     "TestsSpec": {

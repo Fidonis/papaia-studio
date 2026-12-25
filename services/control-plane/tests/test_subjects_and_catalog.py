@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import time
 import uuid
 from typing import Any
@@ -579,3 +580,73 @@ async def test_entries_a_person_wrote_are_counted_copied_and_not_called_deleted(
             if e.event_type == "subject.erased"
         ]
     assert (event.body["data"]["rows"], event.body["data"]["tables"]) == (1, 1)
+
+
+async def test_entries_assigned_to_a_person_are_found_and_copied_without_other_names(
+    flow: Any, ctx: AppContext
+) -> None:
+    """ADR-0104: now, before, and what they confirmed; an erasure leaves the app's records."""
+    await flow.touch("u-priv1", **PRIVACY, name="Petra Privacy")
+    app = await flow.create_app("loans")
+    await flow.commit(app["id"], {"papaia-studio.yaml": WRITER_MANIFEST})
+    released = await flow.request_release(app["id"])
+    await _approve_all(flow, released.json())
+    schema = store_schema_name(uuid.UUID(app["id"]))
+    at = "2027-01-04T07:00:00+00:00"
+    given = {"kind": "assigned", "at": at, "by": "u-dora", "to": flow.AUTHOR}
+    done = {"kind": "confirmed", "at": at, "by": flow.AUTHOR, "columns": ["body"]}
+    other = {"kind": "assigned", "at": at, "by": "u-dora", "to": "u-bob"}
+    async with ctx.db.session() as session:
+        await session.execute(text(f'CREATE SCHEMA "{schema}"'))
+        await session.execute(
+            text(
+                f'CREATE TABLE "{schema}".notes (id text, body text, _owner_sub text, '
+                "_assignee_sub text, _trail jsonb)"
+            )
+        )
+        for key, assignee, trail in (
+            ("now", flow.AUTHOR, [given, done]),
+            ("before", "u-bob", [given, other]),
+            ("others", "u-bob", [other]),
+            ("nobody", None, None),
+        ):
+            await session.execute(
+                text(
+                    f'INSERT INTO "{schema}".notes VALUES '  # noqa: S608 - test
+                    "(:k, 'Order', 'u-dora', :a, CAST(:t AS jsonb))"
+                ),
+                {"k": key, "a": assignee, "t": None if trail is None else json.dumps(trail)},
+            )
+    claims = {**PRIVACY, "auth_time": int(time.time())}
+
+    found = await flow.api.request(
+        "POST",
+        "/api/v1/subjects/search",
+        "u-priv1",
+        claims=claims,
+        json={"reference": "DSR-2027-001", "identifiers": [flow.AUTHOR]},
+    )
+    assert found.status_code == 201, found.text
+    copy = found.json()
+    (match,) = [r for r in copy["results"] if r["table"] == "notes"]
+    assert (sorted(match["row_keys"]), match["written"]) == (["before", "now"], True)
+    await flow.touch("u-priv2", **PRIVACY)
+    approved = await flow.api.request(
+        "POST", f"/api/v1/subjects/requests/{copy['id']}:approve-export", "u-priv2", claims=claims
+    )
+    assert approved.status_code == 200, approved.text
+    exported = await flow.api.request(
+        "GET", f"/api/v1/subjects/requests/{copy['id']}/export", "u-priv1", claims=claims
+    )
+    (table,) = [t for t in exported.json() if t["table"] == "notes"]
+    rows = {r["id"]: r["assignment"] for r in table["rows"]}
+    mine = {"step": "assigned", "at": at, "by_you": False, "to_you": True}
+    assert rows == {
+        "now": {
+            "assigned_to_you": True,
+            "steps": [mine, {"step": "confirmed", "at": at, "by_you": True, "to_you": False}],
+        },
+        "before": {"assigned_to_you": False, "steps": [mine]},
+    }
+    assert "u-dora" not in exported.text
+    assert "u-bob" not in exported.text

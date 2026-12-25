@@ -779,6 +779,28 @@ class AssistantMembers(BaseModel):
     members: tuple[AssistantMember, ...] = Field(default=(), max_length=100)
 
 
+class AppPerson(BaseModel):
+    """A person entries of an app can be assigned to (``/internal/v1/apps/people``)."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    sub: Annotated[str, Field(min_length=1, max_length=255)]
+    name: Annotated[str, Field(max_length=255)] = ""
+    groups: tuple[str, ...] = ()
+    #: Active personal account that may open the app; a person looked up by
+    #: subject only to show their name may have lost either.
+    may_open: bool = False
+
+
+class AppPeople(BaseModel):
+    """People of one app; ``more``: the search matched others that were not looked at."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    people: tuple[AppPerson, ...] = Field(default=(), max_length=500)
+    more: bool = False
+
+
 class DataMetricRef(_Model):
     """One version of a metric of papaia Data."""
 
@@ -1158,6 +1180,41 @@ class ControlPlaneClient:
         except ValueError as exc:
             raise ControlPlaneError("control plane sent invalid JSON for members") from exc
         return list(_validate(AssistantMembers, data, "assistant members").members)
+
+    async def app_people(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        assertion: str,
+        app_id: str,
+        search: str | None = None,
+        ref: str | None = None,
+        subs: Sequence[str] | None = None,
+    ) -> AppPeople:
+        """People who may open an app, the one behind ``ref``, or the names of ``subs``."""
+        body: dict[str, Any] = {"app_id": app_id}
+        if search:
+            body["search"] = search
+        if ref is not None:
+            body["ref"] = ref
+        if subs is not None:
+            body["subs"] = list(subs)
+        try:
+            response = await self._http.post(
+                "/internal/v1/apps/people",
+                params={"tenant": tenant},
+                json=body,
+                headers=self._request_headers(**{"X-Papaia-Studio-Principal": assertion}),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+        if response.status_code != 200:  # noqa: PLR2004
+            raise ControlPlaneError(f"control plane answered {response.status_code} for people")
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise ControlPlaneError("control plane sent invalid JSON for people") from exc
+        return _validate(AppPeople, data, "people")
 
     async def resolve_release(
         self, *, tenant: str, slug: str, release_id: str, assertion: str

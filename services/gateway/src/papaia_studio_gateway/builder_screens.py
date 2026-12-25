@@ -140,6 +140,7 @@ _BLOCK_NAMES: Final[dict[str, tuple[str, str]]] = {
     "filter": ("filter", "Filter"),
     "status": ("status list", "Statusliste"),
     "requests": ("list of own requests", "Liste der eigenen Anträge"),
+    "assignments": ("list of assigned entries", "Liste zugewiesener Einträge"),
 }
 
 

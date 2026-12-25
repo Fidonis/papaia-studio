@@ -5,6 +5,11 @@ from __future__ import annotations
 from typing import Any
 
 import yaml
+from sqlalchemy import update
+
+from papaia_studio_control_plane.context import AppContext
+from papaia_studio_control_plane.models import PrincipalRecord
+from papaia_studio_core.manifest import person_ref
 
 TEAM = "controlling"
 READER = {"roles": ("team_reviewer",), "qual": "Q4", "person": "p-carol"}
@@ -180,3 +185,57 @@ async def test_members_need_a_caller_who_may_open_the_app(flow: Any) -> None:
         {"app_id": app_id, "subs": [f"u-{i}" for i in range(101)]},
     )
     assert too_many.status_code == 422
+
+
+# ------------------------------------------- people entries are assigned to (ADR-0104)
+
+
+async def _people(flow: Any, sub: str, groups: tuple[str, ...], body: dict[str, Any]) -> Any:
+    return await flow.api.client.post(
+        "/internal/v1/apps/people",
+        params={"tenant": "acme"},
+        json=body,
+        headers={
+            "Authorization": "Bearer " + "i" * 40,
+            **flow.api.as_(sub, groups=groups, person=f"p-{sub}"),
+        },
+    )
+
+
+async def test_people_are_those_of_the_directory_who_may_open_the_app(
+    flow: Any, ctx: AppContext
+) -> None:
+    await flow.register_view()
+    app_id, release = await _released(flow, "orders-app", manifest_yaml("orders-app"))
+    await _approve(flow, release["id"])
+    await flow.touch("u-dora", groups=(TEAM,), name="Dora Driver")
+    await flow.touch("u-left", groups=(TEAM,), name="Lena Left")
+    await flow.touch("u-shared", groups=(TEAM,), name="Shared Tablet")
+    await flow.touch("u-out", groups=("sales",), name="Otto Outside")
+    async with ctx.db.session() as session:
+        for sub, change in (
+            ("u-left", {"active": False}),
+            ("u-shared", {"account_type": "shared"}),
+        ):
+            await session.execute(
+                update(PrincipalRecord).where(PrincipalRecord.sub == sub).values(**change)
+            )
+
+    async def names(body: dict[str, Any]) -> list[str]:
+        answer = await _people(flow, "u-reader", (TEAM,), {"app_id": app_id, **body})
+        assert answer.status_code == 200, answer.text
+        assert answer.json()["more"] is False
+        return [p["name"] for p in answer.json()["people"]]
+
+    listed = await names({})
+    assert "Dora Driver" in listed
+    assert not {"Lena Left", "Shared Tablet", "Otto Outside"} & set(listed)
+    assert await names({"search": "dor"}) == ["Dora Driver"]
+    assert await names({"search": "%"}) == []
+    assert await names({"ref": person_ref("acme", app_id, "u-dora")}) == ["Dora Driver"]
+    assert await names({"ref": person_ref("acme", app_id, "u-left")}) == []
+    assert await names({"ref": person_ref("acme", app_id, "u-out")}) == []
+    # the name of somebody who left stays readable where they are named
+    assert await names({"subs": ["u-left", "u-ghost"]}) == ["Lena Left"]
+    outsider = await _people(flow, "u-out", ("sales",), {"app_id": app_id})
+    assert outsider.status_code == 404

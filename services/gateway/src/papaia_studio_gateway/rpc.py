@@ -51,7 +51,7 @@ import logging
 import re
 import time
 import uuid
-from collections.abc import Awaitable, Callable, Mapping, Sequence
+from collections.abc import Awaitable, Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Final, Literal
@@ -80,6 +80,8 @@ from papaia_studio_core.manifest import (
     StoreTable,
     TableOperation,
     ViewPermission,
+    may_assign,
+    person_ref,
     table_access,
 )
 from papaia_studio_core.model_routes import PlatformRoutes
@@ -111,6 +113,8 @@ from papaia_studio_gateway.attachments import (
 from papaia_studio_gateway.audit import AccessLog, AccessRecord, SecurityEvents
 from papaia_studio_gateway.claims import subject_in_token
 from papaia_studio_gateway.controlplane import (
+    AppPeople,
+    AppPerson,
     ControlPlaneClient,
     ControlPlaneError,
     DriftReport,
@@ -257,10 +261,12 @@ from papaia_studio_gateway.speech import (
 from papaia_studio_gateway.sql import UserContext
 from papaia_studio_gateway.state import PolicyState
 from papaia_studio_gateway.store import (
+    ASSIGNED,
     MAX_FIGURE_QUERIES,
     MAX_GROUPINGS,
     MAX_GROUPS,
     AppStore,
+    AssignedTo,
     FigureQuery,
     Grouping,
     RowAccess,
@@ -269,6 +275,7 @@ from papaia_studio_gateway.store import (
     StoreConflictError,
     StoreParamError,
     StoreWriteDownError,
+    TrailStep,
     WriteResult,
 )
 from papaia_studio_gateway.sts import CONTEXT_HEADER, TokenService
@@ -596,6 +603,23 @@ class _FlowEntries(_Strict):
     ids: Annotated[list[Annotated[str, Field(pattern=_UUID)]], Field(min_length=1, max_length=50)]
 
 
+class _StoreAssign(_Strict):
+    table: Identifier
+    id: Annotated[str, Field(pattern=_UUID)]
+    #: Reference from ``store.assignees``; ``None`` takes the entry back.
+    assignee: Annotated[str, Field(pattern=_UUID)] | None
+
+
+class _StoreAssignees(_Strict):
+    table: Identifier
+    search: Annotated[str, Field(max_length=100)] | None = None
+
+
+class _StoreAssignments(_Strict):
+    table: Identifier
+    ids: Annotated[list[Annotated[str, Field(pattern=_UUID)]], Field(min_length=1, max_length=50)]
+
+
 class _TaskContext(_Strict):
     #: The app may name its task; any other than the frame's is refused (STU-21-A2).
     task_id: Annotated[str, Field(pattern=TASK_ID_PATTERN)] | None = None
@@ -715,12 +739,15 @@ class _Call:
     def release_key(self) -> str:
         return f"{self.release.app_id}@{self.release.release_id}"
 
-    def table_access(self, table: StoreTable | None, operation: TableOperation) -> RowAccess:
+    def table_access(
+        self, table: StoreTable | None, operation: TableOperation, columns: Collection[str] = ()
+    ) -> RowAccess:
         """Row visibility for ``operation`` on ``table`` per its grants (spec S-10).
 
         Refuses with ``forbidden_or_not_found`` when no grant of the table
         allows the operation to the caller; with ``rows: own`` the access is
-        limited to the caller's rows.
+        limited to the caller's rows, with ``rows: involved`` to those and the
+        rows assigned to them. ``columns`` are the columns an update writes.
         """
         if table is None:  # pragma: no cover - undeclared tables are denied by policy
             raise error_for_reason(ReasonCode.UNDECLARED)
@@ -734,8 +761,39 @@ class _Call:
         )
         if rows is None:
             raise store_grant_error()
-        owner = principal.sub if rows is RowScope.OWN else None
-        return RowAccess(self.clearance, principal.groups, owner)
+        if rows is RowScope.ALL:
+            return RowAccess(self.clearance, principal.groups)
+        involved = rows is RowScope.INVOLVED
+        if table.assignment is None or operation is TableOperation.READ:
+            return RowAccess(self.clearance, principal.groups, principal.sub, assigned=involved)
+        # Whoever works on an assigned entry confirms it; what it says stays as
+        # it was assigned, also for the person who once wrote it (ADR-0104).
+        confirms = (
+            involved
+            and operation is TableOperation.UPDATE
+            and bool(columns)
+            and set(columns) <= set(table.assignment.confirm)
+        )
+        return RowAccess(
+            self.clearance,
+            principal.groups,
+            principal.sub,
+            assigned=confirms,
+            created="unassigned",
+        )
+
+    def require_assigner(self, table: StoreTable | None) -> RowAccess:
+        """Access of a person who may assign entries of ``table`` (they see all rows)."""
+        access = self.table_access(table, TableOperation.READ)
+        principal = self.principal
+        if table is None or not may_assign(
+            table,
+            is_owner=_is_owner(principal, self.release),
+            groups=principal.groups,
+            audience=_is_person(principal, kiosk=self.session.is_kiosk),
+        ):
+            raise store_grant_error()
+        return access
 
 
 def _is_person(principal: Principal, *, kiosk: bool) -> bool:
@@ -756,10 +814,36 @@ def _table_rows(
     audience: bool,
 ) -> RowScope | None:
     """The rows ``principal`` reaches with ``operation`` on ``table``; ``None``: not allowed."""
-    is_owner = principal.sub in release.owners or principal.sub == release.author.sub
-    return table_access(table, is_owner=is_owner, groups=principal.groups, audience=audience).get(
-        operation
+    return table_access(
+        table,
+        is_owner=_is_owner(principal, release),
+        groups=principal.groups,
+        audience=audience,
+    ).get(operation)
+
+
+def _is_owner(principal: Principal, release: ReleaseDocument) -> bool:
+    return principal.sub in release.owners or principal.sub == release.author.sub
+
+
+def _may_take(table: StoreTable, release: ReleaseDocument, person: AppPerson) -> bool:
+    """Whether ``person`` would see and could confirm an entry of ``table``."""
+    if not person.may_open:
+        return False
+    rights = table_access(
+        table,
+        is_owner=person.sub in release.owners or person.sub == release.author.sub,
+        groups=frozenset(person.groups),
+        audience=True,
     )
+    return all(
+        rights.get(operation) in {RowScope.INVOLVED, RowScope.ALL}
+        for operation in (TableOperation.READ, TableOperation.UPDATE)
+    )
+
+
+def _person_ref(call: _Call, sub: str) -> str:
+    return person_ref(call.principal.tenant, call.release.app_id, sub)
 
 
 _LANGUAGE_TAG = re.compile(r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8}){0,3}$")
@@ -963,6 +1047,9 @@ class RpcService:
             "store.insert": self._store_insert,
             "store.update": self._store_update,
             "store.delete": self._store_delete,
+            "store.assign": self._store_assign,
+            "store.assignees": self._store_assignees,
+            "store.assignments": self._store_assignments,
             "export.create": self._export_create,
             "egress.send": self._egress_send,
             "flow.run": self._flow_run,
@@ -1745,10 +1832,13 @@ class RpcService:
             "flow.runs",
             "flow.submit",
             "flow.entries",
+            "store.assign",
+            "store.assignees",
+            "store.assignments",
             "task.context",
             "task.complete",
         }:
-            # Shared terminals neither send to Flow nor show a person's runs or tasks.
+            # Shared terminals neither send to Flow nor show a person's runs, tasks or orders.
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
 
     async def simulate(  # noqa: PLR0913 - the simulator's inputs
@@ -3236,6 +3326,169 @@ class RpcService:
             call.notes.append(IfcReason.ROWS_WITHHELD.value)
             call.details["withheld"] = withheld
 
+    async def _store_assign(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Give an entry to a person, or take it back (ADR-0104)."""
+        params: _StoreAssign = self._parse(_StoreAssign, raw)
+        scope, table = self._store_table(call, params.table)
+        call.detail = True
+        await self._decide(call, scope)
+        access = call.require_assigner(table)
+        if table is None:  # pragma: no cover - refused above
+            raise error_for_reason(ReasonCode.UNDECLARED)
+        person: AppPerson | None = None
+        if params.assignee is not None:
+            # The reference names nobody by itself: the person must be in the
+            # directory now and still be able to do the work.
+            for candidate in (await self._people(call, ref=params.assignee)).people:
+                if _person_ref(call, candidate.sub) == params.assignee:
+                    person = candidate
+            if person is None or not _may_take(table, call.release, person):
+                raise reason_error("assignee_unknown", ErrorCode.INVALID_PARAMS)
+        await self._require_person_after_model(
+            call,
+            "write",
+            f"store.assign/{params.table}",
+            params.id,
+            request=raw,
+            connection=params.table,
+            content={"assignee": None if person is None else person.name},
+        )
+        store, table = await self._store_ready(call, table)
+        try:
+            found = await store.assign(
+                tenant=call.principal.tenant,
+                app_id=call.release.app_id,
+                table=table,
+                row_id=params.id,
+                access=access,
+                assignee=None if person is None else person.sub,
+                by=call.principal.sub,
+                now=call.now,
+            )
+        except StoreParamError as exc:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, str(exc)) from exc
+        call.result_size = int(found)
+        return {"count": int(found)}
+
+    async def _store_assignees(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """The people an entry can be assigned to, for whoever may assign."""
+        params: _StoreAssignees = self._parse(_StoreAssignees, raw)
+        scope, table = self._store_table(call, params.table)
+        await self._decide(call, scope)
+        call.require_assigner(table)
+        if table is None:  # pragma: no cover - refused above
+            raise error_for_reason(ReasonCode.UNDECLARED)
+        found = await self._people(call, search=params.search)
+        await self._raise(call, Label(DataClass.INTERNAL))
+        people = [
+            {"ref": _person_ref(call, person.sub), "name": person.name}
+            for person in found.people
+            if _may_take(table, call.release, person)
+        ]
+        call.rows = call.result_size = len(people)
+        return {"people": people, "more": found.more}
+
+    async def _store_assignments(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Whom the named entries are assigned to, and who did what when.
+
+        Whoever may assign sees the names. Everybody else sees the steps with
+        their times and which of them were their own, but nobody's name.
+        """
+        params: _StoreAssignments = self._parse(_StoreAssignments, raw)
+        scope, table = self._store_table(call, params.table)
+        await self._decide(call, scope)
+        access = call.table_access(table, TableOperation.READ)
+        try:
+            call.require_assigner(table)
+            named = True
+        except RpcError:
+            named = False
+        store, table = await self._store_ready(call, table)
+        if table.assignment is None:
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "entries are not assigned")
+        found, label = await store.assignments(
+            tenant=call.principal.tenant,
+            app_id=call.release.app_id,
+            table=table,
+            ids=params.ids,
+            access=access,
+        )
+        await self._raise(call, label)
+        names: dict[str, str] = {}
+        if named:
+            subs = {
+                sub
+                for entry in found.values()
+                for sub in (
+                    entry.assignee_sub,
+                    entry.owner_sub,
+                    *(x for step in entry.trail for x in (step.by, step.to)),
+                )
+                if sub is not None
+            }
+            if subs:
+                await self._raise(call, Label(DataClass.INTERNAL))
+                names = {
+                    p.sub: p.name for p in (await self._people(call, subs=sorted(subs))).people
+                }
+        me = call.principal.sub
+
+        def person(sub: str | None) -> dict[str, Any] | None:
+            if sub is None:
+                return None
+            if not named:
+                return {"me": sub == me}
+            return {"me": sub == me, "ref": _person_ref(call, sub), "name": names.get(sub, "")}
+
+        items = [
+            {
+                "id": row_id,
+                "assignee": person(entry.assignee_sub),
+                "created_by": person(entry.owner_sub),
+                "steps": [
+                    {
+                        "kind": step.kind,
+                        "at": step.at.isoformat(),
+                        "by": person(step.by),
+                        **({} if step.to is None else {"to": person(step.to)}),
+                        **({"columns": list(step.columns)} if step.columns else {}),
+                    }
+                    for step in entry.trail
+                ],
+            }
+            for row_id in dict.fromkeys(params.ids)
+            if (entry := found.get(row_id)) is not None
+        ]
+        call.rows = call.result_size = len(items)
+        return {"items": items}
+
+    async def _people(
+        self,
+        call: _Call,
+        *,
+        search: str | None = None,
+        ref: str | None = None,
+        subs: Sequence[str] | None = None,
+    ) -> AppPeople:
+        try:
+            return await self._control_plane.app_people(
+                tenant=call.principal.tenant,
+                assertion=self._assertion(call),
+                app_id=call.release.app_id,
+                search=search,
+                ref=ref,
+                subs=subs,
+            )
+        except ControlPlaneError as exc:
+            raise RpcError.gateway(ErrorCode.UNAVAILABLE, "directory unavailable") from exc
+
+    @staticmethod
+    def _filter(call: _Call, where: dict[str, Any] | None) -> dict[str, Any] | None:
+        """The filter with ``me`` of the assignment replaced by the calling person."""
+        if where is None or where.get(ASSIGNED) != "me":
+            return where
+        return {**where, ASSIGNED: AssignedTo(call.principal.sub)}
+
     async def _store_query(self, call: _Call, raw: dict[str, Any]) -> Any:
         params: _StoreQuery = self._parse(_StoreQuery, raw)
         if params.newest_first and params.order_by is not None:
@@ -3254,7 +3507,7 @@ class RpcService:
                     tenant=call.principal.tenant,
                     app_id=call.release.app_id,
                     table=table,
-                    where=params.where,
+                    where=self._filter(call, params.where),
                     limit=params.limit,
                     page_token=params.page_token,
                     access=access,
@@ -3264,7 +3517,7 @@ class RpcService:
                     tenant=call.principal.tenant,
                     app_id=call.release.app_id,
                     table=table,
-                    where=params.where,
+                    where=self._filter(call, params.where),
                     order_by=params.order_by,
                     limit=params.limit,
                     page_token=params.page_token,
@@ -3292,7 +3545,7 @@ class RpcService:
         store, table = await self._store_ready(call, table)
         queries = [
             FigureQuery(
-                where=q.where,
+                where=self._filter(call, q.where),
                 column=q.column,
                 group_by=tuple(Grouping(g.column, g.period) for g in q.group_by or ()),
                 limit=q.limit,
@@ -3354,6 +3607,11 @@ class RpcService:
             )
         store, table = await self._store_ready(call, table)
         label = await self._attachment_label(call, table, params.rows)
+        if table.assignment is not None:
+            # Two people write such an entry. Its label starts at the class of
+            # the table, so that a confirmation with a photo of that class is
+            # no write below it.
+            label = label.join(Label(table.effective_class))
         if entry is not None and params.offline is not None and params.offline.label is not None:
             label = label.join(Label(self._offline_label(call, params.offline.label)))
         key = self._insert_key(params, entry)
@@ -3514,7 +3772,7 @@ class RpcService:
         scope, table = self._store_table(call, params.table)
         call.detail = True
         await self._decide(call, scope)
-        access = call.table_access(table, TableOperation.UPDATE)
+        access = call.table_access(table, TableOperation.UPDATE, params.set)
         await self._require_person_after_model(
             call,
             "write",
@@ -3532,15 +3790,29 @@ class RpcService:
                 tenant=call.principal.tenant,
                 app_id=call.release.app_id,
                 table=table,
-                where=params.where,
+                where=self._filter(call, params.where),
                 values=params.set,
                 access=access,
                 label=label,
+                step=self._update_step(call, table, params.set),
             ),
         )
         await self._observe_write(call, store, table)
         call.result_size = written.count
         return {"count": written.count}
+
+    @staticmethod
+    def _update_step(call: _Call, table: StoreTable, values: Mapping[str, Any]) -> TrailStep | None:
+        """What the trail of an assignable entry says about this update."""
+        if table.assignment is None:
+            return None
+        confirms = set(values) <= set(table.assignment.confirm)
+        return TrailStep(
+            "confirmed" if confirms else "changed",
+            call.now,
+            call.principal.sub,
+            columns=tuple(sorted(values)),
+        )
 
     async def _store_delete(self, call: _Call, raw: dict[str, Any]) -> Any:
         params: _StoreDelete = self._parse(_StoreDelete, raw)
@@ -3563,7 +3835,7 @@ class RpcService:
                 tenant=call.principal.tenant,
                 app_id=call.release.app_id,
                 table=table,
-                where=params.where,
+                where=self._filter(call, params.where),
                 access=access,
                 label=call.label,
             ),
@@ -3599,7 +3871,7 @@ class RpcService:
                     tenant=call.principal.tenant,
                     app_id=call.release.app_id,
                     table=table,
-                    where=params.where,
+                    where=self._filter(call, params.where),
                     max_rows=self._settings.export_max_rows,
                     access=access,
                 )
