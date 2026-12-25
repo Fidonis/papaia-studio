@@ -128,6 +128,19 @@ aufnehmen**: Die Plattform, nicht die App, fragt nach der Kamera, zeigt eine Vor
 das Foto wiederholen. Das Foto wird mit dem Eintrag gespeichert und nur den Personen gezeigt, die
 den Eintrag sehen dürfen. Brechen Sie ab, wird nichts gespeichert.
 
+## Dokumente auslesen
+
+In manchen Apps fotografieren Sie ein Papier oder wählen ein PDF, und ein Modell füllt die Felder aus. Nehmen
+Sie jede Seite auf, glatt und bei gutem Licht. Das Auslesen kann ein bis zwei Minuten dauern. Vergleichen Sie
+danach **jedes** Feld mit der Seite daneben:
+
+- Ein leeres Feld mit einem Hinweis wurde nicht gelesen. Füllen Sie es aus, falls es im Dokument steht.
+- „Dieser Wert steht nicht im gelesenen Text“ heißt: Sehen Sie genau hin, der Wert kann erfunden sein.
+- Gespeichert wird erst, wenn Sie den Knopf drücken.
+
+Manche Apps achten auf Hinweise auf Gefahrgut. „Keine Hinweise gefunden“ heißt nicht, dass keines dabei ist.
+Es entscheidet eine dafür ausgebildete Person.
+
 ## Dashboards: filtern und vergleichen
 
 - Ein **Filter** wirkt auf alles auf der Seite, das dieses Feld kennt; andere Teile sagen „Nicht

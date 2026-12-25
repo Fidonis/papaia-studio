@@ -22,6 +22,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
   [Setting up voice input](https://github.com/Fidonis/papaia-studio/blob/main/docs/guides/voice.md)
   before switching it on. A reverse proxy that sets `Permissions-Policy` itself has to allow
   `microphone=(self)` for the console.
+- Apps can read photographed documents and PDFs (ADR-0103). It works once a backend of the model catalog is
+  marked `images: true`; the pages then go to that backend. `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` (default
+  8192) and `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (default 120 s) bound a reading. Read
+  [Reading documents](https://github.com/Fidonis/papaia-studio/blob/main/docs/guides/documents.md) first.
 - Platform updates: `/run/papaia-halt` also carries the core's `write-lock.json`. While it is active Studio
   refuses writes with `STUDIO-HALT-003` (ADR-0100); no new mount or variable.
 - `PAPAIA_STUDIO_METRICS_TOKEN` in `.env` reaches gateway, app host, builder server and control plane. Empty, the

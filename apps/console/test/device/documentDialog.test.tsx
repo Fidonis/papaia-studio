@@ -38,7 +38,7 @@ function open(props: Partial<DocumentDialogProps> = {}) {
 }
 
 const choose = async (...files: File[]): Promise<void> => {
-  await userEvent.upload(screen.getByTestId("document-file"), files);
+  await userEvent.upload(await screen.findByTestId("document-file"), files);
 };
 const pages = (): number => screen.queryAllByRole("listitem").length;
 

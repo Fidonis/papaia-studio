@@ -1,4 +1,3 @@
-// @vitest-environment node
 /**
  * PDFs become pictures (ADR-0103), with the real reader and the PDFs of the
  * test set. Drawing uses the reader's own canvas for Node; how a browser under
@@ -7,7 +6,6 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { describe, expect, it } from "vitest";
@@ -21,10 +19,10 @@ interface NodeCanvas {
   getContext(type: "2d"): { getImageData(x: number, y: number, w: number, h: number): { data: Uint8ClampedArray } };
 }
 
-const require = createRequire(import.meta.url);
+const require = createRequire(join(import.meta.dirname, "pdf.test.ts"));
 const { createCanvas } = require("@napi-rs/canvas") as { createCanvas(width: number, height: number): NodeCanvas };
 const reader = dirname(require.resolve("pdfjs-dist/package.json"));
-const FILES = join(fileURLToPath(new URL("../../../..", import.meta.url)), "tests", "document-check", "files");
+const FILES = join(import.meta.dirname, "..", "..", "..", "..", "tests", "document-check", "files");
 
 /** Share of dark pixels per page: text was drawn, not only a white sheet. */
 const ink: number[] = [];

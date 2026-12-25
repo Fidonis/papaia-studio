@@ -148,6 +148,17 @@ Legend: **S** spoofing, **T** tampering, **R** repudiation, **I** information di
 | I | Recording or text ends up in logs or errors of the platform | Never written; the decision log records only the call and its result | LLM-05 |
 | D | Large or many recordings | Limits for length and size, rate limits, budgets, kill switch, platform halt | DAT-07, LLM-04 |
 
+**Reading documents** ([ADR-0103](../adr/0103-documents-read-by-a-model-and-checked-by-rules.md)) uses it too:
+
+| | Threat | Mitigation | Req. |
+|---|---|---|---|
+| T | A document tells the model to change values or to deny dangerous goods | The gateway writes the request and names the document as content; the answer has a fixed form; the check works on the copied text and the model can only raise its result; text that addresses a reading program is a sign itself; a person compares before saving | LLM-02 |
+| T | The model leaves out a line without saying so | Not detectable by rules; the page stands next to the values, `none` never means free of dangerous goods | – |
+| I | Pages of another person or app reach the model | Only photos of this app and the calling person; the same answer as for an unknown id | – |
+| I | A page is sent to a backend not approved for it | The label of the pages raises the frame before the backend is chosen | EGR-02 |
+| E | A crafted PDF attacks the shell | pdf.js runs in a worker under the shell's CSP without generated code and WebAssembly; the gateway never gets a PDF | – |
+| D | Many or large documents | Eight pages, 12 MiB, two per session and three per process at a time, budgets, kill switch, platform halt | LLM-04 |
+
 ### 4.8 Builder MCP server and external chat clients — TB9
 
 | | Threat | Mitigation | Req. |

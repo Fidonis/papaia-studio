@@ -275,6 +275,34 @@ Die Spracherkennung braucht ein Modell, das Ihre Verwaltung einrichtet
 Spracherkennung nicht eingerichtet ist, und man tippt. Mit **Ausprobieren** lassen sich die Befehle
 in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
 
+## Dokumente auslesen und auf Gefahrgut prüfen
+
+Mit dem Baustein **Dokument auslesen** fotografiert man ein Papier oder wählt ein PDF. Ein Modell schreibt
+den Text ab und füllt Ihre Felder aus; die Person vergleicht jeden Wert mit der Seite daneben, berichtigt
+ihn und speichert erst dann. Am schnellsten beginnen Sie mit der Vorlage **Lieferschein prüfen**.
+
+1. **Modell.** Sie sehen die Modelle, die Bilder lesen. Gibt es keines, muss Ihre Verwaltung eines
+   einrichten ([dokumente.md](dokumente.md)). Sie können weiterbauen; bis dahin füllen die Personen die
+   Felder selbst aus.
+2. **Tabelle und Felder.** Jedes geprüfte Dokument wird ein neuer Eintrag. Wählen Sie die Spalten zum
+   Auslesen. Ein Hinweis wie „oben rechts, beginnt mit LS“ hilft dem Modell und den Personen.
+3. **Höchstzahl der Seiten.** Eine bis acht. Ein längeres Dokument wird abgelehnt, damit niemand einen Teil
+   für das Ganze hält.
+4. **Bild und Text behalten**, wenn jemand später etwas nachsehen möchte. Beides kann Namen enthalten:
+   Wählen Sie die Klasse der Tabelle danach, denn sie entscheidet, welches Modell die Seiten lesen darf.
+5. **Auf Gefahrgut prüfen.** Feste Regeln achten auf UN-Nummern, Klassen, Verpackungsgruppen, Tunnelcodes,
+   begrenzte Mengen und andere Hinweise, im Text und in den Feldern. Mit einer Tabelle Ihrer Artikel und
+   deren UN-Nummern weist die App auch auf Ware hin, deren Papiere nichts sagen.
+
+Die Prüfung kennt vier Ergebnisse: *Hinweise gefunden*, *möglich*, *keine Hinweise gefunden* und *nicht
+lesbar*. **Sie sagt nie, dass kein Gefahrgut dabei ist.** Ein Modell kann eine Zeile übersehen, und die
+Regeln sehen nur, was es abgeschrieben hat. Es entscheidet eine dafür ausgebildete Person; bauen Sie keinen
+Ablauf, der diese Person auslässt.
+
+Eine App mit diesem Baustein nutzt ein Modell. Nach dem Lesen ihrer Tabellen warten das Ändern von
+Einträgen, das Abhaken einer Checkliste und das Senden auf eine Bestätigung. Legen Sie solche Teile in eine
+eigene App, wenn das stört.
+
 ## Teilen
 
 1. Klicken Sie im Baukasten auf **Zur Freigabe einreichen**. Der erste Schritt fragt: **Wer soll die

@@ -124,10 +124,17 @@ spec:
   location: local                              # local | eu | third_country
   max_class: professional_secret
   api_key_ref: env:PAPAIA_STUDIO_SECRET_LLM_LOCAL
+  # images: true                               # the model reads pictures: apps may send it documents
 ```
 
 The gateway routes each request to a backend whose `max_class` covers the highest class in the
 request context; if none qualifies, the call is denied.
+
+## Reading documents
+
+Apps can have a model read photographed documents and PDFs. Off until a backend is marked
+`images: true` in the model catalog. **From then on the pages go to that backend, with everything on
+them.** Settings, checklist and measuring a model: [documents.md](documents.md).
 
 ## Voice input
 

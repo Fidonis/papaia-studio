@@ -284,6 +284,30 @@ Speech recognition needs a model that your administration sets up ([voice.md](vo
 it the app still works: it says that speech recognition is not set up, and people type. With
 **Try out** you can type the commands in the preview; it uses sample data and never records.
 
+## Reading documents and checking them for dangerous goods
+
+The building block **Read document** lets people photograph a paper or choose a PDF. A model copies the
+text and fills in your fields; the people compare every value with the page next to it, correct it
+and only then save. The quickest start is the template **Check a delivery note**.
+
+1. **Model.** You see the models that read images. If there is none, your administration has to set one
+   up ([documents.md](documents.md)). You can build on; until then people fill in the fields themselves.
+2. **Table and fields.** Every checked document becomes one new entry. Choose the columns to read. A hint
+   such as "top right, starts with LS" helps the model and the people.
+3. **Most pages.** One to eight. A longer document is refused, so that nobody takes a part for the whole.
+4. **Keep picture and text**, if somebody may want to look something up later. Both can hold names: set
+   the class of the table accordingly, because it decides which model may read the pages.
+5. **Check for dangerous goods.** Fixed rules look for UN numbers, classes, packing groups, tunnel codes,
+   limited quantities and other signs, in the text and in the fields. With a table of your own articles
+   and their UN numbers the app also points out goods whose papers say nothing.
+
+The check has four results: *signs found*, *possible*, *no indication found* and *not readable*. **It never
+says that a consignment is free of dangerous goods.** A model can overlook a line, and the rules only see
+what it copied. A qualified person decides; do not build a process that skips this person.
+
+An app with this block uses a model. After reading its tables, changing entries, ticking off a checklist
+and sending wait for a confirmation. Put such parts into an app of their own when that gets in the way.
+
 ## Sharing
 
 1. Click **Submit for approval**. The platform shows:

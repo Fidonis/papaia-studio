@@ -222,7 +222,9 @@ export function neutralScreens(kind: StarterKind, opts: NeutralOptions = {}): Sc
     display: [{ label: f.name, type: "text" }, { label: f.category, type: "choice" }, { label: f.value, type: "decimal" }, { label: f.date, type: "date" }],
     dashboard: [{ label: f.name, type: "text" }, { label: f.category, type: "choice" }, { label: f.value, type: "decimal" }, { label: f.date, type: "date" }],
   };
-  const columns = columnsOf(fields.length > 0 ? fields : defaults[kind]);
+  // Pictures cannot be read from a document; an app that only names pictures starts with the usual fields.
+  const named = kind === "document" ? fields.filter((field) => field.type !== "photo") : fields;
+  const columns = columnsOf(named.length > 0 ? named : defaults[kind]);
   // The neutral dashboard and display group by a category with two generic choices.
   const withChoices = fields.length === 0 && (kind === "dashboard" || kind === "display") ? columns.map((col) => (col.label === f.category ? { ...col, type: "choice" as const, options: [f.categoryA, f.categoryB] } : col)) : columns;
   const table = { name: "entries", label: x.entries, class: "internal" as const, columns: withChoices };
@@ -234,22 +236,21 @@ export function neutralScreens(kind: StarterKind, opts: NeutralOptions = {}): Sc
     // The page and its text are kept, so that a value can be looked up later.
     const page = { name: columnName(x.page, new Set(withChoices.map((c) => c.name))), label: x.page, type: "photo" as const };
     const text = { name: columnName(x.fullText, new Set([...withChoices.map((c) => c.name), page.name])), label: x.fullText, type: "longtext" as const };
-    const readable = withChoices.filter((c) => c.type !== "photo");
     const read: Block = {
       id: "read-document",
       type: "document",
       model: opts.model ?? "default",
       table: "entries",
-      fields: readable.map((c) => ({ column: c.name })),
+      fields: withChoices.map((c) => ({ column: c.name })),
       pageColumn: page.name,
       textColumn: text.name,
     };
     return {
       ...base,
-      tables: [{ ...table, columns: [...readable, page, text] }],
+      tables: [{ ...table, columns: [...withChoices, page, text] }],
       screens: [
         { id: "main", title, blocks: [introBlock, read] },
-        { id: "entries", title: x.allEntries, blocks: [{ ...list, title: x.entries, columns: readable.map((c) => ({ field: c.name })) }] },
+        { id: "entries", title: x.allEntries, blocks: [{ ...list, title: x.entries, columns: withChoices.map((c) => ({ field: c.name })) }] },
       ],
     };
   }

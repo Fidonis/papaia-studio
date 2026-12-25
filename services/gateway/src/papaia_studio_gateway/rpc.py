@@ -3166,6 +3166,7 @@ class RpcService:
         except RpcError as exc:
             if exc.code is ErrorCode.UNAVAILABLE and isinstance(exc.__cause__, LlmBackendError):
                 exc.message_key = "gateway.document_failed"
+                _LOG.info("document not read: %s", exc.detail)
             raise
         if answer is None:
             raise reason_error("document_too_long", ErrorCode.PAYLOAD_TOO_LARGE)
@@ -3174,6 +3175,8 @@ class RpcService:
                 answer, params.fields, page_count=len(pages), checks=params.checks
             )
         except DocumentAnswerError as exc:
+            # Names what is wrong with the form of the answer, never a part of it.
+            _LOG.info("document not read: the answer has another form: %s", exc)
             raise reason_error("document_failed", ErrorCode.UNAVAILABLE, str(exc)) from None
         await self._raise(call, MODEL_OUTPUT)
         fields = {

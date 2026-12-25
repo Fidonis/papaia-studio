@@ -174,7 +174,8 @@ Toolchain: Python ≥ 3.12 with [uv](https://docs.astral.sh/uv/), Node.js ≥ 22
   in the roadmap's deferred register; changes per release are in the [changelog](CHANGELOG.md).
 - Guides: [using apps](docs/guides/end-user.md) · [building apps](docs/guides/builder.md) ·
   [reviewing](docs/guides/reviewer.md) · [administration](docs/guides/admin.md) ·
-  [screens](docs/guides/display.md) · [voice input](docs/guides/voice.md)
+  [screens](docs/guides/display.md) · [voice input](docs/guides/voice.md) ·
+  [reading documents](docs/guides/documents.md)
   (German: [docs/guides/de/](docs/guides/de/))
 - [Templates, prompt pack and vetted libraries](templates/README.md)
 - [Contributing](CONTRIBUTING.md) · [Governance](GOVERNANCE.md) · [Code of conduct](CODE_OF_CONDUCT.md)

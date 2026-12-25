@@ -1,0 +1,90 @@
+# Setting up the reading of documents
+
+*German version: [de/dokumente.md](de/dokumente.md).*
+
+For administrators. Apps can photograph a paper or take a PDF, have a model fill in fields and look for signs
+of dangerous goods. This is **off** until a backend of the model catalog is marked as able to read images. Apps
+work without it: they say so, and people fill in the fields themselves. The decision behind it is
+[ADR-0103](../adr/0103-documents-read-by-a-model-and-checked-by-rules.md).
+
+## Where the pages go
+
+```
+photo or PDF ─► dialog of the platform makes pictures ─► gateway stores them for the app ─► model ─► text and values ─► person checks ─► entry
+```
+
+- **The whole page goes to the backend you mark**, with every name and signature on it. If the backend is your
+  own, it stays with you. If a provider runs it, the page goes to that provider.
+- What the backend logs or keeps is outside papaia Studio's control. Check it first.
+- papaia Studio stores each page as a photo of the app. Neither page nor text is written to a log.
+
+## What you need
+
+1. **A model that reads images** behind an address that answers `POST {base_url}/chat/completions` with
+   messages of the type `image_url` (JPEG as a `data:` address) and with `response_format: json_object`.
+   papaia Studio ships no model.
+2. **The mark in the model catalog**: `images: true` at the backend. A second administrator approves it.
+
+   ```yaml
+   apiVersion: papaia-studio/v1
+   kind: LlmModel
+   metadata: { name: documents }
+   spec:
+     backends:
+       - id: local-documents
+         base_url: http://llm-proxy.internal/v1
+         model: some-model-that-reads-images
+         location: local
+         max_class: personal
+         images: true
+   ```
+
+   In a `kind: LlmBackend` document, `images: true` holds for every alias of the document.
+3. **The right class.** Delivery notes often hold names. The class of the app's table decides which backend may
+   read the page; a backend below that class is not asked, and the app says that it is not allowed.
+4. **Within the papaia platform:** the platform catalog has to list the alias with its highest class.
+5. **Room for long answers.** The model repeats the text of all pages. `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS`
+   (default 8192) and `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (default 120 seconds) bound that; the context window of
+   the model has to hold pictures and answer.
+
+## Measure the model before people rely on it
+
+papaia Studio cannot say how well your model reads. The repository holds 28 made-up delivery notes, German and
+English, clean, skewed, dark, worn and written by hand, with and without dangerous goods and with traps:
+
+```sh
+make bootstrap
+export DOCUMENT_CHECK_KEY=...        # only if the address needs a key
+uv run --package papaia-studio-gateway python tests/document-check/measure.py \
+  --base-url https://models.example.com/v1 --model some-model-that-reads-images --repeat 3
+```
+
+The report lists apart:
+
+| Line | Meaning |
+|---|---|
+| misses | Dangerous goods in the note, and the app says "no indication found". **Should be 0** |
+| false alarms | Harmless note, and the app says "signs found" or "possible". Two notes of the set do so on purpose |
+| not readable | The app gives no result. One note of the set cannot be read by anybody |
+| fields wrong | Values that differ from the note, and how many the app marks by itself |
+
+Add notes from your own work before you decide: the set is small and made up. Repeat the measurement when the
+model changes.
+
+## What the check can and cannot do
+
+- It finds signs in the text the model copied and in the fields: UN numbers, transport entries, class, packing
+  group, tunnel code, limited quantities, hazard statements and words, and articles of a list the app keeps.
+- **It cannot find what the model left out**, or goods whose papers say nothing and that are not on the list.
+- It never says that a consignment is free of dangerous goods. It does not replace the checks and the
+  qualified person that the transport rules ask for.
+
+## When something does not work
+
+| What people see | Cause and remedy |
+|---|---|
+| "The model of this app cannot read images" | No backend of the alias has `images: true`, or the alias is missing |
+| "This app is not allowed to do this" | The class of the page is above that of the backend or of the platform catalog |
+| "More text than can be read at once" | The answer reached the token limit: raise it, or use fewer pages |
+| "The document could not be read" | The backend failed, took too long or did not answer in the agreed form; the gateway's log names the kind of failure without content |
+| "This PDF is protected with a password" | Use a copy without a password, or photograph the pages |

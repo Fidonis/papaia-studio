@@ -88,6 +88,7 @@ All values are documented inline in [values.yaml](values.yaml) and validated by
 | `oidc.claims.subject` / `oidc.graphBaseUrl` | `sub` / Graph v1.0 | `oid` for Entra ID directly (S7) |
 | `identity.grantRefreshSeconds`, `connectors.contextAssertionTtl`, `kiosk.acrValues`, `knowledgeMap.url`, `dataSources.*` | see values.yaml | Release 0.2 features (M6, S1, S9, KM-5, C3, C9) |
 | `speech.model` / `speech.maxBytes` / `speech.timeoutSeconds` | `""` / `1048576` / `60` | Speech recognition (ADR-0090): alias of the model catalog whose backends serve `/audio/transcriptions`; empty: apps offer typing only |
+| `documents.maxTokens` / `documents.timeoutSeconds` | `8192` / `120` | Reading documents (ADR-0103): longest answer in tokens, longest reading in seconds |
 | `mail.*` | off | Outbound mail as a checked sink (ADR-0043); password key `smtp-password`, egress rule `mail.egress` |
 | `demoConnector.enabled` | `true` | Synthetic data for previews and training |
 | `builderMcp.enabled` / `builderMcp.host` | `false` / `""` | Builder MCP server at `https://<host>/mcp` on its own host (no ingress path rewrite); secret key `builder-client-secret` |

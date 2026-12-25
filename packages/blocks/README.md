@@ -86,6 +86,22 @@ same target. The preview shows samples and says so.
 
 The derivation adds one `{kind: egress, channel: flow, targets}` for both. A display app takes neither.
 
+## Document block
+
+`{type: "document", model, table, fields: [{column, label?, hint?}], maxPages?, pageColumn?, textColumn?,
+check?, submitLabel?, successMessage?}` reads a photographed document or a PDF into the columns of an app table
+(ADR-0103). The shell takes the pages (`media.captureDocument`), a model that sees images copies them
+(`documents.read`), and the person compares, corrects and saves a new row. A value that was not read stays
+empty with a note; one that the copied text does not hold is marked.
+
+`check {kind: "dangerous_goods", resultColumn?, signsColumn?, articles? {table, articleColumn, unColumn}}`
+runs `checkDangerousGoods` (`src/checks/dangerous-goods.ts`) on the text and the fields. Its states are
+`found`, `possible`, `none` and `unreadable`; `none` is no all-clear, and the block says so. The view of the
+model can only raise the result.
+
+The derivation adds the photo permission and one `{kind: llm, models, with_data: true}`. A display app does not
+take the block. The preview shows a made-up reading and says so.
+
 ## Figures of Data metrics
 
 `src/render/combine.ts` says how groups of a Data metric become one figure: `sum` and `count` add up,
