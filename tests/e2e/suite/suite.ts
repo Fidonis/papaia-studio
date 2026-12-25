@@ -248,7 +248,7 @@ export function orderApp(browser: Browser): Promise<PublishedApp> {
 }
 
 /** A block app shared with the team purchasing and `groups`, released after a review; `spec` is the rest of the manifest. */
-export async function blockApp(browser: Browser, slug: string, name: string, document: object, spec: string, groups: readonly string[] = []): Promise<PublishedApp> {
+export async function blockApp(browser: Browser, slug: string, name: string, document: object, spec: string, groups: readonly string[] = [], deputy: DevUser = USERS.authorQ2): Promise<PublishedApp> {
   const page = await signIn(browser, AUTHOR);
   const api = new Api(page);
   const screens = JSON.stringify(document, null, 2);
@@ -276,7 +276,7 @@ ${spec}`;
   const files = [...templateFiles("block-app").filter((file) => own[file.path] === undefined), ...Object.entries(own).map(([path, text]) => ({ path, content_base64: encoded(text) }))];
   const app = await api.json<{ id: string }>("POST", "/api/v1/apps", { slug, name, team: "purchasing", files, via: "ui" });
   const me = await api.json<{ sub: string }>("GET", "/api/v1/me");
-  await api.json("PUT", `/api/v1/apps/${app.id}/owners`, { accountable: me.sub, deputy: await new IdpAdmin().userId(USERS.authorQ2) });
+  await api.json("PUT", `/api/v1/apps/${app.id}/owners`, { accountable: me.sub, deputy: await new IdpAdmin().userId(deputy) });
   const release = await api.json<{ id: string; status: string }>("POST", `/api/v1/apps/${app.id}/releases`, { draft: "main" });
   if (release.status !== "approved") await approveRelease(browser, slug);
   await expect.poll(async () => (await api.request("GET", `/api/v1/apps/${slug}/launch`)).status(), { timeout: 30_000 }).toBe(200);

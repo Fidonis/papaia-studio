@@ -17,6 +17,10 @@ const PHONE = { width: 390, height: 844 };
 const WORKFLOW = "suite-driver-order";
 const DRIVER = USERS.authorQ2;
 const OTHER_DRIVER = USERS.dataOwner;
+/** Their name in the directory of the test realm. */
+const OTHER_DRIVER_NAME = "Dora Owner";
+/** Second owner of the app; owners see every entry, so neither driver may be one. */
+const DEPUTY = USERS.hrUser;
 const PHOTO = join(REPO_ROOT, "tests", "e2e", "full-stack", "fixtures", "photo-with-gps.jpg");
 /** The dispatcher's group; it exists for this run only. */
 const DISPATCH = `dispatch-${run}`;
@@ -35,6 +39,14 @@ let givenOrder = "";
 const frameOf = (page: Page): FrameLocator => page.frameLocator('iframe[name^="ty:"]');
 const entry = (page: Page, customer: string) => frameOf(page).locator(".pb-entry").filter({ hasText: customer });
 const phone = (browser: Browser, user: Parameters<typeof signIn>[1]): Promise<Page> => signIn(browser, user, { locale: "de-DE", viewport: PHONE });
+
+/** The state of an order once papaia Flow has got that far; the list reads it again on request. */
+async function reaches(page: Page, customer: string, state: string): Promise<void> {
+  await expect(async () => {
+    await frameOf(page).getByRole("button", { name: "Aktualisieren: Erfasste Aufträge" }).click();
+    await expect(entry(page, customer)).toContainText(state, { timeout: 2_000 });
+  }).toPass({ timeout: 45_000 });
+}
 
 async function shot(page: Page, info: TestInfo, name: string): Promise<void> {
   await info.attach(name, { body: await page.screenshot(), contentType: "image/png" });
@@ -104,6 +116,8 @@ test.beforeAll(async ({ browser }) => {
   requireStack();
   await pairWithFlow();
   await stepApp(browser);
+  // The directory knows a person from the first sign-in on: as an owner, and to be given an order.
+  for (const user of [DRIVER, OTHER_DRIVER, APPROVER, DEPUTY]) await (await signIn(browser, user)).context().close();
   groupId = await idp.createGroup(DISPATCH);
   await idp.addToGroup(APPROVER, groupId);
   const screens = await template();
@@ -141,6 +155,8 @@ test.beforeAll(async ({ browser }) => {
   offline:
     tables: [orders]
 `,
+    [],
+    DEPUTY,
   );
 });
 
@@ -162,8 +178,9 @@ test("an order recorded before the workflow is enabled is saved, waits and is ha
   await enableWorkflow(browser, WORKFLOW);
   await expect(async () => {
     await entry(page, EARLY).getByRole("button", { name: /^Jetzt übergeben/u }).click();
-    await expect(entry(page, EARLY)).toContainText("Wartet auf eine Entscheidung", { timeout: 3_000 });
+    await expect(entry(page, EARLY)).toContainText("Übergeben am", { timeout: 5_000 });
   }).toPass({ timeout: 45_000 });
+  await reaches(page, EARLY, "Wartet auf eine Entscheidung");
   await expect(entry(page, EARLY).getByRole("button", { name: /übergeben/u })).toHaveCount(0);
   await page.context().close();
 });
@@ -196,14 +213,14 @@ test("an order recorded without a connection waits on the device and is stored a
   await expect(page.getByText("Gespeicherte Einträge wurden gesendet.")).toBeVisible({ timeout: 45_000 });
   await page.goto(`/a/${app.slug}`);
   await expect(entry(page, OFFLINE)).toHaveCount(1);
-  await expect(entry(page, OFFLINE)).toContainText("Wartet auf eine Entscheidung");
+  await reaches(page, OFFLINE, "Wartet auf eine Entscheidung");
   await page.context().close();
 });
 
 test("another driver sees neither the orders nor the photo, also with the link", async ({ browser }) => {
   const page = await phone(browser, OTHER_DRIVER);
   await page.goto(`/a/${app.slug}`);
-  await expect(frameOf(page).getByText("Noch keine Einträge.")).toBeVisible();
+  await expect(frameOf(page).getByRole("region", { name: "Erfasste Aufträge" })).toContainText("Noch keine Einträge.");
   await page.goto(`/a/${app.slug}/orders/${photoOrder}`);
   await expect(frameOf(page).getByText("Diesen Eintrag gibt es nicht, oder Sie dürfen ihn nicht sehen.")).toBeVisible();
   // The id of the photo opens nothing either: asked with a frame of the app, as the shell would.
@@ -249,9 +266,9 @@ test("the dispatcher sees all orders, opens order and photo through the link, an
 test("the driver reads what became of each order", async ({ browser }, info) => {
   const page = await phone(browser, DRIVER);
   await page.goto(`/a/${app.slug}`);
+  await reaches(page, WITH_PHOTO, "Genehmigt");
+  await reaches(page, OFFLINE, "Abgelehnt");
   await expect(entry(page, EARLY)).toContainText("Wartet auf eine Entscheidung");
-  await expect(entry(page, WITH_PHOTO)).toContainText("Genehmigt");
-  await expect(entry(page, OFFLINE)).toContainText("Abgelehnt");
   await shot(page, info, "states-de");
   // Nothing is wider than the phone.
   expect(await frameOf(page).locator("body").evaluate((body) => body.scrollWidth <= body.ownerDocument.documentElement.clientWidth)).toBe(true);
@@ -259,10 +276,6 @@ test("the driver reads what became of each order", async ({ browser }, info) => 
 });
 
 test("the dispatcher records an order for today and gives it to a driver", async ({ browser }, info) => {
-  const driver = await phone(browser, OTHER_DRIVER);
-  const { display_name: name } = await new Api(driver).json<{ display_name: string }>("GET", "/api/v1/me");
-  await driver.context().close();
-
   const page = await phone(browser, APPROVER);
   const form = await openForm(page);
   await fill(form, GIVEN, await today(page));
@@ -273,12 +286,12 @@ test("the dispatcher records an order for today and gives it to a driver", async
 
   const list = await open(page, "Aufträge zuweisen");
   const order = entry(page, GIVEN);
-  await order.getByRole("combobox").selectOption({ label: name });
+  await order.getByRole("combobox").selectOption({ label: OTHER_DRIVER_NAME });
   await order.getByRole("button", { name: /^Zuweisen/u }).click();
-  await expect(list.getByText(`„${GIVEN}“ ist ${name} zugewiesen.`)).toBeVisible();
+  await expect(list.getByText(`„${GIVEN}“ ist ${OTHER_DRIVER_NAME} zugewiesen.`)).toBeVisible();
   await expect(order).toHaveCount(0); // no longer among those nobody has
   await list.getByRole("button", { name: "Zugewiesen", exact: true }).click();
-  await expect(order).toContainText(`${name} zugewiesen`);
+  await expect(order).toContainText(`${OTHER_DRIVER_NAME} zugewiesen`);
   await shot(page, info, "assigned-de");
   await page.context().close();
 });
