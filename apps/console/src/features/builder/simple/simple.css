@@ -34,7 +34,8 @@
 @media (max-width: 30rem) { .simple-source__form { padding: var(--space-4); } }
 
 .starter-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); }
-.starter-grid > li { display: flex; }
+/* Choices of a template stand below its card. */
+.starter-grid > li { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .starter-card {
   flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2);
   padding: var(--space-5); min-height: 11rem; text-align: left; cursor: pointer;
