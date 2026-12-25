@@ -192,7 +192,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **Reviewers see every change since the last version a review approved**, a first version as a whole. The page
   showed only the last saved step, often just the audience, while a changed text stayed invisible. New
-  `GET /api/v1/reviews/{id}/code-diff`.
+  `GET /api/v1/reviews/{id}/code-diff`. The lines of the bundled runtime files load when a file is opened.
 - The reason of a review decision can be read: by everyone who may read the review, and, for a rejection or
   requested changes, by the people responsible for the app with the version, without the reviewer's name. They
   also see which approvals are missing and until when, that the works council holds a version, and why; such
