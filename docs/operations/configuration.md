@@ -362,7 +362,7 @@ empty list and `link_allow_unlisted: false` every link is refused (ADR-0025, ADR
 | `BuilderClient` | External MCP client registration with class ceiling and switch; registered in the console, not sent by `admin apply` | [ADR-0008](../adr/0008-builder-clients-data-ceiling.md), [ADR-0099](../adr/0099-registered-chat-clients.md) |
 
 `papaia-studio admin apply --dry-run` shows the diff. New entries and changes that weaken protection wait
-for a second administrator (GOV-18); the command names them as `waiting for a second administrator` and
+for an approval (GOV-18), by a second administrator while four eyes are on; the command names them as `waiting for approval` and
 exits with an error when a document was refused. The control plane does not read these files at
 start-up. Starting point: [deploy/config-examples](../../deploy/config-examples/).
 
@@ -434,7 +434,7 @@ keys must all differ. See [services/control-plane/README.md](../../services/cont
 | `PAPAIA_STUDIO_CP_LOG_LEVEL` / `PAPAIA_STUDIO_CP_HOST` / `PAPAIA_STUDIO_CP_PORT` | `info` / `0.0.0.0` / `8080` | Server |
 | `PAPAIA_STUDIO_CP_LOG_FORMAT` | `json` | `json` or `text` (text only for development) |
 | `PAPAIA_STUDIO_CP_CATALOG_SEED_DIR` | — | Read-only directory `<tenant>/<collection>/<name>.yaml` (connectors, data-sources, views, llm-models). Missing entries are created at start-up without a second person (actor `system:seed`, trail `catalog.seed_applied`); existing entries are never overwritten (ADR-0035) |
-| `PAPAIA_STUDIO_CP_PLATFORM_SERVICES_FILE` | — | Platform catalog rendered by the core (`<PAPAIA_CONFIG_DIR>/platform/services.json`, mounted read-only at `/run/papaia/platform`; S-03, ADR-0070), checked with the shared contract package. Entries become offered connections ("Verwaltung › Anbindungen"), never connectors. Unset or absent: stand-alone, no platform connections. Its `approvals.four_eyes` is the four-eyes setting for reviews and connection approval ([four-eyes.md](../governance/four-eyes.md)); unset, absent or unreadable means `on` |
+| `PAPAIA_STUDIO_CP_PLATFORM_SERVICES_FILE` | — | Platform catalog rendered by the core (`<PAPAIA_CONFIG_DIR>/platform/services.json`, mounted read-only at `/run/papaia/platform`; S-03, ADR-0070), checked with the shared contract package. Entries become offered connections ("Verwaltung › Anbindungen"), never connectors. Unset or absent: stand-alone, no platform connections. Its `approvals.four_eyes` is the four-eyes setting for every approval ([four-eyes.md](../governance/four-eyes.md)); unset, absent or unreadable means `on` |
 | `PAPAIA_STUDIO_CP_PLATFORM_SERVICES_POLL_SECONDS` | `30` | How often the job `platform_catalog_sync` reads the catalog (5–30, own loop and lock); a new or removed entry shows within twice this |
 | `PAPAIA_STUDIO_CP_PLATFORM_GROUPS_FILE` | — | Group directory rendered by the core (`<PAPAIA_CONFIG_DIR>/platform/groups.json`, same read-only mount at `/run/papaia/platform`; RE-14): group ids, paths and display names, never members. Groups that are not technical are offered in the share dialog; shares bind to the group id. Read at most every 30 s, the last valid version is kept. Unset or absent: groups cannot be chosen |
 | `PAPAIA_STUDIO_CP_PLATFORM_SERVICES_TENANT` | `PAPAIA_STUDIO_CP_DEFAULT_TENANT` | Tenant the offered sources belong to |

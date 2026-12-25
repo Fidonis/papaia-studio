@@ -320,6 +320,30 @@ def test_console_reads_the_app_domain_of_the_core(tmp_path: Path) -> None:
     assert console["PAPAIA_STUDIO_CORE_APP_DOMAIN"] == "example-apps.com"
 
 
+def test_a_key_in_use_wins_over_a_generated_one(tmp_path: Path) -> None:
+    """An update adds generated keys; what an installation set before stays in force (ADR-0107)."""
+    settings = {
+        "SESSION_ENCRYPTION": ("papaia-studio-gateway", "PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY"),
+        "PSEUDONYM": ("papaia-studio-gateway", "PAPAIA_STUDIO_PSEUDONYM_KEY"),
+        "TRAIL_PSEUDONYM": ("papaia-studio-control-plane", "PAPAIA_STUDIO_CP_TRAIL_PSEUDONYM_KEY"),
+        "TRAIL_MAPPING": ("papaia-studio-control-plane", "PAPAIA_STUDIO_CP_TRAIL_MAPPING_KEY"),
+        "ATTRIBUTE_SIGNING": (
+            "papaia-studio-control-plane",
+            "PAPAIA_STUDIO_CP_ATTRIBUTE_SIGNING_KEY",
+        ),
+        "DATA_ENCRYPTION": ("papaia-studio-control-plane", "PAPAIA_STUDIO_CP_DATA_ENCRYPTION_KEY"),
+    }
+    generated = {f"PAPAIA_STUDIO_{name}_COOKIE_SECRET": f"generated-{name}" for name in settings}
+    used = {f"PAPAIA_STUDIO_{name}_KEY": f"in-use-{name}" for name in settings}
+    updated = _render(tmp_path, **generated, **used)["services"]
+    fresh = _render(tmp_path, **generated)["services"]
+    for name, (service, variable) in settings.items():
+        assert updated[service]["environment"][variable] == f"in-use-{name}"
+        assert fresh[service]["environment"][variable] == f"generated-{name}"
+    migrate = updated["papaia-studio-migrate"]["environment"]
+    assert migrate["PAPAIA_STUDIO_CP_TRAIL_PSEUDONYM_KEY"] == "in-use-TRAIL_PSEUDONYM"
+
+
 # --- single domain or second domain (E-20) -----------------------------------
 
 

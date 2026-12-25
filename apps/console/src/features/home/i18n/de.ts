@@ -22,6 +22,6 @@ export const homeDe = {
     intro: "In drei Schritten zu einer App, die Ihr Team nutzen kann:",
     template: { title: "Vorlage wählen", body: "Beginnen Sie mit einer fertigen App, zum Beispiel einer Liste für Belege." },
     column: { title: "Spalte ergänzen", body: "Ergänzen Sie, was Ihr Team festhalten möchte." },
-    share: { title: "Teilen und einreichen", body: "Wählen Sie Ihre Gruppe. Eine zweite Person prüft die App, bevor andere sie nutzen." },
+    share: { title: "Teilen und einreichen", body: "Wählen Sie Ihre Gruppe. Die App wird geprüft, bevor andere sie nutzen." },
   },
 };

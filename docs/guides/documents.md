@@ -23,7 +23,7 @@ photo or PDF ─► dialog of the platform makes pictures ─► gateway stores 
 1. **A model that reads images** behind an address that answers `POST {base_url}/chat/completions` with
    messages of the type `image_url` (JPEG as a `data:` address) and with `response_format: json_object`.
    papaia Studio ships no model.
-2. **The mark in the model catalog**: `images: true` at the backend. A second administrator approves it.
+2. **The mark in the model catalog**: `images: true` at the backend. An administrator approves it, a second one while four eyes are on.
 
    ```yaml
    apiVersion: papaia-studio/v1

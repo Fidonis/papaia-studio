@@ -62,8 +62,11 @@ class ConfigError(ValueError):
 
 
 def _decode_key(value: str, *, name: str, length: int | None = None, minimum: int = 0) -> bytes:
+    # Both alphabets: papaia-ctl generates keys in base64url (ADR-0107). A value
+    # in the standard alphabet decodes to the same bytes as before.
+    text = value.strip().replace("-", "+").replace("_", "/")
     try:
-        raw = base64.b64decode(value.strip(), validate=True)
+        raw = base64.b64decode(text, validate=True)
     except (binascii.Error, ValueError) as exc:
         raise ValueError(f"{name} must be base64 encoded") from exc
     if length is not None and len(raw) != length:

@@ -6,7 +6,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.addIntro",
-    "text": "The program must support the device sign-in (RFC 8628). It can sign in once a second person has agreed.",
+    "text": "The program must support the device sign-in (RFC 8628). It can sign in once its registration is approved.",
     "kind": "text"
   },
   {
@@ -46,7 +46,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.editIntro",
-    "text": "A lower data class and a new name apply at once, also to running connections. A higher data class waits for a second person.",
+    "text": "A lower data class and a new name apply at once, also to running connections. A higher data class waits for an approval.",
     "kind": "text"
   },
   {
@@ -56,7 +56,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.fourEyes",
-    "text": "Switching off, lowering and renaming apply at once. Adding, switching on and raising need a second person.",
+    "text": "Switching off, lowering and renaming apply at once. Adding, switching on and raising need an approval, by a second person while the four-eyes principle is on.",
     "kind": "text"
   },
   {
@@ -146,12 +146,12 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.switchOffText",
-    "text": "Running connections of this program stop within seconds. Other programs go on working. Switching it on again needs a second person.",
+    "text": "Running connections of this program stop within seconds. Other programs go on working. Switching it on again needs an approval.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/clients:clients.switchOffTextWaiting",
-    "text": "Running connections of this program stop within seconds. Other programs go on working. The waiting change is withdrawn, and switching it on again needs a second person.",
+    "text": "Running connections of this program stop within seconds. Other programs go on working. The waiting change is withdrawn, and switching it on again needs an approval.",
     "kind": "text"
   },
   {
@@ -181,7 +181,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.waiting",
-    "text": "Waiting for a second person",
+    "text": "Waiting for approval",
     "kind": "text"
   },
   {
@@ -276,7 +276,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.fourEyes",
-    "text": "Proposing changes nothing yet. Another platform administrator approves the proposal; with a works council, changes to works-council settings are approved by a works-council member.",
+    "text": "Proposing changes nothing yet. A platform administrator approves the proposal, another one while the four-eyes principle is on; with a works council, changes to works-council settings are approved by a works-council member.",
     "kind": "text"
   },
   {
@@ -321,7 +321,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.openIntro",
-    "text": "Start from the active preset or a shipped one, change what you need, check the changes against the active preset and propose. Nothing changes until a second person approves.",
+    "text": "Start from the active preset or a shipped one, change what you need, check the changes against the active preset and propose. Nothing changes until the proposal is approved.",
     "kind": "text"
   },
   {
@@ -356,7 +356,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.proposed",
-    "text": "Proposal saved. Another administrator must approve it before it takes effect.",
+    "text": "Proposal saved. It has to be approved before it takes effect.",
     "kind": "text"
   },
   {
@@ -401,12 +401,12 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.weakenSummary.one",
-    "text": "{count} change weakens protection. The second person sees this mark too.",
+    "text": "{count} change weakens protection. Whoever approves sees this mark too.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.weakenSummary.other",
-    "text": "{count} changes weaken protection. The second person sees this mark too.",
+    "text": "{count} changes weaken protection. Whoever approves sees this mark too.",
     "kind": "text"
   },
   {
@@ -476,7 +476,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.catalog.pendingCreationHint",
-    "text": "Newly created. It cannot be used until a second person confirms it.",
+    "text": "Newly created. It cannot be used until it is approved.",
     "kind": "text"
   },
   {
@@ -806,7 +806,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.fourEyes",
-    "text": "The change is saved as a proposal. A second platform administrator confirms it under Policies.",
+    "text": "The change is saved as a proposal and confirmed under Policies. While the four-eyes principle is on, a second platform administrator confirms it.",
     "kind": "text"
   },
   {
@@ -921,7 +921,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.proposed",
-    "text": "Proposal saved. It takes effect once a second person confirms it.",
+    "text": "Proposal saved. It takes effect once it is confirmed.",
     "kind": "text"
   },
   {
@@ -951,12 +951,12 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.singleAdmin.activateNowHint",
-    "text": "One time only. Without this, the choice waits for a second administrator.",
+    "text": "One time only. Without this, the choice waits for an approval.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.singleAdmin.bootstrap",
-    "text": "No profile has been activated yet. You can activate a profile that needs only one administrator (small or professional practice) yourself, once. This is recorded in the audit log and shown to every later administrator and to the works council. Every later change needs a second person.",
+    "text": "No profile has been activated yet. You can activate a profile that needs only one administrator (small or professional practice) yourself, once. This is recorded in the audit log and shown to every later administrator and to the works council. Every later change needs an approval, by a second person while the four-eyes principle is on.",
     "kind": "text"
   },
   {
@@ -1116,7 +1116,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.connectIntro",
-    "text": "Creates a proposal. A second administrator and the data owner must agree.",
+    "text": "Creates a proposal. An administrator and the data owner must agree; while the four-eyes principle is on, neither may be you.",
     "kind": "text"
   },
   {
@@ -1186,7 +1186,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.intro",
-    "text": "Everything the papaia platform offers appears here without manual work as soon as an add-on is installed. An offer allows nothing yet: \"Enable\" creates a proposal. The integration becomes usable only after a second administrator and the data owner agreed. Its functions are then pinned like for every integration.",
+    "text": "Everything the papaia platform offers appears here without manual work as soon as an add-on is installed. An offer allows nothing yet: \"Enable\" creates a proposal. The integration becomes usable only after an administrator and the data owner agreed. Its functions are then pinned like for every integration.",
     "kind": "text"
   },
   {
@@ -1266,7 +1266,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.proposed",
-    "text": "Proposal created. It waits for a second person and the data owner.",
+    "text": "Proposal created. It waits for an administrator and the data owner.",
     "kind": "text"
   },
   {
@@ -1901,7 +1901,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.fourEyesHint",
-    "text": "This change grants rights. It takes effect only after a second administrator approves it.",
+    "text": "This change grants rights. It takes effect only once approved. While the four-eyes principle is on, a second administrator approves it.",
     "kind": "text"
   },
   {
@@ -1921,7 +1921,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.outcome.pending",
-    "text": "The change is waiting for approval by a second person.",
+    "text": "The change is waiting for approval.",
     "kind": "text"
   },
   {
@@ -2276,7 +2276,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.confirmSecondText",
-    "text": "As the second person you confirm that this switch stays in place. Check the target and the reason.",
+    "text": "You confirm that this switch stays in place. Check the target and the reason.",
     "kind": "text"
   },
   {
@@ -2346,7 +2346,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.liftRequested",
-    "text": "Lifting is requested. A second person has to agree.",
+    "text": "Lifting is requested. The approval is still missing.",
     "kind": "text"
   },
   {
@@ -2841,7 +2841,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.policies.changesIntro",
-    "text": "Changes that grant rights take effect only after a second person approves them. You cannot approve your own proposals.",
+    "text": "Changes that grant rights take effect only once approved. While the four-eyes principle is on, you cannot approve your own proposals.",
     "kind": "text"
   },
   {
@@ -3996,7 +3996,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.settings.branding.fourEyesIntro",
-    "text": "Changes take effect only once a second platform administrator approves them (four eyes). This includes the logo and resetting.",
+    "text": "Changes take effect only once a platform administrator approves them. While the four-eyes principle is on, that has to be a second person. This includes the logo and resetting.",
     "kind": "text"
   },
   {
@@ -4101,7 +4101,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.settings.branding.pendingOwn",
-    "text": "You proposed this change. A second platform administrator has to approve it before everyone sees it. A new proposal replaces this one.",
+    "text": "You proposed this change. It has to be approved before everyone sees it. A new proposal replaces this one.",
     "kind": "text"
   },
   {
@@ -4401,7 +4401,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.offHint",
-    "text": "A person with the Studio reviewer role may also approve their own version. The audit log marks it as a self-approval.",
+    "text": "A person with the required role may also approve their own version, proposal or request. The audit log marks it as a self-approval.",
     "kind": "text"
   },
   {
@@ -4411,7 +4411,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.onHint",
-    "text": "A second person reviews. Nobody can approve their own version.",
+    "text": "A second person approves. Nobody can approve their own version, proposal or request.",
     "kind": "text"
   },
   {
@@ -4586,7 +4586,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.formIntro",
-    "text": "Your proposal takes effect once a second administrator approves it.",
+    "text": "Your proposal takes effect once an administrator approves it. While the four-eyes principle is on, that has to be a second person.",
     "kind": "text"
   },
   {
@@ -4761,7 +4761,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.waiting",
-    "text": "Waiting for a second person",
+    "text": "Waiting for approval",
     "kind": "text"
   },
   {
@@ -5141,7 +5141,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.users.mappingIntro",
-    "text": "Role changes take effect only after approval by a second person.",
+    "text": "Role changes take effect only after an approval, by a second person while the four-eyes principle is on.",
     "kind": "text"
   },
   {
@@ -11711,7 +11711,7 @@
   },
   {
     "key": "features/home/i18n:home.first.share.body",
-    "text": "Choose your group. A second person checks the app before others use it.",
+    "text": "Choose your group. The app is reviewed before others use it.",
     "kind": "text"
   },
   {
@@ -13521,7 +13521,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.builderSubmit.body",
-    "text": "Choose who should use the app. If it needs new data access or a wider reach, a second person reviews it before it appears in the catalog.",
+    "text": "Choose who should use the app. If it needs new data access or a wider reach, it is reviewed before it appears in the catalog.",
     "kind": "text"
   },
   {
@@ -13561,7 +13561,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.fourEyes.body",
-    "text": "You decide only on other people's apps, never on your own. The platform enforces this and records every decision with its reason.",
+    "text": "While the platform's four-eyes principle is on, you decide only on other people's apps. While it is off, you may approve your own as well; the audit log marks that as a self-approval. The platform enforces this and records every decision with its reason.",
     "kind": "text"
   },
   {
@@ -13591,7 +13591,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.inbox.body",
-    "text": "Everything waiting for you as the second person in one list: reviews, emergency stop confirmations, proposals and requests. You decide on the linked page, never in the list.",
+    "text": "Everything waiting for your decision in one list: reviews, emergency stop confirmations, proposals and requests. You decide on the linked page, never in the list.",
     "kind": "text"
   },
   {
@@ -15201,7 +15201,7 @@
   },
   {
     "key": "i18n/release02:release02.errors.codes.pending_creation",
-    "text": "This entry is still waiting for confirmation by a second person and cannot be used until then.",
+    "text": "This entry is still waiting for approval and cannot be used until then.",
     "kind": "text"
   },
   {
@@ -15256,7 +15256,7 @@
   },
   {
     "key": "i18n/release02:release02.myApps.auditRelevant.forceHint",
-    "text": "When enforced, the review duty applies regardless of the app. Lifting it needs a different person from the one who set it.",
+    "text": "When enforced, the review duty applies regardless of the app. While the four-eyes principle is on, lifting it needs a different person from the one who set it.",
     "kind": "text"
   },
   {
@@ -15286,7 +15286,7 @@
   },
   {
     "key": "i18n/release02:release02.myApps.auditRelevant.liftIntro",
-    "text": "A different person from the one who set the review duty must confirm this. The app's own setting stays.",
+    "text": "While the four-eyes principle is on, a different person from the one who set the review duty must confirm this. The app's own setting stays.",
     "kind": "text"
   },
   {
@@ -19646,7 +19646,7 @@
   },
   {
     "key": "i18n:base.admin.policy.fourEyes",
-    "text": "Policy changes take effect only after a second person confirms them.",
+    "text": "Policy changes take effect only once confirmed. While the four-eyes principle is on, a second person confirms them.",
     "kind": "text"
   },
   {
@@ -19696,7 +19696,7 @@
   },
   {
     "key": "i18n:base.admin.policy.proposed",
-    "text": "Change proposed; a second person has to confirm.",
+    "text": "Change proposed; it is waiting for confirmation.",
     "kind": "text"
   },
   {
@@ -20161,7 +20161,7 @@
   },
   {
     "key": "i18n:base.audit.events.kill.confirmed",
-    "text": "Emergency stop confirmed by a second person",
+    "text": "Emergency stop confirmed",
     "kind": "text"
   },
   {
@@ -21361,7 +21361,7 @@
   },
   {
     "key": "i18n:base.errors.codes.export_not_approved",
-    "text": "A second person has not approved the export yet.",
+    "text": "The export has not been approved yet.",
     "kind": "text"
   },
   {
@@ -22101,7 +22101,7 @@
   },
   {
     "key": "i18n:base.kill.intro",
-    "text": "The emergency stop takes effect within two seconds. A second person has to confirm it within 48 hours.",
+    "text": "The emergency stop takes effect within two seconds. It has to be confirmed within 48 hours, by a second person while the four-eyes principle is on.",
     "kind": "text"
   },
   {
@@ -22171,7 +22171,7 @@
   },
   {
     "key": "i18n:base.kill.liftRequestConfirm",
-    "text": "Lifting needs a second person. Your request lifts nothing yet: the switch stays active until another person with the emergency stop role agrees.",
+    "text": "Lifting takes two steps. Your request lifts nothing yet: the switch stays active until someone with the emergency stop role agrees. While the four-eyes principle is on, that has to be another person.",
     "kind": "text"
   },
   {
@@ -22756,7 +22756,7 @@
   },
   {
     "key": "i18n:base.privacy.approvedLine",
-    "text": "Confirmed as second person by {name}.",
+    "text": "Confirmed by {name}.",
     "kind": "text"
   },
   {
@@ -22796,7 +22796,7 @@
   },
   {
     "key": "i18n:base.privacy.fourEyes",
-    "text": "Four-eyes principle: a second person has to confirm before data is disclosed or erased.",
+    "text": "Data is disclosed or erased only after an approval. While the four-eyes principle is on, a second person has to give it.",
     "kind": "text"
   },
   {
@@ -22916,7 +22916,7 @@
   },
   {
     "key": "i18n:base.privacy.states.awaiting_second_person",
-    "text": "Awaiting a second person",
+    "text": "Awaiting approval",
     "kind": "text"
   },
   {

@@ -2,27 +2,27 @@
 
 *English version: [../reviewer.md](../reviewer.md).*
 
-Diese Anleitung ist für alle, die Apps prüfen oder als zweite Person etwas bestätigen:
+Diese Anleitung ist für alle, die Apps prüfen oder etwas freigeben und bestätigen:
 Teamverantwortliche und Ansprechpersonen der Teams, Datenverantwortliche, Datenschutz, Informationssicherheit,
 Betriebsrat und Verwaltung. Die Regeln dahinter stehen in der
 [Prüfmatrix](../../governance/review-matrix.md).
 
 ## Meine Aufgaben
 
-**Meine Aufgaben** sammelt alles, was auf Sie als zweite Person wartet:
+**Meine Aufgaben** sammelt alles, was auf Ihre Entscheidung wartet:
 
 | Art | Was zu tun ist |
 |---|---|
 | Prüfung | Eine Prüfung, die Sie unter einer eigenen Rolle entscheiden dürfen oder übernommen haben |
 | Vertretung | Eine überfällige Prüfung der Person, die Sie gerade vertreten |
-| Not-Aus | Eine Abschaltung, die jemand anderes ausgelöst hat und die Sie bestätigen |
-| Regelwerk, Konfiguration, Erscheinungsbild, Datenkatalog | Ein Vorschlag einer anderen Person, den Sie freigeben oder ablehnen |
+| Not-Aus | Eine Abschaltung, die Sie bestätigen |
+| Regelwerk, Konfiguration, Erscheinungsbild, Datenkatalog | Ein Vorschlag, den Sie freigeben oder ablehnen |
 | Funktionsänderung | Eine Lockerung des Schutzes einer Funktion, die eine Datenverantwortliche Stelle bestätigt |
-| Datenschutzanfrage | Eine Auskunft oder Löschung, die eine zweite Person freigibt, oder eine Berichtigung, die Sie bearbeiten |
+| Datenschutzanfrage | Eine Auskunft oder Löschung, die Sie freigeben, oder eine Berichtigung, die Sie bearbeiten |
 | Freischaltung | Eine Anbindung oder ein Ablauf, den jemand in Apps nutzen möchte |
 
 Die Zahl neben dem Menüpunkt zeigt, wie viele Aufgaben offen sind. Was Sie selbst angestoßen haben,
-steht nie in Ihrer Liste. Entschieden wird nicht in der Liste, sondern auf der verlinkten Seite,
+steht nur in Ihrer Liste, wenn das Vier-Augen-Prinzip der Plattform aus ist. Entschieden wird nicht in der Liste, sondern auf der verlinkten Seite,
 wo alle Angaben stehen und Sie eine Begründung geben. Bei Datenschutzanfragen nennt die Liste
 keinen Namen; den sehen Sie erst auf der Datenschutzseite.
 
@@ -109,7 +109,7 @@ Die Datenschutzkoordination findet Anfragen unter **Datenschutz**. Jede offene A
 die Person eine Antwort haben muss: einen Kalendermonat nach dem Eingang. Danach gilt sie als
 überfällig, auch in den Aufgabenlisten der anderen Module.
 
-- **Auskunft und Löschung** brauchen wie bisher zwei Personen. Suchen Sie am besten mit der Kennung der Person
+- **Auskunft und Löschung** brauchen eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip von einer zweiten Person. Suchen Sie am besten mit der Kennung der Person
   aus dem Identitätsanbieter (sub). Steht an der Anfrage **Person nicht erkannt**, sind gestartete Abläufe,
   Favoriten und zuletzt genutzte Apps nicht erfasst: Legen Sie eine neue Anfrage mit dieser Kennung an, bevor
   jemand bestätigt.
@@ -141,14 +141,16 @@ sieht den Wert unter **Verwaltung › Einrichtung › Wer prüft**.
 
 | Zustand | Wirkung in Studio |
 |---|---|
-| **an** (im Sicherheitsprofil `kritis` immer) | Eine zweite Person prüft. Wer die Version beantragt, einen Commit geschrieben oder mitgeschrieben hat, prüft nicht – auch nicht mit einem zweiten Konto oder über eine Rolle, die eine beteiligte Person übertragen hat. Die Meldung lautet: „Sie können Ihre eigene Version nicht prüfen. Es wurde nichts geändert. Bitten Sie eine zweite Person mit der Rolle Studio-Prüfer um die Prüfung.“ (`STUDIO-REVIEW-001`). Eine neue Verbindung gibt eine zweite Person frei |
-| **aus** (Vorgabe außerhalb `kritis`) | Wer die Rolle Studio-Prüfer hat, darf die eigene Version freigeben; eine Administratorin darf ihre eigene Verbindung freigeben und, wenn sie auch Datenverantwortliche ist, beide Freigaben auf einmal geben. Das Audit-Log kennzeichnet das mit `selbstfreigabe: true` |
+| **an** (im Sicherheitsprofil `kritis` immer) | Eine zweite Person gibt frei. Wer die Version beantragt, einen Commit geschrieben oder mitgeschrieben hat, prüft nicht – auch nicht mit einem zweiten Konto oder über eine Rolle, die eine beteiligte Person übertragen hat. Die Meldung lautet: „Sie können Ihre eigene Version nicht prüfen. Es wurde nichts geändert. Bitten Sie eine zweite Person mit der Rolle Studio-Prüfer um die Prüfung.“ (`STUDIO-REVIEW-001`). Auch alle anderen Freigaben gibt eine zweite Person: Verbindungen und andere Konfiguration, Regelwerk, Bestätigen und Aufheben eines Not-Aus, Auskunft und Löschung bei Datenschutzanfragen, das Zurücknehmen von „Jede Änderung prüfen“ |
+| **aus** (Vorgabe außerhalb `kritis`) | Wer die nötige Rolle hat, darf auch selbst freigeben, was er oder sie eingereicht hat: die eigene Version (mit der Rolle Studio-Prüfer), eigene Vorschläge für Verbindungen, Konfiguration und Regelwerk, ein selbst ausgelöstes Not-Aus bestätigen und aufheben, eine eigene Datenschutzanfrage freigeben oder ablehnen. Eine Administratorin, die auch Datenverantwortliche ist, gibt beide Freigaben einer Verbindung auf einmal. Das Audit-Log kennzeichnet jede solche Entscheidung mit `selbstfreigabe: true` |
 
 Unabhängig von der Einstellung gilt:
 
-* Die Rollen- und Qualifikationsprüfung bleibt; ohne Prüfrolle gibt niemand frei.
+* Die Rollen- und Qualifikationsprüfung bleibt; ohne Prüfrolle gibt niemand frei. Änderungen an
+  Betriebsratseinstellungen gibt weiterhin ein Betriebsratsmitglied frei.
+* Erneute Anmeldung, Fristen und Begründungen bleiben, und jede Entscheidung steht im Audit-Log.
 * Funktionskonten geben nie frei.
-* Ein Not-Aus hebt immer eine zweite Person auf (nächste Abschnitte).
+* Braucht eine Prüfung mehrere Rollen, geben verschiedene Personen sie.
 * Ist der Plattformkatalog nicht eingebunden oder nicht lesbar, gilt das Vier-Augen-Prinzip als an.
 
 ## Mitautoren und Vertretung der App
@@ -198,17 +200,18 @@ Gruppen, mehr Zugriff), gelten die strengeren Werte weiter, bis eine Datenverant
 zustimmt. Unter **Funktionsänderungen** stehen solche Änderungen mit den bisherigen und den neuen
 Werten nebeneinander und dem Namen der Person, die sie vorgeschlagen hat. „Freigeben“ öffnet einen
 Dialog mit denselben Werten; erst dort geben Sie frei. Eigene Vorschläge sind als „Ihr Vorschlag“
-markiert und können nicht von Ihnen freigegeben werden. Wer den Datenkatalog nur lesen darf, sieht
+markiert und können von Ihnen nur freigegeben werden, wenn das Vier-Augen-Prinzip aus ist. Wer den Datenkatalog nur lesen darf, sieht
 die Liste ohne Knopf.
 
 ## Not-Aus bestätigen
 
-Ein Not-Aus wirkt sofort; eine zweite Person mit der Rolle Not-Aus bestätigt es
-innerhalb von 48 Stunden. Die Liste nennt die App (und Version) statt einer Kennung. „Bestätigen“
+Ein Not-Aus wirkt sofort; eine Person mit der Rolle Not-Aus bestätigt es innerhalb von 48 Stunden,
+bei eingeschaltetem Vier-Augen-Prinzip eine andere als die, die es ausgelöst hat. Die Liste nennt die App (und Version) statt einer Kennung. „Bestätigen“
 öffnet einen Dialog mit Ebene, Ziel, Grund und Beginn; erst dort bestätigen Sie. Ist die Frist
 vorbei, steht bei der Abschaltung **Frist abgelaufen**. Wer die Liste nur lesen darf, sieht keine
 Knöpfe.
 
-**Aufheben** darf ein Not-Aus nur eine andere Person als die, die es ausgelöst hat – auch
-nicht mit einem zweiten Konto. Das gilt unabhängig vom Vier-Augen-Prinzip der Plattform. Ein
-abgelehnter Versuch steht im Audit-Log („Aufheben verweigert“).
+**Aufheben** geht in zwei Schritten: Jemand beantragt es mit Grund, danach schließt jemand es ab.
+Ist das Vier-Augen-Prinzip an, schließt eine andere Person ab als die, die beantragt oder das
+Not-Aus ausgelöst hat – auch nicht mit einem zweiten Konto; ein abgelehnter Versuch steht im
+Audit-Log („Aufheben verweigert“). Ist es aus, darf dieselbe Person beide Schritte machen.

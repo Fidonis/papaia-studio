@@ -90,7 +90,7 @@ and plans every document: `create`, `update`, `unchanged` or `propose`.
 `--dry-run` prints the plan with a unified YAML diff and changes nothing.
 Applying sends `PUT /api/v1/<collection>/<name>` with an `Idempotency-Key`,
 tool pins with `PUT /api/v1/connectors/<name>/tools`, and presets as a policy
-proposal (`POST /api/v1/policies`) that a second administrator confirms
+proposal (`POST /api/v1/policies`) that an administrator confirms, a second one while four eyes are on
 (`pending_confirmation`). `LlmBackend` documents are converted to `LlmModel`
 entries per alias. `RoleMapping` is deployment configuration, and a
 `BuilderClient` is registered in the console or with

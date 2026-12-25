@@ -265,7 +265,8 @@ shown in kill-switch impact preview; high ⇒ notification contact + read-only e
 Hierarchy: tenant, app, release, owner, connector, view, scope. Effective in the gateway within ≤ 2 s
 (gateway polls `/internal/v1/killswitch/version` every second and refetches on change). Triggers
 session revocation for the app context and shows a plain-language notice in the shell. Requires
-`killswitch` role; no four-eyes to trigger, mandatory confirmation by a second person within 48 h.
+`killswitch` role; no four-eyes to trigger, mandatory confirmation within 48 h (by a second person
+while the platform setting `approvals.four_eyes` is on, see docs/governance/four-eyes.md).
 
 ---
 

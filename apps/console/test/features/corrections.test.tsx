@@ -68,6 +68,16 @@ describe("corrections on the privacy page", () => {
     renderApp("/compliance/privacy", { routes: { [LIST]: [{ ...REQUEST, is_own: true }], [ONE]: DETAIL }, session: COORDINATOR });
     expect(await screen.findByRole("button", { name: "Close as done" })).toBeDisabled();
   });
+
+  it("offers closing one's own request while four eyes are off", async () => {
+    renderApp("/compliance/privacy", { routes: { "GET /api/v1/me": { four_eyes: "off" }, [LIST]: [{ ...REQUEST, is_own: true }], [ONE]: DETAIL }, session: COORDINATOR });
+    const close = await screen.findByRole("button", { name: "Close as done" });
+    await waitFor(() => {
+      expect(close).toBeEnabled();
+    });
+    expect(screen.getByRole("button", { name: "Reject with a reason" })).toBeEnabled();
+    expect(screen.queryByText(/A second person has to confirm/u)).toBeNull();
+  });
 });
 
 describe("copies and erasures on the privacy page", () => {
@@ -135,7 +145,7 @@ describe("copies and erasures on the privacy page", () => {
   it("a finished erasure is a record: what was deleted, when, and who confirmed it", async () => {
     const done = { ...WAITING, reference: "self-1f2e", state: "completed", status: "erased", completed_at: "2026-12-02T10:00:00Z", matches: [{ app_id: "a", app: "loans", table: "people", rows: 2, data_class: "personal", written: false }, { app_id: "a", app: "loans", table: "notes", rows: 4, data_class: "internal", written: true }] };
     const { container } = renderApp("/compliance/privacy", { routes: { [LIST]: [done], [DETAIL_9]: { ...LISTED, person_name: "Anna Meier", approved_by_name: "Petra Privacy", note: "I leave in June" } }, session: COORDINATOR });
-    expect(await screen.findByText(/Completed on .*2026.*Confirmed as second person by Petra Privacy\./u)).toBeInTheDocument();
+    expect(await screen.findByText(/Completed on .*2026.*Confirmed by Petra Privacy\./u)).toBeInTheDocument();
     expect(screen.getByText("2 entries deleted in 1 apps:")).toBeInTheDocument();
     expect(screen.getByText("Also deleted from the platform's own lists:")).toBeInTheDocument();
     expect(screen.getByText("Started workflows: 3")).toBeInTheDocument();

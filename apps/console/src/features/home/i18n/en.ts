@@ -25,6 +25,6 @@ export const homeEn: Widen<typeof homeDe> = {
     intro: "Three steps to an app your team can use:",
     template: { title: "Choose a template", body: "Start from a ready-made app, for example a list of receipts." },
     column: { title: "Add a column", body: "Add what your team wants to record." },
-    share: { title: "Share and submit", body: "Choose your group. A second person checks the app before others use it." },
+    share: { title: "Share and submit", body: "Choose your group. The app is reviewed before others use it." },
   },
 };

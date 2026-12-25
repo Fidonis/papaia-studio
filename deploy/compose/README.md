@@ -214,7 +214,7 @@ variable names ([configuration.md](../../docs/operations/configuration.md)). Sec
 Config-as-code lives in [config/](config/) (demo connector only); start from
 [../config-examples](../config-examples/) for a production catalog. The documents are applied with
 `papaia-studio admin apply -f <dir>`; the control plane does not read them at start-up. New entries
-wait for a second administrator.
+wait for an administrator's approval (four eyes: of a second one).
 
 After `make compose-up`, `make smoke` (or [tests/smoke/smoke.sh](../../tests/smoke/smoke.sh))
 checks health, JWKS, the app-host headers, the login redirect, the demo connector's token

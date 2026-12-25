@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from "react";
 
+import { useFourEyesOn } from "../../api/fourEyes";
 import { useRead, useWrite } from "../../api/queries";
 import type { SubjectRequest } from "../../api/types";
 import { Button } from "../../components/Button";
@@ -20,6 +21,9 @@ export function CorrectionCard({ request }: { readonly request: SubjectRequest }
   const writer = useCan()("subjectsWrite");
   const state: string = request.state;
   const open = state === "open";
+  // The person who asked closes it herself only while four eyes are off (Fidonis/papaia#808).
+  const fourEyes = useFourEyesOn();
+  const locked = request.is_own && fourEyes;
   const detail = useRead("subjectRequest", [request.id], { enabled: writer });
   const close = useWrite("closeCorrection");
   const note = detail.data?.note ?? "";
@@ -39,12 +43,12 @@ export function CorrectionCard({ request }: { readonly request: SubjectRequest }
           {note === "" ? <p className="meta">{t("corrections.noNote")}</p> : <blockquote style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{note}</blockquote>}
         </>
       ) : null}
-      {open && request.is_own ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
+      {open && locked ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
       {open && writer ? (
         <>
           <p className="meta">{t("corrections.hint")}</p>
           <RejectWithReason
-            disabled={request.is_own}
+            disabled={locked}
             busy={close.isPending}
             onReject={(reason) => {
               close.mutate([request.id, { outcome: "rejected", reason }]);
@@ -52,7 +56,7 @@ export function CorrectionCard({ request }: { readonly request: SubjectRequest }
           >
             <Button
               variant="primary"
-              disabled={request.is_own}
+              disabled={locked}
               busy={close.isPending}
               onClick={() => {
                 close.mutate([request.id, { outcome: "done" }]);

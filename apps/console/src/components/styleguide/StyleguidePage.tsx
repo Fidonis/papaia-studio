@@ -434,7 +434,7 @@ export function StyleguidePage(): ReactNode {
         <ConfirmDialog
           open={confirm}
           title="Switch off “Purchase requests”?"
-          description="All 112 users lose access within two seconds. A second person must confirm within 48 hours."
+          description="All 112 users lose access within two seconds. It must be confirmed within 48 hours."
           confirmLabel="Switch off now"
           confirmPhrase="purchase-requests"
           onConfirm={() => { setConfirm(false); }}

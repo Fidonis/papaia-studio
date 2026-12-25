@@ -922,9 +922,9 @@ _ACTION_TEXT: Final = {
     Action.CREATE: "[green]create[/]",
     Action.UPDATE: "[yellow]update[/]",
     Action.UNCHANGED: "unchanged",
-    Action.PROPOSE: "[cyan]propose (needs a second administrator)[/]",
+    Action.PROPOSE: "[cyan]propose (needs an approval)[/]",
     Action.APPLIED: "[green]applied[/]",
-    Action.PENDING_CONFIRMATION: "[yellow]waiting for a second administrator[/]",
+    Action.PENDING_CONFIRMATION: "[yellow]waiting for approval[/]",
     Action.FAILED: "[red]not applied[/]",
 }
 
@@ -979,7 +979,7 @@ def admin_apply(
         out.print("[dim]Dry run: nothing was changed.[/]")
     pending = sum(1 for op in results if op.action is Action.PENDING_CONFIRMATION)
     if pending:
-        out.print(f"{pending} change(s) take effect after a second administrator approves them.")
+        out.print(f"{pending} change(s) take effect once an administrator approves them.")
         if any(op.action is Action.PENDING_CONFIRMATION and op.tools for op in results):
             out.print("Run the command again after the approval: it then adds the functions.")
     if any(op.action is Action.FAILED for op in results):

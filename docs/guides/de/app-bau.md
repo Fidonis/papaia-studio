@@ -464,7 +464,7 @@ So bauen Sie es:
    papaia Flow, die Sie starten dürfen. Seine Felder werden übernommen: Text, Zahl, Datum, Ja/Nein,
    Auswahl. Ändern können Sie Beschriftungen, Titel, den Text der Schaltfläche und die Bestätigung.
 3. Steht beim Ablauf „noch nicht freigeschaltet“, wählen Sie **Freischaltung anfragen**. Die Verwaltung
-   bekommt eine Aufgabe; zwei Personen aus der Verwaltung schalten den Ablauf frei. Sie können so
+   bekommt eine Aufgabe; sie schaltet den Ablauf frei. Sie können so
    lange weiterbauen; senden lässt sich ein Antrag erst nach der Freischaltung. Lehnt die Verwaltung ab,
    zeigt der Baustein, wann und warum.
 
@@ -514,7 +514,7 @@ sein Stand:
 | Übergeben | Der Eintrag einer anderen Person. Was daraus wurde, zeigt papaia Flow denen, die es sehen dürfen | nichts |
 
 **Bevor es den Ablauf gibt**, können Sie die App schon verwenden. Einträge werden gespeichert und warten in der
-Liste. Haben zwei Personen aus der Verwaltung den Ablauf freigeschaltet, übergibt jede Person ihre eigenen.
+Liste. Hat die Verwaltung den Ablauf freigeschaltet, übergibt jede Person ihre eigenen.
 
 **Wer was sieht:** Wählen Sie beim Teilen, dass alle Einträge hinzufügen und nur die eigenen sehen. Für die
 Disposition, die alle sieht, wechseln Sie oben auf **Code**, öffnen `papaia-studio.yaml` und dort **Einstellungen ›

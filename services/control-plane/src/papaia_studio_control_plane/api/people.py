@@ -25,6 +25,7 @@ from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
 from papaia_studio_control_plane.errors import ProblemError, not_found
 from papaia_studio_control_plane.models import Notification
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
+from papaia_studio_control_plane.services import four_eyes
 from papaia_studio_control_plane.services import qualifications as service
 from papaia_studio_control_plane.services import reviews
 from papaia_studio_control_plane.services.policies import active_preset
@@ -60,6 +61,7 @@ async def me(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> MeOut:
         qualification=await _status(ctx, session, actor),
         ui_profile=await profile.ui_profile(ctx, session, actor.tenant),
         deputy_max_days=ctx.settings.deputy_max_days,
+        four_eyes=four_eyes.current(ctx.settings).value,
     )
 
 

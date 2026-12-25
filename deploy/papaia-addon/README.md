@@ -211,8 +211,8 @@ declaration into `${PAPAIA_CONFIG_DIR}/platform/services.json`; the add-on mount
 read-only into the control plane at `/run/papaia/platform`, and the control plane reads it every
 30 seconds. Every entry appears under "Verwaltung › Anbindungen" within 60 seconds, without a
 restart and without a file per server; a removed add-on is marked "Nicht mehr vorhanden" and its
-connectors refuse calls. An entry is an offer: "Verbinden" creates a connector proposal that a
-second administrator and the data owner approve, then its tools are pinned. The add-on ships no
+connectors refuse calls. An entry is an offer: "Verbinden" creates a connector proposal that an
+administrator and the data owner approve (neither may be the proposer while four eyes are on), then its tools are pinned. The add-on ships no
 connector documents and no relay containers. `qdrant-mcp` (core profile `rag`) and
 `knowledge-map-mcp` (core profile `knowledge-map`) are attached to the app network
 (`networks.attach`); the servers of other add-ons are reached on the path the platform provides.
@@ -266,7 +266,7 @@ marked as able to do so. Read [Reading documents](../../docs/guides/documents.md
    of the model gateway). Studio's model key opens `papaia-chat` and `papaia-structured` only: any other alias of
    the platform is refused with `403 key_model_access_denied`.
 2. Add a model with `images: true` to Studio's catalog. The console lists models but cannot add one. Either apply the
-   document with `papaia-studio admin apply` (a second administrator approves it), or put it into the seed
+   document with `papaia-studio admin apply` (an administrator approves it, a second one while four eyes are on), or put it into the seed
    directory, where it is taken over at the next start of the control plane without a second person:
 
    ```yaml
@@ -345,12 +345,10 @@ cp -r deploy/papaia-addon addons/papaia-studio
 #    needed; see "Images and certificates" below.
 papaia-ctl addon install papaia-studio --path=addons/papaia-studio --accept-unlisted-images
 
-# 3. Fill the six keys that are still CHANGE_ME, each with a value of its own. Keep
-#    them: without them the stored data, pseudonyms and trail cannot be read again.
-f="$PAPAIA_CONFIG_DIR/addons/papaia-studio/.env"
-for k in SESSION_ENCRYPTION PSEUDONYM TRAIL_PSEUDONYM TRAIL_MAPPING ATTRIBUTE_SIGNING DATA_ENCRYPTION; do
-  sed -i "s|^PAPAIA_STUDIO_${k}_KEY=CHANGE_ME$|PAPAIA_STUDIO_${k}_KEY=$(openssl rand -base64 32)|" "$f"
-done
+# 3. Nothing to fill in. The install generated the passwords and the six keys
+#    (`PAPAIA_STUDIO_*_COOKIE_SECRET`) in
+#    $PAPAIA_CONFIG_DIR/addons/papaia-studio/.env. Keep that file with your backups:
+#    without the keys stored data, pseudonyms and trail cannot be read again.
 #    The Studio URL takes the core's
 #    host `studio` (STUDIO_HOST) unless you enter another, also in an install
 #    without questions. The model key is made by the core. Leave
@@ -364,6 +362,18 @@ sudo papaia-ctl pki renew
 # 5. Start
 papaia-ctl addon start papaia-studio
 ```
+
+### The six keys
+
+The install generates six separate keys of 32 random bytes as `PAPAIA_STUDIO_<name>_COOKIE_SECRET`; papaia-ctl
+makes that form only for this ending (ADR-0107). A key in `PAPAIA_STUDIO_<name>_KEY` wins over the generated one.
+
+- **Your own keys:** set all six `PAPAIA_STUDIO_*_KEY` before the first start, each from `openssl rand -base64 32`.
+- **Installations from before 0.3** keep their `PAPAIA_STUDIO_*_KEY`. The upgrade adds generated values that are not
+  used. Never empty or change a key that is in use: Studio would start with another key and could not read what
+  is stored. A key that still says `CHANGE_ME` has never been used; empty it.
+- **Backup:** core backups that include the configuration directory contain them; a restore needs the `.env` of the
+  same installation.
 
 ### Images and certificates
 

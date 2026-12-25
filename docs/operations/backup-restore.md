@@ -106,7 +106,7 @@ passwords and keys. The signing keys on the volume `sts-keys` need no backup; th
 one and tokens of a few minutes are requested again.
 
 Keys (`PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY`, `PAPAIA_STUDIO_PSEUDONYM_KEY`, `PAPAIA_STUDIO_TRAIL_MAPPING_KEY`,
-STS keys) are backed up separately. Without the pseudonym and trail-mapping keys, restored logs
+STS keys; in the papaia add-on, for keys the install generated, `PAPAIA_STUDIO_*_COOKIE_SECRET`) are backed up separately. Without the pseudonym and trail-mapping keys, restored logs
 remain pseudonymous forever — which is the intended effect of crypto-shredding after retention;
 do not keep key backups longer than the retention period.
 

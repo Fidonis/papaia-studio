@@ -12,6 +12,7 @@ import { type ReactNode, useState } from "react";
 
 import { useRead, useWrite } from "../../../api/queries";
 import type { Schemas } from "../../../api/types";
+import { useFourEyesOn } from "../../../api/fourEyes";
 import { Button } from "../../../components/Button";
 import { type Column, DataTable } from "../../../components/DataTable";
 import { ConfirmDialog } from "../../../components/Dialog";
@@ -79,6 +80,8 @@ function ToolChanges(): ReactNode {
     },
   });
   const decides = can("toolChangeApprove");
+  // The proposer approves her own change only while four eyes are off (Fidonis/papaia#808).
+  const fourEyes = useFourEyesOn();
   const columns: Column<ToolChange>[] = [
     { id: "tool", header: t("adminArea.toolChanges.tool"), rowHeader: true, sortValue: (c) => `${c.connector}/${c.tool}`, cell: (c) => <code>{`${c.connector}/${c.tool}`}</code> },
     { id: "change", header: t("adminArea.toolChanges.change"), cell: (c) => <Diff change={c} /> },
@@ -90,7 +93,7 @@ function ToolChanges(): ReactNode {
             id: "action",
             header: t("adminArea.common.actions"),
             cell: (c: ToolChange) =>
-              c.mine ? (
+              c.mine && fourEyes ? (
                 <Badge tone="neutral">{t("adminArea.toolChanges.yours")}</Badge>
               ) : (
                 <Button small variant="primary" icon="check" aria-label={`${t("adminArea.toolChanges.approve")}: ${c.connector}/${c.tool}`} onClick={() => { approve.reset(); setPending(c); }}>

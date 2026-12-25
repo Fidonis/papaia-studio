@@ -68,8 +68,8 @@ review then runs by e-mail notification and a link, without an account for daily
 
 1. Administration → Settings → **Organisation profile**. Pick a card, set "Works council present"
    if there is one.
-2. The choice proposes the mapped preset as a policy change. A second platform administrator
-   approves it (four eyes, with a fresh sign-in). A profile with weaker settings counts as
+2. The choice proposes the mapped preset as a policy change. A platform administrator
+   approves it with a fresh sign-in, a second one while four eyes are on. A profile with weaker settings counts as
    weakening protection.
 3. The overview tile "Required roles" shows whether enough people hold the roles the profile needs.
 
@@ -84,8 +84,11 @@ Programmatic: `GET /api/v1/admin/profile` (with `options`: every choice and its 
 
 ### With one administrator
 
-A small organisation often has exactly one platform administrator, and a policy change needs a
-second one. There are two ways in, both without lowering a floor:
+A small organisation often has exactly one platform administrator. In the papaia platform with
+`approvals.four_eyes: off` nothing special is needed: she proposes a profile and approves it herself,
+and the trail marks it `selbstfreigabe` ([four-eyes.md](four-eyes.md)). While four eyes are on (always
+stand-alone and in `kritis`), a policy change needs a second administrator. There are two ways in,
+both without lowering a floor:
 
 1. **At installation (recommended).** Set `PAPAIA_STUDIO_PRESET=small` or `professional` in the
    environment file (Helm: `governance.preset`). The operator, who controls the host, is the trust
@@ -97,10 +100,11 @@ second one. There are two ways in, both without lowering a floor:
    works council is active, a choice that changes its settings still needs the works council
    (ADR-0053). The activation is written to the trail as `profile.bootstrap_activated`, the
    policy version shows the same person as proposer and decider, and the platform administrators
-   and the works council are notified. Every later change goes through four eyes again
+   and the works council are notified. Every later change goes through the ordinary approval
    ([ADR-0055](../adr/0055-first-profile-activation-by-the-only-administrator.md)).
 
-Anything else, for example `midsize` with one administrator, waits for a second administrator.
+While four eyes are on, anything else, for example `midsize` with one administrator, waits for a second
+administrator.
 
 ### Moving between profiles
 

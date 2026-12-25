@@ -232,7 +232,7 @@ export interface Profile {
 export interface ProfileInput {
   readonly size_profile: SizeProfile;
   readonly works_council_present: boolean;
-  /** First activation by the only administrator, without a second person (ADR-0055). */
+  /** First activation by the only administrator, without an approval (ADR-0055). */
   readonly activate_now?: boolean;
 }
 

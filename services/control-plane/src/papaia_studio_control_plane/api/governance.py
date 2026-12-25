@@ -218,7 +218,7 @@ async def trigger_killswitch(
 async def confirm_killswitch(
     switch_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> KillSwitchOut:
-    """Second-person confirmation."""
+    """Confirm a kill switch (another person while the platform four-eyes setting is on)."""
     row = await killswitches.confirm(ctx, session, actor, switch_id)
     return (await _kill_outs(session, actor, [row]))[0]
 
@@ -227,10 +227,12 @@ async def confirm_killswitch(
 async def lift_killswitch(
     switch_id: uuid.UUID, body: LiftIn, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> KillSwitchOut:
-    """Request lifting a kill switch, or complete a request of another person (KE-15).
+    """Request lifting a kill switch, or complete a request (KE-15).
 
     The answer shows the switch still ``active`` with ``lift_requested_at`` set
-    after a request, and ``active: false`` once a second person completed it.
+    after a request, and ``active: false`` once the second call completed it.
+    While the platform four-eyes setting is on, that call comes from another
+    person than the requester and the one who set the switch.
     """
     row = await killswitches.lift(ctx, session, actor, switch_id, body.reason)
     return (await _kill_outs(session, actor, [row]))[0]
@@ -324,7 +326,7 @@ async def propose_policy(
 async def approve_policy(
     policy_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> PolicyOut:
-    """Activate a proposal (second person)."""
+    """Activate a proposal (another person while the platform four-eyes setting is on)."""
     return _policy_out(await policies.approve(ctx, session, actor, policy_id), actor)
 
 
@@ -336,7 +338,7 @@ async def reject_policy(
     session: SessionDep,
     actor: ActorDep,
 ) -> PolicyOut:
-    """Reject a proposal (second person)."""
+    """Reject a proposal (another person while the platform four-eyes setting is on)."""
     return _policy_out(await policies.reject(ctx, session, actor, policy_id, body.reason), actor)
 
 
@@ -742,7 +744,7 @@ async def subject_close(
 async def subject_approve_export(
     request_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> SubjectRequestOut:
-    """Second person approves the export."""
+    """Approve the export (another person while the platform four-eyes setting is on)."""
     row = await subjects.approve_export(ctx, session, actor, request_id)
     return SubjectRequestOut.model_validate(row)
 
@@ -779,7 +781,7 @@ async def subject_erase(
 async def subject_approve_erasure(
     request_id: uuid.UUID, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> SubjectRequestOut:
-    """Second person approves; rows are deleted and journaled."""
+    """Approve the erasure; rows are deleted and journaled (four-eyes setting as for export)."""
     row = await subjects.approve_erasure(ctx, session, actor, request_id)
     return SubjectRequestOut.model_validate(row)
 

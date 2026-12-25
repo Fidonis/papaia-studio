@@ -20,7 +20,7 @@ narrowly defined operation:
 | Property | Rule |
 |---|---|
 | Fixed argument schema | Every argument has a type, bounds and, where possible, an enumeration or a binding to a claim; no free JSON. Arguments outside the schema are refused by the gateway before any call. |
-| Four eyes at configuration | Defining or changing an action is a protection-relevant catalog change: a second administrator approves, and the data owner of the target system is named. |
+| Four eyes at configuration | Defining or changing an action is a protection-relevant catalog change: an administrator approves (a second one while four eyes are on), and the data owner of the target system is named. |
 | Confirmation per call | The shell (not the app) shows a confirmation dialog with the action's name and the human-readable arguments; the person confirms. LLM-driven calls always need this confirmation. |
 | Idempotency | The gateway generates an idempotency key per confirmed call and passes it downstream; the target system must honour it (or the connector must de-duplicate). A retry never books twice. |
 | Trail | Every call writes a trail entry (`action.executed`): action, app release, pseudonymous person, argument hash, outcome. No argument values in the log. |

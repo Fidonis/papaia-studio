@@ -105,7 +105,7 @@ export interface paths {
         };
         /**
          * The proposed logo
-         * @description The logo that waits for approval, so the second administrator sees what they approve.
+         * @description The logo that waits for approval, so administrators see what they approve.
          */
         readonly get: operations["get_pending_logo_api_v1_admin_branding_pending_logo_get"];
         readonly put?: never;
@@ -455,7 +455,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Select Preset
-         * @description Propose a built-in preset; a second administrator approves it under ``/policies``.
+         * @description Propose a built-in preset; an administrator approves it under ``/policies``.
          */
         readonly post: operations["select_preset_api_v1_admin_settings_preset_post"];
         readonly delete?: never;
@@ -1630,8 +1630,10 @@ export interface paths {
          * Set Audit Relevant
          * @description Force review of every change of an app (platform administrators, ISO).
          *
-         *     Clearing the forced flag weakens protection, so a different person than
-         *     the one who set it must do it (``403 four_eyes_required``).
+         *     Clearing the forced flag weakens protection, so it follows the platform
+         *     four-eyes setting (Fidonis/papaia#808): while it is on, a different person
+         *     than the one who set it must do it (``403 four_eyes_required``); while it
+         *     is off, she may clear it herself, flagged ``selbstfreigabe: true``.
          */
         readonly post: operations["set_audit_relevant_api_v1_apps__app_id__set_audit_relevant_post"];
         readonly delete?: never;
@@ -1859,7 +1861,7 @@ export interface paths {
         };
         /**
          * List Changes
-         * @description Configuration changes that wait for (or received) a second administrator's decision.
+         * @description Configuration changes that wait for (or received) a decision.
          */
         readonly get: operations["list_changes_api_v1_config_changes_get"];
         readonly put?: never;
@@ -1881,16 +1883,17 @@ export interface paths {
         readonly put?: never;
         /**
          * Approve Change
-         * @description A second person applies the change (catalog changes: platform admin or data owner).
+         * @description Apply the change (catalog changes: platform admin or data owner).
          *
          *     A connector change that names a data owner needs two approvals (ADR-0070):
-         *     a catalog approver and that data owner, two people other than the proposer.
-         *     The first one is recorded (HTTP 202); the second applies the change.
+         *     a catalog approver and that data owner. The first one is recorded (HTTP
+         *     202); the second applies the change.
          *
-         *     Connections follow the platform four-eyes setting (E-18): while it is off
-         *     (never in ``kritis``) the proposer may approve her own connection and one
-         *     person may give both approvals; the trail flags it ``selbstfreigabe``.
-         *     Every other configuration keeps its second person.
+         *     Every change follows the platform four-eyes setting (Fidonis/papaia#808):
+         *     while it is on (always in ``kritis``) the approvers are people other than
+         *     the proposer and two approvals come from two people; while it is off the
+         *     proposer may approve her own change and one person may give both
+         *     approvals; the trail flags it ``selbstfreigabe``.
          */
         readonly post: operations["approve_change_api_v1_config_changes__change_id__approve_post"];
         readonly delete?: never;
@@ -1910,9 +1913,10 @@ export interface paths {
         readonly put?: never;
         /**
          * Reject Change
-         * @description A second person rejects the change; a rejected creation removes its placeholder.
+         * @description Reject the change; a rejected creation removes its placeholder.
          *
-         *     The data owner a connector change waits for may reject it too.
+         *     The data owner a connector change waits for may reject it too. Same
+         *     person rule as the approval (platform four-eyes setting).
          */
         readonly post: operations["reject_change_api_v1_config_changes__change_id__reject_post"];
         readonly delete?: never;
@@ -2056,11 +2060,11 @@ export interface paths {
         readonly put?: never;
         /**
          * Approve Tool Change
-         * @description A data owner (not the proposer) applies a pending weakening of a tool's protection.
+         * @description A data owner applies a pending weakening of a tool's protection.
          *
-         *     Part of a connection's approval, so it follows the platform four-eyes
-         *     setting (E-18): while it is off, a data owner may approve her own
-         *     proposal, flagged ``selbstfreigabe: true`` in the trail.
+         *     It follows the platform four-eyes setting (ADR-0106): while it is on, the
+         *     proposer cannot approve; while it is off, a data owner may approve her
+         *     own proposal, flagged ``selbstfreigabe: true`` in the trail.
          */
         readonly post: operations["approve_tool_change_api_v1_connectors__name__tools__tool__approve_change_post"];
         readonly delete?: never;
@@ -2310,7 +2314,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Confirm Killswitch
-         * @description Second-person confirmation.
+         * @description Confirm a kill switch (another person while the platform four-eyes setting is on).
          */
         readonly post: operations["confirm_killswitch_api_v1_killswitches__switch_id__confirm_post"];
         readonly delete?: never;
@@ -2330,10 +2334,12 @@ export interface paths {
         readonly put?: never;
         /**
          * Lift Killswitch
-         * @description Request lifting a kill switch, or complete a request of another person (KE-15).
+         * @description Request lifting a kill switch, or complete a request (KE-15).
          *
          *     The answer shows the switch still ``active`` with ``lift_requested_at`` set
-         *     after a request, and ``active: false`` once a second person completed it.
+         *     after a request, and ``active: false`` once the second call completed it.
+         *     While the platform four-eyes setting is on, that call comes from another
+         *     person than the requester and the one who set the switch.
          */
         readonly post: operations["lift_killswitch_api_v1_killswitches__switch_id__lift_post"];
         readonly delete?: never;
@@ -2807,7 +2813,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Connect Source
-         * @description Propose a connector for the source; a second administrator and the data owner approve.
+         * @description Propose a connector for the source; an administrator and the data owner approve.
          */
         readonly post: operations["connect_source_api_v1_platform_sources__source_id__connect_post"];
         readonly delete?: never;
@@ -2895,7 +2901,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Approve Policy
-         * @description Activate a proposal (second person).
+         * @description Activate a proposal (another person while the platform four-eyes setting is on).
          */
         readonly post: operations["approve_policy_api_v1_policies__policy_id__approve_post"];
         readonly delete?: never;
@@ -2915,7 +2921,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Reject Policy
-         * @description Reject a proposal (second person).
+         * @description Reject a proposal (another person while the platform four-eyes setting is on).
          */
         readonly post: operations["reject_policy_api_v1_policies__policy_id__reject_post"];
         readonly delete?: never;
@@ -3541,7 +3547,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Approve Subject Request
-         * @description Second person approves the pending export or erasure.
+         * @description Approve the pending export or erasure (platform four-eyes setting decides who).
          */
         readonly post: operations["approve_subject_request_api_v1_subjects_requests__request_id__approve_post"];
         readonly delete?: never;
@@ -3561,7 +3567,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Subject Approve Erasure
-         * @description Second person approves; rows are deleted and journaled.
+         * @description Approve the erasure; rows are deleted and journaled (four-eyes setting as for export).
          */
         readonly post: operations["subject_approve_erasure_api_v1_subjects_requests__request_id__approve_erasure_post"];
         readonly delete?: never;
@@ -3581,7 +3587,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Subject Approve Export
-         * @description Second person approves the export.
+         * @description Approve the export (another person while the platform four-eyes setting is on).
          */
         readonly post: operations["subject_approve_export_api_v1_subjects_requests__request_id__approve_export_post"];
         readonly delete?: never;
@@ -3621,7 +3627,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Reject Subject Request
-         * @description Second person rejects; nothing is read or deleted.
+         * @description Reject; nothing is read or deleted (platform four-eyes setting decides who).
          */
         readonly post: operations["reject_subject_request_api_v1_subjects_requests__request_id__reject_post"];
         readonly delete?: never;
@@ -5180,7 +5186,7 @@ export interface components {
         };
         /**
          * BrandingPendingOut
-         * @description A branding change that waits for a second platform administrator.
+         * @description A branding change that waits for an approval.
          */
         readonly BrandingPendingOut: {
             /**
@@ -5204,7 +5210,7 @@ export interface components {
             readonly diff: string;
             /**
              * Is Own
-             * @description The caller proposed it, so someone else must decide.
+             * @description The caller proposed it; someone else decides while four eyes are on.
              */
             readonly is_own: boolean;
             /**
@@ -5546,7 +5552,7 @@ export interface components {
         };
         /**
          * ConfigChangeOut
-         * @description A change waiting for (or decided by) a second administrator.
+         * @description A change waiting for (or decided by) an administrator.
          */
         readonly ConfigChangeOut: {
             /** Collection */
@@ -7761,6 +7767,12 @@ export interface components {
         readonly MeOut: {
             /** Deputy Max Days */
             readonly deputy_max_days: number;
+            /**
+             * Four Eyes
+             * @default on
+             * @enum {string}
+             */
+            readonly four_eyes?: "on" | "off";
             /** Groups */
             readonly groups: readonly string[];
             readonly qualification: components["schemas"]["QualificationOut"];
@@ -8607,7 +8619,7 @@ export interface components {
         };
         /**
          * PresetSelectIn
-         * @description Propose switching to a built-in preset (a second administrator approves).
+         * @description Propose switching to a built-in preset (an administrator approves).
          */
         readonly PresetSelectIn: {
             /** Preset */
@@ -10398,7 +10410,7 @@ export interface components {
         };
         /**
          * SubjectRequestRejectIn
-         * @description Reject a request (second person).
+         * @description Reject a request (another person while the platform four-eyes setting is on).
          */
         readonly SubjectRequestRejectIn: {
             /** Reason */
