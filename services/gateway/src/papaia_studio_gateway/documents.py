@@ -34,6 +34,7 @@ from typing import Annotated, Any, Final, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from papaia_studio_gateway.printed import PrintedText
 from papaia_studio_gateway.speech import SpeechSlots
 
 __all__ = [
@@ -323,7 +324,6 @@ def image_tokens(pages: Sequence[Page]) -> int:
 
 
 # -------------------------------------------------------------------- answer
-_FENCE: Final = re.compile(r"\A\s*```(?:json)?\s*\n(.*)\n\s*```\s*\Z", re.DOTALL | re.IGNORECASE)
 _GAP: Final = "[?]"
 #: Words models write instead of ``null``.
 _NOTHING: Final = frozenset(
@@ -346,11 +346,19 @@ def _no_constant(_: str) -> Any:
     raise DocumentAnswerError("not a number")
 
 
+def _unfenced(answer: str) -> str:
+    """The answer without the code fence some models put around it."""
+    text = answer.strip()
+    if not (text.startswith("```") and text.endswith("```")):
+        return text
+    first, _, rest = text[:-3].partition("\n")
+    return rest if first[3:].strip().casefold() in {"", "json"} else text
+
+
 def _load(answer: str) -> dict[str, Any]:
-    fenced = _FENCE.match(answer)
     try:
         data = json.loads(
-            fenced.group(1) if fenced else answer,
+            _unfenced(answer),
             object_pairs_hook=_unique,
             parse_constant=_no_constant,
         )
@@ -410,16 +418,17 @@ def parse_answer(
         opinions[check] = opinion
     pages = [_clean(p) for p in raw_pages] + [""] * (page_count - len(raw_pages))
     copied = "\n".join(pages)
+    printed = PrintedText(copied)
     return DocumentReading(
         pages=tuple(pages),
         # A page without any text may be blank or may have been skipped: not complete.
         complete=complete and _GAP not in copied and all(p.strip() for p in pages),
-        fields={f.name: _reading(f, values.get(f.name), copied) for f in fields},
+        fields={f.name: _reading(f, values.get(f.name), printed) for f in fields},
         opinions=opinions,
     )
 
 
-def _reading(spec: DocumentField, raw: Any, text: str) -> FieldReading:
+def _reading(spec: DocumentField, raw: Any, text: PrintedText) -> FieldReading:
     if raw is None or (isinstance(raw, str) and raw.strip().casefold() in _NOTHING):
         return FieldReading("not_read")
     value = _value(spec, raw)
@@ -488,114 +497,17 @@ def _moment(value: str, *, with_time: bool) -> str | None:
 
 
 # -------------------------------------------------------- value against text
-_TOKEN: Final = re.compile(r"\d[\d.,'   ]*\d|\d")
-_MONTHS: Final[tuple[tuple[str, ...], ...]] = (
-    ("jan", "jän"),
-    ("feb",),
-    ("mar", "mär", "mrz"),
-    ("apr",),
-    ("may", "mai"),
-    ("jun",),
-    ("jul",),
-    ("aug",),
-    ("sep",),
-    ("oct", "okt"),
-    ("nov",),
-    ("dec", "dez"),
-)
-
-
-def _letters(text: str) -> str:
-    return "".join(c for c in text.casefold() if c.isalnum())
-
-
-def _in_text(spec: DocumentField, value: str | float | bool, text: str) -> bool | None:
+def _in_text(spec: DocumentField, value: str | float | bool, text: PrintedText) -> bool | None:
     """Whether the copied text holds ``value``; ``None`` where that says nothing."""
     if isinstance(value, bool):
         return None
     if isinstance(value, int | float):
-        mark = _decimal_mark(text)
-        return any(value in _numbers(token, mark) for token in _TOKEN.findall(text))
-    if spec.type in {"date", "datetime"}:
-        return _date_in(date.fromisoformat(value[:10]), text)
+        return text.has_number(value)
+    if spec.type == "date":
+        return text.has_date(date.fromisoformat(value))
+    if spec.type == "datetime":
+        return text.has_moment(datetime.fromisoformat(value))
     if spec.type == "choice":
         # A choice may name what the document says in other words.
-        return True if _letters(value) and _letters(value) in _letters(text) else None
-    letters = _letters(value)
-    return bool(letters) and letters in _letters(text)
-
-
-_PRINTED: Final = re.compile(r"(?<![\d.,])\d+(?:[.,]\d+)*(?![.,]?\d)")
-_DOTTED_DATE: Final = re.compile(r"(?<![\d.])\d{1,2}\.\s?\d{1,2}\.\s?(?:\d{4}|\d{2})(?![\d.])")
-
-
-def _decimal_mark(text: str) -> Literal[",", "."] | None:
-    """How this document writes decimals, or ``None`` when it does not show it.
-
-    ``2.350`` is 2350 in one document and 2.35 in another; only the other numbers tell.
-    """
-    printed = _PRINTED.findall(text)
-
-    def some(pattern: str) -> bool:
-        return any(re.fullmatch(pattern, p) for p in printed)
-
-    comma = some(r"0,\d+|\d+,(?:\d{1,2}|\d{4,})|\d{1,3}(?:\.\d{3})+,\d+")
-    point = some(r"0\.\d+|\d{1,3}(?:,\d{3})+\.\d+")
-    if comma or point:
-        return None if comma and point else "," if comma else "."
-    # Weak signs: "4.1" may be a class or a section, a dotted date is no number.
-    dotted, german = some(r"\d+\.(?:\d{1,2}|\d{4,})"), _DOTTED_DATE.search(text) is not None
-    return None if dotted == german else "," if german else "."
-
-
-def _numbers(token: str, mark: Literal[",", "."] | None) -> set[float]:
-    """What a printed number means where decimals are written with ``mark``.
-
-    A number that can be read in two ways means nothing as long as ``mark`` is unknown.
-    """
-    compact = re.sub(r"['\s\u00a0\u202f]", "", token)
-    read: dict[str, float] = {}
-    for thousands, decimal in ((".", ","), (",", ".")):
-        t, d = re.escape(thousands), re.escape(decimal)
-        if re.fullmatch(rf"(?:\d+|[1-9]\d{{0,2}}(?:{t}\d{{3}})+)(?:{d}\d+)?", compact):
-            read[decimal] = float(compact.replace(thousands, "").replace(decimal, "."))
-    found = set(read.values())
-    if len(found) > 1:
-        found = {read[mark]} if mark is not None else set()
-    # Two numbers next to each other ("4 250") may also stand for themselves.
-    if " " in token:
-        for part in token.split():
-            found |= _numbers(part.strip(".,"), mark)
-    return found | {-n for n in found}
-
-
-_SLASHED_DATE: Final = re.compile(r"(?<!\d)(\d{1,2})([/-])(\d{1,2})\2(?:\d{4}|\d{2})(?!\d)")
-
-
-def _day_first(text: str) -> bool | None:
-    """Whether ``02/12/2026`` is 2 December here; ``None`` when no other date tells."""
-    pairs = [(int(m[1]), int(m[3])) for m in _SLASHED_DATE.finditer(text)]
-    british = _DOTTED_DATE.search(text) is not None or any(a > 12 for a, _ in pairs)  # noqa: PLR2004
-    american = any(b > 12 for _, b in pairs)  # noqa: PLR2004
-    return None if british == american else british
-
-
-def _date_in(day: date, text: str) -> bool:
-    year = rf"(?:{day.year}|{day.year % 100:02d})"
-    d, m = rf"0?{day.day}", rf"0?{day.month}"
-    gap, dot, slash = r"\s*[./\- ]\s*", r"\s*[. ]\s*", r"\s*[/\-]\s*"
-    month = "|".join(_MONTHS[day.month - 1])
-    name = rf"(?:{month})[a-zäé]*\.?"
-    patterns = [
-        rf"{day.year}{gap}{m}{gap}{d}",
-        rf"{d}{dot}{m}{dot}{year}",
-        rf"{d}(?:\.|st|nd|rd|th)?\s*{name}\s*,?\s*{year}",
-        rf"{name}\s*{d}(?:st|nd|rd|th)?\s*,?\s*{year}",
-    ]
-    # Day and month can be swapped: such a date confirms only one of the two readings.
-    clear, first = day.day > 12 or day.day == day.month, _day_first(text)  # noqa: PLR2004
-    if clear or first is True:
-        patterns.append(rf"{d}{slash}{m}{slash}{year}")
-    if clear or first is False:
-        patterns.append(rf"{m}{slash}{d}{slash}{year}")
-    return any(re.search(rf"(?<!\d){p}(?!\d)", text, re.IGNORECASE) for p in patterns)
+        return True if text.has_words(value) else None
+    return text.has_words(value)

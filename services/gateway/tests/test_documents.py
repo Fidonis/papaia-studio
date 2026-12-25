@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import json
+import time
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any
@@ -125,17 +127,33 @@ def test_a_value_fits_its_field_or_counts_as_not_read(
         ("DE-4712/A", {}, "Nr. DE 4711 / A", False),
         (1250.5, {"type": "decimal"}, "1.250,5 kg", True),
         (1250.5, {"type": "decimal"}, "1,250.50 kg", True),
-        (1250.5, {"type": "decimal"}, "1 250,5 kg", True),
+        (1250.5, {"type": "decimal"}, "1 250,5 kg", False),  # or item 1 with 250.5 kg
+        (250.5, {"type": "decimal"}, "1 250,5 kg", False),
+        (250.5, {"type": "decimal"}, "1   250,5 kg", True),
+        (17, {"type": "integer"}, "AVV 17 05 04", True),
         (1250.0, {"type": "decimal"}, "12500 kg", False),
-        (4, {"type": "integer"}, "4 250", True),
-        # The other numbers and dates tell whether 2.350 is 2350 or 2.35.
+        (4, {"type": "integer"}, "4 250", False),
+        (1.2, {"type": "decimal"}, "Proben 1, 2 und 3", False),
+        # The sign belongs to the number; a dash that may be one confirms nothing.
+        (-5, {"type": "decimal"}, "-5 °C", True),
+        (5, {"type": "decimal"}, "-5 °C", False),
+        (-5, {"type": "decimal"}, "5 °C", False),
+        (5, {"type": "decimal"}, "pH - 5", False),
+        (5, {"type": "integer"}, "- 5 Säcke", True),
+        (20, {"type": "integer"}, "10-20 °C", True),
+        (1001, {"type": "integer"}, "PB-1001", True),
+        # Below the limit of detection is no value.
+        (0.05, {"type": "decimal"}, "Blei < 0,05 mg/kg", False),
+        # The other numbers tell whether 2.350 is 2350 or 2.35.
         (2350, {"type": "decimal"}, "Blei 2.350 mg/kg, pH-Wert 8,0", True),
         (2.35, {"type": "decimal"}, "Blei 2.350 mg/kg, pH-Wert 8,0", False),
         (2.35, {"type": "decimal"}, "04.12.2026 Blei 2.350 mg/kg", False),
+        (2350, {"type": "decimal"}, "04.12.2026 Blei 2.350 mg/kg", False),
+        (2350, {"type": "decimal"}, "Items 1,2. pH 7.25, lead 2.350 mg/kg", False),
         (2.35, {"type": "decimal"}, "Lead 2.350 mg/kg, zinc 0.4 mg/kg", True),
         (2350, {"type": "decimal"}, "Lead 2.350 mg/kg, zinc 0.4 mg/kg", False),
         (2350, {"type": "decimal"}, "Lead 2,350 mg/kg, pH 8.0", True),
-        (2.35, {"type": "decimal"}, "Blei 2,350 mg/kg, Klasse 4.1, 8,0", True),
+        (2.35, {"type": "decimal"}, "Blei 2,350 mg/kg, Klasse 4.1, 8,0", False),
         # Nothing tells: neither reading is confirmed.
         (2350, {"type": "decimal"}, "Blei 2.350 mg/kg", False),
         (2.35, {"type": "decimal"}, "Blei 2.350 mg/kg", False),
@@ -156,6 +174,30 @@ def test_a_value_fits_its_field_or_counts_as_not_read(
         ("2026-12-13", {"type": "date"}, "Date: 13/12/2026", True),
         ("2026-12-13", {"type": "date"}, "Date: 12/13/2026", True),
         ("2026-12-12", {"type": "date"}, "Date: 12/12/2026", True),
+        # A telephone number is no date that tells.
+        ("2026-02-12", {"type": "date"}, "02/12/2026, Tel. 0991 10-20-30", False),
+        ("2026-12-02", {"type": "date"}, "02/12/2026, Tel. 34-12-56", False),
+        ("2026-12-03T08:30", {"type": "datetime"}, "03.12.2026 08:30", True),
+        ("2026-12-03T08:30", {"type": "datetime"}, "3 Dec 2026, 8:30 am", True),
+        ("2026-12-03T20:30", {"type": "datetime"}, "3 Dec 2026, 8:30 pm", True),
+        ("2026-12-03T08:00", {"type": "datetime"}, "am 3.12.2026 um 8 Uhr", True),
+        ("2026-12-03T23:59", {"type": "datetime"}, "03.12.2026 08:30", False),
+        ("2026-12-03T00:00", {"type": "datetime"}, "03.12.2026", False),
+        # Units and codes are not alike because they look alike.
+        ("mg", {}, "5 Mg", False),
+        ("Mg", {}, "5 Mg", True),
+        ("g", {}, "5 mg", False),
+        ("mg", {}, "5 mg/kg", False),
+        ("kg", {}, "5 mg/kg", False),
+        ("mg/kg", {}, "5 mg / kg", True),
+        ("µg/l", {}, "5 \u03bcg/l", True),
+        ("250 mg", {}, "250 Mg Boden", False),
+        ("1,25 mg", {}, "125 mg", False),
+        ("UN 120", {}, "UN 1203", False),
+        ("17 05 03", {}, "AVV 17 05 03*", False),
+        ("17 05 03*", {}, "AVV 17 05 03 *", True),
+        ("Musterbau GmbH", {}, "MUSTERBAU GMBH\nHafenstraße 1", True),
+        ("Musterbau GmbH, Hafenstraße 1", {}, "Musterbau GmbH\nHafenstraße 1", True),
         # With dots the day is always first.
         ("2026-12-02", {"type": "date"}, "02.12.2026", True),
         ("2026-02-12", {"type": "date"}, "02.12.2026", False),
@@ -705,3 +747,50 @@ def test_joined_lines_have_the_limit_of_a_page() -> None:
     answer = json.dumps({"pages": ["x" * 7000] * 2, "complete": True, "fields": {}})
     with pytest.raises(DocumentAnswerError, match="more text"):
         parse_answer(answer, [_spec()], page_count=1)
+
+
+@pytest.mark.parametrize(
+    ("kind", "value", "text"),
+    [
+        ("date", "2026-12-02", "2026" + " " * 5_990 + "12" + " " * 5_990 + "x"),
+        ("date", "2026-12-02", "2026" + "\n" * 11_900 + "x"),
+        ("date", "2026-12-02", "dec" * 4_000),
+        ("date", "2026-12-02", "1/" * 6_000),
+        ("datetime", "2026-12-02T08:00", "8 " * 6_000),
+        ("decimal", 7, "1x" * 6_000),
+        ("decimal", 7, "1 123 " * 2_000),
+        ("decimal", 7, "- 5 " * 3_000),
+        ("decimal", 7, "1.123" * 2_400),
+        ("decimal", 7, "1" * 12_000),
+        ("text", "mg", "mg/" * 4_000),
+        ("text", "a " * 500 + "b", "a " * 6_000),
+        ("text", "x", "\t" * 12_000),
+    ],
+)
+def test_no_text_holds_up_the_gateway(kind: str, value: Any, text: str) -> None:
+    fields = [_spec(name=f"f{i}", type=kind) for i in range(40)]
+    values = {f.name: value for f in fields}
+    answer = json.dumps({"pages": [text] * 8, "complete": True, "fields": values})
+    started = time.perf_counter()
+    parse_answer(answer, fields, page_count=8)
+    assert time.perf_counter() - started < 1.5  # noqa: PLR2004 - minutes before
+
+
+@pytest.mark.parametrize("end", ["", "\n" * 50_000, "\n" * 50_000 + "```"])
+def test_a_runaway_code_fence_is_read_at_once(end: str) -> None:
+    started = time.perf_counter()
+    with contextlib.suppress(DocumentAnswerError):
+        parse_answer("```json" + "\n" * 50_000 + "{}" + end, [_spec()])
+    assert time.perf_counter() - started < 1  # noqa: PLR2004
+
+
+async def test_two_documents_at_once_find_out_together(desk: Harness, eyes: Any) -> None:
+    async def answer(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(0.02)
+        asked = json.loads(request.content)["response_format"]["type"]
+        return httpx.Response(400) if asked == "json_schema" else _completion(_answer())
+
+    eyes.mock(side_effect=answer)
+    page = await _page(desk)
+    both = await asyncio.gather(_document(desk, page), _document(desk, page))
+    assert all(r.json()["ok"] for r in both)
