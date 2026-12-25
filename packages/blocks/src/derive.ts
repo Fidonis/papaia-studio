@@ -24,6 +24,9 @@
  * - a table block with `export` adds `{kind: export, formats: [csv]}`;
  * - a photo column in a form adds `{kind: media, capture: [photo], class}`
  *   with the most sensitive class of the tables involved;
+ * - a document block adds its table (and the customer's article list) to the
+ *   store permission, the photo permission like a photo column, and at the end
+ *   one `{kind: llm, models, with_data: true}` with every model it names;
  * - `voice` adds `{kind: media, capture: [speech], class}` with the class the
  *   voice section names, as an entry of its own after the photo one.
  *
@@ -53,7 +56,8 @@ export interface FlowPermissionSpec { kind: "egress"; channel: "flow"; targets: 
 export interface StorePermissionSpec { kind: "store"; tables: string[] }
 export interface ExportPermissionSpec { kind: "export"; formats: ["csv"] }
 export interface MediaPermissionSpec { kind: "media"; capture: ["photo"] | ["speech"]; class: DataClass }
-export type DerivedPermission = ViewPermissionSpec | ToolPermissionSpec | FlowPermissionSpec | StorePermissionSpec | ExportPermissionSpec | MediaPermissionSpec;
+export interface LlmPermissionSpec { kind: "llm"; models: string[]; with_data: true }
+export type DerivedPermission = LlmPermissionSpec | ViewPermissionSpec | ToolPermissionSpec | FlowPermissionSpec | StorePermissionSpec | ExportPermissionSpec | MediaPermissionSpec;
 
 /** The part of the manifest `spec` that follows from the blocks. */
 export interface ManifestSpecPart {
@@ -123,12 +127,14 @@ export function sourcesOf(block: Block): string[] {
   }
 }
 
-/** Table names a block uses directly (forms, checklists, custom blocks). */
+/** Table names a block uses directly (forms, checklists, documents, custom blocks). */
 export function tablesOf(block: Block): string[] {
   switch (block.type) {
     case "form":
     case "checklist":
       return [block.table];
+    case "document":
+      return [block.table, ...(block.checks ?? []).flatMap((c) => c.articles?.table ?? [])];
     case "custom":
       return [...(block.tables ?? [])];
     default:
@@ -212,10 +218,11 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
 
   let mediaClass: DataClass | undefined;
   for (const block of blocks) {
-    if (block.type !== "form") continue;
+    if (block.type !== "form" && block.type !== "document") continue;
     const table = declared.get(block.table);
     if (table === undefined) continue;
-    const photo = block.fields.some((f) => table.columns.find((c) => c.name === f.column)?.type === "photo");
+    // The pages of a document are photos, whether a column keeps one or not; a text has none.
+    const photo = (block.type === "document" && block.input !== "text") || block.fields.some((f) => table.columns.find((c) => c.name === f.column)?.type === "photo");
     if (photo) {
       const tableClass = effectiveTableClass(table);
       mediaClass = mediaClass === undefined ? tableClass : maxClass(mediaClass, tableClass);
@@ -229,6 +236,12 @@ export function deriveManifestSpec(screens: ScreensV1): ManifestSpecPart {
     // An entry of its own: photos and spoken words can differ in class.
     const speech: MediaPermissionSpec = { kind: "media", capture: ["speech"], class: screens.voice.class ?? "internal" };
     permissions.push(speech);
+  }
+
+  const models = [...new Set(blocks.flatMap((b) => (b.type === "document" ? [b.model] : [])))].sort();
+  if (models.length > 0) {
+    // The pages are the app's data: without `with_data` nothing above public reaches the model.
+    permissions.push({ kind: "llm", models, with_data: true });
   }
 
   const part: ManifestSpecPart = { permissions };

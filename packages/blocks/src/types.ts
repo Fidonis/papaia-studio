@@ -328,6 +328,89 @@ export interface RequestsBlock {
   title?: string;
 }
 
+/** A field read from a document; type, options and required come from the column. */
+export interface DocumentField {
+  column: string;
+  label?: string;
+  /** Where the value usually stands or what it looks like; for the person and the model. */
+  hint?: string;
+  /** Another field of the block that holds the unit of this number. */
+  unitColumn?: string;
+}
+
+/** The customer's own list: articles and their UN numbers. */
+export interface DocumentArticles {
+  table: string;
+  articleColumn: string;
+  unColumn: string;
+}
+
+export type DocumentCheckKind = "dangerous_goods" | "hazardous_waste";
+
+/** A check of the read document by fixed rules, separate from the model. */
+export interface DocumentCheck {
+  kind: DocumentCheckKind;
+  /** A choice column with every state of the check as an option, or a text column. */
+  resultColumn?: string;
+  /** Longtext column that gets what was found and where. */
+  signsColumn?: string;
+  /** Only for `dangerous_goods`. */
+  articles?: DocumentArticles;
+}
+
+export type LimitTone = "good" | "warn" | "bad";
+
+/** A limit of the customer. The first rule that matches decides. */
+export interface LimitRule {
+  /** Column of a field of the block. */
+  field: string;
+  op: StatusRule["op"];
+  value: StatusRule["value"];
+  /** Unit of `value`; needed as soon as the field has a `unitColumn`. */
+  unit?: string;
+  tone: LimitTone;
+  /** The reason, always shown with the result. */
+  text: string;
+}
+
+/** A traffic light from the customer's own limits; none are delivered. */
+export interface DocumentLimits {
+  title?: string;
+  rules: LimitRule[];
+  /** A choice column with good, warn, bad and undecided as options, or a text column. */
+  resultColumn?: string;
+  /** Longtext column that gets the reasons. */
+  reasonColumn?: string;
+}
+
+/** What the block reads: pages, a dictated or typed text, or either. */
+export type DocumentInput = "document" | "text" | "both";
+
+/** Reads a photographed document or a PDF into fields; the person confirms before saving (ADR-0103). */
+export interface DocumentBlock {
+  id: string;
+  type: "document";
+  width?: Width;
+  title?: string;
+  /** Alias of a model of the catalog; it has to read images unless `input` is `text`. */
+  model: string;
+  table: string;
+  fields: DocumentField[];
+  /** Default `document`. */
+  input?: DocumentInput;
+  /** 1 to 8, default 4. A longer document is refused, never shortened. */
+  maxPages?: number;
+  /** Photo column that gets the first page. */
+  pageColumn?: string;
+  /** Longtext column that gets the copied text. */
+  textColumn?: string;
+  /** Each kind once. */
+  checks?: DocumentCheck[];
+  limits?: DocumentLimits;
+  submitLabel?: string;
+  successMessage?: string;
+}
+
 export type FilterControl = "select" | "multi" | "daterange" | "search";
 
 /** Named ranges of a `daterange` filter; they move with the calendar. */
@@ -384,7 +467,7 @@ export interface StatusBlock {
   limit?: number;
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock;
+export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock | DocumentBlock;
 
 export type BlockType = Block["type"];
 
@@ -478,7 +561,13 @@ export const DATA_CLASSES: readonly DataClass[] = [
 
 export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
 
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests", "document"];
+
+/** Results of a check of a document as they are stored (ADR-0103). */
+export const CHECK_STATES = ["found", "possible", "none", "unreadable"] as const;
+
+/** Results of the customer's limits as they are stored (ADR-0103). */
+export const LIMIT_STATES = ["good", "warn", "bad", "undecided"] as const;
 
 export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "year"];
 

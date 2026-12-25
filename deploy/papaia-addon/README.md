@@ -251,6 +251,13 @@ names an alias of the model catalog whose backend turns speech into text; `PAPAI
 people's voices go to that backend. Read [Setting up voice input](../../docs/guides/voice.md) first; it
 also names what a reverse proxy has to allow.
 
+## Reading documents (needs a model that reads images)
+
+Apps can read photographed documents and PDFs into fields (ADR-0103). No model of the add-on's seed is
+marked as able to do so: an administrator adds an alias of the platform that reads images to the model
+catalog with `images: true`. The platform catalog has to list that alias with its highest class. Read
+[Reading documents](../../docs/guides/documents.md) first.
+
 ## Language models
 
 Studio calls language models only through the platform's model gateway, by alias, with a key of

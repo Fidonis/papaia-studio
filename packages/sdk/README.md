@@ -67,6 +67,16 @@ try {
   if (!(error instanceof MediaCancelledError)) throw error; // the person closed the dialog
 }
 
+// Documents (needs the photo permission and `{kind: llm, models: [documents], with_data: true}` for a model
+// that reads images, ADR-0103): photos or a PDF, read into declared fields. Show every value next to the page
+// and save only what the person confirmed; `status` says what was not read, `inText` what may be made up.
+const { pages } = await studio.media.captureDocument({ maxPages: 4 });
+const reading = await studio.documents.read({
+  model: "documents",
+  pages: pages.map((p) => p.attachmentId),
+  fields: [{ name: "number", label: "Delivery note no.", type: "text", hint: "top right" }],
+}); // { pages: ["<text>"], complete, fields: { number: { status: "read", value: "LS-1", inText: true } } }
+
 // Speech (needs `{kind: media, capture: [speech], class: internal}`): the shell records in its own
 // dialog, the platform turns it into text and drops the recording.
 const { text } = await studio.media.listen({ maxSeconds: 15 });

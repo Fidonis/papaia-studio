@@ -235,6 +235,7 @@ async def test_options_are_scoped_to_the_author(flow: Any) -> None:
     assert model["alias"] == "assist" and model["max_class"] == "confidential"
     assert model["decision"]["allowed"] is True
     assert model["with_data"]["allowed"] is False and model["with_data"]["tier"] == "H"
+    assert model["images"] is False
     assert "backends" not in model and "base_url" not in str(model)
 
     formats = {f["format"]: f for f in body["export_formats"]}

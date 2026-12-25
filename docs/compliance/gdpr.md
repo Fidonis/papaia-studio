@@ -184,6 +184,18 @@ Uploads are the most likely path for shadow copies (resolves RF-02, ADR-0007):
   block,
 - never shareable directly; a data owner can turn a file into a classified *view from file*.
 
+## Reading documents
+
+Off until a backend of the model catalog is marked `images: true` ([documents.md](../guides/documents.md),
+[ADR-0103](../adr/0103-documents-read-by-a-model-and-checked-by-rules.md)). With it:
+
+- The whole page goes to the model, with every name, signature and note on it, also those no field asks for.
+  The class of the app's table has to cover that; it decides which backend may read the page.
+- What the backend logs or stores is decided by its operator. Check this before switching on, and conclude a
+  processor agreement when it is not your own (Art. 28).
+- Every page is stored as a photo of the app, with its retention, erasure and access. Pages of a document
+  that was read and then discarded stay until then: set `metadata.retention_days`.
+
 ## Voice input
 
 Off until the operator sets `PAPAIA_STUDIO_SPEECH_MODEL` ([voice.md](../guides/voice.md),

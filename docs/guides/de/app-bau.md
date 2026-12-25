@@ -290,6 +290,45 @@ in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
 
 Es sind Web-Apps: Man fügt sie im Browser hinzu, nicht über einen App-Store.
 
+## Dokumente auslesen und auf Gefahrgut prüfen
+
+Mit dem Baustein **Dokument auslesen** fotografiert man ein Papier oder wählt ein PDF. Ein Modell schreibt
+den Text ab und füllt Ihre Felder aus; die Person vergleicht jeden Wert mit der Seite daneben, berichtigt
+ihn und speichert erst dann. Am schnellsten beginnen Sie mit der Vorlage **Lieferschein prüfen**.
+
+1. **Modell.** Sie sehen die Modelle, die Bilder lesen. Gibt es keines, muss Ihre Verwaltung eines
+   einrichten ([dokumente.md](dokumente.md)). Sie können weiterbauen; bis dahin füllen die Personen die
+   Felder selbst aus.
+2. **Tabelle und Felder.** Jedes geprüfte Dokument wird ein neuer Eintrag. Wählen Sie die Spalten zum
+   Auslesen. Ein Hinweis wie „oben rechts, beginnt mit LS“ hilft dem Modell und den Personen.
+3. **Höchstzahl der Seiten.** Eine bis acht. Ein längeres Dokument wird abgelehnt, damit niemand einen Teil
+   für das Ganze hält.
+4. **Bild und Text behalten**, wenn jemand später etwas nachsehen möchte. Beides kann Namen enthalten:
+   Wählen Sie die Klasse der Tabelle danach, denn sie entscheidet, welches Modell die Seiten lesen darf.
+5. **Auf Gefahrgut prüfen.** Feste Regeln achten auf UN-Nummern, Klassen, Verpackungsgruppen, Tunnelcodes,
+   begrenzte Mengen und andere Hinweise, im Text und in den Feldern. Mit einer Tabelle Ihrer Artikel und
+   deren UN-Nummern weist die App auch auf Ware hin, deren Papiere nichts sagen.
+6. **Auf gefährlichen Abfall prüfen.** Achtet auf Abfallschlüssel mit Stern („17 06 05*“) und auf Wörter wie
+   Asbest oder Teer. Hat ein Schlüssel immer einen Stern und wurde keiner gelesen, sagt die App das. Das ist
+   eine andere Frage als Gefahrgut; schalten Sie beides ein, wenn Sie beide Antworten brauchen.
+7. **Ampel nach eigenen Grenzwerten.** Tragen Sie Regeln ein, zum Beispiel „Blei ist größer als 700: Schlecht,
+   zu viel Blei“. Die erste zutreffende Regel entscheidet. Ordnen Sie also von streng nach locker und enden Sie
+   mit einer Regel, die „Gut“ bedeutet. Nennen Sie das Feld, in dem die Einheit steht: Einheiten werden genau
+   verglichen und nie umgerechnet. Ein fehlender Wert oder eine andere Einheit ergibt *nicht entscheidbar*, nie
+   ein gutes Ergebnis. Die Grenzwerte sind Ihre; papaia Studio liefert keine.
+8. **Was ausgelesen wird.** Statt einer Seite kann man einen Satz tippen, etwa „Bauschutt für die Baustelle
+   Nord, Kennzeichen …“, und erhält einen Entwurf der Felder. Diktieren geht, wenn es in den Einstellungen zur
+   Sprache eingeschaltet ist.
+
+Jede Prüfung kennt vier Ergebnisse: *Hinweise gefunden*, *möglich*, *keine Hinweise gefunden* und *nicht
+lesbar*. **Sie sagt nie, dass kein Gefahrgut dabei oder dass Abfall ungefährlich ist.** Ein Modell kann eine Zeile übersehen, und die
+Regeln sehen nur, was es abgeschrieben hat. Es entscheidet eine dafür ausgebildete Person; bauen Sie keinen
+Ablauf, der diese Person auslässt.
+
+Eine App mit diesem Baustein nutzt ein Modell. Nach dem Lesen ihrer Tabellen warten das Ändern von
+Einträgen, das Abhaken einer Checkliste und das Senden auf eine Bestätigung. Legen Sie solche Teile in eine
+eigene App, wenn das stört.
+
 ## Teilen
 
 1. Klicken Sie im Baukasten auf **Zur Freigabe einreichen**. Der erste Schritt fragt: **Wer soll die

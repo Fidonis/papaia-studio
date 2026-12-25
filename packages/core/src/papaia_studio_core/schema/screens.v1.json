@@ -501,6 +501,9 @@
         },
         {
           "$ref": "#/$defs/RequestsBlock"
+        },
+        {
+          "$ref": "#/$defs/DocumentBlock"
         }
       ]
     },
@@ -1388,6 +1391,255 @@
         "id",
         "type",
         "target"
+      ]
+    },
+    "DocumentBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Reads a photographed document, a PDF or a dictated text into fields with a model; the person compares and corrects before anything is saved (ADR-0103).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "document"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$",
+          "description": "Alias of a model of the catalog; it has to read images unless input is text."
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "App table that gets one row per confirmed document."
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "column"
+            ],
+            "properties": {
+              "column": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "hint": {
+                "type": "string",
+                "maxLength": 240,
+                "description": "Where the value usually stands or what it looks like; for the person and the model."
+              },
+              "unitColumn": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                "description": "Another field of this block that holds the unit of this number."
+              }
+            }
+          },
+          "description": "Columns of the table to fill from the document; type, options and required come from the column. No photo columns."
+        },
+        "input": {
+          "enum": [
+            "document",
+            "text",
+            "both"
+          ],
+          "default": "document",
+          "description": "What is read: pages, a dictated or typed text, or either."
+        },
+        "maxPages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 4,
+          "description": "Most pages of one document; a longer one is refused, never shortened."
+        },
+        "pageColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Photo column that gets the first page."
+        },
+        "textColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Longtext column that gets the copied text."
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {
+            "$ref": "#/$defs/DocumentCheck"
+          },
+          "description": "Checks by fixed rules, each kind once."
+        },
+        "limits": {
+          "$ref": "#/$defs/DocumentLimits"
+        },
+        "submitLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "successMessage": {
+          "type": "string",
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "model",
+        "table",
+        "fields"
+      ]
+    },
+    "DocumentCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A check of the read document by fixed rules, separate from the model. The result never says that a document is harmless.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "dangerous_goods",
+            "hazardous_waste"
+          ]
+        },
+        "resultColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Choice column with the options found, possible, none and unreadable, or a text column."
+        },
+        "signsColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Longtext column that gets what was found and where."
+        },
+        "articles": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "table",
+            "articleColumn",
+            "unColumn"
+          ],
+          "description": "The customer's own list: articles and their UN numbers. Only for dangerous_goods.",
+          "properties": {
+            "table": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "articleColumn": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "unColumn": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            }
+          }
+        }
+      },
+      "required": [
+        "kind"
+      ]
+    },
+    "DocumentLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A traffic light from the customer's own limits. The first rule that matches decides; a missing value or another unit makes the result undecided.",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "rules": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "description": "In the order they are looked at.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$",
+                "description": "Column of a field of this block."
+              },
+              "op": {
+                "enum": [
+                  "eq",
+                  "gte",
+                  "lte",
+                  "gt",
+                  "lt"
+                ]
+              },
+              "value": {
+                "$ref": "#/$defs/DataScalar"
+              },
+              "unit": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 20,
+                "description": "Unit of the value; needed when the field has a unitColumn. Never converted."
+              },
+              "tone": {
+                "enum": [
+                  "good",
+                  "warn",
+                  "bad"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120,
+                "description": "The reason, always shown with the result."
+              }
+            },
+            "required": [
+              "field",
+              "op",
+              "value",
+              "tone",
+              "text"
+            ]
+          }
+        },
+        "resultColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Choice column with the options good, warn, bad and undecided, or a text column."
+        },
+        "reasonColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Longtext column that gets the reasons."
+        }
+      },
+      "required": [
+        "rules"
       ]
     },
     "FilterBlock": {

@@ -1,0 +1,473 @@
+/** Document block (ADR-0103): read, compare, correct, save. The model is a stand-in; the rules are not. */
+import type { CapturedDocument, DocumentReading, DocumentReadRequest, Row, StudioClient } from "@papaia-studio/sdk";
+import axe from "axe-core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { renderApp, type AppHandle } from "../src/render/app.js";
+import { sampleClient } from "../src/sample.js";
+import { starterScreens } from "../src/starters.js";
+import type { DocumentBlock, ScreensV1 } from "../src/types.js";
+import { validateScreens } from "../src/validate.js";
+import { flush } from "./helpers.js";
+
+const IDS = ["00000000-0000-4000-8000-0000000000a1", "00000000-0000-4000-8000-0000000000a2"];
+const TEXT = "Delivery note 4711\n1 | Paint | 5\nUN 1263 PAINT, 3, II, (D/E)";
+
+const BLOCK: DocumentBlock = {
+  id: "read",
+  type: "document",
+  title: "Check a note",
+  model: "vision",
+  table: "notes",
+  fields: [{ column: "number", hint: "Top right" }, { column: "arrived" }, { column: "weight" }, { column: "sealed" }],
+  maxPages: 3,
+  pageColumn: "page",
+  textColumn: "full_text",
+  checks: [{ kind: "dangerous_goods", resultColumn: "result", signsColumn: "signs", articles: { table: "articles", articleColumn: "article", unColumn: "un" } }],
+};
+
+function app(block: Partial<DocumentBlock> = {}): ScreensV1 {
+  return {
+    version: 1,
+    tables: [
+      {
+        name: "notes",
+        columns: [
+          { name: "number", label: "Number", type: "text", required: true },
+          { name: "arrived", label: "Arrived", type: "date" },
+          { name: "weight", label: "Weight", type: "decimal" },
+          { name: "sealed", label: "Sealed", type: "boolean" },
+          { name: "page", type: "photo" },
+          { name: "full_text", type: "longtext" },
+          { name: "result", type: "choice", options: ["found", "possible", "none", "unreadable"] },
+          { name: "signs", type: "longtext" },
+        ],
+      },
+      { name: "articles", columns: [{ name: "article", type: "text" }, { name: "un", type: "text" }] },
+    ],
+    screens: [{ id: "main", title: "Notes", blocks: [{ ...BLOCK, ...block }] }],
+  };
+}
+
+const READING: DocumentReading = {
+  pages: [TEXT, "Page two"],
+  complete: true,
+  fields: {
+    number: { status: "read", value: "4711", inText: true },
+    arrived: { status: "read", value: "2026-12-03", inText: false },
+    weight: { status: "unusable", value: null, inText: null },
+    sealed: { status: "not_read", value: null, inText: null },
+  },
+  opinions: { dangerous_goods: "no" },
+  model: "vision",
+};
+
+interface Fakes {
+  readonly reading?: DocumentReading | Error;
+  readonly imageModels?: readonly string[];
+  readonly articles?: readonly Row[] | Error;
+  readonly insert?: Error;
+  readonly pages?: number;
+}
+
+function failure(code: string, messageKey = `gateway.${code}`): Error {
+  return Object.assign(new Error(code), { code, messageKey });
+}
+
+function fakeClient(fakes: Fakes = {}) {
+  const base = sampleClient(app());
+  const read = vi.fn<(request: DocumentReadRequest, options?: { signal?: AbortSignal }) => Promise<DocumentReading>>(() => {
+    const result = fakes.reading ?? READING;
+    return result instanceof Error ? Promise.reject(result) : Promise.resolve(result);
+  });
+  const insert = vi.fn<(table: string, row: Row | readonly Row[]) => Promise<{ ids: string[] }>>(() => (fakes.insert === undefined ? Promise.resolve({ ids: ["1"] }) : Promise.reject(fakes.insert)));
+  const captureDocument = vi.fn<(options?: { maxPages?: number }) => Promise<CapturedDocument>>(() => Promise.resolve({ pages: IDS.slice(0, fakes.pages ?? 2).map((attachmentId) => ({ attachmentId, width: 10, height: 10, bytes: 3, mime: "image/jpeg" as const })) }));
+  const client = {
+    ...base,
+    app: { info: () => Promise.resolve({ slug: "a", name: "A", version: "1", status: "draft" as const, ...(fakes.imageModels === undefined ? {} : { imageModels: fakes.imageModels }) }) },
+    media: { ...base.media, captureDocument, read: () => Promise.resolve(new Blob(["x"], { type: "image/jpeg" })) },
+    documents: { read },
+    store: {
+      ...base.store,
+      insert,
+      query: (table: string) => {
+        const rows = table === "articles" ? (fakes.articles ?? []) : [];
+        return rows instanceof Error ? Promise.reject(rows) : Promise.resolve({ rows, nextPageToken: null });
+      },
+    },
+  } as unknown as StudioClient;
+  return { client, read, insert, captureDocument };
+}
+
+let root: HTMLElement;
+let handle: AppHandle | undefined;
+const urls = { made: 0, revoked: 0 };
+
+beforeEach(() => {
+  root = document.createElement("div");
+  document.body.replaceChildren(root);
+  urls.made = urls.revoked = 0;
+  vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: () => `blob:${String((urls.made += 1))}`, revokeObjectURL: () => { urls.revoked += 1; } }));
+});
+
+afterEach(() => {
+  handle?.destroy();
+  handle = undefined;
+  vi.unstubAllGlobals();
+});
+
+function open(fakes: ReturnType<typeof fakeClient>, block: Partial<DocumentBlock> = {}, locale: "de" | "en" = "en"): void {
+  expect(validateScreens(app(block))).toMatchObject({ ok: true });
+  handle = renderApp(root, app(block), { client: fakes.client, locale });
+}
+
+const button = (name: string): HTMLButtonElement => {
+  const found = [...root.querySelectorAll("button")].find((b) => b.textContent.trim() === name);
+  if (found === undefined) throw new Error(`no button ${name} in ${root.textContent}`);
+  return found;
+};
+const input = (label: string): HTMLInputElement => {
+  const id = [...root.querySelectorAll("label")].find((l) => l.textContent.startsWith(label))?.htmlFor ?? "";
+  const found = root.querySelector<HTMLInputElement>(`#${id}`);
+  if (found === null) throw new Error(`no field ${label}`);
+  return found;
+};
+async function type(label: string, value: string): Promise<void> {
+  const element = input(label);
+  element.value = value;
+  element.dispatchEvent(new Event(element.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+  await flush();
+}
+const click = async (name: string): Promise<void> => {
+  button(name).click();
+  await flush();
+};
+const submit = async (): Promise<void> => {
+  root.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  await flush();
+};
+
+describe("document block", () => {
+  it("asks for the declared fields only and shows page and values side by side", async () => {
+    const fakes = fakeClient();
+    open(fakes);
+    await flush();
+    expect(root.textContent).toContain("up to 3 pages");
+    await click("Read document");
+    expect(fakes.captureDocument).toHaveBeenCalledWith({ maxPages: 3 });
+    expect(fakes.read.mock.calls[0]?.[0]).toEqual({
+      model: "vision",
+      pages: IDS,
+      fields: [
+        { name: "number", label: "Number", type: "text", hint: "Top right" },
+        { name: "arrived", label: "Arrived", type: "date" },
+        { name: "weight", label: "Weight", type: "decimal" },
+        { name: "sealed", label: "Sealed", type: "boolean" },
+      ],
+      checks: ["dangerous_goods"],
+    });
+    expect(root.querySelector("img")?.getAttribute("alt")).toBe("Page 1 of the document");
+    expect(input("Number").value).toBe("4711");
+    expect(input("Arrived").value).toBe("2026-12-03");
+    // Nothing is saved, and the person starts at the sentence that says so.
+    expect(fakes.insert).not.toHaveBeenCalled();
+    expect(document.activeElement?.textContent).toContain("Nothing is saved yet");
+    expect((await axe.run(root)).violations).toEqual([]);
+  });
+
+  it("never fills in what was not read, and marks what the text does not hold", async () => {
+    open(fakeClient());
+    await click("Read document");
+    expect(input("Weight").value).toBe("");
+    // A yes/no nobody read is no "no".
+    expect(input("Sealed").value).toBe("");
+    const notes = [...root.querySelectorAll(".pb-field-note")].map((n) => n.textContent);
+    expect(notes).toEqual(["This value is not in the text that was read. Please compare it closely.", "What was read does not fit this field. Please fill it in.", "Not read. Please fill in if the document says it."]);
+    await type("Arrived", "2026-12-04");
+    expect(root.querySelectorAll(".pb-field-note")).toHaveLength(2);
+  });
+
+  it("saves the corrected values as a new row, with page, text, result and signs", async () => {
+    const fakes = fakeClient();
+    open(fakes);
+    await click("Read document");
+    await type("Number", "4712");
+    await type("Weight", "12.5");
+    await type("Sealed", "No");
+    await submit();
+    expect(fakes.insert).toHaveBeenCalledOnce();
+    const [table, row] = fakes.insert.mock.calls[0] ?? [];
+    expect(table).toBe("notes");
+    expect(row).toMatchObject({ number: "4712", arrived: "2026-12-03", weight: 12.5, sealed: false, page: IDS[0], full_text: `${TEXT}\n\nPage two`, result: "found" });
+    expect((row as Row)["signs"]).toContain("UN number: “UN 1263 PAINT, 3, II, (D/E)” (page 1)");
+    expect(root.textContent).toContain("Thank you, the entry has been saved.");
+    expect(button("Read document")).toBeDefined();
+    expect(urls.revoked).toBe(urls.made);
+  });
+
+  it("keeps everything when saving fails", async () => {
+    open(fakeClient({ insert: failure("unavailable") }));
+    await click("Read document");
+    await submit();
+    expect(root.querySelector(".pb-document [role=alert]")?.textContent).toContain("no connection");
+    expect(input("Number").value).toBe("4711");
+  });
+
+  it("asks for a required field before it saves", async () => {
+    const fakes = fakeClient();
+    open(fakes);
+    await click("Read document");
+    await type("Number", "");
+    await submit();
+    expect(fakes.insert).not.toHaveBeenCalled();
+    expect(input("Number").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("does not store an empty answer to a required yes/no", async () => {
+    const fakes = fakeClient();
+    open(fakes);
+    await click("Read document");
+    await submit();
+    expect(fakes.insert.mock.calls[0]?.[1]).not.toHaveProperty("sealed");
+  });
+});
+
+describe("the check in the block", () => {
+  const result = (): string => root.querySelector(".pb-finding-title")?.textContent ?? "";
+  const plain = (text: string, more: Partial<DocumentReading> = {}): DocumentReading => ({ ...READING, pages: [text], ...more });
+
+  it("says 'no indication' and never that there is no danger", async () => {
+    open(fakeClient({ reading: plain("Delivery note 4711\nTables") }));
+    await click("Read document");
+    expect(result()).toBe("Dangerous goods: no indication found");
+    const panel = root.querySelector(".pb-finding")?.textContent ?? "";
+    expect(panel).toContain("does not mean that no dangerous goods are included");
+    expect(panel).toContain("A qualified person decides");
+    // No green mark: `none` is no all-clear.
+    expect(root.querySelector(".pb-finding .pb-tone-good")).toBeNull();
+  });
+
+  it("follows a correction at once", async () => {
+    open(fakeClient({ reading: plain("Tables") }), { fields: [{ column: "number", label: "Goods" }] });
+    await click("Read document");
+    expect(result()).toContain("no indication");
+    await type("Goods", "Battery acid");
+    expect(result()).toContain("possible");
+    await type("Goods", "UN 2796");
+    expect(result()).toContain("signs found");
+  });
+
+  it("uses the customer's list, and admits when it could not read it", async () => {
+    open(fakeClient({ reading: plain("1 | LK-4711/2 | 5"), articles: [{ article: "lk 4711 2", un: "1263" }] }));
+    await click("Read document");
+    expect(root.querySelector(".pb-finding-signs")?.textContent).toContain("Article on your list (UN 1263)");
+    handle?.destroy();
+    open(fakeClient({ reading: plain("Tables"), articles: failure("unavailable") }));
+    await click("Read document");
+    expect(result()).toContain("not readable");
+    expect(root.querySelector(".pb-finding")?.textContent).toContain("The list of articles could not be read in full.");
+  });
+
+  it("does not turn a half-read document into 'no indication'", async () => {
+    open(fakeClient({ reading: plain("Tables [?]", { complete: false }) }));
+    await click("Read document");
+    expect(result()).toContain("not readable");
+    expect(root.textContent).toContain("Not everything in the document could be read.");
+  });
+
+  it("is only there when the app asks for it", async () => {
+    const rest = Object.fromEntries(Object.entries(BLOCK).filter(([key]) => key !== "checks")) as unknown as DocumentBlock;
+    const fakes = fakeClient();
+    const screens: ScreensV1 = { ...app(), screens: [{ id: "main", title: "N", blocks: [rest] }] };
+    handle = renderApp(root, screens, { client: fakes.client, locale: "en" });
+    await click("Read document");
+    expect(root.querySelector(".pb-finding")).toBeNull();
+    expect(fakes.read.mock.calls[0]?.[0].checks).toBeUndefined();
+  });
+});
+
+describe("when nothing can be read", () => {
+  it("says beforehand that the model reads no images and offers the fields", async () => {
+    const fakes = fakeClient({ imageModels: ["other"] });
+    open(fakes, {}, "de");
+    await flush();
+    expect(root.textContent).toContain("im Modellkatalog kennzeichnen");
+    await click("Ohne Auslesen ausfüllen");
+    await type("Number", "4711");
+    await submit();
+    expect(fakes.captureDocument).not.toHaveBeenCalled();
+    // Nobody read a document: the check has no result.
+    expect(fakes.insert.mock.calls[0]?.[1]).toMatchObject({ number: "4711", result: "unreadable" });
+  });
+
+  it.each([
+    ["gateway.document_no_image_model", "method_not_allowed", "cannot read images"],
+    ["gateway.document_failed", "unavailable", "could not be read"],
+    ["gateway.document_too_long", "payload_too_large", "more text than can be read"],
+    ["policy.class_policy", "data_class", "not allowed"],
+  ])("keeps the pages and the fields after %s", async (key, code, text) => {
+    const fakes = fakeClient({ reading: failure(code, key) });
+    open(fakes);
+    await click("Read document");
+    expect(root.querySelector(".pb-document [role=alert]")?.textContent).toContain(text);
+    expect(root.querySelector("img")).not.toBeNull();
+    await click("Read again");
+    expect(fakes.captureDocument).toHaveBeenCalledOnce();
+    expect(fakes.read).toHaveBeenCalledTimes(2);
+  });
+
+  it("goes back quietly when the person closes the dialog", async () => {
+    const fakes = fakeClient();
+    fakes.captureDocument.mockRejectedValueOnce(failure("media_cancelled"));
+    open(fakes);
+    await click("Read document");
+    expect(root.querySelector(".pb-document [role=alert]")?.textContent).toBe("");
+    expect(button("Read document")).toBeDefined();
+  });
+
+  it("can be stopped", async () => {
+    const fakes = fakeClient();
+    fakes.read.mockImplementation((_, options) => new Promise((_resolve, reject) => {
+      options?.signal?.addEventListener("abort", () => { reject(failure("cancelled")); });
+    }));
+    open(fakes);
+    await click("Read document");
+    await click("Stop reading");
+    expect(root.textContent).toContain("Please fill in the fields yourself");
+    expect(root.querySelector(".pb-document [role=alert]")?.textContent).toBe("");
+  });
+});
+
+describe("starter and preview", () => {
+  it.each(["de", "en"] as const)("check a delivery note (%s) works in the preview", async (locale) => {
+    const screens = starterScreens("document", { locale, model: "vision" });
+    expect(validateScreens(screens)).toMatchObject({ ok: true });
+    handle = renderApp(root, screens, { client: sampleClient(screens, { locale }), locale, editor: { onSelect: () => undefined } });
+    await flush();
+    root.querySelector<HTMLButtonElement>(".pb-document-start .pb-button-primary")?.click();
+    await flush();
+    expect(root.querySelector(".pb-finding-found")).not.toBeNull();
+    expect(root.querySelector(".pb-badge")?.textContent).toBe(locale === "de" ? "Beispiel" : "Sample");
+    expect(root.querySelector("img")).toBeNull();
+  });
+});
+
+describe("a dictated or typed text", () => {
+  const TEXT_BLOCK: Partial<DocumentBlock> = { input: "text", pageColumn: undefined as never };
+  const words = "Number 4711, arrived on 3 December";
+  const reading: DocumentReading = { ...READING, pages: [words] };
+  const say = async (text: string): Promise<void> => {
+    const box = root.querySelector("textarea");
+    if (box === null) throw new Error("no text field");
+    box.value = text;
+    box.dispatchEvent(new Event("input", { bubbles: true }));
+    await flush();
+  };
+  const start = (fakes: ReturnType<typeof fakeClient>, block: Partial<DocumentBlock>, screens: Partial<ScreensV1> = {}): void => {
+    const made = JSON.parse(JSON.stringify({ ...app(block), ...screens })) as ScreensV1;
+    expect(validateScreens(made)).toMatchObject({ ok: true });
+    handle = renderApp(root, made, { client: fakes.client, locale: "en" });
+  };
+
+  it("becomes a draft the person checks, without a page and without a model for images", async () => {
+    const fakes = fakeClient({ reading, imageModels: [] });
+    start(fakes, TEXT_BLOCK);
+    await flush();
+    expect(root.textContent).not.toContain("cannot read images");
+    expect((await axe.run(root)).violations).toEqual([]);
+    await say(words);
+    await submit();
+    expect(fakes.read.mock.calls[0]?.[0]).toMatchObject({ model: "vision", text: words });
+    expect(fakes.read.mock.calls[0]?.[0]).not.toHaveProperty("pages");
+    expect(root.textContent).toContain("compare every field with your text");
+    expect(root.querySelector("details")?.open).toBe(true);
+    expect(fakes.insert).not.toHaveBeenCalled();
+    await submit();
+    const row = fakes.insert.mock.calls[0]?.[1] as Row;
+    expect(row).toMatchObject({ number: "4711", full_text: words });
+    expect(row).not.toHaveProperty("page");
+    // The next text starts empty.
+    expect(root.querySelector("textarea")?.value).toBe("");
+  });
+
+  it("takes dictated words into the text and reads nothing by itself", async () => {
+    const fakes = fakeClient({ reading });
+    const listen = vi.fn(() => Promise.resolve({ text: "arrived today" }));
+    (fakes.client.media as unknown as { listen: unknown }).listen = listen;
+    start(fakes, TEXT_BLOCK, { voice: { dictation: true } });
+    await flush();
+    await say("Number 4711");
+    await click("Dictate");
+    expect(root.querySelector("textarea")?.value).toBe("Number 4711 arrived today");
+    expect(fakes.read).not.toHaveBeenCalled();
+  });
+
+  it("asks for a text first and keeps it when reading fails", async () => {
+    const fakes = fakeClient({ reading: failure("unavailable", "gateway.document_failed") });
+    start(fakes, TEXT_BLOCK);
+    await submit();
+    expect(fakes.read).not.toHaveBeenCalled();
+    expect(root.querySelector(".pb-document [role=alert]")?.textContent).toContain("say or write something");
+    await say(words);
+    await submit();
+    expect(root.querySelector("details")?.textContent).toContain(words);
+    await click("Read again");
+    expect(fakes.read.mock.calls[1]?.[0]).toMatchObject({ text: words });
+  });
+
+  it("stands next to the pages when the app allows both", async () => {
+    const fakes = fakeClient({ reading });
+    start(fakes, { input: "both" });
+    await flush();
+    expect(button("Read document")).toBeDefined();
+    await say(words);
+    await click("Read document");
+    expect(fakes.read.mock.calls[0]?.[0]).toMatchObject({ pages: IDS });
+  });
+});
+
+describe("two checks and the customer's limits", () => {
+  const BOTH: Partial<DocumentBlock> = {
+    fields: [{ column: "number" }, { column: "weight", unitColumn: "unit" }, { column: "unit" }],
+    checks: [{ kind: "dangerous_goods" }, { kind: "hazardous_waste", resultColumn: "result", signsColumn: "signs" }],
+    limits: {
+      title: "Acceptance",
+      rules: [
+        { field: "weight", op: "gt", value: 10.125, unit: "mg/kg", tone: "bad", text: "Too much" },
+        { field: "weight", op: "lte", value: 10.125, unit: "mg/kg", tone: "good", text: "Fine" },
+      ],
+      resultColumn: "light",
+      reasonColumn: "reasons",
+    },
+  };
+  const screens = (): ScreensV1 => {
+    const made = app(BOTH);
+    made.tables?.[0]?.columns.push({ name: "unit", label: "Unit", type: "text" }, { name: "light", type: "choice", options: ["good", "warn", "bad", "undecided"] }, { name: "reasons", type: "longtext" });
+    return made;
+  };
+  const titles = (): string[] => [...root.querySelectorAll(".pb-finding-title")].map((e) => e.textContent);
+
+  it("answers each question on its own, follows corrections and stores the results", async () => {
+    const text = "AVV 17 06 05 building material\nLead 12.5 mg/kg";
+    const fakes = fakeClient({ reading: { ...READING, pages: [text], opinions: { dangerous_goods: "no", hazardous_waste: "no" } } });
+    expect(validateScreens(screens())).toMatchObject({ ok: true });
+    handle = renderApp(root, screens(), { client: fakes.client, locale: "en" });
+    await click("Read document");
+    expect(fakes.read.mock.calls[0]?.[0].checks).toEqual(["dangerous_goods", "hazardous_waste"]);
+    expect(titles()).toEqual(["Dangerous goods: no indication found", "Hazardous waste: signs found", "Acceptance: not decidable"]);
+    expect(root.textContent).toContain("always has an asterisk; it is missing here (17 06 05)");
+    expect(root.textContent).toContain("Value missing: Weight greater than 10.125 mg/kg");
+    await type("Weight", "9");
+    expect(titles()[2]).toBe("Acceptance: not decidable");
+    await type("Unit", "g/kg");
+    expect(root.textContent).toContain("Other unit than in the rule");
+    expect(root.querySelector(".pb-finding .pb-tone-good")).toBeNull();
+    await type("Unit", "mg/kg");
+    expect(titles()[2]).toBe("Acceptance: within the limits");
+    await type("Weight", "12.5");
+    expect(titles()[2]).toBe("Acceptance: not within the limits");
+    expect((await axe.run(root)).violations).toEqual([]);
+    await submit();
+    expect(fakes.insert.mock.calls[0]?.[1]).toMatchObject({ result: "found", light: "bad", reasons: "Too much (Weight greater than 10.125 mg/kg)" });
+  });
+});

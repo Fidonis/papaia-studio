@@ -62,6 +62,7 @@ from papaia_studio_gateway.crypto import SealedBox, token_digest
 from papaia_studio_gateway.data_client import DataMetrics
 from papaia_studio_gateway.db import create_pool, migrate
 from papaia_studio_gateway.decisions import DecisionLog, MemoryDecisionLog, PostgresDecisionLog
+from papaia_studio_gateway.documents import DocumentSettings
 from papaia_studio_gateway.downloads import (
     DownloadStore,
     MemoryDownloadStore,
@@ -772,6 +773,10 @@ async def build_gateway(  # noqa: PLR0915 - composition root
                 model=settings.speech_model,
                 max_bytes=settings.speech_max_bytes,
                 timeout=settings.speech_timeout,
+            ),
+            documents=DocumentSettings(
+                max_tokens=settings.document_max_tokens,
+                timeout=settings.document_timeout,
             ),
         ),
         state=state,

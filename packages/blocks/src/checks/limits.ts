@@ -1,0 +1,69 @@
+/**
+ * A traffic light from the customer's own limits (ADR-0103): the author enters
+ * rules per field, the first one that matches decides.
+ *
+ * Nothing is ever good by mistake: a rule that cannot be decided stops the
+ * evaluation, because it might have been the one that matches. And a good
+ * result needs every rule decided, also those that come after it.
+ *
+ * Units are compared and never converted. `mg` and `Mg` differ by nine zeros,
+ * so upper and lower case count.
+ */
+import type { LimitRule, LimitTone } from "../types.js";
+import type { Value } from "../render/format.js";
+import { matches } from "./compare.js";
+import { toNumber } from "../render/format.js";
+
+export interface LimitValue {
+  /** The confirmed value; `null` when the field is empty or holds no valid value. */
+  readonly value: Value;
+  /** The unit in the field for it; `undefined` when the app has no such field. */
+  readonly unit?: string | undefined;
+}
+
+export type LimitGap = "missing" | "unit_missing" | "unit";
+
+export interface LimitFinding {
+  readonly rule: LimitRule;
+  readonly gap?: LimitGap;
+}
+
+export interface LimitResult {
+  readonly state: LimitTone | "undecided";
+  /** The rule that decided. */
+  readonly decided?: LimitRule;
+  /** Rules that could not be decided. */
+  readonly open: readonly LimitFinding[];
+  /** Rules after the deciding one that match as well. */
+  readonly also: readonly LimitRule[];
+}
+
+/** `mg / kg` and `mg/kg` are the same, and so are the two signs for micro. */
+export function sameUnit(a: string, b: string): boolean {
+  const plain = (unit: string): string => unit.normalize("NFKC").replace(/\s/gu, "");
+  return plain(a) === plain(b);
+}
+
+function gapOf(rule: LimitRule, found: LimitValue | undefined): LimitGap | undefined {
+  if (found?.value === undefined || found.value === null || found.value === "") return "missing";
+  if (rule.op !== "eq" && toNumber(found.value) === undefined) return "missing";
+  if (rule.unit === undefined) return undefined;
+  if (found.unit === undefined || found.unit.trim() === "") return "unit_missing";
+  return sameUnit(found.unit, rule.unit) ? undefined : "unit";
+}
+
+export function judge(rules: readonly LimitRule[], values: Readonly<Record<string, LimitValue>>): LimitResult {
+  const open: LimitFinding[] = [];
+  const hits: { readonly rule: LimitRule; readonly blocked: boolean }[] = [];
+  for (const rule of rules) {
+    const found = values[rule.field];
+    const gap = gapOf(rule, found);
+    if (gap !== undefined) open.push({ rule, gap });
+    else if (matches(found?.value, rule)) hits.push({ rule, blocked: open.length > 0 });
+  }
+  const [first, ...later] = hits;
+  if (first === undefined || first.blocked || (first.rule.tone === "good" && open.length > 0)) {
+    return { state: "undecided", open, also: hits.map((h) => h.rule) };
+  }
+  return { state: first.rule.tone, decided: first.rule, open, also: later.map((h) => h.rule) };
+}

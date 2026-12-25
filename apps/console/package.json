@@ -10,9 +10,9 @@
     "node": ">=22"
   },
   "scripts": {
-    "predev": "node scripts/kit-assets.mjs",
+    "predev": "node scripts/kit-assets.mjs && node scripts/pdf-assets.mjs",
     "dev": "vite",
-    "prebuild": "npm run build -w @papaia-studio/sdk && npm run vendor -w @papaia-studio/templates && node scripts/kit-assets.mjs",
+    "prebuild": "npm run build -w @papaia-studio/sdk && npm run vendor -w @papaia-studio/templates && node scripts/kit-assets.mjs && node scripts/pdf-assets.mjs",
     "build": "vite build",
     "postbuild": "node scripts/routes-json.mjs",
     "preview": "vite preview",
@@ -40,6 +40,7 @@
     "@papaia-studio/sdk": "^0.3.0",
     "@papaia/kit": "file:../../vendor/papaia-kit/js/papaia-kit-0.4.1.tgz",
     "@tanstack/react-query": "^5.108.4",
+    "pdfjs-dist": "6.5.438",
     "qrcode-generator": "2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

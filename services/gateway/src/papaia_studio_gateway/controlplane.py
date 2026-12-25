@@ -447,6 +447,8 @@ class LlmBackendConfig(_Model):
     #: Highest class this backend is cleared for, read strictly by
     #: :func:`backend_entry`: missing or not exactly a name of the scale closes it.
     max_class: str | None = None
+    #: The administrators marked this backend as able to read images (ADR-0103).
+    images: bool = False
 
 
 def route_ceiling(backend: LlmBackendConfig, routes: PlatformRoutes | None) -> RouteCeiling | None:

@@ -74,10 +74,15 @@ const exfilProjects: Project[] = [
 
 const CONSOLE_SPECS = /console\/[a-z0-9-]+\.spec\.ts$/u;
 
+const DOCUMENT_SPEC = /console\/document\.spec\.ts$/u;
+
 const consoleProjects: Project[] = [
   { name: "console-chromium", use: { ...devices["Desktop Chrome"] } },
   { name: "console-mobile-chromium", use: { ...devices["Pixel 7"] } },
-].map((project) => ({ ...project, testMatch: CONSOLE_SPECS, use: { ...project.use, baseURL: CONSOLE_ORIGIN, locale: "de-DE" } }));
+  // PDFs are drawn by the browser itself: every engine has to show that it can (ADR-0103).
+  { name: "console-firefox", testMatch: DOCUMENT_SPEC, use: { ...devices["Desktop Firefox"] } },
+  { name: "console-mobile-webkit", testMatch: DOCUMENT_SPEC, use: { ...devices["iPhone 13"] } },
+].map((project) => ({ testMatch: CONSOLE_SPECS, ...project, use: { ...project.use, baseURL: CONSOLE_ORIGIN, locale: "de-DE" } }));
 
 const projects: Project[] = [...harnessProjects, ...exfilProjects, ...consoleProjects, { name: "unit", testMatch: /\.unit\.spec\.ts$/u }];
 

@@ -183,6 +183,13 @@ speech:
   # -- Longest recognition in seconds (at most 300).
   timeoutSeconds: 60
 
+documents:
+  # -- Longest answer of a model that reads a document (ADR-0103), in tokens
+  # (1024 to 131072): the copied text of all pages and the values.
+  maxTokens: 8192
+  # -- Longest reading in seconds (at most 125).
+  timeoutSeconds: 120
+
 flowTasks:
   # -- Merge open items of the workflow module into "Meine Aufgaben" (ADR-0066).
   enabled: false

@@ -41,6 +41,10 @@ export const LIMITS = {
   formAttachments: 50,
   mediaEdgeMin: 640,
   mediaEdgeMax: 4096,
+  documentPages: 8,
+  documentFields: 40,
+  documentOptions: 50,
+  documentText: 12_000,
   listenSeconds: 60,
   speak: 500,
 } as const;
@@ -392,6 +396,42 @@ function isAggregate(p: Params): boolean {
   );
 }
 
+const DOCUMENT_FIELD_NAME = /^[a-z][a-z0-9_]{0,62}$/u;
+const DOCUMENT_CHECKS: ReadonlySet<unknown> = new Set(["dangerous_goods", "hazardous_waste"]);
+const DOCUMENT_FIELD_TYPES: ReadonlySet<unknown> = new Set(["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice"]);
+
+function isDocumentField(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    onlyKeys(value, ["name", "label", "type", "options", "hint"]) &&
+    typeof value["name"] === "string" &&
+    DOCUMENT_FIELD_NAME.test(value["name"]) &&
+    isText(value["label"], 120, 1) &&
+    DOCUMENT_FIELD_TYPES.has(value["type"]) &&
+    (value["type"] === "choice"
+      ? isStringArray(value["options"], LIMITS.documentOptions, (o) => isText(o, 200, 1)) && (value["options"] as unknown[]).length > 0
+      : value["options"] === undefined) &&
+    optional(value["hint"], (v) => isText(v, 300))
+  );
+}
+
+/** `document.read` (ADR-0103): a closed set of keys; the app gives no prompt. */
+function isDocumentRead(p: Params): boolean {
+  const { attachments, text, fields, checks } = p;
+  return (
+    onlyKeys(p, ["model", "attachments", "text", "fields", "checks"]) &&
+    isId(p["model"]) &&
+    (attachments === undefined
+      ? isText(text, LIMITS.documentText, 1)
+      : text === undefined && Array.isArray(attachments) && attachments.length >= 1 && attachments.length <= LIMITS.documentPages && attachments.every(isAttachmentId)) &&
+    Array.isArray(fields) &&
+    fields.length >= 1 &&
+    fields.length <= LIMITS.documentFields &&
+    fields.every(isDocumentField) &&
+    optional(checks, (v) => Array.isArray(v) && new Set(v).size === v.length && v.every((c) => DOCUMENT_CHECKS.has(c)))
+  );
+}
+
 const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolean>> = {
   "data.call": (p) => isId(p["connector"]) && isId(p["tool"]) && isPlainObject(p["args"]),
   "data.view": (p) => isId(p["view"]) && isPlainObject(p["params"]),
@@ -426,6 +466,11 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
   "ui.navigate": (p) => isInnerPath(p["path"]),
   "ui.openLink": (p) => isText(p["url"], LIMITS.url, 1) && optional(p["reason"], (v) => isText(v, LIMITS.linkReason)),
   "media.capture": (p) => optional(p["max_edge"], (v) => isIntInRange(v, LIMITS.mediaEdgeMin, LIMITS.mediaEdgeMax)),
+  "media.document": (p) =>
+    onlyKeys(p, ["max_edge", "max_pages"]) &&
+    optional(p["max_edge"], (v) => isIntInRange(v, LIMITS.mediaEdgeMin, LIMITS.mediaEdgeMax)) &&
+    optional(p["max_pages"], (v) => isIntInRange(v, 1, LIMITS.documentPages)),
+  "document.read": isDocumentRead,
   "media.listen": (p) =>
     optional(p["language"], isSpeechLanguage) && optional(p["max_seconds"], (v) => isIntInRange(v, 1, LIMITS.listenSeconds)),
   "ui.speak": (p) => isText(p["text"], LIMITS.speak, 1) && optional(p["language"], isSpeechLanguage),

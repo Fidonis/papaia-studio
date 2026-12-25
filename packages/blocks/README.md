@@ -86,6 +86,29 @@ same target. The preview shows samples and says so.
 
 The derivation adds one `{kind: egress, channel: flow, targets}` for both. A display app takes neither.
 
+## Document block
+
+`{type: "document", model, table, fields: [{column, label?, hint?, unitColumn?}], input?, maxPages?, pageColumn?,
+textColumn?, checks?, limits?, submitLabel?, successMessage?}` reads a photographed document or a PDF into the columns of an app table
+(ADR-0103). The shell takes the pages (`media.captureDocument`), a model that sees images copies them
+(`documents.read`), and the person compares, corrects and saves a new row. A value that was not read stays
+empty with a note; one that the copied text does not hold is marked.
+
+`input` is `document` (default), `text` (a dictated or typed text, no photo permission) or `both`.
+
+`checks [{kind: "dangerous_goods"|"hazardous_waste", resultColumn?, signsColumn?, articles? {table,
+articleColumn, unColumn}}]` run on the text and the fields: one engine (`src/checks/engine.ts`) and one set of
+rules per kind. A new kind is a new set in `src/checks/index.ts`. The states are
+`found`, `possible`, `none` and `unreadable`; `none` is no all-clear, and the block says so. The view of the
+model can only raise the result.
+
+`limits {title?, rules: [{field, op, value, unit?, tone: good|warn|bad, text}], resultColumn?, reasonColumn?}` is
+a traffic light from the customer's own limits (`src/checks/limits.ts`). The first rule that matches decides; a
+missing value or another unit gives `undecided`, and `good` needs every rule decided.
+
+The derivation adds the photo permission and one `{kind: llm, models, with_data: true}`. A display app does not
+take the block. The preview shows a made-up reading and says so.
+
 ## Figures of Data metrics
 
 `src/render/combine.ts` says how groups of a Data metric become one figure: `sum` and `count` add up,

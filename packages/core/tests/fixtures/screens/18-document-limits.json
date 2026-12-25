@@ -1,0 +1,298 @@
+{
+  "description": "Two checks, limits of the customer with a unit, and a block that reads a dictated text only.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "samples",
+        "columns": [
+          {
+            "name": "waste_code",
+            "label": "Waste code",
+            "type": "text"
+          },
+          {
+            "name": "lead",
+            "label": "Lead",
+            "type": "decimal"
+          },
+          {
+            "name": "lead_unit",
+            "label": "Unit of lead",
+            "type": "text"
+          },
+          {
+            "name": "ph",
+            "label": "pH",
+            "type": "decimal"
+          },
+          {
+            "name": "kind",
+            "type": "choice",
+            "options": [
+              "soil",
+              "rubble"
+            ]
+          },
+          {
+            "name": "goods_result",
+            "type": "choice",
+            "options": [
+              "found",
+              "possible",
+              "none",
+              "unreadable"
+            ]
+          },
+          {
+            "name": "waste_result",
+            "type": "choice",
+            "options": [
+              "found",
+              "possible",
+              "none",
+              "unreadable"
+            ]
+          },
+          {
+            "name": "waste_signs",
+            "type": "longtext"
+          },
+          {
+            "name": "light",
+            "type": "choice",
+            "options": [
+              "good",
+              "warn",
+              "bad",
+              "undecided"
+            ]
+          },
+          {
+            "name": "reasons",
+            "type": "longtext"
+          },
+          {
+            "name": "said",
+            "type": "longtext"
+          },
+          {
+            "name": "page",
+            "type": "photo"
+          }
+        ]
+      },
+      {
+        "name": "orders",
+        "class": "personal",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text",
+            "personal": true
+          },
+          {
+            "name": "plate",
+            "type": "text"
+          },
+          {
+            "name": "said",
+            "type": "longtext"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Samples",
+        "blocks": [
+          {
+            "id": "report",
+            "type": "document",
+            "model": "vision",
+            "table": "samples",
+            "fields": [
+              {
+                "column": "waste_code"
+              },
+              {
+                "column": "lead",
+                "unitColumn": "lead_unit"
+              },
+              {
+                "column": "lead_unit"
+              },
+              {
+                "column": "ph"
+              },
+              {
+                "column": "kind"
+              }
+            ],
+            "input": "both",
+            "checks": [
+              {
+                "kind": "dangerous_goods",
+                "resultColumn": "goods_result"
+              },
+              {
+                "kind": "hazardous_waste",
+                "resultColumn": "waste_result",
+                "signsColumn": "waste_signs"
+              }
+            ],
+            "limits": {
+              "title": "Acceptance",
+              "rules": [
+                {
+                  "field": "lead",
+                  "op": "gt",
+                  "value": 700,
+                  "unit": "mg/kg",
+                  "tone": "bad",
+                  "text": "Too much lead"
+                },
+                {
+                  "field": "ph",
+                  "op": "lt",
+                  "value": 5.5,
+                  "tone": "warn",
+                  "text": "Acidic"
+                },
+                {
+                  "field": "kind",
+                  "op": "eq",
+                  "value": "soil",
+                  "tone": "good",
+                  "text": "Soil within the limits"
+                }
+              ],
+              "resultColumn": "light",
+              "reasonColumn": "reasons"
+            }
+          },
+          {
+            "id": "order",
+            "type": "document",
+            "model": "words",
+            "table": "orders",
+            "input": "text",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "plate"
+              }
+            ],
+            "textColumn": "said"
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "store",
+        "tables": [
+          "samples",
+          "orders"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "internal"
+      },
+      {
+        "kind": "llm",
+        "models": [
+          "vision",
+          "words"
+        ],
+        "with_data": true
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "samples",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "waste_code",
+              "type": "text"
+            },
+            {
+              "name": "lead",
+              "type": "decimal"
+            },
+            {
+              "name": "lead_unit",
+              "type": "text"
+            },
+            {
+              "name": "ph",
+              "type": "decimal"
+            },
+            {
+              "name": "kind",
+              "type": "text"
+            },
+            {
+              "name": "goods_result",
+              "type": "text"
+            },
+            {
+              "name": "waste_result",
+              "type": "text"
+            },
+            {
+              "name": "waste_signs",
+              "type": "text"
+            },
+            {
+              "name": "light",
+              "type": "text"
+            },
+            {
+              "name": "reasons",
+              "type": "text"
+            },
+            {
+              "name": "said",
+              "type": "text"
+            },
+            {
+              "name": "page",
+              "type": "attachment"
+            }
+          ]
+        },
+        {
+          "name": "orders",
+          "class": "personal",
+          "columns": [
+            {
+              "name": "customer",
+              "type": "text",
+              "personal": true
+            },
+            {
+              "name": "plate",
+              "type": "text"
+            },
+            {
+              "name": "said",
+              "type": "text"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

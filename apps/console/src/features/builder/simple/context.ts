@@ -9,7 +9,7 @@ import type { ManifestOptions } from "../../../api/types";
 import { useI18n } from "../../../i18n";
 import type { Reach } from "../manifestEdit";
 import { firstStart, NO_PROCESSES, type ProcessStart, type Processes } from "../processes/api";
-import { type Block, type DefaultTexts, type FieldsOf, type PaletteType, processTargets, type Screens } from "./model";
+import { type Block, type DefaultTexts, type FieldsOf, imageModel, type PaletteType, processTargets, type Screens } from "./model";
 
 export interface Editor {
   readonly screens: Screens;
@@ -94,6 +94,7 @@ export function useBlockName(): (block: Block) => string {
 /** Texts that new blocks and rules start with, in the author's language. */
 export function useDefaultTexts(): DefaultTexts {
   const { t } = useI18n();
+  const options = useContext(EditorContext)?.options;
   return {
     heading: t("simple.defaults.heading"),
     text: t("simple.defaults.text"),
@@ -109,6 +110,8 @@ export function useDefaultTexts(): DefaultTexts {
     statusGood: t("simple.defaults.statusGood"),
     statusOther: t("simple.defaults.statusOther"),
     statusHigh: t("simple.defaults.statusHigh"),
+    document: t("simple.defaults.document"),
+    imageModel: imageModel(options),
   };
 }
 

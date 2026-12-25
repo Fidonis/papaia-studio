@@ -244,6 +244,8 @@ def _check_llm_model(spec: Mapping[str, Any], source: str) -> None:
         if backend.get("location") not in {loc.value for loc in LlmLocation}:
             raise ConfigError(source, f"{where}.location must be local, eu or third_country")
         _check_class(backend.get("max_class"), source, f"{where}.max_class")
+        if not isinstance(backend.get("images", False), bool):
+            raise ConfigError(source, f"{where}.images must be true or false")
 
 
 def _check_builder_client(name: str, spec: Mapping[str, Any], source: str) -> None:
@@ -297,6 +299,8 @@ def _validate(  # noqa: PLR0912 - one branch per kind
         _check_class(spec.get("max_class"), source, "spec.max_class")
         if not isinstance(spec.get("models"), dict) or not spec["models"]:
             raise ConfigError(source, "spec.models must map at least one alias to a model")
+        if not isinstance(spec.get("images", False), bool):
+            raise ConfigError(source, "spec.images must be true or false")
     elif kind is ConfigKind.BUILDER_CLIENT:
         _check_builder_client(name, spec, source)
 

@@ -7273,6 +7273,11 @@
             "title": "Id",
             "type": "string"
           },
+          "images": {
+            "default": false,
+            "title": "Images",
+            "type": "boolean"
+          },
           "location": {
             "enum": [
               "local",
@@ -7454,6 +7459,10 @@
           "decision": {
             "$ref": "#/components/schemas/OptionDecisionOut"
           },
+          "images": {
+            "title": "Images",
+            "type": "boolean"
+          },
           "location": {
             "title": "Location",
             "type": "string"
@@ -7470,6 +7479,7 @@
           "alias",
           "location",
           "max_class",
+          "images",
           "decision",
           "with_data"
         ],

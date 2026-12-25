@@ -818,7 +818,8 @@ class LlmModel(Base):
     tenant_id: Mapped[str] = _tenant()
     alias: Mapped[str] = mapped_column(String(NAME_LEN))
     #: Backends in preference order: ``id``, ``base_url``, ``model``, ``api_key_ref``,
-    #: ``location``, ``max_class``. ``location``/``max_class`` below mirror the first one.
+    #: ``location``, ``max_class``, ``images`` (only when true). ``location``/``max_class``
+    #: below mirror the first one.
     backends: Mapped[list[Any]] = mapped_column(default=list)
     location: Mapped[str] = mapped_column(String(16))
     max_class: Mapped[str] = mapped_column(String(32))

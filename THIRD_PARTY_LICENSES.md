@@ -34,6 +34,19 @@ versions: `templates/vendor-libs/README.md`.
 htm is distributed under the Apache License, Version 2.0, whose full text is the license file named
 above; the upstream release ships no NOTICE file. The vendored file is unmodified.
 
+## PDF reader of the console
+
+The console loads pdf.js when somebody chooses a PDF as a document (ADR-0103). The build bundles the
+library and copies its fonts and decoders to `/assets/pdf-<version>/`, unmodified and with their license
+files.
+
+| Component | Version | Copyright | License | License file |
+|---|---|---|---|---|
+| pdf.js (`pdfjs-dist`) | 6.5.438 | Copyright Mozilla Foundation | Apache-2.0 | `/assets/pdf-6.5.438/LICENSE` |
+| Foxit fonts | as above | Copyright 2014 PDFium Authors | BSD-3-Clause | `/assets/pdf-6.5.438/fonts/LICENSE_FOXIT` |
+| Liberation Sans | as above | see the license file | OFL-1.1 | `/assets/pdf-6.5.438/fonts/LICENSE_LIBERATION` |
+| OpenJPEG and JBIG2 decoders | as above | see the license files | BSD-2-Clause, BSD-3-Clause, Apache-2.0 | `/assets/pdf-6.5.438/decoders/LICENSE_*` |
+
 ## Contract package (papaia kit)
 
 `vendor/papaia-kit/` holds the published packages of the shared contract package in the version

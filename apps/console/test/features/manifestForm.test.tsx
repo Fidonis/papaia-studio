@@ -56,7 +56,7 @@ const OPTIONS: ManifestOptions = {
       ],
     },
   ],
-  llm_models: [{ alias: "local", location: "on_prem", max_class: "confidential", decision: allowed("G", "Q1"), with_data: refused("H") }],
+  llm_models: [{ alias: "local", location: "on_prem", max_class: "confidential", images: false, decision: allowed("G", "Q1"), with_data: refused("H") }],
   export_formats: [
     { ...allowed("G"), format: "xlsx" },
     { ...allowed("G"), format: "csv" },

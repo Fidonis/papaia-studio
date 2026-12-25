@@ -68,6 +68,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Display view: "Show on screen" above an app or `/a/<short name>?view=display` hides the console, offers
   full screen, keeps the screen on where the browser can, and always shows the exit. Not on kiosk
   devices and not for tasks of papaia Flow. An ended session leads to the sign-in, not to old figures.
+- Apps read documents (ADR-0103): the building block "Read document" takes photos or a PDF, a model that sees
+  images copies the pages and fills in the fields, and the person compares and corrects before a new entry
+  is saved. Values that were not read or are not in the text are marked. With the option "Check for dangerous
+  goods", fixed rules look for UN numbers and other signs in the text and the fields; the app never says that
+  goods are free of danger. "Check for hazardous waste" does the same for codes of the European list of waste
+  (also when the asterisk was lost in reading), asbestos and tar. "Traffic light from your own limits" compares
+  the checked values with rules of the author; a missing value or another unit is never good. The block also
+  takes a dictated or typed text instead of pages. Template "Check a delivery note". SDK: `studio.media.captureDocument`,
+  `studio.documents.read` and `imageModels` of `studio.app.info`; new bridge host hook `captureDocument`.
+- Model catalog: a backend has the field `images`. **Pages go only to backends marked with it**; without one
+  apps say what the administration has to do. Settings `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` and
+  `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (Helm: `documents.*`). Guide: `docs/guides/documents.md`.
 - Voice input through the shell: a recording dialog with visible state, level and time limit, and
   `POST /gw/v1/speech`, which has the recording recognised by a model of the existing catalog and
   drops it. Off until `PAPAIA_STUDIO_SPEECH_MODEL` names an alias; further settings

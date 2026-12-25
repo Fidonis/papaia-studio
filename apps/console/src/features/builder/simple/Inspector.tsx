@@ -16,6 +16,7 @@ import { Checkbox, SelectField, Switch, TextArea, TextField } from "../../../com
 import { useI18n } from "../../../i18n";
 import { useBlockName, useEditor } from "./context";
 import { FilterInspector, StatusInspector } from "./DashboardInspectors";
+import { DocumentInspector } from "./DocumentInspector";
 import { FieldPicker, NumberText, type Patch, SourceField, usePatch } from "./fields";
 import { FieldFormatChoice, TableFormats } from "./FormatFields";
 import { RequestsInspector, WorkflowInspector } from "./ProcessInspectors";
@@ -589,6 +590,9 @@ export function BlockInspector({ blockId, onOpenCode }: { readonly blockId: stri
       break;
     case "requests":
       body = <RequestsInspector block={block} />;
+      break;
+    case "document":
+      body = <DocumentInspector block={block} />;
       break;
     case "custom":
       body = (

@@ -412,7 +412,10 @@ export function LlmPanel(): ReactNode {
               <th scope="row">
                 <code>{m.alias}</code>
               </th>
-              <td>{m.backends.length}</td>
+              <td>
+                {m.backends.length}
+                {m.backends.some((b) => b["images"] === true) ? <p className="muted">{t("admin.llm.images")}</p> : null}
+              </td>
               <td>
                 <Badge tone={m.location === "third_country" ? "warning" : "neutral"}>{label("llmLocation", m.location)}</Badge>
               </td>

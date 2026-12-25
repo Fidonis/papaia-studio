@@ -55,7 +55,7 @@ from typing import Annotated, Any, Final, Literal
 import httpx
 import jwt
 from papaia_kit.correlation import correlation_headers, mcp_meta
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
 from papaia_studio_core.catalog import AuthMode, CatalogView
 from papaia_studio_core.checks.manifest_lint import ASSISTANT_SUMMARY_MAX_CLASS
@@ -136,6 +136,22 @@ from papaia_studio_gateway.decisions import (
     new_decision_id,
 )
 from papaia_studio_gateway.docclass import apply_document_classes
+from papaia_studio_gateway.documents import (
+    MAX_DOCUMENT_BYTES,
+    MAX_DOCUMENT_FIELDS,
+    MAX_DOCUMENT_PAGES,
+    MAX_DOCUMENT_TEXT,
+    DocumentAnswerError,
+    DocumentCheck,
+    DocumentField,
+    DocumentSettings,
+    DocumentSlots,
+    Page,
+    document_messages,
+    image_tokens,
+    parse_answer,
+    text_messages,
+)
 from papaia_studio_gateway.downloads import Download, DownloadStore, expiry
 from papaia_studio_gateway.egress import (
     EgressDeliveryError,
@@ -574,6 +590,28 @@ class _MediaRead(_Strict):
     attachment_id: Annotated[str, Field(pattern=_UUID)]
 
 
+class _DocumentRead(_Strict):
+    model: Identifier
+    attachments: (
+        Annotated[
+            list[Annotated[str, Field(pattern=_UUID)]],
+            Field(min_length=1, max_length=MAX_DOCUMENT_PAGES),
+        ]
+        | None
+    ) = None
+    text: Annotated[str, Field(min_length=1, max_length=MAX_DOCUMENT_TEXT)] | None = None
+    fields: Annotated[list[DocumentField], Field(min_length=1, max_length=MAX_DOCUMENT_FIELDS)]
+    checks: Annotated[list[DocumentCheck], Field(max_length=2)] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _one_source(self) -> _DocumentRead:
+        if (self.attachments is None) == (self.text is None):
+            raise ValueError("either pages or a text")
+        if len(set(self.checks)) != len(self.checks):
+            raise ValueError("a check appears twice")
+        return self
+
+
 class _Empty(_Strict):
     pass
 
@@ -608,6 +646,8 @@ class RpcSettings:
     subject_claim: str = "sub"
     #: Speech recognition (ADR-0090); the default has none.
     speech: SpeechSettings = field(default_factory=SpeechSettings)
+    #: Reading documents (ADR-0103).
+    documents: DocumentSettings = field(default_factory=DocumentSettings)
 
 
 @dataclass(slots=True)
@@ -779,6 +819,7 @@ _HALTED_METHODS: Final[Mapping[str, HaltEffect]] = {
     "flow.run": HaltEffect.FLOW_START,
     "task.complete": HaltEffect.WRITE,
     "llm.chat": HaltEffect.MODEL,
+    "document.read": HaltEffect.MODEL,
     "media.listen": HaltEffect.MODEL,
 }
 
@@ -853,6 +894,7 @@ class RpcService:
         self._security = security
         self._limiter = rate_limiter
         self._speech_slots = SpeechSlots(settings.speech)
+        self._document_slots = DocumentSlots()
         self._mcp = mcp
         self._exchange_cache = exchange_cache
         self._http = http
@@ -914,6 +956,7 @@ class RpcService:
             "user.me": self._user_me,
             "app.info": self._app_info,
             "media.read": self._media_read,
+            "document.read": self._document_read,
         }
 
     @property
@@ -2141,9 +2184,9 @@ class RpcService:
     ) -> None:
         """The ``papaia.audit/1`` row of a model call the platform's model gateway refused.
 
-        Same row as a refusal by Studio's own check (``studio.llm``, ``chat``
-        or ``transcribe``, ``send``, the alias, the request class), with the
-        gateway's code as ``error_code``. Never content.
+        Same row as a refusal by Studio's own check (``studio.llm``, ``chat``,
+        ``read_document`` or ``transcribe``, ``send``, the alias, the request
+        class), with the gateway's code as ``error_code``. Never content.
         """
         await record_quietly(
             self.audit,
@@ -2989,49 +3032,7 @@ class RpcService:
 
     async def _llm_chat(self, call: _Call, raw: dict[str, Any]) -> Any:
         params: _LlmChat = self._parse(_LlmChat, raw)
-        with_data = any(
-            params.model in p.models and p.with_data
-            for p in call.manifest.permissions_of(LlmPermission)
-        )
-        try:
-            scope = Scope.llm(params.model, with_data=with_data)
-        except ScopeError as exc:
-            raise error_for_reason(ReasonCode.UNDECLARED) from exc
-        # The frame label is what the app may have put into the prompt. It
-        # cannot be lowered by the app (labels only rise), so a model approved
-        # for "internal" never receives a prompt from a frame that saw
-        # personal data, however the app transformed it.
-        data_class = call.label.data_class
-        model = call.bundle.llm_model(params.model)
-        # Each backend is bounded by the class the platform catalog gives its
-        # route (fail closed); the core then decides on the bounded backend.
-        routes = self._model_routes.current()
-        backend = (
-            choose_backend(model, data_class, call.preset, routes) if model is not None else None
-        )
-        catalog = call.bundle.catalog(
-            {params.model: backend} if backend is not None else None, routes
-        )
-        try:
-            decision = await self._decide(
-                call, scope, data_class=data_class, catalog=catalog, ifc_reason=IfcReason.LLM_LABEL
-            )
-        except RpcError:
-            if (
-                model is not None
-                and routes is not None
-                and call.decision is not None
-                and call.decision.reason_code is ReasonCode.CLASS_POLICY
-            ):
-                await self._audit_route_refusal(call, model, routes, data_class)
-            raise
-        if model is None or backend is None:
-            raise error_for_reason(ReasonCode.LLM_ROUTE_UNAVAILABLE)  # pragma: no cover
-        if (
-            decision.obligation(ObligationKind.ROUTE_LLM_LOCAL_ONLY) is not None
-            and backend.location.value != "local"
-        ):  # pragma: no cover - the core validated this very backend
-            raise error_for_reason(ReasonCode.LLM_ROUTE_UNAVAILABLE)
+        data_class, backend = await self._model_backend(call, params.model)
         # The class sent to the model gateway is the frame label computed
         # above, never a value of the app (the parameters have no such field).
         result = await self._ask_model(
@@ -3053,17 +3054,191 @@ class RpcService:
         # answer, so no write, send or delete follows from it without the
         # person; and no address outside the installation reaches the app.
         await self._raise(call, MODEL_OUTPUT)
-        identity = call.session.identity
+        result["message"]["content"] = self._scrub(call, result["message"]["content"])
+        return result
+
+    def _scrub(self, call: _Call, text: str) -> str:
+        """Model output without addresses outside the installation (PLT-60 (3))."""
         content, removed = scrub_addresses(
-            result["message"]["content"],
+            text,
             self._settings.own_hosts,
-            language=identity.locale or call.language,
+            language=call.session.identity.locale or call.language,
         )
         if removed:
-            call.notes.append(MODEL_ADDRESSES_REMOVED)
-            call.details["addresses_removed"] = removed
-        result["message"]["content"] = content
-        return result
+            if MODEL_ADDRESSES_REMOVED not in call.notes:
+                call.notes.append(MODEL_ADDRESSES_REMOVED)
+            call.details["addresses_removed"] = call.details.get("addresses_removed", 0) + removed
+        return content
+
+    async def _model_backend(
+        self, call: _Call, alias: str, *, images: bool = False, operation: str = "chat"
+    ) -> tuple[DataClass, LlmBackendConfig]:
+        """Decide the ``llm:`` scope of ``alias`` for the frame label and choose its backend."""
+        with_data = any(
+            alias in p.models and p.with_data for p in call.manifest.permissions_of(LlmPermission)
+        )
+        try:
+            scope = Scope.llm(alias, with_data=with_data)
+        except ScopeError as exc:
+            raise error_for_reason(ReasonCode.UNDECLARED) from exc
+        # The frame label is what the app may have put into the prompt. It
+        # cannot be lowered by the app (labels only rise), so a model approved
+        # for "internal" never receives a prompt from a frame that saw
+        # personal data, however the app transformed it.
+        data_class = call.label.data_class
+        model = call.bundle.llm_model(alias)
+        # Each backend is bounded by the class the platform catalog gives its
+        # route (fail closed); the core then decides on the bounded backend.
+        routes = self._model_routes.current()
+        backend = (
+            choose_backend(model, data_class, call.preset, routes, images=images)
+            if model is not None
+            else None
+        )
+        catalog = call.bundle.catalog({alias: backend} if backend is not None else None, routes)
+        try:
+            decision = await self._decide(
+                call, scope, data_class=data_class, catalog=catalog, ifc_reason=IfcReason.LLM_LABEL
+            )
+        except RpcError:
+            if (
+                model is not None
+                and routes is not None
+                and call.decision is not None
+                and call.decision.reason_code is ReasonCode.CLASS_POLICY
+            ):
+                await self._audit_route_refusal(
+                    call, model, routes, data_class, operation=operation
+                )
+            raise
+        if model is None or backend is None:
+            raise error_for_reason(ReasonCode.LLM_ROUTE_UNAVAILABLE)  # pragma: no cover
+        if (
+            decision.obligation(ObligationKind.ROUTE_LLM_LOCAL_ONLY) is not None
+            and backend.location.value != "local"
+        ):  # pragma: no cover - the core validated this very backend
+            raise error_for_reason(ReasonCode.LLM_ROUTE_UNAVAILABLE)
+        return data_class, backend
+
+    async def _document_read(self, call: _Call, raw: dict[str, Any]) -> Any:
+        """Read a document or a dictated text into declared fields (ADR-0103).
+
+        The pages are photos of this app and this person. Their labels raise the
+        frame before the backend is chosen, so the class of the document decides
+        which model may see it. A text has no label of its own: it takes the
+        highest class of the app's tables, because it is meant for one of them,
+        and any model the app declares may read it. The answer is model output like that of
+        ``llm.chat``: checked, scrubbed, and the frame carries the mark.
+        """
+        params: _DocumentRead = self._parse(_DocumentRead, raw)
+        names = [f.name for f in params.fields]
+        attachments = params.attachments or []
+        if len(set(names)) != len(names) or len(set(attachments)) != len(attachments):
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "a field or a page appears twice")
+        call.detail = True
+        call.arguments = {"model": params.model, "pages": len(attachments)}
+        if params.text is None:
+            await self._decide(call, Scope.media("photo"), consume_rate=False)
+            self._require_image_model(call, params.model)
+        elif not params.text.strip():
+            raise RpcError.gateway(ErrorCode.INVALID_PARAMS, "the text is empty")
+        try:
+            with self._document_slots.take(call.session.id_hash.hex()):
+                return await self._read_pages(call, params)
+        except SpeechBusyError:
+            raise RpcError.gateway(
+                ErrorCode.RATE_LIMITED, "documents in flight", retry_after=_SPEECH_RETRY
+            ) from None
+
+    async def _read_pages(self, call: _Call, params: _DocumentRead) -> dict[str, Any]:
+        pages: list[Page] = []
+        size = 0
+        for attachment_id in params.attachments or []:
+            (record,) = await self._load_attachments(call, [attachment_id])
+            if record.owner_sub != call.principal.sub:
+                # The same answer as for an id that does not exist.
+                raise reason_error("attachment_unknown", ErrorCode.NOT_FOUND)
+            size += record.size_bytes
+            if size > MAX_DOCUMENT_BYTES:
+                raise reason_error("document_too_large", ErrorCode.PAYLOAD_TOO_LARGE)
+            await self._raise(call, record.label)
+            pages.append(Page(record.data, record.width, record.height))
+        text = params.text
+        if text is not None:
+            classes = [t.class_ for t in call.manifest.spec.store.tables]
+            if classes:
+                await self._raise(call, Label(max(classes)))
+        data_class, backend = await self._model_backend(
+            call, params.model, images=text is None, operation="read_document"
+        )
+        messages = (
+            document_messages(pages, params.fields, params.checks)
+            if text is None
+            else text_messages(text, params.fields, params.checks)
+        )
+        settings = self._settings.documents
+        try:
+            answer = await self._ask_model(
+                call,
+                backend,
+                alias=params.model,
+                data_class=data_class,
+                operation="read_document",
+                send=lambda: self._llm.read_document(
+                    backend,
+                    data_class=data_class,
+                    messages=messages,
+                    image_tokens=image_tokens(pages) if text is None else len(text) // 4,
+                    max_tokens=settings.max_tokens,
+                    max_seconds=settings.timeout,
+                ),
+            )
+        except RpcError as exc:
+            if exc.code is ErrorCode.UNAVAILABLE and isinstance(exc.__cause__, LlmBackendError):
+                exc.message_key = "gateway.document_failed"
+                _LOG.info("document not read: %s", exc.detail)
+            raise
+        if answer is None:
+            raise reason_error("document_too_long", ErrorCode.PAYLOAD_TOO_LARGE)
+        try:
+            reading = parse_answer(
+                answer,
+                params.fields,
+                page_count=max(1, len(pages)),
+                checks=params.checks,
+                text=text,
+            )
+        except DocumentAnswerError as exc:
+            # Names what is wrong with the form of the answer, never a part of it.
+            _LOG.info("document not read: the answer has another form: %s", exc)
+            raise reason_error("document_failed", ErrorCode.UNAVAILABLE, str(exc)) from None
+        await self._raise(call, MODEL_OUTPUT)
+        fields = {
+            name: {**found.to_json(), "value": self._scrub(call, found.value)}
+            if isinstance(found.value, str)
+            else found.to_json()
+            for name, found in reading.fields.items()
+        }
+        return {
+            "pages": [self._scrub(call, page) for page in reading.pages],
+            "complete": reading.complete,
+            "fields": fields,
+            "opinions": dict(reading.opinions),
+            "model": params.model,
+        }
+
+    def _require_image_model(self, call: _Call, alias: str) -> None:
+        """Say plainly that no backend of ``alias`` reads images, before a page is loaded."""
+        declared = {m for p in call.manifest.permissions_of(LlmPermission) for m in p.models}
+        if alias not in declared:
+            raise error_for_reason(ReasonCode.UNDECLARED)
+        if not self._reads_images(call, alias):
+            raise reason_error("document_no_image_model", ErrorCode.METHOD_NOT_ALLOWED)
+
+    @staticmethod
+    def _reads_images(call: _Call, alias: str) -> bool:
+        model = call.bundle.llm_model(alias)
+        return model is not None and any(b.images for b in model.backends)
 
     async def _ask_model[T](  # noqa: PLR0913 - the parts of one model request
         self,
@@ -3077,7 +3252,7 @@ class RpcService:
     ) -> T:
         """Outbound check, budget, request, refusals and usage of one model request.
 
-        The one way to a backend for ``llm.chat`` and speech recognition.
+        The one way to a backend for ``llm.chat``, documents and speech recognition.
         """
         self._check_outbound(call, str(backend.base_url))
         team = call.manifest.metadata.team
@@ -4171,6 +4346,14 @@ class RpcService:
             "status": call.release.status,
             # Apps with voice commands hide the microphone where it cannot work.
             "speech": self.speech_available,
+            # Models of this app that read images (ADR-0103): a document block
+            # says beforehand that it cannot read, not after three photos.
+            "image_models": sorted(
+                alias
+                for p in call.manifest.permissions_of(LlmPermission)
+                for alias in p.models
+                if self._reads_images(call, alias)
+            ),
         }
 
 

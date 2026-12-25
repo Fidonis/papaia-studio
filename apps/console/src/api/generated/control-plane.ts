@@ -7575,6 +7575,11 @@ export interface components {
             /** Id */
             readonly id: string;
             /**
+             * Images
+             * @default false
+             */
+            readonly images?: boolean;
+            /**
              * Location
              * @enum {string}
              */
@@ -7654,6 +7659,8 @@ export interface components {
             /** Alias */
             readonly alias: string;
             readonly decision: components["schemas"]["OptionDecisionOut"];
+            /** Images */
+            readonly images: boolean;
             /** Location */
             readonly location: string;
             /** Max Class */

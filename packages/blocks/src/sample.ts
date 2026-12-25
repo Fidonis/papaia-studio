@@ -5,7 +5,11 @@
  * preview does not jump between renders.
  */
 import type {
+  CapturedDocument,
   CapturedPhoto,
+  DocumentFieldRequest,
+  DocumentReading,
+  DocumentReadRequest,
   ExportRequest,
   ExportResult,
   FlowRunItem,
@@ -173,6 +177,8 @@ function columnValue(column: Column, i: number, rnd: () => number, w: Words, per
       return new Date(Date.now() - (periods ? daysAgo(i) * 24 + 1 : i * 26 + 3) * 3_600_000).toISOString();
     case "choice": {
       const options = column.options ?? [];
+      // A field with rules shows every state, one after the other.
+      if (use.rules !== undefined && options.length > 0) return options[i % options.length] ?? null;
       return options.length === 0 ? null : (options[(i + Math.floor(rnd() * options.length)) % options.length] ?? null);
     }
     case "photo":
@@ -362,6 +368,47 @@ function sampleAggregate(all: readonly Row[], { where, column, groupBy = [], lim
 
 function unsupported(what: string): Error {
   return Object.assign(new Error(`${what} is not available in the preview`), { code: "unsupported", messageKey: "error.unsupported" });
+}
+
+/**
+ * A made-up reading for the preview: every field but the last is filled, so
+ * that an author sees how a value that was not read looks. No model is asked.
+ */
+function sampleReading({ fields, checks, model, text }: DocumentReadRequest, locale: "de" | "en"): DocumentReading {
+  const de = locale === "de";
+  const texts = ["LS-20417", de ? "Farben Beispiel KG" : "Example Paints Ltd", de ? "Kunstharzlack rot" : "Synthetic paint, red"];
+  let next = 0;
+  const value = (f: DocumentFieldRequest): string | number | boolean => {
+    switch (f.type) {
+      case "integer":
+        return 18;
+      case "decimal":
+        return 486.5;
+      case "boolean":
+        return true;
+      case "date":
+        return "2026-12-03";
+      case "datetime":
+        return "2026-12-03T08:30";
+      case "choice":
+        return f.options?.[0] ?? "";
+      default:
+        next += 1;
+        return texts[(next - 1) % texts.length] ?? "";
+    }
+  };
+  const note = de
+    ? "Farben Beispiel KG\nLIEFERSCHEIN LS-20417\nLieferdatum: 03.12.2026\n1 | Kunstharzlack rot, 20 l | 18 Eimer\nUN 1263 FARBE, 3, II, (D/E)\nGesamtgewicht: 486,5 kg"
+    : "Example Paints Ltd\nDELIVERY NOTE LS-20417\nDate: 2026-12-03\n1 | Synthetic paint, red, 20 l | 18 cans\nUN 1263 PAINT, 3, II, (D/E)\nTotal weight: 486.5 kg";
+  return {
+    pages: [text ?? note],
+    complete: true,
+    fields: Object.fromEntries(
+      fields.map((f, i) => [f.name, i > 0 && i === fields.length - 1 ? { status: "not_read" as const, value: null, inText: null } : { status: "read" as const, value: value(f), inText: true }]),
+    ),
+    opinions: Object.fromEntries((checks ?? []).map((kind) => [kind, kind === "dangerous_goods" ? ("yes" as const) : ("no" as const)])),
+    model,
+  };
 }
 
 /** Requests for the preview: one of each state people ask about; the block marks them as samples. */
@@ -555,8 +602,15 @@ export function sampleClient(screens: ScreensV1, opts: SampleClientOptions = {})
         return Promise.resolve({ attachmentId: `00000000-0000-4000-8000-${String(photos).padStart(12, "0")}`, width: 640, height: 480, bytes: 0, mime: "image/jpeg" });
       },
       read: () => Promise.resolve(new Blob([], { type: "image/jpeg" })),
+      captureDocument: (): Promise<CapturedDocument> => {
+        photos += 1;
+        return Promise.resolve({ pages: [{ attachmentId: `00000000-0000-4000-8000-${String(photos).padStart(12, "0")}`, width: 1240, height: 1754, bytes: 0, mime: "image/jpeg" }] });
+      },
       // The preview never records.
       listen: () => Promise.reject(unsupported("Speech")),
+    },
+    documents: {
+      read: (request) => Promise.resolve(sampleReading(request, opts.locale ?? "en")),
     },
     ui: {
       copy: () => Promise.resolve(),

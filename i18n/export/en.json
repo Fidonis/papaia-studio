@@ -7195,6 +7195,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.blocks.document",
+    "text": "Read document",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.blocks.documents",
     "text": "Document list",
     "kind": "text"
@@ -7730,6 +7735,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.defaults.document",
+    "text": "Read a document",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.defaults.entries",
     "text": "Entries",
     "kind": "text"
@@ -7937,6 +7947,301 @@
   {
     "key": "features/builder/simple/i18n:simple.display.themes.light",
     "text": "Light",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articleColumn",
+    "text": "Column with the article",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articles",
+    "text": "Your list of dangerous goods articles",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articlesHint",
+    "text": "A table of this app with article and UN number.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articlesNone",
+    "text": "For this, add a table with article and UN number on the “Data” tab.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articlesOff",
+    "text": "No list",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.check",
+    "text": "Check for dangerous goods",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checkHint",
+    "text": "Looks for UN numbers, classes, packing groups and other signs. The app never says that goods are free of danger; a qualified person decides.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checkWaste",
+    "text": "Check for hazardous waste",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checkWasteHint",
+    "text": "Looks for waste codes with an asterisk and words such as asbestos or tar. A code without its asterisk is pointed out. The app never says that waste is harmless; a qualified person decides.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checks",
+    "text": "Checks",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.fields",
+    "text": "Fields to read",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.fieldsHint",
+    "text": "People see every value next to the document and correct it before it is saved.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.hintFor",
+    "text": "Where to find “{field}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.input",
+    "text": "What is read",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputHint",
+    "text": "A text can be typed. The button for dictation appears when voice input with dictation is switched on for the app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.both",
+    "text": "Photo, PDF or text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.document",
+    "text": "Photo or PDF",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.inputs.text",
+    "text": "Dictated or typed text",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.keepPage",
+    "text": "Keep the picture of the first page",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.keepText",
+    "text": "Keep the text that was read",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.keepTextHint",
+    "text": "Helps when somebody wants to look something up later.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitDefault",
+    "text": "Limit exceeded",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitField",
+    "text": "Field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitReason",
+    "text": "Reason shown",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitReasonLabel",
+    "text": "Reasons for the result",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResultLabel",
+    "text": "Result of the limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.bad",
+    "text": "Not within the limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.good",
+    "text": "Within the limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.undecided",
+    "text": "Not decidable",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitResults.warn",
+    "text": "Attention",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limits",
+    "text": "Traffic light from your own limits",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsHint",
+    "text": "Compares the checked values with limits you enter. A missing value or another unit is never good.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsOrder",
+    "text": "The rules are looked at from top to bottom, and the first one that fits decides. For a good result add a last rule with the meaning “Good”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.limitsTitle",
+    "text": "Name of the assessment",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.maxPages",
+    "text": "Most pages per document",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.maxPagesHint",
+    "text": "A longer document is refused, so that nobody takes a part for the whole.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.model",
+    "text": "Model",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelBlind",
+    "text": "{name} (reads no images)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelHint",
+    "text": "Only models that read images. The administration marks them in the model catalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelTextHint",
+    "text": "A text can be read by every model you may use.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.noModel",
+    "text": "The administration has to set up a model that reads images and mark it in the model catalog. You can go on building; until then people fill in the fields themselves.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.noModelTitle",
+    "text": "No model reads images yet",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.pageLabel",
+    "text": "Picture of the document",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.resultLabel",
+    "text": "Dangerous goods check",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.found",
+    "text": "Signs found",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.none",
+    "text": "No indication found",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.possible",
+    "text": "Possible",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.unreadable",
+    "text": "Not readable",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.saveIntoHint",
+    "text": "Every checked document becomes one new entry in this table.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.signsLabel",
+    "text": "Signs of dangerous goods",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.textLabel",
+    "text": "Text of the document",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unColumn",
+    "text": "Column with the UN number",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitFor",
+    "text": "Unit of “{field}” is in the field",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitHint",
+    "text": "Without this the unit is not checked.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitNone",
+    "text": "Nowhere, do not check it",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitOf",
+    "text": "Unit of the limits for “{field}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unitOfHint",
+    "text": "Compared exactly and never converted, for example mg/kg.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.wasteResultLabel",
+    "text": "Hazardous waste check",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.wasteSignsLabel",
+    "text": "Signs of hazardous waste",
     "kind": "text"
   },
   {
@@ -10245,6 +10550,26 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.defaultName",
+    "text": "My documents",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.kicker",
+    "text": "Read",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.text",
+    "text": "Photograph papers or choose a PDF, check the values and save them.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.title",
+    "text": "Read documents",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.kinds.form.defaultName",
     "text": "My form",
     "kind": "text"
@@ -10412,6 +10737,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.display",
     "text": "Deliveries, pallets and the state of the gates for the screen in the hall.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.document",
+    "text": "Check a delivery note: read it, compare it and look for dangerous goods.",
     "kind": "text"
   },
   {
@@ -12362,6 +12692,91 @@
   {
     "key": "features/runner/i18n:device.display.unreachable",
     "text": "The platform does not answer. The figures may be out of date.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.choose",
+    "text": "Choose file",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.count",
+    "text": "{pages} of at most {count} pages",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.pdf_empty",
+    "text": "This PDF has no pages.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.pdf_locked",
+    "text": "This PDF is protected with a password. Please choose a PDF without a password or photograph the pages.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.pdf_unreadable",
+    "text": "This PDF cannot be read. Please choose another file or photograph the pages.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.too_many",
+    "text": "The document has {pages} pages, this app reads at most {count}. Nothing was taken over. Please split the document or choose a shorter one.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.upload",
+    "text": "The pages could not be saved. Check the connection and try again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.hint",
+    "text": "Photograph every page or choose a PDF. At most {count} pages; a longer document is not taken over.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.intro",
+    "text": "{app} asks for a document. The app gets only pictures of the pages, without location or device data, and stores them under its own data class: {class}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.page",
+    "text": "Page {page}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.preparing",
+    "text": "Preparing the pages …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.remove",
+    "text": "Remove page {page}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.storing",
+    "text": "Saving page {page} of {pages} …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.takePage",
+    "text": "Take page {page}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.title",
+    "text": "Document for {app}",
+    "kind": "title"
+  },
+  {
+    "key": "features/runner/i18n:device.document.use",
+    "text": "Use {count} pages",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.useOne",
+    "text": "Use 1 page",
     "kind": "text"
   },
   {
@@ -18742,6 +19157,11 @@
   {
     "key": "i18n:base.admin.llm.enabled",
     "text": "Active",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.llm.images",
+    "text": "Reads images",
     "kind": "text"
   },
   {

@@ -122,6 +122,21 @@ app, asks for the camera, shows a preview and lets you retake the picture. The p
 the entry, like the other fields, and shown only to the people who may see the entry. If you
 cancel, nothing is stored.
 
+## Reading documents
+
+In some apps you photograph a paper or choose a PDF, and a model fills in the fields. Take every page, flat
+and in good light. Reading can take a minute or two. Then compare **every** field with the page next to it:
+
+- An empty field with a note was not read. Fill it in if the document says it.
+- "This value is not in the text that was read" means: look closely, the value may be made up.
+- Nothing is saved before you press the button.
+
+Some apps look for signs of dangerous goods or hazardous waste. "No indication found" does not mean that there
+are none. A qualified person decides. Others compare the values with limits of your company: "not decidable"
+means that a value or its unit is missing.
+
+Some apps also take a sentence you dictate or type. Check the fields in the same way.
+
 ## Dashboards: filtering and comparing
 
 - A **filter** changes everything on the page that knows the field; other parts say "Not filtered

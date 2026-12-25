@@ -10,7 +10,9 @@
 import {
   type Bridge,
   type BridgeHost,
+  type CapturedAttachment,
   type CaptureOutcome,
+  type DocumentOutcome,
   type BridgeTransport,
   createFetchTransport,
   isHostPattern,
@@ -41,6 +43,7 @@ import { noteAppOpened } from "../tour/steps";
 import { AppFrame } from "./AppFrame";
 import { AppInfoDrawer } from "./AppInfoDrawer";
 import { CaptureDialog } from "./CaptureDialog";
+import { DocumentDialog } from "./DocumentDialog";
 import { DisplayViewBar } from "./DisplayViewBar";
 import { leaveFullscreen, useFrameFocus, usePhoneDocument, useSelfRetry } from "./displayView";
 import { LaunchFailure } from "./LaunchFailure";
@@ -74,6 +77,14 @@ interface PendingCapture {
   readonly resolve: (outcome: CaptureOutcome) => void;
 }
 
+/** A document request waiting for the person; pages already stored survive a retry. */
+interface PendingDocument {
+  readonly maxEdge: number;
+  readonly maxPages: number;
+  readonly stored: Map<PreparedPhoto, CapturedAttachment>;
+  readonly resolve: (outcome: DocumentOutcome) => void;
+}
+
 /** A voice request waiting for the person in the recording dialog. */
 interface PendingListen {
   readonly maxSeconds: number;
@@ -85,7 +96,7 @@ interface PendingListen {
  * Turns a failed upload into the app's answer. Network trouble and server
  * errors are thrown, so the dialog stays open and the person can retry.
  */
-export function uploadRefusal(error: unknown): CaptureOutcome {
+export function uploadRefusal(error: unknown): Extract<CaptureOutcome, { status: "refused" }> {
   if (error instanceof ApiError && error.status !== 0 && error.status < 500) {
     const retryAfter = error.problem.retry_after;
     return { status: "refused", code: error.code, ...(typeof retryAfter === "number" ? { retryAfter } : {}) };
@@ -243,6 +254,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   const [delegation, setDelegation] = useState<{ readonly url: string | null } | undefined>();
   const [pendingLink, setPendingLink] = useState<PendingLink | null>(null);
   const [pendingCapture, setPendingCapture] = useState<PendingCapture | null>(null);
+  const [pendingDocument, setPendingDocument] = useState<PendingDocument | null>(null);
   const [pendingListen, setPendingListen] = useState<PendingListen | null>(null);
   /** When the person last closed the recording dialog without a recording. */
   const listenClosedAt = useRef(Number.NEGATIVE_INFINITY);
@@ -408,6 +420,26 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         );
       });
     },
+    captureDocument: (request, signal) => {
+      if (!launch.granted_scopes.includes(MEDIA_SCOPE) || launch.media_class == null) {
+        return Promise.resolve({ status: "refused", code: "undeclared" });
+      }
+      return new Promise<DocumentOutcome>((resolve) => {
+        const pending: PendingDocument = { maxEdge: request.maxEdge, maxPages: request.maxPages, stored: new Map(), resolve };
+        setPendingDocument((previous) => {
+          previous?.resolve({ status: "cancelled" });
+          return pending;
+        });
+        signal.addEventListener(
+          "abort",
+          () => {
+            resolve({ status: "cancelled" });
+            setPendingDocument((current) => (current === pending ? null : current));
+          },
+          { once: true },
+        );
+      });
+    },
     listen: (request, signal) => {
       if (!launch.granted_scopes.includes(SPEECH_SCOPE)) {
         return Promise.resolve({ status: "refused", code: "undeclared" });
@@ -499,6 +531,32 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   };
 
   const discardApp = offline.discardApp;
+  const upload = async (photo: PreparedPhoto): Promise<CapturedAttachment> => {
+    const receipt = await api.uploadAttachment(photo.blob, { appSlug: launch.slug, releaseId: launch.release_id, frame: await frame() });
+    return { attachmentId: receipt.id, width: receipt.width, height: receipt.height, bytes: receipt.bytes };
+  };
+  const storeDocument = async (pages: readonly PreparedPhoto[], onPage: (page: number) => void): Promise<void> => {
+    const pending = pendingDocument;
+    if (pending === null) return;
+    let outcome: DocumentOutcome;
+    try {
+      const stored: CapturedAttachment[] = [];
+      for (const [i, page] of pages.entries()) {
+        onPage(i + 1);
+        // Raised first, like every gateway call: the upload is decided in the frame.
+        bound.raise();
+        const receipt = pending.stored.get(page) ?? (await upload(page));
+        pending.stored.set(page, receipt);
+        stored.push(receipt);
+      }
+      outcome = { status: "captured", pages: stored };
+    } catch (error) {
+      outcome = uploadRefusal(error);
+      if (outcome.code === "session_expired") markExpired();
+    }
+    pending.resolve(outcome);
+    setPendingDocument(null);
+  };
   const usePhoto = async (photo: PreparedPhoto): Promise<void> => {
     const pending = pendingCapture;
     if (pending === null) return;
@@ -506,11 +564,10 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     try {
       // Raised first, like every gateway call: the upload is decided in the frame.
       bound.raise();
-      const receipt = await api.uploadAttachment(photo.blob, { appSlug: launch.slug, releaseId: launch.release_id, frame: await frame() });
-      outcome = { status: "captured", photo: { attachmentId: receipt.id, width: receipt.width, height: receipt.height, bytes: receipt.bytes } };
+      outcome = { status: "captured", photo: await upload(photo) };
     } catch (error) {
       outcome = uploadRefusal(error);
-      if (outcome.status === "refused" && outcome.code === "session_expired") markExpired();
+      if (outcome.code === "session_expired") markExpired();
     }
     pending.resolve(outcome);
     setPendingCapture(null);
@@ -698,6 +755,16 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
         onCancel={() => {
           pendingCapture?.resolve({ status: "cancelled" });
           setPendingCapture(null);
+        }}
+      />
+      <DocumentDialog
+        request={pendingDocument}
+        appName={launch.name}
+        className={launch.media_class == null ? "" : tr.label("dataClass", launch.media_class)}
+        onUse={storeDocument}
+        onCancel={() => {
+          pendingDocument?.resolve({ status: "cancelled" });
+          setPendingDocument(null);
         }}
       />
       <ListenDialog

@@ -1357,6 +1357,22 @@
         }
       }
     },
+    "documents": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 131072
+        },
+        "timeoutSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 125
+        }
+      }
+    },
     "speech": {
       "type": "object",
       "additionalProperties": false,

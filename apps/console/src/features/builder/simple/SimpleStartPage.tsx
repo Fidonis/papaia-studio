@@ -38,7 +38,7 @@ import type { StartData } from "./startFromSource";
 import "../builder.css";
 import "./simple.css";
 
-const ICONS: Readonly<Record<StarterKind | "request", IconName>> = { request: "workflow", dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2" };
+const ICONS: Readonly<Record<StarterKind | "request", IconName>> = { request: "workflow", dashboard: "chart-column", display: "monitor", voice: "mic", form: "clipboard-check", checklist: "list-checks", list: "table-2", document: "scan-eye" };
 
 /** Wait after the last key before asking for similar apps. */
 const SIMILAR_DEBOUNCE_MS = 500;

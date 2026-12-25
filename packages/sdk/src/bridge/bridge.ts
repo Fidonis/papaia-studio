@@ -31,6 +31,7 @@
  * 12. `media.capture` is answered by the shell's own dialog (`host.capturePhoto`);
  *    the app receives only the stored attachment's id and size. Refusal codes
  *    from the host pass only when they belong to the protocol's vocabulary.
+ *    `media.document` likewise (`host.captureDocument`), with several pages;
  * 14. `media.listen` is answered by the shell's own recording dialog
  *    (`host.listen`); only the recognised text reaches the app. `ui.speak` is a
  *    quiet no-op unless this frame got a text from `media.listen` within the last
@@ -70,7 +71,7 @@ import {
   SUPPORTED_PROTOCOLS,
 } from "../protocol.js";
 import type { ExportFormat, NotifyLevel, SpeechLanguage } from "../types.js";
-import type { Bridge, BridgeHost, BridgeOptions, CaptureOutcome, GatewayCall, ListenOutcome, MessageTarget, SecurityEventKind } from "./types.js";
+import type { Bridge, BridgeHost, BridgeOptions, CapturedAttachment, CaptureOutcome, DocumentOutcome, GatewayCall, ListenOutcome, MessageTarget, SecurityEventKind } from "./types.js";
 import { SPEAK_WINDOW_MS } from "./types.js";
 import { DENY_ALL_LINKS, evaluateLink } from "./link.js";
 import { validateParams } from "./validate.js";
@@ -89,6 +90,8 @@ const GATEWAY_METHOD_SET: ReadonlySet<string> = new Set(GATEWAY_METHODS);
 const KNOWN_ERROR_CODES: ReadonlySet<string> = new Set(Object.values(ERROR_CODES));
 /** Default longest edge of a captured photo (contract S6). */
 const DEFAULT_MAX_EDGE = 2048;
+/** Default number of pages of `media.document` (ADR-0103). */
+const DEFAULT_DOCUMENT_PAGES = 4;
 /** Default longest recording of `media.listen` (ADR-0090). */
 const DEFAULT_LISTEN_SECONDS = 15;
 
@@ -97,6 +100,10 @@ const EXPORT_ID = /^[A-Za-z0-9_-]{16,128}$/u;
 
 function withoutKey(params: Readonly<Record<string, unknown>>, key: string): Readonly<Record<string, unknown>> {
   return Object.fromEntries(Object.entries(params).filter(([k]) => k !== key));
+}
+
+function wirePhoto(p: CapturedAttachment): Readonly<Record<string, unknown>> {
+  return { attachment_id: p.attachmentId, width: p.width, height: p.height, bytes: p.bytes, mime: "image/jpeg" };
 }
 
 function isGatewayMethod(method: Method): method is GatewayMethod {
@@ -247,13 +254,28 @@ export function createBridge(options: BridgeOptions): Bridge {
     const maxEdge = typeof params["max_edge"] === "number" ? params["max_edge"] : DEFAULT_MAX_EDGE;
     const outcome: CaptureOutcome = await host.capturePhoto({ maxEdge }, signal);
     switch (outcome.status) {
-      case "captured": {
-        const p = outcome.photo;
-        return {
-          ok: true,
-          result: { attachment_id: p.attachmentId, width: p.width, height: p.height, bytes: p.bytes, mime: "image/jpeg" },
-        };
-      }
+      case "captured":
+        return { ok: true, result: wirePhoto(outcome.photo) };
+      case "cancelled":
+        return failure(ERROR_CODES.mediaCancelled);
+      case "refused":
+        if (outcome.code === ERROR_CODES.killed) {
+          onKilled();
+        }
+        return refusal(outcome);
+    }
+  }
+
+  async function captureDocument(params: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<RpcResponse> {
+    if (host.captureDocument === undefined) {
+      return failure(ERROR_CODES.unsupported);
+    }
+    const maxEdge = typeof params["max_edge"] === "number" ? params["max_edge"] : DEFAULT_MAX_EDGE;
+    const maxPages = typeof params["max_pages"] === "number" ? params["max_pages"] : DEFAULT_DOCUMENT_PAGES;
+    const outcome: DocumentOutcome = await host.captureDocument({ maxEdge, maxPages }, signal);
+    switch (outcome.status) {
+      case "captured":
+        return { ok: true, result: { pages: outcome.pages.map(wirePhoto) } };
       case "cancelled":
         return failure(ERROR_CODES.mediaCancelled);
       case "refused":
@@ -340,6 +362,8 @@ export function createBridge(options: BridgeOptions): Bridge {
         return openLink(params);
       case "media.capture":
         return capture(params, signal);
+      case "media.document":
+        return captureDocument(params, signal);
       case "media.listen":
         return listen(params, signal);
       case "ui.speak":

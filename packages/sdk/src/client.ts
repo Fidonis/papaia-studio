@@ -14,7 +14,9 @@ import { ChatStream } from "./stream.js";
 import type {
   AppInfo,
   CallOptions,
+  CapturedDocument,
   CapturedPhoto,
+  CaptureDocumentOptions,
   CapturePhotoOptions,
   ChatDelta,
   ChatMessage,
@@ -24,6 +26,9 @@ import type {
   DataMetricRequest,
   DataMetricResult,
   DataMetricStatus,
+  DocumentFieldReading,
+  DocumentReading,
+  DocumentReadRequest,
   EgressChannel,
   EgressResult,
   FlowResult,
@@ -189,6 +194,12 @@ export interface StudioClient {
      */
     capturePhoto(options?: CapturePhotoOptions): Promise<CapturedPhoto>;
     /**
+     * Asks the shell for a document: one or more photos, or a PDF whose pages
+     * the shell turns into photos. Needs the same permission as a photo and
+     * rejects like `capturePhoto`. Every page is an attachment of its own.
+     */
+    captureDocument(options?: CaptureDocumentOptions): Promise<CapturedDocument>;
+    /**
      * Reads one of this app's photos as a JPEG `Blob` (show it with
      * `URL.createObjectURL`). Reading raises the frame's data label to the
      * class of the `media` permission.
@@ -203,6 +214,18 @@ export interface StudioClient {
      * has no speech recognition: offer typing then.
      */
     listen(options?: ListenOptions): Promise<SpokenText>;
+  };
+  /** Documents read by a model that sees images (ADR-0103). */
+  readonly documents: {
+    /**
+     * Has a model copy the pages and fill in the declared fields. Needs the
+     * manifest permissions for photos and `{kind: llm, models: [<alias>], with_data: true}`.
+     * The result is model output: from then on changes, deletions and sends of
+     * this frame wait for the person, new rows do not. Rejects with code
+     * `method_not_allowed` and `messageKey` {@link NO_IMAGE_MODEL_KEY} when no
+     * backend of the model reads images.
+     */
+    read(request: DocumentReadRequest, options?: CallOptions): Promise<DocumentReading>;
   };
   /** Shell user-interface services. */
   readonly ui: {
@@ -538,6 +561,37 @@ function toCapturedPhoto(value: unknown): CapturedPhoto {
   };
 }
 
+const FIELD_STATES: ReadonlySet<unknown> = new Set(["read", "not_read", "unusable"]);
+const DOCUMENT_CHECKS: ReadonlySet<unknown> = new Set(["dangerous_goods", "hazardous_waste"]);
+const OPINIONS: ReadonlySet<unknown> = new Set(["yes", "no", "unclear"]);
+
+function toFieldReading(value: unknown): DocumentFieldReading {
+  const r = asRecord(value);
+  const found = r["value"];
+  const inText = r["in_text"];
+  if (!FIELD_STATES.has(r["status"]) || !isScalar(found) || (inText !== null && typeof inText !== "boolean")) {
+    throw protocolError();
+  }
+  return { status: r["status"] as DocumentFieldReading["status"], value: found, inText };
+}
+
+/** Maps a wire `document.read` result to {@link DocumentReading}. */
+function toDocumentReading(value: unknown): DocumentReading {
+  const r = asRecord(value);
+  const { pages, complete } = r;
+  const opinions = Object.entries(asRecord(r["opinions"]));
+  if (!Array.isArray(pages) || typeof complete !== "boolean" || !opinions.every(([name, said]) => DOCUMENT_CHECKS.has(name) && OPINIONS.has(said))) {
+    throw protocolError();
+  }
+  return {
+    pages: pages.map(asString),
+    complete,
+    fields: Object.fromEntries(Object.entries(asRecord(r["fields"])).map(([name, field]) => [name, toFieldReading(field)])),
+    opinions: Object.fromEntries(opinions),
+    model: asString(r["model"]),
+  };
+}
+
 /** Decodes the base64 payload of `media.read` into a JPEG blob. */
 /** Value of one base64 character (`A-Z`, `a-z`, `0-9`, `+`, `/`), or -1. */
 function sextet(code: number): number {
@@ -619,6 +673,8 @@ export function createClient(options: ClientOptions = {}): StudioClient {
   const defaultTimeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const OPEN_LINK_TIMEOUT_MS = 10 * 60_000;
   const llmTimeout = options.llmTimeoutMs ?? DEFAULT_LLM_TIMEOUT_MS;
+  // The gateway ends a reading after 125 s at the latest; its answer should still arrive.
+  const documentTimeout = Math.max(llmTimeout, 130_000);
   const retry = options.retry ?? NO_RETRY;
 
   async function call(
@@ -834,6 +890,17 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         };
         return toCapturedPhoto(await call("media.capture", compact({ max_edge: o?.maxEdge }), options));
       },
+      async captureDocument(o?: CaptureDocumentOptions): Promise<CapturedDocument> {
+        const options: CallOptions = {
+          timeoutMs: o?.timeoutMs ?? OPEN_LINK_TIMEOUT_MS,
+          ...(o?.signal === undefined ? {} : { signal: o.signal }),
+        };
+        const r = asRecord(await call("media.document", compact({ max_edge: o?.maxEdge, max_pages: o?.maxPages }), options));
+        if (!Array.isArray(r["pages"]) || r["pages"].length === 0) {
+          throw protocolError();
+        }
+        return { pages: r["pages"].map(toCapturedPhoto) };
+      },
       async read(attachmentId: string, o?: CallOptions): Promise<Blob> {
         return toPhotoBlob(await call("media.read", { attachment_id: attachmentId }, o));
       },
@@ -845,6 +912,17 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         };
         const r = asRecord(await call("media.listen", compact({ language: o?.language, max_seconds: o?.maxSeconds }), options));
         return { text: asString(r["text"]), language: asString(r["language"]) };
+      },
+    },
+    documents: {
+      async read(request: DocumentReadRequest, o?: CallOptions): Promise<DocumentReading> {
+        const params = {
+          model: request.model,
+          ...(request.text === undefined ? { attachments: request.pages } : { text: request.text }),
+          fields: request.fields.map((f) => compact({ name: f.name, label: f.label, type: f.type, options: f.options, hint: f.hint })),
+          ...(request.checks === undefined ? {} : { checks: request.checks }),
+        };
+        return toDocumentReading(await call("document.read", params, o, documentTimeout));
       },
     },
     ui: {
@@ -885,7 +963,7 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         if (status !== "draft" && status !== "team" && status !== "reviewed") {
           throw protocolError();
         }
-        return { slug: asString(r["slug"]), name: asString(r["name"]), version: asString(r["version"]), status, ...(typeof r["speech"] === "boolean" ? { speech: r["speech"] } : {}) };
+        return { slug: asString(r["slug"]), name: asString(r["name"]), version: asString(r["version"]), status, ...(typeof r["speech"] === "boolean" ? { speech: r["speech"] } : {}), ...(Array.isArray(r["image_models"]) ? { imageModels: r["image_models"].map(asString) } : {}) };
       },
     },
     on: (event, handler) => connection.on(event, handler),

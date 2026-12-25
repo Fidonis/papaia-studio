@@ -28,6 +28,9 @@ platform's model gateway refuses a request above the class of its route; its
 refusals are recognised by their code, never by the status alone or the text
 (:func:`gateway_refusal_code`).
 
+Documents (ADR-0103): :meth:`LlmProxy.read_document` sends the pages of a
+document as images to ``/chat/completions`` of a backend marked ``images``.
+
 Speech (ADR-0090): :meth:`LlmProxy.transcribe` sends a recording to
 ``/audio/transcriptions`` of a backend of the same catalog, with the same class
 header, budgets and refusals. Neither the recording nor the text appears in an
@@ -138,14 +141,19 @@ def choose_backend(
     data_class: DataClass,
     preset: Preset,
     routes: PlatformRoutes | None = None,
+    *,
+    images: bool = False,
 ) -> LlmBackendConfig | None:
     """First backend whose location and clearance fit ``data_class`` under ``preset``.
 
     With ``routes`` (the papaia stack) each backend's clearance is bounded by
-    the class the platform catalog gives its route.
+    the class the platform catalog gives its route. ``images`` leaves only the
+    backends the catalog marks as able to read images (ADR-0103).
     """
     entries = [
-        backend_entry(f"{model.alias}#{index}", b, routes) for index, b in enumerate(model.backends)
+        backend_entry(f"{model.alias}#{index}", b, routes)
+        for index, b in enumerate(model.backends)
+        if b.images or not images
     ]
     route = route_llm(entries, data_class, preset)
     if route.model is None:
@@ -323,9 +331,27 @@ class LlmProxy:
             body["stop"] = list(opts["stop"])
         if opts.get("response_format") == "json":
             body["response_format"] = {"type": "json_object"}
-        response = await self._post(
-            backend, "/chat/completions", data_class, wait=self._timeout, json=body
+        content, finish, usage_out = await self._complete(
+            backend, data_class, body, wait=self._timeout
         )
+        tokens = (
+            usage_out["prompt_tokens"] + usage_out["completion_tokens"]
+            if usage_out is not None
+            else _estimate_tokens(full, content)
+        )
+        result = {
+            "message": {"role": "assistant", "content": content},
+            "model": alias,
+            "finish_reason": finish,
+            "usage": usage_out,
+        }
+        return result, tokens
+
+    async def _complete(
+        self, backend: LlmBackendConfig, data_class: DataClass, body: dict[str, Any], *, wait: float
+    ) -> tuple[str, str | None, dict[str, int] | None]:
+        """Text, finish reason and reported usage of one chat completion."""
+        response = await self._post(backend, "/chat/completions", data_class, wait=wait, json=body)
         try:
             data = response.json()
             choice = data["choices"][0]
@@ -344,18 +370,45 @@ class LlmProxy:
             completion = usage.get("completion_tokens")
             if isinstance(prompt, int) and isinstance(completion, int):
                 usage_out = {"prompt_tokens": prompt, "completion_tokens": completion}
-        tokens = (
-            usage_out["prompt_tokens"] + usage_out["completion_tokens"]
-            if usage_out is not None
-            else _estimate_tokens(full, content)
-        )
-        result = {
-            "message": {"role": "assistant", "content": content},
-            "model": alias,
-            "finish_reason": finish,
-            "usage": usage_out,
+        return content, finish, usage_out
+
+    async def read_document(  # noqa: PLR0913 - the parts of one reading
+        self,
+        backend: LlmBackendConfig,
+        *,
+        data_class: DataClass,
+        messages: Sequence[dict[str, Any]],
+        image_tokens: int,
+        max_tokens: int,
+        max_seconds: float,
+    ) -> tuple[str | None, int]:
+        """The model's answer about the pages in ``messages`` and the tokens used (ADR-0103).
+
+        ``None`` stands for an answer cut off by the token limit: half a
+        document is no reading, but its tokens count. ``image_tokens`` stands
+        in for the images when the backend reports no usage.
+        """
+        body: dict[str, Any] = {
+            "model": backend.model,
+            "messages": list(messages),
+            "stream": False,
+            "max_tokens": max_tokens,
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
         }
-        return result, tokens
+        try:
+            async with asyncio.timeout(max_seconds):
+                content, finish, usage = await self._complete(
+                    backend, data_class, body, wait=max_seconds
+                )
+        except TimeoutError:
+            raise LlmBackendError("reading the document took too long") from None
+        tokens = (
+            usage["prompt_tokens"] + usage["completion_tokens"]
+            if usage is not None
+            else image_tokens + math.ceil(len(content) / 4)
+        )
+        return None if finish == "length" else content, max(1, tokens)
 
     async def transcribe(
         self,

@@ -297,6 +297,39 @@ it the app still works: it says that speech recognition is not set up, and peopl
 
 These are web apps: people add them from the browser, not from an app store.
 
+## Reading documents and checking them for dangerous goods
+
+The building block **Read document** lets people photograph a paper or choose a PDF. A model copies the
+text and fills in your fields; the people compare every value with the page next to it, correct it
+and only then save. The quickest start is the template **Check a delivery note**.
+
+1. **Model.** You see the models that read images. If there is none, your administration has to set one
+   up ([documents.md](documents.md)). You can build on; until then people fill in the fields themselves.
+2. **Table and fields.** Every checked document becomes one new entry. Choose the columns to read. A hint
+   such as "top right, starts with LS" helps the model and the people.
+3. **Most pages.** One to eight. A longer document is refused, so that nobody takes a part for the whole.
+4. **Keep picture and text**, if somebody may want to look something up later. Both can hold names: set
+   the class of the table accordingly, because it decides which model may read the pages.
+5. **Check for dangerous goods.** Fixed rules look for UN numbers, classes, packing groups, tunnel codes,
+   limited quantities and other signs, in the text and in the fields. With a table of your own articles
+   and their UN numbers the app also points out goods whose papers say nothing.
+6. **Check for hazardous waste.** Looks for waste codes with an asterisk ("17 06 05*") and words such as
+   asbestos or tar. When a code always has an asterisk and none was read, the app says so. This is another
+   question than dangerous goods; switch on both if you need both answers.
+7. **Traffic light from your own limits.** Enter rules, for example "Lead is greater than 700: Bad, too much
+   lead". The first rule that fits decides, so order them from strict to loose, and end with a rule that means
+   "Good". Name the field that holds the unit: units are compared exactly and never converted. A missing value
+   or another unit gives *not decidable*, never a good result. The limits are yours; papaia Studio delivers none.
+8. **What is read.** Instead of a page, people can type a sentence such as "rubble for the north site, number
+   plate …" and get a draft of the fields. They can dictate it when dictation is switched on in the voice settings.
+
+Each check has four results: *signs found*, *possible*, *no indication found* and *not readable*. **It never
+says that a consignment is free of dangerous goods or that waste is harmless.** A model can overlook a line, and the rules only see
+what it copied. A qualified person decides; do not build a process that skips this person.
+
+An app with this building block uses a model. After reading its tables, changing entries, ticking off a checklist
+and sending wait for a confirmation. Put such parts into an app of their own when that gets in the way.
+
 ## Sharing
 
 1. Click **Submit for approval**. The platform shows:
