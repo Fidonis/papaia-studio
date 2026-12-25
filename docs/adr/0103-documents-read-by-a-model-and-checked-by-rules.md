@@ -58,6 +58,8 @@ the app runs. No parameter is a prompt; labels and hints go into the request as 
   decided as for `llm.chat`, and only backends marked `images` in the model catalog are asked. An
   alias without one is refused with a text that says what the administration has to do; `app.info`
   tells the app beforehand (`image_models`).
+- The request carries the form of the answer as a JSON Schema. A backend that refuses it is asked for a
+  JSON object instead. The checks below apply either way.
 - The answer has to be one JSON object with exactly the agreed keys, else nothing of it reaches the
   app. A value that does not fit its field is dropped and reported as `unusable`, not repaired.
 - Every value is compared with the copied text. One that is not there gets `in_text: false`. So does a

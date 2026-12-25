@@ -35,6 +35,7 @@ from papaia_studio_gateway.documents import (
     DocumentAnswerError,
     DocumentField,
     Page,
+    answer_schema,
     document_messages,
     image_tokens,
     parse_answer,
@@ -535,6 +536,40 @@ async def test_a_backend_that_fails_says_what_to_do(desk: Harness, eyes: Any) ->
     error = (await _document(desk, await _page(desk))).json()["error"]
     assert error["code"] == "unavailable"
     assert "selbst aus" in message(error["message_key"], "de")
+
+
+async def test_the_request_holds_the_model_to_the_form(desk: Harness, eyes: Any) -> None:
+    assert (await _document(desk, await _page(desk), checks=["dangerous_goods"])).status_code
+    asked = json.loads(eyes.calls.last.request.content)["response_format"]
+    assert asked["type"] == "json_schema"
+    schema = asked["json_schema"]["schema"]
+    assert list(schema["properties"]) == ["pages", "complete", "fields", "dangerous_goods"]
+    assert schema["properties"]["pages"]["maxItems"] == 1
+    fields = schema["properties"]["fields"]
+    assert fields["additionalProperties"] is False
+    assert fields["properties"]["weight"] == {"type": ["number", "null"]}
+    assert fields["properties"]["kind"] == {"enum": ["Stückgut", "Schüttgut", None]}
+
+
+def test_the_form_for_a_text_has_no_pages() -> None:
+    assert list(answer_schema([_spec()], [], page_count=None)["properties"]) == ["fields"]
+
+
+async def test_a_backend_without_schemas_is_asked_for_an_object(desk: Harness, eyes: Any) -> None:
+    eyes.mock(side_effect=[httpx.Response(400), _completion(_answer()), _completion(_answer())])
+    page = await _page(desk)
+    assert (await _document(desk, page)).json()["ok"]
+    assert (await _document(desk, page)).json()["ok"]
+    formats = [json.loads(c.request.content)["response_format"]["type"] for c in eyes.calls]
+    # What the backend accepts is remembered.
+    assert formats == ["json_schema", "json_object", "json_object"]
+
+
+async def test_a_request_refused_in_both_forms_fails(desk: Harness, eyes: Any) -> None:
+    eyes.mock(return_value=httpx.Response(400))
+    error = (await _document(desk, await _page(desk))).json()["error"]
+    assert error["code"] == "unavailable"
+    assert len(eyes.calls) == 2  # noqa: PLR2004
 
 
 async def test_documents_do_not_pile_up(desk: Harness, eyes: Any) -> None:
