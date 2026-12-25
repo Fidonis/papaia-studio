@@ -22,6 +22,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (ADR-0104). Until now every user of an app could read a photo of that app whose id they knew. An app that
   shows photos to others without keeping their id in a table column of the type `attachment` has to do so.
 
+- **Reviews** also see what a page hands over to a workflow, the checks and limits for read documents, what a model
+  reads there, who an entry can be assigned to with which fields, and the class of photos and speech. A release that
+  changes only one of these waits for a review (ADR-0104).
+
 ### Added
 
 - Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
@@ -49,8 +53,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   right (`onlyFor`), which is a convenience and no protection. App tables get the system columns `_assignee_sub` and `_trail`.
 - Forms have the switch "Record without a connection too".
 - After an answer of a language model, Studio asks before a mail, a webhook, a start or a decision in papaia Flow and
-  before changing or deleting entries, and shows target and content (ADR-0104, amends ADR-0082). Until now
-  these were refused.
+  before changing, assigning or deleting entries, and shows target and content (ADR-0104, amends ADR-0082). Until now
+  these were refused. Conditions and recipients that do not fit into the dialog are counted.
 - Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
   papaia Flow and papaia Data in the platform catalog and follows it without a restart, offers its tasks
   to Mein Bereich and Flow and the person's apps to Flow, and translates the roles

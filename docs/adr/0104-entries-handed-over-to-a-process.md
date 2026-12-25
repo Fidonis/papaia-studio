@@ -65,6 +65,11 @@ second record of who sent what, with its own retention, export and erasure.
   repeat only the check of the input does, because Flow looks at rights and quotas before the key.
 - Only the person who entered a row hands it over: the run belongs to them, and Flow keeps keys per person.
 - The gateway reads the input from the row. An app names columns, never values.
+- The form's key counts for the person who entered the row. The same key of somebody else stores their own row and
+  finds nobody's.
+- A repeated insert finds a row that may have changed since. It is not what the person has just typed, so the repeat
+  hands over without asking only what has already left with the same content. Otherwise the entry stays open
+  (`confirmation_required`) and the button for it asks, showing the row as it is now.
 
 ### What the form does
 
@@ -105,6 +110,11 @@ The smallest change that holds on every way to a row:
 - The row scope `involved` lies between `own` and `all`: rows the person created **and** rows assigned to them. It
   is a condition in every statement (query, figures, export, photo, hand-over states, labels, withheld rows) and
   a second row-level policy in the database, joined with the one for `own`.
+- **The policies in the database protect reading only.** Which columns and which rows a person may write is decided in
+  the gateway, by conditions in the same statement as the change. Policies for writing were considered and left out: a
+  row policy knows no columns, so "only the confirmation columns" would need a trigger that compares old and new,
+  and the gateway itself has to write `_flow`, `_trail` and labels into rows the person may not change. The
+  policy would have to allow what it is there to prevent.
 - The grant `assign: true` allows `store.assign` and nothing else does. It needs `read` and `rows: all`, because
   whoever distributes the work sees all of it. Without declared grants the owners have it.
 - Below `rows: all`, a write depends on what it touches. Only confirmation columns: rows assigned to the
@@ -120,16 +130,20 @@ The smallest change that holds on every way to a row:
   photo of that class can confirm it.
 
 **Trail.** Every row of such a table keeps who assigned, took back, changed and confirmed it, and when, by the
-clock of the platform (`_trail`, the last 200 steps; the decision log has them all). The time a person's
+clock of the platform (`_trail`). Who assigned and took back stays for good; of changes and confirmations the last
+200 stay, so nobody can push out who gave them the entry. The decision log has them all. The time a person's
 device writes into a confirmation column is what they say; the trail is what the platform saw.
 
 **People.** `store.assignees` lists the active personal accounts that may open the app **and** whose grants let
 them see and confirm the row. An app gets a reference that is only valid in this app, and the display name, never
-the subject. Names go only to whoever may assign. Everybody else sees the steps with "you" or "somebody else".
+the subject. Names go only to whoever may assign. The control plane checks that right as well, against the release in
+force. Owners also try out versions that are not in force; for them it relies on the gateway. Everybody else sees the steps with "you" or "somebody else".
 
 **Class, copy, erasure.** A table with `assignment` holds personal data: the check asks for a retention period.
 A search for a person finds rows assigned to them now or earlier and rows they worked on, together with those
-they wrote; the copy says what they did and when and names nobody else. An erasure leaves these rows, as it leaves
+they wrote. The copy says what they did and when and names nobody else. It holds the content of a row for whoever
+created it, is named in it or has it assigned now. Somebody who had it earlier gets the row id and their own steps: what
+was entered since is about others. An erasure leaves these rows, as it leaves
 rows a person wrote, because they are the app's records, and tells both sides so; the retention period
 ends them. **The row keeps its class.** Raising it to `personal` would close the orders to every driver without
 that clearance and forbid the offline form, although the content is unchanged. The names in the answer count as
@@ -157,10 +171,24 @@ plans thirty orders does not send thirty mails. That is worth a decision of its 
 After a model answer `store.update`, `store.delete`, `egress.send` on every channel, `flow.submit`, `store.insert` with
 a process and `task.complete` go through the dialog of ADR-0079. The gateway builds it from the call: target (for
 a mail its recipients), action, object, and up to 20 entries of the content. A shortened value ends with "…",
-and entries left out are counted. The token fits this session, release and exact call, for 60 seconds, once.
+and entries, conditions and recipients left out are counted. For a hand-over the dialog shows the fields of the process
+with their values and the link, not the columns of the row, so a misleading mapping is visible. The token fits
+this session, frame, release and exact call, for 60 seconds, once. The gateway keeps the list of methods that
+may ask (`EFFECT_METHODS`), and a test compares it with the list of the bridge.
 Channels without a shell have no dialog and stay refused. An insert with a process asks before anything is
 stored. `flow.submit` in an app with a language model always asks, because a stored row may hold an answer from
 another frame.
+
+### What a reviewer sees
+
+A change of `assignment` is reported as a right (`<table>:assignee`) with the columns the person may fill in, at the tier
+of the table, also when it is taken away. The hand-over stands only in the screens file, so the capability diff reads it from there:
+`handover` for every field of a process and the column it gets. The checks, the limits and what a model reads from
+documents (ADR-0103) are compared the same way (`screen_rule`, `document_reading`). The screens of the release in
+force come from its stored bundle; if that is gone, everything counts as new. Looks do not ask for a review: titles, the
+symbol on the home screen, and `onlyFor`, which protects nothing. `test_diff_covers_manifest.py` names every field of the
+manifest and of these blocks and fails for a new one nobody has decided on. A hand-written app has no screens
+file; its code is checked, not compared.
 
 ### Consequences
 
