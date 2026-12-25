@@ -7,15 +7,18 @@ import type { ScreensV1 } from "./types.js";
 
 /**
  * `display` is a show-only app for a screen on the wall (ADR-0089), `voice` an
- * app for the shop floor that takes spoken or typed commands (ADR-0090).
+ * app for the shop floor that takes spoken or typed commands (ADR-0090),
+ * `document` reads a delivery note and looks for dangerous goods (ADR-0103).
  */
-export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice";
+export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice" | "document";
 
-export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice"];
+export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document"];
 
 export interface StarterOptions {
   /** Title of the first screen. */
   title?: string;
+  /** Alias of a model that reads images, for `document`; default `default`. */
+  model?: string;
   /** Language of the texts; default German. */
   locale?: "de" | "en";
 }
@@ -163,6 +166,35 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "say.fill_condition.1": "Zustand",
     "say.remark.1": "Bemerkung",
     "say.remark.2": "notiere",
+    "document.title": "Lieferschein prüfen",
+    "document.table": "Geprüfte Lieferscheine",
+    "document.articles": "Gefahrgut-Artikel",
+    "document.articles_page": "Artikelliste",
+    "document.intro": "Fotografieren Sie einen Lieferschein oder wählen Sie ein PDF. Vergleichen Sie die Werte mit dem Dokument und speichern Sie erst dann. Ob es sich um Gefahrgut handelt, entscheidet eine dafür ausgebildete Person.",
+    "document.articles_intro": "Tragen Sie Artikel ein, die bei Ihnen Gefahrgut sind, mit ihrer UN-Nummer. Steht ein solcher Artikel auf einem Lieferschein, weist die App darauf hin.",
+    "document.list_page": "Geprüfte Lieferscheine",
+    "document.add_article": "Artikel eintragen",
+    "document.article_saved": "Der Artikel steht in der Liste.",
+    "document.saved": "Der geprüfte Lieferschein ist gespeichert.",
+    "document.states": "Letzte Prüfungen",
+    "col.note_no": "Lieferschein-Nr.",
+    "col.supplier": "Lieferant",
+    "col.delivered_on": "Lieferdatum",
+    "col.goods": "Ware",
+    "col.weight": "Gesamtgewicht (kg)",
+    "col.dg_result": "Gefahrgut-Prüfung",
+    "col.dg_signs": "Hinweise",
+    "col.full_text": "Volltext des Lieferscheins",
+    "col.page": "Bild der ersten Seite",
+    "col.article": "Artikel-Nr.",
+    "col.article_name": "Bezeichnung",
+    "col.un_number": "UN-Nummer",
+    "hint.note_no": "Steht meist oben, zum Beispiel LS-20417",
+    "hint.goods": "Die Bezeichnungen der gelieferten Artikel",
+    "dg.found": "Hinweise gefunden",
+    "dg.possible": "Möglich",
+    "dg.none": "Keine Hinweise gefunden",
+    "dg.unreadable": "Nicht lesbar",
   },
   en: {
     "dashboard.title": "Order overview",
@@ -304,6 +336,35 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "say.fill_condition.1": "condition",
     "say.remark.1": "remark",
     "say.remark.2": "write down",
+    "document.title": "Check a delivery note",
+    "document.table": "Checked delivery notes",
+    "document.articles": "Dangerous goods articles",
+    "document.articles_page": "Article list",
+    "document.intro": "Photograph a delivery note or choose a PDF. Compare the values with the document and only then save. A qualified person decides whether these are dangerous goods.",
+    "document.articles_intro": "Enter articles that are dangerous goods in your company, with their UN number. When such an article is on a delivery note, the app points it out.",
+    "document.list_page": "Checked delivery notes",
+    "document.add_article": "Add an article",
+    "document.article_saved": "The article is on the list.",
+    "document.saved": "The checked delivery note is saved.",
+    "document.states": "Latest checks",
+    "col.note_no": "Delivery note no.",
+    "col.supplier": "Supplier",
+    "col.delivered_on": "Delivery date",
+    "col.goods": "Goods",
+    "col.weight": "Total weight (kg)",
+    "col.dg_result": "Dangerous goods check",
+    "col.dg_signs": "Signs",
+    "col.full_text": "Full text of the note",
+    "col.page": "Picture of the first page",
+    "col.article": "Article no.",
+    "col.article_name": "Description",
+    "col.un_number": "UN number",
+    "hint.note_no": "Usually at the top, for example LS-20417",
+    "hint.goods": "The descriptions of the delivered articles",
+    "dg.found": "Signs found",
+    "dg.possible": "Possible",
+    "dg.none": "No indication found",
+    "dg.unreadable": "Not readable",
   },
 };
 
@@ -666,13 +727,103 @@ function voice(x: (key: string) => string, title: string, language: "de" | "en")
   };
 }
 
-const BUILDERS: Readonly<Record<StarterKind, (x: (key: string) => string, title: string, locale: "de" | "en") => ScreensV1>> = { dashboard, form, checklist, list, display, voice };
-const TITLES: Readonly<Record<StarterKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title" };
+/** Reads delivery notes, checks them for signs of dangerous goods and keeps what a person confirmed (ADR-0103). */
+function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string): ScreensV1 {
+  return {
+    version: 1,
+    sources: { notes: { kind: "table", table: "delivery_notes" }, articles: { kind: "table", table: "dg_articles" } },
+    tables: [
+      {
+        name: "delivery_notes",
+        label: x("document.table"),
+        class: "internal",
+        columns: [
+          { name: "note_no", label: x("col.note_no"), type: "text", required: true },
+          { name: "supplier", label: x("col.supplier"), type: "text" },
+          { name: "delivered_on", label: x("col.delivered_on"), type: "date" },
+          { name: "goods", label: x("col.goods"), type: "longtext" },
+          { name: "weight", label: x("col.weight"), type: "decimal" },
+          { name: "dg_result", label: x("col.dg_result"), type: "choice", options: ["found", "possible", "none", "unreadable"] },
+          { name: "dg_signs", label: x("col.dg_signs"), type: "longtext" },
+          { name: "full_text", label: x("col.full_text"), type: "longtext" },
+          { name: "page", label: x("col.page"), type: "photo" },
+        ],
+      },
+      {
+        name: "dg_articles",
+        label: x("document.articles"),
+        class: "internal",
+        columns: [
+          { name: "article", label: x("col.article"), type: "text", required: true },
+          { name: "name", label: x("col.article_name"), type: "text" },
+          { name: "un_number", label: x("col.un_number"), type: "text", required: true },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "check",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("document.intro") },
+          {
+            id: "read-note",
+            type: "document",
+            title,
+            model,
+            table: "delivery_notes",
+            fields: [{ column: "note_no", hint: x("hint.note_no") }, { column: "supplier" }, { column: "delivered_on" }, { column: "goods", hint: x("hint.goods") }, { column: "weight" }],
+            maxPages: 4,
+            pageColumn: "page",
+            textColumn: "full_text",
+            check: { kind: "dangerous_goods", resultColumn: "dg_result", signsColumn: "dg_signs", articles: { table: "dg_articles", articleColumn: "article", unColumn: "un_number" } },
+            successMessage: x("document.saved"),
+          },
+        ],
+      },
+      {
+        id: "notes",
+        title: x("document.list_page"),
+        blocks: [
+          {
+            id: "note-states",
+            type: "status",
+            source: "notes",
+            title: x("document.states"),
+            labelField: "note_no",
+            valueField: "dg_result",
+            rules: [
+              { op: "eq", value: "found", tone: "bad", text: x("dg.found") },
+              { op: "eq", value: "possible", tone: "warn", text: x("dg.possible") },
+              { op: "eq", value: "unreadable", tone: "warn", text: x("dg.unreadable") },
+              { op: "eq", value: "none", tone: "neutral", text: x("dg.none") },
+            ],
+            limit: 10,
+          },
+          { id: "notes-table", type: "table", source: "notes", title: x("document.table"), columns: [{ field: "note_no" }, { field: "supplier" }, { field: "delivered_on" }, { field: "weight" }, { field: "dg_result" }, { field: "dg_signs" }], search: true, pageSize: 25 },
+        ],
+      },
+      {
+        id: "articles",
+        title: x("document.articles_page"),
+        blocks: [
+          { id: "articles-intro", type: "text", text: x("document.articles_intro") },
+          { id: "articles-form", type: "form", width: "half", table: "dg_articles", title: x("document.add_article"), fields: [{ column: "article" }, { column: "name" }, { column: "un_number" }], successMessage: x("document.article_saved") },
+          { id: "articles-table", type: "table", width: "half", source: "articles", title: x("document.articles"), search: true, pageSize: 25 },
+        ],
+      },
+    ],
+    labels: { dg_result: { found: x("dg.found"), possible: x("dg.possible"), none: x("dg.none"), unreadable: x("dg.unreadable") } },
+  };
+}
+
+const BUILDERS: Readonly<Record<StarterKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document };
+const TITLES: Readonly<Record<StarterKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title" };
 
 /** A complete, valid starter app of the given kind. */
 export function starterScreens(kind: StarterKind, opts: StarterOptions = {}): ScreensV1 {
   const texts = TEXT[opts.locale ?? "de"];
   const x = (key: string): string => texts[key] ?? key;
   const title = opts.title !== undefined && opts.title.trim() !== "" ? opts.title.trim().slice(0, 120) : x(TITLES[kind]);
-  return BUILDERS[kind](x, title, opts.locale ?? "de");
+  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default");
 }

@@ -6990,6 +6990,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.blocks.document",
+    "text": "Dokument auslesen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.blocks.documents",
     "text": "Dokumentliste",
     "kind": "text"
@@ -7525,6 +7530,11 @@
     "kind": "text"
   },
   {
+    "key": "features/builder/simple/i18n:simple.defaults.document",
+    "text": "Dokument auslesen",
+    "kind": "text"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.defaults.entries",
     "text": "Einträge",
     "kind": "text"
@@ -7732,6 +7742,156 @@
   {
     "key": "features/builder/simple/i18n:simple.display.themes.light",
     "text": "Hell",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articleColumn",
+    "text": "Spalte mit dem Artikel",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articles",
+    "text": "Ihre Liste der Gefahrgut-Artikel",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articlesHint",
+    "text": "Eine Tabelle dieser App mit Artikel und UN-Nummer.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articlesNone",
+    "text": "Legen Sie dafür unter „Daten“ eine Tabelle mit Artikel und UN-Nummer an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.articlesOff",
+    "text": "Keine Liste",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.check",
+    "text": "Auf Gefahrgut prüfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.checkHint",
+    "text": "Achtet auf UN-Nummern, Klassen, Verpackungsgruppen und andere Hinweise. Die App sagt nie, dass kein Gefahrgut dabei ist; das entscheidet eine dafür ausgebildete Person.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.fields",
+    "text": "Felder zum Auslesen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.fieldsHint",
+    "text": "Die Personen sehen jeden Wert neben dem Dokument und berichtigen ihn, bevor gespeichert wird.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.hintFor",
+    "text": "Wo „{field}“ steht",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.keepPage",
+    "text": "Bild der ersten Seite behalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.keepText",
+    "text": "Gelesenen Text behalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.keepTextHint",
+    "text": "Hilft, wenn jemand später etwas nachsehen möchte.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.maxPages",
+    "text": "Höchstzahl der Seiten je Dokument",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.maxPagesHint",
+    "text": "Ein längeres Dokument wird abgelehnt, damit niemand einen Teil für das Ganze hält.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.model",
+    "text": "Modell",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelBlind",
+    "text": "{name} (liest keine Bilder)",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.modelHint",
+    "text": "Nur Modelle, die Bilder lesen. Die Verwaltung kennzeichnet sie im Modellkatalog.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.noModel",
+    "text": "Die Verwaltung muss ein Modell einrichten, das Bilder liest, und es im Modellkatalog kennzeichnen. Sie können weiterbauen; bis dahin füllen die Personen die Felder selbst aus.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.noModelTitle",
+    "text": "Noch kein Modell liest Bilder",
+    "kind": "title"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.pageLabel",
+    "text": "Bild des Dokuments",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.resultLabel",
+    "text": "Gefahrgut-Prüfung",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.found",
+    "text": "Hinweise gefunden",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.none",
+    "text": "Keine Hinweise gefunden",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.possible",
+    "text": "Möglich",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.results.unreadable",
+    "text": "Nicht lesbar",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.saveIntoHint",
+    "text": "Jedes geprüfte Dokument wird ein neuer Eintrag in dieser Tabelle.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.signsLabel",
+    "text": "Hinweise auf Gefahrgut",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.textLabel",
+    "text": "Text des Dokuments",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.document.unColumn",
+    "text": "Spalte mit der UN-Nummer",
     "kind": "text"
   },
   {
@@ -10040,6 +10200,26 @@
     "kind": "title"
   },
   {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.defaultName",
+    "text": "Meine Dokumente",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.kicker",
+    "text": "Auslesen",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.text",
+    "text": "Papiere fotografieren oder ein PDF wählen, Werte prüfen und speichern.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.kinds.document.title",
+    "text": "Dokumente auslesen",
+    "kind": "title"
+  },
+  {
     "key": "features/builder/simple/i18n:simple.start.kinds.form.defaultName",
     "text": "Meine Erfassung",
     "kind": "text"
@@ -10207,6 +10387,11 @@
   {
     "key": "features/builder/simple/i18n:simple.start.templates.display",
     "text": "Lieferungen, Paletten und Stand der Tore für den Bildschirm in der Halle.",
+    "kind": "text"
+  },
+  {
+    "key": "features/builder/simple/i18n:simple.start.templates.document",
+    "text": "Lieferschein prüfen: auslesen, vergleichen und auf Gefahrgut achten.",
     "kind": "text"
   },
   {
@@ -12157,6 +12342,91 @@
   {
     "key": "features/runner/i18n:device.display.unreachable",
     "text": "Die Plattform antwortet nicht. Die Werte können veraltet sein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.choose",
+    "text": "Datei auswählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.count",
+    "text": "{pages} von höchstens {count} Seiten",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.pdf_empty",
+    "text": "Dieses PDF hat keine Seiten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.pdf_locked",
+    "text": "Dieses PDF ist mit einem Passwort geschützt. Bitte wählen Sie ein PDF ohne Passwort oder fotografieren Sie die Seiten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.pdf_unreadable",
+    "text": "Dieses PDF kann nicht gelesen werden. Bitte wählen Sie eine andere Datei oder fotografieren Sie die Seiten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.too_many",
+    "text": "Das Dokument hat {pages} Seiten, diese App liest höchstens {count}. Es wurde nichts übernommen. Bitte teilen Sie das Dokument oder wählen Sie ein kürzeres.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.errors.upload",
+    "text": "Die Seiten konnten nicht gespeichert werden. Bitte Verbindung prüfen und erneut versuchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.hint",
+    "text": "Fotografieren Sie jede Seite oder wählen Sie ein PDF. Höchstens {count} Seiten; ein längeres Dokument wird nicht übernommen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.intro",
+    "text": "{app} bittet um ein Dokument. Die App erhält nur Bilder der Seiten, ohne Standort- und Gerätedaten, und speichert sie unter ihrer eigenen Datenklasse: {class}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.page",
+    "text": "Seite {page}",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.preparing",
+    "text": "Seiten werden vorbereitet …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.remove",
+    "text": "Seite {page} entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.storing",
+    "text": "Seite {page} von {pages} wird gespeichert …",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.takePage",
+    "text": "Seite {page} aufnehmen",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.title",
+    "text": "Dokument für {app}",
+    "kind": "title"
+  },
+  {
+    "key": "features/runner/i18n:device.document.use",
+    "text": "{count} Seiten verwenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/runner/i18n:device.document.useOne",
+    "text": "1 Seite verwenden",
     "kind": "text"
   },
   {
@@ -18417,6 +18687,11 @@
   {
     "key": "i18n:base.admin.llm.enabled",
     "text": "Aktiv",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.admin.llm.images",
+    "text": "Liest Bilder",
     "kind": "text"
   },
   {

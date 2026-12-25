@@ -56,7 +56,8 @@ MAX_DOCUMENT_PAGES: Final = 8
 #: All pages together. A page of 2048 pixels takes about 0.5 to 1 MB.
 MAX_DOCUMENT_BYTES: Final = 12 * 1024 * 1024
 MAX_DOCUMENT_FIELDS: Final = 40
-_MAX_PAGE_CHARS: Final = 20_000
+#: Eight pages stay below the longest text an app table stores (100,000 characters).
+_MAX_PAGE_CHARS: Final = 12_000
 _MAX_VALUE_CHARS: Final = {"text": 1_000, "longtext": 10_000}
 
 FieldType = Literal[

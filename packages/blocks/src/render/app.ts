@@ -11,6 +11,7 @@ import { Chart } from "./chart.js";
 import { Checklist } from "./checklist.js";
 import { Custom } from "./custom.js";
 import { DisplayBar } from "./display.js";
+import { DocumentReader } from "./document.js";
 import { html, type CustomBlockFunction, type Env, type FilterValue, type FilterValues, type Heard, headingTag, type VoiceOutcome, type VoiceRequest, type VoiceTarget } from "./env.js";
 import { applyFilters, Filter, startValues } from "./filter.js";
 import { Form } from "./form.js";
@@ -151,6 +152,8 @@ function blockBody(block: Block, env: Env): ComponentChild {
       return html`<${Workflow} block=${block} env=${env} />`;
     case "requests":
       return html`<${Requests} block=${block} env=${env} />`;
+    case "document":
+      return html`<${DocumentReader} block=${block} env=${env} />`;
     case "filter":
       return html`<${Filter} block=${block} env=${env} />`;
     case "status":

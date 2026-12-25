@@ -501,6 +501,9 @@
         },
         {
           "$ref": "#/$defs/RequestsBlock"
+        },
+        {
+          "$ref": "#/$defs/DocumentBlock"
         }
       ]
     },
@@ -1388,6 +1391,149 @@
         "id",
         "type",
         "target"
+      ]
+    },
+    "DocumentBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Reads a photographed document or a PDF into fields with a model that sees images; the person compares and corrects before anything is saved (ADR-0103).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{0,40}$"
+        },
+        "type": {
+          "const": "document"
+        },
+        "width": {
+          "$ref": "#/$defs/Width"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "model": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}$",
+          "description": "Alias of a model of the catalog that reads images."
+        },
+        "table": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "App table that gets one row per confirmed document."
+        },
+        "fields": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 40,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "column"
+            ],
+            "properties": {
+              "column": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,62}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "hint": {
+                "type": "string",
+                "maxLength": 240,
+                "description": "Where the value usually stands or what it looks like; for the person and the model."
+              }
+            }
+          },
+          "description": "Columns of the table to fill from the document; type, options and required come from the column. No photo columns."
+        },
+        "maxPages": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8,
+          "default": 4,
+          "description": "Most pages of one document; a longer one is refused, never shortened."
+        },
+        "pageColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Photo column that gets the first page."
+        },
+        "textColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Longtext column that gets the copied text."
+        },
+        "check": {
+          "$ref": "#/$defs/DocumentCheck"
+        },
+        "submitLabel": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "successMessage": {
+          "type": "string",
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "model",
+        "table",
+        "fields"
+      ]
+    },
+    "DocumentCheck": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "A check of the read document by fixed rules, separate from the model. The result never says that goods are free of danger.",
+      "properties": {
+        "kind": {
+          "const": "dangerous_goods"
+        },
+        "resultColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Choice column with the options found, possible, none and unreadable, or a text column."
+        },
+        "signsColumn": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,62}$",
+          "description": "Longtext column that gets what was found and where."
+        },
+        "articles": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "table",
+            "articleColumn",
+            "unColumn"
+          ],
+          "description": "The customer's own list: articles and their UN numbers.",
+          "properties": {
+            "table": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "articleColumn": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            },
+            "unColumn": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            }
+          }
+        }
+      },
+      "required": [
+        "kind"
       ]
     },
     "FilterBlock": {

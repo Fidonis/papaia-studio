@@ -10,7 +10,7 @@ import { slugFrom } from "../../myapps/NewAppPage";
 import { numberTypeOf } from "./formats";
 import type { ColumnType } from "./model";
 
-export const STARTER_KINDS = ["dashboard", "display", "voice", "form", "checklist", "list"] as const;
+export const STARTER_KINDS = ["dashboard", "display", "voice", "form", "checklist", "list", "document"] as const;
 export type StarterKind = (typeof STARTER_KINDS)[number];
 
 /** Keywords per kind, German and English, matched as word stems. */
@@ -18,6 +18,7 @@ const KEYWORDS: Readonly<Record<StarterKind, readonly string[]>> = {
   dashboard: ["dashboard", "auswert", "kennzahl", "kpi", "diagramm", "statisti", "übersicht", "uebersicht", "bericht", "report", "chart", "trend", "analys", "überblick", "summary", "overview", "metric"],
   display: ["anzeigetafel", "bildschirm", "fernseher", "aushang", "wandmonitor", "hallenmonitor", "wallboard", "on a screen", "on the screen", "big screen", "hall screen", "show only", "nur zeigen"],
   voice: ["sprachbefehl", "sprachsteuer", "sprach-app", "per sprache", "mit der stimme", "freihänd", "freihaend", "diktier", "hands-free", "voice command", "voice app", "by voice", "dictat"],
+  document: ["lieferschein", "auslesen", "gefahrgut", "scannen", "beleg", "frachtbrief", "dokument lesen", "delivery note", "read a document", "read document", "dangerous goods", "scan ", "waybill", "receipt"],
   form: ["formular", "erfass", "melde", "meldung", "antrag", "eingabe", "aufnehm", "foto", "photo", "form", "capture", "record", "submit", "request", "report a", "stillstand", "stillstä", "störung", "stoerung", "schaden", "bestell"],
   checklist: ["checkliste", "checklist", "abhak", "prüfliste", "pruefliste", "kontrolle", "kontrollgang", "schicht", "übergabe", "uebergabe", "rundgang", "todo", "to-do", "aufgabenliste", "inspection", "routine", "audit", "shift"],
   list: ["liste", "tabelle", "verzeichnis", "register", "bestand", "inventar", "kontakte", "adressen", "list", "table", "directory", "inventory", "tracker", "verwalt"],
@@ -32,6 +33,7 @@ const PRIMARY: Readonly<Record<StarterKind, readonly string[]>> = {
   dashboard: ["dashboard"],
   display: ["anzeigetafel", "wallboard", "bildschirm", "fernseher", "on a screen", "on the screen", "big screen", "hall screen"],
   voice: ["sprachbefehl", "sprachsteuer", "sprach-app", "per sprache", "freihänd", "hands-free", "voice command", "voice app", "by voice"],
+  document: ["lieferschein", "auslesen", "gefahrgut", "scannen", "delivery note", "read a document", "dangerous goods"],
   form: ["erfass", "melde", "aufnehm", "capture", "record", "submit"],
   checklist: ["checkliste", "checklist", "abhak"],
   list: [],

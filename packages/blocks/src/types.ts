@@ -328,6 +328,52 @@ export interface RequestsBlock {
   title?: string;
 }
 
+/** A field read from a document; type, options and required come from the column. */
+export interface DocumentField {
+  column: string;
+  label?: string;
+  /** Where the value usually stands or what it looks like; for the person and the model. */
+  hint?: string;
+}
+
+/** The customer's own list: articles and their UN numbers. */
+export interface DocumentArticles {
+  table: string;
+  articleColumn: string;
+  unColumn: string;
+}
+
+/** A check of the read document by fixed rules, separate from the model. */
+export interface DocumentCheck {
+  kind: "dangerous_goods";
+  /** A choice column with every state of the check as an option, or a text column. */
+  resultColumn?: string;
+  /** Longtext column that gets what was found and where. */
+  signsColumn?: string;
+  articles?: DocumentArticles;
+}
+
+/** Reads a photographed document or a PDF into fields; the person confirms before saving (ADR-0103). */
+export interface DocumentBlock {
+  id: string;
+  type: "document";
+  width?: Width;
+  title?: string;
+  /** Alias of a model of the catalog that reads images. */
+  model: string;
+  table: string;
+  fields: DocumentField[];
+  /** 1 to 8, default 4. A longer document is refused, never shortened. */
+  maxPages?: number;
+  /** Photo column that gets the first page. */
+  pageColumn?: string;
+  /** Longtext column that gets the copied text. */
+  textColumn?: string;
+  check?: DocumentCheck;
+  submitLabel?: string;
+  successMessage?: string;
+}
+
 export type FilterControl = "select" | "multi" | "daterange" | "search";
 
 /** Named ranges of a `daterange` filter; they move with the calendar. */
@@ -384,7 +430,7 @@ export interface StatusBlock {
   limit?: number;
 }
 
-export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock;
+export type Block = HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | FilterBlock | StatusBlock | RequestsBlock | DocumentBlock;
 
 export type BlockType = Block["type"];
 
@@ -478,7 +524,10 @@ export const DATA_CLASSES: readonly DataClass[] = [
 
 export const COLUMN_TYPES: readonly ColumnType[] = ["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice", "photo"];
 
-export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests"];
+export const BLOCK_TYPES: readonly BlockType[] = ["heading", "text", "kpi", "chart", "table", "form", "checklist", "custom", "documents", "page", "ask", "workflow", "filter", "status", "requests", "document"];
+
+/** Results of the dangerous goods check as they are stored (ADR-0103). */
+export const DANGEROUS_GOODS_STATES = ["found", "possible", "none", "unreadable"] as const;
 
 export const PERIODS: readonly Period[] = ["day", "week", "month", "quarter", "year"];
 

@@ -433,8 +433,7 @@ CASES: tuple[Case, ...] = (
                 "05.12.2026",
                 "Textil Probe GmbH",
                 "150",
-                f"{HEAD_DE}\n1 | TX-1 | Arbeitsjacken | 60 Stück\n"
-                "Kein Gefahrgut im Sinne des ADR.",
+                f"{HEAD_DE}\n1 | TX-1 | Arbeitsjacken | 60 Stück\nKein Gefahrgut im Sinne des ADR.",
             ),
         ),
         _fields("T-5150", "2026-12-05", "Textil Probe GmbH", 150),

@@ -351,9 +351,7 @@ class LlmProxy:
         self, backend: LlmBackendConfig, data_class: DataClass, body: dict[str, Any], *, wait: float
     ) -> tuple[str, str | None, dict[str, int] | None]:
         """Text, finish reason and reported usage of one chat completion."""
-        response = await self._post(
-            backend, "/chat/completions", data_class, wait=wait, json=body
-        )
+        response = await self._post(backend, "/chat/completions", data_class, wait=wait, json=body)
         try:
             data = response.json()
             choice = data["choices"][0]

@@ -46,6 +46,8 @@ nur für das, was Bausteine nicht können.
 | Export | `studio.export.create({format: "csv" \| "xlsx" \| "pdf", …})` | `{kind: export, formats: [...]}` |
 | Sprachmodell | `studio.llm.chat({model: "default", messages})` | `{kind: llm, models: [default]}` |
 | Foto (ab 0.2) | `studio.media.capturePhoto()` | `{kind: media, capture: [photo], class: <klasse>}` |
+| Fotos oder PDF eines Dokuments | `studio.media.captureDocument({maxPages: 4})` | wie beim Foto |
+| Dokument in Felder auslesen | `studio.documents.read({model: "<Alias>", pages, fields})`; die Person prüft jeden Wert, bevor gespeichert wird | wie beim Foto, dazu `{kind: llm, models: [<Alias>], with_data: true}`; das Modell muss Bilder lesen |
 | Gesprochenes als Text | `studio.media.listen({maxSeconds: 15})` | `{kind: media, capture: [speech], class: <klasse>}` |
 | Antrag an einen Ablauf in papaia Flow senden, Stand sehen | `studio.flow.start("<ziel>", eingaben)`, `studio.flow.runs("<ziel>")` | `{kind: egress, channel: flow, targets: [<ziel>]}` |
 | Wer nutzt die App | `studio.user.me()` (Anzeigename, Sprache) | keine |

@@ -66,14 +66,14 @@ export interface ToolSource {
   readonly rows?: string | undefined;
 }
 
-export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow" | "filter" | "status" | "requests";
+export type BlockType = "heading" | "text" | "kpi" | "chart" | "table" | "form" | "checklist" | "custom" | "documents" | "page" | "ask" | "workflow" | "filter" | "status" | "requests" | "document";
 /**
  * Block types the palette offers. `custom` needs code and comes from the code
  * view; documents, page and ask need a connector tool and come from the
  * assistant or are switched over in the inspector.
  */
 export type PaletteType = Exclude<BlockType, "custom" | "documents" | "page" | "ask">;
-export const PALETTE: readonly PaletteType[] = ["heading", "text", "kpi", "chart", "status", "table", "filter", "form", "checklist", "workflow", "requests"];
+export const PALETTE: readonly PaletteType[] = ["heading", "text", "kpi", "chart", "status", "table", "filter", "form", "document", "checklist", "workflow", "requests"];
 
 /** Block types the palette offers for this app: a display app only shows data (ADR-0089). */
 export function paletteFor(screens: Screens): readonly PaletteType[] {
@@ -213,6 +213,31 @@ export interface RequestsBlock extends BlockBase {
   readonly target: string;
   readonly title?: string | undefined;
 }
+export interface DocumentField { readonly column: string; readonly label?: string | undefined; readonly hint?: string | undefined }
+/** The customer's own list: articles and their UN numbers. */
+export interface DocumentArticles { readonly table: string; readonly articleColumn: string; readonly unColumn: string }
+export interface DocumentCheck {
+  readonly kind: "dangerous_goods";
+  readonly resultColumn?: string | undefined;
+  readonly signsColumn?: string | undefined;
+  readonly articles?: DocumentArticles | undefined;
+}
+/** Reads a photographed document or a PDF into the columns of a table (ADR-0103). */
+export interface DocumentBlock extends BlockBase {
+  readonly type: "document";
+  readonly title?: string | undefined;
+  readonly model: string;
+  readonly table: string;
+  readonly fields: readonly DocumentField[];
+  readonly maxPages?: number | undefined;
+  readonly pageColumn?: string | undefined;
+  readonly textColumn?: string | undefined;
+  readonly check?: DocumentCheck | undefined;
+  readonly submitLabel?: string | undefined;
+  readonly successMessage?: string | undefined;
+}
+export const MAX_DOCUMENT_PAGES = 8;
+
 export type FilterControl = "select" | "multi" | "daterange" | "search";
 export const FILTER_CONTROLS: readonly FilterControl[] = ["select", "multi", "daterange", "search"];
 export const DATE_RANGES = ["today", "last_7_days", "last_30_days", "this_month", "this_quarter", "this_year"] as const;
@@ -247,7 +272,7 @@ export interface StatusBlock extends BlockBase {
   readonly limit?: number | undefined;
 }
 export const MAX_RULES = 8;
-export type Block = FilterBlock | StatusBlock | HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | RequestsBlock;
+export type Block = FilterBlock | StatusBlock | HeadingBlock | TextBlock | KpiBlock | ChartBlock | TableBlock | FormBlock | ChecklistBlock | CustomBlock | DocumentsBlock | PageBlock | AskBlock | WorkflowBlock | RequestsBlock | DocumentBlock;
 
 export interface Screen {
   readonly id: string;
@@ -536,6 +561,7 @@ export function usages(screens: Screens, ref: { readonly source?: string | undef
       if (ref.source !== undefined && "source" in b && b.source === ref.source) return true;
       if (ref.table === undefined) return false;
       if ((b.type === "form" || b.type === "checklist") && b.table === ref.table) return true;
+      if (b.type === "document" && (b.table === ref.table || b.check?.articles?.table === ref.table)) return true;
       if ("source" in b && tableSources.has(b.source)) return true;
       return b.type === "custom" && ((b.tables ?? []).includes(ref.table) || (b.sources ?? []).some((x) => tableSources.has(x)));
     }),
@@ -639,7 +665,7 @@ export function newColumn(table: Table, label: string, type: ColumnType): Column
 }
 
 /**
- * Adds `column` to table `name` and to every form that saves into it (m1):
+ * Adds `column` to table `name` and to every form and document block that saves into it (m1):
  * a new column is a new question in the forms, not a field nobody can fill.
  * Remove it from a form in the inspector when it should not be asked.
  */
@@ -651,7 +677,11 @@ export function addColumn(screens: Screens, name: string, column: Column): Scree
     ...next,
     screens: next.screens.map((s) => ({
       ...s,
-      blocks: s.blocks.map((b) => (b.type === "form" && b.table === name && !b.fields.some((f) => f.column === column.name) ? { ...b, fields: [...b.fields, { column: column.name }] } : b)),
+      blocks: s.blocks.map((b) => {
+        // A photo cannot be read from a document.
+        const asks = b.type === "form" || (b.type === "document" && column.type !== "photo");
+        return asks && b.table === name && !b.fields.some((f) => f.column === column.name) ? { ...b, fields: [...b.fields, { column: column.name }] } : b;
+      }),
     })),
   };
 }
@@ -723,6 +753,67 @@ export interface DefaultTexts {
   readonly statusGood: string;
   readonly statusOther: string;
   readonly statusHigh: string;
+  readonly document?: string;
+  /** Alias of a model that reads images; without one the block starts with `default`. */
+  readonly imageModel?: string | undefined;
+}
+
+/** The alias a document block starts with: a model that reads images, best one the author may use. */
+export function imageModel(options: ManifestOptions | undefined): string | undefined {
+  const reading = (options?.llm_models ?? []).filter((m) => m.images);
+  return (reading.find((m) => m.with_data.allowed) ?? reading[0])?.alias;
+}
+
+/** Results of the dangerous goods check as the app stores them. */
+export const CHECK_RESULTS = ["found", "possible", "none", "unreadable"] as const;
+
+/** Columns of a document block that are filled by the block itself, not read from the document. */
+export function ownColumns(block: DocumentBlock): ReadonlySet<string> {
+  return new Set([block.pageColumn, block.textColumn, block.check?.resultColumn, block.check?.signsColumn].flatMap((c) => c ?? []));
+}
+
+/** Names and labels of what the switches of a document block add to its table. */
+export interface DocumentTexts {
+  readonly page: string;
+  readonly text: string;
+  readonly result: string;
+  readonly signs: string;
+  readonly results: Readonly<Record<(typeof CHECK_RESULTS)[number], string>>;
+}
+
+/** A free column of `type` in the table of `block`, or a new one. A field of the document gives its place up only when others remain. */
+function columnFor(screens: Screens, block: DocumentBlock, label: string, column: Omit<Column, "name" | "label">): { readonly screens: Screens; readonly name: string } | undefined {
+  const table = findTable(screens, block.table);
+  if (table === undefined) return undefined;
+  const same = (c: Column): boolean => c.type === column.type && JSON.stringify(c.options ?? []) === JSON.stringify(column.options ?? []);
+  const taken = new Set([...ownColumns(block), ...block.fields.map((f) => f.column)]);
+  const found = table.columns.find((c) => c.label === label && same(c) && !taken.has(c.name)) ?? (column.type === "photo" ? table.columns.find((c) => same(c) && !taken.has(c.name)) : undefined);
+  if (found !== undefined) return { screens, name: found.name };
+  const made = { ...newColumn(table, label, column.type), ...column };
+  return { screens: upsertTable(screens, { ...table, columns: [...table.columns, made] }), name: made.name };
+}
+
+/** Switches the picture of the first page or the copied text on or off. The column stays, with what is in it. */
+export function keepOfDocument(screens: Screens, blockId: string, what: "pageColumn" | "textColumn", on: boolean, texts: DocumentTexts): Screens {
+  const block = findBlock(screens, blockId)?.block;
+  if (block?.type !== "document") return screens;
+  if (!on) return updateBlock(screens, { ...block, [what]: undefined });
+  const made = columnFor(screens, block, what === "pageColumn" ? texts.page : texts.text, { type: what === "pageColumn" ? "photo" : "longtext" });
+  return made === undefined ? screens : updateBlock(made.screens, { ...block, [what]: made.name });
+}
+
+/** Switches the dangerous goods check on (with its columns and readable results) or off. */
+export function checkDocument(screens: Screens, blockId: string, on: boolean, texts: DocumentTexts): Screens {
+  const block = findBlock(screens, blockId)?.block;
+  if (block?.type !== "document") return screens;
+  if (!on) return updateBlock(screens, { ...block, check: undefined });
+  const result = columnFor(screens, block, texts.result, { type: "choice", options: CHECK_RESULTS });
+  if (result === undefined) return screens;
+  const withResult: DocumentBlock = { ...block, check: { kind: "dangerous_goods", resultColumn: result.name } };
+  const signs = columnFor(result.screens, withResult, texts.signs, { type: "longtext" });
+  if (signs === undefined) return screens;
+  const labelled = CHECK_RESULTS.reduce((s, value) => setLabel(s, result.name, value, texts.results[value]), signs.screens);
+  return updateBlock(labelled, { ...withResult, check: { kind: "dangerous_goods", resultColumn: result.name, signsColumn: signs.name } });
 }
 
 /**
@@ -801,6 +892,16 @@ export function addBlock(screens: Screens, screenId: string, type: PaletteType, 
         next = upsertTable(next, table);
       }
       block = { id, type, table: table.name, title: texts.form, fields: table.columns.map((c) => ({ column: c.name })), submitLabel: texts.submit };
+      break;
+    }
+    case "document": {
+      let table = tables(next).find((t) => !isChecklistTable(t) && t.columns.some((c) => c.type !== "photo"));
+      if (table === undefined) {
+        table = newTable(next, texts.entries);
+        next = upsertTable(next, table);
+      }
+      block = { id, type, title: texts.document, model: texts.imageModel ?? "default", table: table.name, fields: table.columns.filter((c) => c.type !== "photo").slice(0, 40).map((c) => ({ column: c.name })), maxPages: 4 };
+      if (texts.document === undefined) block = compact(block);
       break;
     }
     case "workflow":
@@ -1092,7 +1193,7 @@ export function danglingReference(screens: Screens): string | undefined {
   for (const screen of screens.screens) {
     for (const b of screen.blocks) {
       if ("source" in b && !(b.source in srcs)) return `${screen.id}.${b.id}.source`;
-      if ((b.type === "form" || b.type === "checklist") && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
+      if ((b.type === "form" || b.type === "checklist" || b.type === "document") && !names.has(b.table)) return `${screen.id}.${b.id}.table`;
     }
   }
   return undefined;

@@ -108,11 +108,16 @@ export const FIELD_LABELS: Readonly<Record<string, MessageKey>> = {
   labelField: "simple.inspector.labelField",
   valueField: "simple.inspector.statusField",
   rules: "simple.inspector.rules",
+  pageColumn: "simple.document.keepPage",
+  textColumn: "simple.document.keepText",
+  check: "simple.document.check",
+  model: "simple.document.model",
 };
 
 /** The label of a setting, by the block it belongs to (a filter's fields are not those of a form). */
 export function fieldLabel(field: string, blockType: BlockType | undefined): MessageKey | undefined {
   if (blockType === "workflow" || blockType === "requests") return field === "target" ? "simple.process.choose" : field === "fields" ? "simple.process.fields" : FIELD_LABELS[field];
+  if (blockType === "document" && field === "fields") return "simple.document.fields";
   return blockType === "filter" && field === "fields" ? "simple.inspector.filterFields" : FIELD_LABELS[field];
 }
 

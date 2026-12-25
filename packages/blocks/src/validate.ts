@@ -17,7 +17,7 @@
 import schemaJson from "./schema/screens.v1.json" with { type: "json" };
 import { sourcesOf } from "./derive.js";
 import { foldPhrase } from "./phrases.js";
-import { DATE_RANGE_NAMES, type Block, type BlockType, type Column, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
+import { DANGEROUS_GOODS_STATES, DATE_RANGE_NAMES, type Block, type BlockType, type Column, type DocumentBlock, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
 
 export interface ValidationIssue {
   path: string;
@@ -263,7 +263,7 @@ export const CHECKLIST_COLUMNS: Readonly<Record<string, readonly string[]>> = {
 export const RESERVED_COLUMNS: readonly string[] = ["id"];
 
 /** Blocks a display app cannot hold: they write, ask, or run code of the author (ADR-0089). */
-export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "requests", "ask", "custom", "filter"];
+export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "requests", "ask", "custom", "filter", "document"];
 
 /** Options a display app cannot use, per block type. */
 export const DISPLAY_REFUSED_OPTIONS: Readonly<Partial<Record<BlockType, readonly string[]>>> = {
@@ -508,6 +508,46 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
     return table;
   };
 
+  /** A setting of a document block that names a column with a fixed purpose. */
+  const checkTarget = (path: string, table: Table, name: string | undefined, types: readonly string[], taken: Set<string>): Column | undefined => {
+    if (name === undefined) return undefined;
+    if (taken.has(name)) add(path, `the column "${name}" is used twice in this block`);
+    taken.add(name);
+    const column = columnOf(table, name);
+    if (column === undefined) add(path, `the table "${table.name}" has no column "${name}"`);
+    else if (!types.includes(column.type)) add(path, `"${name}" is ${column.type}; needed is ${types.join(" or ")}`);
+    return column;
+  };
+  const checkDocument = (path: string, block: DocumentBlock): void => {
+    const table = checkTable(`${path}/table`, block.table);
+    const articles = block.check?.articles;
+    if (articles !== undefined) {
+      const list = checkTable(`${path}/check/articles/table`, articles.table);
+      if (list !== undefined) {
+        const taken = new Set<string>();
+        checkTarget(`${path}/check/articles/articleColumn`, list, articles.articleColumn, ["text", "integer"], taken);
+        checkTarget(`${path}/check/articles/unColumn`, list, articles.unColumn, ["text", "integer"], taken);
+      }
+    }
+    if (table === undefined) return;
+    const taken = new Set<string>();
+    block.fields.forEach((field, f) => {
+      const fpath = `${path}/fields/${String(f)}/column`;
+      if (taken.has(field.column)) add(fpath, `the column "${field.column}" appears twice in the form`);
+      taken.add(field.column);
+      const column = columnOf(table, field.column);
+      if (column === undefined) add(fpath, `the table "${table.name}" has no column "${field.column}"`);
+      else if (column.type === "photo") add(fpath, `a photo cannot be read from a document; "${field.column}" can keep the first page instead (pageColumn)`);
+    });
+    checkTarget(`${path}/pageColumn`, table, block.pageColumn, ["photo"], taken);
+    checkTarget(`${path}/textColumn`, table, block.textColumn, ["longtext"], taken);
+    const result = checkTarget(`${path}/check/resultColumn`, table, block.check?.resultColumn, ["choice", "text"], taken);
+    if (result?.type === "choice" && !DANGEROUS_GOODS_STATES.every((s) => (result.options ?? []).includes(s))) {
+      add(`${path}/check/resultColumn`, `"${result.name}" needs the options ${DANGEROUS_GOODS_STATES.join(", ")}`);
+    }
+    checkTarget(`${path}/check/signsColumn`, table, block.check?.signsColumn, ["longtext"], taken);
+  };
+
   const screenIds = new Set<string>();
   const blockIds = new Set<string>();
   app.screens.forEach((screen, s) => {
@@ -635,6 +675,9 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
           });
           break;
         case "requests":
+          break;
+        case "document":
+          checkDocument(path, block);
           break;
         case "filter":
           block.fields.forEach((field, f) => {

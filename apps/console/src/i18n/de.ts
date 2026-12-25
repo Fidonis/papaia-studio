@@ -848,6 +848,7 @@ const base = {
       location: "Standort",
       maxClass: "Höchste Schutzstufe",
       enabled: "Aktiv",
+      images: "Liest Bilder",
       bounded: "Von der Plattform begrenzt auf",
       closed: "Gesperrt: Die Plattform nennt für dieses Modell keine Schutzstufe.",
     },

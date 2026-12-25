@@ -150,7 +150,7 @@ def test_a_value_the_copied_text_does_not_hold_is_marked(
         json.dumps(_answer(pages="text")),
         json.dumps(_answer(pages=[1])),
         json.dumps(_answer(pages=["a", "b"])),
-        json.dumps(_answer(pages=["x" * 20_001])),
+        json.dumps(_answer(pages=["x" * 12_001])),
         json.dumps(_answer(complete="yes")),
         json.dumps(_answer(fields=[])),
         json.dumps(_answer(fields={"number": "1", "invented": "2"})),
@@ -416,9 +416,7 @@ async def test_an_app_without_photos_reads_no_documents(eyes: Any) -> None:
         p for p in manifest["spec"]["permissions"] if p["kind"] != "media"
     ]
     h = await _start(manifest)
-    _refused(
-        await _document(h, "00000000-0000-4000-8000-000000000001"), "undeclared", "undeclared"
-    )
+    _refused(await _document(h, "00000000-0000-4000-8000-000000000001"), "undeclared", "undeclared")
     assert not eyes.called
     await _stop(h)
 
@@ -491,16 +489,12 @@ async def test_a_wrong_answer_is_no_reading(desk: Harness, eyes: Any) -> None:
 
 async def test_a_cut_off_answer_is_no_reading_but_counts(desk: Harness, eyes: Any) -> None:
     eyes.mock(return_value=_completion(_answer(), finish="length"))
-    _refused(
-        await _document(desk, await _page(desk)), "payload_too_large", "document_too_long"
-    )
+    _refused(await _document(desk, await _page(desk)), "payload_too_large", "document_too_long")
     ledger = desk.gateway.rpc._llm._ledger
     assert sum(ledger._usage.values()) == 2 * 1000  # type: ignore[attr-defined]  # noqa: PLR2004
 
 
-async def test_images_are_booked_when_the_backend_names_no_usage(
-    desk: Harness, eyes: Any
-) -> None:
+async def test_images_are_booked_when_the_backend_names_no_usage(desk: Harness, eyes: Any) -> None:
     eyes.mock(return_value=_completion(_answer(), usage=False))
     assert (await _document(desk, await _page(desk))).json()["ok"]
     ledger = desk.gateway.rpc._llm._ledger

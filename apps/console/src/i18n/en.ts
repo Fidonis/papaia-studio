@@ -845,6 +845,7 @@ const base = {
       location: "Location",
       maxClass: "Highest sensitivity",
       enabled: "Active",
+      images: "Reads images",
       bounded: "Limited by the platform to",
       closed: "Blocked: the platform names no sensitivity for this model.",
     },

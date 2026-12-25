@@ -1,0 +1,194 @@
+{
+  "description": "Fields that cannot be read, columns of the wrong kind, and a list that names one column twice.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "notes",
+        "label": "Notes",
+        "columns": [
+          {
+            "name": "note_no",
+            "label": "Number",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "supplier",
+            "type": "text",
+            "personal": true
+          },
+          {
+            "name": "arrived_on",
+            "type": "date"
+          },
+          {
+            "name": "page",
+            "type": "photo"
+          },
+          {
+            "name": "full_text",
+            "type": "longtext"
+          },
+          {
+            "name": "result",
+            "type": "choice",
+            "options": [
+              "found",
+              "possible",
+              "none",
+              "unreadable"
+            ]
+          },
+          {
+            "name": "signs",
+            "type": "longtext"
+          },
+          {
+            "name": "mood",
+            "type": "choice",
+            "options": [
+              "good"
+            ]
+          }
+        ]
+      },
+      {
+        "name": "articles",
+        "columns": [
+          {
+            "name": "article",
+            "type": "text"
+          },
+          {
+            "name": "un",
+            "type": "text"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "main",
+        "title": "Notes",
+        "blocks": [
+          {
+            "id": "read",
+            "type": "document",
+            "title": "Read",
+            "model": "vision",
+            "table": "notes",
+            "fields": [
+              {
+                "column": "note_no"
+              },
+              {
+                "column": "note_no"
+              },
+              {
+                "column": "gone"
+              },
+              {
+                "column": "page"
+              }
+            ],
+            "maxPages": 6,
+            "pageColumn": "signs",
+            "textColumn": "note_no",
+            "check": {
+              "kind": "dangerous_goods",
+              "resultColumn": "mood",
+              "signsColumn": "nowhere",
+              "articles": {
+                "table": "articles",
+                "articleColumn": "article",
+                "unColumn": "article"
+              }
+            },
+            "submitLabel": "Save",
+            "successMessage": "Saved"
+          },
+          {
+            "id": "other",
+            "type": "document",
+            "title": "Read",
+            "model": "vision",
+            "table": "missing",
+            "fields": [
+              {
+                "column": "note_no",
+                "label": "Number",
+                "hint": "Top right"
+              },
+              {
+                "column": "supplier"
+              },
+              {
+                "column": "arrived_on"
+              }
+            ],
+            "maxPages": 6,
+            "pageColumn": "page",
+            "textColumn": "full_text",
+            "check": {
+              "kind": "dangerous_goods",
+              "articles": {
+                "table": "lost",
+                "articleColumn": "a",
+                "unColumn": "b"
+              }
+            },
+            "submitLabel": "Save",
+            "successMessage": "Saved"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "duplicate_form_column",
+      "path": "/screens/0/blocks/0/fields/1/column"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/0/fields/2/column"
+    },
+    {
+      "code": "document_field_photo",
+      "path": "/screens/0/blocks/0/fields/3/column"
+    },
+    {
+      "code": "document_column_type",
+      "path": "/screens/0/blocks/0/pageColumn"
+    },
+    {
+      "code": "duplicate_form_column",
+      "path": "/screens/0/blocks/0/textColumn"
+    },
+    {
+      "code": "document_column_type",
+      "path": "/screens/0/blocks/0/textColumn"
+    },
+    {
+      "code": "document_result_options",
+      "path": "/screens/0/blocks/0/check/resultColumn"
+    },
+    {
+      "code": "unknown_column",
+      "path": "/screens/0/blocks/0/check/signsColumn"
+    },
+    {
+      "code": "duplicate_form_column",
+      "path": "/screens/0/blocks/0/check/articles/unColumn"
+    },
+    {
+      "code": "unknown_table",
+      "path": "/screens/0/blocks/1/table"
+    },
+    {
+      "code": "unknown_table",
+      "path": "/screens/0/blocks/1/check/articles/table"
+    }
+  ]
+}

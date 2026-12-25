@@ -22,6 +22,8 @@ A block app is described by one file whose format is the JSON Schema
   - a table block with ``export: true`` -> ``{kind: export, formats: [csv]}``;
   - a photo column shown in a form -> ``{kind: media, capture: [photo],
     class}`` with the highest class of those tables;
+  - a document block -> the photo entry like a photo column and, last,
+    ``{kind: llm, models, with_data: true}`` with every model such blocks name;
   - ``voice`` -> ``{kind: media, capture: [speech], class}`` with the class the
     voice section names, as an entry of its own after the photo one.
 
@@ -100,10 +102,12 @@ _DATE_RANGES: Final = frozenset(
 )
 #: Blocks a display app cannot hold: they write, ask, or run code of the author.
 _DISPLAY_BLOCKS: Final = frozenset(
-    {"form", "checklist", "workflow", "requests", "ask", "custom", "filter"}
+    {"form", "checklist", "workflow", "requests", "ask", "custom", "filter", "document"}
 )
 #: Blocks that name a flow egress target.
 _FLOW_BLOCKS: Final = frozenset({"workflow", "requests"})
+#: Results of the dangerous goods check as they are stored (ADR-0103).
+_DANGEROUS_GOODS_STATES: Final = ("found", "possible", "none", "unreadable")
 #: Options a display app cannot use, per block type.
 _DISPLAY_OPTIONS: Final[dict[str, tuple[str, ...]]] = {
     "table": ("editable", "action", "export"),
@@ -638,6 +642,96 @@ class _Checker:
             if field["type"] != "choice" and "options" in field:
                 self.add("options_on_non_choice", where, "Only choice fields have options.")
 
+    def document_column(
+        self,
+        table: str,
+        name: Any,
+        types: tuple[str, ...],
+        taken: set[str],
+        path: list[Any],
+    ) -> Mapping[str, Any] | None:
+        """A setting of a document block that names a column with a fixed purpose."""
+        if name is None:
+            return None
+        if name in taken:
+            self.add("duplicate_form_column", path, f"The column {name!r} is used twice.")
+        taken.add(str(name))
+        column = self.columns(table).get(str(name))
+        if column is None:
+            self.add("unknown_column", path, f"Table {table!r} has no column {name!r}.")
+        elif column["type"] not in types:
+            self.add(
+                "document_column_type",
+                path,
+                f"{name!r} is {column['type']}; needed is {' or '.join(types)}.",
+            )
+        return column
+
+    def block_document(self, block: Mapping[str, Any], path: list[Any]) -> None:
+        """Fields, extra columns and the article list of a document block (ADR-0103)."""
+        check = block.get("check") or {}
+        articles = check.get("articles")
+        if articles is not None:
+            where = [*path, "check", "articles"]
+            name = str(articles["table"])
+            if self.table_ref(name, [*where, "table"]):
+                listed: set[str] = set()
+                for key in ("articleColumn", "unColumn"):
+                    self.document_column(
+                        name, articles[key], ("text", "integer"), listed, [*where, key]
+                    )
+        table = str(block["table"])
+        if not self.table_ref(table, [*path, "table"]):
+            return
+        columns = self.columns(table)
+        taken: set[str] = set()
+        for index, field in enumerate(block["fields"]):
+            name = str(field["column"])
+            where = [*path, "fields", index, "column"]
+            if name in taken:
+                self.add("duplicate_form_column", where, f"The column {name!r} appears twice.")
+            taken.add(name)
+            if name not in columns:
+                self.add("unknown_column", where, f"Table {table!r} has no column {name!r}.")
+            elif columns[name]["type"] == "photo":
+                self.add(
+                    "document_field_photo",
+                    where,
+                    f"A photo cannot be read from a document; name {name!r} in pageColumn "
+                    "to keep the first page.",
+                )
+        self.document_column(
+            table, block.get("pageColumn"), ("photo",), taken, [*path, "pageColumn"]
+        )
+        self.document_column(
+            table, block.get("textColumn"), ("longtext",), taken, [*path, "textColumn"]
+        )
+        where = [*path, "check", "resultColumn"]
+        result = self.document_column(
+            table, check.get("resultColumn"), ("choice", "text"), taken, where
+        )
+        if (
+            result is not None
+            and result["type"] == "choice"
+            and not set(_DANGEROUS_GOODS_STATES) <= set(result.get("options") or [])
+        ):
+            self.add(
+                "document_result_options",
+                where,
+                f"The result needs the options {', '.join(_DANGEROUS_GOODS_STATES)}.",
+            )
+        self.document_column(
+            table, check.get("signsColumn"), ("longtext",), taken, [*path, "check", "signsColumn"]
+        )
+        for name, column in columns.items():
+            if column.get("required") and name not in taken:
+                self.add(
+                    "required_column_missing",
+                    [*path, "fields"],
+                    f"Required column {name!r} is not filled by this block.",
+                    "warning",
+                )
+
     def check_formats(self) -> None:
         """The parts of a value format fit its kind (ADR-0097)."""
         for field, entry in (self.doc.get("formats") or {}).items():
@@ -874,7 +968,7 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
     """``{"permissions": [...], "store": {"tables": [...]}}`` derived from a valid document.
 
     Order is fixed (views by name, tools by connector, flow targets, then store,
-    export, photo, speech) so that the same screens always yield byte-identical manifests.
+    export, photo, speech, models of documents) so that the same screens always yield byte-identical manifests.
     """
     sources: Mapping[str, Any] = document.get("sources") or {}
     tables = list(document.get("tables") or [])
@@ -901,9 +995,14 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         permissions.append({"kind": "export", "formats": ["csv"]})
     photo_classes: list[DataClass] = []
     for block in _blocks(document):
-        if block.get("type") != "form" or block.get("table") not in by_name:
+        if block.get("table") not in by_name:
             continue
         table = by_name[str(block["table"])]
+        if block.get("type") == "document":
+            # The pages of a document are photos, whether a column keeps one or not.
+            photo_classes.append(_table_class(table))
+        if block.get("type") != "form":
+            continue
         types = {str(c["name"]): c["type"] for c in table["columns"]}
         if any(types.get(str(f["column"])) == "photo" for f in block.get("fields") or []):
             photo_classes.append(_table_class(table))
@@ -916,6 +1015,10 @@ def derive_manifest_spec(document: Mapping[str, Any]) -> dict[str, Any]:
         # An entry of its own: photos and spoken words can differ in class.
         spoken = parse_data_class(voice.get("class", DataClass.INTERNAL.value))
         permissions.append({"kind": "media", "capture": ["speech"], "class": spoken.value})
+    models = sorted({str(b["model"]) for b in _blocks(document) if b.get("type") == "document"})
+    if models:
+        # The pages are the app's data: without it nothing above public reaches the model.
+        permissions.append({"kind": "llm", "models": models, "with_data": True})
     return {"permissions": permissions, "store": {"tables": [_store_table(t) for t in tables]}}
 
 
