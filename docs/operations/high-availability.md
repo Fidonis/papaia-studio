@@ -167,10 +167,24 @@ on one event loop, so every other request waited as well. The roots are now read
 minute. No check changed: every call still opens its own session to the connector, compares the
 tool with its pin and passes the policy.
 
-**What is the limit now.** The control plane, also one process with one core, reaches its limit
-together with the gateway. Its largest part is `GET /api/v1/apps/catalog`: each request reads and
-checks the manifests of all published apps of the organisation. With about 100 apps instead of 45,
-`PROFILE=load` failed at 80 virtual users (API p95 573 ms) and passed at 70 (426 ms).
+**What was the limit after that.** The control plane, also one process with one core, reached its
+limit together with the gateway. Its largest part was `GET /api/v1/apps/catalog`: each request read
+and checked the manifests of all published apps of the organisation. With about 100 apps instead of
+45, `PROFILE=load` failed at 80 virtual users (API p95 573 ms) and passed at 70 (426 ms).
+
+A published version never changes, so its manifest is now parsed once per process (the 2000 most
+recently used versions stay in memory, about 8 KiB each for the manifests of the templates). Who may
+see an app, owners, shares, state and reviews are still read for each request. Measured without
+Docker in one process on the same laptop (test client, local PostgreSQL 16, manifests of the 14 app
+templates, half of the apps visible, page size 200; no other request at the same time):
+
+| Published apps | CPU per catalog request before | after | Requests per CPU second before | after |
+|---|---|---|---|---|
+| 100 | 19.0 ms | 3.3 ms | 53 | 307 |
+| 500 | 57.0 ms | 10.7 ms | 18 | 94 |
+
+**The tables above were measured before this change.** How many virtual users the stack holds with it
+has not been measured.
 
 **What the figures do not cover:** language models, reading documents, speech, real connectors and
 data sources (the demo connector answers from memory), file downloads, large tables, a server's
@@ -178,20 +192,19 @@ processor, disk and network, and more than about 100 apps.
 
 ### More than one gateway on a Compose host
 
-Not supported, and not worth it at present: the control plane limits the catalog before a second
-gateway would help. The chart runs several gateways with Redis. On one host three points are open
-before it could be offered in Compose or the add-on:
+Not offered: no measurement shows yet that a second gateway helps on one host. The chart runs several
+gateways with Redis. What several gateways need:
 
 - Without `PAPAIA_STUDIO_REDIS_URL` every rate limit counts once per gateway. The add-on ships no Redis.
-- Two gateways that start at the same moment on an empty key volume can each create a first signing key and
-  publish only their own for up to five minutes. Start one first.
-- Addresses for notices by mail are kept in the memory of the gateway the person used, so another
-  gateway cannot send that mail; and a burst of refusals is counted per gateway, so the security
-  event comes later. Both also apply to several gateways on Kubernetes.
+- Gateways that start at the same moment on an empty key volume take turns under a database lock, so
+  that they share one first signing key.
+- The address for a notice by mail comes from the person's running session when this gateway has not
+  seen the person itself. Without a running session the notice takes the fallback channel, as before.
+- A burst of refusals is counted per gateway, so the security event comes later. This also applies to
+  several gateways on Kubernetes.
 
 Budgets, sessions, frames, data volumes, one-time tokens, usage counts and retention are kept in
-PostgreSQL. This was read in the code, not tested under load with two gateways. The next step for a
-single host is a cheaper catalog request in the control plane.
+PostgreSQL. This was read in the code, not tested under load with two gateways.
 
 Until a row is measured, the figure in [installation.md](installation.md) (pilot up to 500 people:
 4 vCPU, 8 GB) is an estimate. LLM latency is excluded: it depends on the model server, not on the

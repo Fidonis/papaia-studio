@@ -62,12 +62,16 @@ from papaia_studio_control_plane.models import (
 )
 from papaia_studio_control_plane.services import search
 from papaia_studio_control_plane.services.access import (
+    CurrentFacts,
+    CurrentRelease,
+    Feature,
     ReleaseFacts,
     ScopeVerdict,
     decide_scopes,
     load_current_facts,
     load_release_facts,
     principal_sees,
+    release_features,
     session_label_ceiling,
 )
 from papaia_studio_control_plane.services.approval_debt import status_facts
@@ -84,13 +88,12 @@ from papaia_studio_core.manifest import (
     HomeScreenColor,
     HomeScreenSpec,
     Manifest,
-    MediaCapture,
     MediaPermission,
     TableOperation,
     table_access,
 )
 from papaia_studio_core.principal import Principal
-from papaia_studio_core.scopes import Scope, ScopeKind, format_scope, scopes_from_manifest
+from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
 
 __all__ = [
     "FRAME_SANDBOX",
@@ -151,7 +154,11 @@ ReleaseStatusName = Literal[
 
 
 def release_status(
-    release: Release, reach: str, *, post_review_open: bool, rejected: bool = False
+    release: Release | CurrentRelease,
+    reach: str,
+    *,
+    post_review_open: bool,
+    rejected: bool = False,
 ) -> ReleaseStatusName:
     """Status label of a *live* release.
 
@@ -639,7 +646,7 @@ class VisibleApp:
     """An app the caller can open, with its current release facts."""
 
     app: App
-    facts: ReleaseFacts
+    facts: CurrentFacts
 
 
 async def visible_apps(session: AsyncSession, actor: Actor) -> list[VisibleApp]:
@@ -786,14 +793,9 @@ def _matches(item: VisibleApp, flt: CatalogFilter, department: str | None) -> in
     return search.rank(wanted, item.app.name, item.app.description, purpose)
 
 
-def features(release: Release) -> list[Literal["display", "voice"]]:
+def features(release: Release) -> list[Feature]:
     """What sets the release apart for its users: it only shows data, or it listens."""
-    found: list[Literal["display", "voice"]] = []
-    if release.check_report.get("shows_only") is True:
-        found.append("display")
-    if format_scope(Scope.media(MediaCapture.SPEECH)) in release.approved_scopes:
-        found.append("voice")
-    return found
+    return release_features(release.check_report.get("shows_only"), release.approved_scopes)
 
 
 async def catalog(

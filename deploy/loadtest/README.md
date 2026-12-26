@@ -70,7 +70,7 @@ from a real run, and record stack version, host and k6 summary file with it.
 Laptop measurements (not sizing rows) are recorded in
 [docs/operations/high-availability.md](../../docs/operations/high-availability.md#laptop-limited-to-4-vcpu-2026-12-26).
 The latest, with the stack limited to 4 vCPU and 45 apps: 70 virtual users held for four minutes pass,
-80 fail on API p95. Language models, document reading and real connectors are not part of the test.
+80 fail on API p95 (measured before the catalog request became cheaper). Language models, document reading and real connectors are not part of the test.
 `LOADTEST_PEAK_VUS` (default 30) sets the peak of `PROFILE=load` and `PROFILE=hold` for the stepwise search.
 
 Method: run `PROFILE=hold` three times per topology (`PROFILE=load` only rises to the peak and leaves
