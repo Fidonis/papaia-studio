@@ -292,9 +292,15 @@ maintainer then adds one row here:
 
 | Date | Run | Without fix per image | Actions |
 |---|---|---|---|
+| 2026-12-26 (due 2026-12-01) | [51952803392](https://github.com/Fidonis/papaia-studio/actions/runs/51952803392), `releases/0.3.0` at `68c33bbc`, both platforms | gateway, control plane, app host, builder MCP, demo connector: 2 critical, 87 high each, all in Debian 12 packages of the common base; console and PostgreSQL: 0 | None possible: Debian 12 ships no fixed package. |
 
-No review is recorded. The one due on 2026-12-01 is missing: do it before release 0.3.0 is cut and add its
-row here.
+What the review of 2026-12-26 found, the same in all five Python based images:
+
+- `zlib1g`, CVE-2023-45853 (critical): the flaw is in MiniZip, which Debian does not build into this package.
+- `libsqlite3-0`, CVE-2025-7458 (critical) and 7 high: no service of Studio opens an SQLite database.
+- The four `krb5` libraries (68 of the 87 high findings): no service of Studio uses Kerberos.
+- `dpkg`, `gzip`, `perl-base`, `ncurses`, `libacl1`, `libsystemd0`, `libudev1` and `glibc` (12 high): packages of the base
+  system. The containers never run as root and have a read-only file system and no capability.
 
 State at the last pin (Trivy 0.70.0, 2026-11-21, recorded under the earlier
 rule that gated only critical findings; the row of PostgreSQL is of

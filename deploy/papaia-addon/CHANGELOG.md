@@ -7,6 +7,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Added
 - A third model need, `papaia-documents`, for reading documents (ADR-0110): Studio's own key now opens a model the
   operator gives this name in the model gateway. The core ships no such alias; without one Studio works as before, and
