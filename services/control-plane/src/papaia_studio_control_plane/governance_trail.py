@@ -205,6 +205,7 @@ POLICY_EVENTS = frozenset(
         TrailEventType.APP_ERASED,
         TrailEventType.RELEASE_PROMOTED,
         TrailEventType.RELEASE_ROLLED_BACK,
+        TrailEventType.RELEASE_POST_REVIEW_REVERTED,
         TrailEventType.OWNER_CHANGED,
         # A share that takes effect or ends changes who may open an app; the
         # gateway drops its cached releases at the next poll (S-13 no. 5).

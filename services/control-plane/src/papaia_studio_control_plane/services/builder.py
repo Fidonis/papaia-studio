@@ -399,7 +399,15 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
         personal=actor.principal.is_personal_account,
     )
     route, requirement = await app_service.review_route(
-        session, app, risk, requirement, preset, diff, debts, now
+        session,
+        app,
+        release_digest(bundle.files),
+        risk,
+        requirement,
+        preset,
+        diff,
+        debts,
+        now,
     )
     if report.blocked or risk.blocked or error is not None:
         outcome = "blocked"

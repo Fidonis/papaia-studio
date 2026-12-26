@@ -13,9 +13,7 @@ administrator's reassignment all call it.
 
 from __future__ import annotations
 
-import asyncio
 import dataclasses
-import uuid
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -32,14 +30,13 @@ from papaia_studio_control_plane.errors import unprocessable
 from papaia_studio_control_plane.models import (
     App,
     AppShare,
-    Commit,
     ConfigDocument,
     DataView,
     PrincipalRecord,
     Release,
     Review,
 )
-from papaia_studio_control_plane.services import configdocs, shares
+from papaia_studio_control_plane.services import configdocs, provenance
 from papaia_studio_control_plane.services.group_directory import with_group_ids
 from papaia_studio_core.approvals import (
     ERASED_PREFIX,
@@ -72,6 +69,8 @@ __all__ = [
     "COLLECTION",
     "NAME",
     "Rules",
+    "approvals_of",
+    "covers",
     "deciders",
     "entries_of",
     "entries_out",
@@ -81,14 +80,15 @@ __all__ = [
     "prepare",
     "reachable",
     "requirement_for",
+    "share_requirement",
+    "share_tier",
+    "stored_assessment",
     "stored_requirement",
     "with_labels",
 ]
 
 COLLECTION: Final = "approval-rules"
 NAME: Final = "default"
-#: Commits made from an uploaded file or archive (``services/imports.py``).
-IMPORT_VIA: Final = "upload"
 #: People named from the cache per group; a warning needs one, a mail a few.
 _MEMBER_LIMIT = 500
 
@@ -261,89 +261,76 @@ async def facts_of(session: AsyncSession, tenant: str, manifest: Manifest) -> Ap
     return facts_from_manifest(manifest, sources)
 
 
-async def _last_approved_commit(session: AsyncSession, app: App) -> str | None:
-    sha: str | None = (
-        await session.execute(
-            select(Release.commit_sha)
-            .join(Review, Review.release_id == Release.id)
-            .where(
-                Release.tenant_id == app.tenant_id,
-                Release.app_id == app.id,
-                Review.status == "approved",
-            )
-            .order_by(Release.number.desc())
-            .limit(1)
-        )
-    ).scalar_one_or_none()
-    return sha
-
-
-async def _imports(session: AsyncSession, tenant: str, app_id: uuid.UUID) -> set[str]:
-    rows = await session.execute(
-        select(Commit.sha).where(
-            Commit.tenant_id == tenant, Commit.app_id == app_id, Commit.via == IMPORT_VIA
-        )
-    )
-    return set(rows.scalars())
-
-
 async def _untrusted(
     ctx: AppContext, session: AsyncSession, app: App, sha: str, *, personal: bool
 ) -> Literal["import", "service_account"] | None:
     """Why nobody may skip the approval: files from outside, or no person asked for it.
 
     An uploaded file counts until a review approved a version that contains
-    it, also when a private version went live in between, and in a copy (fork)
-    of the app.
+    it, also when a private version went live in between, and in a copy of the
+    app and its copies (:mod:`~papaia_studio_control_plane.services.provenance`).
     """
     if not personal:
         return "service_account"
-    approved = await _last_approved_commit(session, app)
-    uploaded = await _imports(session, app.tenant_id, app.id)
-    if uploaded:
-        since = await asyncio.to_thread(
-            ctx.git.commits_between, app.tenant_id, str(app.id), sha, approved
-        )
-        if uploaded & set(since):
-            return "import"
-    if approved is None and app.forked_from_app_id is not None and app.forked_from_commit:
-        uploaded = await _imports(session, app.tenant_id, app.forked_from_app_id)
-        if uploaded:
-            since = await asyncio.to_thread(
-                ctx.git.commits_between,
-                app.tenant_id,
-                str(app.forked_from_app_id),
-                app.forked_from_commit,
-                None,
-            )
-            if uploaded & set(since):
-                return "import"
-    return None
+    return "import" if await provenance.contains_upload(ctx, session, app, sha) else None
 
 
-async def _share_tier(ctx: AppContext, session: AsyncSession, app: App, preset: Preset) -> RiskTier:
-    """The tier the people reached by the app's waiting shares ask for.
+async def share_tier(
+    ctx: AppContext, session: AsyncSession, app: App, preset: Preset, *, waiting: bool = True
+) -> RiskTier:
+    """The tier the people reached by the app's shares ask for; G without such a share.
 
     A share widens the audience outside the manifest, so the classification of
     the version does not know it: a team at least, the organisation or many
-    people the next tier.
+    people the next tier. The size of a group is only known from sign-ins. A
+    group nobody of which was seen counts as many, never as few. ``waiting``:
+    count the shares that wait for a review too, not only those in force.
     """
+    states = ("active", "pending_review") if waiting else ("active",)
     rows = (
         await session.execute(
-            select(AppShare.audience_kind, AppShare.principal).where(
+            select(AppShare.audience_kind, AppShare.principal, AppShare.from_manifest).where(
                 AppShare.tenant_id == app.tenant_id,
                 AppShare.app_id == app.id,
-                AppShare.state.in_(("active", "pending_review")),
+                AppShare.state.in_(states),
+                AppShare.audience_kind != "only_me",
             )
         )
     ).all()
-    if any(kind == "organisation" for kind, _ in rows):
+    if not rows:
+        return RiskTier.G
+    if any(kind == "organisation" for kind, _, _ in rows):
         return RiskTier.H
-    reached = {who for kind, who in rows if kind == "persons" and who}
-    for kind, who in rows:
+    reached = {who for kind, who, _ in rows if kind == "persons" and who}
+    for kind, who, from_manifest in rows:
         if kind == "idp_group" and who:
-            reached |= await members(ctx, session, app.tenant_id, who)
+            known = await members(ctx, session, app.tenant_id, who)
+            if not known and not from_manifest:
+                return RiskTier.H
+            reached |= known
     return RiskTier.H if len(reached) > preset.reach_review_threshold else RiskTier.T
+
+
+async def _widened(  # noqa: PLR0913 - the facts of one version
+    ctx: AppContext,
+    session: AsyncSession,
+    app: App,
+    risk: RiskAssessment,
+    preset: Preset,
+    rules: Rules,
+    *,
+    waiting: bool,
+) -> RiskAssessment:
+    """``risk`` with the people the shares reach counted in.
+
+    A version for its author alone is harmless only while the app is shared
+    with nobody: the shares decide who opens it, not the manifest. Above that,
+    the tier of the shares counts where the administrators set a row; without
+    one, the approvers of the version decide its shares too (S-13 no. 3).
+    """
+    if risk.tier > RiskTier.G and not (rules.spec is not None and rules.spec.tiers):
+        return risk
+    return _at_tier(risk, await share_tier(ctx, session, app, preset, waiting=waiting), preset)
 
 
 def _at_tier(risk: RiskAssessment, tier: RiskTier, preset: Preset) -> RiskAssessment:
@@ -372,19 +359,20 @@ async def requirement_for(  # noqa: PLR0913 - the facts of one version
     *,
     personal: bool,
     always: bool = False,
+    waiting: bool = True,
 ) -> ApprovalRequirement:
     """Who approves the version ``sha`` of ``app``, and when (preview, request, reassignment).
 
     ``personal``: a person requested it, not a service account. ``always``: see
-    :func:`~papaia_studio_core.approvals.effective_requirement`.
+    :func:`~papaia_studio_core.approvals.effective_requirement`. ``waiting``:
+    whether shares that wait count (a version that goes live takes none along).
     """
     rules = await load(session, app.tenant_id)
+    risk = await _widened(ctx, session, app, risk, preset, rules, waiting=waiting)
     if rules.spec is None:
         return await with_labels(ctx, session, app.tenant_id, effective_requirement(risk, preset))
     facts = await facts_of(session, app.tenant_id, manifest)
     if risk.tier > RiskTier.G:
-        if rules.spec.tiers and await shares.has_waiting(session, app):
-            risk = _at_tier(risk, await _share_tier(ctx, session, app, preset), preset)
         facts = dataclasses.replace(
             facts, untrusted=await _untrusted(ctx, session, app, sha, personal=personal)
         )
@@ -403,8 +391,9 @@ async def share_requirement(
 ) -> ApprovalRequirement:
     """Who approves the waiting shares of the version that runs already."""
     rules = await load(session, app.tenant_id)
-    risk = stored_assessment(release, preset)
-    risk = _at_tier(risk, await _share_tier(ctx, session, app, preset), preset)
+    risk = await _widened(
+        ctx, session, app, stored_assessment(release, preset), preset, rules, waiting=True
+    )
     facts = await facts_of(session, app.tenant_id, manifest_from_mapping(release.manifest))
     if rules.spec is not None:
         untrusted = await _untrusted(ctx, session, app, release.commit_sha, personal=True)
@@ -451,6 +440,20 @@ def entries_of(review: Review) -> list[dict[str, Any]]:
     """The entries of a review; a review of an earlier release names roles only."""
     found = [e for e in review.entries or [] if isinstance(e, dict) and e.get("key")]
     return found or entries_from_roles(str(r) for r in review.required_roles)
+
+
+def approvals_of(entries: Iterable[Mapping[str, Any]]) -> set[tuple[tuple[str, str], ...]]:
+    """What entries ask for, whoever they are named: the sets of people, groups and roles."""
+    return {_identity(alternatives_of(e)) for e in entries}
+
+
+def covers(review: Review, requirement: ApprovalRequirement) -> bool:
+    """Whether the entries of ``review`` include everything ``requirement`` asks for."""
+    if requirement.mode is ApprovalMode.NONE:
+        return True
+    return approvals_of(e.to_dict() for e in requirement.entries) <= approvals_of(
+        entries_of(review)
+    )
 
 
 def entries_out(entries: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -663,8 +666,8 @@ async def live_below(
             if frozen is not None
             else entries_from_roles((release.risk or {}).get("required_approver_roles") or [])
         )
-        given = {_identity(alternatives_of(e)) for e in had} if release.reviewed else set()
-        wanted = {_identity([a.model_dump() for a in e.alternatives]) for e in today.entries}
+        given = approvals_of(had) if release.reviewed else set()
+        wanted = approvals_of(e.to_dict() for e in today.entries)
         if not wanted <= given:
             found.append(LiveBelow(app, release, today.mode))
             if len(found) >= limit:

@@ -1384,7 +1384,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Promote
-         * @description Make an approved release current.
+         * @description Make an approved release current, or `pending_review` if today's rules ask for more.
          */
         readonly post: operations["promote_api_v1_apps__app_id__releases__release_id__promote_post"];
         readonly delete?: never;
@@ -1424,7 +1424,7 @@ export interface paths {
         readonly put?: never;
         /**
          * Rollback
-         * @description Roll the current release back; returns the release that is now current.
+         * @description Roll back; returns the earlier release, live or `pending_review` under today's rules.
          */
         readonly post: operations["rollback_api_v1_apps__app_id__releases__release_id__rollback_post"];
         readonly delete?: never;

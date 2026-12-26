@@ -22350,7 +22350,7 @@
     },
     "/api/v1/apps/{app_id}/releases/{release_id}:promote": {
       "post": {
-        "description": "Make an approved release current.",
+        "description": "Make an approved release current, or `pending_review` if today's rules ask for more.",
         "operationId": "promote_api_v1_apps__app_id__releases__release_id__promote_post",
         "parameters": [
           {
@@ -22458,7 +22458,7 @@
     },
     "/api/v1/apps/{app_id}/releases/{release_id}:rollback": {
       "post": {
-        "description": "Roll the current release back; returns the release that is now current.",
+        "description": "Roll back; returns the earlier release, live or `pending_review` under today's rules.",
         "operationId": "rollback_api_v1_apps__app_id__releases__release_id__rollback_post",
         "parameters": [
           {

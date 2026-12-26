@@ -28,7 +28,6 @@ platform's four eyes are on, and in tier K always.
 
 from __future__ import annotations
 
-import asyncio
 import dataclasses
 import uuid
 from collections.abc import Mapping, Sequence
@@ -66,7 +65,8 @@ from papaia_studio_control_plane.services import (
     approval_rules,
     deputies,
     four_eyes,
-    shares,
+    free_shares,
+    provenance,
     studio_notices,
     works_council,
 )
@@ -305,19 +305,33 @@ async def _delegator(
     return ctx.groups.enrich(dataclasses.replace(principal, qualifications=evidence))
 
 
+async def _groups_changed_at(session: AsyncSession, tenant: str, sub: str) -> datetime | None:
+    """When the identity provider last reported a change of the person's groups."""
+    changed: datetime | None = await session.scalar(
+        select(func.max(SubjectRevocation.created_at)).where(
+            SubjectRevocation.tenant_id == tenant,
+            SubjectRevocation.sub == sub,
+            SubjectRevocation.kind == "groups_changed",
+        )
+    )
+    return changed
+
+
+async def _groups_changed_since(
+    session: AsyncSession, tenant: str, sub: str, since: datetime
+) -> bool:
+    """Whether a delegation by group is out of date: the giver's groups changed after it."""
+    changed = await _groups_changed_at(session, tenant, sub)
+    return changed is not None and changed >= since
+
+
 async def _check_fresh_groups(session: AsyncSession, actor: Actor) -> None:
     """Refuse a decision by group membership from a sign-in older than a change of groups.
 
     The assertion carries the groups of the sign-in. When the identity provider
     reported a change since, they may be out of date: the person signs in again.
     """
-    changed: datetime | None = await session.scalar(
-        select(func.max(SubjectRevocation.created_at)).where(
-            SubjectRevocation.tenant_id == actor.tenant,
-            SubjectRevocation.sub == actor.sub,
-            SubjectRevocation.kind == "groups_changed",
-        )
-    )
+    changed = await _groups_changed_at(session, actor.tenant, actor.sub)
     if changed is None:
         return
     signed_in = actor.claims.auth_time
@@ -353,6 +367,11 @@ async def _eligibility(  # noqa: PLR0913 - the facts of one decision
         source = await _delegator(ctx, session, actor.tenant, delegation.from_sub)
         if source is not None:
             held = await _held(session, source, entry, release, app, preset, now)
+            if all(a["kind"] == "group" for a in held) and await _groups_changed_since(
+                session, actor.tenant, delegation.from_sub, delegation.created_at
+            ):
+                # What the cache says about the giver's groups may be out of date.
+                held = []
         if not held:
             raise forbidden(
                 "delegation_ended",
@@ -490,32 +509,22 @@ async def _commit_refs(
 async def _authors(
     ctx: AppContext, session: AsyncSession, app: App, release: Release
 ) -> tuple[tuple[CommitRef, ...], tuple[CommitRef, ...]]:
-    """Who wrote the reviewed changes, and for a first version of a copy its origin.
+    """Who wrote what no review approved yet, and for a copy also in the apps before it.
 
-    Authors count since the last version a review approved, the same changes the
-    reviewer is shown. The version before may have gone live without a review, and
-    whoever wrote it must not be the one who approves it now.
+    Not the commits since the last approved version: that version may be newer
+    than this one, or have dropped files this one brings back, and whoever wrote
+    them must not be the one who approves them now.
     """
-    previous = await last_approved_release(session, release)
-    shas = await asyncio.to_thread(
-        ctx.git.commits_between,
-        app.tenant_id,
-        str(app.id),
-        release.commit_sha,
-        previous.commit_sha if previous is not None else None,
+    behind = await provenance.commits_behind(
+        ctx, session, app, release.commit_sha, without=release.id
     )
-    commits = await _commit_refs(session, app.tenant_id, app.id, shas)
-    origin: tuple[CommitRef, ...] = ()
-    if app.forked_from_app_id is not None and app.forked_from_commit and previous is None:
-        origin_shas = await asyncio.to_thread(
-            ctx.git.commits_between,
-            app.tenant_id,
-            str(app.forked_from_app_id),
-            app.forked_from_commit,
-            None,
-        )
-        origin = await _commit_refs(session, app.tenant_id, app.forked_from_app_id, origin_shas)
-    return commits, origin
+    if not behind.complete:
+        raise conflict("history_incomplete", "The commit history of this release is incomplete.")
+    refs = [
+        await _commit_refs(session, app.tenant_id, app_id, sorted(shas))
+        for app_id, shas in behind.commits
+    ]
+    return refs[0], tuple(ref for origin in refs[1:] for ref in origin)
 
 
 async def _sod(  # noqa: PLR0913 - the facts of one decision
@@ -685,8 +694,17 @@ async def approve(
             d.self_approval for d in await _decisions(session, review)
         )
         await approval_debt.settle_successors(session, release)
+        if review.kind == "pre":
+            release.status = ReleaseStatus.APPROVED
+            await works_council.mirror_review_approval(session, release, now)
+            if release.promote_on_approval:
+                await promote_unless_held(ctx, session, app, release, release.requested_by, now)
+            elif app.state == AppState.IN_REVIEW:
+                app.state = AppState.RELEASED if app.current_release_id else AppState.DRAFT
         # Shares waiting for review take effect with the approved version (S-13 no. 3).
-        activated = await shares.activate_pending(ctx, session, app, release, actor.sub, now)
+        activated = await free_shares.put_in_force(
+            ctx, session, app, release, review, actor.sub, now
+        )
         # One notice to the author, one to the people the shares newly reach (S-14 no. 5, 6).
         labels, organisation = await studio_notices.queue_app_shared(
             session, app, release, actor.sub, activated
@@ -700,13 +718,6 @@ async def approve(
             shared_with=labels,
             shared_with_organisation=organisation,
         )
-        if review.kind == "pre":
-            release.status = ReleaseStatus.APPROVED
-            await works_council.mirror_review_approval(session, release, now)
-            if release.promote_on_approval:
-                await promote_unless_held(ctx, session, app, release, release.requested_by, now)
-            elif app.state == AppState.IN_REVIEW:
-                app.state = AppState.RELEASED if app.current_release_id else AppState.DRAFT
         await notify(
             session,
             review.tenant_id,
@@ -869,14 +880,20 @@ async def delegate(
         raise unprocessable(
             "delegate_is_author", "Whoever worked on this version cannot decide for somebody else."
         )
-    row = ReviewDelegation(
-        tenant_id=review.tenant_id,
-        review_id=review.id,
-        role=role,
-        from_sub=actor.sub,
-        to_sub=to_sub,
-    )
-    session.add(row)
+    row = await _delegation(session, review, role, to_sub)
+    if row is None:
+        row = ReviewDelegation(
+            tenant_id=review.tenant_id,
+            review_id=review.id,
+            role=role,
+            from_sub=actor.sub,
+            to_sub=to_sub,
+        )
+        session.add(row)
+    else:
+        # Given again, for example after a change of groups: it counts from now.
+        row.from_sub = actor.sub
+        row.created_at = func.now()
     await ctx.trail.append(
         session,
         tenant=review.tenant_id,

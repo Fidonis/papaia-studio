@@ -417,7 +417,7 @@ async def promote(
     session: SessionDep,
     actor: ActorDep,
 ) -> ReleaseOut:
-    """Make an approved release current."""
+    """Make an approved release current, or `pending_review` if today's rules ask for more."""
     return ReleaseOut.model_validate(
         await service.promote_release(ctx, session, actor, app_id, release_id)
     )
@@ -431,7 +431,7 @@ async def rollback(
     session: SessionDep,
     actor: ActorDep,
 ) -> ReleaseOut:
-    """Roll the current release back; returns the release that is now current."""
+    """Roll back; returns the earlier release, live or `pending_review` under today's rules."""
     return ReleaseOut.model_validate(
         await service.rollback_release(ctx, session, actor, app_id, release_id)
     )

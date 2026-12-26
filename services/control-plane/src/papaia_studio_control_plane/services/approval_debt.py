@@ -35,8 +35,10 @@ __all__ = [
     "met_requirement",
     "open_debts",
     "pass_on",
+    "refused",
     "settle_successors",
     "status_facts",
+    "unsettled",
 ]
 
 #: Actor of the private system release written when a review is overdue (M9).
@@ -46,6 +48,7 @@ POST_REVIEW_ACTOR = "system:post-review"
 #: compared with the version that was live.
 COMPARED_WITH = "compared_with"
 _APPROVED = "approved"
+_REJECTED = "rejected"
 
 
 async def _met_ids(session: AsyncSession, tenant: str, app_id: uuid.UUID) -> dict[uuid.UUID, bool]:
@@ -119,6 +122,46 @@ async def comparison_base(session: AsyncSession, app: App) -> Release | None:
         if met.get(release_id):
             return await session.get(Release, release_id)
     return None
+
+
+async def unsettled(session: AsyncSession, app: App, digest: str) -> Review | None:
+    """The review that was refused or never finished for exactly these files, if it is the latest.
+
+    Asking for the same files again, or restoring them, is no way around it.
+    """
+    latest = (
+        (
+            await session.execute(
+                select(Review)
+                .join(Release, Release.id == Review.release_id)
+                .where(
+                    Review.tenant_id == app.tenant_id,
+                    Review.app_id == app.id,
+                    Release.digest == digest,
+                    Review.status.in_((_APPROVED, _REJECTED)) | (Review.kind == "post"),
+                )
+                .order_by(Release.number.desc(), Review.created_at.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    return None if latest is None or latest.status == _APPROVED else latest
+
+
+async def refused(session: AsyncSession, release: Release) -> bool:
+    """Whether a review of ``release`` was rejected."""
+    found = await session.execute(
+        select(Review.id)
+        .where(
+            Review.tenant_id == release.tenant_id,
+            Review.release_id == release.id,
+            Review.status == _REJECTED,
+        )
+        .limit(1)
+    )
+    return found.first() is not None
 
 
 async def open_debts(session: AsyncSession, app: App) -> list[Review]:

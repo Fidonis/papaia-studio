@@ -36,7 +36,7 @@ from papaia_studio_control_plane.models import (
     Review,
 )
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services import approval_debt, approval_rules
+from papaia_studio_control_plane.services import approval_debt, approval_rules, shares
 from papaia_studio_control_plane.services import apps as app_service
 from papaia_studio_control_plane.services.approval_debt import POST_REVIEW_ACTOR
 from papaia_studio_control_plane.services.common import (
@@ -797,7 +797,9 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
             continue
         manifest = dict(release.manifest or {})
         spec = dict(manifest.get("spec") or {})
-        if (spec.get("visibility") or {}).get("reach") == "private":
+        if (spec.get("visibility") or {}).get("reach") == "private" and not await shares.is_shared(
+            session, app
+        ):
             continue
         spec["visibility"] = {"reach": "private"}
         manifest["spec"] = spec
@@ -837,9 +839,7 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
         )
         session.add(private)
         await session.flush()
-        app.current_release_id = private.id
-        app.reach = "private"
-        app.updated_at = now
+        suspended = await app_service.turn_private(ctx, session, app, private, now)
         await ctx.trail.append(
             session,
             tenant=app.tenant_id,
@@ -847,7 +847,11 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
             actor_sub=POST_REVIEW_ACTOR,
             now=now,
             subject={"app_id": str(app.id), "release_id": str(release.id)},
-            data={"private_release_id": str(private.id), "review_id": str(review.id)},
+            data={
+                "private_release_id": str(private.id),
+                "review_id": str(review.id),
+                "shares_waiting": suspended,
+            },
         )
         owners = await owner_subs(session, app)
         for sub in sorted(set(owners.values())):

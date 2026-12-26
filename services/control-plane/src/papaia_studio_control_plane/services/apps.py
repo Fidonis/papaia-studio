@@ -68,6 +68,7 @@ from papaia_studio_control_plane.services import (
     approval_debt,
     approval_rules,
     co_authors,
+    free_shares,
     shares,
     studio_notices,
     works_council,
@@ -117,7 +118,7 @@ from papaia_studio_core.manifest import (
     manifest_from_mapping,
 )
 from papaia_studio_core.presets import Preset
-from papaia_studio_core.principal import Principal
+from papaia_studio_core.principal import AccountType, Principal
 from papaia_studio_core.qualification import (
     AuthorAction,
     AuthorActionKind,
@@ -877,6 +878,10 @@ async def request_release(
     )
 
 
+def _revert_when_late(review: Review, preset: Preset) -> bool:
+    return (review.on_overdue or preset.post_review.on_overdue) == "revert_private"
+
+
 #: ``pre``: a review before it goes live; ``post``: live first, its own review
 #: afterwards; ``inherited``: nothing new to review, but the open review of the
 #: live version passes to it; ``None``: no review.
@@ -886,34 +891,56 @@ ReviewRoute = Literal["pre", "post", "inherited"]
 async def review_route(  # noqa: PLR0913 - the facts of one decision
     session: AsyncSession,
     app: App,
+    digest: str,
     risk: RiskAssessment,
     requirement: ApprovalRequirement,
     preset: Preset,
     diff: CapabilityDiff,
     debts: Sequence[Review],
     now: datetime,
+    *,
+    waiting: bool = True,
 ) -> tuple[ReviewRoute | None, ApprovalRequirement]:
-    """Whether and when a version is reviewed, and by whom: the same for preview and request."""
+    """Whether and when a version is reviewed, and by whom.
+
+    The same for the preview, the request and every later way to the running
+    version (:func:`_clear`). ``digest`` names the files; ``waiting``: whether a
+    share that waits asks for a review.
+    """
     route: ReviewRoute | None = "inherited" if debts else None
-    if risk.tier <= RiskTier.G:
-        return route, requirement
+    if risk.tier <= RiskTier.G and requirement.mode is ApprovalMode.NONE:
+        shared = await shares.is_shared(session, app, waiting=waiting)
+        if not shared:
+            return route, requirement
+    # The same files were refused, or went live and nobody decided about them.
+    unsettled = await approval_debt.unsettled(session, app, digest)
+    refused = unsettled is not None and unsettled.status == "rejected"
+    owed = unsettled is not None and (refused or not debts)
     # A share that waits for "the next review" needs one, also when nothing else does;
     # so does a file from outside where nobody would have to look at it.
-    waiting = await shares.has_waiting(session, app)
-    if not (diff.requires_review or waiting or requirement.untrusted):
+    asked = waiting and await shares.has_waiting(session, app)
+    if not (diff.requires_review or asked or requirement.untrusted or owed):
         return route, requirement
     # Whoever let the period of a live version pass gets no second one: with
     # ``revert_private`` the next version is reviewed before it goes live.
-    late = [
-        r
-        for r in debts
-        if r.due_at < now and (r.on_overdue or preset.post_review.on_overdue) == "revert_private"
-    ]
+    late = [r for r in debts if r.due_at < now and _revert_when_late(r, preset)]
+    if (
+        unsettled is not None
+        and owed
+        and (refused or (unsettled.due_at < now and _revert_when_late(unsettled, preset)))
+    ):
+        late.append(unsettled)
     if requirement.mode is ApprovalMode.NONE:
-        if not late:
+        source = late[0] if late else unsettled if owed else None
+        if source is None:
             return route, requirement
-        entries = tuple(ApprovalEntry.from_dict(e) for e in approval_rules.entries_of(late[0]))
-        return "pre", replace(requirement, mode=ApprovalMode.BEFORE_USE, entries=entries)
+        requirement = replace(
+            requirement,
+            mode=ApprovalMode.BEFORE_USE if late else ApprovalMode.LIVE_FIRST,
+            entries=tuple(ApprovalEntry.from_dict(e) for e in approval_rules.entries_of(source)),
+            on_overdue="revert_private" if _revert_when_late(source, preset) else "notify",
+            days=max(preset.post_review.days, 1),
+        )
     live_first = requirement.mode is ApprovalMode.LIVE_FIRST and not late
     return "post" if live_first else "pre", requirement
 
@@ -1015,7 +1042,7 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
         personal=actor.principal.is_personal_account,
     )
     route, requirement = await review_route(
-        session, app, risk, requirement, preset, diff, debts, now
+        session, app, digest, risk, requirement, preset, diff, debts, now
     )
     if route == "pre":
         status, reviewed, promote_now = ReleaseStatus.PENDING_REVIEW, False, False
@@ -1131,11 +1158,9 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
         ctx, session, app, release, manifest, catalog, preset, risk.works_council, now
     )
     if promote_now and promote_on_approval:
-        live = await promote_unless_held(ctx, session, app, release, actor.sub, now)
-        if live and route is None and requirement.mode is ApprovalMode.NONE:
-            # Nobody has to approve, so nothing is left for a waiting share to wait for.
-            activated = await shares.activate_pending(ctx, session, app, release, actor.sub, now)
-            await studio_notices.queue_app_shared(session, app, release, actor.sub, activated)
+        if await promote_unless_held(ctx, session, app, release, actor.sub, now):
+            # Where nobody has to approve the shares either, nothing is left to wait for.
+            await free_shares.activate(ctx, session, actor, app.id)
     elif status == ReleaseStatus.PENDING_REVIEW:
         app.state = AppState.IN_REVIEW
     await session.flush()
@@ -1199,6 +1224,10 @@ async def _open_review(  # noqa: PLR0913 - review facts
     roles = list(requirement.keys)
     if kind == "post":
         due = add_working_days(now, requirement.days)
+        # Going live once more does not start a new period.
+        unsettled = await approval_debt.unsettled(session, app, release.digest)
+        if unsettled is not None and unsettled.status != "rejected":
+            due = min(due, unsettled.due_at)
     else:
         due = add_working_days(now, int(release.risk["sla_working_days"]) or 1)
     review = Review(
@@ -1251,8 +1280,7 @@ async def promote_unless_held(
     """
     if await works_council.hold_code(session, release) is not None:
         return False
-    await _promote(ctx, session, app, release, actor_sub, now)
-    return True
+    return await _promote(ctx, session, app, release, actor_sub, now)
 
 
 async def continue_held(
@@ -1278,7 +1306,212 @@ async def continue_held(
         ).scalar_one_or_none()
         if current_number is not None and current_number > release.number:
             return False
-    return await promote_unless_held(ctx, session, app, release, release.requested_by, now)
+    if not await promote_unless_held(ctx, session, app, release, release.requested_by, now):
+        return False
+    await _share_approved(ctx, session, app, release, release.requested_by, now)
+    return True
+
+
+def _set_running(app: App, release: Release, now: datetime) -> None:
+    """Make ``release`` the version people run. The only assignment, for the two callers below."""
+    manifest = manifest_from_mapping(release.manifest)
+    app.current_release_id = release.id
+    app.tier = release.tier
+    app.data_class = release.data_class
+    app.reach = manifest.spec.visibility.reach.value
+    app.criticality = manifest.metadata.criticality.value
+    app.updated_at = now
+
+
+async def _go_live(
+    ctx: AppContext, session: AsyncSession, app: App, release: Release, now: datetime
+) -> bool:
+    """The one way to a running version: request, approval, promotion, rollback, restore.
+
+    Whatever the version was accepted under, today's rules decide whether it may
+    run (:func:`_clear`); ``False``: a review was opened instead, or a review
+    refused the version. New ways to a running version call this function.
+    """
+    if not await _clear(ctx, session, app, release, now):
+        return False
+    _set_running(app, release, now)
+    return True
+
+
+async def turn_private(
+    ctx: AppContext, session: AsyncSession, app: App, private: Release, now: datetime
+) -> int:
+    """Replace the running version by its private copy, for its owners only (overdue review).
+
+    The way out, not in: nobody may be left who opens the app, so the shares in
+    force wait for a review again. Returns how many did.
+    """
+    if (
+        private.requested_by != approval_debt.POST_REVIEW_ACTOR
+        or manifest_from_mapping(private.manifest).spec.visibility.reach is not Reach.PRIVATE
+    ):  # pragma: no cover - programming error
+        raise ValueError("only the private copy of an overdue version")
+    suspended = await shares.suspend(session, app)
+    _set_running(app, private, now)
+    return suspended
+
+
+async def _clear(
+    ctx: AppContext, session: AsyncSession, app: App, release: Release, now: datetime
+) -> bool:
+    """Whether today's rules let ``release`` run, asked like a request for the same files.
+
+    * A version a review refused never runs (again).
+    * What needs no review today, compared with the last version that met its
+      requirement, runs.
+    * What needs one runs when a review of the version already has everybody
+      today's rules ask for.
+    * "Live first" runs with an open review: its own with its deadline, or a new one.
+    * Otherwise a review before use is opened and the running version stays.
+    """
+    if await approval_debt.refused(session, release):
+        return False
+    if release.requested_by == approval_debt.POST_REVIEW_ACTOR and not await shares.is_shared(
+        session, app
+    ):
+        return True  # the private copy, for its owners
+    preset = await active_preset(ctx, session, app.tenant_id)
+    own = (
+        (
+            await session.execute(
+                select(Review)
+                .where(
+                    Review.tenant_id == app.tenant_id,
+                    Review.release_id == release.id,
+                    Review.kind.in_(("pre", "post")),
+                )
+                .order_by(Review.created_at.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    route, needed = await _route_today(ctx, session, app, release, preset, now, waiting=False)
+    if (
+        route is None
+        and own is None
+        and needed.mode is not ApprovalMode.NONE
+        and not await approval_debt.met_requirement(session, release)
+    ):
+        # From an earlier release of Studio: live after a version that still owed its review.
+        route = "post" if needed.mode is ApprovalMode.LIVE_FIRST else "pre"
+    if route in {None, "inherited"} or _has(own, route, needed):
+        return True
+    if await shares.has_waiting(session, app):
+        # The review of a version with a waiting share asked for the wider audience.
+        wider = await _route_today(ctx, session, app, release, preset, now, waiting=True)
+        if _has(own, *wider):
+            return True
+    if own is not None and own.status == "open":
+        own.status = "superseded"
+        own.closed_at = now
+    release.reviewed = release.self_approved = False
+    release.risk = {**release.risk, "requirement": needed.to_dict()}
+    if route == "post":
+        await _open_review(ctx, session, app, release, "post", needed, preset, now)
+        return True
+    release.status = ReleaseStatus.PENDING_REVIEW
+    # Whoever asked for this version gets it with the approval.
+    release.promote_on_approval = True
+    if app.state in {AppState.RELEASED, AppState.DRAFT}:
+        app.state = AppState.IN_REVIEW
+    await _open_review(ctx, session, app, release, "pre", needed, preset, now)
+    return False
+
+
+def _has(own: Review | None, route: ReviewRoute | None, needed: ApprovalRequirement) -> bool:
+    """Whether the version's own review is what ``route`` asks for."""
+    if own is None or route not in {"pre", "post"}:
+        return False
+    decided = own.status == "approved" or (route == "post" and own.status == "open")
+    return decided and approval_rules.covers(own, needed)
+
+
+async def _route_today(  # noqa: PLR0913 - the facts of one decision
+    ctx: AppContext,
+    session: AsyncSession,
+    app: App,
+    release: Release,
+    preset: Preset,
+    now: datetime,
+    *,
+    waiting: bool,
+) -> tuple[ReviewRoute | None, ApprovalRequirement]:
+    """:func:`review_route` for a version that exists already."""
+    catalog = await load_catalog(session, app.tenant_id)
+    base = await approval_debt.comparison_base(session, app)
+    itself = await previous_snapshot(ctx, release)
+    assert itself is not None  # noqa: S101 - there is a release
+    diff = capability_diff(
+        await previous_snapshot(ctx, base),
+        itself,
+        catalog=catalog,
+        force_review=app.audit_relevant_forced,
+    )
+    risk = approval_rules.stored_assessment(release, preset)
+    account = (release.author_snapshot or {}).get("account_type", AccountType.PERSONAL.value)
+    requirement = await approval_rules.requirement_for(
+        ctx,
+        session,
+        app,
+        manifest_from_mapping(release.manifest),
+        release.commit_sha,
+        risk,
+        preset,
+        personal=account == AccountType.PERSONAL.value,
+        waiting=waiting,
+    )
+    debts = await approval_debt.open_debts(session, app)
+    return await review_route(
+        session,
+        app,
+        release.digest,
+        risk,
+        requirement,
+        preset,
+        diff,
+        debts,
+        now,
+        waiting=waiting,
+    )
+
+
+async def _share_approved(
+    ctx: AppContext,
+    session: AsyncSession,
+    app: App,
+    release: Release,
+    actor_sub: str | None,
+    now: datetime,
+) -> None:
+    """Waiting shares take effect with a version approved earlier that runs only now."""
+    review = (
+        (
+            await session.execute(
+                select(Review)
+                .where(
+                    Review.tenant_id == app.tenant_id,
+                    Review.release_id == release.id,
+                    Review.status == "approved",
+                )
+                .order_by(Review.created_at.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if review is None:
+        return
+    activated = await free_shares.put_in_force(ctx, session, app, release, review, actor_sub, now)
+    by = actor_sub or release.requested_by
+    await studio_notices.queue_app_shared(session, app, release, by, activated)
 
 
 async def _promote(
@@ -1288,18 +1521,14 @@ async def _promote(
     release: Release,
     actor_sub: str | None,
     now: datetime,
-) -> None:
+) -> bool:
     manifest = manifest_from_mapping(release.manifest)
-    debts = await approval_debt.open_debts(session, app)
-    app.current_release_id = release.id
+    debts = await _debts_for(session, app, release)
+    if not await _go_live(ctx, session, app, release, now):
+        return False
     release.promoted_at = now
     app.state = AppState.RELEASED
-    app.tier = release.tier
-    app.data_class = release.data_class
-    app.reach = manifest.spec.visibility.reach.value
-    app.criticality = manifest.metadata.criticality.value
     await follow_manifest_team(ctx, session, app, manifest.metadata.team, actor_sub, now)
-    app.updated_at = now
     if app.next_recert_due_at is None:
         app.next_recert_due_at = add_months(now, recert_interval(RiskTier(release.tier)))
     await ctx.trail.append(
@@ -1322,6 +1551,24 @@ async def _promote(
             app_id=app.id,
             data={"release_id": str(release.id), "number": release.number},
         )
+    return True
+
+
+async def _debts_for(session: AsyncSession, app: App, release: Release) -> list[Review]:
+    """The open reviews that pass to ``release`` when it replaces the running version.
+
+    None when an earlier version that met its requirement comes back: it contains
+    nothing of the later ones, and their reviews wait with them.
+    """
+    debts = await approval_debt.open_debts(session, app)
+    running = await session.get(Release, app.current_release_id) if app.current_release_id else None
+    if (
+        running is not None
+        and release.number < running.number
+        and await approval_debt.met_requirement(session, release)
+    ):
+        return []
+    return debts
 
 
 async def get_release(
@@ -1342,13 +1589,18 @@ async def get_release(
 async def promote_release(
     ctx: AppContext, session: AsyncSession, actor: Actor, app_id: uuid.UUID, release_id: uuid.UUID
 ) -> Release:
-    """Make an approved release current (owner click; qualification re-checked)."""
+    """Make an approved release current (owner click; qualification re-checked).
+
+    Today's rules decide (:func:`_go_live`): when they ask for more than the
+    version has, it waits for a review instead (``pending_review``).
+    """
     app = await get_app(session, actor.tenant, app_id, for_update=True)
     await _ensure_owner(session, actor, app)
     _ensure_changeable(app)
     release = await get_release(session, app, release_id, for_update=True)
     if release.status != ReleaseStatus.APPROVED:
         raise conflict("release_not_approved", "Only approved releases can be promoted.")
+    await _ensure_not_refused(session, release)
     if app.current_release_id == release.id:
         return release
     preset = await active_preset(ctx, session, actor.tenant)
@@ -1356,20 +1608,37 @@ async def promote_release(
     manifest = manifest_from_mapping(release.manifest)
     now = ctx.clock()
     await _authorize_publish(session, actor, app, manifest, catalog, preset, now)
+    await _ensure_not_held(session, release)
+    if await _promote(ctx, session, app, release, actor.sub, now):
+        await _share_approved(ctx, session, app, release, actor.sub, now)
+    await session.flush()
+    return release
+
+
+async def _ensure_not_refused(session: AsyncSession, release: Release) -> None:
+    if await approval_debt.refused(session, release):
+        raise conflict(
+            "release_rejected", "A review rejected this version. Publish a corrected version."
+        )
+
+
+async def _ensure_not_held(session: AsyncSession, release: Release) -> None:
     hold = await works_council.hold_code(session, release)
     if hold == "works_council_objection":
         raise conflict(hold, "The works council objected; only it can lift the objection.")
     if hold is not None:
         raise conflict(hold, "The works council's objection period has not ended yet.")
-    await _promote(ctx, session, app, release, actor.sub, now)
-    await session.flush()
-    return release
 
 
 async def rollback_release(
     ctx: AppContext, session: AsyncSession, actor: Actor, app_id: uuid.UUID, release_id: uuid.UUID
 ) -> Release:
-    """Roll the current release back to the previous promoted, approved release."""
+    """Roll the current release back to the previous promoted, approved release.
+
+    Versions a review rejected are passed over. The answer is the earlier
+    version: running now, or ``pending_review`` when today's rules ask for an
+    approval it does not have; the current version then stays.
+    """
     app = await get_app(session, actor.tenant, app_id, for_update=True)
     await _ensure_owner(session, actor, app)
     _ensure_changeable(app)
@@ -1385,6 +1654,9 @@ async def rollback_release(
                 Release.number < current.number,
                 Release.status == ReleaseStatus.APPROVED,
                 Release.promoted_at.is_not(None),
+                ~select(Review.id)
+                .where(Review.release_id == Release.id, Review.status == "rejected")
+                .exists(),
             )
             .order_by(Release.number.desc())
             .limit(1)
@@ -1393,12 +1665,11 @@ async def rollback_release(
     if target is None:
         raise conflict("no_rollback_target", "There is no earlier approved release.")
     now = ctx.clock()
-    manifest = manifest_from_mapping(target.manifest)
-    app.current_release_id = target.id
-    app.tier = target.tier
-    app.data_class = target.data_class
-    app.reach = manifest.spec.visibility.reach.value
-    app.updated_at = now
+    await _ensure_not_held(session, target)
+    debts = await _debts_for(session, app, target)
+    if not await _go_live(ctx, session, app, target, now):
+        await session.flush()
+        return target
     await ctx.trail.append(
         session,
         tenant=app.tenant_id,
@@ -1408,6 +1679,7 @@ async def rollback_release(
         subject={"app_id": str(app.id), "release_id": str(current.id)},
         data={"to_release_id": str(target.id), "to_number": target.number},
     )
+    await approval_debt.pass_on(ctx, session, app, target, debts, now)
     await session.flush()
     return target
 
@@ -1432,6 +1704,7 @@ async def restore_release(
         raise conflict(
             "release_not_restorable", "Only versions that were approved can be restored."
         )
+    await _ensure_not_refused(session, target)
     if app.current_release_id == target.id:
         raise conflict("release_is_current", "This version is already running.")
     files = await asyncio.to_thread(_verified_bundle, ctx, app.tenant_id, target.digest)
