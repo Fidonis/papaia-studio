@@ -43,6 +43,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Four eyes without the papaia platform:** `PAPAIA_STUDIO_FOUR_EYES=off` (Compose) or `governance.fourEyes: "off"`
+  (chart) lets one administrator run Studio alone. The default stays `on`; within the platform only its own setting
+  counts (ADR-0106).
 - **Models in the administration** (ADR-0110): add, change, switch off and test language models under *Data catalog →
   Language models*, without API, seed directory or shell. New entries and changes wait for approval, by a second
   person while four eyes are on. The form asks where the gateway finds the key and never takes the key itself. *Test* sends an approved model a fixed

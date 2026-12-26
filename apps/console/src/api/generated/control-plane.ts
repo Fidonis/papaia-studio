@@ -7105,7 +7105,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            readonly source: "kritis" | "catalog" | "unavailable";
+            readonly source: "kritis" | "catalog" | "standalone" | "unavailable";
             /**
              * Value
              * @enum {string}

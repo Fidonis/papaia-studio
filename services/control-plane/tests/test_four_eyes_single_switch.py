@@ -23,6 +23,7 @@ from sqlalchemy import select
 
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.models import TrailEvent
+from papaia_studio_control_plane.services.four_eyes import current
 from papaia_studio_core.presets import load_preset
 from papaia_studio_core.security_profile import SecurityProfile
 
@@ -572,3 +573,21 @@ async def test_the_setting_cannot_be_written_through_studio(
     schemas = (await api.client.get("/openapi.json")).json()["components"]["schemas"]
     carrying = {n for n, s in schemas.items() if "four_eyes" in (s.get("properties") or {})}
     assert carrying == {"ApprovalRulesOut", "MeOut", "SetupOut"}  # answers only
+
+
+def test_the_own_switch_counts_only_without_the_platform(ctx: AppContext, tmp_path: Path) -> None:
+    alone = ctx.settings.model_copy(
+        update={"mode": "standalone", "platform_services_file": None, "standalone_four_eyes": "off"}
+    )
+    assert (current(alone).value, current(alone).source) == ("off", "standalone")
+    assert current(alone.model_copy(update={"standalone_four_eyes": "on"})).required
+    for part_of_the_platform in (
+        {"mode": "suite"},
+        {"platform_services_file": tmp_path / "absent.json"},
+        {"security_profile": SecurityProfile.KRITIS},
+    ):
+        assert current(alone.model_copy(update=part_of_the_platform)).required
+
+
+def test_the_second_person_stays_unless_the_operator_says_otherwise(ctx: AppContext) -> None:
+    assert ctx.settings.standalone_four_eyes == "on"

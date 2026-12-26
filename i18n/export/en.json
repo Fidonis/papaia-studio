@@ -4875,6 +4875,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.source.standalone",
+    "text": "The operator sets this in the installation.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.setup.reviewers.source.unavailable",
     "text": "The platform setting cannot be read. Until then it counts as on.",
     "kind": "text"

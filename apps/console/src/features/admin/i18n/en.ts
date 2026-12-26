@@ -56,6 +56,7 @@ export const adminAreaEn: Widen<typeof adminAreaDe> = {
         catalog: "Platform setting. Operations switch it for all modules.",
         kritis: "Always on in the security profile kritis.",
         unavailable: "The platform setting cannot be read. Until then it counts as on.",
+        standalone: "The operator sets this in the installation.",
       },
       onHint: "A second person approves. Nobody can approve their own version, proposal or request.",
       offHint: "A person with the required role may also approve their own version, proposal or request. The audit log marks it as a self-approval.",

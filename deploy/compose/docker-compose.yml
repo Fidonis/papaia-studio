@@ -353,6 +353,7 @@ services:
     # a shared environment cannot leak gateway settings into it or back).
     environment: &control-plane-env
       PAPAIA_STUDIO_CP_SECURITY_PROFILE: ${PAPAIA_SECURITY_PROFILE:-standard}
+      PAPAIA_STUDIO_CP_STANDALONE_FOUR_EYES: ${PAPAIA_STUDIO_FOUR_EYES:-on}
       PAPAIA_STUDIO_CP_LOG_LEVEL: ${PAPAIA_STUDIO_LOG_LEVEL:-info}
       PAPAIA_STUDIO_CP_LOG_FORMAT: ${PAPAIA_STUDIO_LOG_FORMAT:-json}
       PAPAIA_STUDIO_CP_METRICS_TOKEN: ${PAPAIA_STUDIO_METRICS_TOKEN:-}

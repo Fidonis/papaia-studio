@@ -72,6 +72,10 @@ Not changed:
   is off, the ordinary proposal and approval by the same person reaches the same result.
 - No database constraint enforced different persons for an approval, so no migration is needed.
 
+**Without the papaia platform** nobody could switch four eyes off: no catalogue counted as `on`. A standalone
+installation therefore has a switch of the operator, `PAPAIA_STUDIO_CP_STANDALONE_FOUR_EYES`, by default `on`. It is
+read only in mode `standalone` without a configured catalogue, never under `kritis`, and the console cannot change it.
+
 ### Consequences
 
 - Bad, because the platform's default is `off`: an installation that updates and wants the second person

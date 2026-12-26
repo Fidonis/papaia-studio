@@ -328,6 +328,9 @@ governance:
   # -- Preset applied on first start: small, professional, midsize,
   #    codetermined, large, strict, public_sector, association.
   preset: midsize
+  # -- Four eyes: "on" or "off" (with quotes). "off" lets people approve what
+  #    they submitted, if they hold the role (docs/governance/four-eyes.md).
+  fourEyes: "on"
   # -- Config-as-code files (connectors, views, LLM catalog, role mapping)
   #    rendered into a ConfigMap for `papaia-studio admin apply`. Keys are
   #    file names, values YAML documents as strings.

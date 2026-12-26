@@ -5637,6 +5637,7 @@
             "enum": [
               "kritis",
               "catalog",
+              "standalone",
               "unavailable"
             ],
             "title": "Source",

@@ -39,7 +39,9 @@ signatures before deployment (see [upgrades.md](upgrades.md#verify-images)).
    (`small` up to about 50 people, `professional` for professional secrecy, `midsize` or
    `codetermined` with a works council, `large`); with only one administrator this is the way to
    start in `small` or `professional`
-   ([size-profiles.md](../governance/size-profiles.md#with-one-administrator)).
+   ([size-profiles.md](../governance/size-profiles.md#with-one-administrator)). One administrator alone also needs
+   `PAPAIA_STUDIO_FOUR_EYES=off`, or nobody can approve what they propose
+   ([four-eyes.md](../governance/four-eyes.md)).
 2. Register an OIDC client at your IdP:
    - redirect URI `https://tools.example.com/gw/v1/auth/callback`,
    - Authorization Code with PKCE, confidential client,
@@ -48,8 +50,8 @@ signatures before deployment (see [upgrades.md](upgrades.md#verify-images)).
    serving the shell domain and the user-content domain).
 4. Start: `docker compose up -d`. Migrations run on control-plane start.
 5. Apply configuration as code: `papaia-studio admin apply -f config/` (data sources, connector catalog,
-   data views, LLM catalog; start from `deploy/config-examples/`). New entries wait for a second
-   administrator; after the approval run the command again, it adds the connectors' functions.
+   data views, LLM catalog; start from `deploy/config-examples/`). New entries wait for approval, by a second
+   administrator while four eyes are on; after the approval run the command again, it adds the connectors' functions.
 6. Smoke test: log in, open the catalog, run the `checklist` template against the demo connector,
    trigger and lift an app-level kill switch. On a test installation with the development identity
    provider, `make smoke` checks this automatically (health, headers, sign-in, CLI device flow,
@@ -58,6 +60,17 @@ signatures before deployment (see [upgrades.md](upgrades.md#verify-images)).
    Never run either against an installation with real people's data.
 7. Check that `PAPAIA_STUDIO_APP_HOST_INTERNAL_SECRET` is set (`deploy/compose/scripts/init-env.sh`
    generates it): without it the app host cannot read the kill list and stays unhealthy.
+
+**Address ranges.** The Compose stack makes eight networks and Docker picks their ranges, once its first ones are
+used up from `192.168.0.0/16`. A range that covers addresses of your own network cuts every container on the host off
+from them, also those of other products, while the host itself still reaches them. Before the first start name ranges
+Docker may use in `/etc/docker/daemon.json`, outside your network, and restart Docker:
+
+```json
+{ "default-address-pools": [{ "base": "10.200.0.0/16", "size": 24 }] }
+```
+
+`docker network inspect` shows the ranges in use.
 
 Network hardening on Compose hosts (no NetworkPolicies): restrict outbound traffic of the app-host
 container to nothing, and of the gateway to the connectors, LLM backends and IdP, with host firewall

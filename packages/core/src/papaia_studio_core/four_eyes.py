@@ -2,8 +2,10 @@
 
 One installation setting ``approvals.four_eyes`` (``on``/``off``) in the
 platform catalogue the core renders (``platform/services.json``) decides for
-every module whether an approval needs a second person. Studio keeps no
-setting of its own; no preset and no size profile switches anything here.
+every module whether an approval needs a second person. As part of the platform
+Studio keeps no setting of its own; no preset and no size profile switches
+anything here. Without the platform the operator's own value counts
+(:func:`standalone_four_eyes`).
 
 * Security profile ``kritis`` (Studio's own or the catalogue's) is always
   ``on``.
@@ -46,13 +48,15 @@ __all__ = [
     "Source",
     "read_four_eyes",
     "self_approval_detail",
+    "standalone_four_eyes",
     "waivable",
 ]
 
 FourEyes = Literal["on", "off"]
 #: ``kritis``: forced on; ``catalog``: the catalogue's value or its default;
-#: ``unavailable``: no readable catalogue, forced on (fail closed).
-Source = Literal["kritis", "catalog", "unavailable"]
+#: ``unavailable``: no readable catalogue, forced on (fail closed);
+#: ``standalone``: Studio without the platform, the operator's value.
+Source = Literal["kritis", "catalog", "standalone", "unavailable"]
 
 FOUR_EYES_DEFAULT: Final[FourEyes] = "off"
 SELF_APPROVAL_FLAG: Final = "selbstfreigabe"
@@ -134,6 +138,13 @@ def read_four_eyes(data: bytes | None, profile: SecurityProfile) -> FourEyesSett
     if stated != SecurityProfile.STANDARD.value:
         return _ON_UNAVAILABLE
     return _stated(document)
+
+
+def standalone_four_eyes(value: FourEyes, profile: SecurityProfile) -> FourEyesSetting:
+    """The setting of an installation without the platform; ``kritis`` stays on."""
+    if profile is SecurityProfile.KRITIS:
+        return _ON_KRITIS
+    return FourEyesSetting(value, "standalone")
 
 
 def waivable(violations: Iterable[SodViolation]) -> bool:

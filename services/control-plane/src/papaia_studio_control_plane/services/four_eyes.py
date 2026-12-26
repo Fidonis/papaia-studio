@@ -2,9 +2,10 @@
 
 Read on every decision from the platform catalogue the core renders
 (``PAPAIA_STUDIO_CP_PLATFORM_SERVICES_FILE``) and from the service's security
-profile; see :mod:`papaia_studio_core.four_eyes` for the rule. Without a
-configured or readable catalogue the setting is ``on`` (fail closed), so a
-standalone installation keeps its second person.
+profile; see :mod:`papaia_studio_core.four_eyes` for the rule. A catalogue that
+cannot be read counts as ``on`` (fail closed). Studio without the platform (mode
+``standalone``, no catalogue configured) follows the operator's
+``PAPAIA_STUDIO_CP_STANDALONE_FOUR_EYES``, by default ``on``.
 
 The file is small and read only when an approval is decided or the setup
 page asks, so a change the operator makes in the core takes effect at the
@@ -30,6 +31,7 @@ from papaia_studio_core.four_eyes import (
     FourEyesSetting,
     read_four_eyes,
     self_approval_detail,
+    standalone_four_eyes,
 )
 
 __all__ = ["current", "decide_own"]
@@ -47,6 +49,8 @@ def _read(path: Path) -> bytes | None:
 def current(settings: Settings) -> FourEyesSetting:
     """The setting in effect for this installation."""
     path = settings.platform_services_file
+    if path is None and settings.mode == "standalone":
+        return standalone_four_eyes(settings.standalone_four_eyes, settings.security_profile)
     data = _read(path) if path is not None else None
     return read_four_eyes(data, settings.security_profile)
 

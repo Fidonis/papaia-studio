@@ -53,6 +53,7 @@ export const adminAreaDe = {
         catalog: "Einstellung der Plattform. Der Betrieb schaltet sie für alle Module.",
         kritis: "Im Sicherheitsprofil kritis immer an.",
         unavailable: "Die Einstellung der Plattform ist nicht lesbar. Bis dahin gilt: an.",
+        standalone: "Der Betrieb legt das in der Installation fest.",
       },
       onHint: "Eine zweite Person gibt frei. Eigene Versionen, Vorschläge und Anträge kann niemand selbst freigeben.",
       offHint: "Wer die nötige Rolle hat, darf auch eigene Versionen, Vorschläge und Anträge freigeben. Das Audit-Log kennzeichnet das als Selbstfreigabe.",

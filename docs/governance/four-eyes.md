@@ -2,9 +2,9 @@
 
 Studio follows the one four-eyes setting of the platform, `approvals.four_eyes` (`on`/`off`) in the
 platform catalogue the core renders (`platform/services.json`, read through
-`PAPAIA_STUDIO_CP_PLATFORM_SERVICES_FILE`). Studio keeps no setting of its own; no preset and no size
-profile switches anything about it. The operator changes the setting in the core, which audits every
-change.
+`PAPAIA_STUDIO_CP_PLATFORM_SERVICES_FILE`). As part of the platform Studio keeps no setting of its own; no preset and no
+size profile switches anything about it. The operator changes the setting in the core, which audits every
+change. Without the platform the operator sets it at installation; it is never changed in the console.
 
 ## Value in effect
 
@@ -12,7 +12,8 @@ change.
 |---|---|
 | Security profile `kritis` (Studio's own or the catalogue's) | `on`, cannot be switched off |
 | Catalogue readable, profile `standard` | the catalogue's value; without an `approvals` block the default `off` |
-| No catalogue configured, file missing, unreadable, larger than 1 MiB, unknown profile or any value other than exactly `on`/`off` | `on` (fail closed) |
+| Studio without the papaia platform (mode `standalone`, no catalogue configured), profile `standard` | the operator's `PAPAIA_STUDIO_FOUR_EYES` (Compose), `governance.fourEyes` (chart); default `on` |
+| Catalogue configured, but file missing, unreadable, larger than 1 MiB, unknown profile or any value other than exactly `on`/`off` | `on` (fail closed) |
 
 The value is read at every decision (`papaia_studio_core.four_eyes`,
 `services/four_eyes.py`), so a change takes effect at the next request.

@@ -304,6 +304,9 @@ class Settings(BaseSettings):
     #: read-only under ``/run/papaia/platform``; S-03). Unset or absent file:
     #: Studio runs stand-alone and offers no platform connections.
     platform_services_file: Path | None = None
+    #: Four eyes of an installation without the papaia platform (ADR-0106). As part
+    #: of the platform (mode ``suite`` or a catalog) only the platform's setting counts.
+    standalone_four_eyes: Literal["on", "off"] = "on"
     #: How often the catalog is read; a new entry is offered within twice this.
     platform_services_poll_seconds: Annotated[int, Field(ge=5, le=30)] = 30
     #: Group directory rendered by the core (``platform/groups.json``, RE-14):
