@@ -90,6 +90,8 @@ class TrailEventType(StrEnum):
     REVIEW_SOD_DENIED = "review.sod_denied"
     #: A live version took over the open review of the version it replaced.
     REVIEW_PASSED_ON = "review.passed_on"
+    #: An administrator moved an open review to the approvers of the rule in force.
+    REVIEW_REASSIGNED = "review.reassigned"
     OWNER_CHANGED = "owner.changed"
     HANDOVER_CREATED = "handover.created"
     HANDOVER_COMPLETED = "handover.completed"

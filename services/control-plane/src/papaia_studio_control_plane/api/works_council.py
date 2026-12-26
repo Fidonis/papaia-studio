@@ -224,7 +224,11 @@ async def _review_waiting(session: SessionDep, item: WcFeedItem) -> uuid.UUID | 
             Review.status == "open",
             Review.required_roles.contains([role]),
             ~select(ReviewDecision.id)
-            .where(ReviewDecision.review_id == Review.id, ReviewDecision.role == role)
+            .where(
+                ReviewDecision.review_id == Review.id,
+                ReviewDecision.role == role,
+                ReviewDecision.round == Review.round,
+            )
             .exists(),
         )
         .limit(1)

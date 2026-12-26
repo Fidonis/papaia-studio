@@ -35,8 +35,8 @@ from papaia_studio_control_plane.models import (
     Release,
     Review,
 )
-from papaia_studio_control_plane.roles import Role, review_recipients
-from papaia_studio_control_plane.services import approval_debt
+from papaia_studio_control_plane.roles import Role
+from papaia_studio_control_plane.services import approval_debt, approval_rules
 from papaia_studio_control_plane.services import apps as app_service
 from papaia_studio_control_plane.services.approval_debt import POST_REVIEW_ACTOR
 from papaia_studio_control_plane.services.common import (
@@ -45,7 +45,11 @@ from papaia_studio_control_plane.services.common import (
     owner_subs,
     recert_interval,
 )
-from papaia_studio_control_plane.services.notifications import notify, notify_role
+from papaia_studio_control_plane.services.notifications import (
+    notify,
+    notify_approvers,
+    notify_role,
+)
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.principals import is_team_member, principal_from_cache
 from papaia_studio_control_plane.services.tenant_settings import load_tenant_settings
@@ -731,20 +735,15 @@ async def run_review_sla(ctx: AppContext, session: AsyncSession, now: datetime) 
     for review in rows:
         review.overdue_notified_at = now
         preset = await active_preset(ctx, session, review.tenant_id)
-        recipients = {
-            r: None
-            for role in review.required_roles
-            for r in review_recipients(role, preset.review_fallback.notify_roles)
-        }
-        for recipient in recipients:
-            await notify_role(
-                session,
-                review.tenant_id,
-                recipient,
-                "review.overdue",
-                app_id=review.app_id,
-                data={"review_id": str(review.id)},
-            )
+        await notify_approvers(
+            session,
+            review.tenant_id,
+            approval_rules.entries_of(review),
+            preset.review_fallback.notify_roles,
+            "review.overdue",
+            app_id=review.app_id,
+            data={"review_id": str(review.id)},
+        )
     return len(rows)
 
 
@@ -790,7 +789,7 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
     reverted = 0
     for review, reviewed in rows:
         preset = await active_preset(ctx, session, review.tenant_id)
-        if preset.post_review.on_overdue != "revert_private":
+        if (review.on_overdue or preset.post_review.on_overdue) != "revert_private":
             continue
         app = await get_app(session, review.tenant_id, review.app_id, for_update=True)
         release = await _owing_release(session, app, reviewed)

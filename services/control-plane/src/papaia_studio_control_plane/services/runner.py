@@ -143,6 +143,7 @@ ReleaseStatusName = Literal[
     "testgroup",
     "post_review_pending",
     "reviewed",
+    "self_approved",
     "no_approval_needed",
     "rejected",
     "preview",
@@ -162,7 +163,8 @@ def release_status(
     * ``rejected`` when a retrospective review refused it (the app is frozen);
     * ``private`` / ``testgroup`` for unreviewed releases with that reach (no
       review is needed for them);
-    * ``reviewed`` when a person approved this version, or the version it
+    * ``self_approved`` when the author approved it herself (four eyes are off);
+    * ``reviewed`` when another person approved this version, or the version it
       changes nothing against;
     * ``no_approval_needed`` for every other shared version: nobody had to
       approve it, and nobody did. It is never called reviewed.
@@ -174,7 +176,7 @@ def release_status(
     if rejected:
         return "rejected"
     if release.reviewed:
-        return "reviewed"
+        return "self_approved" if release.self_approved else "reviewed"
     if reach == "private":
         return "private"
     if reach == "testgroup":

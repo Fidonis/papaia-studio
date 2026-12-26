@@ -25,9 +25,8 @@ from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
 from papaia_studio_control_plane.errors import ProblemError, not_found
 from papaia_studio_control_plane.models import Notification
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
-from papaia_studio_control_plane.services import four_eyes
+from papaia_studio_control_plane.services import four_eyes, reviews
 from papaia_studio_control_plane.services import qualifications as service
-from papaia_studio_control_plane.services import reviews
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_core.qualification import QualificationStatus
 
@@ -72,12 +71,13 @@ async def notifications(
     page: PageDep,
     unread: bool = Query(False),
 ) -> Page[NotificationOut]:
-    """Notifications addressed to the caller or to one of the caller's roles."""
+    """Notifications addressed to the caller, or to a role or group of the caller."""
     query = select(Notification).where(
         Notification.tenant_id == actor.tenant,
         or_(
             Notification.recipient_sub == actor.sub,
             Notification.recipient_role.in_(sorted(actor.principal.roles)),
+            Notification.recipient_group.in_(sorted(actor.principal.groups)),
         ),
     )
     if unread:

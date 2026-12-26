@@ -192,6 +192,8 @@ async def pass_on(
             kind="post",
             tier=first.tier,
             required_roles=list(first.required_roles),
+            entries=list(first.entries or []),
+            on_overdue=first.on_overdue,
             status="open",
             due_at=first.due_at,
         )
@@ -201,6 +203,7 @@ async def pass_on(
         release.reviewed = False
     elif own.status == "open":
         own.due_at = min(own.due_at, first.due_at)
+        own.on_overdue = own.on_overdue or first.on_overdue
     for review in debts:
         review.status = "superseded"
         review.closed_at = now

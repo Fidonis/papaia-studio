@@ -36,6 +36,7 @@ import binascii
 import difflib
 import hashlib
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -56,16 +57,18 @@ from papaia_studio_control_plane.models import (
     Preview,
     PrincipalRecord,
     Release,
+    Review,
 )
-from papaia_studio_control_plane.services import approval_debt
+from papaia_studio_control_plane.services import approval_debt, approval_rules, four_eyes
 from papaia_studio_control_plane.services import apps as app_service
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.common import OwnerRole, get_app, owner_subs
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.principals import audience_size
+from papaia_studio_core.approvals import ApprovalMode, ApprovalRequirement
 from papaia_studio_core.checks import Bundle, CheckConfig, run_checks
 from papaia_studio_core.manifest import Manifest, Reach, manifest_from_mapping
-from papaia_studio_core.risk import WorksCouncilRoute, classify
+from papaia_studio_core.risk import RiskTier, WorksCouncilRoute, classify
 from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
 
 __all__ = [
@@ -234,6 +237,8 @@ class PublishPreview:
     capability_diff: list[dict[str, Any]] = field(default_factory=list)
     tier: str = "G"
     approvers: list[str] = field(default_factory=list)
+    #: Wire shape of ``ApprovalOut``.
+    approval: dict[str, Any] | None = None
     sla_working_days: int = 0
     review_required: bool = False
     outcome: str = "blocked"
@@ -299,6 +304,40 @@ async def _owners_status(
     }
 
 
+def _approval(
+    route: app_service.ReviewRoute | None,
+    requirement: ApprovalRequirement,
+    debts: Sequence[Review],
+    tier: RiskTier,
+    *,
+    distinct: bool,
+) -> dict[str, Any]:
+    """The answer to "who approves this, and when" for the preview."""
+    entries: list[dict[str, Any]] = [e.to_dict() for e in requirement.entries]
+    when, reason, days = "before_use", "required", requirement.days
+    if route is None:
+        when, entries, days = "none", [], 0
+        if tier is RiskTier.G:
+            reason = "harmless"
+        else:
+            reason = "rule" if requirement.mode is ApprovalMode.NONE else "unchanged"
+    elif route == "inherited":
+        when, reason = "live_first", "owed"
+        entries = approval_rules.entries_of(debts[0])
+    elif route == "post":
+        when = "live_first"
+    elif requirement.untrusted is not None:
+        reason = requirement.untrusted
+    return {
+        "when": when,
+        "reason": reason,
+        "entries": approval_rules.entries_out(entries),
+        "days": days,
+        "distinct_people": distinct,
+        "rules_version": requirement.rules_version,
+    }
+
+
 async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by step
     ctx: AppContext, session: AsyncSession, actor: Actor, app_id: uuid.UUID, name: str
 ) -> PublishPreview:
@@ -349,7 +388,19 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
     diff = report.diff
     # Sampling is decided at request time; the preview never samples.
     debts = await approval_debt.open_debts(session, app)
-    route = await app_service.review_route(session, app, risk, preset, diff, debts, now)
+    requirement = await approval_rules.requirement_for(
+        ctx,
+        session,
+        app,
+        manifest,
+        state.draft.head_sha,
+        risk,
+        preset,
+        personal=actor.principal.is_personal_account,
+    )
+    route, requirement = await app_service.review_route(
+        session, app, risk, requirement, preset, diff, debts, now
+    )
     if report.blocked or risk.blocked or error is not None:
         outcome = "blocked"
     elif route == "pre":
@@ -373,8 +424,15 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
         for c in diff.changes
     ]
     result.tier = risk.tier.value
-    result.approvers = [r.value for r in risk.required_approver_roles]
-    result.sla_working_days = risk.sla_working_days
+    result.approvers = list(requirement.keys)
+    result.approval = _approval(
+        route,
+        requirement,
+        debts,
+        risk.tier,
+        distinct=risk.tier is RiskTier.K or four_eyes.current(ctx.settings).required,
+    )
+    result.sla_working_days = requirement.days if route == "post" else risk.sla_working_days
     result.review_required = route is not None
     result.outcome = outcome
     result.purpose_required = personal and not manifest.metadata.purpose

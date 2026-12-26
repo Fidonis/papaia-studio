@@ -546,4 +546,4 @@ async def test_the_setting_cannot_be_written_through_studio(
     assert refused.status_code == 422, refused.text
     schemas = (await api.client.get("/openapi.json")).json()["components"]["schemas"]
     carrying = {n for n, s in schemas.items() if "four_eyes" in (s.get("properties") or {})}
-    assert carrying == {"MeOut", "SetupOut"}
+    assert carrying == {"ApprovalRulesOut", "MeOut", "SetupOut"}  # answers only

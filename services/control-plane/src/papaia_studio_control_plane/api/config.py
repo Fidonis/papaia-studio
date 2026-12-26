@@ -33,6 +33,8 @@ builder-clients       config documents       yes, when the client may do more af
 egress-targets        config documents       yes
 clearances            config documents       yes
 qualification-courses config documents       no
+approval-rules        config documents       only while four eyes are on (ADR-0109; name
+                                             ``default``)
 tenant-settings       config documents       yes, when links, budgets or the anomaly
                                              response get weaker (name ``default``)
 ====================  =====================  ===========================================
@@ -78,9 +80,11 @@ from papaia_studio_control_plane.models import (
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
 from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services import (
+    approval_rules,
     branding_changes,
     configdocs,
     flow_requests,
+    four_eyes,
     platform_sources,
     policies,
 )
@@ -92,6 +96,7 @@ from papaia_studio_control_plane.services.tenant_settings import (
     load_tenant_settings,
     weakens_protection,
 )
+from papaia_studio_core.approvals import ApprovalRules
 from papaia_studio_core.channels import RESERVED_BUILDER_CLIENTS
 from papaia_studio_core.classes import DataClass, parse_data_class
 from papaia_studio_core.presets import PresetError, parse_preset
@@ -110,6 +115,7 @@ Collection = Literal[
     "clearances",
     "qualification-courses",
     "tenant-settings",
+    "approval-rules",
 ]
 DocName = Annotated[str, Path(pattern=r"^[a-z0-9][a-z0-9._-]{0,127}$")]
 
@@ -300,6 +306,7 @@ _DOCUMENTS: dict[str, tuple[type[BaseModel], bool]] = {
     "clearances": (ClearanceSpec, True),
     COURSES_COLLECTION: (QuizModule, False),
     SETTINGS_COLLECTION: (TenantSettings, False),
+    approval_rules.COLLECTION: (ApprovalRules, True),
 }
 
 
@@ -352,6 +359,8 @@ def _validate_roles(spec: dict[str, Any]) -> None:
 def _check_document_name(collection: str, name: str) -> None:
     if collection == SETTINGS_COLLECTION and name != SETTINGS_NAME:
         raise unprocessable("invalid_name", "Tenant settings have the single name 'default'.")
+    if collection == approval_rules.COLLECTION and name != approval_rules.NAME:
+        raise unprocessable("invalid_name", "Approval rules have the single name 'default'.")
     if collection == BUILDER_CLIENTS and name in RESERVED_BUILDER_CLIENTS:
         raise unprocessable(
             "builder_client_reserved", "This name belongs to a program of the platform itself."
@@ -359,9 +368,15 @@ def _check_document_name(collection: str, name: str) -> None:
 
 
 def _needs_second_person(
-    collection: str, name: str, stored: Mapping[str, Any] | None, new: Mapping[str, Any]
+    ctx: AppContext,
+    collection: str,
+    name: str,
+    stored: Mapping[str, Any] | None,
+    new: Mapping[str, Any],
 ) -> bool:
     """Whether this change of a document waits for an approval."""
+    if collection == approval_rules.COLLECTION:
+        return four_eyes.current(ctx.settings).required
     if collection == SETTINGS_COLLECTION:
         return weakens_protection(
             TenantSettings.model_validate(stored or {}), TenantSettings.model_validate(new)
@@ -372,7 +387,7 @@ def _needs_second_person(
 
 
 @router.put("/{collection}/{name}", response_model=ApplyResultOut)
-async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913 - one outcome per branch; path, query, body
+async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913, PLR0915 - one outcome per branch; path, query, body
     collection: Collection,
     name: DocName,
     body: ConfigDocumentIn,
@@ -433,15 +448,19 @@ async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913 - one outcome per b
     if collection == "egress-targets":
         await _check_egress_target(ctx, session, actor.tenant, new)
     stored = await configdocs.get_document(session, actor.tenant, collection, name)
+    if collection == approval_rules.COLLECTION:
+        new = await approval_rules.prepare(
+            ctx, session, actor.tenant, new, stored.spec if stored else None
+        )
     diff = configdocs.unified_diff(collection, name, stored.spec if stored else None, new)
     if not diff:
         return _result(response, collection, name, "unchanged", "")
     if dry_run:
         return _result(response, collection, name, "dry_run", diff)
-    if _needs_second_person(collection, name, stored.spec if stored else None, new):
+    if _needs_second_person(ctx, collection, name, stored.spec if stored else None, new):
         change = await configdocs.propose_change(ctx, session, actor, collection, name, new, diff)
         return _result(response, collection, name, "pending_confirmation", diff, change.id)
-    if collection == BUILDER_CLIENTS:
+    if collection in {BUILDER_CLIENTS, approval_rules.COLLECTION}:
         # A change still waiting would undo this one when someone approves it later.
         await configdocs.supersede_pending(ctx, session, actor.tenant, collection, name)
     await configdocs.store_document(ctx, session, actor.tenant, collection, name, new, actor.sub)

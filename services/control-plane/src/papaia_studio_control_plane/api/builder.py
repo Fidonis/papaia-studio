@@ -17,7 +17,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 from sqlalchemy import select
 
-from papaia_studio_control_plane.api.schemas import CommitOut
+from papaia_studio_control_plane.api.schemas import ApprovalOut, CommitOut
 from papaia_studio_control_plane.api.schemas_console import (
     BundleFileOut,
     CapabilityChangeOut,
@@ -263,6 +263,7 @@ async def publish_preview(
     report = result.check_report
     return PublishPreviewOut(
         commit_id=result.commit_id,
+        approval=None if result.approval is None else ApprovalOut.model_validate(result.approval),
         capability_diff=[CapabilityChangeOut.model_validate(c) for c in result.capability_diff],
         tier=result.tier,  # type: ignore[arg-type]
         approvers=result.approvers,

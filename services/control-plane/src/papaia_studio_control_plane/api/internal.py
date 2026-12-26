@@ -64,6 +64,7 @@ from papaia_studio_control_plane.models import (
     Release,
 )
 from papaia_studio_control_plane.services import (
+    approval_rules,
     configdocs,
     flow_requests,
     flows,
@@ -410,6 +411,17 @@ async def policy_bundle(
             {"channel": d.spec["channel"], "target": d.spec["target"], **_egress_extra(d.spec)}
             for d in await configdocs.list_documents(session, tenant, "egress-targets")
         ],
+        # Only with a document: the build help tells who approves (ADR-0109).
+        **(
+            {
+                "approval_rules": {
+                    "version": rules.version,
+                    "spec": rules.spec.model_dump(mode="json", exclude_none=True),
+                }
+            }
+            if (rules := await approval_rules.load(session, tenant)).spec is not None
+            else {}
+        ),
         **(
             {"clearances": [dict(d.spec) for d in clearances]}
             if (clearances := await configdocs.list_documents(session, tenant, "clearances"))

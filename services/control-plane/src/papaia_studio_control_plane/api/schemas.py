@@ -236,6 +236,65 @@ class ReleaseCreate(Input):
     promote_on_approval: bool = True
 
 
+class NameOut(Output):
+    """A name in both console languages, as it was when it was written down."""
+
+    de: str
+    en: str
+
+
+class ApproverOut(Output):
+    """One of the alternatives that may decide an entry.
+
+    ``role`` is set for an approver role, ``label`` for a person or a group; an
+    account id or a group id is never part of it.
+    """
+
+    kind: Literal["person", "group", "role"]
+    role: str | None = None
+    label: NameOut | None = None
+
+
+class ApprovalBecauseOut(Output):
+    """The condition of the additional rule that asked for an entry."""
+
+    kind: Literal["connection", "data_source", "target", "team"]
+    id: str
+
+
+class ApprovalEntryOut(Output):
+    """One decision a version needs; any one of ``alternatives`` gives it (ADR-0109)."""
+
+    #: What claim, approve, reject, request-changes and delegate name in ``role``.
+    key: str
+    #: ``preset``, ``rule`` (the administrators' row), ``additional`` (one of
+    #: their additional rules), ``egress`` or ``works_council``.
+    origin: Literal["preset", "rule", "additional", "egress", "works_council"]
+    because: ApprovalBecauseOut | None = None
+    alternatives: list[ApproverOut]
+
+
+class ApprovalOut(Output):
+    """Who approves a version, and when: what the author reads before submitting."""
+
+    #: ``none``: it goes live at once and nobody has to approve it.
+    when: Literal["none", "live_first", "before_use"]
+    #: Why: ``harmless`` (tier G), ``unchanged`` (no change that needs a review),
+    #: ``rule`` (the administrators ask for no approval), ``required``,
+    #: ``import`` / ``service_account`` (always approved), ``owed`` (the open
+    #: review of the live version passes to this one).
+    reason: Literal[
+        "harmless", "unchanged", "rule", "required", "import", "service_account", "owed"
+    ]
+    entries: list[ApprovalEntryOut]
+    #: Working days until the decision is due (0 without one).
+    days: int
+    #: Two entries need two different people.
+    distinct_people: bool
+    #: Version of the approval rules (0: none, the preset decides).
+    rules_version: int
+
+
 class ReleaseDecisionOut(Output):
     """One approver decision as the people responsible for the app see it: no name.
 
@@ -243,6 +302,8 @@ class ReleaseDecisionOut(Output):
     """
 
     role: str
+    #: The author approved her own version ("Selbst freigegeben").
+    self_approval: bool = False
     decision: str
     created_at: datetime
     reason: str | None = None
@@ -253,6 +314,7 @@ class ReleaseReviewOut(Output):
 
     status: str
     required_roles: list[str]
+    entries: list[ApprovalEntryOut] = Field(default_factory=list)
     due_at: datetime
     decisions: list[ReleaseDecisionOut]
 
@@ -372,6 +434,8 @@ class ReviewDecisionOut(Output):
     created_at: datetime
     decided_by_name: str | None = None
     reason: str | None = None
+    #: The author approved her own version ("Selbst freigegeben").
+    self_approval: bool = False
 
 
 class ReviewOut(Output):
@@ -382,7 +446,9 @@ class ReviewOut(Output):
     release_id: uuid.UUID
     kind: str
     tier: str
+    #: Keys of the entries; ``entries`` says who may decide each.
     required_roles: list[str]
+    entries: list[ApprovalEntryOut]
     status: str
     claimed_by: str | None
     due_at: datetime
@@ -404,16 +470,21 @@ class ReviewOut(Output):
     requested_by_name: str | None = None
     purpose: str | None = None
     reach: str | None = None
-    #: Approver roles the caller may act under on this open review right now
+    #: Keys of the entries the caller may act under on this open review right now
     #: (the same eligibility check as claim and approve; empty when closed or
     #: when the caller requested the release). A hint: every call is checked again.
     my_roles: list[str] = Field(default_factory=list)
 
 
 class ReviewRoleIn(Input):
-    """Act under one approver role."""
+    """Act on one entry of the review.
 
-    role: Literal["team_reviewer", "data_owner", "iso", "dpo", "works_council", "peer"]
+    ``role`` is the entry's ``key``: the name of an approver role
+    (``team_reviewer``, ``data_owner``, ``iso``, ``dpo``, ``works_council``,
+    ``peer``) for an entry of that role alone, else ``entry-…``.
+    """
+
+    role: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,31}$")]
 
 
 class ReviewApproveIn(ReviewRoleIn):
@@ -432,6 +503,12 @@ class ReviewChangesIn(ReviewRoleIn):
     """Send a review back for changes, with what should change (ADR-0065)."""
 
     comment: Reason
+
+
+class ReviewReassignIn(Input):
+    """Move the review to the approvers of the rule in force today."""
+
+    reason: Reason
 
 
 class ReviewDelegateIn(ReviewRoleIn):

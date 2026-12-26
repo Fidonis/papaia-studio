@@ -12,8 +12,9 @@ Release request flow (the human "publish" click):
    class and every declared scope (spec principle 6).
 4. Classify the risk tier and decide: empty capability diff or tier G means
    auto-promotion (with deterministic sampling into a retrospective review);
-   otherwise a review at the computed tier, or release first and review
-   within N days where the preset allows post-review (never for K).
+   otherwise what the administrators' rules or the preset ask for
+   (:mod:`~papaia_studio_control_plane.services.approval_rules`): a review
+   first, release first and review within N days (never for K), or none.
 5. Write the immutable release (digest over the normalised archive, manifest,
    SBOM, check report, risk, diff, approved scopes, pinned tool hashes,
    author snapshot) and the bundle files for the app-host.
@@ -25,8 +26,8 @@ import asyncio
 import io
 import uuid
 import zipfile
-from collections.abc import Collection, Mapping
-from dataclasses import dataclass
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Literal
 
@@ -62,8 +63,15 @@ from papaia_studio_control_plane.models import (
     Release,
     Review,
 )
-from papaia_studio_control_plane.roles import Role, review_recipients
-from papaia_studio_control_plane.services import approval_debt, co_authors, shares, works_council
+from papaia_studio_control_plane.roles import Role
+from papaia_studio_control_plane.services import (
+    approval_debt,
+    approval_rules,
+    co_authors,
+    shares,
+    studio_notices,
+    works_council,
+)
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.common import (
     OwnerRole,
@@ -74,13 +82,18 @@ from papaia_studio_control_plane.services.common import (
     owner_subs,
     recert_interval,
 )
-from papaia_studio_control_plane.services.notifications import notify, notify_role
+from papaia_studio_control_plane.services.notifications import (
+    notify,
+    notify_approvers,
+    notify_role,
+)
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.principals import (
     audience_size,
     is_team_member,
     principal_from_cache,
 )
+from papaia_studio_core.approvals import ApprovalEntry, ApprovalMode, ApprovalRequirement
 from papaia_studio_core.catalog import CatalogView
 from papaia_studio_core.checks import Bundle, CheckConfig, run_checks
 from papaia_studio_core.checks.block_app import shows_only
@@ -874,21 +887,35 @@ async def review_route(  # noqa: PLR0913 - the facts of one decision
     session: AsyncSession,
     app: App,
     risk: RiskAssessment,
+    requirement: ApprovalRequirement,
     preset: Preset,
     diff: CapabilityDiff,
-    debts: Collection[Review],
+    debts: Sequence[Review],
     now: datetime,
-) -> ReviewRoute | None:
-    """Whether and when a version is reviewed: the same answer for preview and request."""
-    # A share that waits for "the next review" needs one, also when nothing else does.
-    if risk.tier > RiskTier.G and (diff.requires_review or await shares.has_waiting(session, app)):
-        # Whoever let the period of a live version pass gets no second one: with
-        # ``revert_private`` the next version is reviewed before it goes live.
-        period_over = preset.post_review.on_overdue == "revert_private" and any(
-            r.due_at < now for r in debts
-        )
-        return "post" if risk.post_review_allowed and not period_over else "pre"
-    return "inherited" if debts else None
+) -> tuple[ReviewRoute | None, ApprovalRequirement]:
+    """Whether and when a version is reviewed, and by whom: the same for preview and request."""
+    route: ReviewRoute | None = "inherited" if debts else None
+    if risk.tier <= RiskTier.G:
+        return route, requirement
+    # A share that waits for "the next review" needs one, also when nothing else does;
+    # so does a file from outside where nobody would have to look at it.
+    waiting = await shares.has_waiting(session, app)
+    if not (diff.requires_review or waiting or requirement.untrusted):
+        return route, requirement
+    # Whoever let the period of a live version pass gets no second one: with
+    # ``revert_private`` the next version is reviewed before it goes live.
+    late = [
+        r
+        for r in debts
+        if r.due_at < now and (r.on_overdue or preset.post_review.on_overdue) == "revert_private"
+    ]
+    if requirement.mode is ApprovalMode.NONE:
+        if not late:
+            return route, requirement
+        entries = tuple(ApprovalEntry.from_dict(e) for e in approval_rules.entries_of(late[0]))
+        return "pre", replace(requirement, mode=ApprovalMode.BEFORE_USE, entries=entries)
+    live_first = requirement.mode is ApprovalMode.LIVE_FIRST and not late
+    return "post" if live_first else "pre", requirement
 
 
 async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is one transaction
@@ -977,7 +1004,19 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
     promotion = promotion_decision(
         diff, preset, release_digest=digest, report_relevant=manifest.metadata.report_relevant
     )
-    route = await review_route(session, app, risk, preset, diff, debts, now)
+    requirement = await approval_rules.requirement_for(
+        ctx,
+        session,
+        app,
+        manifest,
+        sha,
+        risk,
+        preset,
+        personal=actor.principal.is_personal_account,
+    )
+    route, requirement = await review_route(
+        session, app, risk, requirement, preset, diff, debts, now
+    )
     if route == "pre":
         status, reviewed, promote_now = ReleaseStatus.PENDING_REVIEW, False, False
         review_kind: str | None = "pre"
@@ -986,7 +1025,12 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
     else:
         inherited = base is not None and base.reviewed and not diff.requires_review
         status, reviewed, promote_now = ReleaseStatus.APPROVED, inherited, True
-        sampled = promotion.sampled_for_review and risk.tier > RiskTier.G and route is None
+        # "No approval" means none, a random check afterwards included.
+        sampled = (
+            promotion.sampled_for_review
+            and route is None
+            and requirement.mode is not ApprovalMode.NONE
+        )
         review_kind = "sample" if sampled else None
     await asyncio.to_thread(ctx.bundles.write, app.tenant_id, digest, dict(bundle.files))
     release = Release(
@@ -1016,6 +1060,8 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
             "works_council": risk.works_council.value,
             "audience_size": audience,
             approval_debt.COMPARED_WITH: str(base.id) if base is not None else None,
+            # Who had to approve this version by the rules of today, for good.
+            "requirement": requirement.to_dict(),
         },
         diff=[
             {
@@ -1036,6 +1082,7 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
         dependencies=dict(snapshot_from_bundle(bundle, manifest).dependencies),
         author_snapshot=author_snapshot(actor.principal),
         reviewed=reviewed,
+        self_approved=reviewed and base is not None and base.self_approved,
         sampled=promotion.sampled_for_review,
         promote_on_approval=promote_on_approval,
         status=status,
@@ -1061,6 +1108,8 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
             "tier": risk.tier.value,
             "diff_changes": len(diff.changes),
             "review": review_kind,
+            "approval": requirement.mode.value,
+            "rules_version": requirement.rules_version,
         },
     )
     await _trail_capability_changes(ctx, session, app, release, actor.sub, now)
@@ -1077,12 +1126,16 @@ async def _new_release(  # noqa: PLR0912, PLR0913, PLR0915 - the release flow is
             },
         )
     if review_kind is not None:
-        await _open_review(ctx, session, app, release, review_kind, risk.tier, preset, now)
+        await _open_review(ctx, session, app, release, review_kind, requirement, preset, now)
     await works_council.publish_for_release(
         ctx, session, app, release, manifest, catalog, preset, risk.works_council, now
     )
     if promote_now and promote_on_approval:
-        await promote_unless_held(ctx, session, app, release, actor.sub, now)
+        live = await promote_unless_held(ctx, session, app, release, actor.sub, now)
+        if live and route is None and requirement.mode is ApprovalMode.NONE:
+            # Nobody has to approve, so nothing is left for a waiting share to wait for.
+            activated = await shares.activate_pending(ctx, session, app, release, actor.sub, now)
+            await studio_notices.queue_app_shared(session, app, release, actor.sub, activated)
     elif status == ReleaseStatus.PENDING_REVIEW:
         app.state = AppState.IN_REVIEW
     await session.flush()
@@ -1139,13 +1192,13 @@ async def _open_review(  # noqa: PLR0913 - review facts
     app: App,
     release: Release,
     kind: str,
-    tier: RiskTier,
+    requirement: ApprovalRequirement,
     preset: Preset,
     now: datetime,
 ) -> Review:
-    roles = list(release.risk["required_approver_roles"])
+    roles = list(requirement.keys)
     if kind == "post":
-        due = add_working_days(now, preset.post_review.days)
+        due = add_working_days(now, requirement.days)
     else:
         due = add_working_days(now, int(release.risk["sla_working_days"]) or 1)
     review = Review(
@@ -1153,8 +1206,10 @@ async def _open_review(  # noqa: PLR0913 - review facts
         app_id=app.id,
         release_id=release.id,
         kind=kind,
-        tier=tier.value,
+        tier=release.tier,
         required_roles=roles,
+        entries=[e.to_dict() for e in requirement.entries],
+        on_overdue=requirement.on_overdue,
         status="open",
         due_at=due,
     )
@@ -1167,22 +1222,17 @@ async def _open_review(  # noqa: PLR0913 - review facts
         actor_sub=None,
         now=now,
         subject={"app_id": str(app.id), "release_id": str(release.id), "review_id": str(review.id)},
-        data={"kind": kind, "tier": tier.value, "roles": roles},
+        data={"kind": kind, "tier": release.tier, "roles": roles},
     )
-    recipients = {
-        r: None
-        for role in roles
-        for r in review_recipients(role, preset.review_fallback.notify_roles)
-    }
-    for recipient in recipients:
-        await notify_role(
-            session,
-            app.tenant_id,
-            recipient,
-            "review.requested",
-            app_id=app.id,
-            data={"review_id": str(review.id), "due_at": due.isoformat()},
-        )
+    await notify_approvers(
+        session,
+        app.tenant_id,
+        review.entries,
+        preset.review_fallback.notify_roles,
+        "review.requested",
+        app_id=app.id,
+        data={"review_id": str(review.id), "due_at": due.isoformat()},
+    )
     return review
 
 

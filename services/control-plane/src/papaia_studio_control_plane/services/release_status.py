@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.api.schemas import (
+    ApprovalEntryOut,
     ReleaseDecisionOut,
     ReleaseReviewOut,
     ReleaseWorksCouncilOut,
@@ -27,6 +28,7 @@ from papaia_studio_control_plane.models import (
     WcObjection,
 )
 from papaia_studio_control_plane.services import works_council
+from papaia_studio_control_plane.services.approval_rules import entries_of, entries_out
 
 #: Statuses of a version that never goes live; nothing holds it any more.
 _ENDED = frozenset(works_council.ENDED_RELEASE)
@@ -60,9 +62,11 @@ async def review_states(
     if reviews:
         rows = await session.execute(
             select(ReviewDecision)
+            .join(Review, Review.id == ReviewDecision.review_id)
             .where(
                 ReviewDecision.tenant_id == tenant,
                 ReviewDecision.review_id.in_([r.id for r in reviews.values()]),
+                ReviewDecision.round == Review.round,
             )
             .order_by(ReviewDecision.created_at)
         )
@@ -70,6 +74,7 @@ async def review_states(
             decisions.setdefault(row.review_id, []).append(
                 ReleaseDecisionOut(
                     role=row.role,
+                    self_approval=row.self_approval,
                     decision=row.decision,
                     created_at=row.created_at,
                     reason=row.reason if row.decision in _FOR_AUTHOR else None,
@@ -79,6 +84,7 @@ async def review_states(
         release_id: ReleaseReviewOut(
             status=review.status,
             required_roles=list(review.required_roles),
+            entries=[ApprovalEntryOut.model_validate(e) for e in entries_out(entries_of(review))],
             due_at=review.due_at,
             decisions=decisions.get(review.id, []),
         )

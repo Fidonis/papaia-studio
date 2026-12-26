@@ -18,7 +18,7 @@ from typing import Annotated, Any, Final, Literal
 from pydantic import Field, computed_field, model_validator
 
 from papaia_studio_control_plane.answer_by import answer_by
-from papaia_studio_control_plane.api.schemas import Input, Output
+from papaia_studio_control_plane.api.schemas import ApprovalOut, Input, Output
 
 __all__ = [
     "CapabilityChangeOut",
@@ -179,6 +179,7 @@ class LaunchOut(Output):
         "testgroup",
         "post_review_pending",
         "reviewed",
+        "self_approved",
         "no_approval_needed",
         "rejected",
         "preview",
@@ -269,6 +270,7 @@ class CatalogAppOut(Output):
         "testgroup",
         "post_review_pending",
         "reviewed",
+        "self_approved",
         "no_approval_needed",
         "rejected",
         "preview",
@@ -552,6 +554,8 @@ class PublishPreviewOut(Output):
     """What requesting a release of the draft head would do (nothing is written)."""
 
     commit_id: str
+    #: Who approves this version and when; ``None`` while the draft is not valid.
+    approval: ApprovalOut | None = None
     capability_diff: list[CapabilityChangeOut]
     tier: Tier
     approvers: list[str]

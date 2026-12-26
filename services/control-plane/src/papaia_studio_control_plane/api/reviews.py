@@ -10,11 +10,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.api.schemas import (
+    ApprovalEntryOut,
     ReviewApproveIn,
     ReviewChangesIn,
     ReviewDecisionOut,
     ReviewDelegateIn,
     ReviewOut,
+    ReviewReassignIn,
     ReviewRejectIn,
     ReviewRoleIn,
 )
@@ -36,9 +38,10 @@ from papaia_studio_control_plane.models import (
     ReviewDecision,
 )
 from papaia_studio_control_plane.pagination import Page, PageDep, paginate
-from papaia_studio_control_plane.roles import COMPLIANCE_READERS
+from papaia_studio_control_plane.roles import COMPLIANCE_READERS, Role
 from papaia_studio_control_plane.services import builder
 from papaia_studio_control_plane.services import reviews as service
+from papaia_studio_control_plane.services.approval_rules import entries_of, entries_out
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import status_for
 from papaia_studio_core.qualification import QualificationLevel
@@ -128,9 +131,12 @@ async def _outs(
         (
             await session.execute(
                 select(ReviewDecision)
+                .join(Review, Review.id == ReviewDecision.review_id)
                 .where(
                     ReviewDecision.tenant_id == actor.tenant,
                     ReviewDecision.review_id.in_({r.id for r in reviews}),
+                    # Approvals from before a reassignment do not count.
+                    ReviewDecision.round == Review.round,
                 )
                 .order_by(ReviewDecision.created_at)
             )
@@ -152,6 +158,7 @@ async def _outs(
                 created_at=row.created_at,
                 decided_by_name=names.get(row.approver_sub),
                 reason=row.reason,
+                self_approval=row.self_approval,
             )
         )
     out: list[ReviewOut] = []
@@ -167,6 +174,9 @@ async def _outs(
         out.append(
             ReviewOut(
                 **{field: getattr(review, field) for field in _ROW_FIELDS},
+                entries=[
+                    ApprovalEntryOut.model_validate(e) for e in entries_out(entries_of(review))
+                ],
                 app_name=app.name if app else None,
                 app_slug=app.slug if app else None,
                 claimed_by_me=review.claimed_by == actor.sub,
@@ -216,7 +226,8 @@ async def _visible(
     ctx: ContextDep, session: SessionDep, actor: ActorDep, review_id: uuid.UUID
 ) -> Review:
     review = await service.get_review(session, actor.tenant, review_id)
-    if actor.has_role(*COMPLIANCE_READERS) or review.claimed_by == actor.sub:
+    # Administrators open a review to move it to other approvers; the code stays closed to them.
+    if actor.has_role(*COMPLIANCE_READERS, Role.PLATFORM_ADMIN) or review.claimed_by == actor.sub:
         return review
     preset = await active_preset(ctx, session, actor.tenant)
     level = status_for(actor, preset, ctx.clock()).level
@@ -337,6 +348,23 @@ async def request_changes(
 ) -> ReviewOut:
     """Send a review before release back to the author with a comment."""
     review = await service.request_changes(ctx, session, actor, review_id, body.role, body.comment)
+    return await _out(ctx, session, actor, review)
+
+
+@router.post("/{review_id}:reassign", response_model=ReviewOut)
+async def reassign(
+    review_id: uuid.UUID,
+    body: ReviewReassignIn,
+    ctx: ContextDep,
+    session: SessionDep,
+    actor: ActorDep,
+) -> ReviewOut:
+    """Move an open review to the approvers of the rule in force (administrators, with a reason).
+
+    Decides nothing: the review stays open and approvals given so far no longer
+    count. ``409 approvers_unchanged`` when the rule names the same approvers.
+    """
+    review = await service.reassign(ctx, session, actor, review_id, body.reason)
     return await _out(ctx, session, actor, review)
 
 
