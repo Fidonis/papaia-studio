@@ -43,6 +43,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Approval rules** (ADR-0109): administrators choose for team apps "no approval", "live first, check within N days"
+  or "before use", and for personal or confidential data, sending and writing "live first" or "before use". They name
+  people, groups of the directory or roles, any one of whom decides, and can ask for a further approval for a connection, a data
+  source, a target or a team. Without rules nothing changes, and choosing a profile keeps them. Harmless and specially protected
+  apps, uploaded files and the works council cannot be configured. API: `GET /api/v1/approval-rules`,
+  `PUT /api/v1/config/approval-rules/default`.
+- Before submitting, the author reads in one sentence who approves the version and when, or that nobody has to.
+- Administrators can reassign an open review to the people the rules name today, with a reason; they get a task when
+  nobody can decide a review or a rule.
+- An approval the author gave herself is shown as "Approved by the author".
 - Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
   directly (ADR-0105). Authors choose them under "On the phone" (`spec.home_screen`); the frame bar and the
   builder show a QR code, the steps for iPhone and Android, or the browser's own installation. The web app
@@ -209,6 +219,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- With the platform's four-eyes setting off, one person may give several approvals of one version in the tiers T and H.
+  K always needs two people. An approval can no longer be delegated to somebody who worked on the version, and it ends when
+  the person who delegated it may no longer decide (ADR-0109). Database migration 0037.
 - **The platform setting `approvals.four_eyes` decides every approval** (Fidonis/papaia#808, ADR-0106;
   `docs/governance/four-eyes.md`). While it is off, **the default of the papaia platform**, the person who
   submitted something may decide it herself: policy versions, every configuration change (role mappings,

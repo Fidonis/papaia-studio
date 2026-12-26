@@ -22,6 +22,28 @@ post-review for lower tiers and hide sensitive classes from the interface (resol
 author may approve her own version is not a preset rule: it follows the platform four-eyes
 setting, see [four-eyes.md](four-eyes.md).
 
+## Rules of the organisation
+
+Administrators can replace the preset's answer for T and H and add people for a connection, a data source, a
+target or a team ([ADR-0109](../adr/0109-administrators-decide-who-approves-a-version.md),
+[approval-rules.md](../architecture/approval-rules.md)):
+
+| Tier | Row | Choices |
+|---|---|---|
+| G | Only for me, harmless | fixed: no approval |
+| T | For a team | no approval, live first with a check within N working days, before use |
+| H | Personal or confidential data, sending, writing into other systems | live first, before use |
+| K | Specially protected | fixed: the preset's people (data owner and data protection at least), before use, two people |
+
+- An entry lists people, groups (by directory id) and roles; any one decides it. Two entries are two decisions.
+- Additional rules only add. The works council's approval cannot be configured away. A row for H replaces the
+  automatic information-security approval for targets.
+- Uploaded files and service accounts always need an approval.
+- Rules count from the next version. Requirement, names and rule version are frozen with each version.
+- An entry nobody can decide waits and gives administrators a task; they reassign the review with a reason.
+
+Without a document everything on this page about presets applies unchanged.
+
 ## Who reviews what
 
 | Reviewer | Reviews | Must have |

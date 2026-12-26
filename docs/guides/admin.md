@@ -174,6 +174,21 @@ For finer changes, edit the preset ([presets.md](../governance/presets.md)), rec
 agreement version if applicable, and adjust policy files. Changes need an approval, by a second
 administrator while the platform's four-eyes setting is on ([four-eyes.md](../governance/four-eyes.md)).
 
+## Approval rules
+
+Who approves a version comes from the organisation profile until you say otherwise
+([ADR-0109](../adr/0109-administrators-decide-who-approves-a-version.md)). For apps of a team you choose "no approval",
+"live first, check within N days" or "before use"; for personal or confidential data, sending and writing into other
+systems "live first" or "before use". Harmless apps never need an approval, and specially protected data always needs
+the data owner and data protection. Name people, groups or roles: any one of them decides, so a stand-in is a second name.
+Further rules add people for a connection, a data source, a target or a team.
+
+- The rules count from the next version. Running versions keep running; those below the rules are listed.
+- Uploaded files are approved even where the rule says "no approval".
+- When a group was deleted or a person left, versions wait and you get a task. Change the rule, then choose
+  **Reassign** on the review.
+- Fields and calls for scripts: [approval-rules.md](../architecture/approval-rules.md).
+
 ## What is new in release 0.2
 
 | Task | Where | Guide |
