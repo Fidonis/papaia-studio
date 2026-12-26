@@ -287,6 +287,9 @@ class Settings(BaseSettings):
     page_size_default: Annotated[int, Field(ge=1, le=500)] = 50
     page_size_max: Annotated[int, Field(ge=1, le=1000)] = 200
     idempotency_retention_hours: Annotated[int, Field(ge=1, le=720)] = 24
+    #: Start although a key does not fit the stored data (ADR-0107). Only for a
+    #: key that is lost for good: what was made with it stays unreadable.
+    allow_changed_keys: bool = False
     #: Read-only directory of catalog documents (connectors, data sources,
     #: views, LLM models) applied at start-up when the entry does not exist yet
     #: (B-4EYES, ADR-0035). The host operator controls it like the secrets, so

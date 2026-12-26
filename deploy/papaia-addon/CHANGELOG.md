@@ -37,6 +37,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ### Changed
 - The install generates the six keys as `PAPAIA_STUDIO_*_COOKIE_SECRET` (ADR-0107, #19). `PAPAIA_STUDIO_*_KEY` is empty
   in `.env.example` and takes keys of your own, which win over the generated ones.
+- `papaia-studio-migrate` and the control plane refuse to start with a key that does not fit the stored data and name it;
+  `PAPAIA_STUDIO_ALLOW_CHANGED_KEYS` starts anyway when the key is lost.
 - Approvals follow the platform setting `approvals.four_eyes` without exceptions (ADR-0106).
 - `papaia-studio-postgres` runs the image `ghcr.io/fidonis/papaia-studio-postgres` instead of the official
   `postgres:16.16-alpine`: the same PostgreSQL without the helper `gosu` (ADR-0101).

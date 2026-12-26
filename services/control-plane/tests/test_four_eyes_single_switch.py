@@ -320,6 +320,31 @@ async def test_clearing_a_forced_audit_flag(
         assert (await _event(ctx, "app.audit_relevant_changed"))["selbstfreigabe"] is True
 
 
+@pytest.mark.parametrize("mode", MODES)
+async def test_clearing_the_flag_compares_persons_not_accounts(
+    flow: Any, ctx: AppContext, tmp_path: Path, mode: str
+) -> None:
+    _mode(ctx, tmp_path, mode)
+    app_id, _ = await flow.shared_app_in_review()
+    path = f"/api/v1/apps/{app_id}:set-audit-relevant"
+    admin = _fresh({**ADMIN, "person": "p-adm"})
+    reason = {"reason": "Internal audit scope 2027"}
+    forced = await flow.api.request(
+        "POST", path, "u-adm", claims=admin, json={"value": True, **reason}
+    )
+    assert forced.status_code == 200, forced.text
+    clear = {"value": False, **reason}
+    twin = await flow.api.request("POST", path, "u-adm-2", claims=admin, json=clear)
+    if _outcome(twin, mode):
+        assert (await _event(ctx, "app.audit_relevant_changed"))["selbstfreigabe"] is True
+        return
+    other = await flow.api.request(
+        "POST", path, "u-iso", claims=_fresh({"roles": ("iso",), "person": "p-iso"}), json=clear
+    )
+    assert other.status_code == 200, other.text
+    assert "selbstfreigabe" not in await _event(ctx, "app.audit_relevant_changed")
+
+
 # -- what the console sees ---------------------------------------------------------------
 
 

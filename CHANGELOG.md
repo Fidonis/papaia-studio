@@ -235,6 +235,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   line and guides no longer promise a second person where the setting decides.
 - The papaia add-on generates its six keys at install (ADR-0107, #19); an install without questions starts.
   Keys in `PAPAIA_STUDIO_*_KEY` stay in force and are never replaced. The gateway also reads keys in base64url.
+- The control plane refuses to start (exit status 4) with a trail, signing or data key that does not fit the stored
+  data, and names the variable. `PAPAIA_STUDIO_CP_ALLOW_CHANGED_KEYS` starts anyway when a key is lost (ADR-0107).
 - **Registrations of chat clients stored earlier had no effect and take effect now.** Look through the list
   after the update. The names `papaia-studio-cli`, `papaia-studio-builder-mcp` and `papaia-work` can no
   longer be registered. Update gateway and control plane together (`docs/operations/upgrades.md`).

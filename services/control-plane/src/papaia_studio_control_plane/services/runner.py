@@ -114,7 +114,7 @@ __all__ = [
 #: forms, never same-origin, popups, top navigation or downloads.
 FRAME_SANDBOX = "allow-scripts allow-forms allow-modals"
 _SUPPORT_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-_PURPOSE_PROBLEM = "problem-report"
+PURPOSE_PROBLEM = "problem-report"
 _WORD = re.compile(r"[a-z0-9äöüß]{3,}")
 _STOP = frozenset(
     {
@@ -534,7 +534,7 @@ async def report_problem(  # noqa: PLR0913 - report facts
     if not visible:
         raise not_found("app")
     nonce, ciphertext = ctx.data_sealer.seal(
-        message.encode("utf-8"), tenant=actor.tenant, purpose=_PURPOSE_PROBLEM
+        message.encode("utf-8"), tenant=actor.tenant, purpose=PURPOSE_PROBLEM
     )
     now = ctx.clock()
     pseudonym = await ctx.trail.pseudonymize(session, actor.tenant, actor.sub)
@@ -627,7 +627,7 @@ async def my_problem_reports(
 def problem_message(ctx: AppContext, row: ProblemReport) -> str:
     """Decrypted message of a report."""
     return ctx.data_sealer.open(
-        row.nonce, row.message_ciphertext, tenant=row.tenant_id, purpose=_PURPOSE_PROBLEM
+        row.nonce, row.message_ciphertext, tenant=row.tenant_id, purpose=PURPOSE_PROBLEM
     ).decode("utf-8")
 
 

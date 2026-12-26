@@ -370,8 +370,9 @@ makes that form only for this ending (ADR-0107). A key in `PAPAIA_STUDIO_<name>_
 
 - **Your own keys:** set all six `PAPAIA_STUDIO_*_KEY` before the first start, each from `openssl rand -base64 32`.
 - **Installations from before 0.3** keep their `PAPAIA_STUDIO_*_KEY`. The upgrade adds generated values that are not
-  used. Never empty or change a key that is in use: Studio would start with another key and could not read what
-  is stored. A key that still says `CHANGE_ME` has never been used; empty it.
+  used. Never empty or change a key that is in use: it could not read what is stored. The control plane refuses
+  to start with such a key and names it; for the two keys of the gateway people sign in again and the access log goes
+  on under new pseudonyms ([When a key does not fit](https://github.com/Fidonis/papaia-studio/blob/main/docs/operations/backup-restore.md#when-a-key-does-not-fit)). A key that still says `CHANGE_ME` has never been used; empty it.
 - **Backup:** core backups that include the configuration directory contain them; a restore needs the `.env` of the
   same installation.
 
