@@ -24,8 +24,8 @@ also shows what became of the request ([below](#workflows-in-papaia-flow)).
 ## Targets (administrator)
 
 Mail and webhook targets are configuration documents, applied with `papaia-studio config apply` or
-`PUT /api/v1/config/egress-targets/{name}`. New targets and changes take effect after a second
-administrator approves them under Administration → Policies → **Pending changes** (four eyes). The tab
+`PUT /api/v1/config/egress-targets/{name}`. New targets and changes take effect after an
+administrator approves them under Administration → Policies → **Pending changes**, a second one while four eyes are on. The tab
 Administration → Data directory → **Outgoing targets** lists every target; mail and webhook targets are
 shown there for viewing only.
 
@@ -60,7 +60,7 @@ Apps start a workflow through a target of the channel `flow`. Nothing has to be 
    for platform administrators; it opens **Outgoing targets** with the form filled in.
 2. A platform administrator checks name, highest data class and the groups that read requests in Flow, and
    proposes the target. Keep the suggested name: apps that are being built already use it.
-3. A second administrator approves the proposal. The request closes, and the workflow can be started.
+3. An administrator approves the proposal, a second one while four eyes are on. The request closes, and the workflow can be started.
 
 **Decline** closes a request without enabling anything; give a reason, the person who asked reads it in
 the builder. Integration administrators see open requests but cannot decide them. A request nobody

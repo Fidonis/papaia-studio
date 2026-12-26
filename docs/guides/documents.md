@@ -25,7 +25,8 @@ photo or PDF ─► dialog of the platform makes pictures ─► gateway stores 
    papaia Studio ships no model.
 2. **An entry in Studio's catalog** that says "The model reads images": *Administration → Data catalog → Language
    models → Add a model*. Enter the address, the model name, where the gateway finds the key (never the key itself),
-   the location and the highest class. A second administrator approves it under *Policies → Pending changes*.
+   the location and the highest class. An administrator approves it under *Policies → Pending
+   changes*, a second one while four eyes are on.
 
    The same as a document for `papaia-studio admin apply`:
 
@@ -64,7 +65,7 @@ what it found: works, nobody answers, key refused, the key does not open this mo
 answers in another form, or did not see the picture. No data of yours goes out, neither key nor answer is shown, and
 the test is recorded in the audit log.
 
-A new or changed entry can be tested only after the second person has approved it: until then the gateway does not
+A new or changed entry can be tested only after it is approved: until then the gateway does not
 call an address on the word of one person ([ADR-0110](../adr/0110-models-set-up-and-tested-in-the-console.md)).
 
 Three answers are for operations: an address that is not allowed has to be added to

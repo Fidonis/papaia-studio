@@ -6,9 +6,9 @@ export const modelsEn: Widen<typeof modelsDe> = {
   state: "State",
   on: "Switched on",
   off: "Switched off",
-  waiting: "Waiting for a second person",
+  waiting: "Waiting for approval",
   toChanges: "Waiting changes",
-  fourEyes: "Switching off and on applies at once. New models and every other change need a second administrator. Only then can you test the model.",
+  fourEyes: "Switching off and on applies at once. New models and every other change need an approval, by a second person while the four-eyes principle is on. Only then can you test the model.",
   modelName: "Model name",
   key: "Key",
   noKey: "no key",
@@ -17,7 +17,7 @@ export const modelsEn: Widen<typeof modelsDe> = {
   addIntro: "Studio ships no models. Enter where your model runs and which data it may get.",
   editTitle: "Edit “{name}”",
   editFor: "Edit “{name}”",
-  editIntro: "What is in force stays in force until a second person agrees.",
+  editIntro: "What is in force stays in force until it is approved.",
   replacesWaiting: "A change is already waiting for this model. Your new change replaces it.",
   alias: "Name in Studio",
   aliasHint: "People choose the model under this name when they build: lowercase letters, digits, dot, hyphen and underscore.",
@@ -87,6 +87,6 @@ export const modelsEn: Widen<typeof modelsDe> = {
   platformSteps: {
     first: "Operations sets up a model that reads images in the model gateway of the platform, under the name papaia-documents, and restarts the platform.",
     second: "Choose “Add a model” here. Address, key and name are already filled in.",
-    third: "A second administrator agrees. Then test the model.",
+    third: "Approve, by a second person while the four-eyes principle is on. Then test the model.",
   },
 };

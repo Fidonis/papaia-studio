@@ -173,7 +173,7 @@ const columns: Column<App>[] = [
 ### Dangerous actions
 
 Use `ConfirmDialog` with `tone="danger"`, a description of the impact (who
-loses access, how fast, what the second person must do) and, for emergency stops
+loses access, how fast, what the person who confirms must do) and, for emergency stops
 and deletions, `confirmPhrase` set to the object's slug or name.
 
 ### Form errors

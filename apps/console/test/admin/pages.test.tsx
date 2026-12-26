@@ -392,6 +392,24 @@ describe("settings", () => {
     expect(within(card).getByRole("button", { name: /^Reject/u })).toBeDisabled();
   });
 
+  it("lets the proposer decide her own change while four eyes are off", async () => {
+    renderApp("/admin/settings?tab=branding", {
+      routes: {
+        ...ROUTES,
+        "GET /api/v1/me": { ...(ROUTES["GET /api/v1/me"] as object), four_eyes: "off" },
+        "GET /api/v1/branding": effective,
+        "GET /api/v1/admin/branding": { ...adminBranding, pending: pending(true) },
+      },
+      session: ADMIN,
+    });
+    const card = await screen.findByTestId("branding-pending");
+    await waitFor(() => {
+      expect(within(card).getByRole("button", { name: /^Approve/u })).toBeEnabled();
+    });
+    expect(within(card).getByRole("button", { name: /^Reject/u })).toBeEnabled();
+    expect(within(card).getByText(/^This is how the console looks/u)).toBeInTheDocument();
+  });
+
   it("lets a second administrator approve or reject the waiting change", async () => {
     const id = pending(false).change_id;
     const { calls, container } = renderApp("/admin/settings?tab=branding", {

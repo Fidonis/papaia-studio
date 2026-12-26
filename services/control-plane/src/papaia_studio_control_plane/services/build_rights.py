@@ -18,7 +18,7 @@ import uuid
 from datetime import date, datetime
 from typing import Final, Literal
 
-from sqlalchemy import select, update
+from sqlalchemy import select, true, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -156,8 +156,13 @@ async def close_open(ctx: AppContext, session: AsyncSession, actor: Actor) -> No
         await _trail(ctx, session, actor, row, TrailEventType.BUILD_REQUEST_CLOSED)
 
 
-async def open_requests(session: AsyncSession, actor: Actor) -> list[OpenRequest]:
-    """Open requests of other people with their display name, newest per person first."""
+async def open_requests(
+    session: AsyncSession, actor: Actor, *, others_only: bool = True
+) -> list[OpenRequest]:
+    """Open requests with their display name, newest per person first.
+
+    ``others_only`` leaves out the caller's own (platform four-eyes setting on, ADR-0106).
+    """
     rows = (
         await session.execute(
             select(BuildRequest, PrincipalRecord.display_name)
@@ -169,7 +174,7 @@ async def open_requests(session: AsyncSession, actor: Actor) -> list[OpenRequest
             .where(
                 BuildRequest.tenant_id == actor.tenant,
                 BuildRequest.state == "open",
-                BuildRequest.sub != actor.sub,
+                BuildRequest.sub != actor.sub if others_only else true(),
             )
             .order_by(BuildRequest.day.desc())
             .limit(_MAX_OPEN)

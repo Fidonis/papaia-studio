@@ -1,7 +1,7 @@
 /** English texts of the preset editor (C6, `adminArea.policies.editor.*`). */
 export const presetEditorEn = {
   open: "New preset from …",
-  openIntro: "Start from the active preset or a shipped one, change what you need, check the changes against the active preset and propose. Nothing changes until a second person approves.",
+  openIntro: "Start from the active preset or a shipped one, change what you need, check the changes against the active preset and propose. Nothing changes until the proposal is approved.",
   base: "Start from",
   baseActive: "Active preset ({name})",
   baseBuiltin: "Shipped preset “{name}”",
@@ -39,12 +39,12 @@ export const presetEditorEn = {
   effect: "Effect",
   weakens: "Weakens protection",
   neutral: "No weakening",
-  weakenSummary: { one: "{count} change weakens protection. The second person sees this mark too.", other: "{count} changes weaken protection. The second person sees this mark too." },
+  weakenSummary: { one: "{count} change weakens protection. Whoever approves sees this mark too.", other: "{count} changes weaken protection. Whoever approves sees this mark too." },
   unifiedDiff: "Changes as YAML diff",
   propose: "Propose",
   proposeDisabled: "Fix the problems listed above before you propose.",
-  proposed: "Proposal saved. Another administrator must approve it before it takes effect.",
-  fourEyes: "Proposing changes nothing yet. Another platform administrator approves the proposal; with a works council, changes to works-council settings are approved by a works-council member.",
+  proposed: "Proposal saved. It has to be approved before it takes effect.",
+  fourEyes: "Proposing changes nothing yet. A platform administrator approves the proposal, another one while the four-eyes principle is on; with a works council, changes to works-council settings are approved by a works-council member.",
   showChanges: "Show changes",
   changesOf: "Changes of {name}, version {version}",
 } as const;

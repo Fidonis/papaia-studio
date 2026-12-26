@@ -31,8 +31,8 @@ Person drückt die Schaltfläche ─► Fenster der Plattform nimmt auf (höchst
    bieten das. papaia Studio bringt kein solches Modell mit.
 2. **Einen Eintrag im Modellkatalog** (*Verwaltung → Datenkatalog → Modelle*) wie für jedes andere
    Modell: Adresse, Standort (`local`, `eu`, `third_country`), höchste Datenklasse,
-   Auftragsverarbeitung. Eine zweite Person aus der Verwaltung stimmt zu. Geben Sie dem Modell einen
-   eigenen Alias, zum Beispiel `speech`. Sobald die Einstellung unten gilt, schickt *Testen* in dieser Liste dem
+   Auftragsverarbeitung. Jemand aus der Verwaltung stimmt zu, bei eingeschaltetem
+   Vier-Augen-Prinzip eine zweite Person. Geben Sie dem Modell einen eigenen Alias, zum Beispiel `speech`. Sobald die Einstellung unten gilt, schickt *Testen* in dieser Liste dem
    Modell einen Ton und sagt, ob es Aufnahmen annimmt.
 3. **Die Einstellung** `PAPAIA_STUDIO_SPEECH_MODEL` des Gateways mit diesem Alias (Compose und
    papaia-Add-on: in der `.env`; Helm: `speech.model`), danach den Container des Gateways neu

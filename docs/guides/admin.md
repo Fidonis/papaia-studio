@@ -69,7 +69,7 @@ spec:
 - Functions used by dashboards should return `structuredContent` with an `outputSchema` (DAT-09).
 - After an integration changes its version, review schema drift and re-pin.
 - `data_owner` names who decides about the source's data: `person:<sub>` or `group:<name>`. The
-  integration list shows "Not set" until one is named. Changing it needs a second administrator.
+  integration list shows "Not set" until one is named. Changing it needs an approval.
 - `origin` records where the entry came from: `platform:<add-on>/<id>@<version>` for a source
   connected from the platform services catalogue (ADR-0070), `platform:core:<service>/<id>@<version>`
   for a service of the core itself, absent for one registered by hand.
@@ -78,8 +78,8 @@ spec:
 
 **Administration → Integrations** lists what the papaia platform offers
 (`PAPAIA_STUDIO_CP_PLATFORM_SERVICES_FILE`). An offer grants nothing. **Enable** creates an
-integration proposal (disabled, `pending_creation`); it applies only after a second administrator
-*and* the named data owner approved it, two people other than the proposer. Pin the functions
+integration proposal (disabled, `pending_creation`); it applies only after an administrator
+*and* the named data owner approved it: two people other than the proposer while four eyes are on. Pin the functions
 afterwards as usual. A source that disappears from the catalogue is marked missing and every
 integration made from it is refused with `source_missing` until it returns. The emergency stop level
 `source` (`platform:<add-on>` or `platform:<add-on>/<id>`) stops everything connected from it.
@@ -115,7 +115,7 @@ use aggregating queries and `k_min ≥ 5`.
 ## Model catalog
 
 **Administration → Data catalog → Language models** adds, changes, switches off and tests models. Switching off and on applies at
-once and withdraws a change that still waits; everything else needs a second administrator (Policies → Pending changes).
+once and withdraws a change that still waits; everything else needs an approval, by a second administrator while four eyes are on (Policies → Pending changes).
 The form asks where the gateway finds the key, never for the key. **Test** works for models in force and says in one
 sentence what is wrong ([ADR-0110](../adr/0110-models-set-up-and-tested-in-the-console.md)). An entry with several
 addresses is created as a document and can then be changed in the console. The same as a document:
@@ -163,7 +163,7 @@ apps through the builder MCP server, each with a switch and a highest data class
 | Change | Applies |
 |---|---|
 | Switch off, lower the data class, rename | At once, also to running connections |
-| Add a program, switch on, raise the data class | After a second administrator approved it (Policies → Pending changes) |
+| Add a program, switch on, raise the data class | After an approval, by a second administrator while four eyes are on (Policies → Pending changes) |
 
 A change that applies at once withdraws one that still waits for the same program. The built-in client
 `papaia-studio-builder` works without a registration and can be switched off here as well. The switch for all
@@ -177,14 +177,14 @@ Start with the **organisation profile** (Administration → Settings → Organis
 professional practice, mid-sized (with or without works council) or large. It selects a preset and
 hides administration areas small organisations do not need ([size-profiles.md](../governance/size-profiles.md)).
 For finer changes, edit the preset ([presets.md](../governance/presets.md)), record the framework
-agreement version if applicable, and adjust policy files. Changes need a second administrator (four
-eyes).
+agreement version if applicable, and adjust policy files. Changes need an approval, by a second
+administrator while the platform's four-eyes setting is on ([four-eyes.md](../governance/four-eyes.md)).
 
 ## What is new in release 0.2
 
 | Task | Where | Guide |
 |---|---|---|
-| Approve new integrations, data sources and models (second person) | Data directory → pending entries | [catalog-changes.md](../operations/catalog-changes.md) |
+| Approve new integrations, data sources and models (second person while four eyes are on) | Data directory → pending entries | [catalog-changes.md](../operations/catalog-changes.md) |
 | End someone's sessions and sign-ins at once | Administration > Overview, card "End a person's access" | [deprovisioning.md](../operations/deprovisioning.md#end-access-at-once) |
 | Register MS SQL, file (DATEV), OData and Power BI sources | Data catalog → Sources | [data-views-mssql.md](../connectors/data-views-mssql.md), [datev-csv-pattern.md](datev-csv-pattern.md), [odata.md](../connectors/odata.md), [power-bi.md](../connectors/power-bi.md) |
 | Choose who the source sees (platform or person) | Source → identity | [data-views-identity.md](../connectors/data-views-identity.md) |
@@ -205,8 +205,8 @@ eyes).
   that apps can show what became of a request. People see, export and delete this list in
   My area. Deleting it does not end a workflow in Flow. The deletion has a receipt and is applied again
   with the deletion journal after a restore.
-- **Corrections** (Art. 16 GDPR) reach the privacy coordinators as a task; make sure at least two people
-  hold this role, because nobody closes their own request.
+- **Corrections** (Art. 16 GDPR) reach the privacy coordinators as a task; while four eyes
+  are on, make sure at least two people hold this role, because nobody then closes their own request.
 - **Requests to enable a workflow for apps** appear in the task list of platform administrators and open
   the target administration of the data catalog. Integration administrators see them there. A declined
   request tells the person why; one nobody answers ends after 90 days.

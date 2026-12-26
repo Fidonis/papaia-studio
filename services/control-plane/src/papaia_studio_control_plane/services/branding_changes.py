@@ -2,9 +2,10 @@
 
 A branding change (name, tagline, colour), a logo upload, a logo removal
 and a reset are *proposed*: they wait as a :class:`ConfigChange` of the
-collection ``branding`` until a second platform administrator approves them
-through ``POST /config-changes/{id}:approve``. The proposer can neither
-approve nor reject their own change. A newer proposal supersedes the older
+collection ``branding`` until a platform administrator approves them
+through ``POST /config-changes/{id}:approve``. The proposer decides her own
+change only while the platform four-eyes setting is off (Fidonis/papaia#808).
+A newer proposal supersedes the older
 one, so at most one branding change waits at a time.
 
 A proposed logo is not part of the change document (it may be 512 KiB of
@@ -89,7 +90,7 @@ def check_version(row: TenantBranding | None, version: int | None) -> None:
 
 
 async def pending_change(session: AsyncSession, tenant: str) -> ConfigChange | None:
-    """The branding change that waits for a second administrator, if any."""
+    """The branding change that waits for an approval, if any."""
     return (
         await session.execute(
             select(ConfigChange)
@@ -121,7 +122,7 @@ async def propose(
     *,
     logo: tuple[bytes, str] | None = None,
 ) -> ConfigChange | None:
-    """Queue ``spec`` for a second administrator; ``None`` when it changes nothing."""
+    """Queue ``spec`` for approval; ``None`` when it changes nothing."""
     current_row = await service.get_branding(session, actor.tenant)
     current = state(current_row)
     proposed = proposed_state(current, spec)

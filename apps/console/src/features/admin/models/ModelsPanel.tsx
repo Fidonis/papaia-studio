@@ -3,7 +3,7 @@
  * and switch off a model, and test one that is in force.
  *
  * Adding and changing send the same document as `papaia-studio admin apply`
- * and wait for a second person; the server decides that, and the page says
+ * and wait for an approval; the server decides that, and the page says
  * what the answer says. The key of a model never passes through here: the form
  * holds only the name of the place where the gateway finds it, and drops
  * anything that is no such name before it is kept or shown.

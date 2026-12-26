@@ -44,7 +44,6 @@ from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
 from papaia_studio_control_plane.errors import (
     ProblemError,
     conflict,
-    forbidden,
     not_found,
     unprocessable,
 )
@@ -55,7 +54,9 @@ from papaia_studio_control_plane.pagination import Page, PageDep, paginate
 from papaia_studio_control_plane.roles import COMPLIANCE_READERS, Role
 from papaia_studio_control_plane.services import apps as service
 from papaia_studio_control_plane.services import (
+    configdocs,
     deputy_picker,
+    four_eyes,
     lifecycle,
     release_status,
     reviews,
@@ -664,15 +665,22 @@ async def set_audit_relevant(
 ) -> AppOut:
     """Force review of every change of an app (platform administrators, ISO).
 
-    Clearing the forced flag weakens protection, so a different person than
-    the one who set it must do it (``403 four_eyes_required``).
+    Clearing the forced flag weakens protection, so it follows the platform
+    four-eyes setting (Fidonis/papaia#808): while it is on, a different person
+    than the one who set it must do it (``403 four_eyes_required``); while it
+    is off, she may clear it herself, flagged ``selbstfreigabe: true``.
     """
     actor.require_role(Role.PLATFORM_ADMIN, Role.ISO)
     app = await get_app(session, actor.tenant, app_id, for_update=True)
     if app.audit_relevant_forced == body.value:
         return AppOut.model_validate(app)
-    if not body.value and app.audit_relevant_forced_by == actor.sub:
-        raise forbidden("four_eyes_required", "Another person must clear the flag you set.")
+    flag = four_eyes.decide_own(
+        ctx.settings,
+        own=not body.value
+        and app.audit_relevant_forced_by is not None
+        and await configdocs.is_same_person(session, actor, app.audit_relevant_forced_by),
+        detail="Another person must clear the flag you set.",
+    )
     app.audit_relevant_forced = body.value
     app.audit_relevant_forced_by = actor.sub if body.value else None
     app.updated_at = ctx.clock()
@@ -683,6 +691,6 @@ async def set_audit_relevant(
         actor_sub=actor.sub,
         now=ctx.clock(),
         subject={"app_id": str(app.id)},
-        data={"value": body.value, "reason": body.reason},
+        data={"value": body.value, "reason": body.reason, **flag},
     )
     return AppOut.model_validate(app)

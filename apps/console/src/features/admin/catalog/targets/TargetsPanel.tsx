@@ -4,7 +4,7 @@
  * Processes of papaia Flow that apps may start or signal, with their state,
  * and the open requests of authors to enable one. A request opens a form with
  * name and workflow filled in. The proposal goes the way of every outgoing
- * target (configuration as code): it takes effect once a second administrator
+ * target (configuration as code): it takes effect once an administrator
  * approved it. It names neither address nor connector, so the gateway uses the
  * platform's Flow. Mail and webhook targets are listed, not edited.
  */

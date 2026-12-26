@@ -644,7 +644,7 @@ async def put_settings(
     current = TenantSettings.model_validate(row.spec if row is not None else {})
     if weakens_protection(current, body):
         # New link hosts, looser budgets or a softer anomaly response wait for
-        # a second administrator; what is in force stays (HTTP 202, ADR-0030).
+        # an approval; what is in force stays (HTTP 202, ADR-0030).
         diff = configdocs.unified_diff(
             SETTINGS_COLLECTION, SETTINGS_NAME, row.spec if row is not None else None, spec
         )
@@ -664,14 +664,14 @@ async def put_settings(
 async def select_preset(
     body: PresetSelectIn, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> PolicyOut:
-    """Propose a built-in preset; a second administrator approves it under ``/policies``."""
+    """Propose a built-in preset; an administrator approves it under ``/policies``."""
     if body.preset not in list_builtin_presets():
         raise unprocessable("unknown_preset", "This preset does not exist.")
     content = yaml.safe_dump(
         load_preset(body.preset).model_dump(mode="json"), sort_keys=True, allow_unicode=True
     )
     row = await policies.propose(ctx, session, actor, content)
-    # The caller proposed it, so a second person has to approve.
+    # The caller proposed it, so it is her own while it waits.
     fields = {name: getattr(row, name) for name in PolicyOut.model_fields if name != "is_own"}
     return PolicyOut(**fields, is_own=True)
 

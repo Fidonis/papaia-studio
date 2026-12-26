@@ -108,7 +108,7 @@ _SHARED = _rules(
 
 #: Configuration-as-code for ``papaia-studio admin export|apply`` (CLI only). A
 #: change of an existing catalog entry, of power-granting documents or a
-#: weakening of tenant settings only *proposes*: a second person approves in
+#: weakening of tenant settings only *proposes*: it is approved in
 #: the browser, which needs a step-up sign-in (ADR-0030).
 _CLI_ONLY = _rules(
     (

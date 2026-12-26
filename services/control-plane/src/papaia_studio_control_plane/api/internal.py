@@ -1061,7 +1061,7 @@ async def record_model_test(
     """Allow and record a test request for the asserted person, before the gateway sends it.
 
     Only platform administrators, who also propose models, and only an address in
-    force: a model that waits for a second person or is switched off is not found.
+    force: a model that waits for approval or is switched off is not found.
     """
     actor = await _requesting_actor(request, ctx, session, tenant)
     actor.require_role(Role.PLATFORM_ADMIN)

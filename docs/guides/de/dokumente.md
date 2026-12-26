@@ -26,8 +26,8 @@ Foto oder PDF ─► Dialog der Plattform macht Bilder ─► Gateway speichert 
    beantwortet. papaia Studio liefert kein Modell mit.
 2. **Einen Eintrag im Katalog von Studio** mit „Das Modell liest Bilder“: *Verwaltung → Datenkatalog → Modelle →
    Modell hinzufügen*. Tragen Sie Adresse, Modellname, Ort des Schlüssels (nie den Schlüssel selbst), Standort und
-   höchste Schutzstufe ein. Eine zweite Person der Verwaltung gibt den Eintrag unter *Regelwerk → Offene
-   Änderungen* frei.
+   höchste Schutzstufe ein. Jemand aus der Verwaltung gibt den Eintrag unter *Regelwerk → Offene
+   Änderungen* frei, bei eingeschaltetem Vier-Augen-Prinzip eine zweite Person.
 
    Dasselbe als Dokument für `papaia-studio admin apply`:
 
@@ -68,7 +68,7 @@ Satz: funktioniert, niemand antwortet, Schlüssel abgelehnt, der Schlüssel öff
 unbekannt, nimmt keine Bilder an, antwortet in anderer Form oder hat das Bild nicht gesehen. Es gehen keine Daten von
 Ihnen hinaus, weder Schlüssel noch Antwort werden angezeigt, und der Test steht im Audit-Log.
 
-Einen neuen oder geänderten Eintrag können Sie erst testen, wenn die zweite Person ihn freigegeben hat: Vorher ruft
+Einen neuen oder geänderten Eintrag können Sie erst testen, wenn er freigegeben ist: Vorher ruft
 das Gateway keine Adresse auf das Wort einer einzelnen Person hin auf
 ([ADR-0110](../../adr/0110-models-set-up-and-tested-in-the-console.md)).
 

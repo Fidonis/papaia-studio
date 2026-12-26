@@ -1,7 +1,7 @@
 /** Deutsche Texte des Preset-Editors (C6, `adminArea.policies.editor.*`). */
 export const presetEditorDe = {
   open: "Neues Regelwerk auf Basis von …",
-  openIntro: "Vom aktiven oder einem mitgelieferten Regelwerk ausgehen, das Nötige ändern, die Änderungen gegen das aktive Regelwerk prüfen und vorschlagen. Wirksam wird nichts, bevor eine zweite Person zustimmt.",
+  openIntro: "Vom aktiven oder einem mitgelieferten Regelwerk ausgehen, das Nötige ändern, die Änderungen gegen das aktive Regelwerk prüfen und vorschlagen. Wirksam wird nichts, bevor der Vorschlag freigegeben ist.",
   base: "Ausgangspunkt",
   baseActive: "Aktives Regelwerk ({name})",
   baseBuiltin: "Mitgeliefertes Regelwerk „{name}“",
@@ -39,12 +39,12 @@ export const presetEditorDe = {
   effect: "Wirkung",
   weakens: "Schwächt den Schutz",
   neutral: "Keine Abschwächung",
-  weakenSummary: { one: "{count} Änderung schwächt den Schutz. Die zweite Person sieht diese Markierung ebenfalls.", other: "{count} Änderungen schwächen den Schutz. Die zweite Person sieht diese Markierung ebenfalls." },
+  weakenSummary: { one: "{count} Änderung schwächt den Schutz. Wer freigibt, sieht diese Markierung ebenfalls.", other: "{count} Änderungen schwächen den Schutz. Wer freigibt, sieht diese Markierung ebenfalls." },
   unifiedDiff: "Änderungen als YAML-Diff",
   propose: "Vorschlagen",
   proposeDisabled: "Beheben Sie zuerst die oben genannten Probleme.",
-  proposed: "Vorschlag gespeichert. Eine weitere Administratorin oder ein weiterer Administrator muss zustimmen, bevor er wirkt.",
-  fourEyes: "Ein Vorschlag ändert noch nichts. Eine weitere Person aus der Plattformverwaltung stimmt zu; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
+  proposed: "Vorschlag gespeichert. Er muss freigegeben werden, bevor er wirkt.",
+  fourEyes: "Ein Vorschlag ändert noch nichts. Jemand aus der Plattformverwaltung stimmt zu, bei eingeschaltetem Vier-Augen-Prinzip eine weitere Person; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
   showChanges: "Änderungen ansehen",
   changesOf: "Änderungen von {name}, Version {version}",
 } as const;

@@ -211,8 +211,8 @@ declaration into `${PAPAIA_CONFIG_DIR}/platform/services.json`; the add-on mount
 read-only into the control plane at `/run/papaia/platform`, and the control plane reads it every
 30 seconds. Every entry appears under "Verwaltung › Anbindungen" within 60 seconds, without a
 restart and without a file per server; a removed add-on is marked "Nicht mehr vorhanden" and its
-connectors refuse calls. An entry is an offer: "Verbinden" creates a connector proposal that a
-second administrator and the data owner approve, then its tools are pinned. The add-on ships no
+connectors refuse calls. An entry is an offer: "Verbinden" creates a connector proposal that an
+administrator and the data owner approve (neither may be the proposer while four eyes are on), then its tools are pinned. The add-on ships no
 connector documents and no relay containers. `qdrant-mcp` (core profile `rag`) and
 `knowledge-map-mcp` (core profile `knowledge-map`) are attached to the app network
 (`networks.attach`); the servers of other add-ons are reached on the path the platform provides.
@@ -286,8 +286,9 @@ marked as able to do so. Read [Reading documents](../../docs/guides/documents.md
    alias `papaia-documents`. Until the operator adds one, `papaia-ctl addon start` prints that this model need has
    no route in the gateway, and `papaia-ctl doctor` shows the same as a warning. Studio runs without it. After an update from a version that did not declare the
    name, `papaia-ctl addon start papaia-studio` replaces Studio's key once.
-2. **In Studio (two administrators).** "Verwaltung > Datenkatalog > Modelle > Modell hinzufügen": address, key and
-   name are filled in. A second administrator approves under "Regelwerk > Offene Änderungen".
+2. **In Studio (administrator).** "Verwaltung > Datenkatalog > Modelle > Modell hinzufügen": address, key and
+   name are filled in. It is approved under "Regelwerk > Offene Änderungen", by a
+   second person while four eyes are on.
 3. **Test.** The button "Testen" shows the model a made-up picture and says in plain words what is missing.
 
 If `papaia-chat` itself reads images, skip step 1 and enter `papaia-chat` as the model name in step 2. The class of
@@ -365,12 +366,10 @@ cp -r deploy/papaia-addon addons/papaia-studio
 #    needed; see "Images and certificates" below.
 papaia-ctl addon install papaia-studio --path=addons/papaia-studio --accept-unlisted-images
 
-# 3. Fill the six keys that are still CHANGE_ME, each with a value of its own. Keep
-#    them: without them the stored data, pseudonyms and trail cannot be read again.
-f="$PAPAIA_CONFIG_DIR/addons/papaia-studio/.env"
-for k in SESSION_ENCRYPTION PSEUDONYM TRAIL_PSEUDONYM TRAIL_MAPPING ATTRIBUTE_SIGNING DATA_ENCRYPTION; do
-  sed -i "s|^PAPAIA_STUDIO_${k}_KEY=CHANGE_ME$|PAPAIA_STUDIO_${k}_KEY=$(openssl rand -base64 32)|" "$f"
-done
+# 3. Nothing to fill in. The install generated the passwords and the six keys
+#    (`PAPAIA_STUDIO_*_COOKIE_SECRET`) in
+#    $PAPAIA_CONFIG_DIR/addons/papaia-studio/.env. Keep that file with your backups:
+#    without the keys stored data, pseudonyms and trail cannot be read again.
 #    The Studio URL takes the core's
 #    host `studio` (STUDIO_HOST) unless you enter another, also in an install
 #    without questions. The model key is made by the core. Leave
@@ -384,6 +383,19 @@ sudo papaia-ctl pki renew
 # 5. Start
 papaia-ctl addon start papaia-studio
 ```
+
+### The six keys
+
+The install generates six separate keys of 32 random bytes as `PAPAIA_STUDIO_<name>_COOKIE_SECRET`; papaia-ctl
+makes that form only for this ending (ADR-0107). A key in `PAPAIA_STUDIO_<name>_KEY` wins over the generated one.
+
+- **Your own keys:** set all six `PAPAIA_STUDIO_*_KEY` before the first start, each from `openssl rand -base64 32`.
+- **Installations from before 0.3** keep their `PAPAIA_STUDIO_*_KEY`. The upgrade adds generated values that are not
+  used. Never empty or change a key that is in use: it could not read what is stored. The control plane refuses
+  to start with such a key and names it; for the two keys of the gateway people sign in again and the access log goes
+  on under new pseudonyms ([When a key does not fit](https://github.com/Fidonis/papaia-studio/blob/main/docs/operations/backup-restore.md#when-a-key-does-not-fit)). A key that still says `CHANGE_ME` has never been used; empty it.
+- **Backup:** core backups that include the configuration directory contain them; a restore needs the `.env` of the
+  same installation.
 
 ### Images and certificates
 

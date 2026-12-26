@@ -217,41 +217,71 @@ env_prompts:
     hint: "Client of the builder MCP server at the papaia Studio gateway"
     secret: true
 
+  PAPAIA_STUDIO_SESSION_ENCRYPTION_COOKIE_SECRET:
+    label: "Session encryption key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_PSEUDONYM_COOKIE_SECRET:
+    label: "Access-log pseudonym key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_TRAIL_PSEUDONYM_COOKIE_SECRET:
+    label: "Trail pseudonym key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_TRAIL_MAPPING_COOKIE_SECRET:
+    label: "Trail actor mapping key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_ATTRIBUTE_SIGNING_COOKIE_SECRET:
+    label: "Qualification evidence signing key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_DATA_ENCRYPTION_COOKIE_SECRET:
+    label: "Data encryption key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
   PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY:
     label: "Session encryption key"
-    hint: "32 random bytes, base64: openssl rand -base64 32"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_PSEUDONYM_KEY:
     label: "Access-log pseudonym key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_TRAIL_MAPPING_KEY:
     label: "Trail actor mapping key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_TRAIL_PSEUDONYM_KEY:
     label: "Trail pseudonym key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_ATTRIBUTE_SIGNING_KEY:
     label: "Qualification evidence signing key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_DATA_ENCRYPTION_KEY:
     label: "Data encryption key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   # ── Knowledge map ─────────────────────────────────────────────────────────
   PAPAIA_STUDIO_KNOWLEDGE_MAP_URL:

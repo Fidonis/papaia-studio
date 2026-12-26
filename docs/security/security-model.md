@@ -240,8 +240,8 @@ Exports: syslog (RFC 5424), JSON lines, OpenTelemetry logs.
 | Evidence | The re-identification itself is a trail event; access to logs is logged |
 
 The kill switch is the other emergency tool: it requires the `killswitch` role, no four eyes to
-trigger (speed matters), but a second person must confirm within 48 h; unconfirmed kills are
-escalated. See [lifecycle.md](../governance/lifecycle.md#kill-switch) and
+trigger (speed matters), but it must be confirmed within 48 h, by a second person while the
+platform four-eyes setting is on; unconfirmed kills are escalated. See [lifecycle.md](../governance/lifecycle.md#kill-switch) and
 [incident-response.md](../operations/incident-response.md).
 
 ## 7. Administrative roles
@@ -250,10 +250,10 @@ Administrative powers are split so that no single role can both act and hide the
 
 | Role | Can | Cannot |
 |---|---|---|
-| `platform_admin` | Configure platform, connectors, presets (with four eyes) | Read business data, re-identify logs |
+| `platform_admin` | Configure platform, connectors, presets (by proposal and approval, see [four-eyes.md](../governance/four-eyes.md)) | Read business data, re-identify logs |
 | `connector_admin` | Register connectors, views, pin tools | Approve apps beyond their reviewer level |
 | `killswitch` | Trigger and lift kill switches | Change policy |
-| `privacy_coordinator` | Subject search and erasure with request reference, four eyes before export | Re-identify access logs |
+| `privacy_coordinator` | Subject search and erasure with request reference, approval before export | Re-identify access logs |
 | `iso_breakglass` | Re-identify pseudonyms with justification | Silence notifications |
 | `helpdesk` | Diagnostics view (status, codes, owner availability) | See business data or personal logs |
 | `works_council_reader`, `dpo_reader`, `auditor` | Read registry, approvals, aggregated usage, trail | Change anything |

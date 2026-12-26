@@ -12,7 +12,7 @@
  * - "Preview changes" shows the document against the active preset with
  *   weakening changes marked in text, not colour alone (`presets:diff`).
  * - "Propose" stores a proposal through `POST /policies`. Nothing takes
- *   effect until a second person approves it (four eyes, server-enforced),
+ *   effect until it is approved (four-eyes setting, server-enforced),
  *   so the editor is a convenience; the validator and the approval are the
  *   controls.
  */

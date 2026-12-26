@@ -18,8 +18,10 @@ Every apply is:
   which also bumps the tenant's policy version so gateways refetch;
 * **four-eyes where it grants power**: role mappings, and builder clients
   when a change lets one do more (:func:`widens_builder_client`), wait in
-  ``config_changes`` until a second administrator (another person, compared
-  by identity key) approves.
+  ``config_changes`` until they are approved. Whether the proposer may decide
+  herself follows the platform four-eyes setting (Fidonis/papaia#808): on,
+  another person (compared by identity key) must; off, she may, flagged
+  ``selbstfreigabe: true``.
 """
 
 from __future__ import annotations
@@ -37,18 +39,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.auth import Actor
 from papaia_studio_control_plane.context import AppContext
-from papaia_studio_control_plane.errors import conflict, forbidden, not_found
+from papaia_studio_control_plane.errors import conflict, not_found
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import ConfigChange, ConfigDocument
+from papaia_studio_control_plane.services import four_eyes
 from papaia_studio_control_plane.services.principals import identity_links
 from papaia_studio_core.channels import BUILTIN_BUILDER_CLIENT
-from papaia_studio_core.four_eyes import SELF_APPROVAL_FLAG
 
 __all__ = [
     "canonical_hash",
     "decide_change",
     "get_document",
     "identity_key",
+    "is_same_person",
     "list_documents",
     "propose_change",
     "store_document",
@@ -132,8 +135,9 @@ async def store_document(  # noqa: PLR0913 - document facts
     *,
     event: TrailEventType = TrailEventType.CONFIG_APPLIED,
     change_id: uuid.UUID | None = None,
+    detail: Mapping[str, Any] | None = None,
 ) -> ConfigDocument:
-    """Insert or replace a document and trail it."""
+    """Insert or replace a document and trail it (``detail`` joins the event data)."""
     now = ctx.clock()
     digest = canonical_hash(spec)
     row = await get_document(session, tenant, collection, name)
@@ -167,6 +171,7 @@ async def store_document(  # noqa: PLR0913 - document facts
             "content_hash": digest,
             "version": row.version,
             **({"change_id": str(change_id)} if change_id else {}),
+            **(detail or {}),
         },
     )
     return row
@@ -214,7 +219,7 @@ async def propose_change(  # noqa: PLR0913 - change facts
     spec: Mapping[str, Any],
     diff: str,
 ) -> ConfigChange:
-    """Queue a change for a second administrator; an older pending change is superseded."""
+    """Queue a change for approval; an older pending change is superseded."""
     now = ctx.clock()
     await supersede_pending(ctx, session, actor.tenant, collection, name)
     row = ConfigChange(
@@ -250,6 +255,13 @@ async def identity_key(session: AsyncSession, tenant: str, sub: str) -> str:
 _identity_key = identity_key
 
 
+async def is_same_person(session: AsyncSession, actor: Actor, sub: str) -> bool:
+    """Whether ``sub`` is the caller, under this or another of her accounts."""
+    if sub == actor.sub:
+        return True
+    return await identity_key(session, actor.tenant, sub) == actor.principal.identity_key
+
+
 async def decide_change(
     ctx: AppContext,
     session: AsyncSession,
@@ -259,15 +271,14 @@ async def decide_change(
     approve: bool,
     reason: str | None = None,
     apply: Callable[[ConfigChange], Awaitable[None]] | None = None,
-    self_approval_allowed: bool = False,
 ) -> ConfigChange:
-    """Approve (apply) or reject a pending change; the proposer may do neither.
+    """Approve (apply) or reject a pending change.
 
     ``apply`` writes changes of table-backed collections (connectors, views,
     ...) through their typed route; document collections are stored here.
-    ``self_approval_allowed`` (connections while the platform four-eyes
-    setting is off, E-18) lets the proposer *approve*; the approval is then
-    flagged ``selbstfreigabe: true`` in the trail.
+    The proposer may decide only while the platform four-eyes setting is off
+    (Fidonis/papaia#808); her decision is then flagged ``selbstfreigabe:
+    true`` in the trail.
     """
     row = (
         await session.execute(
@@ -281,11 +292,11 @@ async def decide_change(
     if row.status != "pending":
         raise conflict("not_pending", "The change is no longer pending.")
     proposer = await _identity_key(session, actor.tenant, row.proposed_by)
-    own = row.proposed_by == actor.sub or proposer == actor.principal.identity_key
-    # Only typed (catalog) collections apply through a route that can carry the flag.
-    if own and not (approve and self_approval_allowed and apply is not None):
-        raise forbidden("four_eyes_required", "A second person must decide this change.")
-    flag = {SELF_APPROVAL_FLAG: True} if own else {}
+    flag = four_eyes.decide_own(
+        ctx.settings,
+        own=row.proposed_by == actor.sub or proposer == actor.principal.identity_key,
+        detail="A second person must decide this change.",
+    )
     now = ctx.clock()
     row.decided_by = actor.sub
     row.decided_at = now
@@ -314,6 +325,7 @@ async def decide_change(
             actor.sub,
             event=TrailEventType.CONFIG_APPROVED,
             change_id=row.id,
+            detail=flag,
         )
     else:
         row.status = "rejected"
@@ -324,6 +336,6 @@ async def decide_change(
             actor_sub=actor.sub,
             now=now,
             subject={"collection": row.collection, "name": row.name, "change_id": str(row.id)},
-            data={"reason": reason},
+            data={"reason": reason, **flag},
         )
     return row

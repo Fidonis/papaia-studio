@@ -9,12 +9,14 @@ trigger and correlation id come from ``PAPAIA_ERASURE_TRIGGER`` and
 
 A failed migration refuses the start with exit status 3 and one line on
 standard error naming the migration, its cause and the revision the database
-is still at (BE-12).
+is still at (BE-12). Status 4 names a key that does not fit the stored data
+(ADR-0107).
 """
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import os
 import sys
@@ -26,6 +28,19 @@ __all__ = ["main"]
 
 #: Exit status of a start refused by a failed migration.
 EXIT_MIGRATION_FAILED = 3
+#: Exit status of a start refused because a key does not fit the stored data.
+EXIT_KEY_CHANGED = 4
+
+
+async def _key_refusal(settings: Settings) -> str | None:
+    from papaia_studio_control_plane.context import build_context  # noqa: PLC0415
+    from papaia_studio_control_plane.key_check import refusal  # noqa: PLC0415
+
+    ctx = build_context(settings)
+    try:
+        return await refusal(ctx)
+    finally:
+        await ctx.db.dispose()
 
 
 async def _erasure_replay(settings: Settings) -> int:
@@ -42,6 +57,31 @@ async def _erasure_replay(settings: Settings) -> int:
         )
     finally:
         await ctx.db.dispose()
+
+
+def _prepare_database(settings: Settings, *, migrate: bool) -> int | None:
+    """Wait, migrate and check the keys; the exit status of a refused start, else ``None``."""
+    from papaia_studio_control_plane.db import wait_for_database  # noqa: PLC0415
+    from papaia_studio_control_plane.migrations import (  # noqa: PLC0415
+        MigrationError,
+        upgrade_head,
+    )
+
+    # A database that is restarting or failing over is waited for, not fatal.
+    asyncio.run(wait_for_database(settings))
+    # A restored database may predate the table of the applied seq, so
+    # erasure-replay always migrates first.
+    if migrate:
+        try:
+            upgrade_head(settings)
+        except MigrationError as exc:
+            sys.stderr.write(f"papaia-studio-control-plane: start refused: {exc}\n")
+            return EXIT_MIGRATION_FAILED
+    # Before anything is written with a key that does not fit (ADR-0107).
+    if not settings.allow_changed_keys and (reason := asyncio.run(_key_refusal(settings))):
+        sys.stderr.write(f"papaia-studio-control-plane: start refused: {reason}\n")
+        return EXIT_KEY_CHANGED
+    return None
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -74,24 +114,11 @@ def main(argv: list[str] | None = None) -> int:
     except SecurityProfileError as exc:
         sys.stderr.write(f"{exc}\n")
         return 2
-    import asyncio  # noqa: PLC0415
-
-    from papaia_studio_control_plane.db import wait_for_database  # noqa: PLC0415
-    from papaia_studio_control_plane.migrations import (  # noqa: PLC0415
-        MigrationError,
-        upgrade_head,
+    refused = _prepare_database(
+        settings, migrate=args.command in ("migrate", "erasure-replay") or settings.run_migrations
     )
-
-    # A database that is restarting or failing over is waited for, not fatal.
-    asyncio.run(wait_for_database(settings))
-    # A restored database may predate the table of the applied seq, so
-    # erasure-replay always migrates first.
-    if args.command in ("migrate", "erasure-replay") or settings.run_migrations:
-        try:
-            upgrade_head(settings)
-        except MigrationError as exc:
-            sys.stderr.write(f"papaia-studio-control-plane: start refused: {exc}\n")
-            return EXIT_MIGRATION_FAILED
+    if refused is not None:
+        return refused
     if args.command == "migrate":
         return 0
     if args.command == "erasure-replay":

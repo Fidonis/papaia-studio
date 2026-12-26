@@ -83,7 +83,9 @@ pages with names on them to a model stays a decision of two people (ADR-0103).
 
 ### Consequences
 
-- Good, because setting up a model takes two administrators and a browser, once the model runs.
+- Good, because administrators set up a model with nothing but a browser, once the model runs.
+- While the platform setting `approvals.four_eyes` is off (ADR-0106), one administrator approves the own entry. An
+  address then reaches the gateway on the word of one person; the operator accepted that with the setting.
 - Good, because the test gives one administrator no address they could not already have apps call.
 - Bad, because a typing error is found only after a second person agreed, and correcting it needs them again.
 - Bad, because an administrator learns whether an approved address answers. They could learn it from an app.

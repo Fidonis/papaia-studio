@@ -26,7 +26,7 @@ spec:
   audience_groups: [staff]                    # optional reader clause, as for every target
 ```
 
-A second administrator approves it like every target (ADR-0035). Such targets work without
+An administrator approves it like every target (ADR-0035), a second one while four eyes are on (ADR-0106). Such targets work without
 `PAPAIA_STUDIO_EGRESS_ENABLED`; that switch keeps governing webhooks, and setting it to `false`
 explicitly closes this way out as well. Where the platform offers no Flow, a call is refused with
 `flow_not_connected` and nothing is sent.
@@ -39,7 +39,7 @@ is declined with a reason, or after 90 days.
 ### Flow outside the platform catalog
 
 A target may name another Flow. It then carries `url` and `connector`, always both, and needs a
-connector document. Both documents are changed with a second administrator (ADR-0035):
+connector document. Changes of both documents need the same approval:
 
 1. A **connector** whose token exchange reaches Flow as the person. It needs no tools; only its
    `token_exchange` block is used. The Keycloak client of the gateway needs an audience mapper for

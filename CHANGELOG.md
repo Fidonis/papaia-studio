@@ -214,6 +214,21 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Model catalog:** an address with a user name, a password, `?` or `#`, and a name or key reference that looks like an
   access key, are refused (ADR-0110), also from the seed directory. Models stored earlier keep working and have to be
   corrected with their next change. Switching a model off or on withdraws a change of it that still waits.
+- **The platform setting `approvals.four_eyes` decides every approval** (Fidonis/papaia#808, ADR-0106;
+  `docs/governance/four-eyes.md`). While it is off, **the default of the papaia platform**, the person who
+  submitted something may decide it herself: policy versions, every configuration change (role mappings,
+  chat clients, outgoing targets, models, clearances, weaker tenant settings, branding, not only
+  connections), confirming and lifting the emergency stop, copies, erasures, corrections and rejections of
+  privacy requests, and clearing a forced review duty; the trail event carries `selbstfreigabe: true`. While
+  it is on, always in `kritis` and when the catalogue cannot be read, a second person is needed as before.
+  Set it to `on` in the core before the update to keep the second person. `GET /api/v1/me` returns
+  `four_eyes`; the console enables the decision buttons on the caller's own items while it is off, the
+  requester's review roles appear in `my_roles`, and "My tasks" lists her own submissions. Console, command
+  line and guides no longer promise a second person where the setting decides.
+- The papaia add-on generates its six keys at install (ADR-0107, #19); an install without questions starts.
+  Keys in `PAPAIA_STUDIO_*_KEY` stay in force and are never replaced. The gateway also reads keys in base64url.
+- The control plane refuses to start (exit status 4) with a trail, signing or data key that does not fit the stored
+  data, and names the variable. `PAPAIA_STUDIO_CP_ALLOW_CHANGED_KEYS` starts anyway when a key is lost (ADR-0107).
 - **Registrations of chat clients stored earlier had no effect and take effect now.** Look through the list
   after the update. The names `papaia-studio-cli`, `papaia-studio-builder-mcp` and `papaia-work` can no
   longer be registered. Update gateway and control plane together (`docs/operations/upgrades.md`).

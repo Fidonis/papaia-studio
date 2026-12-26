@@ -610,7 +610,7 @@ def test_admin_apply_dry_run_then_apply(
     assert not any(m in {"PUT", "POST"} for m, _, _ in cp.calls)
     result = invoke(runner, "admin", "apply", "-f", str(config))
     assert result.exit_code == 0, result.output
-    assert "waiting for a second administrator" in result.output
+    assert "waiting for approval" in result.output
     assert cp.collections["connectors"][0]["audience"] == "erp"
     assert cp.tools["erp"][0]["data_class"] == "internal"
     assert cp.collections["views"][0]["definition"]["source"] == "erp-sql"
@@ -734,7 +734,7 @@ def test_admin_apply_says_what_waits_and_goes_on(
     )
     first = invoke(runner, "admin", "apply", "-f", str(config))
     assert first.exit_code == 1, first.output
-    assert "Connector/erp: waiting for a second administrator" in first.output
+    assert "Connector/erp: waiting for approval" in first.output
     assert "View/open-orders: not applied" in first.output
     # Documents after the refused one are still sent, and no function of a mere proposal is.
     assert "LlmModel/default: applied" in first.output
@@ -746,7 +746,7 @@ def test_admin_apply_says_what_waits_and_goes_on(
     cp.calls.clear()
     again = invoke(runner, "admin", "apply", "-f", str(config))
     assert again.exit_code == 0, again.output
-    assert "Connector/erp: waiting for a second administrator" in again.output
+    assert "Connector/erp: waiting for approval" in again.output
     assert not [path for m, path, _ in cp.calls if m == "PUT" and "/connectors/" in path]
 
     # Approved: the functions follow.

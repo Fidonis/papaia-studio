@@ -3,9 +3,9 @@ export const modelsDe = {
   state: "Zustand",
   on: "Eingeschaltet",
   off: "Ausgeschaltet",
-  waiting: "Wartet auf zweite Person",
+  waiting: "Wartet auf Freigabe",
   toChanges: "Wartende Änderungen",
-  fourEyes: "Ausschalten und Einschalten gelten sofort. Neue Modelle und jede andere Änderung brauchen eine zweite Person der Verwaltung. Erst danach können Sie das Modell testen.",
+  fourEyes: "Ausschalten und Einschalten gelten sofort. Neue Modelle und jede andere Änderung brauchen eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person. Erst danach können Sie das Modell testen.",
   modelName: "Modellname",
   key: "Schlüssel",
   noKey: "ohne Schlüssel",
@@ -14,7 +14,7 @@ export const modelsDe = {
   addIntro: "Studio liefert keine Modelle mit. Tragen Sie ein, wo Ihr Modell läuft und welche Daten es bekommen darf.",
   editTitle: "„{name}“ bearbeiten",
   editFor: "„{name}“ bearbeiten",
-  editIntro: "Bis eine zweite Person zustimmt, gilt der bisherige Stand.",
+  editIntro: "Bis zur Freigabe gilt der bisherige Stand.",
   replacesWaiting: "Für dieses Modell wartet schon eine Änderung. Ihre neue Änderung ersetzt sie.",
   alias: "Name in Studio",
   aliasHint: "Unter diesem Namen wählen Personen das Modell beim Bauen: Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
@@ -84,6 +84,6 @@ export const modelsDe = {
   platformSteps: {
     first: "Der Betrieb richtet im Modell-Gateway der Plattform ein Modell, das Bilder liest, unter dem Namen papaia-documents ein und startet die Plattform neu.",
     second: "Hier „Modell hinzufügen“ wählen. Adresse, Schlüssel und Name sind schon eingetragen.",
-    third: "Eine zweite Person der Verwaltung stimmt zu. Danach das Modell testen.",
+    third: "Freigeben, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person. Danach das Modell testen.",
   },
 };

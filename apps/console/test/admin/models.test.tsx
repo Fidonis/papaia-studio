@@ -81,10 +81,10 @@ describe("the form", () => {
 describe("the list", () => {
   it("shows address, model, place of the key and state", async () => {
     const { container } = open([model("chat"), model("old", { enabled: false }), model("new", { enabled: false, state: "pending_creation" })], { "GET /api/v1/config-changes": { items: [change("chat")], next_page_token: null } });
-    await waitFor(async () => { expect(await row(/chat/u)).toHaveTextContent(/litellm:4000.*LITELLM.*Switched on.*Waiting for a second person/u); });
+    await waitFor(async () => { expect(await row(/chat/u)).toHaveTextContent(/litellm:4000.*LITELLM.*Switched on.*Waiting for approval/u); });
     expect(await row(/old/u)).toHaveTextContent(/Switched off/u);
     expect(await row(/new/u)).toHaveTextContent(/Awaiting confirmation/u);
-    // Nothing to test or to switch before a second person agreed.
+    // Nothing to test or to switch before it is approved.
     expect(screen.queryByRole("button", { name: "Test “new”" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Test “old”" })).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
@@ -129,7 +129,7 @@ describe("adding and changing", () => {
     await userEvent.click(within(dialog).getByRole("checkbox", { name: "The model reads images" }));
     expect(await axe(container)).toHaveNoViolations();
     await press("Submit for approval");
-    expect(await screen.findByText("The change is waiting for approval by a second person.")).toBeInTheDocument();
+    expect(await screen.findByText("The change is waiting for approval.")).toBeInTheDocument();
     expect(sent.map((r) => r.body)).toEqual([{ spec: { enabled: true, required_groups: [], backends: [{ id: "main", base_url: "https://models.example.com/v1", model: "sees", api_key_ref: "env:PAPAIA_STUDIO_SECRET_MODELS", location: "local", max_class: "personal", images: true }] } }]);
   });
 
@@ -147,7 +147,7 @@ describe("adding and changing", () => {
   it("asks once before switching off and changes nothing else", async () => {
     const sent: Recorded[] = [];
     open([model("chat")], { ...answer("chat", "applied", sent), "GET /api/v1/config-changes": { items: [change("chat")], next_page_token: null } });
-    await waitFor(async () => { expect(await row(/chat/u)).toHaveTextContent(/Waiting for a second person/u); });
+    await waitFor(async () => { expect(await row(/chat/u)).toHaveTextContent(/Waiting for approval/u); });
     await press("Switch off “chat”");
     const dialog = await screen.findByRole("dialog", { name: "Switch off “chat”?" });
     expect(within(dialog).getByText(/The waiting change is withdrawn/u)).toBeInTheDocument();

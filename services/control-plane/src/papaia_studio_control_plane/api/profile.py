@@ -1,8 +1,9 @@
 """Organisation size profile (M9, ADR-0037).
 
 Choosing a profile *proposes* the mapped built-in preset through the existing
-policy approval, so a second administrator approves it like any preset
-change; nothing about the rules changes before that.
+policy approval, so it is approved like any preset change (by a second
+administrator while the platform four-eyes setting is on); nothing about the
+rules changes before that.
 
 One exception (ADR-0055, UI-07): while no preset version was ever activated
 and exactly one platform administrator is known, that person may activate a
@@ -239,7 +240,7 @@ async def put_profile(
             raise conflict(
                 "profile_bootstrap_not_allowed",
                 "Only the first activation by the only platform administrator, to a profile "
-                "that asks for one administrator, can skip the second person.",
+                "that asks for one administrator, can skip the approval.",
             )
     settings = await load_tenant_settings(session, actor.tenant)
     updated = settings.model_copy(

@@ -1,6 +1,6 @@
 /**
  * Kill switch (spec §6.5): trigger with an impact preview that lists affected
- * apps with criticality, confirm by a second person within 48 hours, lift.
+ * apps with criticality, confirm within 48 hours, lift.
  *
  * Triggering needs no four-eyes on purpose (speed matters in an incident); the
  * second-person confirmation follows. The server enforces both the role and
@@ -11,6 +11,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useState } from "react";
 
 import { useApi } from "../../api/context";
+import { useFourEyesOn } from "../../api/fourEyes";
 import { type KillImpact, type KillLevel, type KillTarget } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Alert, Badge, EmptyState, ErrorState, Loading } from "../../components/Feedback";
@@ -169,7 +170,7 @@ function TriggerForm(): ReactNode {
   );
 }
 
-/** A second person must confirm within 48 hours (spec §7). */
+/** It must be confirmed within 48 hours (spec §7). */
 function confirmDue(createdAt: string): string {
   return new Date(new Date(createdAt).getTime() + 48 * 3600 * 1000).toISOString();
 }
@@ -178,6 +179,7 @@ export function KillSwitchPanel(): ReactNode {
   const { t, dateTime, label } = useI18n();
   const api = useApi();
   const client = useQueryClient();
+  const fourEyes = useFourEyesOn();
   const list = useQuery({ queryKey: ["killswitches"], queryFn: () => api.killSwitches(true), refetchInterval: 15_000 });
   const refresh = async (): Promise<void> => {
     await client.invalidateQueries({ queryKey: ["killswitches"] });
@@ -234,8 +236,8 @@ export function KillSwitchPanel(): ReactNode {
                         {k.confirmed_at === null ? (
                           <Button
                             small
-                            disabled={k.is_own}
-                            {...(k.is_own ? { title: t("fourEyes.ownHint") } : {})}
+                            disabled={k.is_own && fourEyes}
+                            {...(k.is_own && fourEyes ? { title: t("fourEyes.ownHint") } : {})}
                             busy={confirm.isPending && confirm.variables === k.id}
                             onClick={() => {
                               confirm.mutate(k.id);

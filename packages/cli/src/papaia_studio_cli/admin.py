@@ -17,7 +17,7 @@ Rules that keep the plan honest:
 * Unchanged documents are not sent, so no governance-trail entry is written
   for a no-op apply.
 * Presets are never written directly: the CLI proposes a policy version,
-  which a second administrator must approve (four eyes, spec section 6).
+  which must be approved (platform four-eyes setting, spec section 6).
   Tool pins that weaken protection are stored as pending changes by the
   server and need a data owner's approval (ADR-0019).
 * ``RoleMapping`` is a gateway setting, and a ``BuilderClient`` is registered
@@ -50,7 +50,7 @@ __all__ = [
 ]
 
 _HTTP_FORBIDDEN: Final = 403
-#: ``state`` of an entry whose creation still needs a second administrator.
+#: ``state`` of an entry whose creation still needs an approval.
 _PENDING_CREATION: Final = "pending_creation"
 
 
@@ -161,7 +161,7 @@ class Operation:
     current_tools: Sequence[Mapping[str, Any]] | None = None
     tools_changed: bool = False
     source: str = ""
-    #: The entry exists only as a proposal that a second administrator has to approve.
+    #: The entry exists only as a proposal that has to be approved.
     waiting: bool = False
     #: Why applying it failed, for a person (``failed`` only).
     problem: str = ""
@@ -444,7 +444,7 @@ async def _plan_preset(api: ApiClient, doc: ConfigDocument, spec: Mapping[str, A
 async def apply_plan(api: ApiClient, plan: Sequence[Operation]) -> list[Operation]:
     """Send every changed operation in order and say what each one really did.
 
-    The server answers a change that needs a second administrator with the id
+    The server answers a change that needs an approval with the id
     of the pending change: it is not in force, and the functions of a new
     connector can be pinned only after its approval. A refusal concerns its
     own document; the others are still sent.
@@ -475,7 +475,7 @@ async def _apply(api: ApiClient, op: Operation) -> Action:
 
 
 async def _write(api: ApiClient, op: Operation) -> bool:
-    """Write the entry and its functions; True while a second person has to approve."""
+    """Write the entry and its functions; True while an approval is missing."""
     collection = op.kind.collection
     assert collection is not None  # noqa: S101 - checked while planning
     pending = op.waiting

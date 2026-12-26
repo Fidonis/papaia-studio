@@ -45,15 +45,15 @@ with the same steps is [docs/guides/de/betrieb-installation-aktualisierung.md](.
 
 **Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon --accept-unlisted-images`
 ([why the option](../../deploy/papaia-addon/README.md#images-and-certificates))
-asks for the values listed in `papaia-app.yaml` (`env_prompts`), generates passwords and tokens and
-creates the realm clients and the two proxy hosts (`studio`, `apps`). It does **not** generate the six
-encryption keys and does not start the add-on. Three steps are yours; the commands are in the
+asks for the values listed in `papaia-app.yaml` (`env_prompts`), generates passwords, tokens and the
+six encryption keys and creates the realm clients and the two proxy hosts (`studio`, `apps`). It does
+not start the add-on. Three steps are yours; the commands are in the
 [add-on README](../../deploy/papaia-addon/README.md#installation-via-papaia-ctl):
 
-1. **Six keys.** Fill every `*_KEY` that is `CHANGE_ME` or empty in the add-on's `.env` with
-   `openssl rand -base64 32`, each with a value of its own, and keep them in your secret store:
-   without them stored data, pseudonyms and the trail cannot be read again. The install asks for
-   them on a terminal; do not skip the question with an empty answer.
+1. **Keep the six keys.** Store the add-on's `.env` safely: without the generated
+   `PAPAIA_STUDIO_*_COOKIE_SECRET` stored data, pseudonyms and the trail cannot be read again. Keys of
+   your own go into `PAPAIA_STUDIO_*_KEY`, before the first start only
+   ([the six keys](../../deploy/papaia-addon/README.md#the-six-keys)).
 2. **Certificates, when `papaia-ctl` does not run as root:** `sudo papaia-ctl pki renew` once
    ([why, and the commands for core 1.14.0](../../deploy/papaia-addon/README.md#images-and-certificates)).
 3. **Start:** `papaia-ctl addon start papaia-studio`.
@@ -128,6 +128,15 @@ Read this before the maintenance window. Sign-ins, command-line sign-ins, enroll
 apps with the runtime they were built with, drafts, open reviews and entries waiting on a device go on
 after the update; reckon with half a minute without Studio on one host.
 
+- **Four eyes follow the platform setting everywhere** (ADR-0106). Until 0.2 role mappings, policies,
+  outgoing targets, chat clients, branding, the emergency stop and privacy requests always needed a second
+  person, whatever `approvals.four_eyes` said. From now on the setting decides, and **its default in the
+  papaia platform is `off`**: whoever submitted something and holds the role may then approve it alone,
+  marked `selbstfreigabe` in the trail. To keep the second person, set `approvals.four_eyes` to `on` in
+  the core before the update. Stand-alone and in the profile `kritis` nothing changes
+  ([four-eyes.md](../governance/four-eyes.md)).
+- **The six keys of the add-on stay.** The update adds generated values under new names that are not used
+  while `PAPAIA_STUDIO_*_KEY` is set. Do not empty or change these keys.
 - **Role `reviewer` in the papaia stack.** The gateway now reads this older name as `team_reviewer`, the
   right to approve releases of tier T of any team. Look up who holds it in the papaia realm and take it from
   everyone who should not approve; `studio-reviewer` is the name to assign. A stand-alone installation

@@ -2,9 +2,10 @@
 
 Everyone who is signed in reads the effective branding and the logo (the
 console shell and kiosk terminals show them). Only platform administrators
-change it, and only with four eyes: a change, logo upload, logo removal or
-reset is proposed (202) and takes effect when a second platform
-administrator approves it through ``/config-changes`` (ADR-0030). Proposal,
+change it: a change, logo upload, logo removal or reset is proposed (202)
+and takes effect when a platform administrator approves it through
+``/config-changes`` (ADR-0030), a second one while the platform four-eyes
+setting is on (Fidonis/papaia#808). Proposal,
 approval, rejection and the change itself are on the governance trail.
 The rules are in :mod:`papaia_studio_control_plane.services.branding` and
 :mod:`papaia_studio_control_plane.services.branding_changes`.
@@ -62,7 +63,7 @@ class BrandingSettingsOut(Output):
 
 
 class BrandingPendingOut(Output):
-    """A branding change that waits for a second platform administrator."""
+    """A branding change that waits for an approval."""
 
     change_id: uuid.UUID
     action: Literal["update", "logo_upload", "logo_delete", "reset"]
@@ -78,7 +79,9 @@ class BrandingPendingOut(Output):
     diff: str
     proposed_by: str = Field(description="Display name of the proposer.")
     proposed_at: datetime
-    is_own: bool = Field(description="The caller proposed it, so someone else must decide.")
+    is_own: bool = Field(
+        description="The caller proposed it; someone else decides while four eyes are on."
+    )
 
 
 class BrandingAdminOut(Output):
@@ -244,7 +247,7 @@ async def get_admin_branding(session: SessionDep, actor: ActorDep) -> BrandingAd
     responses={200: {"content": {media: {} for media in _LOGO_MEDIA_TYPES}}},
 )
 async def get_pending_logo(session: SessionDep, actor: ActorDep) -> Response:
-    """The logo that waits for approval, so the second administrator sees what they approve."""
+    """The logo that waits for approval, so administrators see what they approve."""
     actor.require_role(Role.PLATFORM_ADMIN)
     row = await service.get_branding(session, actor.tenant)
     if row is None or row.pending_logo is None or row.pending_logo_media_type is None:
