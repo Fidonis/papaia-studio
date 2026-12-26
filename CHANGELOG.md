@@ -43,9 +43,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Emergency stop by name: apps, versions, owners, integrations, platform sources and data views are found by typing
   their name, and the name confirms the stop; a pasted identifier still works, and the whole organisation still needs
   its identifier. `GET /api/v1/killswitches:targets` gives the role `killswitch` names and ids for this and nothing else.
-- An open app shows within about 6 seconds that it was stopped, also on a display nobody touches, and a display opens
-  it again after the stop was lifted. `GET /gw/v1/halt` takes the open app and answers `app_stopped`; a visible app asks
-  every 5 seconds instead of 10, a hidden tab not at all.
+- An open app shows after at most about 12 seconds that it was stopped, also on a display nobody touches, and a display
+  opens it again after the stop was lifted. `GET /gw/v1/halt` takes the open app and answers `app_stopped`; this costs no
+  request more than before. The gateway refuses the calls of a stopped app within 2 seconds as before.
 - Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
   directly (ADR-0105). Authors choose them under "On the phone" (`spec.home_screen`); the frame bar and the
   builder show a QR code, the steps for iPhone and Android, or the browser's own installation. The web app
@@ -258,6 +258,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Idle timeout:** a page that is merely open no longer keeps its session alive (ADR-0109). Until now its own question for
+  the platform halt renewed the session every minute, so the idle timeout (1 hour by default) never came, and on a kiosk
+  only the browser ended an idle session. **People are now asked to sign in again after an hour without use**, also with an
+  app open. Input, also inside an app, calls of an app and the display view count as use. The question itself reads the
+  session from the database only every 30 seconds.
 - Emergency stop for a single permission: the example in the hint was `tool:crm.*`, which stops nothing. It is now
   `tool:crm`; a permission covers itself and everything below it.
 - **Fresh sign-in:** a confirmation that needs one, for example the approval of a pending change, now shows the button

@@ -2,9 +2,9 @@
  * How an open app learns that it was stopped (spec §6.5) without calling anything.
  *
  * The page around every app already asks the gateway for the platform halt
- * (`GET /gw/v1/halt`). An open app asks the same question for itself, more
- * often, and hands the answer on to that notice, whose own timer then never
- * runs out: there is one request per interval, not two. The gateway answers
+ * (`GET /gw/v1/halt`). An open app asks the same question for itself and hands
+ * the answer on to that notice, whose own, longer timer then never runs out:
+ * an open app costs no request more than any other page. The gateway answers
  * from memory. A held connection (server-sent events, long polling) would be
  * faster but would keep one of the gateway's request slots per open app
  * (`PAPAIA_STUDIO_OVERLOAD_MAX_IN_FLIGHT`, ADR-0067).
@@ -18,9 +18,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "../../api/context";
 import { queryKey } from "../../api/queries";
 import type { AppLaunch } from "../../api/types";
-
-/** How often a visible app asks. With the gateway's own poll (1 s) a stop shows within about 6 seconds. */
-export const APP_STOP_POLL_MS = 5_000;
+import { HALT_POLL_MS } from "../../layout/PlatformHaltNotice";
 
 /** Whether the gateway says the app is stopped; `null` or `undefined` while that is not known. */
 export function useAppStopped(launch: Pick<AppLaunch, "app_id" | "slug" | "release_id">, active: boolean): boolean | null | undefined {
@@ -38,7 +36,7 @@ export function useAppStopped(launch: Pick<AppLaunch, "app_id" | "slug" | "relea
     staleTime: 0,
     // An app opened again later must not start with the answer of last time.
     gcTime: 0,
-    refetchInterval: APP_STOP_POLL_MS,
+    refetchInterval: HALT_POLL_MS,
   });
   return data?.app_stopped;
 }

@@ -39,7 +39,7 @@ being abused, or causing damage; or a vulnerability makes it unsafe.
 3. **Trigger** in the console (Administration → Emergency stop): choose the target by name, state a
    reason and type the name to confirm (for `tenant` the identifier of the organisation). Effective in the gateway within
    ≤ 2 seconds; app sessions for the affected context are revoked; users see a plain-language notice,
-   on open screens and displays within about 6 seconds.
+   on open screens and displays after at most about 12 seconds.
 4. **Verify**: open the app as a test user — expect the notice; *Administration > Emergency stop* lists the stop as active.
 5. **Second confirmation** by another `killswitch` holder within 48 hours. Unconfirmed kills are
    escalated; they stay active.

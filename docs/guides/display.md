@@ -55,7 +55,9 @@ the figures.
    is intended, and the platform does not lock the device.
 
 **Sessions end** as everywhere else in Studio: a screen is not exempt from the longest session time.
-Plan who signs in again. Studio has no permanent sign-in for screens.
+Plan who signs in again. Studio has no permanent sign-in for screens. The idle timeout does not apply
+while the display view is open: nobody touches a screen. The longest session time is 8 hours unless the operator sets
+another (`PAPAIA_STUDIO_SESSION_TTL`, at most 7 days, for everyone).
 
 A device registered as a **kiosk terminal** ([kiosk.md](kiosk.md)) has no display view and signs
 people out after a short time without input. Do not register a screen nobody touches as a kiosk

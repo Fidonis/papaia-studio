@@ -38,6 +38,7 @@ import { useToast } from "../../components/Toasts";
 import { useI18n } from "../../i18n";
 import { useFrameTitle } from "../../lib/frameHeader";
 import { useMediaQuery } from "../../lib/hooks";
+import { noteUse, useDisplayInUse } from "../../lib/inUse";
 import { FavouriteButton, useFavourites } from "../catalog/favourites";
 import { noteAppOpened } from "../tour/steps";
 import { AppFrame } from "./AppFrame";
@@ -293,6 +294,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
   // A shared terminal keeps "Switch person", a Flow task its way back: no display view there.
   const displayable = kiosk === null && taskId === undefined;
   const display = displayable && view.display;
+  useDisplayInUse(display);
   // A stop shows without a call of the app. On a display the question goes on
   // while the app is stopped: nobody stands there to open it again.
   const stopped = useAppStopped(launch, !killed || display);
@@ -547,6 +549,7 @@ export function RunnerView({ launch, messageTarget, transport: transportOverride
     },
     onSecurityEvent: reportSecurity,
     onActivity: () => {
+      noteUse();
       activity.emit();
     },
     openLink: (request) => {

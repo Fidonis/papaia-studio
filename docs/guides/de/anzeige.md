@@ -59,6 +59,9 @@ Anmeldung und zeigt keine Zahlen mehr.
 **Sitzungen enden** wie überall in Studio: Für Bildschirme gibt es keine Ausnahme von der längsten
 Sitzungsdauer. Planen Sie, wer sich neu anmeldet. Eine Daueranmeldung für Bildschirme hat Studio
 nicht.
+Solange die Anzeigeansicht offen ist, zählt nur die längste Sitzungsdauer, nicht die Abmeldung bei
+Untätigkeit: Einen Bildschirm berührt niemand. Die längste Sitzungsdauer beträgt 8 Stunden, wenn der Betrieb
+nichts anderes einstellt (`PAPAIA_STUDIO_SESSION_TTL`, höchstens 7 Tage, für alle).
 
 Ein als **Kiosk-Terminal** registriertes Gerät ([kiosk.md](../kiosk.md), englisch) hat keine
 Anzeigeansicht und meldet Personen nach kurzer Zeit ohne Eingabe ab. Registrieren Sie einen

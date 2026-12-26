@@ -68,6 +68,8 @@ export const LOAD_TIMEOUT_CODE = "load_timeout";
 
 /** Header of the correlation id (kit `papaia_kit.correlation`). */
 export const CORRELATION_HEADER = "X-Papaia-Correlation-Id";
+/** Marks a read nobody caused. */
+export const BACKGROUND_HEADER = "X-Papaia-Studio-Background";
 /** Kit rule for a correlation id: 1 to 64 characters out of letters, digits and `-`. */
 const CORRELATION_ID = /^[A-Za-z0-9-]{1,64}$/u;
 /** Kit rule for a module code: `<MODULE>-<AREA>-<NR>` with a known module, at most 64 characters. */
@@ -177,6 +179,8 @@ export interface ApiClientOptions {
   readonly newKey?: () => string;
   /** Source of correlation ids; defaults to `crypto.randomUUID`. */
   readonly newCorrelationId?: () => string;
+  /** Whether somebody uses the page; reads sent while nobody does do not renew the session (ADR-0109). */
+  readonly inUse?: () => boolean;
 }
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -372,6 +376,9 @@ export class ApiClient {
       if (token !== undefined && token !== "") {
         headers[CSRF_HEADER] = token;
       }
+    }
+    if (method === "GET" && this.options.inUse?.() === false) {
+      headers[BACKGROUND_HEADER] = "1";
     }
     if (method === "POST") {
       headers["Idempotency-Key"] = options.idempotencyKey ?? this.newKey();

@@ -2,7 +2,7 @@
 import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { APP_STOP_POLL_MS } from "../../src/features/runner/appStop";
+import { HALT_POLL_MS } from "../../src/layout/PlatformHaltNotice";
 import { json, LAUNCH, renderApp } from "../utils";
 
 const FLAGS = { active: false, message_key: "gateway.platform_halt", update: false, update_message_key: "gateway.platform_update" };
@@ -48,18 +48,18 @@ describe("stop of an open app", () => {
     const { asked, calls } = await open(path);
     expect(asked()).toContain("/gw/v1/halt?app_id=app-123&app_slug=purchase-requests&version=rel-7");
     stopped = true;
-    await wait(APP_STOP_POLL_MS);
+    await wait(HALT_POLL_MS);
     expect(await screen.findByRole("heading", { name: NOTICE })).toHaveFocus();
     expect(screen.queryByTitle(FRAME)).toBeNull();
     // The app itself called nothing.
     expect(calls.some((c) => c.url.endsWith("/rpc"))).toBe(false);
   });
 
-  it("asks once per interval, also for the notice of the platform", async () => {
+  it("costs no request more than a page without an app", async () => {
     const { asked } = await open();
     await wait(100);
     const before = asked().length;
-    await wait(12 * APP_STOP_POLL_MS);
+    await wait(12 * HALT_POLL_MS);
     const later = asked().slice(before);
     expect(later.length).toBeGreaterThanOrEqual(11);
     expect(later.length).toBeLessThanOrEqual(12);
@@ -69,7 +69,7 @@ describe("stop of an open app", () => {
   it("still shows the platform halt through its own question", async () => {
     await open();
     answer = () => json({ ...FLAGS, active: true, app_stopped: false });
-    await wait(APP_STOP_POLL_MS);
+    await wait(HALT_POLL_MS);
     expect(await screen.findByText("Platform emergency halt")).toBeInTheDocument();
     expect(screen.getByTitle(FRAME)).toBeInTheDocument();
   });
@@ -85,13 +85,13 @@ describe("stop of an open app", () => {
       () => json(FLAGS),
     ]) {
       answer = failure;
-      await wait(3 * APP_STOP_POLL_MS);
+      await wait(3 * HALT_POLL_MS);
       expect(screen.queryByRole("heading", { name: NOTICE })).toBeNull();
       expect(screen.getByTitle(FRAME)).toBe(frame);
     }
     // The next good answer counts again.
     answer = () => json({ ...FLAGS, app_stopped: true });
-    await wait(4 * APP_STOP_POLL_MS);
+    await wait(4 * HALT_POLL_MS);
     expect(await screen.findByRole("heading", { name: NOTICE })).toBeInTheDocument();
   });
 
@@ -102,7 +102,7 @@ describe("stop of an open app", () => {
     await wait(100);
     const before = asked().length;
     stopped = true;
-    await wait(10 * APP_STOP_POLL_MS);
+    await wait(10 * HALT_POLL_MS);
     expect(asked()).toHaveLength(before);
     visibility = "visible";
     act(() => { window.dispatchEvent(new Event("visibilitychange")); });
@@ -114,11 +114,11 @@ describe("stop of an open app", () => {
     await open("/a/purchase-requests?view=display");
     stopped = true;
     launch = STOPPED_LAUNCH;
-    await wait(APP_STOP_POLL_MS);
+    await wait(HALT_POLL_MS);
     await screen.findByRole("heading", { name: NOTICE });
     // Lifted at the gateway while the launch still refuses: tried again, not given up.
     stopped = false;
-    await wait(APP_STOP_POLL_MS);
+    await wait(HALT_POLL_MS);
     expect(screen.getByRole("heading", { name: NOTICE })).toBeInTheDocument();
     launch = LAUNCH;
     await wait(31_000);
@@ -129,11 +129,11 @@ describe("stop of an open app", () => {
   it("leaves the notice where a person reads it and stops asking for the app", async () => {
     const { asked } = await open();
     stopped = true;
-    await wait(APP_STOP_POLL_MS);
+    await wait(HALT_POLL_MS);
     await screen.findByRole("heading", { name: NOTICE });
     const before = asked().filter((url) => url.includes("?")).length;
     stopped = false;
-    await wait(6 * APP_STOP_POLL_MS);
+    await wait(6 * HALT_POLL_MS);
     expect(asked().filter((url) => url.includes("?"))).toHaveLength(before);
     expect(screen.getByRole("heading", { name: NOTICE })).toBeInTheDocument();
   });

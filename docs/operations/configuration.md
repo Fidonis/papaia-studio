@@ -63,7 +63,7 @@ value. Durations are in seconds unless stated. Booleans are `true`/`false`.
 |---|---|---|
 | `PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY` | — (required) | 32-byte key (base64) for AES-GCM encryption of stored IdP tokens |
 | `PAPAIA_STUDIO_SESSION_TTL` | `28800` | Absolute session lifetime |
-| `PAPAIA_STUDIO_SESSION_IDLE_TIMEOUT` | `3600` | Session ends after this much inactivity |
+| `PAPAIA_STUDIO_SESSION_IDLE_TIMEOUT` | `3600` | Session ends after this much inactivity. A page that is merely open is inactive; input, calls of an app and the display view are not ([ADR-0109](../adr/0109-an-open-page-is-not-activity.md)) |
 | `PAPAIA_STUDIO_STS_KEYS_DIR` | — | Directory with ES256 signing keys shared by all replicas (files `0600`). Without it keys live in memory (development only) |
 | `PAPAIA_STUDIO_STS_TOKEN_TTL` | `300` | Lifetime of downstream tokens; values > 300 are rejected |
 | `PAPAIA_STUDIO_STS_ROTATION_DAYS` | `30` | Key rotation period |

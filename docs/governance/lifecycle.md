@@ -90,16 +90,17 @@ Hierarchy: tenant, app, release, owner, connector, view, scope (spec §6.5, OPS-
 | Role | `killswitch` |
 | Four eyes | Not required to trigger; second person must confirm within 48 h, otherwise escalation |
 | Target | Chosen by name for app, release, owner, connector, source and view; an id can be pasted. `GET /api/v1/killswitches:targets` gives the role `killswitch` names and ids only, and people only while they own an app; the inventory, the account list and the catalog stay closed to it. Confirmed by typing the name; for the whole tenant by typing its identifier |
-| Open screens | An open app asks every 5 s whether it was stopped (tenant, app, release, owner) and shows the notice within about 6 s without a call of its own; see below |
+| Open screens | An open app asks about every 10 s whether it was stopped (tenant, app, release, owner) and shows the notice after at most about 12 s without a call of its own; the gateway refuses its calls within 2 s all the same; see below |
 | Impact preview | Number of affected apps and users (aggregated), criticality `high` apps listed by name |
 | Lifting | Two people (KE-15): one requests with a reason (`kill.lift_requested`), a different person with the same role completes it (`kill.lifted`); the switch stays active until then. The requester and the person who triggered the switch cannot complete it, under any of their accounts (`four_eyes_required`, `kill.lift_denied`) |
 | Scope revoke without republish | Kill at `scope` or `view` level keeps the app, removes one capability (DAT-08) |
 
 Runbook: [incident-response.md](../operations/incident-response.md#kill-switch-runbook).
 
-**Open screens.** The question of an open app is part of `GET /gw/v1/halt`, which every page asks
-anyway: 12 requests a minute for a visible app instead of 6. The gateway answers from the switches it
-holds in memory after reading the session; it resolves the release only while a switch on a person is
+**Open screens.** The question of an open app is part of `GET /gw/v1/halt`, which every visible page
+asks anyway, every 9 to 11 s; an open app costs no request more. The gateway answers from memory and
+reads the session from the database only every 30 s
+([ADR-0109](../adr/0109-an-open-page-is-not-activity.md)). It resolves the release only while a switch on a person is
 active. Hidden tabs and devices without a network ask nothing and ask at once when they are back. Only
 a plain `true` counts as a stop: a failed question or `null` leaves the app on the screen, and the
 display view says that its figures may be out of date. A display opens the app again by itself after
@@ -117,7 +118,7 @@ reason `platform_halt` and module code `STUDIO-HALT-002`. Reading, exports for t
 (a commit to the app's draft) and preparing a draft for an assistant (a model call) are refused
 the same way; opening an already prepared draft only reads it and stays possible. Platform notices
 are not claimed while the halt holds; they go out once after it is lifted. Every signed-in console
-surface shows the fixed notice (`GET /gw/v1/halt`, asked every 10 s): the shell pages, the app
+surface shows the fixed notice (`GET /gw/v1/halt`, asked about every 10 s): the shell pages, the app
 runner, the Flow task page and the kiosk start page. The signed-out kiosk and enrolment pages
 cannot read the flag (it needs a session) and offer no app action; the gateway still refuses
 there what it refuses everywhere. A file that cannot be read or has another format, and a missing folder, count as an active

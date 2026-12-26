@@ -11,6 +11,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 
 import type { RuntimeConfig } from "../config";
+import { isInUse, useWatchUse } from "../lib/inUse";
 import { type Api, createApi } from "./endpoints";
 import { ApiClient, ApiError, readCookie } from "./http";
 import { clearSessionData } from "./queries";
@@ -58,6 +59,7 @@ export function ApiProvider({ config, fetch: doFetch, children }: ApiProviderPro
   const [sessionToken] = useState(() => new TokenHolder());
   const [expired, setExpired] = useState(false);
   const queryClient = useQueryClient();
+  useWatchUse();
 
   const value = useMemo<ApiContextValue>(() => {
     const csrfToken = (): string => readCookie(config.csrfCookie) ?? sessionToken.get();
@@ -70,6 +72,7 @@ export function ApiProvider({ config, fetch: doFetch, children }: ApiProviderPro
     const common = {
       csrfToken,
       onUnauthorized: markExpired,
+      inUse: isInUse,
       ...(doFetch === undefined ? {} : { fetch: doFetch }),
     };
     const api = new ApiClient({ ...common, baseUrl: config.apiBase });
