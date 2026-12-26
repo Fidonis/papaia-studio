@@ -23,7 +23,8 @@ import { Alert, Badge } from "../../../components/Feedback";
 import { PageHeader } from "../../../components/PageHeader";
 import { Tabs } from "../../../components/Tabs";
 import { useI18n } from "../../../i18n";
-import { ConnectorsPanel, LlmPanel, ViewsPanel } from "../AdminPanels";
+import { ConnectorsPanel, ViewsPanel } from "../AdminPanels";
+import { ModelsPanel } from "../models/ModelsPanel";
 import { QueryView, RequireCapability } from "../shared/ui";
 import { useCan } from "../permissions";
 import { TargetsPanel } from "./targets/TargetsPanel";
@@ -100,7 +101,7 @@ function DataCatalog(): ReactNode {
     { id: "sources", label: t("adminArea.catalog.tabs.sources"), icon: "database" as const, content: <DataSources /> },
     // Requests to enable a process are for those who act on them; everyone else would meet a refusal.
     ...(can("catalogWrite") ? [{ id: "targets", label: t("adminArea.catalog.tabs.targets"), icon: "send" as const, content: <TargetsPanel /> }] : []),
-    { id: "llm", label: t("adminArea.catalog.tabs.llm"), icon: "cpu" as const, content: <LlmPanel /> },
+    { id: "llm", label: t("adminArea.catalog.tabs.llm"), icon: "cpu" as const, content: <ModelsPanel /> },
   ];
   const requested = params.get("tab");
   const selected = tabs.some((x) => x.id === requested) ? (requested ?? "") : "connectors";

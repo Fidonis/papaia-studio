@@ -280,6 +280,7 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   revokeQualification: (a) => a.revokeQualification(ARG, ARG, "r"),
   decisions: (a) => a.decisions({ decision: "deny" }),
   simulateGateway: (a) => a.simulateGateway({ app_slug: "abc", version: "1", scope: "view:x", subject: { groups: [], roles: [] } }),
+  testModel: (a) => a.testModel("chat", "main"),
   freezes: (a) => a.freezes(),
   liftFreeze: (a) => a.liftFreeze(ARG),
   importApp: (a) => a.importApp({ name: "n", team: "t" }, { kind: "archive", archive: new Blob(["x"]), filename: "a.zip" }),

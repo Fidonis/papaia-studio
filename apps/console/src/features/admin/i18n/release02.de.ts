@@ -1,5 +1,6 @@
 /** German administration texts of release 0.2 (`adminArea.*` additions). */
 import { clientsDe } from "./clients.de";
+import { modelsDe } from "./models.de";
 import { presetEditorDe } from "./presetEditor.de";
 
 export const adminArea02De = {
@@ -140,4 +141,5 @@ export const adminArea02De = {
   },
   policies: { editor: presetEditorDe },
   clients: clientsDe,
+  models: modelsDe,
 };

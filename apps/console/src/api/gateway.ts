@@ -387,6 +387,35 @@ export interface GatewaySimulationResult {
   readonly release_id: string;
 }
 
+/** Words of `POST /gw/v1/admin/models/test` (`model_test.Outcome`); `test/admin/models.test.tsx` compares them. */
+export const MODEL_TEST_OUTCOMES = [
+  "works",
+  "address_not_allowed",
+  "location_not_allowed",
+  "route_closed",
+  "key_missing",
+  "not_reachable",
+  "too_slow",
+  "failing",
+  "no_model_service",
+  "key_refused",
+  "model_not_allowed",
+  "model_unknown",
+  "class_refused",
+  "no_images",
+  "wrong_form",
+  "picture_not_read",
+  "no_speech",
+] as const;
+export type ModelTestOutcome = (typeof MODEL_TEST_OUTCOMES)[number];
+
+/** What a test of a model found: one word, never the answer of the address. */
+export interface ModelTestResult {
+  readonly outcome: ModelTestOutcome;
+  readonly step: "question" | "picture" | "speech" | null;
+  readonly seconds: number;
+}
+
 /** An app frozen by the volume guard (`volume.Freeze.to_json`). */
 export interface AppFreeze {
   readonly tenant: string;

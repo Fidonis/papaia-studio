@@ -319,7 +319,8 @@ _ENDPOINT_TABLES: dict[str, tuple[type[Connector | DataSource | LlmModel], Any]]
 }
 
 
-def _canonical(model: type[Input], spec: dict[str, Any]) -> dict[str, Any]:
+def canonical_spec(model: type[Input], spec: dict[str, Any]) -> dict[str, Any]:
+    """A stored entry as its input model would write it."""
     try:
         return model.model_validate(spec).model_dump(mode="json", exclude_none=True)
     except ValidationError:
@@ -341,7 +342,7 @@ async def _propose_if_protected(  # noqa: PLR0913 - change facts
     if current is None:
         return None
     model = type(body)
-    old = _canonical(model, current)
+    old = canonical_spec(model, current)
     new = body.model_dump(mode="json", exclude_none=True)
     keys = (set(old) | set(new)) - _DIRECT[collection]
     if all(old.get(k) == new.get(k) for k in keys):
@@ -1412,6 +1413,10 @@ async def apply_model(  # noqa: PLR0913 - path, body and dependencies plus flags
         if change is not None:
             _pending(response)
             return _model_out(ctx, row, pending_change_id=change)
+        if current is not None and bool(current["enabled"]) != body.enabled:
+            # A change still waiting carries the old switch and would undo this
+            # one when somebody approves it later (as for chat clients, ADR-0099).
+            await configdocs.supersede_pending(ctx, session, actor.tenant, "llm-models", alias)
     row = _write_model(session, actor, row, body, state=ACTIVE)
     await session.flush()
     if creating:

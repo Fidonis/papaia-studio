@@ -243,6 +243,7 @@ const INVALIDATES = {
   grantQualification: ["user", "users", "rbacOverview"],
   revokeQualification: ["user", "users", "rbacOverview"],
   simulateGateway: [],
+  testModel: [],
   liftFreeze: ["freezes", "securityEvents", "adminDashboard"],
   // Release 0.2
   importApp: ["myApps", "catalog", "inventory"],

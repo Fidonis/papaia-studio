@@ -123,6 +123,7 @@ from papaia_studio_gateway.routes_devices import register_device_routes
 from papaia_studio_gateway.routes_flow import register_flow_routes
 from papaia_studio_gateway.routes_handover import DataHandover, register_handover_routes
 from papaia_studio_gateway.routes_me import MeSurface, register_me_routes
+from papaia_studio_gateway.routes_models import register_model_routes
 from papaia_studio_gateway.routes_oauth import register_oauth_routes
 from papaia_studio_gateway.routes_scim import register_scim_routes
 from papaia_studio_gateway.rpc import RpcEnvelope, RpcService, browser_language
@@ -1529,6 +1530,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
     register_oauth_routes(app, gateway)
     register_device_routes(app, gateway, speech_requests)
     register_admin_routes(app, gateway)
+    register_model_routes(app, gateway)
     register_builder_routes(app, gateway)
     register_assistant_routes(app, gateway)
     register_scim_routes(app, gateway)

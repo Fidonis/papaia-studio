@@ -185,6 +185,426 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/models:models.add",
+    "text": "Zur Freigabe vorlegen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addIntro",
+    "text": "Studio liefert keine Modelle mit. Tragen Sie ein, wo Ihr Modell läuft und welche Daten es bekommen darf.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addTitle",
+    "text": "Modell hinzufügen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.address",
+    "text": "Adresse",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressHint",
+    "text": "Die Basisadresse der Schnittstelle, wie Ihr Anbieter oder Betrieb sie nennt. Meist endet sie mit v1. Das Gateway muss sie erreichen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressNumber",
+    "text": "Adresse {number}: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressProblems.invalid",
+    "text": "Bitte eine vollständige Adresse eingeben, die mit https oder http beginnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressProblems.parts",
+    "text": "Benutzername, Passwort und Angaben nach ? oder # gehören nicht in die Adresse. Sie wäre für andere sichtbar.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.alias",
+    "text": "Name in Studio",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasHint",
+    "text": "Unter diesem Namen wählen Personen das Modell beim Bauen: Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasProblems.invalid",
+    "text": "Dieser Name ist nicht zulässig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasProblems.known",
+    "text": "Dieser Name steht schon in der Liste.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.classHint",
+    "text": "Daten darüber bekommt dieses Modell nie. Für Lieferscheine mit Namen ist es meist „Personenbezogen“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.classLocation",
+    "text": "Besondere Kategorien und Berufsgeheimnisse gehen nie an ein Modell in einem Drittland.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editFor",
+    "text": "„{name}“ bearbeiten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editIntro",
+    "text": "Bis eine zweite Person zustimmt, gilt der bisherige Stand.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editTitle",
+    "text": "„{name}“ bearbeiten",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.fourEyes",
+    "text": "Ausschalten und Einschalten gelten sofort. Neue Modelle und jede andere Änderung brauchen eine zweite Person der Verwaltung. Erst danach können Sie das Modell testen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.images",
+    "text": "Das Modell liest Bilder",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.imagesHint",
+    "text": "Apps dürfen ihm dann fotografierte Papiere und PDFs schicken, mit allem, was darauf steht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.key",
+    "text": "Schlüssel",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyDropped",
+    "text": "Das ist kein Name und wurde nicht übernommen. Geben Sie nie den Schlüssel selbst ein. War es ein echter Schlüssel, liegt er noch in Ihrer Zwischenablage.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyEnv",
+    "text": "Name der Einstellung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyEnvHint",
+    "text": "Der Teil nach PAPAIA_STUDIO_SECRET_, in Großbuchstaben. Der Betrieb setzt sie in der Umgebung des Gateways.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyFile",
+    "text": "Name der Datei",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyFileHint",
+    "text": "Der Betrieb legt die Datei im Geheimnis-Ordner des Gateways ab. Hier steht nur ihr Name.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKind",
+    "text": "Wo liegt der Schlüssel?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKindHint",
+    "text": "Der Schlüssel selbst wird hier nie eingegeben. Er liegt auf dem Server, und Studio merkt sich nur, wo.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.env",
+    "text": "In einer Einstellung des Gateways",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.file",
+    "text": "In einer Datei des Gateways",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.none",
+    "text": "Das Modell braucht keinen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyMissing",
+    "text": "Bitte den Namen eingeben, nicht den Schlüssel.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.locationHint",
+    "text": "Wo das Modell die Daten verarbeitet. Das Regelwerk entscheidet danach, was hingehen darf.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelHint",
+    "text": "So heißt das Modell an dieser Adresse. In der papaia-Plattform ist es der Name im Modell-Gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelName",
+    "text": "Modellname",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelProblems.key",
+    "text": "Das sieht nach einem Schlüssel aus. Hier gehört der Name des Modells hin.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelProblems.missing",
+    "text": "Bitte den Modellnamen eingeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.noKey",
+    "text": "ohne Schlüssel",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.off",
+    "text": "Ausgeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.on",
+    "text": "Eingeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.address_not_allowed",
+    "text": "Der Betrieb erlaubt dem Gateway diese Adresse nicht. Sie muss auf seine Liste der erlaubten Ziele.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.class_refused",
+    "text": "Das Modell-Gateway der Plattform lehnt die Anfrage wegen der Schutzstufe ab. Der Betrieb muss dem Modell dort eine Schutzstufe geben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.failing",
+    "text": "Die Adresse antwortet mit einem Fehler oder ist überlastet. Sehen Sie dort in den Aufzeichnungen nach.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.key_missing",
+    "text": "Das Gateway findet den Schlüssel nicht. Der Betrieb muss die genannte Einstellung oder Datei anlegen und das Gateway neu starten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.key_refused",
+    "text": "Der Schlüssel wird abgelehnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.location_not_allowed",
+    "text": "Das Regelwerk erlaubt an diesem Standort kein Modell.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.model_not_allowed",
+    "text": "Der Schlüssel gilt, öffnet aber dieses Modell nicht. In der papaia-Plattform öffnet der Schlüssel von Studio nur papaia-chat, papaia-structured und papaia-documents.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.model_unknown",
+    "text": "Die Adresse kennt dieses Modell nicht. Prüfen Sie den Modellnamen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_images",
+    "text": "Das Modell antwortet auf Fragen, nimmt aber keine Bilder an. Entfernen Sie die Kennzeichnung oder wählen Sie ein anderes Modell.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_model_service",
+    "text": "Die Adresse antwortet, aber nicht wie ein Modell. Prüfen Sie das Ende der Adresse, oft fehlt dort v1.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_speech",
+    "text": "Die Adresse nimmt keine Tonaufnahme an. Für die Spracheingabe braucht es ein Modell, das Sprache in Text umwandelt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.not_reachable",
+    "text": "Unter dieser Adresse antwortet niemand. Prüfen Sie Adresse, Port, Zertifikat und ob das Gateway dorthin darf.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.picture_not_read",
+    "text": "Das Modell antwortet in der richtigen Form, hat aber die Zahl auf dem Testbild nicht gelesen. Vermutlich sieht es das Bild nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.route_closed",
+    "text": "Die Plattform nennt für dieses Modell keine Schutzstufe, deshalb geht nichts hin. Das Modell-Gateway muss es unter genau diesem Namen führen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.too_slow",
+    "text": "Das Modell hat nicht rechtzeitig geantwortet. Vielleicht wird es gerade geladen: Versuchen Sie es noch einmal.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.works",
+    "text": "Das Modell funktioniert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.wrong_form",
+    "text": "Das Modell nimmt das Bild an, antwortet aber nicht in der Form, die Studio braucht. Zum Lesen von Dokumenten eignet es sich so nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformIntro",
+    "text": "Es fehlt noch ein Modell, das Bilder liest. Der Schlüssel von Studio öffnet im Modell-Gateway nur papaia-chat, papaia-structured und papaia-documents. Jeder andere Name wird abgelehnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.first",
+    "text": "Der Betrieb richtet im Modell-Gateway der Plattform ein Modell, das Bilder liest, unter dem Namen papaia-documents ein und startet die Plattform neu.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.second",
+    "text": "Hier „Modell hinzufügen“ wählen. Adresse, Schlüssel und Name sind schon eingetragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.third",
+    "text": "Eine zweite Person der Verwaltung stimmt zu. Danach das Modell testen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformTitle",
+    "text": "Dokumente lesen in der papaia-Plattform",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.replacesWaiting",
+    "text": "Für dieses Modell wartet schon eine Änderung. Ihre neue Änderung ersetzt sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.state",
+    "text": "Zustand",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOff",
+    "text": "Ausschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffFor",
+    "text": "„{name}“ ausschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffText",
+    "text": "Apps, die dieses Modell nutzen, bekommen innerhalb von Sekunden keine Antwort mehr. Ihre übrigen Funktionen bleiben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffTitle",
+    "text": "„{name}“ ausschalten?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffWaiting",
+    "text": "Die wartende Änderung wird zurückgezogen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOn",
+    "text": "Einschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOnFor",
+    "text": "„{name}“ einschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.test",
+    "text": "Testen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testFor",
+    "text": "„{name}“ testen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testIntro",
+    "text": "Das Gateway stellt dem Modell eine kurze Frage. Liest es Bilder, zeigt das Gateway ihm danach ein erfundenes Testbild und prüft die Antwort. Es gehen keine Daten von Ihnen hinaus. Der Test wird mitgeschrieben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testNotInForce",
+    "text": "Dieser Stand gilt noch nicht. Nach einer Freigabe dauert es einige Sekunden, bis das Gateway ihn kennt. Versuchen Sie es dann noch einmal.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testRunning",
+    "text": "Der Test läuft. Beim ersten Aufruf kann ein Modell ein bis zwei Minuten brauchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testSeconds",
+    "text": "Dauer: {seconds} Sekunden",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testStart",
+    "text": "Test starten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testStopped",
+    "text": "Ein Notstopp sperrt dieses Modell. Solange er gilt, geht auch kein Test hinaus.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testTitle",
+    "text": "„{name}“ testen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testTooMany",
+    "text": "Gerade liefen viele Tests. Bitte warten Sie eine Minute.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.toChanges",
+    "text": "Wartende Änderungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.waiting",
+    "text": "Wartet auf zweite Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.worksPicture",
+    "text": "Es hat das Testbild gelesen und in der richtigen Form geantwortet. Wie gut es echte Papiere liest, zeigt erst eine Messung mit Ihren eigenen.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/presetEditor:presetEditor.aboveCeiling",
     "text": "{label} (über der Untergrenze)",
     "kind": "text"
@@ -20162,6 +20582,11 @@
   {
     "key": "i18n:base.audit.events.llm_model.changed",
     "text": "Modell geändert",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.llm_model.tested",
+    "text": "Modell getestet",
     "kind": "text"
   },
   {

@@ -221,7 +221,9 @@ async def _post(h: Harness, path: str, body: dict[str, Any]) -> httpx.Response:
 def test_the_manifest_declares_exactly_the_aliases_studio_calls() -> None:
     needs = _needs()
     spec = _seed_catalog()
-    assert set(needs) == {"papaia-chat", "papaia-structured"}
+    # A name the operator may give a model for documents (ADR-0106); no seed entry uses it.
+    assert set(needs) == {"papaia-chat", "papaia-structured", "papaia-documents"}
+    del needs["papaia-documents"]
     # The catalog maps each alias onto the gateway alias of the same name: no model
     # or provider name, no alias the manifest does not declare.
     assert spec["models"] == {alias: alias for alias in needs}

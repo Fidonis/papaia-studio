@@ -26,6 +26,7 @@ import type {
   GatewayPage,
   GatewaySimulationInput,
   GatewaySimulationResult,
+  ModelTestResult,
   HandoverLanding,
   FlowEnableRequest,
   FlowProcessList,
@@ -367,6 +368,8 @@ export interface Api {
   // Administration: gateway decision log, simulator, freezes (ADR-0020)
   decisions(filters: DecisionFilters): Promise<GatewayPage<DecisionRecord>>;
   simulateGateway(input: GatewaySimulationInput): Promise<GatewaySimulationResult>;
+  /** Sends a fixed question, and a made-up picture where the entry says so, to one address in force; needs a recent sign-in. */
+  testModel(alias: string, backend: string): Promise<ModelTestResult>;
   freezes(): Promise<Items<AppFreeze>>;
   /** Needs a recent sign-in; answers `step_up_required` otherwise. */
   liftFreeze(appId: string): Promise<void>;
@@ -747,6 +750,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
 
     decisions: (filters) => gateway.get("v1/admin/decisions", { query: { ...filters } }),
     simulateGateway: (input) => gateway.post("v1/admin/simulate", { body: input }),
+    testModel: (alias, backend) => gateway.post("v1/admin/models/test", { body: { alias, backend } }),
     freezes: () => gateway.get("v1/admin/freezes"),
     liftFreeze: (appId) => gateway.post(`${path`v1/admin/freezes/${appId}`}:lift`),
 

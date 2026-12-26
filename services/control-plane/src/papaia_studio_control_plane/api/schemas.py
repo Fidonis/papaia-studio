@@ -970,13 +970,51 @@ class ViewOut(Output):
     pending_change_id: uuid.UUID | None = None
 
 
+#: Forms of access keys: a known prefix with a long random part, or a signed token.
+_KEY_LIKE = re.compile(
+    r"(?i:\b(?:bearer\s+\S{8,}|(?:sk-|gsk_|hf_|gh[a-z]_|glpat-|xox[a-z]-)[a-z0-9_-]{16,}))"
+    r"|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
+)
+
+
+def _no_key(value: str) -> str:
+    """Refuse an access key pasted where a name belongs: names are stored and shown (ADR-0106)."""
+    if _KEY_LIKE.search(value):
+        raise ValueError("this looks like an access key; name a secret reference instead")
+    return value
+
+
+def _key_reference(ref: str) -> str:
+    """Refuse a reference whose name looks like the key itself.
+
+    ``env:`` in front of a pasted key would store and show it. A name consists of
+    short words; twenty letters and digits in a row are none.
+    """
+    for word in re.split(r"[^A-Za-z0-9]+", _no_key(ref)):
+        if len(word) >= 20 and re.search(r"\d", word) and re.search(r"[A-Za-z]", word):  # noqa: PLR2004
+            raise ValueError("this looks like an access key; name a secret reference instead")
+    return ref
+
+
+def _plain_base_url(url: str) -> str:
+    """Refuse credentials and parameters in a model address.
+
+    The address is stored, shown and part of the change a second person reads.
+    The gateway appends its paths to it, so a query never worked.
+    """
+    parts = urlsplit(url)
+    if "@" in parts.netloc or "?" in url or "#" in url:
+        raise ValueError("no user name, password or parameters in the address")
+    return url
+
+
 class LlmBackendIn(Input):
     """A chat-completions compatible endpoint serving one alias."""
 
-    id: Name
-    base_url: OutboundUrl
-    model: Annotated[str, Field(min_length=1, max_length=256)]
-    api_key_ref: SecretRef | None = None
+    id: Annotated[Name, AfterValidator(_no_key)]
+    base_url: Annotated[OutboundUrl, AfterValidator(_plain_base_url)]
+    model: Annotated[str, Field(min_length=1, max_length=256), AfterValidator(_no_key)]
+    api_key_ref: Annotated[SecretRef, AfterValidator(_key_reference)] | None = None
     location: Literal["local", "eu", "third_country"]
     max_class: DataClass
     #: The model behind it reads images: apps may send it documents (ADR-0103).
@@ -986,7 +1024,7 @@ class LlmBackendIn(Input):
 class LlmModelIn(Input):
     """Register or update a model alias with backends in preference order."""
 
-    alias: Name
+    alias: Annotated[Name, AfterValidator(_no_key)]
     backends: list[LlmBackendIn] = Field(min_length=1, max_length=8)
     required_groups: GroupList = Field(default_factory=list)
     enabled: bool = True

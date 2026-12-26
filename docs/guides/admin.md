@@ -114,6 +114,12 @@ use aggregating queries and `k_min ≥ 5`.
 
 ## Model catalog
 
+**Administration → Data catalog → Language models** adds, changes, switches off and tests models. Switching off and on applies at
+once and withdraws a change that still waits; everything else needs a second administrator (Policies → Pending changes).
+The form asks where the gateway finds the key, never for the key. **Test** works for models in force and says in one
+sentence what is wrong ([ADR-0106](../adr/0106-models-set-up-and-tested-in-the-console.md)). An entry with several
+addresses is created as a document and can then be changed in the console. The same as a document:
+
 ```yaml
 apiVersion: papaia-studio/v1
 kind: LlmBackend

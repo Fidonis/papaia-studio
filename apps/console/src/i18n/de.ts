@@ -1177,6 +1177,7 @@ const base = {
       },
       llm_model: {
         changed: "Modell geändert",
+        tested: "Modell getestet",
       },
       legacy_tool: {
         changed: "Altsystem geändert",

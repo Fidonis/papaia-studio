@@ -25,6 +25,7 @@ export type {
   Frame,
   GatewaySimulationInput,
   GatewaySimulationResult,
+  ModelTestResult,
   LogoutResult,
   ProposedChange,
   SecurityEventReport,

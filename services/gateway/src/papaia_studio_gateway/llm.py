@@ -71,6 +71,9 @@ __all__ = [
     "MAX_TRANSCRIPT_CHARS",
     "ROUTE_CLASS_UNKNOWN",
     "SPEECH_TOKENS_PER_SECOND",
+    "BackendStatusError",
+    "BackendTimeoutError",
+    "BackendUnreachableError",
     "BudgetExceededError",
     "BudgetLedger",
     "GatewayRefusalError",
@@ -97,12 +100,28 @@ class LlmBackendError(RuntimeError):
     """The backend failed or answered outside the chat-completions contract."""
 
 
-class BackendStatusError(LlmBackendError):
-    """The backend answered with a failure status."""
+class BackendUnreachableError(LlmBackendError):
+    """No connection: name, address, port or certificate."""
 
-    def __init__(self, status: int) -> None:
+
+class BackendTimeoutError(LlmBackendError):
+    """Connected, and no complete answer within the time allowed."""
+
+
+class BackendStatusError(LlmBackendError):
+    """The backend answered with a failure status.
+
+    ``code`` is one of :data:`KNOWN_ERROR_CODES` or ``None``, never foreign text.
+    """
+
+    def __init__(self, status: int, code: str | None = None) -> None:
         super().__init__(f"backend answered {status}")
         self.status = status
+        self.code = code
+
+
+#: Error codes that say which part of a model entry is wrong (ADR-0106).
+KNOWN_ERROR_CODES: Final = frozenset({"key_model_access_denied", "model_not_found"})
 
 
 #: Status codes with which backends refuse an unsupported ``response_format``.
@@ -140,6 +159,21 @@ def gateway_refusal_code(response: httpx.Response) -> str | None:
     candidates = (nested.get("code") if isinstance(nested, dict) else None, error.get("code"))
     for code in candidates:
         if isinstance(code, str) and code in GATEWAY_REFUSAL_CODES:
+            return code
+    return None
+
+
+def _known_error_code(response: httpx.Response) -> str | None:
+    """An exact known code in ``error.type`` or ``error.code``; the message is never read."""
+    try:
+        data = response.json()
+    except ValueError:
+        return None
+    error = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        return None
+    for code in (error.get("type"), error.get("code")):
+        if isinstance(code, str) and code in KNOWN_ERROR_CODES:
             return code
     return None
 
@@ -242,7 +276,7 @@ def _raise_for_status(response: httpx.Response) -> None:
     code = gateway_refusal_code(response)
     if code is not None:
         raise GatewayRefusalError(code)
-    raise BackendStatusError(response.status_code)
+    raise BackendStatusError(response.status_code, _known_error_code(response))
 
 
 def _estimate_tokens(messages: Sequence[dict[str, str]], completion: str) -> int:
@@ -257,6 +291,7 @@ SPEECH_TOKENS_PER_SECOND: Final = 50
 #: Longest text accepted for a recording (a minute of speech has about 1,000 characters).
 MAX_TRANSCRIPT_CHARS: Final = 4_000
 _TRANSCRIPTION_CAP: Final = 256 * 1024
+_LIST_TIMEOUT: Final = 10.0
 
 
 def _speech_tokens(usage: Any, recording: Recording, text: str) -> int:
@@ -431,7 +466,7 @@ class LlmProxy:
                     )
                     self._no_schema.add(place)
         except TimeoutError:
-            raise LlmBackendError("reading the document took too long") from None
+            raise BackendTimeoutError("reading the document took too long") from None
         tokens = (
             usage["prompt_tokens"] + usage["completion_tokens"]
             if usage is not None
@@ -469,7 +504,7 @@ class LlmProxy:
                     files={"file": (recording.filename, recording.data, recording.mime)},
                 )
         except TimeoutError:
-            raise LlmBackendError("speech recognition took too long") from None
+            raise BackendTimeoutError("speech recognition took too long") from None
         try:
             answer = response.json()
         except ValueError:
@@ -479,6 +514,30 @@ class LlmProxy:
             raise LlmBackendError("backend answer is not a transcription")
         text = _clean_transcript(answer.get("text"))
         return text, _speech_tokens(answer.get("usage"), recording, text)
+
+    async def listed_models(self, backend: LlmBackendConfig) -> frozenset[str] | None:
+        """Names the backend lists for this key; ``None`` when it gives no usable list."""
+        headers = {"Accept": "application/json"}
+        if backend.api_key_ref is not None:
+            headers["Authorization"] = f"Bearer {self._secrets.resolve(backend.api_key_ref)}"
+        try:
+            response = await capped_request(
+                self._http,
+                "GET",
+                str(backend.base_url).rstrip("/") + "/models",
+                headers=headers,
+                timeout=_LIST_TIMEOUT,
+                follow_redirects=False,
+            )
+            data = response.json() if response.status_code == 200 else None  # noqa: PLR2004
+        except (httpx.HTTPError, ResponseTooLargeError, ValueError):
+            return None
+        entries = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(entries, list):
+            return None
+        return frozenset(
+            e["id"] for e in entries if isinstance(e, dict) and isinstance(e.get("id"), str)
+        )
 
     async def _post(
         self,
@@ -506,7 +565,11 @@ class LlmProxy:
         except ResponseTooLargeError as exc:
             raise LlmBackendError("backend answer is too large") from exc
         except httpx.HTTPError as exc:
-            raise LlmBackendError(f"backend unreachable: {type(exc).__name__}") from exc
+            slow = isinstance(exc, httpx.TimeoutException) and not isinstance(
+                exc, httpx.ConnectTimeout
+            )
+            kind = BackendTimeoutError if slow else BackendUnreachableError
+            raise kind(f"backend unreachable: {type(exc).__name__}") from exc
         _raise_for_status(response)
         return response
 

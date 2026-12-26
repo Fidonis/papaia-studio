@@ -185,6 +185,426 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n/models:models.add",
+    "text": "Submit for approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addIntro",
+    "text": "Studio ships no models. Enter where your model runs and which data it may get.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addTitle",
+    "text": "Add a model",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.address",
+    "text": "Address",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressHint",
+    "text": "The base address of the interface, as your provider or operations names it. It usually ends in v1. The gateway must be able to reach it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressNumber",
+    "text": "Address {number}: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressProblems.invalid",
+    "text": "Please enter a complete address that starts with https or http.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressProblems.parts",
+    "text": "User name, password and anything after ? or # do not belong in the address. Others would see them.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.alias",
+    "text": "Name in Studio",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasHint",
+    "text": "People choose the model under this name when they build: lowercase letters, digits, dot, hyphen and underscore.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasProblems.invalid",
+    "text": "This name is not allowed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasProblems.known",
+    "text": "This name is already in the list.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.classHint",
+    "text": "This model never gets data above it. For delivery notes with names it is usually “Personal”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.classLocation",
+    "text": "Special categories and professional secrets never go to a model in a third country.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editFor",
+    "text": "Edit “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editIntro",
+    "text": "What is in force stays in force until a second person agrees.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editTitle",
+    "text": "Edit “{name}”",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.fourEyes",
+    "text": "Switching off and on applies at once. New models and every other change need a second administrator. Only then can you test the model.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.images",
+    "text": "The model reads images",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.imagesHint",
+    "text": "Apps may then send it photographed papers and PDFs, with everything on them.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.key",
+    "text": "Key",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyDropped",
+    "text": "This is not a name and was not taken over. Never enter the key itself. If it was a real key, it is still in your clipboard.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyEnv",
+    "text": "Name of the setting",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyEnvHint",
+    "text": "The part after PAPAIA_STUDIO_SECRET_, in capital letters. Operations sets it in the environment of the gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyFile",
+    "text": "Name of the file",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyFileHint",
+    "text": "Operations puts the file into the secrets folder of the gateway. Only its name belongs here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKind",
+    "text": "Where is the key?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKindHint",
+    "text": "The key itself is never entered here. It is on the server, and Studio only remembers where.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.env",
+    "text": "In a setting of the gateway",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.file",
+    "text": "In a file of the gateway",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.none",
+    "text": "The model needs none",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyMissing",
+    "text": "Please enter the name, not the key.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.locationHint",
+    "text": "Where the model processes the data. The policies decide by it what may go there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelHint",
+    "text": "What the model is called at this address. In the papaia platform it is the name in the model gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelName",
+    "text": "Model name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelProblems.key",
+    "text": "This looks like a key. The name of the model belongs here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelProblems.missing",
+    "text": "Please enter the model name.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.noKey",
+    "text": "no key",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.off",
+    "text": "Switched off",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.on",
+    "text": "Switched on",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.address_not_allowed",
+    "text": "Operations does not allow the gateway this address. It has to be on its list of allowed targets.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.class_refused",
+    "text": "The model gateway of the platform refuses the request because of its sensitivity. Operations has to give the model a sensitivity there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.failing",
+    "text": "The address refuses at the moment or is overloaded. Look into the logs there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.key_missing",
+    "text": "The gateway cannot find the key. Operations has to create the named setting or file and restart the gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.key_refused",
+    "text": "The key is refused.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.location_not_allowed",
+    "text": "The policies allow no model at this location.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.model_not_allowed",
+    "text": "The key is valid but does not open this model. In the papaia platform Studio's key opens only papaia-chat, papaia-structured and papaia-documents.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.model_unknown",
+    "text": "The address does not know this model. Check the model name.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_images",
+    "text": "The model answers questions but takes no images. Remove the mark or choose another model.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_model_service",
+    "text": "The address answers, but not like a model. Check the end of the address, often v1 is missing there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_speech",
+    "text": "The address takes no recording. Voice input needs a model that turns speech into text.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.not_reachable",
+    "text": "Nobody answers at this address. Check address, port, certificate and whether the gateway may connect to it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.picture_not_read",
+    "text": "The model answers in the right form but did not read the number on the test picture. It probably does not see the image.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.route_closed",
+    "text": "The platform names no sensitivity for this model, so nothing is sent. The model gateway has to list it under exactly this name.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.too_slow",
+    "text": "The model did not answer in time. It may still be loading: try again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.works",
+    "text": "The model works.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.wrong_form",
+    "text": "The model takes the image but does not answer in the form Studio needs. It cannot read documents this way.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformIntro",
+    "text": "A model that reads images is still missing. Studio's key opens only papaia-chat, papaia-structured and papaia-documents in the model gateway. Every other name is refused.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.first",
+    "text": "Operations sets up a model that reads images in the model gateway of the platform, under the name papaia-documents, and restarts the platform.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.second",
+    "text": "Choose “Add a model” here. Address, key and name are already filled in.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.third",
+    "text": "A second administrator agrees. Then test the model.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformTitle",
+    "text": "Reading documents in the papaia platform",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.replacesWaiting",
+    "text": "A change is already waiting for this model. Your new change replaces it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.state",
+    "text": "State",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOff",
+    "text": "Switch off",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffFor",
+    "text": "Switch off “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffText",
+    "text": "Apps that use this model get no more answers within seconds. The rest of these apps goes on working.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffTitle",
+    "text": "Switch off “{name}”?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffWaiting",
+    "text": "The waiting change is withdrawn.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOn",
+    "text": "Switch on",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOnFor",
+    "text": "Switch on “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.test",
+    "text": "Test",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testFor",
+    "text": "Test “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testIntro",
+    "text": "The gateway asks the model a short question. If the model reads images, the gateway then shows it a made-up test picture and checks the answer. None of your data goes out. The test is recorded.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testNotInForce",
+    "text": "This is not in force yet. After an approval it takes a few seconds until the gateway knows. Then try again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testRunning",
+    "text": "The test is running. At the first call a model may take one or two minutes.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testSeconds",
+    "text": "Duration: {seconds} seconds",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testStart",
+    "text": "Start the test",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testStopped",
+    "text": "This model is stopped by an emergency stop. While it is active, no test goes out either.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testTitle",
+    "text": "Test “{name}”",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testTooMany",
+    "text": "There were many tests just now. Please wait a minute.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.toChanges",
+    "text": "Waiting changes",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.waiting",
+    "text": "Waiting for a second person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.worksPicture",
+    "text": "It read the test picture and answered in the right form. How well it reads real papers only shows when you measure it with your own.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/presetEditor:presetEditor.aboveCeiling",
     "text": "{label} (above the floor)",
     "kind": "text"
@@ -20162,6 +20582,11 @@
   {
     "key": "i18n:base.audit.events.llm_model.changed",
     "text": "Language model changed",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.llm_model.tested",
+    "text": "Language model tested",
     "kind": "text"
   },
   {

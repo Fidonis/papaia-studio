@@ -258,6 +258,7 @@ from papaia_studio_gateway.mcp_client import (
     SchemaDriftError,
 )
 from papaia_studio_gateway.model_routes import ModelRoutes
+from papaia_studio_gateway.model_test import ModelTester
 from papaia_studio_gateway.offline import MAX_QUEUE_AGE, MemoryOfflineReceipts, OfflineReceipts
 from papaia_studio_gateway.platform_audit import (
     AuditRecorder,
@@ -1933,6 +1934,19 @@ class RpcService:
         }:
             # Shared terminals neither send to Flow nor show a person's runs, tasks or orders.
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
+
+    def model_tester(self) -> ModelTester:
+        """The administrators' test of a model, with this service's rules (ADR-0106)."""
+        return ModelTester(
+            self._llm,
+            self._outbound,
+            documents=self._settings.documents,
+            speech=self._settings.speech,
+        )
+
+    def platform_routes(self) -> PlatformRoutes | None:
+        """The route classes of the platform catalog in force now; ``None`` stand-alone."""
+        return self._model_routes.current()
 
     async def simulate(  # noqa: PLR0913 - the simulator's inputs
         self,

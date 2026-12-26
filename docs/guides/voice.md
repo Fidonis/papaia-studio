@@ -31,7 +31,8 @@ person presses the button ─► platform dialog records (at most 60 s) ─► g
 2. **An entry in the model catalog** (*Administration → Data catalog → Models*), like any other
    model: address, location (`local`, `eu`, `third_country`), highest class, processor agreement. A
    second administrator approves it. Give the speech model an alias of its own, for example
-   `speech`.
+   `speech`. Once the setting below is in force, *Test* in that list sends the model a tone and says whether it takes
+   recordings.
 3. **The setting** `PAPAIA_STUDIO_SPEECH_MODEL` of the gateway with this alias (Compose and papaia
    add-on: in the `.env`; Helm: `speech.model`), then recreate the gateway's container so that it
    reads the setting (Compose: `docker compose up -d`).

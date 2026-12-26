@@ -1,5 +1,6 @@
 /** English administration texts of release 0.2 (`adminArea.*` additions). */
 import { clientsEn } from "./clients.en";
+import { modelsEn } from "./models.en";
 import { presetEditorEn } from "./presetEditor.en";
 
 export const adminArea02En = {
@@ -140,4 +141,5 @@ export const adminArea02En = {
   },
   policies: { editor: presetEditorEn },
   clients: clientsEn,
+  models: modelsEn,
 };

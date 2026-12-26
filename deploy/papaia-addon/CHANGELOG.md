@@ -8,6 +8,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ## [Unreleased]
 
 ### Added
+- A third model need, `papaia-documents`, for reading documents (ADR-0106): Studio's own key now opens a model the
+  operator gives this name in the model gateway. The core ships no such alias; without one Studio works as before, and
+  `papaia-ctl addon start` and `doctor` warn that the need has no route. The start after the update replaces
+  Studio's key once. Models are added and tested in the console; see README, "Reading documents".
 - Flow, Data, Me and the workplace without settings (ADR-0091): the gateway finds Flow and Data in the
   platform catalog and follows it without a restart; the new entry `studio.api` (audience
   `papaia-studio`) offers Studio's tasks to Me and Flow and the person's apps to Flow;

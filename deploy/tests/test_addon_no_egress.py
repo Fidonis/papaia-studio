@@ -11,6 +11,7 @@ the platform's main key never reaches Studio.
 from __future__ import annotations
 
 import json
+import re
 from importlib import resources
 from typing import Any
 
@@ -24,6 +25,8 @@ MANIFEST = ADDON_DIR / "papaia-app.yaml"
 COMPOSE = ADDON_DIR / "docker-compose.yml"
 CATALOG = ADDON_DIR / "integration" / "papaia-studio" / "llm-catalog.yaml"
 ALIASES = {"papaia-chat", "papaia-structured"}
+#: A name the operator gives a model that reads images; the core ships none (ADR-0106).
+DOCUMENTS = "papaia-documents"
 #: Class of a model route in the platform catalog without an operator decision.
 CATALOG_DEFAULT_CLASS = DataClass.INTERNAL
 
@@ -122,13 +125,33 @@ def test_the_manifest_declares_the_model_needs(manifest: dict[str, Any]) -> None
         for entry in exposes
         for need in entry.get("models", {}).get("needs", [])
     }
-    assert set(needs) == ALIASES
+    assert set(needs) == ALIASES | {DOCUMENTS}
     assert "json_schema" in needs["papaia-structured"]["features"]
     # The builder's context is never above `internal` (ADR-0008).
     assert needs["papaia-structured"]["max_class"] == "internal"
     # The models ride on the interface entry; the personal-area entry needs none.
     (entry,) = [e for e in exposes if "models" in e]
     assert entry["id"] == "papaia-studio"
+
+
+def test_the_document_model_is_open_to_the_key_and_not_set_up_by_itself(
+    manifest: dict[str, Any],
+) -> None:
+    """The key opens the name; whether pages go to a model stays a decision of two people."""
+    (need,) = [
+        n
+        for e in manifest["exposes"]
+        for n in e.get("models", {}).get("needs", [])
+        if n["alias"] == DOCUMENTS
+    ]
+    # `document.read` asks for a schema and falls back to a JSON object.
+    assert {"chat", "json_schema", "json_object"} <= set(need["features"])
+    # The platform catalog lists only names of this form, and Studio closes any other route.
+    assert re.fullmatch(r"papaia-[a-z0-9-]{1,40}", need["alias"])
+    seed = ADDON_DIR / "integration" / "papaia-studio" / "seed" / "default" / "llm-models"
+    assert not (seed / f"{DOCUMENTS}.yaml").exists()
+    console = ADDON_DIR.parents[1] / "apps/console/src/features/admin/models/models.ts"
+    assert f'DOCUMENT_MODEL = "{DOCUMENTS}"' in console.read_text(encoding="utf-8")
 
 
 def test_models_are_called_with_the_module_key(compose: dict[str, Any]) -> None:

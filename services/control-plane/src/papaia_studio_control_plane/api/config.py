@@ -390,7 +390,11 @@ async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913 - one outcome per b
         spec = {**body.spec, typed.key: name}
         new = _normalize(typed.model, spec)
         current_raw = await typed.current(session, actor.tenant, name)
-        current = _normalize(typed.model, current_raw) if current_raw is not None else None
+        current = (
+            catalog_api.canonical_spec(typed.model, current_raw)
+            if current_raw is not None
+            else None
+        )
         diff = configdocs.unified_diff(collection, name, current, new)
         if not diff:
             return _result(response, collection, name, "unchanged", "")
@@ -472,7 +476,7 @@ async def export_collection(
             raw = await typed.current(session, actor.tenant, str(item))
             if raw is None:  # pragma: no cover - read in the same transaction
                 continue
-            spec = _normalize(typed.model, raw)
+            spec = catalog_api.canonical_spec(typed.model, raw)
             items.append(
                 ConfigDocumentOut(
                     collection=collection,

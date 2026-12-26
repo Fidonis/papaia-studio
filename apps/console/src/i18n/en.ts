@@ -1174,6 +1174,7 @@ const base = {
       },
       llm_model: {
         changed: "Language model changed",
+        tested: "Language model tested",
       },
       legacy_tool: {
         changed: "Legacy system changed",

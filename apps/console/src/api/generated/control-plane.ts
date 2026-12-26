@@ -4248,6 +4248,29 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/internal/v1/llm-model-tests": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Record Model Test
+         * @description Allow and record a test request for the asserted person, before the gateway sends it.
+         *
+         *     Only platform administrators, who also propose models, and only an address in
+         *     force: a model that waits for a second person or is switched off is not found.
+         */
+        readonly post: operations["record_model_test_internal_v1_llm_model_tests_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/internal/v1/notice-mail/{mail_id}:result": {
         readonly parameters: {
             readonly query?: never;
@@ -7865,6 +7888,16 @@ export interface components {
             readonly calls: number | null;
             /** Max Daily Users */
             readonly max_daily_users: number | null;
+        };
+        /**
+         * ModelTestIn
+         * @description Which address of a model alias the gateway is about to test (ADR-0106).
+         */
+        readonly ModelTestIn: {
+            /** Alias */
+            readonly alias: string;
+            /** Backend */
+            readonly backend: string;
         };
         /**
          * MyDataOut
@@ -18616,6 +18649,39 @@ export interface operations {
                 content: {
                     readonly "application/json": components["schemas"]["LaunchVerifyOut"];
                 };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly record_model_test_internal_v1_llm_model_tests_post: {
+        readonly parameters: {
+            readonly query: {
+                readonly tenant: string;
+            };
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ModelTestIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 204: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             readonly 422: {

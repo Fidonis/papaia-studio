@@ -288,9 +288,11 @@ env_prompts:
     type: text
 
 # The surface Studio offers the platform (contract generation 7). Its model
-# needs make the core create Studio's own key for exactly these two aliases
+# needs make the core create Studio's own key for exactly these aliases
 # (`PAPAIA_MODEL_KEY` in the add-on .env): `papaia-chat` for apps' `llm.chat`,
-# `papaia-structured` for the builder ("from description"). The key reaches no
+# `papaia-structured` for the builder ("from description") and `papaia-documents`
+# for reading documents, a name the operator gives a model that reads images and
+# that most installations do not have at first. The key reaches no
 # model by name and no other alias; the platform's main key never reaches
 # Studio. The four roles are Studio's names in the suite's register: the realm
 # sync creates them and keeps them in the gateway's token scope, and the gateway
@@ -345,6 +347,16 @@ exposes:
           features: [chat, json_schema, json_object]
           min_context: 32768
           max_class: internal
+        # `document.read` (ADR-0103, ADR-0106): a model that reads images. The
+        # core ships no alias of this name. Without one it makes the key all the
+        # same and `addon start` prints a warning ("has no route in the gateway").
+        # The name starts with `papaia-`, because the platform catalog lists only
+        # such names and Studio sends nothing to a route the catalog lacks. The
+        # contract has no feature for images, so it cannot be asked for here.
+        - alias: papaia-documents
+          features: [chat, json_schema, json_object]
+          min_context: 16384
+          max_class: confidential
     roles:
       - name: studio-member
         title: {de: "Studio-Mitglied", en: "Studio member"}

@@ -15,6 +15,7 @@ boundary instead of being half-understood.
 ``POST /internal/v1/drift-reports``         :class:`DriftReport` (best effort)
 ``/internal/v1/flow-runs``                  runs a person started (ADR-0092)
 ``/internal/v1/flow-enable-requests``       requests to enable a Flow process (ADR-0092)
+``/internal/v1/llm-model-tests``            allow and record a model test (ADR-0106)
 =========================================  ======================================
 
 Secrets never travel through this API: data sources and LLM backends name a
@@ -1111,6 +1112,22 @@ class ControlPlaneClient:
         )
         if response.status_code != 204:  # noqa: PLR2004
             raise ControlPlaneError(f"control plane answered {response.status_code} for flow runs")
+
+    async def record_model_test(
+        self, *, tenant: str, assertion: str, alias: str, backend: str
+    ) -> int:
+        """Ask for and record one model test of the person (ADR-0106); the status.
+
+        ``204`` allows it; ``403`` and ``404`` refuse, and nothing may be sent.
+        """
+        response = await self._for_person(
+            "POST",
+            "/internal/v1/llm-model-tests",
+            tenant=tenant,
+            assertion=assertion,
+            body={"alias": alias, "backend": backend},
+        )
+        return response.status_code
 
     async def flow_runs(
         self, *, tenant: str, assertion: str, app_id: str, target: str

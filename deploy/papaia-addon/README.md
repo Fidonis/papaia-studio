@@ -262,33 +262,53 @@ also names what a reverse proxy has to allow.
 Apps can read photographed documents and PDFs into fields (ADR-0103). No model of the add-on's seed is
 marked as able to do so. Read [Reading documents](../../docs/guides/documents.md) first, then:
 
-1. Put a model that reads images behind the platform's alias `papaia-chat` (`PAPAIA_DEFAULT_MODEL`, or the overlay
-   of the model gateway). Studio's model key opens `papaia-chat` and `papaia-structured` only: any other alias of
-   the platform is refused with `403 key_model_access_denied`.
-2. Add a model with `images: true` to Studio's catalog. The console lists models but cannot add one. Either apply the
-   document with `papaia-studio admin apply` (a second administrator approves it), or put it into the seed
-   directory, where it is taken over at the next start of the control plane without a second person:
+1. **In the platform (operator, once).** Give a model that reads images the name `papaia-documents` in the model
+   gateway and name the highest data class it may receive:
 
    ```yaml
-   # integration/papaia-studio/seed/default/llm-models/documents.yaml
-   ---
-   alias: documents
-   backends:
-     - id: documents-litellm
-       base_url: http://litellm:4000/v1
-       model: papaia-chat
-       api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
-       location: local
-       max_class: internal
-       images: true
+   # $PAPAIA_CONFIG_DIR/overlay/ai/litellm/config.yaml
+   model_list:
+     - model_name: papaia-documents
+       litellm_params:
+         model: hosted_vllm/my-model-that-reads-images
+         api_base: http://localai:8080/v1
+         api_key: os.environ/LOCALAI_API_KEY
+       model_info:
+         papaia_max_class: personal   # without it: internal
    ```
 
    ```bash
-   papaia-ctl addon stop papaia-studio
-   papaia-ctl addon start papaia-studio
+   papaia-ctl start
    ```
 
-   "Verwaltung > Datenkatalog > Modelle" then shows the model with "Liest Bilder".
+   Studio's model key opens `papaia-chat`, `papaia-structured` and `papaia-documents` only: any other name of the
+   platform is refused with `403 key_model_access_denied`, also when Studio's catalog holds it. The core ships no
+   alias `papaia-documents`. Until the operator adds one, `papaia-ctl addon start` prints that this model need has
+   no route in the gateway, and `papaia-ctl doctor` shows the same as a warning. Studio runs without it. After an update from a version that did not declare the
+   name, `papaia-ctl addon start papaia-studio` replaces Studio's key once.
+2. **In Studio (two administrators).** "Verwaltung > Datenkatalog > Modelle > Modell hinzufügen": address, key and
+   name are filled in. A second administrator approves under "Regelwerk > Offene Änderungen".
+3. **Test.** The button "Testen" shows the model a made-up picture and says in plain words what is missing.
+
+If `papaia-chat` itself reads images, skip step 1 and enter `papaia-chat` as the model name in step 2. The class of
+the route bounds what may be read either way: delivery notes with names need `personal` in both places.
+
+The same entry as a document for `papaia-studio admin apply`, or for the seed directory, where it is taken over at
+the next start of the control plane without a second person:
+
+```yaml
+# integration/papaia-studio/seed/default/llm-models/papaia-documents.yaml
+---
+alias: papaia-documents
+backends:
+  - id: main
+    base_url: http://litellm:4000/v1
+    model: papaia-documents
+    api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
+    location: local
+    max_class: internal
+    images: true
+```
 
 ## Language models
 
@@ -296,11 +316,11 @@ Studio calls language models only through the platform's model gateway, by alias
 its own (PLT-41, STU-13):
 
 - The manifest declares its needs (`exposes[].models.needs`): `papaia-chat` (apps' `llm.chat`,
-  at most `confidential` if the platform allows it) and `papaia-structured` (the builder "from description", structured
-  output, context up to `internal`). `papaia-ctl addon start` makes Studio's key for exactly these
+  at most `confidential` if the platform allows it), `papaia-structured` (the builder "from description", structured
+  output, context up to `internal`) and `papaia-documents` (reading documents; optional, set up by the operator). `papaia-ctl addon start` makes Studio's key for exactly these
   aliases and writes it to the add-on `.env` as `PAPAIA_MODEL_KEY`; the gateway reads it as
   `PAPAIA_STUDIO_SECRET_LITELLM`. The platform's main key is never asked for.
-- The catalog seed (`integration/papaia-studio/seed/default/llm-models/`) creates both aliases at
+- The catalog seed (`integration/papaia-studio/seed/default/llm-models/`) creates `papaia-chat` and `papaia-structured` at
   the first start, pointing at the gateway alias of the same name (`http://litellm:4000/v1`).
   `integration/papaia-studio/llm-catalog.yaml` is the same content for `papaia-studio admin apply`.
 - Which model answers behind an alias is decided in the platform (`PAPAIA_DEFAULT_MODEL`, or the

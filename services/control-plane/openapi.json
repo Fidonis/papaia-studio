@@ -7952,6 +7952,30 @@
         "title": "MetricsUsageOut",
         "type": "object"
       },
+      "ModelTestIn": {
+        "additionalProperties": false,
+        "description": "Which address of a model alias the gateway is about to test (ADR-0106).",
+        "properties": {
+          "alias": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Alias",
+            "type": "string"
+          },
+          "backend": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Backend",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alias",
+          "backend"
+        ],
+        "title": "ModelTestIn",
+        "type": "object"
+      },
       "MyDataOut": {
         "description": "Everything the platform holds about the caller (counts for app data).",
         "properties": {
@@ -28565,6 +28589,53 @@
           }
         },
         "summary": "Verify Launch",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/llm-model-tests": {
+      "post": {
+        "description": "Allow and record a test request for the asserted person, before the gateway sends it.\n\nOnly platform administrators, who also propose models, and only an address in\nforce: a model that waits for a second person or is switched off is not found.",
+        "operationId": "record_model_test_internal_v1_llm_model_tests_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelTestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Model Test",
         "tags": [
           "internal"
         ]
