@@ -38,11 +38,17 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
 
+from papaia_studio_core.approvals import (
+    ApprovalEntry,
+    ApprovalRules,
+    effective_requirement,
+    facts_from_manifest,
+)
 from papaia_studio_core.catalog import CatalogView
 from papaia_studio_core.manifest import ManifestError, manifest_from_mapping
 from papaia_studio_core.presets import Preset
 from papaia_studio_core.principal import Principal
-from papaia_studio_core.risk import ApproverRole, TriggerCode, classify
+from papaia_studio_core.risk import ApproverRole, RiskTier, TriggerCode, classify
 from papaia_studio_core.scopes import format_scope, scopes_from_manifest
 from papaia_studio_core.screens import (
     apply_manifest_spec,
@@ -62,6 +68,7 @@ from papaia_studio_gateway.builder import (
 )
 from papaia_studio_gateway.builder_grounding import Grounding
 from papaia_studio_gateway.builder_prompt import screens_response_schema, screens_system_prompt
+from papaia_studio_gateway.controlplane import PolicyBundle
 
 __all__ = [
     "ScreensInvalidError",
@@ -539,6 +546,32 @@ def check_sources(
     return result, list(dict.fromkeys(notes))
 
 
+@dataclass(frozen=True, slots=True)
+class Approvals:
+    """The administrators' approval rules and what their conditions need (ADR-0109)."""
+
+    rules: ApprovalRules | None = None
+    #: Data view to the data source behind it.
+    view_sources: Mapping[str, str] = field(default_factory=dict)
+
+    @classmethod
+    def of(cls, bundle: PolicyBundle) -> Approvals:
+        """From the tenant's policy bundle."""
+        return cls(bundle.parsed_rules(), {v.name: v.source for v in bundle.views})
+
+
+def _entry_text(entry: ApprovalEntry, locale: str) -> str:
+    """The alternatives of one entry in words: "A or B"."""
+    lang = "de" if _de(locale) else "en"
+    names = [
+        _t(_ROLES[ApproverRole(a.id)], locale)
+        if a.kind == "role"
+        else (a.id if a.label is None else getattr(a.label, lang))
+        for a in entry.alternatives
+    ]
+    return (" oder " if _de(locale) else " or ").join(names)
+
+
 def governance(
     manifest: Mapping[str, Any],
     *,
@@ -547,8 +580,10 @@ def governance(
     preset: Preset,
     now: datetime,
     locale: str,
+    approvals: Approvals | None = None,
 ) -> dict[str, Any]:
     """What publishing would need: tier, plain reasons and approvers (core risk logic)."""
+    approvals = approvals or Approvals()
     model = manifest_from_mapping(manifest)
     assessment = classify(model, catalog, author, preset=preset)
     reasons = [
@@ -577,10 +612,20 @@ def governance(
         "reasons": reasons,
         "data_class": assessment.data_class.value,
     }
-    if assessment.required_approver_roles:
+    needed = effective_requirement(
+        assessment,
+        preset,
+        approvals.rules,
+        facts_from_manifest(model, approvals.view_sources),
+    )
+    if needed.entries:
         joiner = " und " if _de(locale) else " and "
-        result["approver"] = joiner.join(
-            _t(_ROLES[r], locale) for r in assessment.required_approver_roles if r in _ROLES
+        result["approver"] = joiner.join(_entry_text(e, locale) for e in needed.entries)
+    elif assessment.tier is not RiskTier.G:
+        reasons.append(
+            "Nach den Freigaberegeln muss niemand diese App freigeben."
+            if _de(locale)
+            else "The approval rules ask nobody to approve this app."
         )
     if assessment.blocked:
         result["blocked"] = True
@@ -797,6 +842,7 @@ async def build_screens(
     preset: Preset,
     now: datetime,
     locale: str,
+    approvals: Approvals | None = None,
 ) -> ScreensOutcome:
     """Ask for screens, validate (one repair round), post-check, derive and classify."""
     messages = _messages(description, current, grounding)
@@ -834,7 +880,13 @@ async def build_screens(
     merged = apply_manifest_spec(base, spec)
     try:
         facts = governance(
-            merged, catalog=catalog, author=author, preset=preset, now=now, locale=locale
+            merged,
+            catalog=catalog,
+            author=author,
+            preset=preset,
+            now=now,
+            locale=locale,
+            approvals=approvals,
         )
     except (ManifestError, ValueError) as exc:
         raise BuilderError("derived manifest is not valid") from exc

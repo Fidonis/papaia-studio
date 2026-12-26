@@ -53,6 +53,7 @@ from papaia_studio_gateway.builder import (
 from papaia_studio_gateway.builder_grounding import Grounding, ground
 from papaia_studio_gateway.builder_screens import (
     MAX_DESCRIPTION_CHARS,
+    Approvals,
     ScreensInvalidError,
     build_screens,
 )
@@ -505,6 +506,7 @@ def register_builder_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: PL
                 author=author,
                 catalog=bundle.catalog(),
                 preset=bundle.parsed_preset(),
+                approvals=Approvals.of(bundle),
                 now=gateway.clock(),
                 locale=locale,
             )
