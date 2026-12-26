@@ -299,7 +299,7 @@ async def connect(  # noqa: PLR0913 - request facts
         # address). That is the entry's fault, not a server error; only the names
         # of the fields go out, never their content.
         fields = sorted({str(error["loc"][0]) for error in exc.errors() if error["loc"]})
-        _log.warning("platform source %s does not fit a connector: %s", source_id, fields)
+        _log.warning("platform source %r does not fit a connector: %s", source_id, fields)
         raise unprocessable(
             "not_connectable",
             "This entry does not fit a connector: " + (", ".join(fields) or "document") + ".",

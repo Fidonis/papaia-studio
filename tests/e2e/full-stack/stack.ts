@@ -673,8 +673,8 @@ export async function acquireLock(name: string, maxWaitMs: number): Promise<() =
   const deadline = Date.now() + maxWaitMs;
   for (;;) {
     try {
-      mkdirSync(dir);
-      writeFileSync(join(dir, "pid"), String(process.pid));
+      mkdirSync(dir, { mode: 0o700 });
+      writeFileSync(join(dir, "pid"), String(process.pid), { mode: 0o600, flag: "wx" });
       let released = false;
       return () => {
         if (!released) {
