@@ -108,7 +108,7 @@ Nothing in this list is present in 0.2; the interim column says what holds inste
 | S1 | `enforce` as the servers' default | servers must opt in | default `off`, `log` recommended |
 | S7 | Test against a real Entra tenant | no tenant in CI | mock-based tests; Keycloak federation recommended |
 | S9 | Badge or NFC reading in the platform | belongs to the identity provider | IdP authenticators through `acr_values` |
-| C1 | Sizing figures on target hardware | need measurements on that hardware | k6 script; laptop measurement recorded (30 virtual users pass, 40 fail, gateway CPU-bound); target rows "not measured" |
+| C1 | Sizing figures on target hardware | need measurements on that hardware | k6 script; laptop measurements recorded (limited to 4 vCPU: 70 virtual users held pass, 80 fail, control plane and gateway CPU-bound); target rows "not measured" |
 | C2 | Offline reads, updates, deletes; offline on kiosk devices; starting an app without a connection | data protection and conflict handling; app bundles live on the app-host origin, which the shell worker cannot cache | insert-only queue up to `internal` while an app is open |
 | C5 | Approved write actions | roadmap 2.x | design note only |
 | KM-1 | Final add-on API generation of the `knowledge:` block | owner decision on generation numbering | marker in the manifest; value stays `2` |

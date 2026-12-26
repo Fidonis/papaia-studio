@@ -252,6 +252,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Load:** the gateway read the system's root certificates again for every connector call, about 12 ms of CPU in
+  which all other requests waited. It now reads them at most once a minute. In the load test on a laptop limited
+  to 4 vCPU the 95th percentile of app calls at 30 virtual users fell from 300 ms to 42 ms
+  (`docs/operations/high-availability.md`). The load test has the profile `hold`, which stays at the peak.
 - **Fresh sign-in:** a confirmation that needs one, for example the approval of a pending change, now shows the button
   "Sign in again". Until now it only said so, and the person had to sign out and in by hand. The button is readable
   again as well: it had the colour of a link on the navy fill.
