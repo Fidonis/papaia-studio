@@ -21070,6 +21070,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.approval.because.rejected",
+    "text": "The last review of this app ended with a rejection. Until a version is approved, every new one is reviewed before it is used.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.approval.because.service_account",
     "text": "No person submitted it, so an approval is always needed.",
     "kind": "text"
@@ -24772,6 +24777,11 @@
   {
     "key": "i18n:base.review.approved",
     "text": "Approval saved.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.approvedWaits",
+    "text": "Approval saved. The version does not run yet. The app's owners can put it live.",
     "kind": "text"
   },
   {

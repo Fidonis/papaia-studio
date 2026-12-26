@@ -270,6 +270,7 @@ const base = {
       import: "Sie enthält hochgeladene Dateien, deshalb ist eine Freigabe immer nötig.",
       service_account: "Keine Person hat sie eingereicht, deshalb ist eine Freigabe immer nötig.",
       owed: "Die offene Prüfung der laufenden Version gilt für sie weiter.",
+      rejected: "Die letzte Prüfung dieser App endete mit einer Ablehnung. Bis eine Version freigegeben ist, wird jede neue erst geprüft und dann genutzt.",
     },
     distinct: "Jede dieser Freigaben gibt eine andere Person.",
   },
@@ -739,6 +740,7 @@ const base = {
     comment: "Kommentar",
     commentHint: "Optional.",
     approved: "Freigabe gespeichert.",
+    approvedWaits: "Freigabe gespeichert. Die Version läuft noch nicht. Die Verantwortlichen der App schalten sie bei Bedarf frei.",
     rejected: "Ablehnung gespeichert.",
   },
   inventory: {

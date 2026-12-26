@@ -93,6 +93,15 @@ describe("ReviewDecisionDialog", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it("says that an approved version waits for the app's owners when another one runs by now", async () => {
+    renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={() => undefined} />, {
+      routes: { "POST /api/v1/reviews/rv-1:approve": { id: "rv-1", waits_for_owner: true } },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /Reason/u }), "Purpose and fields are fine");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(await screen.findByText(/The version does not run yet/u)).toBeInTheDocument();
+  });
+
   it("requires a written reason for an approval too", async () => {
     const { calls } = renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={() => undefined} />, {
       routes: { "POST /api/v1/reviews/rv-1:approve": { id: "rv-1" } },

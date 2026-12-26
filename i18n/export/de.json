@@ -21070,6 +21070,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.approval.because.rejected",
+    "text": "Die letzte Prüfung dieser App endete mit einer Ablehnung. Bis eine Version freigegeben ist, wird jede neue erst geprüft und dann genutzt.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.approval.because.service_account",
     "text": "Keine Person hat sie eingereicht, deshalb ist eine Freigabe immer nötig.",
     "kind": "text"
@@ -24772,6 +24777,11 @@
   {
     "key": "i18n:base.review.approved",
     "text": "Freigabe gespeichert.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.review.approvedWaits",
+    "text": "Freigabe gespeichert. Die Version läuft noch nicht. Die Verantwortlichen der App schalten sie bei Bedarf frei.",
     "kind": "text"
   },
   {

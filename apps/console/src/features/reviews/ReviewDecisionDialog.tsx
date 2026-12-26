@@ -53,8 +53,8 @@ export function ReviewDecisionDialog({ reviewId, appName, approverRole: role, de
         : d === "changes"
           ? api.requestReviewChanges(reviewId, { role, comment: reason.trim() })
           : api.rejectReview(reviewId, { role, reason: reason.trim() }),
-    onSuccess: async (_data, d) => {
-      toast.show(d === "approve" ? t("review.approved") : d === "changes" ? t("review.changesSaved") : t("review.rejected"), "success");
+    onSuccess: async (review, d) => {
+      toast.show(d === "approve" ? t(review.waits_for_owner === true ? "review.approvedWaits" : "review.approved") : d === "changes" ? t("review.changesSaved") : t("review.rejected"), "success");
       setReason("");
       onClose();
       await client.invalidateQueries({ queryKey: ["reviews"] });

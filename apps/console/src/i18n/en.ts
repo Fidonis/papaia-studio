@@ -267,6 +267,7 @@ const base = {
       import: "It contains uploaded files, so an approval is always needed.",
       service_account: "No person submitted it, so an approval is always needed.",
       owed: "The open review of the running version carries on for it.",
+      rejected: "The last review of this app ended with a rejection. Until a version is approved, every new one is reviewed before it is used.",
     },
     distinct: "Each of these approvals comes from a different person.",
   },
@@ -736,6 +737,7 @@ const base = {
     comment: "Comment",
     commentHint: "Optional.",
     approved: "Approval saved.",
+    approvedWaits: "Approval saved. The version does not run yet. The app's owners can put it live.",
     rejected: "Rejection saved.",
   },
   inventory: {
