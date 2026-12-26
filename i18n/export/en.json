@@ -18776,7 +18776,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.department.text",
-    "text": "Everyone in your department. The app is reviewed first.",
+    "text": "Everyone in your department. The last step says whether somebody has to agree first, and who.",
     "kind": "text"
   },
   {
@@ -18811,7 +18811,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.org.text",
-    "text": "All employees. The app is reviewed carefully first.",
+    "text": "All employees. The last step says who has to agree.",
     "kind": "text"
   },
   {
@@ -18836,7 +18836,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.team.text",
-    "text": "Everyone in your team. The app is reviewed first; the last step says by whom.",
+    "text": "Everyone in your team. The last step says whether somebody has to agree first, and who.",
     "kind": "text"
   },
   {
@@ -19262,6 +19262,16 @@
   {
     "key": "i18n/user:user.share.precheck.emergency",
     "text": "Add an emergency contact (required when the app matters a lot to operations).",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.precheck.purpose",
+    "text": "Say what the app is for – the data sheet asks for it in a moment.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.precheck.retention",
+    "text": "Set how long entries are kept – the data sheet asks for it in a moment.",
     "kind": "text"
   },
   {

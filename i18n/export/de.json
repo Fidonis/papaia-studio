@@ -18776,7 +18776,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.department.text",
-    "text": "Alle in Ihrer Abteilung. Die App wird vorher geprüft.",
+    "text": "Alle in Ihrer Abteilung. Ob vorher jemand zustimmen muss und wer, steht im letzten Schritt.",
     "kind": "text"
   },
   {
@@ -18811,7 +18811,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.org.text",
-    "text": "Alle Beschäftigten. Die App wird vorher sorgfältig geprüft.",
+    "text": "Alle Beschäftigten. Wer zustimmen muss, steht im letzten Schritt.",
     "kind": "text"
   },
   {
@@ -18836,7 +18836,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.team.text",
-    "text": "Alle in Ihrem Team. Die App wird vorher geprüft; wer prüft, steht im letzten Schritt.",
+    "text": "Alle in Ihrem Team. Ob vorher jemand zustimmen muss und wer, steht im letzten Schritt.",
     "kind": "text"
   },
   {
@@ -19262,6 +19262,16 @@
   {
     "key": "i18n/user:user.share.precheck.emergency",
     "text": "Einen Notfallkontakt hinterlegen (Pflicht bei hoher Bedeutung für den Betrieb).",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.precheck.purpose",
+    "text": "Sagen, wofür die App da ist – danach fragen wir gleich im Datenblatt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.precheck.retention",
+    "text": "Festlegen, wie lange Einträge aufbewahrt werden – danach fragen wir gleich im Datenblatt.",
     "kind": "text"
   },
   {

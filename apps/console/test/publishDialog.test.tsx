@@ -155,6 +155,24 @@ describe("PublishDialog", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
+  it("leads on to the data sheet while only its answers are missing, as the server reports them", async () => {
+    const missing = (code: string) => ({ code, severity: "block" as const, message_key: `check.${code}`, detail: null, file: null, line: null });
+    const report = { blocked: true, counts: { info: 0, warn: 0, block: 2 }, findings: [missing("manifest.purpose_missing"), missing("manifest.retention_missing")] };
+    const { unmount } = open({ ...PREVIEW, check_report: report }, {}, { simple: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Next" })); // the audience
+    expect(await screen.findByText(/Say what the app is for/u)).toBeInTheDocument();
+    expect(screen.getByText(/Set how long entries are kept/u)).toBeInTheDocument();
+    expect(screen.queryByText(/blocks publication/iu)).toBeNull();
+    await next();
+    await next();
+    expect(screen.getByRole("textbox", { name: /Purpose/u })).toBeInTheDocument();
+    unmount();
+    // Anything else that blocks still ends the way here.
+    open({ ...PREVIEW, check_report: { ...report, findings: [...report.findings, missing("js.network_api")] } }, {}, { simple: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
   it("cannot be sent when the purpose is forbidden", async () => {
     open({ ...PREVIEW, purpose_required: false, retention_required: false, forbidden_purpose: true });
     await screen.findByText("Green – no blockers or warnings");

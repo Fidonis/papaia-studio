@@ -130,6 +130,23 @@ export function manifestChanges(
   return out;
 }
 
+/** Blocking findings the data sheet of this dialog asks for, two steps later. */
+const ANSWERED_IN_SHEET: ReadonlySet<string> = new Set(["manifest.purpose_missing", "manifest.retention_missing"]);
+
+/**
+ * The preview without the blockers the data sheet resolves, once nothing else
+ * blocks: they are questions still to come and must not end the way to them.
+ */
+export function withoutSheetBlockers<P extends Pick<PublishPreview, "check_report">>(preview: P): P {
+  const { findings, counts, blocked } = preview.check_report;
+  const blockers = findings.filter((f) => f.severity === "block");
+  if (!blocked || blockers.length === 0 || !blockers.every((f) => ANSWERED_IN_SHEET.has(f.code))) return preview;
+  return {
+    ...preview,
+    check_report: { ...preview.check_report, blocked: false, findings: findings.filter((f) => f.severity !== "block"), counts: { ...counts, block: 0 } },
+  };
+}
+
 const STEPS = ["checks", "changes", "sheet", "send"] as const;
 const SIMPLE_STEPS = ["audience", ...STEPS] as const;
 type StepId = (typeof SIMPLE_STEPS)[number];
@@ -187,6 +204,8 @@ function Prechecks({ preview }: { readonly preview: PublishPreview }): ReactNode
     owners.accountable_missing ? t("share.precheck.accountable") : undefined,
     owners.deputy_missing && !owners.accountable_missing ? t("share.precheck.deputy") : undefined,
     owners.emergency_contact_missing ? t("share.precheck.emergency") : undefined,
+    preview.check_report.findings.some((f) => f.code === "manifest.purpose_missing") ? t("share.precheck.purpose") : undefined,
+    preview.check_report.findings.some((f) => f.code === "manifest.retention_missing") ? t("share.precheck.retention") : undefined,
   ].filter((x) => x !== undefined);
   if (items.length === 0) return null;
   return (
@@ -334,8 +353,10 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   });
 
   const [changingDeputy, setChangingDeputy] = useState(false);
-  const checksBlocked = preview.check_report.blocked;
-  const blocked = checksBlocked || preview.forbidden_purpose || preview.outcome === "blocked" || !preview.authorization.allowed;
+  // The data sheet still asks for some answers, so they do not end the way to it.
+  const shown = withoutSheetBlockers(preview);
+  const checksBlocked = shown.check_report.blocked;
+  const blocked = preview.check_report.blocked || preview.forbidden_purpose || preview.outcome === "blocked" || !preview.authorization.allowed;
   const refusal = refusalOf(tr, preview);
   const index = steps.indexOf(step);
 
@@ -473,9 +494,9 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
           <Prechecks preview={preview} />
           {simple ? (
             <>
-              <Ampel counts={severityCounts(preview.check_report.counts)} blocked={preview.check_report.blocked} />
+              <Ampel counts={severityCounts(shown.check_report.counts)} blocked={checksBlocked} />
               <PlainChecks
-                preview={preview}
+                preview={shown}
                 onChooseRights={() => {
                   setStep("audience");
                 }}

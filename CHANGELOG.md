@@ -307,6 +307,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Submitting an app without a purpose** stopped at the automatic checks, two steps before the dialog asks for it. The
+  way now leads on to the data sheet; the audience step no longer promises a review where the rules ask for none.
 - **Dark mode and language as part of the papaia platform:** the buttons in the frame did nothing, because the page's
   content security policy kept their forms from leading to My area on its own host.
 - **Compose stack:** the builder MCP server calls the gateway at its address inside the stack. It called the public
