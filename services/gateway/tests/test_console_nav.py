@@ -48,6 +48,7 @@ ADMINISTRATION = [
     "Anbindungen freischalten",
     "Werkzeugänderungen",
     "Datenwege",
+    "Freigaben",
     "Richtlinien",
     "Einrichtung",
 ]
@@ -308,6 +309,7 @@ async def test_an_auditor_sees_only_the_audit_log_row(platform: Harness) -> None
         "Anbindungen freischalten",
         "Werkzeugänderungen",
         "Datenwege",
+        "Freigaben",
         "Richtlinien",
         "Audit-Log",
     ]

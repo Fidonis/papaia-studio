@@ -250,6 +250,15 @@ pages:
     kinds: [tabelle]
     needs_neighbours: false
     person: anna
+  # Who has to agree before others use an app (ADR-0109).
+  - module: studio
+    path: /admin/approvals
+    title_key: admin_area.approval_rules.title
+    primary_action_key: admin_area.approval_rules.review
+    nav_group: nav.admin
+    kinds: [formular]
+    needs_neighbours: false
+    person: anna
   - module: studio
     path: /admin/policies
     title_key: admin_area.policies.title
