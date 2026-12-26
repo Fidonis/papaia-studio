@@ -36,6 +36,7 @@ from papaia_studio_core.approvals import (
     ApprovalEntry,
     ApprovalMode,
     ApprovalRequirement,
+    ApprovalRules,
     alternatives_of,
     tier_requirement,
 )
@@ -62,17 +63,26 @@ class RuleApproverOut(Output):
     id: str
     label: NameOut | None = None
     #: Why this alternative decides nothing at the moment.
-    problem: Literal["person_inactive", "group_missing", "group_empty", "role_empty"] | None = None
+    #: ``group_empty``: nobody of the group has signed in yet.
+    problem: (
+        Literal["person_inactive", "person_erased", "group_missing", "group_empty", "role_empty"]
+        | None
+    ) = None
 
 
 class RuleEntryOut(Output):
-    """One entry; ``reachable`` is false when nobody can decide it: such versions wait."""
+    """One entry; ``reachable`` is false when nobody can decide it: such versions wait.
+
+    ``only_one``: a single person can decide it. While four eyes are on, that
+    person's own versions wait, and everybody's while the person is away.
+    """
 
     key: str
     origin: Literal["preset", "rule", "additional", "egress", "works_council"]
     because: ApprovalBecauseOut | None = None
     alternatives: list[RuleApproverOut]
     reachable: bool
+    only_one: bool
 
 
 class RuleRowOut(Output):
@@ -123,8 +133,13 @@ class ApprovalRulesOut(Output):
     four_eyes: Literal["on", "off"]
     preset_name: str
     rows: list[RuleRowOut]
+    #: What the organisation profile alone says for T and H: a row the document
+    #: leaves out follows it.
+    profile_rows: list[RuleRowOut]
     additional: list[AdditionalRuleOut]
     pending_change: ConfigChangeOut | None
+    #: The document the waiting change would put in force.
+    pending_document: dict[str, Any] | None
     live_below: list[LiveBelowOut]
 
 
@@ -152,9 +167,7 @@ async def _entry(
     ctx: ContextDep, session: SessionDep, tenant: str, entry: ApprovalEntry
 ) -> RuleEntryOut:
     frozen = entry.to_dict()
-    anybody, problems = await approval_rules.reachable(
-        ctx, session, tenant, alternatives_of(frozen)
-    )
+    found, problems = await approval_rules.deciders(ctx, session, tenant, alternatives_of(frozen))
     return RuleEntryOut(
         key=entry.key,
         origin=entry.origin,
@@ -170,7 +183,8 @@ async def _entry(
             )
             for a in entry.alternatives
         ],
-        reachable=anybody,
+        reachable=found is None or bool(found),
+        only_one=found is not None and len(found) == 1,
     )
 
 
@@ -213,23 +227,19 @@ async def read_rules(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> A
         shown = await approval_rules.with_labels(ctx, session, tenant, requirement)
         return [await _entry(ctx, session, tenant, e) for e in shown.entries]
 
-    rows = []
-    for tier in RiskTier:
-        needed = tier_requirement(tier, preset, rules.spec)
+    async def row(tier: RiskTier, spec: ApprovalRules | None) -> RuleRowOut:
+        needed = tier_requirement(tier, preset, spec)
         live_first = needed.mode is ApprovalMode.LIVE_FIRST
-        rows.append(
-            RuleRowOut(
-                tier=tier.value,
-                choices=list(CHOICES[tier]),
-                configured=rules.spec is not None and rules.spec.row(tier) is not None,
-                mode=needed.mode.value,
-                days=needed.days if live_first else None,
-                on_overdue=(needed.on_overdue or preset.post_review.on_overdue)
-                if live_first
-                else None,
-                entries=await named(needed),
-            )
+        return RuleRowOut(
+            tier=tier.value,
+            choices=list(CHOICES[tier]),
+            configured=spec is not None and spec.row(tier) is not None,
+            mode=needed.mode.value,
+            days=needed.days if live_first else None,
+            on_overdue=(needed.on_overdue or preset.post_review.on_overdue) if live_first else None,
+            entries=await named(needed),
         )
+
     exists = await _names(session, tenant)
     additional = []
     for rule in rules.spec.additional if rules.spec is not None else ():
@@ -266,7 +276,8 @@ async def read_rules(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> A
         else rules.spec.model_dump(mode="json", exclude_none=True),
         four_eyes=four_eyes.current(ctx.settings).value,
         preset_name=preset.name,
-        rows=rows,
+        rows=[await row(tier, rules.spec) for tier in RiskTier],
+        profile_rows=[await row(tier, None) for tier in (RiskTier.T, RiskTier.H)],
         additional=additional,
         pending_change=None
         if pending is None
@@ -280,6 +291,7 @@ async def read_rules(ctx: ContextDep, session: SessionDep, actor: ActorDep) -> A
             decided_at=None,
             is_own=pending.proposed_by == actor.sub,
         ),
+        pending_document=None if pending is None else dict(pending.spec),
         live_below=[
             LiveBelowOut(
                 app_id=item.app.id,

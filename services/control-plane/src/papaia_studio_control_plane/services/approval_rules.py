@@ -42,6 +42,7 @@ from papaia_studio_control_plane.models import (
 from papaia_studio_control_plane.services import configdocs, shares
 from papaia_studio_control_plane.services.group_directory import with_group_ids
 from papaia_studio_core.approvals import (
+    ERASED_PREFIX,
     ApprovalFacts,
     ApprovalMode,
     ApprovalRequirement,
@@ -71,6 +72,7 @@ __all__ = [
     "COLLECTION",
     "NAME",
     "Rules",
+    "deciders",
     "entries_of",
     "entries_out",
     "facts_of",
@@ -507,7 +509,58 @@ async def members(ctx: AppContext, session: AsyncSession, tenant: str, group_id:
 #: Roles without a list of holders: whoever is qualified may decide.
 _OPEN_ROLES = frozenset({ApproverRole.PEER.value, ApproverRole.TEAM_REVIEWER.value})
 
-Problem = Literal["person_inactive", "group_missing", "group_empty", "role_empty"]
+Problem = Literal["person_inactive", "person_erased", "group_missing", "group_empty", "role_empty"]
+
+
+async def deciders(
+    ctx: AppContext, session: AsyncSession, tenant: str, alternatives: Sequence[Mapping[str, Any]]
+) -> tuple[set[str] | None, dict[tuple[str, str], Problem]]:
+    """Who can decide an entry, and what is wrong with each alternative.
+
+    ``None`` instead of people: whoever is qualified may decide (a colleague, a
+    reviewer of the team). Membership is what the last sign-ins said, so an
+    empty group means "nobody of it has signed in yet".
+    """
+    groups = _group_labels(ctx)
+    problems: dict[tuple[str, str], Problem] = {}
+    found: set[str] = set()
+    anyone = False
+    people = await _people(
+        session, tenant, (str(a["id"]) for a in alternatives if a["kind"] == "person")
+    )
+    for alternative in alternatives:
+        kind, ident = str(alternative["kind"]), str(alternative["id"])
+        subs: set[str] = set()
+        if kind == "person":
+            if ident in people:
+                subs = {ident}
+            else:
+                erased = ident.startswith(ERASED_PREFIX)
+                problems[kind, ident] = "person_erased" if erased else "person_inactive"
+        elif kind == "group":
+            if ident not in groups:
+                problems[kind, ident] = "group_missing"
+                continue
+            subs = await members(ctx, session, tenant, ident)
+            if not subs:
+                problems[kind, ident] = "group_empty"
+        elif ident in _OPEN_ROLES:
+            anyone = True
+        else:
+            holders = await session.execute(
+                select(PrincipalRecord.sub)
+                .where(
+                    PrincipalRecord.tenant_id == tenant,
+                    PrincipalRecord.active.is_(True),
+                    PrincipalRecord.roles.contains([ident]),
+                )
+                .limit(_MEMBER_LIMIT)
+            )
+            subs = set(holders.scalars())
+            if not subs:
+                problems[kind, ident] = "role_empty"
+        found |= subs
+    return (None if anyone else found), problems
 
 
 async def reachable(
@@ -517,51 +570,10 @@ async def reachable(
     alternatives: Sequence[Mapping[str, Any]],
     *,
     without: Collection[str] = (),
-) -> tuple[bool, dict[tuple[str, str], Problem]]:
-    """Whether anybody can decide an entry, and what is wrong with each alternative.
-
-    ``without`` are people who may not decide (the author while four eyes are
-    on). Membership is what the last sign-ins said, so an empty group means
-    "nobody of it has signed in yet".
-    """
-    groups = _group_labels(ctx)
-    problems: dict[tuple[str, str], Problem] = {}
-    anybody = False
-    people = await _people(
-        session, tenant, (str(a["id"]) for a in alternatives if a["kind"] == "person")
-    )
-    for alternative in alternatives:
-        kind, ident = str(alternative["kind"]), str(alternative["id"])
-        if kind == "person":
-            if ident not in people:
-                problems[kind, ident] = "person_inactive"
-            elif ident not in without:
-                anybody = True
-        elif kind == "group":
-            if ident not in groups:
-                problems[kind, ident] = "group_missing"
-                continue
-            found = await members(ctx, session, tenant, ident)
-            if not found:
-                problems[kind, ident] = "group_empty"
-            anybody = anybody or bool(found - set(without))
-        elif ident in _OPEN_ROLES:
-            anybody = True
-        else:
-            holders = await session.execute(
-                select(PrincipalRecord.sub)
-                .where(
-                    PrincipalRecord.tenant_id == tenant,
-                    PrincipalRecord.active.is_(True),
-                    PrincipalRecord.roles.contains([ident]),
-                )
-                .limit(len(without) + 1)
-            )
-            subs = set(holders.scalars())
-            if not subs:
-                problems[kind, ident] = "role_empty"
-            anybody = anybody or bool(subs - set(without))
-    return anybody, problems
+) -> bool:
+    """Whether anybody but ``without`` can decide an entry (the author while four eyes are on)."""
+    found, _ = await deciders(ctx, session, tenant, alternatives)
+    return found is None or bool(found - set(without))
 
 
 async def dead_entries(
@@ -571,10 +583,7 @@ async def dead_entries(
     entries = [e for row in spec.tiers.values() for e in row.entries]
     entries.extend(r.entry for r in spec.additional)
     for entry in entries:
-        anybody, _ = await reachable(
-            ctx, session, tenant, [a.model_dump() for a in entry.alternatives]
-        )
-        if not anybody:
+        if not await reachable(ctx, session, tenant, [a.model_dump() for a in entry.alternatives]):
             return True
     return False
 

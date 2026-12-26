@@ -46,6 +46,7 @@ __all__ = [
     "ApprovalEntry",
     "ApprovalFacts",
     "CONFIGURABLE_ROLES",
+    "ERASED_PREFIX",
     "ApprovalMode",
     "ApprovalRequirement",
     "ApprovalRules",
@@ -82,6 +83,10 @@ class Label(_Spec):
     de: Annotated[str, Field(max_length=200)]
     en: Annotated[str, Field(max_length=200)]
 
+
+#: Start of the id of an approver whose personal data were erased; a pseudonym
+#: follows. Nobody signs in with such an id, so the entry waits for others.
+ERASED_PREFIX = "erased:"
 
 #: Roles that may be alternatives. The works council is not one: its approval
 #: is added by the preset and cannot be shared with anybody else.
