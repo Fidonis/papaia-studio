@@ -252,6 +252,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Load:** the catalog and the other lists of apps parse the manifest of a published version once and no longer
+  for every request; rights, shares, state and reviews are read each time as before. With 500 published apps a
+  catalog request takes 11 ms of CPU instead of 57 ms.
+- **Several gateways:** gateways that start together on an empty key volume share one first signing key, and a notice
+  by mail also reaches people who are signed in through another gateway.
 - **Load:** the gateway read the system's root certificates again for every connector call, about 12 ms of CPU in
   which all other requests waited. It now reads them at most once a minute. In the load test on a laptop limited
   to 4 vCPU the 95th percentile of app calls at 30 virtual users fell from 300 ms to 42 ms
