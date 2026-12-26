@@ -37,6 +37,7 @@ import yaml
 from papaia_studio_cli.api import ApiClient
 from papaia_studio_cli.configdocs import APPLY_ORDER, ConfigDocument, ConfigKind
 from papaia_studio_cli.errors import EXIT_NEGATIVE, ApiError, CliError
+from papaia_studio_core.approvals import ApprovalRules
 from papaia_studio_core.manifest import API_VERSION
 from papaia_studio_core.presets import Preset, PresetError
 
@@ -133,6 +134,8 @@ _OPTIONAL: Final[dict[ConfigKind, tuple[str, ...]]] = {
     ),
 }
 _TOOL_FIELDS: Final[dict[str, Any]] = {"access": "read", "data_class": None, "required_groups": []}
+#: Collection of the approval rules, a document without a table of its own.
+_RULES: Final = "approval-rules"
 _TOOL_EXTRA: Final = ("description", "input_schema", "output_schema")
 
 _FIELDS: Final[dict[ConfigKind, dict[str, Any]]] = {
@@ -339,10 +342,33 @@ def _normalized_preset(data: Mapping[str, Any]) -> dict[str, Any] | None:
         return None
 
 
+def _rules(spec: Mapping[str, Any]) -> dict[str, Any]:
+    """Approval rules in one form, without the names the server adds to ids."""
+    data = ApprovalRules.model_validate(dict(spec)).model_dump(mode="json", exclude_none=True)
+    entries = [e for row in data["tiers"].values() for e in row["entries"]]
+    entries += [rule["entry"] for rule in data["additional"]]
+    for entry in entries:
+        for alternative in entry["alternatives"]:
+            alternative.pop("label", None)
+    return data
+
+
+def _plan_rules(doc: ConfigDocument, current: Any) -> Operation:
+    desired = _rules(doc.body["spec"])
+    before = _rules(current["spec"]) if current is not None else None
+    action = Action.CREATE
+    if before is not None:
+        action = Action.UNCHANGED if before == desired else Action.UPDATE
+    return Operation(doc.kind, doc.name, action, desired, before, source=doc.source)
+
+
 async def _current(api: ApiClient, collection: str) -> dict[str, Mapping[str, Any]]:
     key = "alias" if collection == "llm-models" else "name"
     try:
-        items = await api.list_collection(collection)
+        if collection == _RULES:
+            items = await api.config_documents(collection)
+        else:
+            items = await api.list_collection(collection)
     except ApiError as exc:
         if exc.status == _HTTP_FORBIDDEN:
             raise CliError(
@@ -397,6 +423,9 @@ async def build_plan(api: ApiClient, documents: Sequence[ConfigDocument]) -> lis
         assert collection is not None  # noqa: S101 - unsupported kinds were refused above
         if collection not in state:
             state[collection] = await _current(api, collection)
+        if doc.kind is ConfigKind.APPROVAL_RULES:
+            plan.append(_plan_rules(doc, state[collection].get(doc.name)))
+            continue
         desired = _body(doc.kind, doc.name, spec)
         existing = state[collection].get(doc.name)
         current = _project(existing, desired) if existing is not None else None
@@ -479,6 +508,9 @@ async def _write(api: ApiClient, op: Operation) -> bool:
     collection = op.kind.collection
     assert collection is not None  # noqa: S101 - checked while planning
     pending = op.waiting
+    if op.kind is ConfigKind.APPROVAL_RULES:
+        stored = await api.put_config(collection, op.name, op.desired)
+        return stored.get("status") == "pending_confirmation"
     if op.current is None or op.current != op.desired:
         answer = await api.put_document(collection, op.name, op.desired)
         pending = answer.get("pending_change_id") is not None or (
@@ -536,6 +568,11 @@ async def documents_from_server(
             continue
         collection = kind.collection
         if collection is None or kind is ConfigKind.LLM_BACKEND:
+            continue
+        if kind is ConfigKind.APPROVAL_RULES:
+            # Ids only: names of people do not belong into files.
+            for item in await api.config_documents(collection):
+                docs.append(_doc(kind, str(item["name"]), _rules(item["spec"])))
             continue
         key = "alias" if kind is ConfigKind.LLM_MODEL else "name"
         for item in sorted(await api.list_collection(collection), key=lambda i: str(i.get(key))):

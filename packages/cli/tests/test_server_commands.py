@@ -793,3 +793,57 @@ spec:
     assert dry.exit_code == 0, dry.output
     assert "document_classification" in dry.output
     assert "api_key_ref: env:PAPAIA_STUDIO_SECRET_LLM" in dry.output
+
+
+APPROVAL_RULES = """\
+apiVersion: papaia-studio/v1
+kind: ApprovalRules
+metadata: {name: default}
+spec:
+  tiers:
+    T: {mode: none}
+    H:
+      mode: before_use
+      entries:
+        - alternatives:
+            - {kind: person, id: u-pia, label: {de: Pia, en: Pia}}
+            - {kind: role, id: iso}
+"""
+
+
+def test_approval_rules_as_code(runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path) -> None:
+    config = tmp_path / "rules.yaml"
+    config.write_text(APPROVAL_RULES, "utf-8")
+    dry = invoke(runner, "admin", "apply", "-f", str(config), "--dry-run")
+    assert "ApprovalRules/default: create" in dry.output and "mode: none" in dry.output
+    cp.config_waits = True
+    waiting = invoke(runner, "admin", "apply", "-f", str(config))
+    assert waiting.exit_code == 0 and "waiting for approval" in waiting.output
+    cp.config_waits = False
+    assert invoke(runner, "admin", "apply", "-f", str(config)).exit_code == 0
+    [stored] = cp.config["approval-rules"]
+    # The server names people itself; a difference in names alone is no change.
+    assert "label" not in json.dumps(stored["spec"])
+    stored["spec"]["tiers"]["H"]["entries"][0]["alternatives"][0]["label"] = {
+        "de": "Pia Neu",
+        "en": "Pia Neu",
+    }
+    again = json.loads(invoke(runner, "admin", "apply", "-f", str(config), "--json").stdout)
+    assert [op["action"] for op in again["operations"]] == ["unchanged"]
+    exported = invoke(runner, "admin", "export", "-k", "ApprovalRules").output
+    assert "u-pia" in exported and "Pia" not in exported
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [("name: default", "name: other"), ("T: {mode: none}", "K: {mode: none}")],
+)
+def test_wrong_approval_rules_are_refused_before_anything_is_sent(  # noqa: PLR0917 - fixtures
+    runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path, old: str, new: str
+) -> None:
+    config = tmp_path / "rules.yaml"
+    config.write_text(APPROVAL_RULES.replace(old, new), "utf-8")
+    before = len(cp.calls)
+    result = invoke(runner, "admin", "apply", "-f", str(config), "--json")
+    assert json.loads(result.stdout)["error"]["code"] == "invalid_config"
+    assert len(cp.calls) == before
