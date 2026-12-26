@@ -63,7 +63,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
   reindex is needed. A value of your own in `PAPAIA_STUDIO_POSTGRES_IMAGE` stays in force: remove it, or mirror the
   new image. The image starts only as `70:70`, as the add-on sets it.
 - Confirm the pairings in the README ("Pairings"). Until then Me names Studio as not reachable in its task
-  list. Flow 0.2 does so in any case, until a Flow release joins `…-papaia-studio-modules`.
+  list. Flow 0.2 joins `…-papaia-studio-modules` and reaches Studio; Flow 0.1 does not.
 - Whoever holds the older role `reviewer` in the papaia realm can approve releases of every team; check its
   holders before the upgrade.
 - Under `PAPAIA_SECURITY_PROFILE=kritis` the gateway refuses to start with a `PAPAIA_STUDIO_FLOW_URL` or
@@ -73,8 +73,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   (`killswitch`, `dpo`, `iso`, `works_council` and the others) out of its token scope at every run. Map
   them again after each sync; until then nobody can trigger the emergency stop in Studio (README,
   "Roles").
-- The control plane migrates its schema to `0036` (one table for started workflows, one for requests to
-  enable a workflow, the level of a person's last sign-in, and answer and lists of a privacy request); the gateway has no new migration. Take the usual restore point first.
+- The control plane migrates its schema to `0038` (one table for started workflows, one for requests to
+  enable a workflow, the level of a person's last sign-in, answer and lists of a privacy request, and the approval rules); the gateway has no new migration. Take the usual restore point first.
 - Behaviour that changes with this version stands in one list in
   [Upgrades](https://github.com/Fidonis/papaia-studio/blob/main/docs/operations/upgrades.md#before-the-upgrade-to-03).
   Read it first; the items here are those of the add-on.
