@@ -59,6 +59,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Example workflows for papaia Flow:** `docs/guides/examples/flow-driver-order.yaml` and
+  `flow-delivery-note.yaml` go with the templates *Driver orders* and *Check a delivery note*. A person decides and
+  finds the link to the entry in the task.
 - **Four eyes without the papaia platform:** `PAPAIA_STUDIO_FOUR_EYES=off` (Compose) or `governance.fourEyes: "off"`
   (chart) lets one administrator run Studio alone. The default stays `on`; within the platform only its own setting
   counts (ADR-0106).
