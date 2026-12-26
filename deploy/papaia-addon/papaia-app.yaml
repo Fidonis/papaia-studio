@@ -1086,9 +1086,8 @@ install_notes:
   - >-
     Confirm the pairings with Me, the workplace and Flow (README, section Pairings),
     then run papaia-ctl realm sync. Until then
-    Me says in its task list that Studio is not reachable. Flow 0.2 says so in any case, because
-    it has no network path to Studio yet; that ends with a Flow release that joins
-    papaia-studio-modules.
+    Me says in its task list that Studio is not reachable. Flow reaches Studio from release 0.2.0
+    on, once it was started after Studio was installed: run papaia-ctl addon start papaia-flow.
   - "Give users a papaia-studio-q<level> group (0-4) or the ty_qual attribute; without it everyone is Q1 and shares nothing."
   - >-
     A second domain only for apps is recommended (the core's INGRESS_APP_DOMAIN);
