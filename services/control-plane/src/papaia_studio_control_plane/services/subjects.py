@@ -32,8 +32,11 @@ and when, and names nobody else.
 Beside the app stores a search covers the lists the platform itself keeps for
 a person (:data:`~papaia_studio_control_plane.erasure.OWN_LISTS`, ADR-0100):
 which Flow processes they started and asked for, their favourites and recent
-apps. These lists hold subjects only, so the identifiers are resolved to
-subjects by exact match on what the sign-in and the directory name (subject,
+apps. Being named among those who may approve is such a list too
+(:mod:`~papaia_studio_control_plane.services.approver_names`): an erasure
+replaces the name by the pseudonym of the trail. These lists hold subjects
+only, so the identifiers are resolved to subjects by exact match on what the
+sign-in and the directory name (subject,
 person id, user name, external id). A display name resolves to nobody: two
 people may share it. User name and external id are known only where a
 directory sends them (SCIM); a sign-in alone gives subject and person id. The
@@ -132,7 +135,7 @@ from papaia_studio_control_plane.models import (
     SubjectRequest,
 )
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services import flow_requests, four_eyes
+from papaia_studio_control_plane.services import approver_names, flow_requests, four_eyes
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.notifications import notify_role
 from papaia_studio_control_plane.services.principals import identity_links
@@ -518,6 +521,9 @@ async def scan_lists(
         ids = [str(row_id) for row_id in rows.scalars()]
         if ids:
             found.append({"table": table, "ids": ids})
+    named = await approver_names.find(session, tenant, subs)
+    if named:
+        found.append({"table": erasure.APPROVER_NAMES, "ids": named})
     return found
 
 
@@ -842,6 +848,8 @@ async def _list_copy(session: AsyncSession, tenant: str, entry: dict[str, Any]) 
         rows = await flow_requests.runs_by_id(session, tenant, ids)
     elif table == "flow_enable_requests":
         rows = await flow_requests.enable_requests_by_id(session, tenant, ids)
+    elif table == erasure.APPROVER_NAMES:
+        rows = await approver_names.copy_rows(session, tenant, ids)
     else:
         apps = await session.execute(
             select(PersonalApp.kind, App.name)
@@ -970,7 +978,7 @@ async def approve_erasure(
             )
         )
     # Their ids stay on the request, which is what ``reapply_journal`` reads.
-    listed = await _erase_lists(session, row)
+    listed = await _erase_lists(ctx, session, row)
     row.status = "erased"
     row.erasure_approved_by = actor.sub
     row.completed_at = now
@@ -989,12 +997,19 @@ async def approve_erasure(
     return row
 
 
-async def _erase_lists(session: AsyncSession, row: SubjectRequest) -> int:
+async def _erase_lists(
+    ctx: AppContext, session: AsyncSession, row: SubjectRequest, *, before: datetime | None = None
+) -> int:
     """Delete the list rows the search of ``row`` found, no others; rows deleted."""
     deleted = 0
     for entry in row.own_lists:
         deleted += await erasure.delete_list_rows(
-            session, row.tenant_id, str(entry["table"]), _list_ids(entry)
+            ctx,
+            session,
+            row.tenant_id,
+            str(entry["table"]),
+            _list_ids(entry),
+            before=before,
         )
     return deleted
 
@@ -1157,7 +1172,7 @@ async def reapply_journal(ctx: AppContext, session: AsyncSession, actor: Actor) 
     ).scalars()
     with_lists = [request for request in erased if request.own_lists]
     for request in with_lists:
-        deleted += await _erase_lists(session, request)
+        deleted += await _erase_lists(ctx, session, request, before=request.completed_at)
     # Deletions people made in the personal area (S-23): their list entries.
     personal = (
         (await session.execute(select(MeErasure).where(MeErasure.tenant_id == actor.tenant)))

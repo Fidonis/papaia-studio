@@ -237,3 +237,44 @@
 .branding-pending__body p { margin: 0; }
 .branding-pending__diff summary { cursor: pointer; color: var(--color-text-muted); font-size: var(--text-sm); }
 .branding-pending__diff[open] summary { margin-bottom: var(--space-2); }
+
+/* Approvals (ADR-0109): chosen people as chips, changes in sentences. */
+.approver-picker__chosen:focus { outline: none; }
+.approver-picker__chosen:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: var(--radius-xs); }
+.approver-picker .chip-list { margin-block: var(--space-1) var(--space-2); gap: var(--space-2); }
+.approver-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding-inline: var(--space-2) var(--space-1);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+}
+.approver-chip > span { min-width: 0; overflow-wrap: anywhere; }
+.approver-chip--problem { border-color: var(--color-warning-text); background: var(--color-warning-surface); color: var(--color-warning-text); }
+.approver-chip--problem .meta { color: inherit; }
+.approver-chip__problem { display: block; }
+.approver-chip__remove {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 1.75rem;
+  min-height: 1.75rem;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: none;
+  color: inherit;
+}
+.approver-chip__remove:hover { background: var(--color-surface-hover); }
+.approver-chip__remove:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.approval-entry + .approval-entry, .approval-extra + .approval-extra { padding-top: var(--space-4); border-top: 1px solid var(--color-border-subtle); }
+.approval-start { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+.approval-start > li { display: grid; gap: var(--space-2); justify-items: start; align-content: start; }
+.approval-changes { margin: 0; display: grid; gap: var(--space-3); }
+.approval-changes dt { font-weight: var(--weight-medium); }
+.approval-changes dd { margin: 0; overflow-wrap: anywhere; }
+.approval-changes__when { color: var(--color-text-muted); }
+.approval-hint { flex: 1 1 14rem; margin: 0; align-self: center; }

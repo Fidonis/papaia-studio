@@ -63,6 +63,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   source, a target or a team. Without rules nothing changes, and choosing a profile keeps them. Harmless and specially protected
   apps, uploaded files and the works council cannot be configured. API: `GET /api/v1/approval-rules`,
   `PUT /api/v1/config/approval-rules/default`.
+- The page "Approvals" in the administration sets the approval rules in plain words: two templates to start from, one search
+  for people, groups and roles, a summary before saving, warnings when nobody can approve, and the running apps below today's rule.
+- Approval rules as configuration as code: `kind: ApprovalRules` for `papaia-studio admin apply` and `export`. The command
+  line only proposes a change; it is confirmed in the console.
+- People named as approvers are part of access and erasure requests. An erasure replaces their name in rules, versions and
+  reviews by a pseudonym; decisions stay, and a rule that named them waits and warns (ADR-0109).
+- People who approve by name or through a group can name a deputy among those named with them.
 - Before submitting, the author reads in one sentence who approves the version and when, or that nobody has to.
 - Administrators can reassign an open review to the people the rules name today, with a reason; they get a task when
   nobody can decide a review or a rule.

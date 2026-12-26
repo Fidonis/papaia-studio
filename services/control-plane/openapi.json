@@ -1009,9 +1009,28 @@
               }
             ]
           },
+          "pending_document": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Document"
+          },
           "preset_name": {
             "title": "Preset Name",
             "type": "string"
+          },
+          "profile_rows": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRowOut"
+            },
+            "title": "Profile Rows",
+            "type": "array"
           },
           "rows": {
             "items": {
@@ -1056,8 +1075,10 @@
           "four_eyes",
           "preset_name",
           "rows",
+          "profile_rows",
           "additional",
           "pending_change",
+          "pending_document",
           "live_below"
         ],
         "title": "ApprovalRulesOut",
@@ -13383,6 +13404,7 @@
               {
                 "enum": [
                   "person_inactive",
+                  "person_erased",
                   "group_missing",
                   "group_empty",
                   "role_empty"
@@ -13404,7 +13426,7 @@
         "type": "object"
       },
       "RuleEntryOut": {
-        "description": "One entry; ``reachable`` is false when nobody can decide it: such versions wait.",
+        "description": "One entry; ``reachable`` is false when nobody can decide it: such versions wait.\n\n``only_one``: a single person can decide it. While four eyes are on, that\nperson's own versions wait, and everybody's while the person is away.",
         "properties": {
           "alternatives": {
             "items": {
@@ -13427,6 +13449,10 @@
             "title": "Key",
             "type": "string"
           },
+          "only_one": {
+            "title": "Only One",
+            "type": "boolean"
+          },
           "origin": {
             "enum": [
               "preset",
@@ -13447,7 +13473,8 @@
           "key",
           "origin",
           "alternatives",
-          "reachable"
+          "reachable",
+          "only_one"
         ],
         "title": "RuleEntryOut",
         "type": "object"
@@ -14801,7 +14828,8 @@
             "enum": [
               "flow_run_starts",
               "flow_enable_requests",
-              "personal_apps"
+              "personal_apps",
+              "approver_names"
             ],
             "title": "Table",
             "type": "string"
@@ -23775,6 +23803,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyResultOut"
+                }
+              }
+            },
+            "description": "The change waits for an approval."
           },
           "422": {
             "content": {

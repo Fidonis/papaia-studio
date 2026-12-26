@@ -52,6 +52,7 @@ export const EXPORT_COLLECTIONS = [
   "egress-targets",
   "builder-clients",
   "qualification-courses",
+  "approval-rules",
 ] as const;
 
 /** Kind names of the `papaia-studio/v1` format (CLI `papaia-studio config apply`). */
@@ -67,6 +68,7 @@ export const KIND_OF: Readonly<Record<(typeof EXPORT_COLLECTIONS)[number], strin
   "egress-targets": "EgressTarget",
   "builder-clients": "BuilderClient",
   "qualification-courses": "QualificationCourse",
+  "approval-rules": "ApprovalRules",
 };
 
 /** One YAML document per configuration document; secrets are references only on the server side. */

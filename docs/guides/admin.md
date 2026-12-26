@@ -182,7 +182,7 @@ administrator while the platform's four-eyes setting is on ([four-eyes.md](../go
 
 ## Approval rules
 
-Who approves a version comes from the organisation profile until you say otherwise
+Administration → Approvals. Who approves a version comes from the organisation profile until you say otherwise
 ([ADR-0109](../adr/0109-administrators-decide-who-approves-a-version.md)). For apps of a team you choose "no approval",
 "live first, check within N days" or "before use"; for personal or confidential data, sending and writing into other
 systems "live first" or "before use". Harmless apps never need an approval, and specially protected data always needs
@@ -193,6 +193,10 @@ Further rules add people for a connection, a data source, a target or a team.
 - Uploaded files are approved even where the rule says "no approval".
 - When a group was deleted or a person left, versions wait and you get a task. Change the rule, then choose
   **Reassign** on the review.
+- "Simple" and "Balanced" fill in the form. Before saving, a summary says what changes, from the next version on.
+- "Nobody of this group has signed in yet" means that Studio does not know its members. They are known after their
+  first sign-in.
+- As configuration as code: `kind: ApprovalRules`; `papaia-studio admin apply` only proposes, you confirm on the page.
 - Fields and calls for scripts: [approval-rules.md](../architecture/approval-rules.md).
 
 ## What is new in release 0.2

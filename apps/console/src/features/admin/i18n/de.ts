@@ -44,6 +44,8 @@ export const adminAreaDe = {
       intro: "Wer Apps baut, erhält die Rolle Studio-Autor in der Benutzerverwaltung der Plattform.",
     },
     reviewers: {
+      rules: "Wer vor der Nutzung einer App zustimmen muss, legen Sie unter „Freigaben“ fest.",
+      rulesAction: "Freigaben festlegen",
       title: "Wer prüft",
       intro: "Versionen mit neuen oder erweiterten Rechten prüft eine Person mit der Rolle Studio-Prüfer.",
       setting: "Freigaben: Vier-Augen-Prinzip",

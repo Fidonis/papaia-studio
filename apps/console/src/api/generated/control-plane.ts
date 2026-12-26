@@ -5257,8 +5257,14 @@ export interface components {
             /** Live Below */
             readonly live_below: readonly components["schemas"]["LiveBelowOut"][];
             readonly pending_change: components["schemas"]["ConfigChangeOut"] | null;
+            /** Pending Document */
+            readonly pending_document: {
+                readonly [key: string]: unknown;
+            } | null;
             /** Preset Name */
             readonly preset_name: string;
+            /** Profile Rows */
+            readonly profile_rows: readonly components["schemas"]["RuleRowOut"][];
             /** Rows */
             readonly rows: readonly components["schemas"]["RuleRowOut"][];
             /** Updated At */
@@ -10197,11 +10203,14 @@ export interface components {
             readonly kind: "person" | "group" | "role";
             readonly label?: components["schemas"]["NameOut"] | null;
             /** Problem */
-            readonly problem?: ("person_inactive" | "group_missing" | "group_empty" | "role_empty") | null;
+            readonly problem?: ("person_inactive" | "person_erased" | "group_missing" | "group_empty" | "role_empty") | null;
         };
         /**
          * RuleEntryOut
          * @description One entry; ``reachable`` is false when nobody can decide it: such versions wait.
+         *
+         *     ``only_one``: a single person can decide it. While four eyes are on, that
+         *     person's own versions wait, and everybody's while the person is away.
          */
         readonly RuleEntryOut: {
             /** Alternatives */
@@ -10209,6 +10218,8 @@ export interface components {
             readonly because?: components["schemas"]["ApprovalBecauseOut"] | null;
             /** Key */
             readonly key: string;
+            /** Only One */
+            readonly only_one: boolean;
             /**
              * Origin
              * @enum {string}
@@ -10722,7 +10733,7 @@ export interface components {
              * Table
              * @enum {string}
              */
-            readonly table: "flow_run_starts" | "flow_enable_requests" | "personal_apps";
+            readonly table: "flow_run_starts" | "flow_enable_requests" | "personal_apps" | "approver_names";
         };
         /**
          * SubjectMatchOut
@@ -15454,6 +15465,15 @@ export interface operations {
         readonly responses: {
             /** @description Successful Response */
             readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ApplyResultOut"];
+                };
+            };
+            /** @description The change waits for an approval. */
+            readonly 202: {
                 headers: {
                     readonly [name: string]: unknown;
                 };

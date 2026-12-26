@@ -205,6 +205,13 @@ PAGES: Final[tuple[NavPage, ...]] = (
         path="/admin/data-paths",
     ),
     NavPage(
+        "studio.nav.approvals",
+        GROUPS[2],
+        "circle-check",
+        PageRule(_POLICY_READERS),
+        path="/admin/approvals",
+    ),
+    NavPage(
         "studio.nav.policies",
         GROUPS[2],
         "shield-check",
@@ -239,6 +246,7 @@ _OWN_TEXTS: Final[Mapping[str, Mapping[str, str]]] = {
     "studio.nav.privacy": {"de": "Datenschutz", "en": "Data protection"},
     "studio.nav.tool_changes": {"de": "Werkzeugänderungen", "en": "Function changes"},
     "studio.nav.data_paths": {"de": "Datenwege", "en": "Data paths"},
+    "studio.nav.approvals": {"de": "Freigaben", "en": "Approvals"},
     "studio.nav.policies": {"de": "Richtlinien", "en": "Policies"},
     "studio.nav.setup": {"de": "Einrichtung", "en": "Setup"},
 }

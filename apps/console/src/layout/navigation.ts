@@ -104,6 +104,7 @@ export const NAVIGATION: readonly NavSection[] = [
       { id: "llm", to: "/admin/integrations/catalog?tab=llm", label: "adminArea.catalog.tabs.llm", icon: "cpu", roles: CAP.catalogRead },
       // Symbol `route` as in the frame navigation (S-24 Nr. 3).
       { id: "data-flows", to: "/admin/data-paths", label: "adminArea.flows.title", icon: "route", roles: CAP.adminRead },
+      { id: "approvals", to: "/admin/approvals", label: "adminArea.approvalRules.title", icon: "clipboard-check", roles: CAP.policiesRead },
       { id: "policies", to: "/admin/policies", label: "adminArea.policies.title", icon: "scale", roles: CAP.policiesRead },
       { id: "kill-switches", to: "/admin/emergency-stop", label: "adminArea.kill.title", icon: "power", roles: CAP.killRead },
       { id: "kiosk-devices", to: "/admin/kiosk-devices", label: "adminArea.kiosk.title", icon: "monitor", roles: CAP.platformWrite },

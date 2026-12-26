@@ -67,7 +67,11 @@ other configuration document. The rules and the one function that applies them a
 - **No dead end.** An entry nobody can decide waits; the settings page warns and administrators get a
   task. They change the rule and reassign the review to it, with a reason. Reassigning drops the approvals
   given so far and never decides: where the rule asks for nobody, the preset's approvers are asked.
-- **Changing the rules** needs the platform administrator and, while four eyes are on, a second one.
+- **Changing the rules** needs the platform administrator and, while four eyes are on, a second one. From the
+  command line, which has no step-up sign-in, a change is always proposed and confirmed in the console.
+- **The page "Approvals"** edits the two rows and the additional rules in plain words, without tier letters. Rows nobody
+  has set follow the profile and are not part of the document. Two templates only fill the form, and a summary in
+  sentences comes before saving.
 - **Labels.** "Keine Freigabe nötig" (`no_approval_needed`) and "Selbst freigegeben" (`self_approved`) are
   states of their own, never "Geprüft".
 
@@ -82,7 +86,10 @@ no queries to assistants, because `reviewed` stays false.
   the works council are out of reach, and the change is recorded.
 - Bad, because "nobody of this group" is only known from sign-ins: a group whose members never opened Studio
   is shown as empty.
-- Neutral, because names of approvers stay with the versions they approved, as the decisions already did.
+- Neutral, because the names of everybody who could have approved a version are personal data in more places. They
+  are part of access and erasure requests as the list `approver_names`: an erasure replaces them by the pseudonym of
+  the trail and leaves the entry, which then nobody of that name meets. The journal line names the principal record,
+  never the account, and is applied again after a restore. Decisions stay, as before.
 
 ### Confirmation
 

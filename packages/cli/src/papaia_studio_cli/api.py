@@ -555,6 +555,22 @@ class ApiClient:
             idempotency=idempotency_key("put", collection, name, body),
         )
 
+    async def config_documents(self, collection: str) -> list[dict[str, Any]]:
+        """Documents of a collection without a table of its own (``name``, ``spec``)."""
+        return await self._list(f"/config/{_seg(collection)}")
+
+    async def put_config(
+        self, collection: str, name: str, spec: Mapping[str, Any]
+    ) -> dict[str, Any]:
+        """Store such a document; ``status`` says whether it waits for an approval."""
+        body = {"spec": dict(spec)}
+        return await self._json(
+            "PUT",
+            f"/config/{_seg(collection)}/{_seg(name)}",
+            body=body,
+            idempotency=idempotency_key("config", collection, name, body),
+        )
+
     async def put_tools(self, connector: str, tools: Sequence[Mapping[str, Any]]) -> list[Any]:
         """Pin (or re-pin) tools of a connector; weakening waits for a data owner."""
         body = {"tools": [dict(t) for t in tools]}

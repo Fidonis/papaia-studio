@@ -1,5 +1,695 @@
 [
   {
+    "key": "features/admin/i18n/approvals:approvals.addSecond",
+    "text": "Add a second approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.added",
+    "text": "{name} added.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.after",
+    "text": "New:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.atOnce",
+    "text": "The change applies as soon as you save.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.before",
+    "text": "Until now:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.before_use",
+    "text": "today somebody would have to agree first",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.live_first",
+    "text": "today it would be checked afterwards",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.none",
+    "text": "no approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.text.one",
+    "text": "This app keeps running. Only its next version needs the approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.text.other",
+    "text": "These {count} apps keep running. Only their next version needs the approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.title",
+    "text": "Apps that would need an approval under today's rule",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.bothNeeded.one",
+    "text": "This approval is needed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.bothNeeded.other",
+    "text": "All {count} approvals are needed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.confirmTitle",
+    "text": "This is what changes",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.days",
+    "text": "Working days to check",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.daysError",
+    "text": "Enter a whole number from 1 to 90.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.daysHint",
+    "text": "How long somebody has to look at the app (1 to 90).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.discard",
+    "text": "Discard",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.dropped",
+    "text": "No longer applies.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.erasedPerson",
+    "text": "Person whose data were erased",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.add",
+    "text": "Add an additional approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.choose",
+    "text": "Please choose",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.intro",
+    "text": "Ask for one more agreement here, for example for everything that writes into the merchandise system. Additional approvals always come on top; they replace nothing.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.connection",
+    "text": "uses a certain integration",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.data_source",
+    "text": "reads from a certain data source",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.target",
+    "text": "sends to a certain target",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.team",
+    "text": "belongs to a certain team",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kindLabel",
+    "text": "If the app …",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.none",
+    "text": "No additional approvals.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.remove",
+    "text": "Remove this additional approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.title",
+    "text": "Additional approvals",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.connection",
+    "text": "App uses the integration “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.data_source",
+    "text": "App reads from the data source “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.target",
+    "text": "App sends to “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.team",
+    "text": "App belongs to the team “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.connection",
+    "text": "Which integration?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.data_source",
+    "text": "Which data source?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.target",
+    "text": "Which target?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.team",
+    "text": "Which team?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.whichError",
+    "text": "Choose an entry.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.who",
+    "text": "Who has to agree as well?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.balanced",
+    "text": "Template “Balanced” filled in. Say who approves, then save.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.profile",
+    "text": "The rules of the profile are now in the form as your own. Adjust them, then save.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.simple",
+    "text": "Template “Simple” filled in. Say who approves, then save.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.off",
+    "text": "Whoever is named here may approve their own apps too. They then say “Approved by the author”. Only specially protected data always needs two people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.on",
+    "text": "Nobody approves their own apps, and two approvals come from two different people. Changes to this page are confirmed by a second administrator as well.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.title",
+    "text": "Four-eyes principle of the platform",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.where",
+    "text": "The operator sets this in the platform, not here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fromProfile",
+    "text": "From the profile",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.intro",
+    "text": "Here you decide who has to agree before other people use an app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.group",
+    "text": "Group",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.person",
+    "text": "Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.role",
+    "text": "Role",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.before_use.label",
+    "text": "Yes, before it is used",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.before_use.text",
+    "text": "Others can use the app only after somebody agreed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.live_first.label",
+    "text": "Usable at once, checked afterwards",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.live_first.text",
+    "text": "The app can be used right away. Somebody looks at it within a set time.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.none.label",
+    "text": "No, usable at once",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.none.text",
+    "text": "Nobody has to agree. The app says: “No approval needed”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nextVersion",
+    "text": "Changes apply from the next version of an app. Running apps keep running.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.noChange",
+    "text": "Nothing changes.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.noDirectory",
+    "text": "The platform names no groups. Choose people or roles.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyChosen",
+    "text": "Nobody added yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyError",
+    "text": "Add at least one person, group or role.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyLeft",
+    "text": "Nobody can agree at the moment. New versions wait until you add somebody.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.oneIsEnough",
+    "text": "One of these people is enough. Add somebody who can stand in.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.onlyOne",
+    "text": "Only a single person can agree. That person's own apps are stuck, and everything waits while they are away. Add somebody who can stand in.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.label",
+    "text": "If nobody checks in time",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.notify",
+    "text": "Only remind, the app keeps running",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.revert_private",
+    "text": "App only for the people responsible for it",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.ownRule",
+    "text": "Your own rule",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.approve",
+    "text": "Confirm the change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.approved",
+    "text": "The new rules apply from the next version of every app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.other",
+    "text": "Proposed on {date}. Until it is confirmed the rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.own",
+    "text": "You proposed this change on {date}. Another administrator has to confirm it. Until then the rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.ownMay",
+    "text": "You proposed this change on {date}, for example from the command line. You may confirm it yourself. Until then the rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.reason",
+    "text": "Reason (optional)",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.reject",
+    "text": "Reject the change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.rejectText",
+    "text": "The rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.rejected",
+    "text": "Change rejected. The rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.title",
+    "text": "A change waits for a second person",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.titleMay",
+    "text": "A change waits to be confirmed",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.group_empty",
+    "text": "Nobody of this group has signed in yet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.group_missing",
+    "text": "Group no longer exists",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.person_erased",
+    "text": "Data erased at the person's request. Add somebody else",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.person_inactive",
+    "text": "Account no longer active",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.role_empty",
+    "text": "Nobody has this role",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.profileText",
+    "text": "You have not decided anything of your own yet. Below you see what the profile of your organisation says.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.profileTitle",
+    "text": "The profile “{name}” applies at the moment",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.propose",
+    "text": "Propose",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.remove",
+    "text": "Remove {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.removeSecond",
+    "text": "Remove the second approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.removed",
+    "text": "{name} removed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.review",
+    "text": "Look at the change and save",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.rule",
+    "text": "No approval needed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.title",
+    "text": "Only for me, or harmless",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.what",
+    "text": "Apps used only by the person who built them, or by a few named people, with internal data.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.why",
+    "text": "Fixed: hardly anything can go wrong here, so everybody can try things out.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.H.title",
+    "text": "Personal or confidential data, sending, writing into other systems",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.H.what",
+    "text": "For example customer addresses, calculations, an app that sends e-mails or writes into the merchandise system. Apps for the whole organisation count as well.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.rule",
+    "text": "Always before use, always at least two people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.title",
+    "text": "Specially protected",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.what",
+    "text": "For example health data, data about employees or professional secrets.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.who",
+    "text": "These have to agree: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.why",
+    "text": "Fixed: a mistake here would harm people. This rule cannot be relaxed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.T.title",
+    "text": "For a team",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.T.what",
+    "text": "Apps a team uses together, without personal or confidential data. For example a packing list or a room plan.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rowsTitle",
+    "text": "Who agrees?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.save",
+    "text": "Save",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.saved",
+    "text": "Saved. The rules apply from the next version of every app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.savedWaiting",
+    "text": "Proposed. A second administrator has to confirm the change.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.beforeUse",
+    "text": "Usable only after somebody agreed: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.both",
+    "text": "Both approvals are needed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.extra",
+    "text": "{when}: also has to agree: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.liveFirst.one",
+    "text": "Usable at once. Checked within one working day by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.liveFirst.other",
+    "text": "Usable at once. Checked within {count} working days by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.none",
+    "text": "Usable at once, nobody has to agree.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.profile",
+    "text": "The profile “{name}” applies.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.search",
+    "text": "Search for a person, group or role",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.searchFailed",
+    "text": "People cannot be searched right now. You can choose groups and roles.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.searchPlaceholder",
+    "text": "Enter a name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.secondPerson",
+    "text": "The four-eyes principle is on: a second administrator has to confirm the change.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.balanced",
+    "text": "Balanced",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.balancedText",
+    "text": "For apps of a team and for personal or confidential data, somebody agrees before use.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.simple",
+    "text": "Simple",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.simpleText",
+    "text": "Apps for a team can be used at once. For personal or confidential data, one person you name agrees.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.text",
+    "text": "A template only fills in the form. Nothing is saved until you confirm it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.title",
+    "text": "Quick start",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.startFromProfile",
+    "text": "Start with the rules of the profile",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.targetsNote",
+    "text": "Until now, information security had to agree automatically when an app sends something. Your own rule ends that. Add information security if it should still agree.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.title",
+    "text": "Approvals",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.unknownCondition",
+    "text": "This no longer exists. The rule applies to no app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.uploads",
+    "text": "Uploaded files are approved by somebody all the same, because they come from outside.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.useProfile",
+    "text": "Follow the profile “{name}” again",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.warnings",
+    "text": "This needs your attention",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.when",
+    "text": "Does somebody have to agree?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.who",
+    "text": "Who approves?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.whoOf",
+    "text": "Approval {n}: who approves?",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clients:clients.add",
     "text": "Add",
     "kind": "text"
@@ -4858,6 +5548,16 @@
     "key": "features/admin/i18n:adminArea.setup.reviewers.onHint",
     "text": "A second person approves. Nobody can approve their own version, proposal or request.",
     "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.rules",
+    "text": "Who has to agree before an app is used is decided under “Approvals”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.rulesAction",
+    "text": "Set up approvals",
+    "kind": "button"
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.setting",
@@ -19097,6 +19797,11 @@
   {
     "key": "i18n/user:user.studio.unsavedMark",
     "text": "unsaved",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.approver_names",
+    "text": "Named as somebody who may approve apps",
     "kind": "text"
   },
   {

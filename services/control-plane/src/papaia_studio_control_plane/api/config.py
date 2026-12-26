@@ -33,8 +33,8 @@ builder-clients       config documents       yes, when the client may do more af
 egress-targets        config documents       yes
 clearances            config documents       yes
 qualification-courses config documents       no
-approval-rules        config documents       only while four eyes are on (ADR-0109; name
-                                             ``default``)
+approval-rules        config documents       while four eyes are on, and always from the
+                                             command line (ADR-0109; name ``default``)
 tenant-settings       config documents       yes, when links, budgets or the anomaly
                                              response get weaker (name ``default``)
 ====================  =====================  ===========================================
@@ -367,8 +367,9 @@ def _check_document_name(collection: str, name: str) -> None:
         )
 
 
-def _needs_second_person(
+def _needs_second_person(  # noqa: PLR0913 - what is changed, and from where
     ctx: AppContext,
+    actor: Actor,
     collection: str,
     name: str,
     stored: Mapping[str, Any] | None,
@@ -376,7 +377,9 @@ def _needs_second_person(
 ) -> bool:
     """Whether this change of a document waits for an approval."""
     if collection == approval_rules.COLLECTION:
-        return four_eyes.current(ctx.settings).required
+        # The command line has no step-up sign-in: there a change is always
+        # proposed, and approved in the console (by the same person, if she may).
+        return actor.claims.channel == "cli" or four_eyes.current(ctx.settings).required
     if collection == SETTINGS_COLLECTION:
         return weakens_protection(
             TenantSettings.model_validate(stored or {}), TenantSettings.model_validate(new)
@@ -386,7 +389,11 @@ def _needs_second_person(
     return _DOCUMENTS[collection][1]
 
 
-@router.put("/{collection}/{name}", response_model=ApplyResultOut)
+@router.put(
+    "/{collection}/{name}",
+    response_model=ApplyResultOut,
+    responses={202: {"model": ApplyResultOut, "description": "The change waits for an approval."}},
+)
 async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913, PLR0915 - one outcome per branch; path, query, body
     collection: Collection,
     name: DocName,
@@ -461,7 +468,7 @@ async def apply_document(  # noqa: PLR0911, PLR0912, PLR0913, PLR0915 - one outc
         return _result(response, collection, name, "unchanged", "")
     if dry_run:
         return _result(response, collection, name, "dry_run", diff)
-    if _needs_second_person(ctx, collection, name, stored.spec if stored else None, new):
+    if _needs_second_person(ctx, actor, collection, name, stored.spec if stored else None, new):
         change = await configdocs.propose_change(ctx, session, actor, collection, name, new, diff)
         return _result(response, collection, name, "pending_confirmation", diff, change.id)
     if collection in {BUILDER_CLIENTS, approval_rules.COLLECTION}:

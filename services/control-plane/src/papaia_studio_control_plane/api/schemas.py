@@ -1344,7 +1344,7 @@ class SubjectRequestCloseIn(Input):
 class SubjectListOut(Output):
     """How many entries of one of the platform's own lists a request covers."""
 
-    table: Literal["flow_run_starts", "flow_enable_requests", "personal_apps"]
+    table: Literal["flow_run_starts", "flow_enable_requests", "personal_apps", "approver_names"]
     entries: int
 
 

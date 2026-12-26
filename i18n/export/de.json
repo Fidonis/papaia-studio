@@ -1,5 +1,695 @@
 [
   {
+    "key": "features/admin/i18n/approvals:approvals.addSecond",
+    "text": "Zweite Freigabe hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.added",
+    "text": "{name} eingetragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.after",
+    "text": "Neu:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.atOnce",
+    "text": "Die Änderung gilt, sobald Sie speichern.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.before",
+    "text": "Bisher:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.before_use",
+    "text": "heute müsste vorher jemand zustimmen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.live_first",
+    "text": "heute würde sie danach geprüft",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.none",
+    "text": "keine Freigabe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.text.one",
+    "text": "Diese App läuft weiter. Erst ihre nächste Version braucht die Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.text.other",
+    "text": "Diese {count} Apps laufen weiter. Erst ihre nächste Version braucht die Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.title",
+    "text": "Apps, die nach der heutigen Regel eine Freigabe bräuchten",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.bothNeeded.one",
+    "text": "Diese Freigabe ist nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.bothNeeded.other",
+    "text": "Alle {count} Freigaben sind nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.confirmTitle",
+    "text": "Das ändert sich",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.days",
+    "text": "Frist in Arbeitstagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.daysError",
+    "text": "Geben Sie eine ganze Zahl von 1 bis 90 ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.daysHint",
+    "text": "So lange hat jemand Zeit, sich die App anzusehen (1 bis 90).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.discard",
+    "text": "Verwerfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.dropped",
+    "text": "Entfällt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.erasedPerson",
+    "text": "Person mit gelöschten Daten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.add",
+    "text": "Zusätzliche Freigabe hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.choose",
+    "text": "Bitte wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.intro",
+    "text": "Hier verlangen Sie eine weitere Zustimmung, zum Beispiel für alles, was in die Warenwirtschaft schreibt. Zusätzliche Freigaben kommen immer dazu, sie ersetzen nichts.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.connection",
+    "text": "eine bestimmte Anbindung nutzt",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.data_source",
+    "text": "aus einer bestimmten Datenquelle liest",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.target",
+    "text": "an ein bestimmtes Ziel sendet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.team",
+    "text": "zu einem bestimmten Team gehört",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kindLabel",
+    "text": "Wenn die App …",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.none",
+    "text": "Keine zusätzlichen Freigaben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.remove",
+    "text": "Diese zusätzliche Freigabe entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.title",
+    "text": "Zusätzliche Freigaben",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.connection",
+    "text": "App nutzt die Anbindung „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.data_source",
+    "text": "App liest aus der Datenquelle „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.target",
+    "text": "App sendet an „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.team",
+    "text": "App gehört zum Team „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.connection",
+    "text": "Welche Anbindung?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.data_source",
+    "text": "Welche Datenquelle?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.target",
+    "text": "Welches Ziel?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.team",
+    "text": "Welches Team?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.whichError",
+    "text": "Wählen Sie einen Eintrag aus.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.who",
+    "text": "Wer muss zusätzlich zustimmen?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.balanced",
+    "text": "Vorlage „Ausgewogen“ eingetragen. Nennen Sie noch, wer freigibt, und speichern Sie dann.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.profile",
+    "text": "Die Regeln des Profils stehen jetzt als eigene Regeln im Formular. Passen Sie sie an und speichern Sie dann.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.simple",
+    "text": "Vorlage „Einfach“ eingetragen. Nennen Sie noch, wer freigibt, und speichern Sie dann.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.off",
+    "text": "Wer hier eingetragen ist, darf auch eigene Apps freigeben. Dann steht dort „Selbst freigegeben“. Nur bei besonders geschützten Daten sind es immer zwei Personen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.on",
+    "text": "Niemand gibt eigene Apps frei, und zwei Freigaben kommen von zwei verschiedenen Personen. Auch Änderungen an dieser Seite bestätigt eine zweite Person aus der Verwaltung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.title",
+    "text": "Vier-Augen-Prinzip der Plattform",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.where",
+    "text": "Das stellt die Betriebsverantwortung in der Plattform ein, nicht hier.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fromProfile",
+    "text": "Aus dem Profil",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.intro",
+    "text": "Hier legen Sie fest, wer zustimmen muss, bevor andere eine App nutzen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.group",
+    "text": "Gruppe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.person",
+    "text": "Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.role",
+    "text": "Rolle",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.before_use.label",
+    "text": "Ja, vor der Nutzung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.before_use.text",
+    "text": "Erst wenn jemand zugestimmt hat, können andere die App nutzen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.live_first.label",
+    "text": "Sofort nutzbar, danach prüfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.live_first.text",
+    "text": "Die App ist gleich nutzbar. Jemand sieht sie sich innerhalb einer Frist an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.none.label",
+    "text": "Nein, sofort nutzbar",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.none.text",
+    "text": "Niemand muss zustimmen. In der App steht: „Keine Freigabe nötig“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nextVersion",
+    "text": "Änderungen gelten ab der nächsten Version einer App. Laufende Apps laufen weiter.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.noChange",
+    "text": "Es ändert sich nichts.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.noDirectory",
+    "text": "Die Plattform nennt keine Gruppen. Wählen Sie Personen oder Rollen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyChosen",
+    "text": "Noch niemand eingetragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyError",
+    "text": "Tragen Sie mindestens eine Person, Gruppe oder Rolle ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyLeft",
+    "text": "Zurzeit kann niemand zustimmen. Neue Versionen warten, bis Sie jemanden eintragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.oneIsEnough",
+    "text": "Eine dieser Personen genügt. Tragen Sie eine Vertretung mit ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.onlyOne",
+    "text": "Nur eine einzige Person kann zustimmen. Ihre eigenen Apps bleiben liegen, und bei Abwesenheit wartet alles. Tragen Sie eine Vertretung ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.label",
+    "text": "Wenn niemand rechtzeitig prüft",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.notify",
+    "text": "Nur erinnern, App läuft weiter",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.revert_private",
+    "text": "App nur noch für ihre Verantwortlichen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.ownRule",
+    "text": "Eigene Regel",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.approve",
+    "text": "Änderung bestätigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.approved",
+    "text": "Die neuen Regeln gelten ab der nächsten Version jeder App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.other",
+    "text": "Vorgeschlagen am {date}. Bis zur Bestätigung gelten die bisherigen Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.own",
+    "text": "Sie haben diese Änderung am {date} vorgeschlagen. Eine andere Person aus der Verwaltung muss sie bestätigen. Bis dahin gelten die bisherigen Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.ownMay",
+    "text": "Sie haben diese Änderung am {date} vorgeschlagen, zum Beispiel über die Kommandozeile. Sie dürfen sie selbst bestätigen. Bis dahin gelten die bisherigen Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.reason",
+    "text": "Begründung (freiwillig)",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.reject",
+    "text": "Änderung ablehnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.rejectText",
+    "text": "Die bisherigen Regeln gelten weiter.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.rejected",
+    "text": "Änderung abgelehnt. Es bleibt bei den bisherigen Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.title",
+    "text": "Änderung wartet auf eine zweite Person",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.titleMay",
+    "text": "Änderung wartet auf Bestätigung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.group_empty",
+    "text": "Noch niemand aus dieser Gruppe war angemeldet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.group_missing",
+    "text": "Gruppe gibt es nicht mehr",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.person_erased",
+    "text": "Daten auf Wunsch der Person gelöscht. Tragen Sie jemand anderen ein",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.person_inactive",
+    "text": "Konto nicht mehr aktiv",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.role_empty",
+    "text": "Niemand hat diese Rolle",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.profileText",
+    "text": "Sie haben noch nichts eigenes festgelegt. Unten sehen Sie, was das Profil Ihrer Organisation vorgibt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.profileTitle",
+    "text": "Zurzeit gilt das Profil „{name}“",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.propose",
+    "text": "Vorschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.remove",
+    "text": "{name} entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.removeSecond",
+    "text": "Zweite Freigabe entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.removed",
+    "text": "{name} entfernt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.review",
+    "text": "Änderung ansehen und speichern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.rule",
+    "text": "Keine Freigabe nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.title",
+    "text": "Nur für mich oder harmlos",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.what",
+    "text": "Apps, die nur ihre Verfasserin, ihr Verfasser oder wenige benannte Personen mit internen Daten nutzen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.why",
+    "text": "Fest eingestellt: Hier kann kaum etwas schiefgehen. So kann jede Person in Ruhe etwas ausprobieren.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.H.title",
+    "text": "Persönliche oder vertrauliche Daten, Versand, Schreiben in andere Systeme",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.H.what",
+    "text": "Zum Beispiel Kundenadressen, Kalkulationen, eine App, die E-Mails verschickt oder in die Warenwirtschaft schreibt. Dazu zählen auch Apps für die ganze Organisation.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.rule",
+    "text": "Immer vor der Nutzung, immer mindestens zwei Personen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.title",
+    "text": "Besonders geschützt",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.what",
+    "text": "Zum Beispiel Gesundheitsdaten, Daten über Beschäftigte oder Berufsgeheimnisse.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.who",
+    "text": "Zustimmen müssen: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.why",
+    "text": "Fest eingestellt: Ein Fehler würde hier Menschen schaden. Diese Regel lässt sich nicht lockern.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.T.title",
+    "text": "Für ein Team",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.T.what",
+    "text": "Apps, die ein Team gemeinsam nutzt, ohne persönliche oder vertrauliche Daten. Zum Beispiel eine Packliste oder ein Raumplan.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rowsTitle",
+    "text": "Wer stimmt zu?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.save",
+    "text": "Speichern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.saved",
+    "text": "Gespeichert. Die Regeln gelten ab der nächsten Version jeder App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.savedWaiting",
+    "text": "Vorgeschlagen. Eine zweite Person aus der Verwaltung muss die Änderung bestätigen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.beforeUse",
+    "text": "Erst nutzbar, wenn jemand zugestimmt hat: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.both",
+    "text": "Beide Freigaben sind nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.extra",
+    "text": "{when}: Zusätzlich stimmt zu: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.liveFirst.one",
+    "text": "Sofort nutzbar. Innerhalb von einem Arbeitstag prüft: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.liveFirst.other",
+    "text": "Sofort nutzbar. Innerhalb von {count} Arbeitstagen prüft: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.none",
+    "text": "Sofort nutzbar, niemand muss zustimmen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.profile",
+    "text": "Es gilt das Profil „{name}“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.search",
+    "text": "Person, Gruppe oder Rolle suchen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.searchFailed",
+    "text": "Personen lassen sich gerade nicht suchen. Gruppen und Rollen können Sie wählen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.searchPlaceholder",
+    "text": "Name eingeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.secondPerson",
+    "text": "Das Vier-Augen-Prinzip ist an: Eine zweite Person aus der Verwaltung muss die Änderung bestätigen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.balanced",
+    "text": "Ausgewogen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.balancedText",
+    "text": "Bei Apps für ein Team und bei persönlichen oder vertraulichen Daten stimmt vor der Nutzung jemand zu.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.simple",
+    "text": "Einfach",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.simpleText",
+    "text": "Apps für ein Team sind sofort nutzbar. Bei persönlichen oder vertraulichen Daten stimmt eine Person zu, die Sie nennen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.text",
+    "text": "Eine Vorlage füllt nur das Formular aus. Gespeichert wird erst, wenn Sie es bestätigen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.title",
+    "text": "Schnell anfangen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.startFromProfile",
+    "text": "Mit den Regeln des Profils anfangen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.targetsNote",
+    "text": "Wenn eine App etwas verschickt, musste bisher automatisch auch die Informationssicherheit zustimmen. Mit Ihrer eigenen Regel entfällt das. Tragen Sie sie ein, wenn sie weiter zustimmen soll.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.title",
+    "text": "Freigaben",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.unknownCondition",
+    "text": "Das gibt es nicht mehr. Die Regel greift bei keiner App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.uploads",
+    "text": "Hochgeladene Dateien gibt trotzdem immer jemand frei, weil sie von außen kommen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.useProfile",
+    "text": "Wieder das Profil „{name}“ gelten lassen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.warnings",
+    "text": "Darum sollten Sie sich kümmern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.when",
+    "text": "Muss jemand zustimmen?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.who",
+    "text": "Wer gibt frei?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.whoOf",
+    "text": "Freigabe {n}: Wer gibt frei?",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clients:clients.add",
     "text": "Hinzufügen",
     "kind": "text"
@@ -4858,6 +5548,16 @@
     "key": "features/admin/i18n:adminArea.setup.reviewers.onHint",
     "text": "Eine zweite Person gibt frei. Eigene Versionen, Vorschläge und Anträge kann niemand selbst freigeben.",
     "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.rules",
+    "text": "Wer vor der Nutzung einer App zustimmen muss, legen Sie unter „Freigaben“ fest.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.rulesAction",
+    "text": "Freigaben festlegen",
+    "kind": "button"
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.setting",
@@ -19097,6 +19797,11 @@
   {
     "key": "i18n/user:user.studio.unsavedMark",
     "text": "ungespeichert",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.approver_names",
+    "text": "Als Person eingetragen, die Apps freigeben darf",
     "kind": "text"
   },
   {

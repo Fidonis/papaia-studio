@@ -193,7 +193,7 @@ message with the field's label.
   (`services/gateway/src/papaia_studio_gateway/console_nav.py`, S-24 Nr. 3):
   "Übersicht" (kit), then "Apps" (Suchen, App-Katalog, Meine Apps, Neue App,
   Meine Aufgaben), "Prüfen" and "Verwaltung" (Not-Aus first, then Anbindungen
-  freischalten, Werkzeugänderungen, Datenwege, Richtlinien, Einrichtung and
+  freischalten, Werkzeugänderungen, Datenwege, Freigaben, Richtlinien, Einrichtung and
   the rows "Rollen vergeben" and "Audit-Log" into the manager, filtered on
   Studio). One rule per entry decides both whether the entry shows and
   whether the gateway serves its address; a person without the rule gets

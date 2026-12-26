@@ -12,14 +12,17 @@ from typing import Any
 
 import pytest
 import yaml
-from sqlalchemy import select
+from sqlalchemy import select, text
 
+from papaia_studio_control_plane import erasure
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.migrations import downgrade_to, upgrade_head
 from papaia_studio_control_plane.models import (
     ConfigDocument,
+    PrincipalRecord,
     Release,
     Review,
+    ReviewDecision,
     SubjectRevocation,
     TrailEvent,
 )
@@ -242,6 +245,22 @@ async def test_a_change_waits_for_a_second_person_only_while_four_eyes_are_on(
         "K": "before_use",
     }
     assert await _events(ctx, "config.applied")
+
+
+async def test_the_command_line_only_proposes(flow: Any, ctx: AppContext) -> None:
+    """It has no step-up sign-in; the change is confirmed in the console, by the same person too."""
+    _four_eyes(ctx, "off")
+    await flow.touch("u-adm", **ADMIN)
+    claims = {**ADMIN, "ty_channel": "cli"}
+    proposed = await flow.api.request(
+        "PUT", RULES, "u-adm", claims=claims, json={"spec": {"tiers": {"T": row("none")}}}
+    )
+    assert proposed.status_code == 202, proposed.text
+    change = proposed.json()["change_id"]
+    done = await flow.api.request(
+        "POST", f"/api/v1/config-changes/{change}:approve", "u-adm", claims=ADMIN
+    )
+    assert done.status_code == 200, done.text
 
 
 async def test_only_administrators_change_the_rules(flow: Any) -> None:
@@ -663,7 +682,7 @@ async def test_a_deleted_group_waits_warns_and_is_reassigned(flow: Any, ctx: App
     assert entry["alternatives"][0]["label"] == {"de": "Sales", "en": "Sales"}
     tasks = await flow.api.request("GET", "/api/v1/me/tasks", "u-adm", claims=ADMIN)
     found = [t for t in tasks.json()["tasks"] if t["kind"] == "approval_unreachable"]
-    assert {t["href"] for t in found} == {"/admin/policies", f"/reviews/{review.id}"}
+    assert {t["href"] for t in found} == {"/admin/approvals", f"/reviews/{review.id}"}
 
     async def reassign(claims: dict[str, Any], **body: Any) -> Any:
         return await flow.api.request(
@@ -768,3 +787,149 @@ async def test_the_rules_survive_an_earlier_image_and_its_reviews_can_be_decided
     [item] = listed.json()["items"]
     assert item["my_roles"] == ["iso"] and item["entries"][0]["alternatives"][0]["role"] == "iso"
     assert (await _act(flow, old, "u-ivo", ivo, "iso")).json()["status"] == "approved"
+
+
+# -- access and erasure (GDPR) ---------------------------------------------------------------
+
+
+PRIVACY = {"roles": ("privacy_coordinator",)}
+
+
+async def _subject_request(flow: Any, sub: str, kind: str) -> dict[str, Any]:
+    response = await flow.api.request(
+        "POST",
+        "/api/v1/subjects/search",
+        "u-priv",
+        claims=PRIVACY,
+        json={"reference": f"{kind}-{sub}", "identifiers": [sub], "kind": kind},
+    )
+    assert response.status_code == 201, response.text
+    return dict(response.json())
+
+
+async def _erased(flow: Any, sub: str) -> dict[str, Any]:
+    request = await _subject_request(flow, sub, "erasure")
+    done = await flow.api.request(
+        "POST", f"/api/v1/subjects/requests/{request['id']}:approve", "u-priv2", claims=PRIVACY
+    )
+    assert done.status_code == 200, done.text
+    return request
+
+
+async def _dump(ctx: AppContext) -> str:
+    """Everything that can name somebody who may approve."""
+    async with ctx.db.session() as session:
+        found = [
+            (await session.execute(text(query))).scalars().all()
+            for query in (
+                "SELECT spec::text FROM config_documents WHERE collection = 'approval-rules'",
+                "SELECT spec::text || diff FROM config_changes",
+                "SELECT risk::text FROM releases",
+                "SELECT entries::text FROM reviews",
+            )
+        ]
+    return "\n".join(str(row) for rows in found for row in rows)
+
+
+async def test_a_copy_says_where_a_person_may_approve(flow: Any, ctx: AppContext) -> None:
+    await _pending(flow, ctx, [person("u-pia"), person("u-sam")])
+    request = await _subject_request(flow, "u-pia", "access")
+    assert request["own_lists"] == [{"table": "approver_names", "entries": 1}]
+    await flow.api.request(
+        "POST", f"/api/v1/subjects/requests/{request['id']}:approve", "u-priv2", claims=PRIVACY
+    )
+    copy = await flow.api.request(
+        "GET", f"/api/v1/subjects/requests/{request['id']}/export", "u-priv2", claims=PRIVACY
+    )
+    assert copy.status_code == 200, copy.text
+    [named] = [t for t in copy.json() if t["table"] == "approver_names"]
+    assert [(r["where"], r.get("tier"), r.get("app")) for r in named["rows"]] == [
+        ("approval_rules", "T", None),
+        ("version", None, "Board"),
+    ]
+    assert "Sam" not in json.dumps(named)
+
+
+async def test_an_erasure_removes_the_name_and_keeps_the_decision(
+    flow: Any, ctx: AppContext
+) -> None:
+    review = await _pending(flow, ctx, [person("u-pia"), GROUP], [person("u-pia")])
+    first, second = review.required_roles
+    assert (await _act(flow, review, "u-pia", PIA, first)).status_code == 200
+    assert "Pia Person" in await _dump(ctx) and "u-pia" in await _dump(ctx)
+    await _erased(flow, "u-pia")
+    left = await _dump(ctx)
+    assert "Pia Person" not in left and "u-pia" not in left and "erased:" in left
+    assert "Sales" in left  # nobody else's names
+    # The decision and the keys of the entries stay.
+    now = await _review(ctx, str(review.release_id))
+    assert now.required_roles == [first, second]
+    async with ctx.db.session() as session:
+        [decision] = (await session.execute(select(ReviewDecision))).scalars().all()
+    assert (decision.role, decision.decision) == (first, "approve")
+    # The entry waits: neither the erased person nor anybody else passes it.
+    refused = await _act(flow, review, "u-pia", PIA, second)
+    assert refused.status_code == 403
+    assert (await _review(ctx, str(review.release_id))).status == "open"
+    page = (await flow.api.request("GET", "/api/v1/approval-rules", "u-adm", claims=ADMIN)).json()
+    [_, alone] = next(r for r in page["rows"] if r["tier"] == "T")["entries"]
+    assert (alone["reachable"], alone["alternatives"][0]["problem"]) == (False, "person_erased")
+    assert alone["alternatives"][0]["label"] is None
+    tasks = await flow.api.request("GET", "/api/v1/me/tasks", "u-adm", claims=ADMIN)
+    assert {t["href"] for t in tasks.json()["tasks"]} >= {
+        "/admin/approvals",
+        f"/reviews/{review.id}",
+    }
+    # The next version waits as well.
+    release = await _release(flow, str(review.app_id), _manifest(description="next"), **{"a": "b"})
+    del release
+    again = await _subject_request(flow, "u-pia", "access")
+    assert again["own_lists"] == []
+
+
+async def test_an_erasure_applied_again_spares_a_later_entry(flow: Any, ctx: AppContext) -> None:
+    await _set_rules(flow, ctx, {"T": row("before_use", [person("u-pia")])})
+    await _erased(flow, "u-pia")
+    ctx.clock.now += timedelta(minutes=5)  # type: ignore[attr-defined]
+    await _set_rules(flow, ctx, {"T": row("before_use", [person("u-pia")])})
+    again = await flow.api.request(
+        "POST", "/api/v1/subjects/journal:reapply", "u-priv", claims=PRIVACY
+    )
+    assert again.status_code == 200, again.text
+    async with ctx.db.session() as session:
+        document = (
+            await session.execute(
+                select(ConfigDocument).where(ConfigDocument.collection == "approval-rules")
+            )
+        ).scalar_one()
+    assert document.spec["tiers"]["T"]["entries"][0]["alternatives"][0]["id"] == "u-pia"
+
+
+async def test_the_journal_line_names_nobody_and_is_applied_after_a_restore(
+    flow: Any, ctx: AppContext
+) -> None:
+    await _set_rules(flow, ctx, {"T": row("before_use", [person("u-pia")])})
+    async with ctx.db.session() as session:
+        ident = (
+            await session.execute(select(PrincipalRecord.id).where(PrincipalRecord.sub == "u-pia"))
+        ).scalar_one()
+    ref = erasure.list_ref("acme", erasure.APPROVER_NAMES, ident)
+    assert "u-pia" not in ref
+    parsed = erasure.parse_ref("erase", ref)
+    assert parsed.table is not None and parsed.key is not None
+    for expected in (2, 0):  # the document and its change, then nothing more
+        async with ctx.db.session() as session:
+            changed = await erasure.delete_list_rows(
+                ctx, session, parsed.tenant, parsed.table, [uuid.UUID(parsed.key)]
+            )
+        assert changed == expected
+    assert "Pia" not in await _dump(ctx)
+
+
+async def test_one_person_alone_is_pointed_out(flow: Any, ctx: AppContext) -> None:
+    await _set_rules(
+        flow, ctx, {"T": row("before_use", [person("u-pia")], [person("u-pia"), GROUP])}
+    )
+    page = (await flow.api.request("GET", "/api/v1/approval-rules", "u-adm", claims=ADMIN)).json()
+    entries = next(r for r in page["rows"] if r["tier"] == "T")["entries"]
+    assert [(e["reachable"], e["only_one"]) for e in entries] == [(True, True), (True, False)]

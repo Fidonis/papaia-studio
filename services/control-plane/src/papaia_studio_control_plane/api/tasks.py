@@ -431,7 +431,7 @@ async def _unreachable_items(
                 ),
                 subject=None,
                 folder=None,
-                href="/admin/policies",
+                href="/admin/approvals",
                 created_at=rules.updated_at,
                 due_at=None,
                 ref={"approval_rules": str(rules.version)},
@@ -458,7 +458,7 @@ async def _unreachable_items(
         for entry in approval_rules.entries_of(review):
             cache = f"{entry['key']}\x00{author if four else ''}"
             if cache not in known:
-                known[cache], _ = await approval_rules.reachable(
+                known[cache] = await approval_rules.reachable(
                     ctx, session, actor.tenant, alternatives_of(entry), without=without
                 )
             stuck = stuck or not known[cache]
@@ -559,6 +559,10 @@ async def _proposal_items(
                 if actor.has_role(Role.PLATFORM_ADMIN)
                 else "/admin/integrations/catalog"
             )
+        elif change.collection == approval_rules.COLLECTION:
+            kind = "config_change"
+            title = _title("Freigaberegeln bestätigen", "Confirm the approval rules")
+            href = "/admin/approvals"
         else:
             kind = "config_change"
             title = _title(
