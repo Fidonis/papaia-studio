@@ -311,6 +311,7 @@ def _approval(
     tier: RiskTier,
     *,
     distinct: bool,
+    rejected: bool = False,
 ) -> dict[str, Any]:
     """The answer to "who approves this, and when" for the preview."""
     entries: list[dict[str, Any]] = [e.to_dict() for e in requirement.entries]
@@ -326,6 +327,8 @@ def _approval(
         entries = approval_rules.entries_of(debts[0])
     elif route == "post":
         when = "live_first"
+    elif rejected:
+        reason = "rejected"
     elif requirement.untrusted is not None:
         reason = requirement.untrusted
     return {
@@ -439,6 +442,7 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
         debts,
         risk.tier,
         distinct=risk.tier is RiskTier.K or four_eyes.current(ctx.settings).required,
+        rejected=await approval_debt.last_rejection(session, app) is not None,
     )
     result.sla_working_days = requirement.days if route == "post" else risk.sla_working_days
     result.review_required = route is not None

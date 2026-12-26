@@ -389,6 +389,9 @@ async def erase_app_data(
     commit and the removal stay until the line is applied again after a
     restore.
     """
+    from papaia_studio_control_plane.services import provenance  # noqa: PLC0415 - cycle
+
+    await provenance.keep_origins(ctx, session, tenant, app_id)
     digests = await _bundle_digests(session, tenant, app_id=app_id)
     rows = await _delete_store(session, app_id)
     result = await session.execute(delete(App).where(App.tenant_id == tenant, App.id == app_id))

@@ -5206,7 +5206,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            readonly reason: "harmless" | "unchanged" | "rule" | "required" | "import" | "service_account" | "owed";
+            readonly reason: "harmless" | "unchanged" | "rule" | "required" | "import" | "service_account" | "owed" | "rejected";
             /** Rules Version */
             readonly rules_version: number;
             /**
@@ -10020,6 +10020,11 @@ export interface components {
             readonly team?: string | null;
             /** Tier */
             readonly tier: string;
+            /**
+             * Waits For Owner
+             * @default false
+             */
+            readonly waits_for_owner?: boolean;
         };
         /**
          * ReviewReassignIn
@@ -10694,6 +10699,11 @@ export interface components {
             readonly title: string;
             /** Version */
             readonly version: number;
+            /**
+             * Waits For Owner
+             * @default false
+             */
+            readonly waits_for_owner?: boolean;
         };
         /**
          * SubjectEraseIn

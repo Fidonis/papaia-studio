@@ -204,6 +204,7 @@ class StudioNotice(_Model):
     shared_with: Annotated[str, Field(max_length=2000)] | None = None
     #: The whole organisation was added (worded in the installation's language).
     shared_with_organisation: bool = False
+    waits_for_owner: bool = False
     #: Path in the Studio console.
     link: Annotated[str, Field(pattern=r"^/[A-Za-z0-9/._-]{1,300}$")]
     persons: tuple[_Sub, ...] = Field(default=(), max_length=500)

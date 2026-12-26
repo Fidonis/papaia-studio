@@ -865,7 +865,8 @@
               "required",
               "import",
               "service_account",
-              "owed"
+              "owed",
+              "rejected"
             ],
             "title": "Reason",
             "type": "string"
@@ -12951,6 +12952,11 @@
           "tier": {
             "title": "Tier",
             "type": "string"
+          },
+          "waits_for_owner": {
+            "default": false,
+            "title": "Waits For Owner",
+            "type": "boolean"
           }
         },
         "required": [
@@ -14741,6 +14747,11 @@
           "version": {
             "title": "Version",
             "type": "integer"
+          },
+          "waits_for_owner": {
+            "default": false,
+            "title": "Waits For Owner",
+            "type": "boolean"
           }
         },
         "required": [

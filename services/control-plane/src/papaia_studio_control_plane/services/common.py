@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable
 from datetime import datetime, timedelta
 
 from sqlalchemy import select
@@ -29,6 +30,7 @@ __all__ = [
     "app_owner_level",
     "authorize",
     "get_app",
+    "lock_apps",
     "owner_subs",
     "recert_interval",
 ]
@@ -82,11 +84,25 @@ async def get_app(
     """App of ``tenant`` or 404 (never reveals apps of other tenants)."""
     query = select(App).where(App.tenant_id == tenant, App.id == app_id)
     if for_update:
-        query = query.with_for_update()
+        # What was read before waiting for the lock may be out of date.
+        query = query.with_for_update().execution_options(populate_existing=True)
     app = (await session.execute(query)).scalar_one_or_none()
     if app is None:
         raise not_found("app")
     return app
+
+
+async def lock_apps(session: AsyncSession, app_ids: Iterable[uuid.UUID]) -> None:
+    """Lock several apps in one order, before anything of theirs or the trail is touched.
+
+    Everything that decides about versions locks the app first, then its
+    release and its review, so that no two of them wait for each other.
+    """
+    wanted = set(app_ids)
+    if wanted:
+        await session.execute(
+            select(App.id).where(App.id.in_(wanted)).order_by(App.id).with_for_update()
+        )
 
 
 async def owner_subs(session: AsyncSession, app: App) -> dict[str, str]:

@@ -55,6 +55,8 @@ async def test_the_upgrade_keeps_every_row_and_adds_the_tables(
         assert [person.pop("qualification") for person in after["principals"]] == [None] * len(
             before["principals"]
         )
+        # Only a copy has an origin (0038).
+        assert [app.pop("origin") for app in after["apps"]] == [None] * len(before["apps"])
         assert after == before
         assert await rows("flow_run_starts") == await rows("flow_enable_requests") == []
         await add("started_processes", "r-2")

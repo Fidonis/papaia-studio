@@ -405,6 +405,14 @@ def test_titles_become_one_plain_line() -> None:
     assert link == "https://studio.example.org/a/urlaubsplan"
 
 
+def test_an_approval_that_waits_for_an_owner_says_that_the_version_does_not_run() -> None:
+    notice = _result("approved", shared_with=None, waits_for_owner=True)
+    _, body, _ = compose(notice, SETTINGS)
+    assert "Sie läuft noch nicht" in body
+    _, body, _ = compose({**notice, "waits_for_owner": False}, SETTINGS)
+    assert "läuft noch nicht" not in body
+
+
 def test_the_whole_organisation_is_worded_in_the_installation_language() -> None:
     notice = _result("approved", shared_with=None, shared_with_organisation=True)
     _, body, _ = compose(notice, SETTINGS)

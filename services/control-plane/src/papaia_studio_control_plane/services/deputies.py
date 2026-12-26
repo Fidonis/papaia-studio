@@ -30,7 +30,7 @@ from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import Review, ReviewerDeputy
 from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services.approval_rules import entries_of
-from papaia_studio_control_plane.services.common import add_working_days
+from papaia_studio_control_plane.services.common import add_working_days, lock_apps
 from papaia_studio_control_plane.services.notifications import notify, notify_role
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_core.approvals import alternatives_of
@@ -84,6 +84,9 @@ def names_of(entries: Iterable[Mapping[str, Any]]) -> list[str]:
 async def run_escalation(ctx: AppContext, session: AsyncSession, now: datetime) -> int:
     """Job: tell the deputies at the deadline, the fallback roles after the grace period."""
     count = 0
+    # The apps first, before a review or the trail (``common.lock_apps``).
+    late = select(Review.app_id).where(Review.status == "open", Review.due_at < now)
+    await lock_apps(session, (await session.execute(late)).scalars())
     first = (
         (
             await session.execute(

@@ -417,6 +417,9 @@ _TEXTS = {
         "review": "Aufgabe: Prüfung {app}",
         "approved": "{actor} hat Version {n} von ‚{app}‘ geprüft und freigegeben.",
         "shared_now": " Sie ist jetzt mit {group} geteilt.",
+        "waits": (
+            " Sie läuft noch nicht. Die Verantwortlichen der App schalten sie bei Bedarf frei."
+        ),
         "organisation": "der ganzen Organisation",
         "and": " und ",
         "rejected": (
@@ -437,6 +440,7 @@ _TEXTS = {
         "review": "Task: Review {app}",
         "approved": "{actor} reviewed and approved version {n} of ‘{app}’.",
         "shared_now": " It is now shared with {group}.",
+        "waits": " It does not run yet. The app's owners can put it live.",
         "organisation": "the whole organisation",
         "and": " and ",
         "rejected": "{actor} rejected version {n} of ‘{app}’. The reason is in Studio.",
@@ -472,6 +476,8 @@ def compose(notice: Mapping[str, Any], settings: NotifySettings) -> tuple[str, s
             reach = [_line(notice.get("shared_with"), 200)]
             if notice.get("shared_with_organisation"):
                 reach.append(t["organisation"])
+            if notice.get("waits_for_owner"):
+                body += t["waits"]
             reach = [part for part in reach if part]
             if reach:
                 body += t["shared_now"].format(group=t["and"].join(reach))

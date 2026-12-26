@@ -25,7 +25,7 @@ from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import Release, WcFeedItem, WcObjection
 from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services.apps import continue_held, set_frozen
-from papaia_studio_control_plane.services.common import get_app, owner_subs
+from papaia_studio_control_plane.services.common import get_app, lock_apps, owner_subs
 from papaia_studio_control_plane.services.notifications import notify, notify_role
 from papaia_studio_control_plane.services.works_council import (
     FREEZE_REASON,
@@ -44,7 +44,15 @@ async def get_item(
     """Feed item of ``tenant`` or 404."""
     query = select(WcFeedItem).where(WcFeedItem.tenant_id == tenant, WcFeedItem.id == item_id)
     if for_update:
-        query = query.with_for_update()
+        # The app first, like every other change of what runs (``common.lock_apps``).
+        app_id = await session.scalar(
+            select(WcFeedItem.app_id).where(
+                WcFeedItem.tenant_id == tenant, WcFeedItem.id == item_id
+            )
+        )
+        if app_id is not None:
+            await lock_apps(session, [app_id])
+        query = query.with_for_update().execution_options(populate_existing=True)
     item = (await session.execute(query)).scalar_one_or_none()
     if item is None:
         raise not_found("feed item")
@@ -262,6 +270,12 @@ async def record_agreement(
 
 async def run_deadlines(ctx: AppContext, session: AsyncSession, now: datetime) -> int:
     """Job: deemed consent after the deadline, and a reminder two days before it."""
+    # The apps first, before an item or the trail; what changed meanwhile is asked again.
+    soon = select(WcFeedItem.app_id).where(
+        WcFeedItem.status == "open", WcFeedItem.objection_deadline <= now + _NEAR
+    )
+    apps = (await session.execute(soon)).scalars().all()
+    await lock_apps(session, apps)
     near = (
         (
             await session.execute(
@@ -292,16 +306,18 @@ async def run_deadlines(ctx: AppContext, session: AsyncSession, now: datetime) -
                 else None,
             },
         )
+    past = (
+        WcFeedItem.status == "open",
+        WcFeedItem.objection_deadline < now,
+        ~waits_for_nobody(),
+    )
     due = (
         (
             await session.execute(
                 select(WcFeedItem)
-                .where(
-                    WcFeedItem.status == "open",
-                    WcFeedItem.objection_deadline < now,
-                    ~waits_for_nobody(),
-                )
+                .where(*past, WcFeedItem.app_id.in_(apps))
                 .with_for_update(skip_locked=True)
+                .execution_options(populate_existing=True)
             )
         )
         .scalars()

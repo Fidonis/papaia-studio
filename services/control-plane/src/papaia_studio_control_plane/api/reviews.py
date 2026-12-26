@@ -188,6 +188,9 @@ async def _outs(
                 purpose=purpose,
                 reach=reach,
                 my_roles=my_roles,
+                waits_for_owner=app is not None
+                and release is not None
+                and service.waits_for_owner(app, release, review),
             )
         )
     return out

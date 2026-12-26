@@ -284,7 +284,7 @@ class ApprovalOut(Output):
     #: ``import`` / ``service_account`` (always approved), ``owed`` (the open
     #: review of the live version passes to this one).
     reason: Literal[
-        "harmless", "unchanged", "rule", "required", "import", "service_account", "owed"
+        "harmless", "unchanged", "rule", "required", "import", "service_account", "owed", "rejected"
     ]
     entries: list[ApprovalEntryOut]
     #: Working days until the decision is due (0 without one).
@@ -474,6 +474,9 @@ class ReviewOut(Output):
     #: (the same eligibility check as claim and approve; empty when closed or
     #: when the caller requested the release). A hint: every call is checked again.
     my_roles: list[str] = Field(default_factory=list)
+    #: Approved, but not running: an owner of the app puts the version live. So it is when
+    #: another version went live since the review was opened.
+    waits_for_owner: bool = False
 
 
 class ReviewRoleIn(Input):

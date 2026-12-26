@@ -21,8 +21,9 @@ import uuid
 from collections.abc import Collection
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.governance_trail import TrailEventType
@@ -32,7 +33,9 @@ __all__ = [
     "COMPARED_WITH",
     "POST_REVIEW_ACTOR",
     "comparison_base",
+    "last_rejection",
     "met_requirement",
+    "oldest_undecided",
     "open_debts",
     "pass_on",
     "refused",
@@ -148,6 +151,73 @@ async def unsettled(session: AsyncSession, app: App, digest: str) -> Review | No
         .first()
     )
     return None if latest is None or latest.status == _APPROVED else latest
+
+
+async def last_rejection(session: AsyncSession, app: App) -> Review | None:
+    """The app's latest decision if it was a rejection: nothing was approved since."""
+    latest = (
+        (
+            await session.execute(
+                select(Review)
+                .where(
+                    Review.tenant_id == app.tenant_id,
+                    Review.app_id == app.id,
+                    Review.status.in_((_APPROVED, _REJECTED)),
+                )
+                .order_by(Review.closed_at.desc(), Review.created_at.desc())
+                .limit(1)
+            )
+        )
+        .scalars()
+        .first()
+    )
+    return latest if latest is not None and latest.status == _REJECTED else None
+
+
+async def oldest_undecided(session: AsyncSession, app: App) -> Review | None:
+    """The review with the earliest deadline that a version which ran still lacks.
+
+    Of all versions since the last approved one, the running one or not: going
+    back in between, or replacing the version, starts no new period.
+    """
+    approved = (
+        select(func.coalesce(func.max(Release.number), 0))
+        .join(Review, Review.release_id == Release.id)
+        .where(
+            Release.tenant_id == app.tenant_id,
+            Release.app_id == app.id,
+            Review.status == _APPROVED,
+        )
+        .scalar_subquery()
+    )
+    # A version that comes back and waits for a review is not marked as promoted any more.
+    reopened = aliased(Review)
+    ran = or_(
+        Release.promoted_at.is_not(None),
+        select(reopened.id)
+        .where(reopened.release_id == Release.id, reopened.kind == "pre")
+        .exists(),
+    )
+    return (
+        (
+            await session.execute(
+                select(Review)
+                .join(Release, Release.id == Review.release_id)
+                .where(
+                    Review.tenant_id == app.tenant_id,
+                    Review.app_id == app.id,
+                    Review.kind == "post",
+                    Review.status.in_(("open", "superseded")),
+                    Release.number > approved,
+                    ran,
+                )
+                .order_by(Review.due_at)
+                .limit(1)
+            )
+        )
+        .scalars()
+        .first()
+    )
 
 
 async def refused(session: AsyncSession, release: Release) -> bool:

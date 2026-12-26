@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import asyncio
 import uuid
 from collections.abc import Iterator
 from datetime import timedelta
@@ -10,8 +11,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from test_approval_rules import (
+    ADMIN,
     GROUP,
     PIA,
     SAM,
@@ -36,11 +38,14 @@ from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.models import (
     App,
     AppShare,
+    Notification,
     Release,
     Review,
+    StudioNotice,
     SubjectRevocation,
 )
 from papaia_studio_control_plane.services import approval_rules, shares
+from papaia_studio_control_plane.services import apps as app_service
 from papaia_studio_control_plane.services.lifecycle import run_post_review_revert
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_core.risk import RiskTier
@@ -132,6 +137,18 @@ async def _upload(flow: Any, app_id: str, html: str) -> None:
         data={"mode": "merge"},
     )
     assert response.status_code in {200, 201}, response.text
+
+
+async def _reject(flow: Any, review: Review, sub: str, claims: dict[str, Any]) -> None:
+    await flow.touch(sub, **claims)
+    response = await flow.api.request(
+        "POST",
+        f"/api/v1/reviews/{review.id}:reject",
+        sub,
+        claims=claims,
+        json={"role": review.required_roles[0], "reason": "not like this"},
+    )
+    assert response.status_code == 200, response.text
 
 
 async def _launch(flow: Any, sub: str) -> int:
@@ -567,6 +584,285 @@ async def test_a_rule_tightened_during_the_review_counts_at_the_approval(
     assert await _running(ctx, app_id) is None
     more = await _open(ctx, release["id"])
     assert more is not None and len(more.required_roles) == 2
+
+
+# -- a late approval ----------------------------------------------------------------------
+
+
+async def _reopened(flow: Any, ctx: AppContext) -> tuple[str, dict[str, Any], dict[str, Any]]:
+    """An app whose first version waits again since a rollback; (app, first, running version)."""
+    app_id = await _app(flow)
+    await _set_rules(flow, ctx, {"T": LIVE_FIRST})
+    first = await _release(flow, app_id, _manifest(), **{"index.html": _html("hole")})
+    second = await _release(flow, app_id, _manifest(), **{"index.html": _html("two")})
+    review = await _review(ctx, second["id"])
+    assert (await _act(flow, review, "u-pia", PIA, review.required_roles[0])).status_code == 200
+    await _set_rules(flow, ctx, {"T": row("before_use", [person("u-pia")])})
+    back = await _move(flow, app_id, second["id"], "rollback")
+    assert back.json()["id"] == first["id"] and back.json()["status"] == "pending_review"
+    return app_id, first, second
+
+
+async def test_a_late_approval_does_not_replace_a_newer_version(flow: Any, ctx: AppContext) -> None:
+    app_id, first, _ = await _reopened(flow, ctx)
+    third = await _release(flow, app_id, _manifest(), **{"index.html": _html("closed")})
+    assert third["status"] == "approved" and await _running(ctx, app_id) == 3
+    review = await _open(ctx, first["id"])
+    assert review is not None
+    done = await _act(flow, review, "u-pia", PIA, review.required_roles[0])
+    assert done.status_code == 200, done.text
+    assert await _running(ctx, app_id) == 3
+    assert done.json()["status"] == "approved" and done.json()["waits_for_owner"] is True
+    async with ctx.db.session() as session:
+        told = await session.execute(
+            select(Notification.recipient_sub).where(
+                Notification.kind == "release.approved_not_live"
+            )
+        )
+        assert set(told.scalars()) == {flow.AUTHOR, flow.DEPUTY}
+        notices = (await session.execute(select(StudioNotice))).scalars().all()
+        [notice] = [n for n in notices if n.payload["version"] == 1]
+        assert notice.payload["waits_for_owner"] is True
+        assert notice.payload["persons"] == sorted([flow.AUTHOR, flow.DEPUTY])
+    # The owner decides, knowing what runs now.
+    assert (await _move(flow, app_id, first["id"], "promote")).json()["status"] == "approved"
+    assert await _running(ctx, app_id) == 1
+
+
+async def test_an_approval_puts_its_version_live_while_nothing_changed(
+    flow: Any, ctx: AppContext
+) -> None:
+    app_id, first, _ = await _reopened(flow, ctx)
+    review = await _open(ctx, first["id"])
+    assert review is not None
+    done = await _act(flow, review, "u-pia", PIA, review.required_roles[0])
+    assert done.json()["waits_for_owner"] is False
+    assert await _running(ctx, app_id) == 1
+
+
+async def test_two_entries_for_one_group_are_two_approvals(flow: Any, ctx: AppContext) -> None:
+    app_id = await _app(flow)
+    await _set_rules(flow, ctx, {"T": row("before_use", [GROUP])})
+    await flow.commit(app_id, {"papaia-studio.yaml": _manifest()})
+    asked = await _request(flow, app_id, promote_on_approval=False)
+    review = await _review(ctx, asked["id"])
+    assert (await _act(flow, review, "u-sam", SAM, review.required_roles[0])).status_code == 200
+    await _set_rules(flow, ctx, {"T": row("before_use", [GROUP], [GROUP])})
+    answer = await _move(flow, app_id, asked["id"], "promote")
+    assert answer.json()["status"] == "pending_review"
+    assert await _running(ctx, app_id) is None
+    more = await _open(ctx, asked["id"])
+    assert more is not None and len(more.required_roles) == 2
+
+
+async def test_running_versions_with_one_of_two_approvals_are_listed(
+    flow: Any, ctx: AppContext
+) -> None:
+    app_id = await _app(flow)
+    await _set_rules(flow, ctx, {"T": row("before_use", [GROUP])})
+    release = await _release(flow, app_id, _manifest())
+    review = await _review(ctx, release["id"])
+    assert (await _act(flow, review, "u-sam", SAM, review.required_roles[0])).status_code == 200
+    await _set_rules(flow, ctx, {"T": row("before_use", [GROUP], [GROUP])})
+    page = await flow.api.request("GET", "/api/v1/approval-rules", "u-adm", claims=ADMIN)
+    assert [a["app_slug"] for a in page.json()["live_below"]] == ["board"]
+
+
+async def test_after_a_rejection_the_next_version_is_reviewed_before_use(
+    flow: Any, ctx: AppContext
+) -> None:
+    app_id = await _app(flow)
+    await _set_rules(flow, ctx, {"T": LIVE_FIRST})
+    await flow.commit(app_id, {"papaia-studio.yaml": _manifest(), "index.html": _html("bad")})
+    asked = await _request(flow, app_id, promote_on_approval=False)
+    await _reject(flow, await _review(ctx, asked["id"]), "u-pia", PIA)
+    await flow.commit(app_id, {"index.html": _html("bad ")})
+    preview = await _preview(flow, app_id)
+    assert preview["outcome"] == "review"
+    assert preview["approval"]["when"] == "before_use"
+    assert preview["approval"]["reason"] == "rejected"
+    second = await _request(flow, app_id)
+    assert second["status"] == "pending_review" and await _running(ctx, app_id) is None
+    review = await _review(ctx, second["id"])
+    assert (await _act(flow, review, "u-pia", PIA, review.required_roles[0])).status_code == 200
+    assert await _running(ctx, app_id) == 2
+    # One approved: the rule counts again as it is written.
+    await flow.commit(app_id, {"papaia-studio.yaml": _manifest(retention_days=30)})
+    assert (await _preview(flow, app_id))["approval"]["reason"] != "rejected"
+
+
+async def test_going_back_in_between_starts_no_new_period(flow: Any, ctx: AppContext) -> None:
+    app_id = await _app(flow)
+    await _set_rules(flow, ctx, {"T": LIVE_FIRST})
+    first = await _release(flow, app_id, _manifest(reach="private"))
+    second = await _release(flow, app_id, _manifest(), **{"index.html": _html("a")})
+    async with ctx.db.session() as session:
+        review = await session.get(Review, (await _review(ctx, second["id"])).id)
+        assert review is not None
+        review.due_at = due = ctx.clock() + timedelta(hours=1)
+    assert (await _move(flow, app_id, first["id"], "promote")).status_code == 200
+    third = await _release(flow, app_id, _manifest(), **{"index.html": _html("b")})
+    assert third["status"] == "approved"
+    assert (await _review(ctx, third["id"])).due_at == due
+    assert (await _move(flow, app_id, first["id"], "promote")).status_code == 200
+    async with ctx.db.session() as session:
+        rows = await session.execute(select(Review).where(Review.app_id == uuid.UUID(app_id)))
+        for late in rows.scalars():
+            late.due_at = ctx.clock() - timedelta(hours=1)
+    fourth = await _release(flow, app_id, _manifest(), **{"index.html": _html("c")})
+    assert fourth["status"] == "pending_review", "the period has passed"
+
+
+# -- a copy without its original -----------------------------------------------------------
+
+
+async def _copy_without_original(flow: Any, ctx: AppContext, *, older: bool = False) -> str:
+    """A copy by the deputy of an app the author wrote and that was erased since."""
+    source = await _app(flow)
+    bob = flow.DEPUTY
+    made = await flow.api.request(
+        "POST",
+        f"/api/v1/apps/{source}:fork",
+        bob,
+        claims=flow.author_claims(bob),
+        json={"slug": "copy-one", "name": "copy", "team": TEAM},
+    )
+    assert made.status_code == 201, made.text
+    copy = str(made.json()["id"])
+    async with ctx.db.session() as session:
+        if older:
+            await session.execute(text("UPDATE apps SET origin = NULL"))
+        app = await session.get(App, uuid.UUID(source))
+        assert app is not None
+        app.state = "archived"
+        await app_service.erase(ctx, session, app, actor_sub=flow.AUTHOR)
+    owners = await flow.api.request(
+        "PUT",
+        f"/api/v1/apps/{copy}/owners",
+        bob,
+        claims=flow.author_claims(bob),
+        json={"accountable": bob, "deputy": flow.AUTHOR},
+    )
+    assert owners.status_code == 200, owners.text
+    await flow.commit(copy, {"papaia-studio.yaml": _manifest("copy-one")}, sub=bob)
+    asked = await flow.request_release(copy, bob)
+    assert asked.status_code == 201, asked.text
+    return str(asked.json()["id"])
+
+
+@pytest.mark.parametrize("older", [False, True])
+async def test_a_copy_is_decided_after_its_original_was_erased(
+    flow: Any, ctx: AppContext, *, older: bool
+) -> None:
+    release_id = await _copy_without_original(flow, ctx, older=older)
+    review = await _review(ctx, release_id)
+    # Whoever wrote the original still cannot approve the copy.
+    claims = {**flow.author_claims(), "roles": ("team_reviewer",), "qual": "Q4"}
+    refused = await _act(flow, review, flow.AUTHOR, claims, "team_reviewer")
+    assert refused.status_code == 403, refused.text
+    done = await _act(flow, review, flow.REVIEWER, CAROL, "team_reviewer")
+    assert done.status_code == 200, done.text
+
+
+async def test_a_copy_keeps_no_account_of_the_original(flow: Any, ctx: AppContext) -> None:
+    await _copy_without_original(flow, ctx)
+    async with ctx.db.session() as session:
+        origin = await session.scalar(select(App.origin).where(App.slug == "copy-one"))
+    assert origin is not None and origin["authors"] and origin["uploaded"] is False
+    assert flow.AUTHOR not in str(origin) and "p-u-alice" not in str(origin)
+
+
+async def test_a_version_of_unknown_origin_can_still_be_rejected(
+    flow: Any, ctx: AppContext
+) -> None:
+    release_id = await _copy_without_original(flow, ctx)
+    async with ctx.db.session() as session:
+        await session.execute(text("UPDATE apps SET origin = NULL"))
+    review = await _review(ctx, release_id)
+    unknown = await _act(flow, review, flow.REVIEWER, CAROL, "team_reviewer")
+    assert unknown.status_code == 409 and unknown.json()["code"] == "history_incomplete"
+    await _reject(flow, review, flow.REVIEWER, CAROL)
+
+
+# -- two at the same time ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("decision", ["reject", "approve"])
+async def test_a_decision_and_a_promotion_wait_for_each_other(
+    flow: Any, ctx: AppContext, monkeypatch: pytest.MonkeyPatch, decision: str
+) -> None:
+    """Both lock the app first; the second sees what the first did."""
+    app_id = await _app(flow)
+    await _set_rules(flow, ctx, {"T": LIVE_FIRST})
+    await flow.commit(app_id, {"papaia-studio.yaml": _manifest()})
+    asked = await _request(flow, app_id, promote_on_approval=False)
+    review = await _review(ctx, asked["id"])
+    key = review.required_roles[0]
+    inside, go_on = asyncio.Event(), asyncio.Event()
+    original = app_service._go_live  # noqa: SLF001 - the promotion holds its lock here
+
+    async def slow(*args: Any) -> bool:
+        inside.set()
+        await go_on.wait()
+        return await original(*args)
+
+    monkeypatch.setattr(app_service, "_go_live", slow)
+    promoting = asyncio.create_task(_move(flow, app_id, asked["id"], "promote"))
+    await asyncio.wait_for(inside.wait(), 10)
+    body = {"role": key} | ({"reason": "not like this"} if decision == "reject" else {})
+    path = f"/api/v1/reviews/{review.id}:{decision}"
+    deciding = asyncio.create_task(flow.api.request("POST", path, "u-pia", claims=PIA, json=body))
+    done, _ = await asyncio.wait({deciding}, timeout=0.5)
+    assert not done, "the decision must wait for the promotion"
+    go_on.set()
+    promoted = await asyncio.wait_for(promoting, 20)
+    decided = await asyncio.wait_for(deciding, 20)
+    assert (promoted.status_code, decided.status_code) == (200, 200), decided.text
+    async with ctx.db.session() as session:
+        app = await session.get(App, uuid.UUID(app_id))
+        assert app is not None and app.current_release_id == uuid.UUID(asked["id"])
+        assert app.state == ("frozen" if decision == "reject" else "released")
+
+
+async def test_a_review_is_read_only_after_its_app_is_locked(flow: Any, ctx: AppContext) -> None:
+    """The order itself: whoever holds the app is never waited for with the review in hand."""
+    app_id, release = await flow.shared_app_in_review()
+    review = await _review(ctx, release["id"])
+    async with ctx.db.session() as holder:
+        await holder.execute(select(App.id).where(App.id == uuid.UUID(app_id)).with_for_update())
+        deciding = asyncio.create_task(_act(flow, review, flow.REVIEWER, CAROL, "team_reviewer"))
+        done, _ = await asyncio.wait({deciding}, timeout=0.7)
+        assert not done
+        await holder.execute(
+            select(Review.id).where(Review.id == review.id).with_for_update(nowait=True)
+        )
+    assert (await asyncio.wait_for(deciding, 20)).status_code == 200
+
+
+# -- roles that come from groups -----------------------------------------------------------
+
+
+async def test_a_delegation_by_role_ends_with_a_change_of_groups(
+    flow: Any, ctx: AppContext
+) -> None:
+    review = await _pending(flow, ctx, [role("data_owner")])
+    [key] = review.required_roles
+    await flow.touch("u-pia", **{**PIA, "qual": "Q4"})
+    given = await _act(flow, review, "u-dora", DORA, key, "delegate")
+    assert given.status_code == 200, given.text
+    async with ctx.db.session() as session:
+        change = SubjectRevocation(
+            tenant_id="acme",
+            sub="u-dora",
+            kind="groups_changed",
+            reason="scim",
+            created_by="scim",
+        )
+        session.add(change)
+    refused = await _act(flow, review, "u-pia", {**PIA, "qual": "Q4"}, key)
+    assert refused.status_code == 403 and refused.json()["code"] == "delegation_ended"
+    old = {**DORA, "auth_time": int((ctx.clock() - timedelta(hours=1)).timestamp())}
+    assert (await _act(flow, review, "u-dora", old, key)).status_code == 401
 
 
 # -- the next path cannot forget the gate --------------------------------------------------

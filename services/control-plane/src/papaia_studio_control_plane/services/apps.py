@@ -69,6 +69,7 @@ from papaia_studio_control_plane.services import (
     approval_rules,
     co_authors,
     free_shares,
+    provenance,
     shares,
     studio_notices,
     works_council,
@@ -619,6 +620,9 @@ async def fork_app(
     )
     app.forked_from_app_id = source.id
     app.forked_from_commit = commit_sha
+    origin = await provenance.origin_at(ctx, session, source, commit_sha)
+    if origin.complete:
+        app.origin = origin.to_dict()
     await ctx.trail.append(
         session,
         tenant=actor.tenant,
@@ -915,11 +919,13 @@ async def review_route(  # noqa: PLR0913 - the facts of one decision
     # The same files were refused, or went live and nobody decided about them.
     unsettled = await approval_debt.unsettled(session, app, digest)
     refused = unsettled is not None and unsettled.status == "rejected"
+    # After a rejection every version is reviewed before use until one is approved.
+    rejection = await approval_debt.last_rejection(session, app)
     owed = unsettled is not None and (refused or not debts)
     # A share that waits for "the next review" needs one, also when nothing else does;
     # so does a file from outside where nobody would have to look at it.
     asked = waiting and await shares.has_waiting(session, app)
-    if not (diff.requires_review or asked or requirement.untrusted or owed):
+    if not (diff.requires_review or asked or requirement.untrusted or owed or rejection):
         return route, requirement
     # Whoever let the period of a live version pass gets no second one: with
     # ``revert_private`` the next version is reviewed before it goes live.
@@ -930,6 +936,13 @@ async def review_route(  # noqa: PLR0913 - the facts of one decision
         and (refused or (unsettled.due_at < now and _revert_when_late(unsettled, preset)))
     ):
         late.append(unsettled)
+    if rejection is not None:
+        late.append(rejection)
+    if requirement.mode is ApprovalMode.LIVE_FIRST:
+        # Nor does going back to an earlier version in between start a new period.
+        undecided = await approval_debt.oldest_undecided(session, app)
+        if undecided and undecided.due_at < now and _revert_when_late(undecided, preset):
+            late.append(undecided)
     if requirement.mode is ApprovalMode.NONE:
         source = late[0] if late else unsettled if owed else None
         if source is None:
@@ -1228,6 +1241,9 @@ async def _open_review(  # noqa: PLR0913 - review facts
         unsettled = await approval_debt.unsettled(session, app, release.digest)
         if unsettled is not None and unsettled.status != "rejected":
             due = min(due, unsettled.due_at)
+        undecided = await approval_debt.oldest_undecided(session, app)
+        if undecided is not None:
+            due = min(due, undecided.due_at)
     else:
         due = add_working_days(now, int(release.risk["sla_working_days"]) or 1)
     review = Review(
@@ -1241,6 +1257,7 @@ async def _open_review(  # noqa: PLR0913 - review facts
         on_overdue=requirement.on_overdue,
         status="open",
         due_at=due,
+        running_release_id=app.current_release_id,
     )
     session.add(review)
     await session.flush()
@@ -1263,6 +1280,23 @@ async def _open_review(  # noqa: PLR0913 - review facts
         data={"review_id": str(review.id), "due_at": due.isoformat()},
     )
     return review
+
+
+async def overtaken(session: AsyncSession, app: App, release: Release, review: Review) -> bool:
+    """Whether another version runs than when ``review`` was opened.
+
+    The approval then concerns a version nobody waits for any more: it must not
+    replace the one that runs now. The private copy the overdue job made of the
+    version that ran counts as that version.
+    """
+    before = review.running_release_id or release.previous_release_id
+    current = await session.get(Release, app.current_release_id) if app.current_release_id else None
+    while current is not None and current.id != before:
+        if current.requested_by != approval_debt.POST_REVIEW_ACTOR:
+            return True
+        earlier = current.previous_release_id
+        current = await session.get(Release, earlier) if earlier else None
+    return False
 
 
 async def promote_unless_held(
@@ -1419,6 +1453,7 @@ async def _clear(
     release.status = ReleaseStatus.PENDING_REVIEW
     # Whoever asked for this version gets it with the approval.
     release.promote_on_approval = True
+    release.promoted_at = None
     if app.state in {AppState.RELEASED, AppState.DRAFT}:
         app.state = AppState.IN_REVIEW
     await _open_review(ctx, session, app, release, "pre", needed, preset, now)
@@ -1579,7 +1614,7 @@ async def get_release(
         Release.tenant_id == app.tenant_id, Release.app_id == app.id, Release.id == release_id
     )
     if for_update:
-        query = query.with_for_update()
+        query = query.with_for_update().execution_options(populate_existing=True)
     release = (await session.execute(query)).scalar_one_or_none()
     if release is None:
         raise not_found("release")

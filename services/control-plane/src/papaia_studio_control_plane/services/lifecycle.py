@@ -42,6 +42,7 @@ from papaia_studio_control_plane.services.approval_debt import POST_REVIEW_ACTOR
 from papaia_studio_control_plane.services.common import (
     app_owner_level,
     get_app,
+    lock_apps,
     owner_subs,
     recert_interval,
 )
@@ -778,12 +779,17 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
     of the one the review names (versions of earlier Studio releases did not
     take the open review along).
     """
+    overdue = (Review.kind == "post", Review.status == "open", Review.due_at < now)
+    # The apps first, before a review or the trail; what changed meanwhile is asked again.
+    apps = (await session.execute(select(Review.app_id).where(*overdue))).scalars().all()
+    await lock_apps(session, apps)
     rows = (
         await session.execute(
             select(Review, Release)
             .join(Release, Release.id == Review.release_id)
-            .where(Review.kind == "post", Review.status == "open", Review.due_at < now)
-            .with_for_update(of=Review, skip_locked=True)
+            .where(*overdue, Review.app_id.in_(apps))
+            .with_for_update(of=Review)
+            .execution_options(populate_existing=True)
         )
     ).all()
     reverted = 0

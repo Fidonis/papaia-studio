@@ -14,6 +14,7 @@ administrator's reassignment all call it.
 from __future__ import annotations
 
 import dataclasses
+from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import datetime
@@ -442,9 +443,9 @@ def entries_of(review: Review) -> list[dict[str, Any]]:
     return found or entries_from_roles(str(r) for r in review.required_roles)
 
 
-def approvals_of(entries: Iterable[Mapping[str, Any]]) -> set[tuple[tuple[str, str], ...]]:
-    """What entries ask for, whoever they are named: the sets of people, groups and roles."""
-    return {_identity(alternatives_of(e)) for e in entries}
+def approvals_of(entries: Iterable[Mapping[str, Any]]) -> Counter[tuple[tuple[str, str], ...]]:
+    """What entries ask for, however they are named, and how often: two of a group are two."""
+    return Counter(_identity(alternatives_of(e)) for e in entries)
 
 
 def covers(review: Review, requirement: ApprovalRequirement) -> bool:
@@ -666,7 +667,7 @@ async def live_below(
             if frozen is not None
             else entries_from_roles((release.risk or {}).get("required_approver_roles") or [])
         )
-        given = approvals_of(had) if release.reviewed else set()
+        given = approvals_of(had) if release.reviewed else Counter()
         wanted = approvals_of(e.to_dict() for e in today.entries)
         if not wanted <= given:
             found.append(LiveBelow(app, release, today.mode))

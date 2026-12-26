@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import dataclasses
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from datetime import datetime
 from typing import Any
 
@@ -73,10 +73,12 @@ from papaia_studio_control_plane.services import (
 from papaia_studio_control_plane.services.apps import (
     AppState,
     ReleaseStatus,
+    get_release,
+    overtaken,
     promote_unless_held,
     set_frozen,
 )
-from papaia_studio_control_plane.services.common import authorize
+from papaia_studio_control_plane.services.common import authorize, get_app, owner_subs
 from papaia_studio_control_plane.services.notifications import notify, notify_approvers
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.principals import (
@@ -136,7 +138,7 @@ async def get_review(
     """Review of ``tenant`` or 404."""
     query = select(Review).where(Review.tenant_id == tenant, Review.id == review_id)
     if for_update:
-        query = query.with_for_update()
+        query = query.with_for_update().execution_options(populate_existing=True)
     review = (await session.execute(query)).scalar_one_or_none()
     if review is None:
         raise not_found("review")
@@ -305,6 +307,18 @@ async def _delegator(
     return ctx.groups.enrich(dataclasses.replace(principal, qualifications=evidence))
 
 
+def _from_groups(held: Sequence[Mapping[str, Any]]) -> bool:
+    """Whether only groups say that the person may decide.
+
+    Roles come from groups of the directory too, and a team reviewer from the
+    team. A person named, or qualified as a colleague, needs no group.
+    """
+    return all(
+        a["kind"] == "group" or (a["kind"] == "role" and a["id"] != ApproverRole.PEER.value)
+        for a in held
+    )
+
+
 async def _groups_changed_at(session: AsyncSession, tenant: str, sub: str) -> datetime | None:
     """When the identity provider last reported a change of the person's groups."""
     changed: datetime | None = await session.scalar(
@@ -367,7 +381,7 @@ async def _eligibility(  # noqa: PLR0913 - the facts of one decision
         source = await _delegator(ctx, session, actor.tenant, delegation.from_sub)
         if source is not None:
             held = await _held(session, source, entry, release, app, preset, now)
-            if all(a["kind"] == "group" for a in held) and await _groups_changed_since(
+            if _from_groups(held) and await _groups_changed_since(
                 session, actor.tenant, delegation.from_sub, delegation.created_at
             ):
                 # What the cache says about the giver's groups may be out of date.
@@ -378,7 +392,7 @@ async def _eligibility(  # noqa: PLR0913 - the facts of one decision
                 "The person who delegated this approval may no longer decide it.",
             )
         delegated_from = delegation.from_sub
-    elif all(a["kind"] == "group" for a in held):
+    elif _from_groups(held):
         await _check_fresh_groups(session, actor)
     if all(a["kind"] == "role" and a["id"] in _QUALIFIED_ROLES for a in held):
         authorize(
@@ -476,10 +490,11 @@ async def actionable_roles(
 
 
 async def _commit_refs(
-    session: AsyncSession, tenant: str, app_id: uuid.UUID, shas: Sequence[str]
-) -> tuple[CommitRef, ...]:
+    session: AsyncSession, tenant: str, app_id: uuid.UUID, shas: Collection[str]
+) -> tuple[tuple[CommitRef, ...], bool]:
+    """The authors of the commits, and whether every one of them is known."""
     if not shas:
-        return ()
+        return (), True
     rows = (
         (
             await session.execute(
@@ -491,7 +506,6 @@ async def _commit_refs(
         .scalars()
         .all()
     )
-    known = {row.sha for row in rows}
     refs = [
         CommitRef(
             author_sub=row.author_sub,
@@ -499,32 +513,35 @@ async def _commit_refs(
         )
         for row in rows
     ]
-    if known != set(shas):
-        # A commit without an index entry has an unknown author, so separation
-        # of duties cannot be shown: fail closed.
-        raise conflict("history_incomplete", "The commit history of this release is incomplete.")
-    return tuple(refs)
+    return tuple(refs), {row.sha for row in rows} == set(shas)
 
 
-async def _authors(
-    ctx: AppContext, session: AsyncSession, app: App, release: Release
+async def _authors(  # noqa: PLR0913 - the facts of one question
+    ctx: AppContext,
+    session: AsyncSession,
+    app: App,
+    release: Release,
+    people: Sequence[str],
+    *,
+    refusing: bool = False,
 ) -> tuple[tuple[CommitRef, ...], tuple[CommitRef, ...]]:
-    """Who wrote what no review approved yet, and for a copy also in the apps before it.
+    """Who wrote what no review approved yet, and for a copy who of ``people`` wrote the original.
 
     Not the commits since the last approved version: that version may be newer
     than this one, or have dropped files this one brings back, and whoever wrote
-    them must not be the one who approves them now.
+    them must not be the one who approves them now. The authors of an original
+    are kept as pseudonyms, so the people the question is about are compared.
     """
     behind = await provenance.commits_behind(
         ctx, session, app, release.commit_sha, without=release.id
     )
-    if not behind.complete:
+    commits, known = await _commit_refs(session, app.tenant_id, app.id, behind.commits)
+    if not refusing and not (known and behind.origin.complete):
+        # An unknown author: separation of duties cannot be shown, so fail closed.
         raise conflict("history_incomplete", "The commit history of this release is incomplete.")
-    refs = [
-        await _commit_refs(session, app.tenant_id, app_id, sorted(shas))
-        for app_id, shas in behind.commits
-    ]
-    return refs[0], tuple(ref for origin in refs[1:] for ref in origin)
+    names = await provenance.names_of(ctx, session, app.tenant_id, people)
+    origin = tuple(CommitRef(author_sub=p) for p in people if names[p] & behind.origin.authors)
+    return commits, origin
 
 
 async def _sod(  # noqa: PLR0913 - the facts of one decision
@@ -535,13 +552,17 @@ async def _sod(  # noqa: PLR0913 - the facts of one decision
     app: App,
     release: Release,
     delegated_from: str | None,
+    *,
+    refusing: bool = False,
 ) -> dict[str, bool]:
     """Separation of duties for one decision; returns the audit detail of a self-approval.
 
     Two entries are two people, unless the platform's four eyes are off: then
-    one person may decide both, except in tier K (ADR-0109).
+    one person may decide both, except in tier K (ADR-0109). ``refusing``: a
+    version whose authors are not all known can still be sent back.
     """
-    commits, origin = await _authors(ctx, session, app, release)
+    people = [actor.sub, *([delegated_from] if delegated_from else [])]
+    commits, origin = await _authors(ctx, session, app, release, people, refusing=refusing)
     decisions = [d for d in await _decisions(session, review) if d.decision == "approve"]
     involved = {
         release.requested_by,
@@ -603,11 +624,23 @@ async def _sod(  # noqa: PLR0913 - the facts of one decision
 async def _load(
     session: AsyncSession, actor: Actor, review_id: uuid.UUID
 ) -> tuple[Review, App, Release]:
-    review = await get_review(session, actor.tenant, review_id, for_update=True)
-    app = await session.get(App, review.app_id)
-    release = await session.get(Release, review.release_id)
-    if app is None or release is None:  # pragma: no cover - foreign keys
+    """The open review with its app and version, locked in the order of every other change.
+
+    App first (:func:`~papaia_studio_control_plane.services.common.lock_apps`), then the
+    version, then the review; each as it is once the lock is held.
+    """
+    ids = (
+        await session.execute(
+            select(Review.app_id, Review.release_id).where(
+                Review.tenant_id == actor.tenant, Review.id == review_id
+            )
+        )
+    ).one_or_none()
+    if ids is None:
         raise not_found("review")
+    app = await get_app(session, actor.tenant, ids.app_id, for_update=True)
+    release = await get_release(session, app, ids.release_id, for_update=True)
+    review = await get_review(session, actor.tenant, review_id, for_update=True)
     if review.status != "open":
         raise conflict("review_closed", "The review is already decided.")
     return review, app, release
@@ -697,6 +730,9 @@ async def approve(
         if review.kind == "pre":
             release.status = ReleaseStatus.APPROVED
             await works_council.mirror_review_approval(session, release, now)
+            if release.promote_on_approval and await overtaken(session, app, release, review):
+                # Its owners decide whether it still replaces what runs now.
+                release.promote_on_approval = False
             if release.promote_on_approval:
                 await promote_unless_held(ctx, session, app, release, release.requested_by, now)
             elif app.state == AppState.IN_REVIEW:
@@ -717,6 +753,7 @@ async def approve(
             approved=True,
             shared_with=labels,
             shared_with_organisation=organisation,
+            waits_for_owner=waits_for_owner(app, release, review),
         )
         await notify(
             session,
@@ -726,8 +763,30 @@ async def approve(
             app_id=app.id,
             data={"release_id": str(release.id)},
         )
+        if waits_for_owner(app, release, review):
+            for sub in sorted(set((await owner_subs(session, app)).values())):
+                await notify(
+                    session,
+                    review.tenant_id,
+                    sub,
+                    "release.approved_not_live",
+                    app_id=app.id,
+                    data={"release_id": str(release.id), "number": release.number},
+                )
     await session.flush()
     return review
+
+
+def waits_for_owner(app: App, release: Release, review: Review) -> bool:
+    """Whether the approved version runs only once an owner puts it live."""
+    return (
+        review.kind == "pre"
+        and review.status == "approved"
+        and release.status == ReleaseStatus.APPROVED
+        and not release.promote_on_approval
+        and release.promoted_at is None
+        and app.current_release_id != release.id
+    )
 
 
 async def reject(
@@ -741,7 +800,7 @@ async def reject(
     """Reject with a reason. A rejected post/sample review freezes the live release."""
     review, app, release = await _load(session, actor, review_id)
     delegated_from = await _eligibility(ctx, session, actor, review, app, release, role)
-    await _sod(ctx, session, actor, review, app, release, delegated_from)
+    await _sod(ctx, session, actor, review, app, release, delegated_from, refusing=True)
     now = ctx.clock()
     session.add(
         ReviewDecision(
@@ -810,7 +869,7 @@ async def request_changes(
             "review_not_returnable", "Only reviews before release can be sent back for changes."
         )
     delegated_from = await _eligibility(ctx, session, actor, review, app, release, role)
-    await _sod(ctx, session, actor, review, app, release, delegated_from)
+    await _sod(ctx, session, actor, review, app, release, delegated_from, refusing=True)
     now = ctx.clock()
     session.add(
         ReviewDecision(
@@ -866,14 +925,14 @@ async def delegate(
     )
     if not held:
         raise forbidden("role_required", "Only somebody who may decide can delegate it.")
-    if all(a["kind"] == "group" for a in held):
+    if _from_groups(held):
         await _check_fresh_groups(session, actor)
     if to_sub == actor.sub:
         raise unprocessable("delegate_to_self", "Delegate to another person.")
     target = await principal_from_cache(session, ctx.signer, actor.tenant, to_sub)
     if target is None:
         raise unprocessable("delegate_unknown", "The delegate must be an active, known account.")
-    commits, origin = await _authors(ctx, session, app, release)
+    commits, origin = await _authors(ctx, session, app, release, [to_sub])
     authors = {release.requested_by, *(s for c in (*commits, *origin) for s in c.subjects)}
     links = await identity_links(session, actor.tenant, authors)
     if to_sub in authors or (target.person_id and target.person_id in links.values()):

@@ -219,6 +219,9 @@ class App(Base):
     created_by: Mapped[str] = mapped_column(String(SUB_LEN))
     forked_from_app_id: Mapped[uuid.UUID | None]
     forked_from_commit: Mapped[str | None] = mapped_column(String(64))
+    #: What a copy brought along (``services/provenance.py``): pseudonyms of the authors
+    #: and whether an uploaded file is in it. ``None``: no copy, or an older one.
+    origin: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     current_release_id: Mapped[uuid.UUID | None]
     tier: Mapped[str | None] = mapped_column(String(1))
     data_class: Mapped[str | None] = mapped_column(String(32))
@@ -491,6 +494,9 @@ class Review(Base):
     #: Second escalation stage (S2): the preset's fallback roles were notified.
     escalated_at: Mapped[datetime | None]
     closed_at: Mapped[datetime | None]
+    #: The version that ran when the review was opened: an approval puts its own version
+    #: live only while that one still runs. ``None``: none ran, or an older review.
+    running_release_id: Mapped[uuid.UUID | None]
     created_at: Mapped[datetime] = _created()
 
 
