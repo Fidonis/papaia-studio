@@ -35,7 +35,7 @@ class FourEyesOut(BaseModel):
     value: Literal["on", "off"]
     #: ``kritis``: forced on by the security profile; ``catalog``: the platform
     #: setting; ``unavailable``: no readable platform catalogue, so on.
-    source: Literal["kritis", "catalog", "unavailable"]
+    source: Literal["kritis", "catalog", "standalone", "unavailable"]
 
 
 class SetupOut(BaseModel):

@@ -79,7 +79,8 @@ Role `privacy_coordinator`, available from 0.2:
    store records with every row. They are part of a copy. **An erasure leaves them in place**, because
    they are records of the app, such as an order; the request says so to both sides. Where such a row
    holds personal details, the people responsible for the app delete it there.
-3. Results are shown per app; **export requires a second person** (four eyes).
+3. Results are shown per app; **export requires an approval**, by a second person while the
+   platform four-eyes setting is on ([four-eyes.md](../governance/four-eyes.md)).
 4. Erasure deletes or anonymises matching rows; it is recorded in the **deletion journal** with
    request reference, apps, tables and row keys — not the deleted content.
 5. Every step is a trail event; the DPO is notified.
@@ -98,6 +99,15 @@ enable a process, favourites and recently used apps.
   principal id before anybody approves.
 - Coordinators see the number of entries per list before they approve. The copy contains the entries; an
   approved erasure deletes exactly those the search found and records each one in the erasure journal.
+- **People who may approve** ([ADR-0109](../adr/0109-administrators-decide-who-approves-a-version.md)): the
+  approval rules name people, and every version and review keeps the names of those who could have
+  approved it. The copy says where the person is named. An erasure replaces account id and name by the
+  person's pseudonym of the audit trail, in the rules, in changes of the rules, in versions and in reviews. Which
+  approvals were needed and which decisions were made stays; a decision the person gave is a record the
+  organisation keeps (below). A rule that named the person lets nobody pass: versions wait, the page
+  "Approvals" warns and administrators get a task.
+- **Copies of apps** keep who worked on the original only as pseudonyms of the audit trail, without account id or name.
+  Separation of duties needs them, also after the original was erased.
 - The processes themselves are records of papaia Flow and stay there. Ask for access or erasure in Flow
   separately.
 - A request opened before this version names no lists. Open a new one to cover them.
@@ -130,7 +140,7 @@ without a ticket, what the platform holds about them:
 Two buttons create requests: **Request a copy** (Art. 15) and **Request erasure** (Art. 17). Both
 need a fresh sign-in. The request lands with the privacy coordinator, with the name of the person and
 their note,
-and is completed with the same four-eyes flow as above (search, second person for export or
+and is completed with the same four-eyes flow as above (search, approval of export or
 erasure, deletion journal). The copy also contains the profile, qualifications and the apps the person
 is responsible for. The person sees the status change; the copy is handed over by the
 privacy coordinator through the organisation's usual secure channel. A finished request stays on the page

@@ -11,13 +11,33 @@ You decide whether a **capability change** of an app is acceptable: new data acc
 new egress, new prompts, new store fields. Everything else is automated. You are not expected to
 read every line of code; the platform shows you what matters.
 
-You may review only up to your own data class, and never releases you authored, forked or
-requested — the platform enforces this.
+You may review only up to your own data class. Releases you authored, forked or requested you
+review only while the platform's four-eyes setting is off; the audit log then marks the approval
+as `selbstfreigabe` ([four-eyes.md](../governance/four-eyes.md)). The platform enforces this.
+
+## Who may approve
+
+Every approval names who may give it, for example "Pia Maier, Quality or Information security". One of them is
+enough. Two approvals on the page are two decisions.
+
+- What counts is whether you belong at the moment you decide. After a change of your groups, sign in again.
+- An approval you hand to somebody else counts only while you belong yourself. If your groups change afterwards, sign in
+  again and hand it over once more. You cannot hand it to anybody who
+  worked on the version.
+- **Approved by the author** means that the person who built the version also approved it. That is possible only while the
+  platform's four-eyes setting is off.
+- When nobody can decide any more, for example because a group was deleted, administrators change the rule and choose
+  **Reassign** on the review page. They give a reason; approvals given so far no longer count.
+
+- If another version went live while you were deciding, your approval does not replace it. The app's owners are told and
+  can put the approved version live.
+- After you reject a version, every new one is reviewed before use until one is approved.
 
 ## My tasks
 
-"Meine Aufgaben" ("My tasks") lists everything that waits for you as the second person: reviews you
-may decide or have claimed, overdue reviews of someone you stand in for, emergency stops to confirm,
+"Meine Aufgaben" ("My tasks") lists everything that waits for your decision (your own
+submissions only while the four-eyes setting is off): reviews you may decide or have claimed, overdue
+reviews of someone you stand in for, emergency stops to confirm,
 rule-set, configuration, branding and catalog proposals, function changes, data-subject requests and
 requests to enable a process for apps.
 The number next to the menu entry counts them. The list never decides: every entry opens the page
@@ -92,7 +112,7 @@ Privacy coordinators find requests under **Data protection**. Every request show
 person must have an answer: one calendar month after it came in. After that it counts as overdue, also
 in the task lists of the other modules.
 
-- **Access and erasure** need two people, as before. Search with the id of the person from the identity
+- **Access and erasure** need an approval, by a second person while four eyes are on. Search with the id of the person from the identity
   provider (sub) where you can. When the request says **Person not recognised**, started workflows, favourites and
   recently used apps are not covered: open a new request with that id before anybody approves.
 - **Correction**: the page names the person and shows their description. Have the entry corrected in

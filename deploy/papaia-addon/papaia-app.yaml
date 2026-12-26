@@ -217,41 +217,71 @@ env_prompts:
     hint: "Client of the builder MCP server at the papaia Studio gateway"
     secret: true
 
+  PAPAIA_STUDIO_SESSION_ENCRYPTION_COOKIE_SECRET:
+    label: "Session encryption key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_PSEUDONYM_COOKIE_SECRET:
+    label: "Access-log pseudonym key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_TRAIL_PSEUDONYM_COOKIE_SECRET:
+    label: "Trail pseudonym key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_TRAIL_MAPPING_COOKIE_SECRET:
+    label: "Trail actor mapping key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_ATTRIBUTE_SIGNING_COOKIE_SECRET:
+    label: "Qualification evidence signing key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
+  PAPAIA_STUDIO_DATA_ENCRYPTION_COOKIE_SECRET:
+    label: "Data encryption key (generated)"
+    hint: "32 random bytes, made at install; keep it, stored data needs it"
+    secret: true
+
   PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY:
     label: "Session encryption key"
-    hint: "32 random bytes, base64: openssl rand -base64 32"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_PSEUDONYM_KEY:
     label: "Access-log pseudonym key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_TRAIL_MAPPING_KEY:
     label: "Trail actor mapping key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_TRAIL_PSEUDONYM_KEY:
     label: "Trail pseudonym key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_ATTRIBUTE_SIGNING_KEY:
     label: "Qualification evidence signing key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   PAPAIA_STUDIO_DATA_ENCRYPTION_KEY:
     label: "Data encryption key"
-    hint: "32 random bytes, base64: openssl rand -base64 32 (separate from every other key)"
+    hint: "Leave empty: the install generates it. Your own: openssl rand -base64 32, only before the first start; never change a set value"
     secret: true
-    pattern: "^[A-Za-z0-9+/]{43}=$"
+    pattern: "^([A-Za-z0-9+/]{43}=)?$"
 
   # ── Knowledge map ─────────────────────────────────────────────────────────
   PAPAIA_STUDIO_KNOWLEDGE_MAP_URL:
@@ -288,9 +318,11 @@ env_prompts:
     type: text
 
 # The surface Studio offers the platform (contract generation 7). Its model
-# needs make the core create Studio's own key for exactly these two aliases
+# needs make the core create Studio's own key for exactly these aliases
 # (`PAPAIA_MODEL_KEY` in the add-on .env): `papaia-chat` for apps' `llm.chat`,
-# `papaia-structured` for the builder ("from description"). The key reaches no
+# `papaia-structured` for the builder ("from description") and `papaia-documents`
+# for reading documents, a name the operator gives a model that reads images and
+# that most installations do not have at first. The key reaches no
 # model by name and no other alias; the platform's main key never reaches
 # Studio. The four roles are Studio's names in the suite's register: the realm
 # sync creates them and keeps them in the gateway's token scope, and the gateway
@@ -345,6 +377,16 @@ exposes:
           features: [chat, json_schema, json_object]
           min_context: 32768
           max_class: internal
+        # `document.read` (ADR-0103, ADR-0110): a model that reads images. The
+        # core ships no alias of this name. Without one it makes the key all the
+        # same and `addon start` prints a warning ("has no route in the gateway").
+        # The name starts with `papaia-`, because the platform catalog lists only
+        # such names and Studio sends nothing to a route the catalog lacks. The
+        # contract has no feature for images, so it cannot be asked for here.
+        - alias: papaia-documents
+          features: [chat, json_schema, json_object]
+          min_context: 16384
+          max_class: confidential
     roles:
       - name: studio-member
         title: {de: "Studio-Mitglied", en: "Studio member"}

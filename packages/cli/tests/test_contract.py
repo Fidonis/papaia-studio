@@ -61,6 +61,8 @@ CLIENT_ROUTES = {
     "PUT /api/v1/data-sources/{name}",
     "GET /api/v1/presets",
     "POST /api/v1/policies",
+    "GET /api/v1/config/{collection}",
+    "PUT /api/v1/config/{collection}/{name}",
 }
 #: Routes that make something live or approve it: console only (spec principle 8).
 FORBIDDEN = re.compile(r"(:promote|:rollback|:approve|:reject|/reviews)|^POST .*/releases$")
@@ -185,7 +187,7 @@ BUILDER_ROUTES = {
     r
     for r in CLIENT_ROUTES
     if r.startswith("GET ") or "/apps" in r
-    if "data-sources" not in r and "policies" not in r
+    if "data-sources" not in r and "policies" not in r and "/config/" not in r
 }
 
 

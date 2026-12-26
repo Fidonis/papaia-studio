@@ -103,7 +103,7 @@ async def catalog(  # noqa: PLR0913, PLR0917 - filters
                 criticality=manifest.metadata.criticality.value,
                 release_number=release.number,
                 updated_at=release.promoted_at or release.created_at,
-                features=runner.features(release),
+                features=list(entry.item.facts.content.features),
             )
         )
     return Page[CatalogAppOut](items=items, next_page_token=token)
@@ -143,7 +143,7 @@ async def similar(
                 tier=item.facts.release.tier,
                 score=score,
                 matched_terms=terms,
-                features=runner.features(item.facts.release),
+                features=list(item.facts.content.features),
             )
             for item, score, terms in found
         ],

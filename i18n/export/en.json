@@ -1,12 +1,692 @@
 [
   {
+    "key": "features/admin/i18n/approvals:approvals.addSecond",
+    "text": "Add a second approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.added",
+    "text": "{name} added.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.after",
+    "text": "New:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.atOnce",
+    "text": "The change applies as soon as you save.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.before",
+    "text": "Until now:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.before_use",
+    "text": "today somebody would have to agree first",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.live_first",
+    "text": "today it would be checked afterwards",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.none",
+    "text": "no approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.text.one",
+    "text": "This app keeps running. Only its next version needs the approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.text.other",
+    "text": "These {count} apps keep running. Only their next version needs the approval.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.title",
+    "text": "Apps that would need an approval under today's rule",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.confirmTitle",
+    "text": "This is what changes",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.days",
+    "text": "Working days to check",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.daysError",
+    "text": "Enter a whole number from 1 to 90.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.daysHint",
+    "text": "How long somebody has to look at the app (1 to 90).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.discard",
+    "text": "Discard",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.dropped",
+    "text": "No longer applies.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.erasedPerson",
+    "text": "Person whose data were erased",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.add",
+    "text": "Add an additional approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.choose",
+    "text": "Please choose",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.intro",
+    "text": "Ask for one more agreement here, for example for everything that writes into the merchandise system. Additional approvals always come on top; they replace nothing.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.connection",
+    "text": "uses a certain integration",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.data_source",
+    "text": "reads from a certain data source",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.target",
+    "text": "sends to a certain target",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.team",
+    "text": "belongs to a certain team",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kindLabel",
+    "text": "If the app …",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.none",
+    "text": "No additional approvals.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.remove",
+    "text": "Remove this additional approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.title",
+    "text": "Additional approvals",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.connection",
+    "text": "App uses the integration “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.data_source",
+    "text": "App reads from the data source “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.target",
+    "text": "App sends to “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.team",
+    "text": "App belongs to the team “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.connection",
+    "text": "Which integration?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.data_source",
+    "text": "Which data source?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.target",
+    "text": "Which target?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.team",
+    "text": "Which team?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.whichError",
+    "text": "Choose an entry.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.who",
+    "text": "Who has to agree as well?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.balanced",
+    "text": "Template “Balanced” filled in. Say who approves, then save.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.profile",
+    "text": "The rules of the profile are now in the form as your own. Adjust them, then save.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.simple",
+    "text": "Template “Simple” filled in. Say who approves, then save.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.off",
+    "text": "Whoever is named here may approve their own apps too. They then say “Approved by the author”. Only specially protected data always needs two people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.on",
+    "text": "Nobody approves their own apps, and two approvals come from two different people. Changes to this page are confirmed by a second administrator as well.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.title",
+    "text": "Four-eyes principle of the platform",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.where",
+    "text": "The operator sets this in the platform, not here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fromProfile",
+    "text": "From the profile",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.intro",
+    "text": "Here you decide who has to agree before other people use an app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.group",
+    "text": "Group",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.person",
+    "text": "Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.role",
+    "text": "Role",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.before_use.label",
+    "text": "Yes, before it is used",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.before_use.text",
+    "text": "Others can use the app only after somebody agreed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.live_first.label",
+    "text": "Usable at once, checked afterwards",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.live_first.text",
+    "text": "The app can be used right away. Somebody looks at it within a set time.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.none.label",
+    "text": "No, usable at once",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.none.text",
+    "text": "Nobody has to agree. The app says: “No approval needed”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nextVersion",
+    "text": "Changes apply from the next version of an app. Running apps keep running. A version that is not running yet, or comes back, needs the approval of the new rules.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.noChange",
+    "text": "Nothing changes.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.noDirectory",
+    "text": "The platform names no groups. Choose people or roles.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyChosen",
+    "text": "Nobody added yet.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyError",
+    "text": "Add at least one person, group or role.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyLeft",
+    "text": "Nobody can agree at the moment. New versions wait until you add somebody.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.oneIsEnough",
+    "text": "One of these people is enough. Add somebody who can stand in.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.onlyOne",
+    "text": "Only a single person can agree. That person's own apps are stuck, and everything waits while they are away. Add somebody who can stand in.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.label",
+    "text": "If nobody checks in time",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.notify",
+    "text": "Only remind, the app keeps running",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.revert_private",
+    "text": "App only for the people responsible for it",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.ownRule",
+    "text": "Your own rule",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.approve",
+    "text": "Confirm the change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.approved",
+    "text": "The new rules apply from the next version of every app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.other",
+    "text": "Proposed on {date}. Until it is confirmed the rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.own",
+    "text": "You proposed this change on {date}. Another administrator has to confirm it. Until then the rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.ownMay",
+    "text": "You proposed this change on {date}, for example from the command line. You may confirm it yourself. Until then the rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.reason",
+    "text": "Reason (optional)",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.reject",
+    "text": "Reject the change",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.rejectText",
+    "text": "The rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.rejected",
+    "text": "Change rejected. The rules stay as they are.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.title",
+    "text": "A change waits for a second person",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.titleMay",
+    "text": "A change waits to be confirmed",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.group_empty",
+    "text": "Nobody of this group has signed in yet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.group_missing",
+    "text": "Group no longer exists",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.person_erased",
+    "text": "Data erased at the person's request. Add somebody else",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.person_inactive",
+    "text": "Account no longer active",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.role_empty",
+    "text": "Nobody has this role",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.profileText",
+    "text": "You have not decided anything of your own yet. Below you see what the profile of your organisation says.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.profileTitle",
+    "text": "The profile “{name}” applies at the moment",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.propose",
+    "text": "Propose",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.remove",
+    "text": "Remove {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.removeSecond",
+    "text": "Remove the second approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.removed",
+    "text": "{name} removed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.review",
+    "text": "Look at the change and save",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.rule",
+    "text": "No approval needed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.title",
+    "text": "Only for me, or harmless",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.what",
+    "text": "Apps used only by the person who built them, or by a few named people, with internal data.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.why",
+    "text": "Fixed: hardly anything can go wrong here, so everybody can try things out.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.H.title",
+    "text": "Personal or confidential data, sending, writing into other systems",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.H.what",
+    "text": "For example customer addresses, calculations, an app that sends e-mails or writes into the merchandise system. Apps for the whole organisation count as well.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.rule",
+    "text": "Always before use, always at least two people.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.title",
+    "text": "Specially protected",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.what",
+    "text": "For example health data, data about employees or professional secrets.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.who",
+    "text": "These have to agree: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.why",
+    "text": "Fixed: a mistake here would harm people. This rule cannot be relaxed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.T.title",
+    "text": "For a team",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.T.what",
+    "text": "Apps a team uses together, without personal or confidential data. For example a packing list or a room plan.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rowsTitle",
+    "text": "Who agrees?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.save",
+    "text": "Save",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.saved",
+    "text": "Saved. The rules apply from the next version of every app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.savedWaiting",
+    "text": "Proposed. A second administrator has to confirm the change.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.beforeUse",
+    "text": "Usable only after somebody agreed: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.both",
+    "text": "Both approvals are needed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.extra",
+    "text": "{when}: also has to agree: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.liveFirst.one",
+    "text": "Usable at once. Checked within one working day by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.liveFirst.other",
+    "text": "Usable at once. Checked within {count} working days by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.none",
+    "text": "Usable at once, nobody has to agree.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.profile",
+    "text": "The profile “{name}” applies.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.search",
+    "text": "Search for a person, group or role",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.searchFailed",
+    "text": "People cannot be searched right now. You can choose groups and roles.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.searchPlaceholder",
+    "text": "Enter a name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.secondPerson",
+    "text": "The four-eyes principle is on: a second administrator has to confirm the change.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.balanced",
+    "text": "Balanced",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.balancedText",
+    "text": "For apps of a team and for personal or confidential data, somebody agrees before use.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.simple",
+    "text": "Simple",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.simpleText",
+    "text": "Apps for a team can be used at once. For personal or confidential data, one person you name agrees.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.text",
+    "text": "A template only fills in the form. Nothing is saved until you confirm it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.title",
+    "text": "Quick start",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.startFromProfile",
+    "text": "Start with the rules of the profile",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.targetsNote",
+    "text": "Until now, information security had to agree automatically when an app sends something. Your own rule ends that. Add information security if it should still agree.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.title",
+    "text": "Approvals",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.unknownCondition",
+    "text": "This no longer exists. The rule applies to no app.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.uploads",
+    "text": "Uploaded files are approved by somebody all the same, because they come from outside.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.useProfile",
+    "text": "Follow the profile “{name}” again",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.warnings",
+    "text": "This needs your attention",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.when",
+    "text": "Does somebody have to agree?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.who",
+    "text": "Who approves?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.whoOf",
+    "text": "Approval {n}: who approves?",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clients:clients.add",
     "text": "Add",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/clients:clients.addIntro",
-    "text": "The program must support the device sign-in (RFC 8628). It can sign in once a second person has agreed.",
+    "text": "The program must support the device sign-in (RFC 8628). It can sign in once its registration is approved.",
     "kind": "text"
   },
   {
@@ -46,7 +726,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.editIntro",
-    "text": "A lower data class and a new name apply at once, also to running connections. A higher data class waits for a second person.",
+    "text": "A lower data class and a new name apply at once, also to running connections. A higher data class waits for an approval.",
     "kind": "text"
   },
   {
@@ -56,7 +736,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.fourEyes",
-    "text": "Switching off, lowering and renaming apply at once. Adding, switching on and raising need a second person.",
+    "text": "Switching off, lowering and renaming apply at once. Adding, switching on and raising need an approval, by a second person while the four-eyes principle is on.",
     "kind": "text"
   },
   {
@@ -146,12 +826,12 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.switchOffText",
-    "text": "Running connections of this program stop within seconds. Other programs go on working. Switching it on again needs a second person.",
+    "text": "Running connections of this program stop within seconds. Other programs go on working. Switching it on again needs an approval.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/clients:clients.switchOffTextWaiting",
-    "text": "Running connections of this program stop within seconds. Other programs go on working. The waiting change is withdrawn, and switching it on again needs a second person.",
+    "text": "Running connections of this program stop within seconds. Other programs go on working. The waiting change is withdrawn, and switching it on again needs an approval.",
     "kind": "text"
   },
   {
@@ -181,7 +861,427 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.waiting",
-    "text": "Waiting for a second person",
+    "text": "Waiting for approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.add",
+    "text": "Submit for approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addIntro",
+    "text": "Studio ships no models. Enter where your model runs and which data it may get.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addTitle",
+    "text": "Add a model",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.address",
+    "text": "Address",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressHint",
+    "text": "The base address of the interface, as your provider or operations names it. It usually ends in v1. The gateway must be able to reach it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressNumber",
+    "text": "Address {number}: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressProblems.invalid",
+    "text": "Please enter a complete address that starts with https or http.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressProblems.parts",
+    "text": "User name, password and anything after ? or # do not belong in the address. Others would see them.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.alias",
+    "text": "Name in Studio",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasHint",
+    "text": "People choose the model under this name when they build: lowercase letters, digits, dot, hyphen and underscore.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasProblems.invalid",
+    "text": "This name is not allowed.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasProblems.known",
+    "text": "This name is already in the list.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.classHint",
+    "text": "This model never gets data above it. For delivery notes with names it is usually “Personal”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.classLocation",
+    "text": "Special categories and professional secrets never go to a model in a third country.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editFor",
+    "text": "Edit “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editIntro",
+    "text": "What is in force stays in force until it is approved.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editTitle",
+    "text": "Edit “{name}”",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.fourEyes",
+    "text": "Switching off and on applies at once. New models and every other change need an approval, by a second person while the four-eyes principle is on. Only then can you test the model.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.images",
+    "text": "The model reads images",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.imagesHint",
+    "text": "Apps may then send it photographed papers and PDFs, with everything on them.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.key",
+    "text": "Key",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyDropped",
+    "text": "This is not a name and was not taken over. Never enter the key itself. If it was a real key, it is still in your clipboard.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyEnv",
+    "text": "Name of the setting",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyEnvHint",
+    "text": "The part after PAPAIA_STUDIO_SECRET_, in capital letters. Operations sets it in the environment of the gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyFile",
+    "text": "Name of the file",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyFileHint",
+    "text": "Operations puts the file into the secrets folder of the gateway. Only its name belongs here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKind",
+    "text": "Where is the key?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKindHint",
+    "text": "The key itself is never entered here. It is on the server, and Studio only remembers where.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.env",
+    "text": "In a setting of the gateway",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.file",
+    "text": "In a file of the gateway",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.none",
+    "text": "The model needs none",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyMissing",
+    "text": "Please enter the name, not the key.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.locationHint",
+    "text": "Where the model processes the data. The policies decide by it what may go there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelHint",
+    "text": "What the model is called at this address. In the papaia platform it is the name in the model gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelName",
+    "text": "Model name",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelProblems.key",
+    "text": "This looks like a key. The name of the model belongs here.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelProblems.missing",
+    "text": "Please enter the model name.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.noKey",
+    "text": "no key",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.off",
+    "text": "Switched off",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.on",
+    "text": "Switched on",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.address_not_allowed",
+    "text": "Operations does not allow the gateway this address. It has to be on its list of allowed targets.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.class_refused",
+    "text": "The model gateway of the platform refuses the request because of its sensitivity. Operations has to give the model a sensitivity there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.failing",
+    "text": "The address refuses at the moment or is overloaded. Look into the logs there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.key_missing",
+    "text": "The gateway cannot find the key. Operations has to create the named setting or file and restart the gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.key_refused",
+    "text": "The key is refused.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.location_not_allowed",
+    "text": "The policies allow no model at this location.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.model_not_allowed",
+    "text": "The key is valid but does not open this model. In the papaia platform Studio's key opens only papaia-chat, papaia-structured and papaia-documents.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.model_unknown",
+    "text": "The address does not know this model. Check the model name.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_images",
+    "text": "The model answers questions but takes no images. Remove the mark or choose another model.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_model_service",
+    "text": "The address answers, but not like a model. Check the end of the address, often v1 is missing there.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_speech",
+    "text": "The address takes no recording. Voice input needs a model that turns speech into text.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.not_reachable",
+    "text": "Nobody answers at this address. Check address, port, certificate and whether the gateway may connect to it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.picture_not_read",
+    "text": "The model answers in the right form but did not read the number on the test picture. It probably does not see the image.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.route_closed",
+    "text": "The platform names no sensitivity for this model, so nothing is sent. The model gateway has to list it under exactly this name.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.too_slow",
+    "text": "The model did not answer in time. It may still be loading: try again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.works",
+    "text": "The model works.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.wrong_form",
+    "text": "The model takes the image but does not answer in the form Studio needs. It cannot read documents this way.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformIntro",
+    "text": "A model that reads images is still missing. Studio's key opens only papaia-chat, papaia-structured and papaia-documents in the model gateway. Every other name is refused.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.first",
+    "text": "Operations sets up a model that reads images in the model gateway of the platform, under the name papaia-documents, and restarts the platform.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.second",
+    "text": "Choose “Add a model” here. Address, key and name are already filled in.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.third",
+    "text": "Approve, by a second person while the four-eyes principle is on. Then test the model.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformTitle",
+    "text": "Reading documents in the papaia platform",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.replacesWaiting",
+    "text": "A change is already waiting for this model. Your new change replaces it.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.state",
+    "text": "State",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOff",
+    "text": "Switch off",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffFor",
+    "text": "Switch off “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffText",
+    "text": "Apps that use this model get no more answers within seconds. The rest of these apps goes on working.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffTitle",
+    "text": "Switch off “{name}”?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffWaiting",
+    "text": "The waiting change is withdrawn.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOn",
+    "text": "Switch on",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOnFor",
+    "text": "Switch on “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.test",
+    "text": "Test",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testFor",
+    "text": "Test “{name}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testIntro",
+    "text": "The gateway asks the model a short question. If the model reads images, the gateway then shows it a made-up test picture and checks the answer. None of your data goes out. The test is recorded.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testNotInForce",
+    "text": "This is not in force yet. After an approval it takes a few seconds until the gateway knows. Then try again.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testRunning",
+    "text": "The test is running. At the first call a model may take one or two minutes.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testSeconds",
+    "text": "Duration: {seconds} seconds",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testStart",
+    "text": "Start the test",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testStopped",
+    "text": "This model is stopped by an emergency stop. While it is active, no test goes out either.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testTitle",
+    "text": "Test “{name}”",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testTooMany",
+    "text": "There were many tests just now. Please wait a minute.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.toChanges",
+    "text": "Waiting changes",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.waiting",
+    "text": "Waiting for approval",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.worksPicture",
+    "text": "It read the test picture and answered in the right form. How well it reads real papers only shows when you measure it with your own.",
     "kind": "text"
   },
   {
@@ -276,7 +1376,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.fourEyes",
-    "text": "Proposing changes nothing yet. Another platform administrator approves the proposal; with a works council, changes to works-council settings are approved by a works-council member.",
+    "text": "Proposing changes nothing yet. A platform administrator approves the proposal, another one while the four-eyes principle is on; with a works council, changes to works-council settings are approved by a works-council member.",
     "kind": "text"
   },
   {
@@ -321,7 +1421,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.openIntro",
-    "text": "Start from the active preset or a shipped one, change what you need, check the changes against the active preset and propose. Nothing changes until a second person approves.",
+    "text": "Start from the active preset or a shipped one, change what you need, check the changes against the active preset and propose. Nothing changes until the proposal is approved.",
     "kind": "text"
   },
   {
@@ -356,7 +1456,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.proposed",
-    "text": "Proposal saved. Another administrator must approve it before it takes effect.",
+    "text": "Proposal saved. It has to be approved before it takes effect.",
     "kind": "text"
   },
   {
@@ -401,12 +1501,12 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.weakenSummary.one",
-    "text": "{count} change weakens protection. The second person sees this mark too.",
+    "text": "{count} change weakens protection. Whoever approves sees this mark too.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.weakenSummary.other",
-    "text": "{count} changes weaken protection. The second person sees this mark too.",
+    "text": "{count} changes weaken protection. Whoever approves sees this mark too.",
     "kind": "text"
   },
   {
@@ -476,7 +1576,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.catalog.pendingCreationHint",
-    "text": "Newly created. It cannot be used until a second person confirms it.",
+    "text": "Newly created. It cannot be used until it is approved.",
     "kind": "text"
   },
   {
@@ -806,7 +1906,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.fourEyes",
-    "text": "The change is saved as a proposal. A second platform administrator confirms it under Policies.",
+    "text": "The change is saved as a proposal and confirmed under Policies. While the four-eyes principle is on, a second platform administrator confirms it.",
     "kind": "text"
   },
   {
@@ -921,7 +2021,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.proposed",
-    "text": "Proposal saved. It takes effect once a second person confirms it.",
+    "text": "Proposal saved. It takes effect once it is confirmed.",
     "kind": "text"
   },
   {
@@ -951,12 +2051,12 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.singleAdmin.activateNowHint",
-    "text": "One time only. Without this, the choice waits for a second administrator.",
+    "text": "One time only. Without this, the choice waits for an approval.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.singleAdmin.bootstrap",
-    "text": "No profile has been activated yet. You can activate a profile that needs only one administrator (small or professional practice) yourself, once. This is recorded in the audit log and shown to every later administrator and to the works council. Every later change needs a second person.",
+    "text": "No profile has been activated yet. You can activate a profile that needs only one administrator (small or professional practice) yourself, once. This is recorded in the audit log and shown to every later administrator and to the works council. Every later change needs an approval, by a second person while the four-eyes principle is on.",
     "kind": "text"
   },
   {
@@ -1101,7 +2201,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.kill.targetHint.source",
-    "text": "platform: and the add-on, optionally followed by a slash and the source, for example platform:paperless, or platform:core:rag for a profile of the core",
+    "text": "Type the name of the add-on or of a single source and choose it.",
     "kind": "text"
   },
   {
@@ -1116,7 +2216,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.connectIntro",
-    "text": "Creates a proposal. A second administrator and the data owner must agree.",
+    "text": "Creates a proposal. An administrator and the data owner must agree; while the four-eyes principle is on, neither may be you.",
     "kind": "text"
   },
   {
@@ -1186,7 +2286,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.intro",
-    "text": "Everything the papaia platform offers appears here without manual work as soon as an add-on is installed. An offer allows nothing yet: \"Enable\" creates a proposal. The integration becomes usable only after a second administrator and the data owner agreed. Its functions are then pinned like for every integration.",
+    "text": "Everything the papaia platform offers appears here without manual work as soon as an add-on is installed. An offer allows nothing yet: \"Enable\" creates a proposal. The integration becomes usable only after an administrator and the data owner agreed. Its functions are then pinned like for every integration.",
     "kind": "text"
   },
   {
@@ -1266,7 +2366,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.proposed",
-    "text": "Proposal created. It waits for a second person and the data owner.",
+    "text": "Proposal created. It waits for an administrator and the data owner.",
     "kind": "text"
   },
   {
@@ -1901,7 +3001,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.fourEyesHint",
-    "text": "This change grants rights. It takes effect only after a second administrator approves it.",
+    "text": "This change grants rights. It takes effect only once approved. While the four-eyes principle is on, a second administrator approves it.",
     "kind": "text"
   },
   {
@@ -1921,7 +3021,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.outcome.pending",
-    "text": "The change is waiting for approval by a second person.",
+    "text": "The change is waiting for approval.",
     "kind": "text"
   },
   {
@@ -2275,8 +3375,13 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.kill.confirmName",
+    "text": "Type the name to confirm. The switch takes effect within two seconds.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.kill.confirmSecondText",
-    "text": "As the second person you confirm that this switch stays in place. Check the target and the reason.",
+    "text": "You confirm that this switch stays in place. Check the target and the reason.",
     "kind": "text"
   },
   {
@@ -2346,7 +3451,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.liftRequested",
-    "text": "Lifting is requested. A second person has to agree.",
+    "text": "Lifting is requested. The approval is still missing.",
     "kind": "text"
   },
   {
@@ -2362,6 +3467,16 @@
   {
     "key": "features/admin/i18n:adminArea.kill.liftedOn",
     "text": "Lifted on {date}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.lookupFailed",
+    "text": "The names cannot be loaded right now. You can still switch off with the identifier.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.moreTargets",
+    "text": "There are more matches. Type more of the name.",
     "kind": "text"
   },
   {
@@ -2426,22 +3541,22 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.app",
-    "text": "App identifier.",
+    "text": "Type the name of the app and choose it. An identifier works too.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.connector",
-    "text": "Integration name.",
+    "text": "Type the name of the integration and choose it.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.owner",
-    "text": "Identifier of the owner.",
+    "text": "Type the name of the owner and choose it. An identifier works too.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.release",
-    "text": "Version identifier.",
+    "text": "Type the name of the app and the version number and choose it. An identifier works too.",
     "kind": "text"
   },
   {
@@ -2456,7 +3571,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.view",
-    "text": "Data view name.",
+    "text": "Type the name of the data view and choose it.",
     "kind": "text"
   },
   {
@@ -2487,6 +3602,16 @@
   {
     "key": "features/admin/i18n:adminArea.kill.triggerIntro",
     "text": "Choose the narrowest level that stops the problem. The further down, the more is affected.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.useId",
+    "text": "Use the identifier “{id}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.useIdHint",
+    "text": "No name found. Check the impact before you switch off.",
     "kind": "text"
   },
   {
@@ -2841,7 +3966,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.policies.changesIntro",
-    "text": "Changes that grant rights take effect only after a second person approves them. You cannot approve your own proposals.",
+    "text": "Changes that grant rights take effect only once approved. While the four-eyes principle is on, you cannot approve your own proposals.",
     "kind": "text"
   },
   {
@@ -3996,7 +5121,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.settings.branding.fourEyesIntro",
-    "text": "Changes take effect only once a second platform administrator approves them (four eyes). This includes the logo and resetting.",
+    "text": "Changes take effect only once a platform administrator approves them. While the four-eyes principle is on, that has to be a second person. This includes the logo and resetting.",
     "kind": "text"
   },
   {
@@ -4101,7 +5226,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.settings.branding.pendingOwn",
-    "text": "You proposed this change. A second platform administrator has to approve it before everyone sees it. A new proposal replaces this one.",
+    "text": "You proposed this change. It has to be approved before everyone sees it. A new proposal replaces this one.",
     "kind": "text"
   },
   {
@@ -4401,7 +5526,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.offHint",
-    "text": "A person with the Studio reviewer role may also approve their own version. The audit log marks it as a self-approval.",
+    "text": "A person with the required role may also approve their own version, proposal or request. The audit log marks it as a self-approval.",
     "kind": "text"
   },
   {
@@ -4411,8 +5536,18 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.onHint",
-    "text": "A second person reviews. Nobody can approve their own version.",
+    "text": "A second person approves. Nobody can approve their own version, proposal or request.",
     "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.rules",
+    "text": "Who has to agree before an app is used is decided under “Approvals”.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.rulesAction",
+    "text": "Set up approvals",
+    "kind": "button"
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.setting",
@@ -4427,6 +5562,11 @@
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.source.kritis",
     "text": "Always on in the security profile kritis.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.source.standalone",
+    "text": "The operator sets this in the installation.",
     "kind": "text"
   },
   {
@@ -4586,7 +5726,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.formIntro",
-    "text": "Your proposal takes effect once a second administrator approves it.",
+    "text": "Your proposal takes effect once an administrator approves it. While the four-eyes principle is on, that has to be a second person.",
     "kind": "text"
   },
   {
@@ -4761,7 +5901,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.waiting",
-    "text": "Waiting for a second person",
+    "text": "Waiting for approval",
     "kind": "text"
   },
   {
@@ -5141,7 +6281,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.users.mappingIntro",
-    "text": "Role changes take effect only after approval by a second person.",
+    "text": "Role changes take effect only after an approval, by a second person while the four-eyes principle is on.",
     "kind": "text"
   },
   {
@@ -11711,7 +12851,7 @@
   },
   {
     "key": "features/home/i18n:home.first.share.body",
-    "text": "Choose your group. A second person checks the app before others use it.",
+    "text": "Choose your group. The app is reviewed before others use it.",
     "kind": "text"
   },
   {
@@ -11857,6 +12997,11 @@
   {
     "key": "features/inbox/i18n:inbox.kinds.app_view",
     "text": "View app",
+    "kind": "text"
+  },
+  {
+    "key": "features/inbox/i18n:inbox.kinds.approval_unreachable",
+    "text": "Reassign",
     "kind": "text"
   },
   {
@@ -13521,7 +14666,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.builderSubmit.body",
-    "text": "Choose who should use the app. If it needs new data access or a wider reach, a second person reviews it before it appears in the catalog.",
+    "text": "Choose who should use the app. If it needs new data access or a wider reach, it is reviewed before it appears in the catalog.",
     "kind": "text"
   },
   {
@@ -13561,7 +14706,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.fourEyes.body",
-    "text": "You decide only on other people's apps, never on your own. The platform enforces this and records every decision with its reason.",
+    "text": "While the platform's four-eyes principle is on, you decide only on other people's apps. While it is off, you may approve your own as well; the audit log marks that as a self-approval. The platform enforces this and records every decision with its reason.",
     "kind": "text"
   },
   {
@@ -13591,7 +14736,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.inbox.body",
-    "text": "Everything waiting for you as the second person in one list: reviews, emergency stop confirmations, proposals and requests. You decide on the linked page, never in the list.",
+    "text": "Everything waiting for your decision in one list: reviews, emergency stop confirmations, proposals and requests. You decide on the linked page, never in the list.",
     "kind": "text"
   },
   {
@@ -14975,6 +16120,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.browse.statusMeaning.no_approval_needed",
+    "text": "No approval needed: nobody had to approve this version, and nobody reviewed it.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.browse.statusMeaning.post_review_pending",
     "text": "Review pending: the app is already usable and is reviewed afterwards within the agreed period.",
     "kind": "text"
@@ -14987,6 +16137,16 @@
   {
     "key": "i18n/release02:release02.browse.statusMeaning.private",
     "text": "Private: the app runs, but only for the person who built it. Released without anyone else reviewing it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.browse.statusMeaning.rejected",
+    "text": "Not approved: a review rejected this version. The app is frozen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.browse.statusMeaning.self_approved",
+    "text": "Approved by the author: the person who built this version also approved it.",
     "kind": "text"
   },
   {
@@ -15191,7 +16351,7 @@
   },
   {
     "key": "i18n/release02:release02.errors.codes.pending_creation",
-    "text": "This entry is still waiting for confirmation by a second person and cannot be used until then.",
+    "text": "This entry is still waiting for approval and cannot be used until then.",
     "kind": "text"
   },
   {
@@ -15246,7 +16406,7 @@
   },
   {
     "key": "i18n/release02:release02.myApps.auditRelevant.forceHint",
-    "text": "When enforced, the review duty applies regardless of the app. Lifting it needs a different person from the one who set it.",
+    "text": "When enforced, the review duty applies regardless of the app. While the four-eyes principle is on, lifting it needs a different person from the one who set it.",
     "kind": "text"
   },
   {
@@ -15276,7 +16436,7 @@
   },
   {
     "key": "i18n/release02:release02.myApps.auditRelevant.liftIntro",
-    "text": "A different person from the one who set the review duty must confirm this. The app's own setting stays.",
+    "text": "While the four-eyes principle is on, a different person from the one who set the review duty must confirm this. The app's own setting stays.",
     "kind": "text"
   },
   {
@@ -15395,6 +16555,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.status.no_approval_needed",
+    "text": "No approval needed",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.status.post_review_pending",
     "text": "Review pending",
     "kind": "text"
@@ -15410,8 +16575,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.status.rejected",
+    "text": "Not approved",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.status.reviewed",
     "text": "Reviewed",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.runner.status.self_approved",
+    "text": "Approved by the author",
     "kind": "text"
   },
   {
@@ -15422,6 +16597,11 @@
   {
     "key": "i18n/release02:release02.runner.status.withVersion",
     "text": "{status} · Version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.no_approval_needed",
+    "text": "No approval needed",
     "kind": "text"
   },
   {
@@ -15437,6 +16617,16 @@
   {
     "key": "i18n/release02:release02.status.private",
     "text": "Private",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.rejected",
+    "text": "Not approved",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.self_approved",
+    "text": "Approved by the author",
     "kind": "text"
   },
   {
@@ -15681,7 +16871,7 @@
   },
   {
     "key": "i18n/user:user.browse.statusMeaning.reviewed",
-    "text": "Reviewed: checked for its purpose and for data protection before it was released.",
+    "text": "Reviewed: a responsible person approved this version.",
     "kind": "text"
   },
   {
@@ -15706,7 +16896,7 @@
   },
   {
     "key": "i18n/user:user.browse.tierHint",
-    "text": "How strictly an app was checked before release: G and T are checked automatically, H and K by people.",
+    "text": "How much harm a fault of the app could do. Whether somebody reviewed the app is shown next to it on the card.",
     "kind": "text"
   },
   {
@@ -15716,12 +16906,12 @@
   },
   {
     "key": "i18n/user:user.browse.tierMeaning.H",
-    "text": "Tier H: personal or confidential data, write access or a wider reach. Reviewed before release.",
+    "text": "Tier H: personal or confidential data, write access or a wider reach.",
     "kind": "text"
   },
   {
     "key": "i18n/user:user.browse.tierMeaning.K",
-    "text": "Tier K: specially protected data or report relevance. Several roles reviewed it.",
+    "text": "Tier K: specially protected data or report relevance.",
     "kind": "text"
   },
   {
@@ -17145,6 +18335,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.manage.needsReview",
+    "text": "Under today's rules this version needs an approval first. The review has been requested; until then everything stays as it is.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.manage.neverUsed",
     "text": "Never",
     "kind": "text"
@@ -17576,7 +18771,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.department.text",
-    "text": "Everyone in your department. The app is reviewed first.",
+    "text": "Everyone in your department. The last step says whether somebody has to agree first, and who.",
     "kind": "text"
   },
   {
@@ -17611,7 +18806,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.org.text",
-    "text": "All employees. The app is reviewed carefully first.",
+    "text": "All employees. The last step says who has to agree.",
     "kind": "text"
   },
   {
@@ -17636,7 +18831,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.team.text",
-    "text": "Everyone in your team. The app is reviewed first; the last step says by whom.",
+    "text": "Everyone in your team. The last step says whether somebody has to agree first, and who.",
     "kind": "text"
   },
   {
@@ -18062,6 +19257,16 @@
   {
     "key": "i18n/user:user.share.precheck.emergency",
     "text": "Add an emergency contact (required when the app matters a lot to operations).",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.precheck.purpose",
+    "text": "Say what the app is for – the data sheet asks for it in a moment.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.precheck.retention",
+    "text": "Set how long entries are kept – the data sheet asks for it in a moment.",
     "kind": "text"
   },
   {
@@ -18597,6 +19802,11 @@
   {
     "key": "i18n/user:user.studio.unsavedMark",
     "text": "unsaved",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.approver_names",
+    "text": "Named as somebody who may approve apps",
     "kind": "text"
   },
   {
@@ -19616,7 +20826,7 @@
   },
   {
     "key": "i18n:base.admin.policy.fourEyes",
-    "text": "Policy changes take effect only after a second person confirms them.",
+    "text": "Policy changes take effect only once confirmed. While the four-eyes principle is on, a second person confirms them.",
     "kind": "text"
   },
   {
@@ -19666,7 +20876,7 @@
   },
   {
     "key": "i18n:base.admin.policy.proposed",
-    "text": "Change proposed; a second person has to confirm.",
+    "text": "Change proposed; it is waiting for confirmation.",
     "kind": "text"
   },
   {
@@ -19850,6 +21060,106 @@
     "kind": "title"
   },
   {
+    "key": "i18n:base.approval.because.import",
+    "text": "It contains uploaded files, so an approval is always needed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.owed",
+    "text": "The open review of the running version carries on for it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.rejected",
+    "text": "The last review of this app ended with a rejection. Until a version is approved, every new one is reviewed before it is used.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.service_account",
+    "text": "No person submitted it, so an approval is always needed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.beforeUse",
+    "text": "Before anybody can use this version it must be approved by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.distinct",
+    "text": "Each of these approvals comes from a different person.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.one",
+    "text": "This version can be used at once. Within one working day it is reviewed by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.other",
+    "text": "This version can be used at once. Within {count} working days it is reviewed by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.none",
+    "text": "This version can be used at once. Nobody has to approve it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.harmless",
+    "text": "It runs only for you or for a few named people and uses internal data only.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.rule",
+    "text": "The administration asks for no approval of apps like this.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.unchanged",
+    "text": "It changes nothing that somebody has to review.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.action",
+    "text": "Reassign",
+    "kind": "button"
+  },
+  {
+    "key": "i18n:base.approval.reassign.reason",
+    "text": "Reason",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.text",
+    "text": "For a review nobody can decide any more, for example because a group was deleted: it goes to the people the rules name today. Approvals given so far no longer count. The review stays open.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.title",
+    "text": "Let other people approve",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.approval.selfApproved",
+    "text": "Approved by the author",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.one",
+    "text": "Target: within one working day.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.other",
+    "text": "Target: within {count} working days.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.unnamed",
+    "text": "no longer known",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.approver.data_owner",
     "text": "Data owner",
     "kind": "text"
@@ -19862,6 +21172,16 @@
   {
     "key": "i18n:base.approver.iso",
     "text": "Information security",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approver.named",
+    "text": "By name or through a group",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approver.peer",
+    "text": "Colleague",
     "kind": "text"
   },
   {
@@ -20126,7 +21446,7 @@
   },
   {
     "key": "i18n:base.audit.events.kill.confirmed",
-    "text": "Emergency stop confirmed by a second person",
+    "text": "Emergency stop confirmed",
     "kind": "text"
   },
   {
@@ -20162,6 +21482,11 @@
   {
     "key": "i18n:base.audit.events.llm_model.changed",
     "text": "Language model changed",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.llm_model.tested",
+    "text": "Language model tested",
     "kind": "text"
   },
   {
@@ -20287,6 +21612,16 @@
   {
     "key": "i18n:base.audit.events.review.delegated",
     "text": "Review passed on",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.review.passed_on",
+    "text": "Open review passed on to the next version",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.review.reassigned",
+    "text": "Review reassigned",
     "kind": "text"
   },
   {
@@ -21321,7 +22656,7 @@
   },
   {
     "key": "i18n:base.errors.codes.export_not_approved",
-    "text": "A second person has not approved the export yet.",
+    "text": "The export has not been approved yet.",
     "kind": "text"
   },
   {
@@ -21417,6 +22752,11 @@
   {
     "key": "i18n:base.errors.codes.release_not_approved",
     "text": "This version has not been approved yet.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.codes.release_rejected",
+    "text": "A review rejected this version. Publish a corrected version.",
     "kind": "text"
   },
   {
@@ -22061,7 +23401,7 @@
   },
   {
     "key": "i18n:base.kill.intro",
-    "text": "The emergency stop takes effect within two seconds. A second person has to confirm it within 48 hours.",
+    "text": "The emergency stop takes effect within two seconds. It has to be confirmed within 48 hours, by a second person while the four-eyes principle is on.",
     "kind": "text"
   },
   {
@@ -22131,7 +23471,7 @@
   },
   {
     "key": "i18n:base.kill.liftRequestConfirm",
-    "text": "Lifting needs a second person. Your request lifts nothing yet: the switch stays active until another person with the emergency stop role agrees.",
+    "text": "Lifting takes two steps. Your request lifts nothing yet: the switch stays active until someone with the emergency stop role agrees. While the four-eyes principle is on, that has to be another person.",
     "kind": "text"
   },
   {
@@ -22716,7 +24056,7 @@
   },
   {
     "key": "i18n:base.privacy.approvedLine",
-    "text": "Confirmed as second person by {name}.",
+    "text": "Confirmed by {name}.",
     "kind": "text"
   },
   {
@@ -22756,7 +24096,7 @@
   },
   {
     "key": "i18n:base.privacy.fourEyes",
-    "text": "Four-eyes principle: a second person has to confirm before data is disclosed or erased.",
+    "text": "Data is disclosed or erased only after an approval. While the four-eyes principle is on, a second person has to give it.",
     "kind": "text"
   },
   {
@@ -22876,7 +24216,7 @@
   },
   {
     "key": "i18n:base.privacy.states.awaiting_second_person",
-    "text": "Awaiting a second person",
+    "text": "Awaiting approval",
     "kind": "text"
   },
   {
@@ -23440,6 +24780,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.approvedWaits",
+    "text": "Approval saved. The version does not run yet. The app's owners can put it live.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.assistantIntro",
     "text": "The app answers assistants (for example in Teams) these questions, always for one specific person:",
     "kind": "text"
@@ -23771,7 +25116,7 @@
   },
   {
     "key": "i18n:base.reviews.progress",
-    "text": "{done} of {total} roles",
+    "text": "{done} of {total} approvals",
     "kind": "text"
   },
   {
@@ -24491,22 +25836,22 @@
   },
   {
     "key": "i18n:base.tierPlain.G",
-    "text": "Not reviewed",
+    "text": "Low risk",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.H",
-    "text": "Reviewed by the data owners",
+    "text": "High risk",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.K",
-    "text": "Reviewed with data protection",
+    "text": "Very high risk",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.T",
-    "text": "Reviewed by the team",
+    "text": "Medium risk",
     "kind": "text"
   },
   {
@@ -24578,6 +25923,11 @@
     "key": "i18n:base.ui.command.title",
     "text": "Command palette",
     "kind": "title"
+  },
+  {
+    "key": "i18n:base.ui.confirm.anyCase",
+    "text": "Upper and lower case do not matter.",
+    "kind": "text"
   },
   {
     "key": "i18n:base.ui.confirm.cancel",

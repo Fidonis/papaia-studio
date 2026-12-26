@@ -24,7 +24,7 @@ import type { CheckReport, DataAccessItem, DataClass, RiskTier } from "./types";
 // --- B-BADGE: release status (contract §3) ---------------------------------------
 
 /** `CatalogAppOut.status` / `LaunchOut.status` from release 0.2 on. */
-export const RELEASE_STATUSES = ["private", "testgroup", "post_review_pending", "reviewed", "preview"] as const;
+export const RELEASE_STATUSES = ["private", "testgroup", "post_review_pending", "reviewed", "self_approved", "no_approval_needed", "rejected", "preview"] as const;
 export type ReleaseStatus = (typeof RELEASE_STATUSES)[number];
 
 /**
@@ -232,7 +232,7 @@ export interface Profile {
 export interface ProfileInput {
   readonly size_profile: SizeProfile;
   readonly works_council_present: boolean;
-  /** First activation by the only administrator, without a second person (ADR-0055). */
+  /** First activation by the only administrator, without an approval (ADR-0055). */
   readonly activate_now?: boolean;
 }
 

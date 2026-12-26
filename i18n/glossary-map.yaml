@@ -35,4 +35,9 @@ map:
     - "features/builder/simple/i18n:simple.tabs.block"
     - "features/tour/i18n:tour.steps.builderWorkspace.title"
   dashboard: "features/builder/simple/i18n:simple.start.kinds.dashboard.title"
-  freigabe: "features/tour/i18n:tour.steps.builderSubmit.title"
+  freigabe:
+    - "features/tour/i18n:tour.steps.builderSubmit.title"
+    - "features/admin/i18n/approvals:approvals.title"
+    - "features/admin/i18n/approvals:approvals.extra.title"
+    - "features/admin/i18n/approvals:approvals.below.title"
+    - "features/admin/i18n:adminArea.setup.reviewers.rulesAction"

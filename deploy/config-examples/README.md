@@ -12,11 +12,11 @@ writes nothing.
 | [views.yaml](views.yaml) | `View` | Data views, including an aggregating employee view with k = 5 |
 | [llm-catalog.yaml](llm-catalog.yaml) | `LlmBackend` | Local and EU backends with `location` and `max_class` |
 
-**New entries wait for a second administrator** (four eyes). A first run therefore takes two rounds:
+**New entries wait for an administrator's approval**, of a second one while four eyes are on. A first run therefore takes two rounds:
 
-1. `admin apply` proposes data sources, connectors and models and says `waiting for a second
-   administrator`. A view whose data source is still waiting is `not applied`.
-2. A second administrator approves the entries in the console. Run the same command again: it adds the
+1. `admin apply` proposes data sources, connectors and models and says `waiting for
+   approval`. A view whose data source is still waiting is `not applied`.
+2. An administrator approves the entries in the console. Run the same command again: it adds the
    functions of the connectors and proposes the views. What is in force already stays `unchanged`.
 
 Not part of a directory for `admin apply`:

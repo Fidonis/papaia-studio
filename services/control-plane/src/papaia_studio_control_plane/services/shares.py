@@ -63,10 +63,12 @@ __all__ = [
     "create_share",
     "has_waiting",
     "in_force_shares",
+    "is_shared",
     "list_shares",
     "revoke_share",
     "share_options",
     "share_verdict",
+    "suspend",
 ]
 
 AudienceKind = Literal["only_me", "persons", "idp_group", "organisation"]
@@ -286,6 +288,23 @@ async def _reach_in_force(
             }
         )
     return out
+
+
+async def is_shared(session: AsyncSession, app: App, *, waiting: bool = False) -> bool:
+    """Whether a share in force opens the app to others (``waiting``: or will after a review)."""
+    states = ("active", "pending_review") if waiting else ("active",)
+    return (
+        await session.execute(
+            select(AppShare.id)
+            .where(
+                AppShare.tenant_id == app.tenant_id,
+                AppShare.app_id == app.id,
+                AppShare.state.in_(states),
+                AppShare.audience_kind != "only_me",
+            )
+            .limit(1)
+        )
+    ).first() is not None
 
 
 async def has_waiting(session: AsyncSession, app: App) -> bool:
@@ -588,6 +607,22 @@ async def revoke_share(
     await _revoke(ctx, session, row, actor.sub, ctx.clock())
     labels = await _labels(ctx, session, app.tenant_id, [row])
     return share_out(row, labels[row.id])
+
+
+async def suspend(session: AsyncSession, app: App) -> int:
+    """Let every share in force wait for a review again; returns how many.
+
+    For a version turned back to its owners: the shares decide who opens the
+    app, so they must not outlive it. The caller writes the trail event.
+    """
+    active = [
+        r for r in await _rows(session, app) if r.state == "active" and r.audience_kind != "only_me"
+    ]
+    for row in active:
+        row.state = "pending_review"
+        row.activated_at = None
+    await session.flush()
+    return len(active)
 
 
 async def activate_pending(

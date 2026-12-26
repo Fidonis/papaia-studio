@@ -24,6 +24,7 @@ export const inboxDe = {
     tool_change: "Funktionsänderung",
     build_request: "Baurecht",
     integration_request: "Freischaltung",
+    approval_unreachable: "Neu zuordnen",
     privacy_request: "Datenschutzanfrage",
     app_view: "App ansehen",
     assigned_entry: "Zugewiesener Eintrag",

@@ -18,7 +18,9 @@ change.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from datetime import datetime
+from typing import Any, Final
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,11 +29,16 @@ from papaia_studio_control_plane.context import AppContext
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import Review, ReviewerDeputy
 from papaia_studio_control_plane.roles import Role
-from papaia_studio_control_plane.services.common import add_working_days
+from papaia_studio_control_plane.services.approval_rules import entries_of
+from papaia_studio_control_plane.services.common import add_working_days, lock_apps
 from papaia_studio_control_plane.services.notifications import notify, notify_role
 from papaia_studio_control_plane.services.policies import active_preset
+from papaia_studio_core.approvals import alternatives_of
 
-__all__ = ["deputies_of", "is_deputy", "run_escalation"]
+__all__ = ["NAMED", "deputies_of", "is_deputy", "names_of", "run_escalation"]
+
+#: Deputy for approvals a person gives by name or as a member of a group.
+NAMED: Final = "named"
 
 
 async def deputies_of(
@@ -57,16 +64,29 @@ async def is_deputy(  # noqa: PLR0913 - relation facts
     tenant: str,
     principal_sub: str,
     deputy_sub: str,
-    role: str,
+    names: list[str],
     now: datetime,
 ) -> bool:
-    """Whether ``deputy_sub`` stands in for ``principal_sub`` for ``role`` at ``now``."""
-    return deputy_sub in await deputies_of(session, tenant, principal_sub, [role], now)
+    """Whether ``deputy_sub`` stands in for ``principal_sub`` for any of ``names`` at ``now``."""
+    return deputy_sub in await deputies_of(session, tenant, principal_sub, names, now)
+
+
+def names_of(entries: Iterable[Mapping[str, Any]]) -> list[str]:
+    """What a deputy relation must name to cover ``entries``: the roles, and ``named``.
+
+    :data:`NAMED` stands for every entry that lists people or groups.
+    """
+    found = [a for e in entries for a in alternatives_of(e)]
+    names = {str(a["id"]) if a["kind"] == "role" else NAMED for a in found}
+    return sorted(names)
 
 
 async def run_escalation(ctx: AppContext, session: AsyncSession, now: datetime) -> int:
     """Job: tell the deputies at the deadline, the fallback roles after the grace period."""
     count = 0
+    # The apps first, before a review or the trail (``common.lock_apps``).
+    late = select(Review.app_id).where(Review.status == "open", Review.due_at < now)
+    await lock_apps(session, (await session.execute(late)).scalars())
     first = (
         (
             await session.execute(
@@ -84,7 +104,7 @@ async def run_escalation(ctx: AppContext, session: AsyncSession, now: datetime) 
     for review in first:
         assert review.claimed_by is not None  # noqa: S101 - filtered above
         for sub in await deputies_of(
-            session, review.tenant_id, review.claimed_by, list(review.required_roles), now
+            session, review.tenant_id, review.claimed_by, names_of(entries_of(review)), now
         ):
             await notify(
                 session,

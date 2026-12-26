@@ -31,12 +31,13 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 | `POST /gw/v1/frames` | Starts a frame for one app iframe; its token goes into every RPC envelope (`frame`) |
 | `/.well-known/oauth-authorization-server`, `/gw/v1/oauth/*` | Device sign-in for CLI and builder, introspection, token exchange, revocation, confirmation page, own grants (ADR-0021) |
 | `GET /gw/v1/admin/decisions`, `POST /gw/v1/admin/simulate`, `/gw/v1/admin/freezes` | Pseudonymous decision log, access simulator, volume freezes (ADR-0020); with `PAPAIA_STUDIO_MODE=suite` a person filter needs the `auditor` role (`STUDIO-AUDIT-001`, PLT-64-A1) |
+| `POST /gw/v1/admin/models/test` | Tests one address of a model in force (`alias`, `backend`): fixed question, shipped picture for `images`, tone for the speech model; answers one word of a closed list. `platform_admin`, recent sign-in, recorded by the control plane before anything is sent (ADR-0110) |
 | `POST /gw/v1/builder/chat`, `POST /gw/v1/builder/proposals:apply` | Server-side builder chat and sealed proposals (ADR-0021) |
 | `POST /gw/v1/builder/screens` | Describe a block app in plain language: returns checked `app.screens.json`, a plain-language summary, the derived manifest and the review tier computed by the core risk rules (ADR-0058). Same auth, channel, rate limit and author ceiling as the chat; only catalog views the author may request survive |
 | `GET /gw/v1/builder/status` | `{"available": bool}`: whether the describe builder is set up, so the console can offer its guided start before anyone types. Signed-in people only, no CSRF header (read-only) |
 | `/api/v1/*` | Control-plane API for the console, with a signed principal assertion (`typ` `ty-principal+jwt`). Paths with dot segments, encoded separators or control characters are refused (`404`), and the final upstream path must stay below `/api/v1/`; this traffic never carries the gateway's internal client certificate |
 | `GET /.well-known/jwks.json` | Public keys for downstream token verification |
-| `GET /gw/v1/halt` | `{"active": bool, "message_key": "gateway.platform_halt", "update": bool, "update_message_key": "gateway.platform_update"}`: whether the platform halt or a platform update is active, for the fixed notice on every signed-in console surface (shell, app runner, Flow task, kiosk). Signed-in people only; reason and author of the halt are never returned |
+| `GET /gw/v1/halt` | `{"active": bool, "message_key": "gateway.platform_halt", "update": bool, "update_message_key": "gateway.platform_update"}`: whether the platform halt or a platform update is active, for the fixed notice on every signed-in console surface (shell, app runner, Flow task, kiosk). Signed-in people only; reason and author of the halt are never returned. An open app adds `app_id`, `app_slug` and `version` (release id) and gets `app_stopped`: `true` when an emergency stop covers the whole app, `null` while the gateway does not know. Answered mostly from memory; the session is read every 30 s (ADR-0111) |
 | `GET /healthz`, `GET /readyz` | Liveness; readiness (kill-switch state fresh, database reachable) |
 
 ## How a call is decided
@@ -44,6 +45,7 @@ pseudonyms and user messages come from `papaia_studio_core`; the gateway does no
 1. The session cookie (`__Host-ty_session`, HttpOnly, Secure, SameSite=Lax) identifies the user;
    the CSRF token (`__Host-ty_csrf`, readable by the shell) must be echoed in `X-Papaia-Studio-CSRF`
    and must belong to the session. Cross-site `Origin` or `Sec-Fetch-Site` is refused.
+   A read marked `X-Papaia-Studio-Background: 1` does not renew the idle time (ADR-0111).
 2. The release is resolved by `(tenant of the session, slug, version)`. The `app_id` sent by the
    shell is ignored apart from a security event when it does not match.
 3. The platform halt (`PAPAIA_STUDIO_HALT_DIR`, see `docs/governance/lifecycle.md`) is checked

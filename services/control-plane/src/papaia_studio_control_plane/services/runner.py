@@ -59,18 +59,22 @@ from papaia_studio_control_plane.models import (
     PrincipalRecord,
     ProblemReport,
     Release,
-    Review,
 )
 from papaia_studio_control_plane.services import search
 from papaia_studio_control_plane.services.access import (
+    CurrentFacts,
+    CurrentRelease,
+    Feature,
     ReleaseFacts,
     ScopeVerdict,
     decide_scopes,
     load_current_facts,
     load_release_facts,
     principal_sees,
+    release_features,
     session_label_ceiling,
 )
+from papaia_studio_control_plane.services.approval_debt import status_facts
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.killswitches import active_set
 from papaia_studio_control_plane.services.notifications import notify
@@ -84,13 +88,12 @@ from papaia_studio_core.manifest import (
     HomeScreenColor,
     HomeScreenSpec,
     Manifest,
-    MediaCapture,
     MediaPermission,
     TableOperation,
     table_access,
 )
 from papaia_studio_core.principal import Principal
-from papaia_studio_core.scopes import Scope, ScopeKind, format_scope, scopes_from_manifest
+from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
 
 __all__ = [
     "FRAME_SANDBOX",
@@ -103,7 +106,6 @@ __all__ = [
     "catalog",
     "facets",
     "identities",
-    "post_review_pending",
     "release_status",
     "launch_signature",
     "report_problem",
@@ -115,7 +117,7 @@ __all__ = [
 #: forms, never same-origin, popups, top navigation or downloads.
 FRAME_SANDBOX = "allow-scripts allow-forms allow-modals"
 _SUPPORT_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-_PURPOSE_PROBLEM = "problem-report"
+PURPOSE_PROBLEM = "problem-report"
 _WORD = re.compile(r"[a-z0-9äöüß]{3,}")
 _STOP = frozenset(
     {
@@ -139,10 +141,25 @@ _STOP = frozenset(
 _RESOLVABLE = frozenset({"released", "in_review", "frozen", "killed"})
 
 #: What the frame bar and the catalog card say about a release (B-BADGE).
-ReleaseStatusName = Literal["private", "testgroup", "post_review_pending", "reviewed", "preview"]
+ReleaseStatusName = Literal[
+    "private",
+    "testgroup",
+    "post_review_pending",
+    "reviewed",
+    "self_approved",
+    "no_approval_needed",
+    "rejected",
+    "preview",
+]
 
 
-def release_status(release: Release, reach: str, *, post_review_open: bool) -> ReleaseStatusName:
+def release_status(
+    release: Release | CurrentRelease,
+    reach: str,
+    *,
+    post_review_open: bool,
+    rejected: bool = False,
+) -> ReleaseStatusName:
     """Status label of a *live* release.
 
     Release 0.1 answered ``draft`` for every unreviewed private or test-group
@@ -150,38 +167,28 @@ def release_status(release: Release, reach: str, *, post_review_open: bool) -> R
     published (B-BADGE). A live release is never a draft:
 
     * ``post_review_pending`` while a retrospective review of this release is open;
+    * ``rejected`` when a retrospective review refused it (the app is frozen);
     * ``private`` / ``testgroup`` for unreviewed releases with that reach (no
       review is needed for them);
-    * ``reviewed`` otherwise: the release passed the review its risk tier
-      requires, which for tier G is the automatic check pipeline (ADR-0049).
+    * ``self_approved`` when the author approved it herself (four eyes are off);
+    * ``reviewed`` when another person approved this version, or the version it
+      changes nothing against;
+    * ``no_approval_needed`` for every other shared version: nobody had to
+      approve it, and nobody did. It is never called reviewed.
 
     ``preview`` is reserved for draft previews and never returned here.
     """
     if post_review_open:
         return "post_review_pending"
-    if not release.reviewed and reach == "private":
+    if rejected:
+        return "rejected"
+    if release.reviewed:
+        return "self_approved" if release.self_approved else "reviewed"
+    if reach == "private":
         return "private"
-    if not release.reviewed and reach == "testgroup":
+    if reach == "testgroup":
         return "testgroup"
-    return "reviewed"
-
-
-async def post_review_pending(
-    session: AsyncSession, tenant: str, release_ids: Iterable[uuid.UUID]
-) -> set[uuid.UUID]:
-    """Releases among ``release_ids`` with an open retrospective (``post``) review."""
-    wanted = sorted(set(release_ids))
-    if not wanted:
-        return set()
-    rows = await session.execute(
-        select(Review.release_id).where(
-            Review.tenant_id == tenant,
-            Review.release_id.in_(wanted),
-            Review.kind == "post",
-            Review.status == "open",
-        )
-    )
-    return {r for (r,) in rows.all()}
+    return "no_approval_needed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -365,7 +372,7 @@ async def build_launch(
             "expires_at": expires.isoformat(),
         },
     )
-    pending = await post_review_pending(session, actor.tenant, [facts.release.id])
+    pending, refused = await status_facts(session, actor.tenant, [facts.release.id])
     return LaunchFacts(
         facts=facts,
         verdicts=verdicts,
@@ -373,6 +380,7 @@ async def build_launch(
             facts.release,
             facts.manifest.spec.visibility.reach.value,
             post_review_open=facts.release.id in pending,
+            rejected=facts.release.id in refused,
         ),
         identities=replace(
             await identities(session, actor.tenant),
@@ -533,7 +541,7 @@ async def report_problem(  # noqa: PLR0913 - report facts
     if not visible:
         raise not_found("app")
     nonce, ciphertext = ctx.data_sealer.seal(
-        message.encode("utf-8"), tenant=actor.tenant, purpose=_PURPOSE_PROBLEM
+        message.encode("utf-8"), tenant=actor.tenant, purpose=PURPOSE_PROBLEM
     )
     now = ctx.clock()
     pseudonym = await ctx.trail.pseudonymize(session, actor.tenant, actor.sub)
@@ -626,7 +634,7 @@ async def my_problem_reports(
 def problem_message(ctx: AppContext, row: ProblemReport) -> str:
     """Decrypted message of a report."""
     return ctx.data_sealer.open(
-        row.nonce, row.message_ciphertext, tenant=row.tenant_id, purpose=_PURPOSE_PROBLEM
+        row.nonce, row.message_ciphertext, tenant=row.tenant_id, purpose=PURPOSE_PROBLEM
     ).decode("utf-8")
 
 
@@ -638,7 +646,7 @@ class VisibleApp:
     """An app the caller can open, with its current release facts."""
 
     app: App
-    facts: ReleaseFacts
+    facts: CurrentFacts
 
 
 async def visible_apps(session: AsyncSession, actor: Actor) -> list[VisibleApp]:
@@ -785,14 +793,9 @@ def _matches(item: VisibleApp, flt: CatalogFilter, department: str | None) -> in
     return search.rank(wanted, item.app.name, item.app.description, purpose)
 
 
-def features(release: Release) -> list[Literal["display", "voice"]]:
+def features(release: Release) -> list[Feature]:
     """What sets the release apart for its users: it only shows data, or it listens."""
-    found: list[Literal["display", "voice"]] = []
-    if release.check_report.get("shows_only") is True:
-        found.append("display")
-    if format_scope(Scope.media(MediaCapture.SPEECH)) in release.approved_scopes:
-        found.append("voice")
-    return found
+    return release_features(release.check_report.get("shows_only"), release.approved_scopes)
 
 
 async def catalog(
@@ -837,8 +840,8 @@ async def catalog(
             )
         )
         people = {sub: (name, dept) for sub, name, dept in person_rows.all()}
-    pending = await post_review_pending(
-        session, actor.tenant, (item.facts.release.id for item in apps)
+    pending, refused = await status_facts(
+        session, actor.tenant, {item.facts.release.id for item in apps}
     )
     entries: list[tuple[int, CatalogEntry]] = []
     for item in apps:
@@ -850,6 +853,7 @@ async def catalog(
                 item.facts.release,
                 item.facts.manifest.spec.visibility.reach.value,
                 post_review_open=item.facts.release.id in pending,
+                rejected=item.facts.release.id in refused,
             )
             entries.append(
                 (

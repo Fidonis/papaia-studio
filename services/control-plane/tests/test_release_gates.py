@@ -210,6 +210,26 @@ async def test_publish_preview_and_release_agree_on_a_blocked_bundle(flow: Flow)
     assert await _releases(flow, app["id"]) == []
 
 
+async def test_the_preview_asks_for_the_purpose_the_check_misses(flow: Flow) -> None:
+    """A shared app without personal data needs one too; without the hint nobody is asked."""
+    app = await flow.create_app("packing")
+    manifest = yaml.safe_load(manifest_yaml("packing"))
+    manifest["metadata"].pop("purpose", None)
+    manifest["spec"]["permissions"] = []
+    await flow.commit(app["id"], {"papaia-studio.yaml": yaml.safe_dump(manifest)})
+    preview = await flow.api.request(
+        "GET",
+        f"/api/v1/apps/{app['id']}/drafts/main/publish-preview",
+        flow.AUTHOR,
+        claims=flow.author_claims(),
+    )
+    body = preview.json()
+    codes = {f["code"] for f in body["check_report"]["findings"] if f["severity"] == "block"}
+    assert codes == {"manifest.purpose_missing"}, body
+    assert body["data_sheet"]["personal_data"] is False
+    assert body["purpose_required"] is True
+
+
 # ---------------------------------------------------------------------------
 # qualification on the write paths
 # ---------------------------------------------------------------------------

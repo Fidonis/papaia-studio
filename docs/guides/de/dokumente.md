@@ -24,8 +24,12 @@ Foto oder PDF ─► Dialog der Plattform macht Bilder ─► Gateway speichert 
 1. **Ein Modell, das Bilder liest**, hinter einer Adresse, die `POST {base_url}/chat/completions` mit
    Nachrichten der Art `image_url` (JPEG als `data:`-Adresse) und mit `response_format: json_object`
    beantwortet. papaia Studio liefert kein Modell mit.
-2. **Die Kennzeichnung im Modellkatalog**: `images: true` am Backend. Eine zweite Person der Verwaltung gibt sie
-   frei.
+2. **Einen Eintrag im Katalog von Studio** mit „Das Modell liest Bilder“: *Verwaltung → Datenkatalog → Modelle →
+   Modell hinzufügen*. Tragen Sie Adresse, Modellname, Ort des Schlüssels (nie den Schlüssel selbst), Standort und
+   höchste Schutzstufe ein. Jemand aus der Verwaltung gibt den Eintrag unter *Regelwerk → Offene
+   Änderungen* frei, bei eingeschaltetem Vier-Augen-Prinzip eine zweite Person.
+
+   Dasselbe als Dokument für `papaia-studio admin apply`:
 
    ```yaml
    apiVersion: papaia-studio/v1
@@ -33,9 +37,10 @@ Foto oder PDF ─► Dialog der Plattform macht Bilder ─► Gateway speichert 
    metadata: { name: documents }
    spec:
      backends:
-       - id: local-documents
+       - id: main
          base_url: http://llm-proxy.internal/v1
          model: some-model-that-reads-images
+         api_key_ref: env:PAPAIA_STUDIO_SECRET_MODELS
          location: local
          max_class: personal
          images: true
@@ -44,14 +49,34 @@ Foto oder PDF ─► Dialog der Plattform macht Bilder ─► Gateway speichert 
    In einem Dokument `kind: LlmBackend` gilt `images: true` für jeden Alias darin.
 3. **Die passende Klasse.** Auf Lieferscheinen stehen oft Namen. Die Klasse der Tabelle entscheidet, welches
    Backend die Seite lesen darf; eines darunter wird nicht gefragt, und die App sagt, dass sie das nicht darf.
-4. **In der papaia-Plattform:** Das Modell muss hinter dem Alias `papaia-chat` stehen, denn der Modellschlüssel von
-   Studio öffnet für Apps keinen anderen, und der Plattformkatalog muss diesen Alias mit seiner höchsten Klasse
-   nennen. Den Eintrag im Modellkatalog und die zwei Wege, ihn anzulegen, nennt die
+4. **In der papaia-Plattform:** Der Betrieb gibt zuerst einem Modell, das Bilder liest, im Modell-Gateway der
+   Plattform den Namen `papaia-documents` und nennt dort die höchste Klasse, die es bekommen darf. Der eigene Schlüssel
+   von Studio öffnet nur `papaia-chat`, `papaia-structured` und `papaia-documents`; jeder andere Name wird abgelehnt,
+   egal was im Katalog von Studio steht. Im Formular sind Adresse, Schlüssel und Name dann schon eingetragen. Die
+   Schritte für den Betrieb nennt die
    [README der Erweiterung](../../../deploy/papaia-addon/README.md#reading-documents-needs-a-model-that-reads-images)
    (englisch).
 5. **Platz für lange Antworten.** Das Modell wiederholt den Text aller Seiten.
    `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` (Vorgabe 8192) und `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (Vorgabe 120
    Sekunden) begrenzen das; das Kontextfenster des Modells muss Bilder und Antwort fassen.
+
+## Testen Sie den Eintrag
+
+*Verwaltung → Datenkatalog → Modelle → Testen*, für freigegebene und eingeschaltete Modelle. Das Gateway stellt eine
+kurze Frage und zeigt dem Modell danach ein erfundenes Bild, auf demselben Weg wie eine App. Das Ergebnis ist ein
+Satz: funktioniert, niemand antwortet, Schlüssel abgelehnt, der Schlüssel öffnet dieses Modell nicht, Modell
+unbekannt, nimmt keine Bilder an, antwortet in anderer Form oder hat das Bild nicht gesehen. Es gehen keine Daten von
+Ihnen hinaus, weder Schlüssel noch Antwort werden angezeigt, und der Test steht im Audit-Log.
+
+Einen neuen oder geänderten Eintrag können Sie erst testen, wenn er freigegeben ist: Vorher ruft
+das Gateway keine Adresse auf das Wort einer einzelnen Person hin auf
+([ADR-0110](../../adr/0110-models-set-up-and-tested-in-the-console.md)).
+
+Drei Ergebnisse gehen den Betrieb an: Eine nicht erlaubte Adresse gehört in `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS`; ein
+fehlender Schlüssel gehört in `PAPAIA_STUDIO_SECRET_<NAME>` oder in die Datei `/run/secrets/papaia-studio/<name>` des
+Gateways, danach das Gateway neu starten; eine Basisadresse endet meist mit `/v1`, ohne `/chat/completions`.
+
+Der Test sagt, dass das Modell sieht und in der richtigen Form antwortet. **Er sagt nicht, wie gut es liest.**
 
 ## Messen Sie das Modell, bevor sich jemand darauf verlässt
 
@@ -122,5 +147,5 @@ Spracherkennung ([sprache.md](sprache.md)).
 | „Das Modell dieser App kann keine Bilder lesen“ | Kein Backend des Alias hat `images: true`, oder der Alias fehlt |
 | „Diese App darf das nicht“ | Die Klasse der Seite liegt über der des Backends oder des Plattformkatalogs |
 | „Mehr Text, als auf einmal gelesen werden kann“ | Die Antwort hat die Tokengrenze erreicht: Grenze anheben oder weniger Seiten |
-| „Das Dokument konnte nicht gelesen werden“ | Das Backend ist ausgefallen, war zu langsam oder hat nicht in der vereinbarten Form geantwortet; die Logzeilen des Gateways nennen die Art des Fehlers ohne Inhalt |
+| „Das Dokument konnte nicht gelesen werden“ | Testen Sie zuerst das Modell in der Verwaltung. Das Backend ist ausgefallen, war zu langsam oder hat nicht in der vereinbarten Form geantwortet; die Logzeilen des Gateways nennen die Art des Fehlers ohne Inhalt |
 | „Dieses PDF ist mit einem Passwort geschützt“ | Kopie ohne Passwort verwenden oder die Seiten fotografieren |

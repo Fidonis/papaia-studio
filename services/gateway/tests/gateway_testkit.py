@@ -379,6 +379,9 @@ class FakeControlPlane:
     #: ``/api/v1/me/tasks`` and ``/summary`` answer them (PLT-81). ``None``
     #: leaves both routes to the generic proxy answer.
     my_tasks: dict[str, list[dict[str, Any]]] | None = None
+    #: Model tests the gateway asked for, with the person, and the answer (ADR-0110).
+    model_tests: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    model_test_status: int = 204
 
     def add_revocation(self, **item: Any) -> None:
         item.setdefault("tenant", TENANT)
@@ -464,6 +467,11 @@ class FakeControlPlane:
             elif "search" in body:
                 people = [p for p in people if body["search"].lower() in p["name"].lower()]
             return httpx.Response(200, json={"people": people, "more": False})
+        if path == "/internal/v1/llm-model-tests":
+            assertion = request.headers.get("x-papaia-studio-principal", "")
+            claims = jwt.decode(assertion, options={"verify_signature": False})
+            self.model_tests.append((claims["sub"], json.loads(request.content)))
+            return httpx.Response(self.model_test_status)
         if path == "/internal/v1/assistant/apps":
             self.resolve_assertions.append(request.headers.get("x-papaia-studio-principal", ""))
             return httpx.Response(200, json={"apps": self.assistant_apps})

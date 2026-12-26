@@ -48,6 +48,21 @@ async def test_a_strict_preset_without_a_base_level_keeps_the_builder_closed(
     assert (await console.client.get("/build/new", headers=HTML)).status_code == 403
 
 
+async def test_who_may_approve_without_a_review_role_gets_the_page(
+    console: Harness, control_plane: FakeControlPlane
+) -> None:
+    """A colleague who approves as a peer holds no review role; the page was refused."""
+    control_plane.qualification = {"level": "Q2", "maintenance_level": "Q2", "state": "valid"}
+    await console.login(default_identity(roles=frozenset({"employee"})))
+    assert (await console.client.get("/reviews", headers=HTML)).status_code == 403
+    control_plane.qualification |= {"reviewer": True}
+    console.gateway.levels = PersonLevels()
+    page = await console.client.get("/reviews", headers=HTML)
+    assert page.status_code == 200 and 'href="/reviews"' in page.text
+    user = (await console.client.get("/gw/v1/session")).json()["user"]
+    assert user["reviewer"] is True and "reviewer" not in user["roles"]
+
+
 async def test_the_level_is_read_once_for_a_while_and_falls_back_to_the_token() -> None:
     now = 100.0
     answers: list[httpx.Response | None] = [

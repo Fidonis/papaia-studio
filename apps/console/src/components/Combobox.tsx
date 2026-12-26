@@ -31,22 +31,34 @@ export interface ComboboxProps {
   readonly clearable?: boolean;
   /** Maximum options rendered at once; the rest is reachable by typing. */
   readonly limit?: number;
+  /**
+   * Set when the server searches: called with the typed text (empty when the
+   * list closes), and `options` are shown as given instead of filtered here.
+   */
+  readonly onQuery?: (text: string) => void;
+  /** Options for the current text are on their way. */
+  readonly loading?: boolean;
 }
 
-export function Combobox({ label, options, value, onChange, hint, error, placeholder, required, disabled, clearable = true, limit = 50 }: ComboboxProps): ReactNode {
+export function Combobox({ label, options, value, onChange, hint, error, placeholder, required, disabled, clearable = true, limit = 50, onQuery, loading = false }: ComboboxProps): ReactNode {
   const { t } = useI18n();
   const id = useId();
   const listId = `${id}-list`;
   const input = useRef<HTMLInputElement>(null);
   const selected = options.find((o) => o.value === value);
-  const [text, setText] = useState<string | null>(null);
+  const [text, setTextState] = useState<string | null>(null);
+  const setText = (next: string | null): void => {
+    setTextState(next);
+    onQuery?.(next ?? "");
+  };
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
 
   const query = text ?? "";
+  const searched = onQuery !== undefined;
   const filtered = useMemo(
-    () => fuzzyFilter(options, query, (o) => [o.label, o.description ?? ""]).filter((o) => o.disabled !== true).slice(0, limit),
-    [options, query, limit],
+    () => (searched ? options : fuzzyFilter(options, query, (o) => [o.label, o.description ?? ""])).filter((o) => o.disabled !== true).slice(0, limit),
+    [options, query, limit, searched],
   );
   const activeIndex = Math.min(active, filtered.length - 1);
   const activeOption = open ? filtered[activeIndex] : undefined;
@@ -150,7 +162,7 @@ export function Combobox({ label, options, value, onChange, hint, error, placeho
       <div id={listId} role="listbox" aria-label={label} className={cx("listbox", "combobox__list", !open && "is-hidden")} hidden={!open}>
         {filtered.length === 0 ? (
           <div className="listbox__empty" role="presentation">
-            {t("ui.combobox.noResults")}
+            {t(loading ? "common.loading" : "ui.combobox.noResults")}
           </div>
         ) : (
           filtered.map((o, index) => (

@@ -62,6 +62,14 @@ class QualificationOut(Output):
     reminder_days: int | None = None
 
 
+class MyQualificationOut(QualificationOut):
+    """The caller's qualification, and whether reviews may wait for them."""
+
+    #: The caller may decide reviews without holding a review role (as a
+    #: colleague). A hint for the navigation; every decision is checked again.
+    reviewer: bool = False
+
+
 class UiProfileOut(Output):
     """What the console hides or shows (display only; the server enforces everything)."""
 
@@ -90,6 +98,11 @@ class MeOut(Output):
     #: Longest deputy period in days the server accepts (ADR-0074): the console
     #: shows it as the bound of the date picker.
     deputy_max_days: int
+    #: Platform four-eyes setting in effect (Fidonis/papaia#808): ``on`` means a
+    #: second person decides what the caller submitted; ``off`` lets her decide
+    #: it herself. The console enables its decision buttons by it; the server
+    #: checks every decision again.
+    four_eyes: Literal["on", "off"] = "on"
 
 
 class NotificationOut(Output):
@@ -223,6 +236,65 @@ class ReleaseCreate(Input):
     promote_on_approval: bool = True
 
 
+class NameOut(Output):
+    """A name in both console languages, as it was when it was written down."""
+
+    de: str
+    en: str
+
+
+class ApproverOut(Output):
+    """One of the alternatives that may decide an entry.
+
+    ``role`` is set for an approver role, ``label`` for a person or a group; an
+    account id or a group id is never part of it.
+    """
+
+    kind: Literal["person", "group", "role"]
+    role: str | None = None
+    label: NameOut | None = None
+
+
+class ApprovalBecauseOut(Output):
+    """The condition of the additional rule that asked for an entry."""
+
+    kind: Literal["connection", "data_source", "target", "team"]
+    id: str
+
+
+class ApprovalEntryOut(Output):
+    """One decision a version needs; any one of ``alternatives`` gives it (ADR-0109)."""
+
+    #: What claim, approve, reject, request-changes and delegate name in ``role``.
+    key: str
+    #: ``preset``, ``rule`` (the administrators' row), ``additional`` (one of
+    #: their additional rules), ``egress`` or ``works_council``.
+    origin: Literal["preset", "rule", "additional", "egress", "works_council"]
+    because: ApprovalBecauseOut | None = None
+    alternatives: list[ApproverOut]
+
+
+class ApprovalOut(Output):
+    """Who approves a version, and when: what the author reads before submitting."""
+
+    #: ``none``: it goes live at once and nobody has to approve it.
+    when: Literal["none", "live_first", "before_use"]
+    #: Why: ``harmless`` (tier G), ``unchanged`` (no change that needs a review),
+    #: ``rule`` (the administrators ask for no approval), ``required``,
+    #: ``import`` / ``service_account`` (always approved), ``owed`` (the open
+    #: review of the live version passes to this one).
+    reason: Literal[
+        "harmless", "unchanged", "rule", "required", "import", "service_account", "owed", "rejected"
+    ]
+    entries: list[ApprovalEntryOut]
+    #: Working days until the decision is due (0 without one).
+    days: int
+    #: Two entries need two different people.
+    distinct_people: bool
+    #: Version of the approval rules (0: none, the preset decides).
+    rules_version: int
+
+
 class ReleaseDecisionOut(Output):
     """One approver decision as the people responsible for the app see it: no name.
 
@@ -230,6 +302,8 @@ class ReleaseDecisionOut(Output):
     """
 
     role: str
+    #: The author approved her own version ("Selbst freigegeben").
+    self_approval: bool = False
     decision: str
     created_at: datetime
     reason: str | None = None
@@ -240,6 +314,7 @@ class ReleaseReviewOut(Output):
 
     status: str
     required_roles: list[str]
+    entries: list[ApprovalEntryOut] = Field(default_factory=list)
     due_at: datetime
     decisions: list[ReleaseDecisionOut]
 
@@ -359,6 +434,8 @@ class ReviewDecisionOut(Output):
     created_at: datetime
     decided_by_name: str | None = None
     reason: str | None = None
+    #: The author approved her own version ("Selbst freigegeben").
+    self_approval: bool = False
 
 
 class ReviewOut(Output):
@@ -369,7 +446,9 @@ class ReviewOut(Output):
     release_id: uuid.UUID
     kind: str
     tier: str
+    #: Keys of the entries; ``entries`` says who may decide each.
     required_roles: list[str]
+    entries: list[ApprovalEntryOut]
     status: str
     claimed_by: str | None
     due_at: datetime
@@ -391,16 +470,24 @@ class ReviewOut(Output):
     requested_by_name: str | None = None
     purpose: str | None = None
     reach: str | None = None
-    #: Approver roles the caller may act under on this open review right now
+    #: Keys of the entries the caller may act under on this open review right now
     #: (the same eligibility check as claim and approve; empty when closed or
     #: when the caller requested the release). A hint: every call is checked again.
     my_roles: list[str] = Field(default_factory=list)
+    #: Approved, but not running: an owner of the app puts the version live. So it is when
+    #: another version went live since the review was opened.
+    waits_for_owner: bool = False
 
 
 class ReviewRoleIn(Input):
-    """Act under one approver role."""
+    """Act on one entry of the review.
 
-    role: Literal["team_reviewer", "data_owner", "iso", "dpo", "works_council"]
+    ``role`` is the entry's ``key``: the name of an approver role
+    (``team_reviewer``, ``data_owner``, ``iso``, ``dpo``, ``works_council``,
+    ``peer``) for an entry of that role alone, else ``entry-…``.
+    """
+
+    role: Annotated[str, Field(pattern=r"^[a-z][a-z0-9_-]{0,31}$")]
 
 
 class ReviewApproveIn(ReviewRoleIn):
@@ -419,6 +506,12 @@ class ReviewChangesIn(ReviewRoleIn):
     """Send a review back for changes, with what should change (ADR-0065)."""
 
     comment: Reason
+
+
+class ReviewReassignIn(Input):
+    """Move the review to the approvers of the rule in force today."""
+
+    reason: Reason
 
 
 class ReviewDelegateIn(ReviewRoleIn):
@@ -704,14 +797,14 @@ class ConnectorOut(Output):
     processor_agreement: bool
     config: dict[str, Any]
     enabled: bool
-    #: ``active`` or ``pending_creation`` (a new entry waiting for a second person).
+    #: ``active`` or ``pending_creation`` (a new entry waiting for an approval).
     state: Literal["active", "pending_creation"] = "active"
     knowledge_source: str | None = None
     origin: str | None = None
     data_owner: str | None = None
     created_at: datetime
     #: Set when the request changed protection-relevant fields: the change
-    #: waits for a second person (``POST /config-changes/{id}:approve``) and
+    #: waits for an approval (``POST /config-changes/{id}:approve``) and
     #: the body shows what is still in force (HTTP 202, ADR-0030).
     pending_change_id: uuid.UUID | None = None
 
@@ -863,11 +956,11 @@ class DataSourceOut(Output):
     identity: str = "service"
     #: Kind-specific settings (no secrets): see :data:`SOURCE_OPTION_KEYS`.
     options: dict[str, Any] = Field(default_factory=dict)
-    #: ``active`` or ``pending_creation`` (a new entry waiting for a second person).
+    #: ``active`` or ``pending_creation`` (a new entry waiting for an approval).
     state: Literal["active", "pending_creation"] = "active"
     created_at: datetime
     #: Set when the request changed protection-relevant fields: the change
-    #: waits for a second person (``POST /config-changes/{id}:approve``) and
+    #: waits for an approval (``POST /config-changes/{id}:approve``) and
     #: the body shows what is still in force (HTTP 202, ADR-0030).
     pending_change_id: uuid.UUID | None = None
 
@@ -965,18 +1058,56 @@ class ViewOut(Output):
     #: ``service`` is the platform's own login ("runs with platform rights").
     identity_mode: Literal["service", "user_context", "user_token"] = "service"
     #: Set when the request changed protection-relevant fields: the change
-    #: waits for a second person (``POST /config-changes/{id}:approve``) and
+    #: waits for an approval (``POST /config-changes/{id}:approve``) and
     #: the body shows what is still in force (HTTP 202, ADR-0030).
     pending_change_id: uuid.UUID | None = None
+
+
+#: Forms of access keys: a known prefix with a long random part, or a signed token.
+_KEY_LIKE = re.compile(
+    r"(?i:\b(?:bearer\s+\S{8,}|(?:sk-|gsk_|hf_|gh[a-z]_|glpat-|xox[a-z]-)[a-z0-9_-]{16,}))"
+    r"|\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}"
+)
+
+
+def _no_key(value: str) -> str:
+    """Refuse an access key pasted where a name belongs: names are stored and shown (ADR-0110)."""
+    if _KEY_LIKE.search(value):
+        raise ValueError("this looks like an access key; name a secret reference instead")
+    return value
+
+
+def _key_reference(ref: str) -> str:
+    """Refuse a reference whose name looks like the key itself.
+
+    ``env:`` in front of a pasted key would store and show it. A name consists of
+    short words; twenty letters and digits in a row are none.
+    """
+    for word in re.split(r"[^A-Za-z0-9]+", _no_key(ref)):
+        if len(word) >= 20 and re.search(r"\d", word) and re.search(r"[A-Za-z]", word):  # noqa: PLR2004
+            raise ValueError("this looks like an access key; name a secret reference instead")
+    return ref
+
+
+def _plain_base_url(url: str) -> str:
+    """Refuse credentials and parameters in a model address.
+
+    The address is stored, shown and part of the change a second person reads.
+    The gateway appends its paths to it, so a query never worked.
+    """
+    parts = urlsplit(url)
+    if "@" in parts.netloc or "?" in url or "#" in url:
+        raise ValueError("no user name, password or parameters in the address")
+    return url
 
 
 class LlmBackendIn(Input):
     """A chat-completions compatible endpoint serving one alias."""
 
-    id: Name
-    base_url: OutboundUrl
-    model: Annotated[str, Field(min_length=1, max_length=256)]
-    api_key_ref: SecretRef | None = None
+    id: Annotated[Name, AfterValidator(_no_key)]
+    base_url: Annotated[OutboundUrl, AfterValidator(_plain_base_url)]
+    model: Annotated[str, Field(min_length=1, max_length=256), AfterValidator(_no_key)]
+    api_key_ref: Annotated[SecretRef, AfterValidator(_key_reference)] | None = None
     location: Literal["local", "eu", "third_country"]
     max_class: DataClass
     #: The model behind it reads images: apps may send it documents (ADR-0103).
@@ -986,7 +1117,7 @@ class LlmBackendIn(Input):
 class LlmModelIn(Input):
     """Register or update a model alias with backends in preference order."""
 
-    alias: Name
+    alias: Annotated[Name, AfterValidator(_no_key)]
     backends: list[LlmBackendIn] = Field(min_length=1, max_length=8)
     required_groups: GroupList = Field(default_factory=list)
     enabled: bool = True
@@ -1002,11 +1133,11 @@ class LlmModelOut(Output):
     max_class: str
     required_groups: list[str]
     enabled: bool
-    #: ``active`` or ``pending_creation`` (a new entry waiting for a second person).
+    #: ``active`` or ``pending_creation`` (a new entry waiting for an approval).
     state: Literal["active", "pending_creation"] = "active"
     created_at: datetime
     #: Set when the request changed protection-relevant fields: the change
-    #: waits for a second person (``POST /config-changes/{id}:approve``) and
+    #: waits for an approval (``POST /config-changes/{id}:approve``) and
     #: the body shows what is still in force (HTTP 202, ADR-0030).
     pending_change_id: uuid.UUID | None = None
     #: How the platform catalog bounds the first backend (STU-04-A3): ``none``
@@ -1216,7 +1347,7 @@ class SubjectRequestCloseIn(Input):
 class SubjectListOut(Output):
     """How many entries of one of the platform's own lists a request covers."""
 
-    table: Literal["flow_run_starts", "flow_enable_requests", "personal_apps"]
+    table: Literal["flow_run_starts", "flow_enable_requests", "personal_apps", "approver_names"]
     entries: int
 
 
@@ -1240,7 +1371,7 @@ class SubjectRequestOut(Output):
     note: str | None = None
     #: Who asked, for a request from "My data"; ``None`` for one a coordinator opened.
     person_name: str | None = None
-    #: The second person who approved the copy or the erasure.
+    #: Who approved the copy or the erasure.
     approved_by_name: str | None = None
 
     @field_validator("own_lists", mode="before")

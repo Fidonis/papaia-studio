@@ -18,7 +18,7 @@ export const suiteAdminDe = {
   adminArea: {
     sources: {
       title: "Anbindungen",
-      intro: "Alles, was die papaia-Plattform anbietet, erscheint hier ohne Handarbeit, sobald ein Add-on installiert ist. Ein Angebot erlaubt noch nichts: „Verbinden“ legt einen Vorschlag an. Nutzbar wird die Anbindung erst, wenn eine zweite Person aus der Verwaltung und die Datenverantwortung zugestimmt haben. Danach werden die Funktionen wie bei jeder Anbindung festgeschrieben.",
+      intro: "Alles, was die papaia-Plattform anbietet, erscheint hier ohne Handarbeit, sobald ein Add-on installiert ist. Ein Angebot erlaubt noch nichts: „Verbinden“ legt einen Vorschlag an. Nutzbar wird die Anbindung erst, wenn jemand aus der Verwaltung und die Datenverantwortung zugestimmt haben. Danach werden die Funktionen wie bei jeder Anbindung festgeschrieben.",
       caption: "Anbindungen aus dem Plattformkatalog",
       connection: "Anbindung",
       provider: "Anbieter",
@@ -44,13 +44,13 @@ export const suiteAdminDe = {
       connect: "Verbinden",
       connectLabel: "{title} verbinden",
       connectTitle: "{title} verbinden",
-      connectIntro: "Legt einen Vorschlag an. Eine zweite Person aus der Verwaltung und die Datenverantwortung müssen zustimmen.",
+      connectIntro: "Legt einen Vorschlag an. Jemand aus der Verwaltung und die Datenverantwortung müssen zustimmen; ist das Vier-Augen-Prinzip an, nicht Sie selbst.",
       name: "Name der Verbindung",
       nameHint: "Buchstaben, Ziffern, Punkt, Binde- und Unterstrich; höchstens 64 Zeichen.",
       owner: "Datenverantwortung",
       ownerHint: "„group:“ mit dem Namen der Gruppe oder „person:“ mit der Kennung der Person. Diese Stelle muss zustimmen und entscheidet später über Lockerungen.",
       propose: "Vorschlag anlegen",
-      proposed: "Vorschlag angelegt. Er wartet auf eine zweite Person und die Datenverantwortung.",
+      proposed: "Vorschlag angelegt. Er wartet auf die Verwaltung und die Datenverantwortung.",
       errors: {
         name: "Bitte einen gültigen Namen eingeben.",
         owner: "Bitte „group:“ mit dem Namen der Gruppe oder „person:“ mit der Kennung der Person eingeben.",
@@ -58,7 +58,7 @@ export const suiteAdminDe = {
     },
     kill: {
       levelHint: { source: "Alle Verbindungen aus einer Plattformquelle, z. B. alle Verbindungen zu Paperless" },
-      targetHint: { source: "„platform:“ mit dem Namen des Add-ons, für eine einzelne Anbindung danach ein Schrägstrich und ihr Name, z. B. platform:paperless oder platform:core:rag für ein Profil des Kerns" },
+      targetHint: { source: "Name des Add-ons oder einer einzelnen Anbindung eingeben und auswählen." },
     },
   },
   audit: {

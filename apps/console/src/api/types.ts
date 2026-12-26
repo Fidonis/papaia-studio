@@ -25,6 +25,7 @@ export type {
   Frame,
   GatewaySimulationInput,
   GatewaySimulationResult,
+  ModelTestResult,
   LogoutResult,
   ProposedChange,
   SecurityEventReport,
@@ -189,7 +190,18 @@ export function publishOutcomeOf(release: PublishRequestResult): PublishOutcome 
 }
 
 // --- Reviews -----------------------------------------------------------------
-export type ApproverRole = Schemas["ReviewRoleIn"]["role"];
+/** Key of a review's entry: the name of an approver role, or `entry-…` (ADR-0109). */
+export type EntryKey = Schemas["ReviewRoleIn"]["role"];
+/** One decision a version needs; any one of its alternatives gives it. */
+export type ApprovalEntry = Schemas["ApprovalEntryOut"];
+/** The approval rules with their effect, warnings and running versions below them. */
+export type ApprovalRules = Schemas["ApprovalRulesOut"];
+export type ApprovalRuleOptions = Schemas["ApprovalRuleOptionsOut"];
+export type RuleRow = Schemas["RuleRowOut"];
+export type RuleEntry = Schemas["RuleEntryOut"];
+export type RuleApprover = Schemas["RuleApproverOut"];
+/** Who approves a version and when, as the preview says it. */
+export type VersionApproval = Schemas["ApprovalOut"];
 export type ReviewSummary = Schemas["ReviewOut"];
 export type ReviewDiff = Schemas["ReviewDiffOut"];
 /** A review with its capability diff and findings (two server answers, fetched together). */
@@ -241,6 +253,9 @@ export type Presets = Schemas["PresetsOut"];
 // --- Kill switches ---------------------------------------------------------------
 export type KillLevel = Schemas["KillLevel"];
 export type KillTarget = Schemas["KillTargetIn"];
+/** Levels whose targets can be found by name; `scope` is a pattern, `tenant` the own one. */
+export type KillListedLevel = Exclude<KillLevel, "scope" | "tenant">;
+export type KillFoundTarget = Schemas["KillTargetOut"];
 export type KillImpact = Schemas["KillImpactOut"];
 export type KillImpactApp = Schemas["KillImpactAppOut"];
 export type KillSwitch = Schemas["KillSwitchOut"];
@@ -294,5 +309,6 @@ export const CONFIG_COLLECTIONS = [
   "clearances",
   "qualification-courses",
   "tenant-settings",
+  "approval-rules",
 ] as const;
 export type ConfigCollection = (typeof CONFIG_COLLECTIONS)[number];

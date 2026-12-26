@@ -353,6 +353,8 @@ SUITE_COMPOSE := $(COMPOSE) -f $(COMPOSE_DIR)/docker-compose.suite-test.yml
 LOADTEST_PEAK_VUS ?= 30
 K6_IMAGE ?= docker.io/grafana/k6:1.3.0@sha256:3ddc8b1a33a2c3d8edc6e99b6a762ae36cba08788463458f5e6a7703e14eb77d
 LOADTEST_PROFILE ?= load
+# Comma-separated development users; empty: the six of the script.
+LOADTEST_USERS ?=
 
 .PHONY: mssql-test-up
 mssql-test-up: ## Start the MS SQL test database with synthetic orders (profile mssql-test)
@@ -422,7 +424,7 @@ entra-test: ## Run the Entra suite against `make entra-mock-up`
 	cd tests/e2e && PAPAIA_STUDIO_E2E_ENTRA=1 npx playwright test -c entra/playwright.config.ts
 
 .PHONY: loadtest
-loadtest: ## k6 load test against a running dev stack (LOADTEST_PROFILE=smoke|load|soak)
+loadtest: ## k6 load test against a running dev stack (LOADTEST_PROFILE=smoke|load|hold|soak)
 	@test -f $(COMPOSE_ENV) || { echo "$(COMPOSE_ENV) missing"; exit 1; }
 	@# Only these two values are read: the env file is a Compose file, not a shell
 	@# script (an unquoted PAPAIA_STUDIO_OIDC_SCOPES=openid profile email breaks `source`).
@@ -430,4 +432,5 @@ loadtest: ## k6 load test against a running dev stack (LOADTEST_PROFILE=smoke|lo
 	password="$$(sed -n 's/^PAPAIA_STUDIO_DEV_USER_PASSWORD=//p' $(COMPOSE_ENV) | tail -n 1)"; \
 	docker run --rm --network host -v "$(CURDIR)/deploy/loadtest/k6:/scripts" -w /scripts \
 	  -e PUBLIC_URL="$${public_url}" -e USER_PASSWORD="$${password}" \
-	  -e INSECURE_TLS=1 -e PROFILE=$(LOADTEST_PROFILE) -e PEAK_VUS=$(LOADTEST_PEAK_VUS) $(K6_IMAGE) run /scripts/studio.js
+	  -e INSECURE_TLS=1 -e PROFILE=$(LOADTEST_PROFILE) -e PEAK_VUS=$(LOADTEST_PEAK_VUS) \
+	  -e USERS="$(LOADTEST_USERS)" $(K6_IMAGE) run /scripts/studio.js

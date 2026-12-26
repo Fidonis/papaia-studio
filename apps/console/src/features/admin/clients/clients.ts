@@ -20,7 +20,7 @@ export interface ClientSpec {
 export interface ChatClient {
   readonly id: string;
   readonly builtin: boolean;
-  /** What is in force; `undefined` for a new registration that still waits for a second person. */
+  /** What is in force; `undefined` for a new registration that still waits for an approval. */
   readonly spec: ClientSpec | undefined;
   readonly waiting: boolean;
 }

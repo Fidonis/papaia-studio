@@ -63,7 +63,7 @@ value. Durations are in seconds unless stated. Booleans are `true`/`false`.
 |---|---|---|
 | `PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY` | — (required) | 32-byte key (base64) for AES-GCM encryption of stored IdP tokens |
 | `PAPAIA_STUDIO_SESSION_TTL` | `28800` | Absolute session lifetime |
-| `PAPAIA_STUDIO_SESSION_IDLE_TIMEOUT` | `3600` | Session ends after this much inactivity |
+| `PAPAIA_STUDIO_SESSION_IDLE_TIMEOUT` | `3600` | Session ends after this much inactivity. A page that is merely open is inactive; input, calls of an app and the display view are not ([ADR-0111](../adr/0111-an-open-page-is-not-activity.md)) |
 | `PAPAIA_STUDIO_STS_KEYS_DIR` | — | Directory with ES256 signing keys shared by all replicas (files `0600`). Without it keys live in memory (development only) |
 | `PAPAIA_STUDIO_STS_TOKEN_TTL` | `300` | Lifetime of downstream tokens; values > 300 are rejected |
 | `PAPAIA_STUDIO_STS_ROTATION_DAYS` | `30` | Key rotation period |
@@ -358,11 +358,12 @@ empty list and `link_allow_unlisted: false` every link is refused (ADR-0025, ADR
 | `DataSource` | Database, web service or file behind data views, by secret reference | [admin.md](../guides/admin.md#data-views) |
 | `View` | Data view: source, query, parameters, columns, class, owner, purpose, k | [admin.md](../guides/admin.md#data-views) |
 | `LlmBackend` | Endpoint, model aliases, key reference, `location`, `max_class` | [admin.md](../guides/admin.md#model-catalog) |
+| `ApprovalRules` | Who approves a version; the single document `default` | [approval-rules.md](../architecture/approval-rules.md) |
 | `RoleMapping` | Documents which roles the realm sends; the gateway reads the claims (`PAPAIA_STUDIO_CLAIM_*`), not sent by `admin apply` | [admin.md](../guides/admin.md#role-mapping) |
 | `BuilderClient` | External MCP client registration with class ceiling and switch; registered in the console, not sent by `admin apply` | [ADR-0008](../adr/0008-builder-clients-data-ceiling.md), [ADR-0099](../adr/0099-registered-chat-clients.md) |
 
 `papaia-studio admin apply --dry-run` shows the diff. New entries and changes that weaken protection wait
-for a second administrator (GOV-18); the command names them as `waiting for a second administrator` and
+for an approval (GOV-18), by a second administrator while four eyes are on; the command names them as `waiting for approval` and
 exits with an error when a document was refused. The control plane does not read these files at
 start-up. Starting point: [deploy/config-examples](../../deploy/config-examples/).
 
@@ -388,6 +389,7 @@ keys must all differ. See [services/control-plane/README.md](../../services/cont
 | `PAPAIA_STUDIO_CP_SIEM_BATCH_SIZE` / `_TIMEOUT_SECONDS` | `500` / `10` | Events per request and request timeout of the trail export (each scheduler tick sends at most 20 batches per tenant) |
 | `PAPAIA_STUDIO_CP_METRICS_TOKEN` | — | Bearer token for `/metrics` ([ADR-0069](../adr/0069-metrics-slo-and-tracing.md)); without it `/metrics` is open on the internal port |
 | `PAPAIA_STUDIO_CP_SECURITY_PROFILE` | `PAPAIA_SECURITY_PROFILE`, else `standard` | `standard` or `kritis` ([ADR-0068](../adr/0068-security-profile-kritis.md)); under `kritis` the start and catalog entries that weaken the installation are refused |
+| `PAPAIA_STUDIO_CP_STANDALONE_FOUR_EYES` | `on` | Four eyes of an installation without the papaia platform: `on` or `off` (Compose `PAPAIA_STUDIO_FOUR_EYES`, chart `governance.fourEyes`). Ignored in mode `suite` and with a platform catalog; `kritis` is always `on` ([four-eyes.md](../governance/four-eyes.md)) |
 | `PAPAIA_STUDIO_CP_DRAIN_DELAY_S` / `_SHUTDOWN_TIMEOUT_S` | `5` / `20` | Graceful drain on the stop signal, as `PAPAIA_STUDIO_DRAIN_DELAY_S` / `PAPAIA_STUDIO_SHUTDOWN_TIMEOUT_S` |
 | `PAPAIA_STUDIO_CP_MODE` | `standalone` | `suite` in the papaia stack (the add-on sets it): audit is read in `papaia-audit` only, so `/trail`, `/trail:verify`, `/trail/verify`, `/trail/export` and `/trail:reidentify` answer 404 and the console hides its audit page; the trail is still written ([ADR-0081](../adr/0081-audit-rows-through-the-kit-writer-with-correlation.md)). `standalone` keeps the routes |
 | `PAPAIA_STUDIO_CP_RUN_MIGRATIONS` | `true` | Apply migrations on `serve` (under an advisory lock); set `false` and run `papaia-studio-control-plane migrate` as a separate step if preferred |
@@ -413,6 +415,7 @@ keys must all differ. See [services/control-plane/README.md](../../services/cont
 | `PAPAIA_STUDIO_CP_TRAIL_MAPPING_KEY` / `_KEY_ID` | — (required, secret) / `k1` | Encrypts the pseudonym-to-person mapping (break-glass only) |
 | `PAPAIA_STUDIO_CP_ATTRIBUTE_SIGNING_KEY` | — (required, secret) | Signs stored qualification evidence |
 | `PAPAIA_STUDIO_CP_DATA_ENCRYPTION_KEY` | — (required, secret) | Encrypts personal fields at rest (principal cache, subject requests) |
+| `PAPAIA_STUDIO_CP_ALLOW_CHANGED_KEYS` | `false` | Start although one of the four keys above does not fit the stored data; otherwise the control plane refuses with exit status 4 ([backup-restore.md](backup-restore.md#when-a-key-does-not-fit)). Compose and add-on: `PAPAIA_STUDIO_ALLOW_CHANGED_KEYS` |
 | `PAPAIA_STUDIO_CP_SCIM_TOKENS` | — (secret) | `tenant=token,…`; one SCIM bearer token per tenant |
 | `PAPAIA_STUDIO_CP_DEFAULT_TENANT` / `PAPAIA_STUDIO_CP_DEFAULT_PRESET` | `default` / `midsize` | Tenant and preset before any policy is applied |
 | `PAPAIA_STUDIO_CP_DEPUTY_MAX_DAYS` | `PAPAIA_DEPUTY_MAX_DAYS`, else `90` | Longest reviewer deputy period in days, `1` to `1095` (three years, e.g. parental leave); a customer setting ([ADR-0074](../adr/0074-deputy-period-is-a-customer-setting.md)). Leave it empty so that Studio follows the suite-wide `PAPAIA_DEPUTY_MAX_DAYS`, which papaia Flow reads as well. Checked when a deputy is named; entries recorded earlier keep their end. `GET /api/v1/me` reports it as `deputy_max_days`. Helm: `global.deputyMaxDays`, override `controlPlane.deputyMaxDays` |
@@ -434,7 +437,7 @@ keys must all differ. See [services/control-plane/README.md](../../services/cont
 | `PAPAIA_STUDIO_CP_LOG_LEVEL` / `PAPAIA_STUDIO_CP_HOST` / `PAPAIA_STUDIO_CP_PORT` | `info` / `0.0.0.0` / `8080` | Server |
 | `PAPAIA_STUDIO_CP_LOG_FORMAT` | `json` | `json` or `text` (text only for development) |
 | `PAPAIA_STUDIO_CP_CATALOG_SEED_DIR` | — | Read-only directory `<tenant>/<collection>/<name>.yaml` (connectors, data-sources, views, llm-models). Missing entries are created at start-up without a second person (actor `system:seed`, trail `catalog.seed_applied`); existing entries are never overwritten (ADR-0035) |
-| `PAPAIA_STUDIO_CP_PLATFORM_SERVICES_FILE` | — | Platform catalog rendered by the core (`<PAPAIA_CONFIG_DIR>/platform/services.json`, mounted read-only at `/run/papaia/platform`; S-03, ADR-0070), checked with the shared contract package. Entries become offered connections ("Verwaltung › Anbindungen"), never connectors. Unset or absent: stand-alone, no platform connections. Its `approvals.four_eyes` is the four-eyes setting for reviews and connection approval ([four-eyes.md](../governance/four-eyes.md)); unset, absent or unreadable means `on` |
+| `PAPAIA_STUDIO_CP_PLATFORM_SERVICES_FILE` | — | Platform catalog rendered by the core (`<PAPAIA_CONFIG_DIR>/platform/services.json`, mounted read-only at `/run/papaia/platform`; S-03, ADR-0070), checked with the shared contract package. Entries become offered connections ("Verwaltung › Anbindungen"), never connectors. Unset or absent: stand-alone, no platform connections. Its `approvals.four_eyes` is the four-eyes setting for every approval ([four-eyes.md](../governance/four-eyes.md)); unset, absent or unreadable means `on` |
 | `PAPAIA_STUDIO_CP_PLATFORM_SERVICES_POLL_SECONDS` | `30` | How often the job `platform_catalog_sync` reads the catalog (5–30, own loop and lock); a new or removed entry shows within twice this |
 | `PAPAIA_STUDIO_CP_PLATFORM_GROUPS_FILE` | — | Group directory rendered by the core (`<PAPAIA_CONFIG_DIR>/platform/groups.json`, same read-only mount at `/run/papaia/platform`; RE-14): group ids, paths and display names, never members. Groups that are not technical are offered in the share dialog; shares bind to the group id. Read at most every 30 s, the last valid version is kept. Unset or absent: groups cannot be chosen |
 | `PAPAIA_STUDIO_CP_PLATFORM_SERVICES_TENANT` | `PAPAIA_STUDIO_CP_DEFAULT_TENANT` | Tenant the offered sources belong to |

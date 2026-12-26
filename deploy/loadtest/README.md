@@ -25,6 +25,7 @@ cd tests/e2e && PAPAIA_STUDIO_E2E_BASE_URL=https://papaia-studio.localhost \
 # development stack (deploy/compose, profile dev) must be up
 make loadtest                                  # PROFILE=load, about 5 minutes
 make loadtest LOADTEST_PROFILE=smoke           # 30 seconds, 2 virtual users
+make loadtest LOADTEST_PROFILE=hold            # 5 minutes, 4 of them at the peak
 make loadtest LOADTEST_PROFILE=soak            # 34 minutes, 20 virtual users
 ```
 
@@ -44,14 +45,18 @@ Pass criteria (k6 thresholds; k6 exits non-zero when one fails):
 | `studio_api_duration` p95 (catalog, launch, frames) | < 500 ms |
 | `studio_errors` (any failed check per iteration) | < 0.5 % |
 
-Rate limits apply per person: with many virtual users per development user the
-gateway answers `429` by design. Keep `vus / users` below the per-person RPC
-limit, or add synthetic users to the development realm.
+Rate limits apply per person and app (20 calls per second): with many virtual users per development
+user the gateway answers `429` by design. The six users of the script are enough for about 60 virtual
+users; name more with `LOADTEST_USERS=q1-builder,q2-builder,...` (anyone from qualification Q1 can create
+the app of `setup()`).
+
+Every run publishes one app per user and leaves it there, and the catalog request takes longer the
+more apps there are. Compare only runs with a similar number of apps, or start with fresh volumes.
 
 ## Sizing
 
 The table is the reporting format for measured results. **No value has been
-measured yet**; the figures in `docs/operations/installation.md` (pilot, ≤ 500
+measured on server hardware yet**; the figures in `docs/operations/installation.md` (pilot, ≤ 500
 users: 4 vCPU, 8 GB RAM) are an estimate, not a measurement. Fill a row only
 from a real run, and record stack version, host and k6 summary file with it.
 
@@ -62,12 +67,14 @@ from a real run, and record stack version, host and k6 summary file with it.
 | Helm, 3 nodes, 2 gateway + Redis | 3 × 4 vCPU / 8 GB | – | – | – | – | not measured |
 | Helm, 3 nodes, 3 gateway + HPA + Redis | 3 × 8 vCPU / 16 GB | – | – | – | – | not measured |
 
-A laptop measurement (not a sizing row: 30 virtual users pass, 40 fail on RPC p95, gateway
-CPU-bound) is recorded with per-service CPU and memory in
-[docs/operations/high-availability.md](../../docs/operations/high-availability.md#laptop-measurement-2026-11-16).
-`LOADTEST_PEAK_VUS` (default 30) sets the peak of `PROFILE=load` for the stepwise search.
+Laptop measurements (not sizing rows) are recorded in
+[docs/operations/high-availability.md](../../docs/operations/high-availability.md#laptop-limited-to-4-vcpu-2026-12-26).
+The latest, with the stack limited to 4 vCPU and 45 apps: 70 virtual users held for four minutes pass,
+80 fail on API p95 (measured before the catalog request became cheaper). Language models, document reading and real connectors are not part of the test.
+`LOADTEST_PEAK_VUS` (default 30) sets the peak of `PROFILE=load` and `PROFILE=hold` for the stepwise search.
 
-Method: run `PROFILE=load` three times per topology, take the median of the
+Method: run `PROFILE=hold` three times per topology (`PROFILE=load` only rises to the peak and leaves
+it at once, so it passes with more virtual users), take the median of the
 three p95 values, and raise virtual users in steps of 10 until a threshold
 fails; the last passing step is the row's "peak virtual users". LLM backends
 are excluded: `llm.chat` latency belongs to the model server, not the platform.

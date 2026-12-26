@@ -23,11 +23,11 @@ import json
 import logging
 import re
 import secrets
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
-from urllib.parse import parse_qsl, quote, urlencode
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from markupsafe import Markup
 from papaia_kit import __version__ as KIT_VERSION  # noqa: N812 - a constant
@@ -415,6 +415,12 @@ class ConsoleFrame:
         me = catalog.surface("me") if catalog is not None else None
         return me.public_url if me is not None else None
 
+    def _my_area_origin(self) -> str | None:
+        parts = urlsplit(self.my_area() or "")
+        if parts.scheme not in {"http", "https"} or not parts.netloc:
+            return None
+        return f"{parts.scheme}://{parts.netloc}"
+
     @property
     def platform_dir(self) -> Path | None:
         """The folder of the catalog (the logo lies next to it)."""
@@ -431,11 +437,13 @@ class ConsoleFrame:
         title: str,
         level: int = 0,
         breadcrumb: Sequence[tuple[str, str]] = (),
+        nav_roles: Collection[str] | None = None,
     ) -> dict[str, Any]:
         """A ``papaia.shell-input/1`` document for one console page.
 
-        The navigation lists the entries the person's roles and qualification
-        ``level`` pass (:mod:`papaia_studio_gateway.console_nav`).
+        The navigation lists the entries the person's roles (``nav_roles``
+        when they differ from those shown) and qualification ``level`` pass
+        (:mod:`papaia_studio_gateway.console_nav`).
         """
         catalog = self.current_catalog()
         doc: dict[str, Any] = {
@@ -458,7 +466,11 @@ class ConsoleFrame:
             },
             # The kit adds "Übersicht" first.
             "nav": navigation(
-                path=path, roles=roles, level=level, lang=shown.lang, catalog=catalog
+                path=path,
+                roles=roles if nav_roles is None else nav_roles,
+                level=level,
+                lang=shown.lang,
+                catalog=catalog,
             ),
         }
         if catalog is None or catalog.branding is None:
@@ -497,6 +509,7 @@ class ConsoleFrame:
         content: Markup | None = None,
         level: int = 0,
         query: str = "",
+        nav_roles: Collection[str] | None = None,
     ) -> str:
         """The HTML document of a console page.
 
@@ -513,6 +526,7 @@ class ConsoleFrame:
             title=page_title,
             level=level,
             breadcrumb=breadcrumb,
+            nav_roles=nav_roles,
         )
         if content is None:
             back = way_back(path, query, self.current_catalog(), shown.lang)
@@ -576,7 +590,10 @@ class ConsoleFrame:
         """
         base = self.public_url.rstrip("/")
         frames = self.app_origin or "'none'"
-        forms = " ".join(("'self'", self.issuer_origin)) if self.issuer_origin else "'self'"
+        # Signing out ends at the issuer; language and appearance end in My area, on
+        # its own host. The browser checks the target of the redirect as well.
+        targets = dict.fromkeys(filter(None, (self.issuer_origin, self._my_area_origin())))
+        forms = " ".join(("'self'", *targets))
         scripts = " ".join(
             (base + self.assets.script, base + "/assets/", f"{base}/_kit/{KIT_VERSION}/js/shell.js")
         )

@@ -112,8 +112,8 @@ has seen; every path below checks the frame label. "Gateway" refers to
 | LLM prompts | Frame label is the prompt class; routing to an approved backend or `ifc_llm_label` | Gateway `test_ifc_attacks.py` | Backend location is declared by administrators; changes need four eyes |
 | Recordings to the speech model | Only backends of the existing model catalog; class of the call = frame label joined with the class of the permission; refused when no backend is approved for it. App code never holds the audio and cannot choose the backend | Gateway `test_speech.py` (`test_no_backend_for_the_class_is_refused_and_audited`, `test_the_call_is_as_sensitive_as_the_frame`) | The recording leaves the platform when the operator chose a backend outside it. What that backend stores is its operator's decision |
 | Exports and egress | Class rule, allowlisted targets, audience groups, watermark | Gateway `test_ifc_attacks.py`, `test_postgres.py` | None known |
-| Redirecting a connector, data source, view or LLM backend | Four eyes (`202`, `pending_change_id`), step-up, control-plane channel check, refused link-local and metadata addresses | Control plane `test_catalog_four_eyes.py` | Two colluding administrators; private network targets are allowed |
-| Widening the link allowlist | Weaker tenant settings need a second platform administrator | Control plane `test_catalog_four_eyes.py`, `test_console_routes.py` | As above |
+| Redirecting a connector, data source, view or LLM backend | Four eyes (`202`, `pending_change_id`), step-up, control-plane channel check, refused link-local and metadata addresses | Control plane `test_catalog_four_eyes.py` | Two colluding administrators, or one while the platform four-eyes setting is off (never in `kritis`, [four-eyes.md](../governance/four-eyes.md)); private network targets are allowed |
+| Widening the link allowlist | Weaker tenant settings need an approval, by a second platform administrator while the platform four-eyes setting is on | Control plane `test_catalog_four_eyes.py`, `test_console_routes.py` | As above |
 
 ## Verifying
 

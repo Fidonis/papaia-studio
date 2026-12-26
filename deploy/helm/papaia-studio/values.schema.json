@@ -319,6 +319,12 @@
             "large"
           ]
         },
+        "fourEyes": {
+          "enum": [
+            "on",
+            "off"
+          ]
+        },
         "configFiles": {
           "type": "object",
           "propertyNames": {

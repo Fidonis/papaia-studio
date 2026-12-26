@@ -10,6 +10,17 @@ const PREVIEW: PublishPreview = {
   capability_diff: [{ kind: "store_column", op: "added", subject: "requests.requester", tier: "H", before: null, after: null }],
   tier: "H",
   approvers: ["data_owner", "iso"],
+  approval: {
+    when: "before_use",
+    reason: "required",
+    days: 5,
+    distinct_people: true,
+    rules_version: 0,
+    entries: [
+      { key: "data_owner", origin: "preset", because: null, alternatives: [{ kind: "role", role: "data_owner", label: null }] },
+      { key: "iso", origin: "egress", because: null, alternatives: [{ kind: "role", role: "iso", label: null }] },
+    ],
+  },
   sla_working_days: 5,
   data_sheet: {
     purpose: null,
@@ -94,7 +105,7 @@ describe("PublishDialog", () => {
     await next();
     expect(screen.getByText("requests.requester")).toBeInTheDocument();
     expect(screen.getByText("Table column")).toBeInTheDocument();
-    expect(screen.getByText(/Approval by: Data owner, Information security\. Target: 5 working days\./u)).toBeInTheDocument();
+    expect(screen.getByText(/must be approved by: Data owner and Information security\. Target: within 5 working days\./u)).toBeInTheDocument();
     await next();
     expect(screen.getByText("Personal data", { selector: "dd" })).toBeInTheDocument();
   });
@@ -144,6 +155,24 @@ describe("PublishDialog", () => {
     expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
   });
 
+  it("leads on to the data sheet while only its answers are missing, as the server reports them", async () => {
+    const missing = (code: string) => ({ code, severity: "block" as const, message_key: `check.${code}`, detail: null, file: null, line: null });
+    const report = { blocked: true, counts: { info: 0, warn: 0, block: 2 }, findings: [missing("manifest.purpose_missing"), missing("manifest.retention_missing")] };
+    const { unmount } = open({ ...PREVIEW, check_report: report }, {}, { simple: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Next" })); // the audience
+    expect(await screen.findByText(/Say what the app is for/u)).toBeInTheDocument();
+    expect(screen.getByText(/Set how long entries are kept/u)).toBeInTheDocument();
+    expect(screen.queryByText(/blocks publication/iu)).toBeNull();
+    await next();
+    await next();
+    expect(screen.getByRole("textbox", { name: /Purpose/u })).toBeInTheDocument();
+    unmount();
+    // Anything else that blocks still ends the way here.
+    open({ ...PREVIEW, check_report: { ...report, findings: [...report.findings, missing("js.network_api")] } }, {}, { simple: true });
+    await userEvent.click(await screen.findByRole("button", { name: "Next" }));
+    expect(await screen.findByRole("button", { name: "Next" })).toBeDisabled();
+  });
+
   it("cannot be sent when the purpose is forbidden", async () => {
     open({ ...PREVIEW, purpose_required: false, retention_required: false, forbidden_purpose: true });
     await screen.findByText("Green – no blockers or warnings");
@@ -155,7 +184,7 @@ describe("PublishDialog", () => {
 
   it("reports auto-promotion with sampling", async () => {
     open(
-      { ...PREVIEW, capability_diff: [], approvers: [], tier: "G", purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote" },
+      { ...PREVIEW, capability_diff: [], approvers: [], approval: { when: "none", reason: "unchanged", entries: [], days: 0, distinct_people: true, rules_version: 0 }, tier: "G", purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote" },
       { "POST /api/v1/apps/app-1/releases": { id: "r", status: "approved", promoted_at: "2026-11-14T10:00:00Z", sampled: true } },
     );
     await screen.findByText("Green – no blockers or warnings");
@@ -163,7 +192,7 @@ describe("PublishDialog", () => {
     expect(screen.getByText("No changes to permissions.")).toBeInTheDocument();
     await next();
     await next();
-    expect(screen.getByText(/No review needed/u)).toBeInTheDocument();
+    expect(screen.getByText(/Nobody has to approve it/u)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(await screen.findByText("Released, sample review follows")).toBeInTheDocument();
   });

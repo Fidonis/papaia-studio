@@ -35,15 +35,22 @@ from papaia_studio_control_plane.models import (
     Release,
     Review,
 )
-from papaia_studio_control_plane.roles import Role, review_recipients
+from papaia_studio_control_plane.roles import Role
+from papaia_studio_control_plane.services import approval_debt, approval_rules, shares
 from papaia_studio_control_plane.services import apps as app_service
+from papaia_studio_control_plane.services.approval_debt import POST_REVIEW_ACTOR
 from papaia_studio_control_plane.services.common import (
     app_owner_level,
     get_app,
+    lock_apps,
     owner_subs,
     recert_interval,
 )
-from papaia_studio_control_plane.services.notifications import notify, notify_role
+from papaia_studio_control_plane.services.notifications import (
+    notify,
+    notify_approvers,
+    notify_role,
+)
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.principals import is_team_member, principal_from_cache
 from papaia_studio_control_plane.services.tenant_settings import load_tenant_settings
@@ -729,20 +736,15 @@ async def run_review_sla(ctx: AppContext, session: AsyncSession, now: datetime) 
     for review in rows:
         review.overdue_notified_at = now
         preset = await active_preset(ctx, session, review.tenant_id)
-        recipients = {
-            r: None
-            for role in review.required_roles
-            for r in review_recipients(role, preset.review_fallback.notify_roles)
-        }
-        for recipient in recipients:
-            await notify_role(
-                session,
-                review.tenant_id,
-                recipient,
-                "review.overdue",
-                app_id=review.app_id,
-                data={"review_id": str(review.id)},
-            )
+        await notify_approvers(
+            session,
+            review.tenant_id,
+            approval_rules.entries_of(review),
+            preset.review_fallback.notify_roles,
+            "review.overdue",
+            app_id=review.app_id,
+            data={"review_id": str(review.id)},
+        )
     return len(rows)
 
 
@@ -751,8 +753,14 @@ def legacy_recert_due(now: datetime, data_class: DataClass) -> datetime:
     return add_months(now, recert_interval(class_tier(data_class)))
 
 
-#: Actor of the private system release written by the post-review revert (M9).
-POST_REVIEW_ACTOR = "system:post-review"
+async def _owing_release(session: AsyncSession, app: App, reviewed: Release) -> Release | None:
+    """The live version that owes the review of ``reviewed``, if any."""
+    if app.current_release_id is None or app.current_release_id == reviewed.id:
+        return reviewed if app.current_release_id is not None else None
+    current = await session.get(Release, app.current_release_id)
+    if current is None or current.number < reviewed.number:
+        return None  # rolled back to an earlier version
+    return None if await approval_debt.met_requirement(session, current) else current
 
 
 async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: datetime) -> int:
@@ -766,26 +774,37 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
     are told. The open review stays open: approving it lets the owners
     request the wider reach again. Presets with ``notify`` keep the 0.1
     behaviour (``run_review_sla``).
+
+    The version that is live now is turned back, also when it is a successor
+    of the one the review names (versions of earlier Studio releases did not
+    take the open review along).
     """
+    overdue = (Review.kind == "post", Review.status == "open", Review.due_at < now)
+    # The apps first, before a review or the trail; what changed meanwhile is asked again.
+    apps = (await session.execute(select(Review.app_id).where(*overdue))).scalars().all()
+    await lock_apps(session, apps)
     rows = (
         await session.execute(
             select(Review, Release)
             .join(Release, Release.id == Review.release_id)
-            .where(Review.kind == "post", Review.status == "open", Review.due_at < now)
-            .with_for_update(of=Review, skip_locked=True)
+            .where(*overdue, Review.app_id.in_(apps))
+            .with_for_update(of=Review)
+            .execution_options(populate_existing=True)
         )
     ).all()
     reverted = 0
-    for review, release in rows:
+    for review, reviewed in rows:
         preset = await active_preset(ctx, session, review.tenant_id)
-        if preset.post_review.on_overdue != "revert_private":
+        if (review.on_overdue or preset.post_review.on_overdue) != "revert_private":
             continue
         app = await get_app(session, review.tenant_id, review.app_id, for_update=True)
+        release = await _owing_release(session, app, reviewed)
+        if release is None:
+            continue
         manifest = dict(release.manifest or {})
         spec = dict(manifest.get("spec") or {})
-        if (
-            app.current_release_id != release.id
-            or (spec.get("visibility") or {}).get("reach") == "private"
+        if (spec.get("visibility") or {}).get("reach") == "private" and not await shares.is_shared(
+            session, app
         ):
             continue
         spec["visibility"] = {"reach": "private"}
@@ -826,9 +845,7 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
         )
         session.add(private)
         await session.flush()
-        app.current_release_id = private.id
-        app.reach = "private"
-        app.updated_at = now
+        suspended = await app_service.turn_private(ctx, session, app, private, now)
         await ctx.trail.append(
             session,
             tenant=app.tenant_id,
@@ -836,7 +853,11 @@ async def run_post_review_revert(ctx: AppContext, session: AsyncSession, now: da
             actor_sub=POST_REVIEW_ACTOR,
             now=now,
             subject={"app_id": str(app.id), "release_id": str(release.id)},
-            data={"private_release_id": str(private.id), "review_id": str(review.id)},
+            data={
+                "private_release_id": str(private.id),
+                "review_id": str(review.id),
+                "shares_waiting": suspended,
+            },
         )
         owners = await owner_subs(session, app)
         for sub in sorted(set(owners.values())):

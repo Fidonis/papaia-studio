@@ -219,6 +219,9 @@ class App(Base):
     created_by: Mapped[str] = mapped_column(String(SUB_LEN))
     forked_from_app_id: Mapped[uuid.UUID | None]
     forked_from_commit: Mapped[str | None] = mapped_column(String(64))
+    #: What a copy brought along (``services/provenance.py``): pseudonyms of the authors
+    #: and whether an uploaded file is in it. ``None``: no copy, or an older one.
+    origin: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     current_release_id: Mapped[uuid.UUID | None]
     tier: Mapped[str | None] = mapped_column(String(1))
     data_class: Mapped[str | None] = mapped_column(String(32))
@@ -445,6 +448,8 @@ class Release(Base):
     dependencies: Mapped[dict[str, Any]]
     author_snapshot: Mapped[dict[str, Any]]
     reviewed: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Approved by the author herself (``reviewed`` is set too).
+    self_approved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     sampled: Mapped[bool] = mapped_column(Boolean, default=False)
     promote_on_approval: Mapped[bool] = mapped_column(Boolean, default=True)
     status: Mapped[str] = mapped_column(String(16))
@@ -472,7 +477,15 @@ class Review(Base):
     release_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("releases.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(String(8))
     tier: Mapped[str] = mapped_column(String(1))
+    #: Keys of the entries that must be decided; for one approver role its name.
     required_roles: Mapped[list[Any]]
+    #: Who may decide each entry, frozen with names (``ApprovalEntry.to_dict``);
+    #: empty for reviews of earlier releases, which name roles only.
+    entries: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
+    #: Reassignments so far; only decisions of the current round count.
+    round: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: ``notify`` or ``revert_private`` of the rule; ``None``: the preset decides.
+    on_overdue: Mapped[str | None] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(16), default="open", index=True)
     claimed_by: Mapped[str | None] = mapped_column(String(SUB_LEN))
     claimed_at: Mapped[datetime | None]
@@ -481,6 +494,9 @@ class Review(Base):
     #: Second escalation stage (S2): the preset's fallback roles were notified.
     escalated_at: Mapped[datetime | None]
     closed_at: Mapped[datetime | None]
+    #: The version that ran when the review was opened: an approval puts its own version
+    #: live only while that one still runs. ``None``: none ran, or an older review.
+    running_release_id: Mapped[uuid.UUID | None]
     created_at: Mapped[datetime] = _created()
 
 
@@ -495,6 +511,9 @@ class ReviewDecision(Base):
     approver_sub: Mapped[str] = mapped_column(String(SUB_LEN))
     role: Mapped[str] = mapped_column(String(32))
     decision: Mapped[str] = mapped_column(String(8))
+    round: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: The author approved her own version (the platform's four eyes are off).
+    self_approval: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     reason: Mapped[str | None] = mapped_column(Text)
     delegated_from: Mapped[str | None] = mapped_column(String(SUB_LEN))
     created_at: Mapped[datetime] = _created()
@@ -554,6 +573,8 @@ class Notification(Base):
     tenant_id: Mapped[str] = _tenant()
     recipient_sub: Mapped[str | None] = mapped_column(String(SUB_LEN), index=True)
     recipient_role: Mapped[str | None] = mapped_column(String(32), index=True)
+    #: Directory group id; its members read the notice.
+    recipient_group: Mapped[str | None] = mapped_column(String(255), index=True)
     kind: Mapped[str] = mapped_column(String(48))
     app_id: Mapped[uuid.UUID | None]
     data: Mapped[dict[str, Any]] = mapped_column(default=dict)
@@ -874,7 +895,7 @@ class KillSwitchState(Base):
 
 
 class PolicyVersion(Base):
-    """A versioned policy document (preset); activation needs a second person."""
+    """A versioned policy document (preset); activation needs an approval."""
 
     __tablename__ = "policy_versions"
     __table_args__ = (UniqueConstraint("tenant_id", "kind", "version"),)
@@ -1157,7 +1178,7 @@ class ConfigDocument(Base):
 
 
 class ConfigChange(Base):
-    """A configuration change waiting for a second administrator (four eyes)."""
+    """A configuration change waiting for an approval (four eyes)."""
 
     __tablename__ = "config_changes"
     __table_args__ = (Index("ix_config_changes_tenant_status", "tenant_id", "status"),)
@@ -1448,7 +1469,7 @@ class TenantBranding(Base):
     ``tagline`` ``None`` means the default line, an empty string hides it. The
     logo is stored inline: it is at most 512 KiB and read rarely (its URL
     carries the content hash, so browsers cache it). A proposed logo waits in
-    ``pending_logo*`` until a second administrator approves it (ADR-0030).
+    ``pending_logo*`` until it is approved (ADR-0030).
     """
 
     __tablename__ = "tenant_branding"

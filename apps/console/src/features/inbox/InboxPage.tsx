@@ -47,6 +47,7 @@ type Kind =
   | "assigned_entry"
   | "build_request"
   | "integration_request"
+  | "approval_unreachable"
   | "run_approval"
   | "run_form"
   | "run_review"
@@ -69,6 +70,7 @@ const KINDS: readonly Kind[] = [
   "assigned_entry",
   "build_request",
   "integration_request",
+  "approval_unreachable",
   "run_approval",
   "run_form",
   "run_review",

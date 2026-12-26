@@ -18,6 +18,10 @@ const REVIEW: ReviewDetail = {
     kind: "pre",
     status: "open",
     required_roles: ["team_reviewer", "data_owner"],
+    entries: [
+      { key: "team_reviewer", origin: "preset", because: null, alternatives: [{ kind: "role", role: "team_reviewer", label: null }] },
+      { key: "data_owner", origin: "preset", because: null, alternatives: [{ kind: "role", role: "data_owner", label: null }] },
+    ],
     decisions: [{ role: "team_reviewer", decision: "approve", created_at: "2026-11-11T09:00:00Z", decided_by_name: "Rolf Second" }],
     claimed_by: null,
     claimed_by_me: false,
@@ -87,6 +91,15 @@ describe("ReviewDecisionDialog", () => {
     expect(call?.headers["x-papaia-studio-csrf"]).toBe("csrf-from-session");
     expect(call?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/u);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("says that an approved version waits for the app's owners when another one runs by now", async () => {
+    renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={() => undefined} />, {
+      routes: { "POST /api/v1/reviews/rv-1:approve": { id: "rv-1", waits_for_owner: true } },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /Reason/u }), "Purpose and fields are fine");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(await screen.findByText(/The version does not run yet/u)).toBeInTheDocument();
   });
 
   it("requires a written reason for an approval too", async () => {
@@ -274,6 +287,8 @@ describe("openRoles", () => {
     delete older.my_roles;
     expect(myOpenRoles({ ...REVIEW, review: older })).toEqual([]);
     expect(myOpenRoles(REVIEW)).toEqual(["data_owner"]);
-    expect(openRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["mystery", "iso"], decisions: [] } })).toEqual(["iso"]);
+    expect(openRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["entry-1f", "iso"], decisions: [] } })).toEqual(["entry-1f", "iso"]);
+    // A colleague decides as `peer` (profiles for small organisations).
+    expect(myOpenRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["peer"], my_roles: ["peer"], decisions: [] } })).toEqual(["peer"]);
   });
 });

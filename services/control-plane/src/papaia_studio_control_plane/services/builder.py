@@ -36,6 +36,7 @@ import binascii
 import difflib
 import hashlib
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
@@ -56,15 +57,17 @@ from papaia_studio_control_plane.models import (
     Preview,
     PrincipalRecord,
     Release,
+    Review,
 )
+from papaia_studio_control_plane.services import approval_debt, approval_rules, four_eyes
 from papaia_studio_control_plane.services import apps as app_service
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.common import OwnerRole, get_app, owner_subs
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.principals import audience_size
+from papaia_studio_core.approvals import ApprovalMode, ApprovalRequirement
 from papaia_studio_core.checks import Bundle, CheckConfig, run_checks
-from papaia_studio_core.diff import promotion_decision
-from papaia_studio_core.manifest import Manifest, Reach
+from papaia_studio_core.manifest import Manifest, Reach, manifest_from_mapping
 from papaia_studio_core.risk import RiskTier, WorksCouncilRoute, classify
 from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
 
@@ -234,6 +237,8 @@ class PublishPreview:
     capability_diff: list[dict[str, Any]] = field(default_factory=list)
     tier: str = "G"
     approvers: list[str] = field(default_factory=list)
+    #: Wire shape of ``ApprovalOut``.
+    approval: dict[str, Any] | None = None
     sla_working_days: int = 0
     review_required: bool = False
     outcome: str = "blocked"
@@ -299,6 +304,43 @@ async def _owners_status(
     }
 
 
+def _approval(
+    route: app_service.ReviewRoute | None,
+    requirement: ApprovalRequirement,
+    debts: Sequence[Review],
+    tier: RiskTier,
+    *,
+    distinct: bool,
+    rejected: bool = False,
+) -> dict[str, Any]:
+    """The answer to "who approves this, and when" for the preview."""
+    entries: list[dict[str, Any]] = [e.to_dict() for e in requirement.entries]
+    when, reason, days = "before_use", "required", requirement.days
+    if route is None:
+        when, entries, days = "none", [], 0
+        if tier is RiskTier.G:
+            reason = "harmless"
+        else:
+            reason = "rule" if requirement.mode is ApprovalMode.NONE else "unchanged"
+    elif route == "inherited":
+        when, reason = "live_first", "owed"
+        entries = approval_rules.entries_of(debts[0])
+    elif route == "post":
+        when = "live_first"
+    elif rejected:
+        reason = "rejected"
+    elif requirement.untrusted is not None:
+        reason = requirement.untrusted
+    return {
+        "when": when,
+        "reason": reason,
+        "entries": approval_rules.entries_out(entries),
+        "days": days,
+        "distinct_people": distinct,
+        "rules_version": requirement.rules_version,
+    }
+
+
 async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by step
     ctx: AppContext, session: AsyncSession, actor: Actor, app_id: uuid.UUID, name: str
 ) -> PublishPreview:
@@ -309,17 +351,18 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
     preset = await active_preset(ctx, session, actor.tenant)
     catalog = await load_catalog(session, actor.tenant)
     bundle = Bundle.from_mapping(state.files)
-    previous = (
-        await session.get(Release, app.current_release_id) if app.current_release_id else None
-    )
+    running = await session.get(Release, app.current_release_id) if app.current_release_id else None
+    base = await approval_debt.comparison_base(session, app)
     report = run_checks(
         bundle,
         CheckConfig(
             preset=preset,
             catalog=catalog,
             author=actor.principal,
-            previous=await app_service.previous_snapshot(ctx, previous),
+            previous=await app_service.previous_snapshot(ctx, base),
+            running=None if running is None else manifest_from_mapping(running.manifest),
             app_version="preview",
+            force_review=app.audit_relevant_forced,
         ),
     )
     report_dict = {k: v for k, v in report.to_dict().items() if k != "sbom"}
@@ -346,20 +389,37 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
     if manifest.metadata.team != app.team:
         result.team_change = {"before": app.team, "after": manifest.metadata.team}
     diff = report.diff
-    digest = release_digest(bundle.files)
-    promotion = promotion_decision(
-        diff, preset, release_digest=digest, report_relevant=manifest.metadata.report_relevant
+    # Sampling is decided at request time; the preview never samples.
+    debts = await approval_debt.open_debts(session, app)
+    requirement = await approval_rules.requirement_for(
+        ctx,
+        session,
+        app,
+        manifest,
+        state.draft.head_sha,
+        risk,
+        preset,
+        personal=actor.principal.is_personal_account,
     )
-    needs_review = diff.requires_review and risk.tier > RiskTier.G
+    route, requirement = await app_service.review_route(
+        session,
+        app,
+        release_digest(bundle.files),
+        risk,
+        requirement,
+        preset,
+        diff,
+        debts,
+        now,
+    )
     if report.blocked or risk.blocked or error is not None:
         outcome = "blocked"
-    elif needs_review and not risk.post_review_allowed:
+    elif route == "pre":
         outcome = "review"
-    elif needs_review:
+    elif route is not None:
         outcome = "post_review"
     else:
         outcome = "auto_promote"
-    del promotion  # sampling is decided at request time; the preview never samples
     scopes = sorted(scopes_from_manifest(manifest))
     data_class = catalog.data_class_of_manifest(manifest)
     personal = data_class.value not in {"public", "internal"}
@@ -375,11 +435,23 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
         for c in diff.changes
     ]
     result.tier = risk.tier.value
-    result.approvers = [r.value for r in risk.required_approver_roles]
-    result.sla_working_days = risk.sla_working_days
-    result.review_required = needs_review
+    result.approvers = list(requirement.keys)
+    result.approval = _approval(
+        route,
+        requirement,
+        debts,
+        risk.tier,
+        distinct=risk.tier is RiskTier.K or four_eyes.current(ctx.settings).required,
+        rejected=await approval_debt.last_rejection(session, app) is not None,
+    )
+    result.sla_working_days = requirement.days if route == "post" else risk.sla_working_days
+    result.review_required = route is not None
     result.outcome = outcome
-    result.purpose_required = personal and not manifest.metadata.purpose
+    # The same rule as the check `manifest.purpose_missing`, or the dialog lets a missing
+    # purpose pass and the last step refuses it.
+    result.purpose_required = (
+        personal or risk.tier >= RiskTier.T
+    ) and not manifest.metadata.purpose
     result.retention_required = (
         bool(manifest.spec.store.tables) and personal and manifest.metadata.retention_days is None
     )

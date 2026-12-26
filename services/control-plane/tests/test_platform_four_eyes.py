@@ -8,8 +8,10 @@ The only setting is ``approvals.four_eyes`` in the platform catalogue; profile
   ``STUDIO-REVIEW-001``, which names the missing second person. A connection
   needs a second person.
 * Off: the author holding the reviewer role approves alone, an administrator
-  approves her own connection; both are flagged ``selbstfreigabe: true``.
-* Lifting a kill switch needs a second person whatever the setting says.
+  approves her own connection and her own other configuration; each is
+  flagged ``selbstfreigabe: true``.
+* Lifting a kill switch follows the setting too (Fidonis/papaia#808); the
+  other approvals are covered in ``test_four_eyes_single_switch.py``.
 """
 
 from __future__ import annotations
@@ -308,11 +310,12 @@ async def test_kritis_refuses_a_self_approved_connection(
     assert alone.status_code == 403, alone.text
 
 
-async def test_off_does_not_open_other_configuration_to_self_approval(
-    api: Any, ctx: AppContext, tmp_path: Path
+@pytest.mark.parametrize("value", ["off", "on"])
+async def test_other_configuration_follows_the_setting(
+    api: Any, ctx: AppContext, tmp_path: Path, value: str
 ) -> None:
-    """Only connections follow the setting here; role mappings keep their second person."""
-    _catalogue(ctx, tmp_path, "off")
+    """Role mappings follow the setting like connections (Fidonis/papaia#808)."""
+    _catalogue(ctx, tmp_path, value)
     padmin = {"roles": ("platform_admin",)}
     proposed = await api.request(
         "PUT",
@@ -331,17 +334,22 @@ async def test_off_does_not_open_other_configuration_to_self_approval(
     alone = await api.request(
         "POST", f"/api/v1/config-changes/{change}:approve", "u-dana", claims=padmin
     )
-    assert alone.status_code == 403, alone.text
+    if value == "on":
+        assert alone.status_code == 403, alone.text
+        assert alone.json()["code"] == "four_eyes_required"
+        return
+    assert alone.status_code == 200, alone.text
+    (event,) = await _events(ctx, "config.approved")
+    assert event.body["data"]["selbstfreigabe"] is True
 
 
 # -- kill switch ------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("value", ["off", "on"])
-async def test_lifting_a_kill_switch_needs_a_second_person(
-    flow: Any, ctx: AppContext, tmp_path: Path, value: str
+async def test_on_lifting_a_kill_switch_needs_a_second_person(
+    flow: Any, ctx: AppContext, tmp_path: Path
 ) -> None:
-    _catalogue(ctx, tmp_path, value)
+    _catalogue(ctx, tmp_path, "on")
     app = await flow.create_app("calc")
     ops = {**KILL, "person": "p-ops"}
     triggered = await flow.api.request(

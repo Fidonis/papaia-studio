@@ -41,6 +41,7 @@ from papaia_studio_control_plane.errors import ProblemError, conflict, not_found
 from papaia_studio_control_plane.gitstore import FileChange
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import App, BundleImport, Release
+from papaia_studio_control_plane.services import approval_debt
 from papaia_studio_control_plane.services import apps as app_service
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.common import get_app
@@ -57,7 +58,7 @@ from papaia_studio_core.importing import (
     read_archive,
     read_files,
 )
-from papaia_studio_core.manifest import MANIFEST_FILENAME
+from papaia_studio_core.manifest import MANIFEST_FILENAME, manifest_from_mapping
 from papaia_studio_core.vetted import DirectoryVendorStore, VendorStore
 
 __all__ = [
@@ -171,16 +172,16 @@ async def _report(
     """Run the whole pipeline on ``files`` and add the import's own info findings."""
     preset = await active_preset(ctx, session, actor.tenant)
     catalog = await load_catalog(session, actor.tenant)
-    previous = (
-        await session.get(Release, app.current_release_id) if app.current_release_id else None
-    )
+    running = await session.get(Release, app.current_release_id) if app.current_release_id else None
+    base = await approval_debt.comparison_base(session, app)
     report = run_checks(
         Bundle.from_mapping(files),
         CheckConfig(
             preset=preset,
             catalog=catalog,
             author=actor.principal,
-            previous=await app_service.previous_snapshot(ctx, previous),
+            previous=await app_service.previous_snapshot(ctx, base),
+            running=None if running is None else manifest_from_mapping(running.manifest),
             app_version="import",
         ),
     )

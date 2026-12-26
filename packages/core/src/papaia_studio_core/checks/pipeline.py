@@ -75,7 +75,10 @@ class CheckConfig:
     preset: Preset = field(default_factory=load_preset)
     catalog: CatalogView | None = None
     author: Principal | None = None
+    #: The version the diff compares with: the last one that met its requirement.
     previous: ReleaseSnapshot | None = None
+    #: Manifest of the version that runs now, when it is another one; its data exists.
+    running: Manifest | None = None
     dependency_allowlist: DependencyAllowlist | None = None
     license_policy: LicensePolicy = field(default_factory=LicensePolicy)
     size_limits: SizeLimits = field(default_factory=SizeLimits)
@@ -240,7 +243,9 @@ def run_checks(bundle: Bundle, config: CheckConfig | None = None) -> CheckReport
                     f"{change.kind.value} {change.op.value} {change.subject} [{change.tier.value}]",
                 )
             )
-        previous_manifest = config.previous.manifest if config.previous is not None else None
+        previous_manifest = config.running or (
+            config.previous.manifest if config.previous is not None else None
+        )
         findings.extend(
             Finding(Severity.WARN, CheckCode.STORE_DATA_HIDDEN, config.manifest_path, None, column)
             for column in hidden_store_data(previous_manifest, manifest)

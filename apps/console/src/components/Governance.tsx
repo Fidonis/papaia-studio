@@ -29,6 +29,9 @@ const STATUS_TONE: Readonly<Record<ReleaseStatus, BadgeTone>> = {
   testgroup: "info",
   post_review_pending: "warning",
   reviewed: "success",
+  self_approved: "warning",
+  no_approval_needed: "neutral",
+  rejected: "danger",
   preview: "warning",
 };
 
@@ -82,7 +85,7 @@ export function TierBadge({
   /** The server sends tiers as strings; an absent or unknown tier renders as a dash. */
   readonly tier: RiskTier | (string & {}) | null;
   readonly compact?: boolean;
-  /** Who checked the app instead of the tier's letter and name (catalog, M6). */
+  /** The risk in words instead of the tier's letter and name (catalog); the status badge says who reviewed. */
   readonly plain?: boolean;
 }): ReactNode {
   const { t } = useI18n();

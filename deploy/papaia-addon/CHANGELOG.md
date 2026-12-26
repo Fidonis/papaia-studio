@@ -8,6 +8,10 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ## [Unreleased]
 
 ### Added
+- A third model need, `papaia-documents`, for reading documents (ADR-0110): Studio's own key now opens a model the
+  operator gives this name in the model gateway. The core ships no such alias; without one Studio works as before, and
+  `papaia-ctl addon start` and `doctor` warn that the need has no route. The start after the update replaces
+  Studio's key once. Models are added and tested in the console; see README, "Reading documents".
 - Flow, Data, Me and the workplace without settings (ADR-0091): the gateway finds Flow and Data in the
   platform catalog and follows it without a restart; the new entry `studio.api` (audience
   `papaia-studio`) offers Studio's tasks to Me and Flow and the person's apps to Flow;
@@ -35,6 +39,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
   applies the local copy of the erasure journal instead of refusing (#28).
 
 ### Changed
+- The install generates the six keys as `PAPAIA_STUDIO_*_COOKIE_SECRET` (ADR-0107, #19). `PAPAIA_STUDIO_*_KEY` is empty
+  in `.env.example` and takes keys of your own, which win over the generated ones.
+- `papaia-studio-migrate` and the control plane refuse to start with a key that does not fit the stored data and name it;
+  `PAPAIA_STUDIO_ALLOW_CHANGED_KEYS` starts anyway when the key is lost.
+- Approvals follow the platform setting `approvals.four_eyes` without exceptions (ADR-0106).
 - `papaia-studio-postgres` runs the image `ghcr.io/fidonis/papaia-studio-postgres` instead of the official
   `postgres:16.16-alpine`: the same PostgreSQL without the helper `gosu` (ADR-0101).
 - Requires papaia 1.14.0 or later (`addon_api` 24).
@@ -43,6 +52,11 @@ operator has to do by hand are listed under `### Upgrade notes`.
   browser authorization, which the gateway does not offer (ADR-0099).
 
 ### Upgrade notes
+- **Never empty or change a `PAPAIA_STUDIO_*_KEY` that is in use.** The update keeps these keys and adds six generated
+  values that stay unused beside them. Without its key an installation cannot read its data, pseudonyms and trail.
+- `approvals.four_eyes` is `off` by default in the platform. After the update whoever submitted a role mapping, policy,
+  outgoing target, chat client, branding, emergency stop or privacy request may then approve it alone. Set it to `on`
+  in the core before the update to keep a second person.
 - PostgreSQL: nothing to do. The new image opens the existing volume; version and sort order are the same, no
   reindex is needed. A value of your own in `PAPAIA_STUDIO_POSTGRES_IMAGE` stays in force: remove it, or mirror the
   new image. The image starts only as `70:70`, as the add-on sets it.

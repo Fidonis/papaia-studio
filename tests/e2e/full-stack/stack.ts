@@ -457,6 +457,7 @@ export const CONSOLE_ROUTES: readonly { path: string; user: DevUser; name: strin
   { path: "/admin/integrations", user: USERS.admin, name: "admin-connections" },
   { path: "/admin/data-paths", user: USERS.admin, name: "admin-data-flows" },
   { path: "/admin/emergency-stop", user: USERS.admin, name: "admin-kill-switches" },
+  { path: "/admin/approvals", user: USERS.admin, name: "admin-approvals" },
   { path: "/admin/policies", user: USERS.admin, name: "admin-policies" },
   { path: "/admin/security-events", user: USERS.admin, name: "admin-security-events" },
   { path: "/admin/settings", user: USERS.admin, name: "admin-settings" },
@@ -672,8 +673,8 @@ export async function acquireLock(name: string, maxWaitMs: number): Promise<() =
   const deadline = Date.now() + maxWaitMs;
   for (;;) {
     try {
-      mkdirSync(dir);
-      writeFileSync(join(dir, "pid"), String(process.pid));
+      mkdirSync(dir, { mode: 0o700 });
+      writeFileSync(join(dir, "pid"), String(process.pid), { mode: 0o600, flag: "wx" });
       let released = false;
       return () => {
         if (!released) {

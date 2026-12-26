@@ -9,6 +9,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **Review after going live:** a new version no longer ends the open review of the version it replaces. The
+  review passes on with its deadline until somebody decides, an overdue one acts on the version that runs, and
+  every review shows all changes since the last version that met its requirement (ADR-0108).
+- **No way around an approval:** every way to a running version asks today's rules in one place (ADR-0109).
+  - A private version no longer puts a waiting share in force, and an app that is shared is reviewed like one, whatever
+    reach its manifest names. When an overdue version turns private, its shares wait again.
+  - A version that owed its review owes it again after a rollback, promotion or restore, with the old deadline. A version a
+    review rejected cannot be promoted, rolled back to or restored.
+  - An older commit, a restored state, a new draft and a copy of a copy keep the mark of an uploaded file, and whoever wrote
+    the files in them cannot approve them.
+  - A delegated approval ends when the identity provider reports a change of the giver's groups.
+  - Tightened rules also count for versions that were accepted and do not run yet. Then `:promote` and `:rollback` answer
+    with `pending_review`, and the running version stays. A group nobody of which has signed in counts as large.
+  - A late approval no longer replaces a version that went live meanwhile: the version stays approved, the owners are told and
+    decide (`waits_for_owner`). Two entries for the same group are two approvals.
+  - After a rejection every version others can open is reviewed before use until one is approved. Going back to an earlier
+    version in between starts no new deadline.
+  - A copy can be decided after its original was erased: it keeps the authors as pseudonyms. A reviewer can always reject.
+  - A decision and a promotion at the same time no longer block each other. Database migration 0038.
 - PostgreSQL comes from an own image, `papaia-studio-postgres` (ADR-0101): the official PostgreSQL 16.16
   image on Alpine without the Go helper `gosu`, with the fixed busybox and `krb5-libs`. The scan
   finds nothing on both platforms, and the 26 exceptions in `.trivyignore.yaml` are gone. Server, sort
@@ -40,6 +59,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Four eyes without the papaia platform:** `PAPAIA_STUDIO_FOUR_EYES=off` (Compose) or `governance.fourEyes: "off"`
+  (chart) lets one administrator run Studio alone. The default stays `on`; within the platform only its own setting
+  counts (ADR-0106).
+- **Models in the administration** (ADR-0110): add, change, switch off and test language models under *Data catalog →
+  Language models*, without API, seed directory or shell. New entries and changes wait for approval, by a second
+  person while four eyes are on. The form asks where the gateway finds the key and never takes the key itself. *Test* sends an approved model a fixed
+  question and, if it reads images, a made-up picture, and says in one sentence what is wrong; the trail records it
+  as `llm_model.tested`. In the papaia stack the page names what the operator has to do first.
+- Emergency stop by name: apps, versions, owners, integrations, platform sources and data views are found by typing
+  their name, and the name confirms the stop; a pasted identifier still works, and the whole organisation still needs
+  its identifier. `GET /api/v1/killswitches:targets` gives the role `killswitch` names and ids for this and nothing else.
+- An open app shows after at most about 12 seconds that it was stopped, also on a display nobody touches, and a display
+  opens it again after the stop was lifted. `GET /gw/v1/halt` takes the open app and answers `app_stopped`; this costs no
+  request more than before. The gateway refuses the calls of a stopped app within 2 seconds as before.
+- **Approval rules** (ADR-0109): administrators choose for team apps "no approval", "live first, check within N days"
+  or "before use", and for personal or confidential data, sending and writing "live first" or "before use". They name
+  people, groups of the directory or roles, any one of whom decides, and can ask for a further approval for a connection, a data
+  source, a target or a team. Without rules nothing changes, and choosing a profile keeps them. Harmless and specially protected
+  apps, uploaded files and the works council cannot be configured. API: `GET /api/v1/approval-rules`,
+  `PUT /api/v1/config/approval-rules/default`.
+- The page "Approvals" in the administration sets the approval rules in plain words: two templates to start from, one search
+  for people, groups and roles, a summary before saving, warnings when nobody can approve, and the running apps below today's rule.
+- Approval rules as configuration as code: `kind: ApprovalRules` for `papaia-studio admin apply` and `export`. The command
+  line only proposes a change; it is confirmed in the console.
+- People named as approvers are part of access and erasure requests. An erasure replaces their name in rules, versions and
+  reviews by a pseudonym; decisions stay, and a rule that named them waits and warns (ADR-0109).
+- People who approve by name or through a group can name a deputy among those named with them.
+- Before submitting, the author reads in one sentence who approves the version and when, or that nobody has to.
+- Administrators can reassign an open review to the people the rules name today, with a reason; they get a task when
+  nobody can decide a review or a rule.
+- An approval the author gave herself is shown as "Approved by the author".
 - Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
   directly (ADR-0105). Authors choose them under "On the phone" (`spec.home_screen`); the frame bar and the
   builder show a QR code, the steps for iPhone and Android, or the browser's own installation. The web app
@@ -206,6 +256,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Model catalog:** an address with a user name, a password, `?` or `#`, and a name or key reference that looks like an
+  access key, are refused (ADR-0110), also from the seed directory. Models stored earlier keep working and have to be
+  corrected with their next change. Switching a model off or on withdraws a change of it that still waits.
+- With the platform's four-eyes setting off, one person may give several approvals of one version in the tiers T and H.
+  K always needs two people. An approval can no longer be delegated to somebody who worked on the version, and it ends when
+  the person who delegated it may no longer decide (ADR-0109). Database migration 0037.
+- **The platform setting `approvals.four_eyes` decides every approval** (Fidonis/papaia#808, ADR-0106;
+  `docs/governance/four-eyes.md`). While it is off, **the default of the papaia platform**, the person who
+  submitted something may decide it herself: policy versions, every configuration change (role mappings,
+  chat clients, outgoing targets, models, clearances, weaker tenant settings, branding, not only
+  connections), confirming and lifting the emergency stop, copies, erasures, corrections and rejections of
+  privacy requests, and clearing a forced review duty; the trail event carries `selbstfreigabe: true`. While
+  it is on, always in `kritis` and when the catalogue cannot be read, a second person is needed as before.
+  Set it to `on` in the core before the update to keep the second person. `GET /api/v1/me` returns
+  `four_eyes`; the console enables the decision buttons on the caller's own items while it is off, the
+  requester's review roles appear in `my_roles`, and "My tasks" lists her own submissions. Console, command
+  line and guides no longer promise a second person where the setting decides.
+- The papaia add-on generates its six keys at install (ADR-0107, #19); an install without questions starts.
+  Keys in `PAPAIA_STUDIO_*_KEY` stay in force and are never replaced. The gateway also reads keys in base64url.
+- The control plane refuses to start (exit status 4) with a trail, signing or data key that does not fit the stored
+  data, and names the variable. `PAPAIA_STUDIO_CP_ALLOW_CHANGED_KEYS` starts anyway when a key is lost (ADR-0107).
 - **Registrations of chat clients stored earlier had no effect and take effect now.** Look through the list
   after the update. The names `papaia-studio-cli`, `papaia-studio-builder-mcp` and `papaia-work` can no
   longer be registered. Update gateway and control plane together (`docs/operations/upgrades.md`).
@@ -252,6 +323,33 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Submitting an app without a purpose** stopped at the automatic checks, two steps before the dialog asks for it. The
+  way now leads on to the data sheet; the audience step no longer promises a review where the rules ask for none.
+- **Dark mode and language as part of the papaia platform:** the buttons in the frame did nothing, because the page's
+  content security policy kept their forms from leading to My area on its own host.
+- **Compose stack:** the builder MCP server calls the gateway at its address inside the stack. It called the public
+  address, where nobody answers inside the networks, so no chat client could sign in.
+- **Idle timeout:** a page that is merely open no longer keeps its session alive (ADR-0111). Until now its own question for
+  the platform halt renewed the session every minute, so the idle timeout (1 hour by default) never came, and on a kiosk
+  only the browser ended an idle session. **People are now asked to sign in again after an hour without use**, also with an
+  app open. Input, also inside an app, calls of an app and the display view count as use. The question itself reads the
+  session from the database only every 30 seconds.
+- Emergency stop for a single permission: the example in the hint was `tool:crm.*`, which stops nothing. It is now
+  `tool:crm`; a permission covers itself and everything below it.
+- A colleague can decide reviews of the profiles for small organisations: `peer` was missing in the request and in
+  the console, and the page "Reviews" refused people without a review role.
+- A live team version that nobody reviewed is shown as "No approval needed", one a review rejected as "Not
+  approved", no longer as "Reviewed". The catalog names the risk of an app instead of who reviewed it.
+- A preset tier without approvers no longer opens reviews nobody can decide; the approvers of the specification apply.
+- **Load:** the catalog and the other lists of apps parse the manifest of a published version once and no longer
+  for every request; rights, shares, state and reviews are read each time as before. With 500 published apps a
+  catalog request takes 11 ms of CPU instead of 57 ms.
+- **Several gateways:** gateways that start together on an empty key volume share one first signing key, and a notice
+  by mail also reaches people who are signed in through another gateway.
+- **Load:** the gateway read the system's root certificates again for every connector call, about 12 ms of CPU in
+  which all other requests waited. It now reads them at most once a minute. In the load test on a laptop limited
+  to 4 vCPU the 95th percentile of app calls at 30 virtual users fell from 300 ms to 42 ms
+  (`docs/operations/high-availability.md`). The load test has the profile `hold`, which stays at the peak.
 - **Fresh sign-in:** a confirmation that needs one, for example the approval of a pending change, now shows the button
   "Sign in again". Until now it only said so, and the person had to sign out and in by hand. The button is readable
   again as well: it had the colour of a link on the navy fill.

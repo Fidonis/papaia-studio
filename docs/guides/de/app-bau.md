@@ -345,7 +345,8 @@ eigene App, wenn das stört.
    - ein kurzes **Datenblatt**: Sie beantworten *Wofür ist die App?* und *Wie lange müssen Einträge
      aufbewahrt werden?*,
    - die Prüfergebnisse (Ampel).
-3. **Einreichen.** Die Bestätigung nennt, wer die App nutzen kann. Ist die App gleich freigegeben,
+3. **Einreichen.** Vorher steht dort in einem Satz, wer die Version freigibt und bis wann, oder dass niemand sie freigeben
+   muss. Dateien, die Sie hochgeladen haben, gibt immer jemand frei. Die Bestätigung nennt, wer die App nutzen kann. Ist die App gleich freigegeben,
    öffnen Sie sie mit **App öffnen** oder kopieren den Link mit **Link kopieren**.
 
 ### Teilen nach Gruppe und Zurücknehmen
@@ -361,7 +362,8 @@ eine Zeile, wer lesen und wer schreiben darf.
 - Eine **Erweiterung** (neue Gruppe, Person oder die ganze Organisation) wird mit der nächsten
   Prüfung wirksam. Reichen Sie dazu eine Version ein, mit einem anderen Nutzerkreis als *Nur ich*:
   Eine App nur für Sie wird nicht geprüft. Solange ein Eintrag wartet, wird jede andere Version geprüft,
-  auch wenn sich nichts geändert hat.
+  auch wenn sich nichts geändert hat. Verlangen die Freigaberegeln für Team-Apps keine Freigabe, gilt die
+  Erweiterung sofort; für die ganze Organisation oder sehr viele Personen gibt trotzdem jemand frei.
 - **Nur ich** und **Teilen zurücknehmen** wirken sofort, ohne Prüfung. Wer nur über das
   zurückgenommene Teilen Zugriff hatte, verliert ihn binnen einer Minute. Die Daten der App
   bleiben erhalten.
@@ -464,7 +466,7 @@ So bauen Sie es:
    papaia Flow, die Sie starten dürfen. Seine Felder werden übernommen: Text, Zahl, Datum, Ja/Nein,
    Auswahl. Ändern können Sie Beschriftungen, Titel, den Text der Schaltfläche und die Bestätigung.
 3. Steht beim Ablauf „noch nicht freigeschaltet“, wählen Sie **Freischaltung anfragen**. Die Verwaltung
-   bekommt eine Aufgabe; zwei Personen aus der Verwaltung schalten den Ablauf frei. Sie können so
+   bekommt eine Aufgabe; sie schaltet den Ablauf frei. Sie können so
    lange weiterbauen; senden lässt sich ein Antrag erst nach der Freischaltung. Lehnt die Verwaltung ab,
    zeigt der Baustein, wann und warum.
 
@@ -514,7 +516,7 @@ sein Stand:
 | Übergeben | Der Eintrag einer anderen Person. Was daraus wurde, zeigt papaia Flow denen, die es sehen dürfen | nichts |
 
 **Bevor es den Ablauf gibt**, können Sie die App schon verwenden. Einträge werden gespeichert und warten in der
-Liste. Haben zwei Personen aus der Verwaltung den Ablauf freigeschaltet, übergibt jede Person ihre eigenen.
+Liste. Hat die Verwaltung den Ablauf freigeschaltet, übergibt jede Person ihre eigenen.
 
 **Wer was sieht:** Wählen Sie beim Teilen, dass alle Einträge hinzufügen und nur die eigenen sehen. Für die
 Disposition, die alle sieht, wechseln Sie oben auf **Code**, öffnen `papaia-studio.yaml` und dort **Einstellungen ›

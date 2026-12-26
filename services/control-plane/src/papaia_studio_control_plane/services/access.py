@@ -26,10 +26,11 @@ arguments satisfy the manifest constraints and deny the others.
 from __future__ import annotations
 
 import uuid
+from collections import OrderedDict
 from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,7 +43,7 @@ from papaia_studio_control_plane.services.shares import ShareFacts, share_verdic
 from papaia_studio_core.catalog import CatalogView
 from papaia_studio_core.classes import DataClass, parse_data_class
 from papaia_studio_core.decision import Decision, ReasonCode
-from papaia_studio_core.manifest import Manifest, Reach, manifest_from_mapping
+from papaia_studio_core.manifest import Manifest, MediaCapture, Reach, manifest_from_mapping
 from papaia_studio_core.policy import CallRequest, KillSwitchSet, ReleaseContext, evaluate
 from papaia_studio_core.presets import Preset
 from papaia_studio_core.principal import AccountType, Principal
@@ -51,6 +52,11 @@ from papaia_studio_core.scopes import Scope, ScopeError, ScopeKind, format_scope
 
 __all__ = [
     "RULE_ORDER",
+    "CurrentFacts",
+    "CurrentRelease",
+    "Feature",
+    "PublishedContent",
+    "PublishedContents",
     "ReleaseFacts",
     "ScopeVerdict",
     "cached_principal",
@@ -59,6 +65,7 @@ __all__ = [
     "load_release_facts",
     "principal_from_snapshot",
     "principal_sees",
+    "release_features",
     "rule_trace",
 ]
 
@@ -87,6 +94,86 @@ class ReleaseFacts:
     manifest: Manifest
     context: ReleaseContext
     owners: frozenset[str]
+
+
+#: What sets a release apart for its users.
+Feature = Literal["display", "voice"]
+
+
+@dataclass(frozen=True, slots=True)
+class CurrentRelease:
+    """The columns of an app's current release a list shows, read for every request."""
+
+    id: uuid.UUID
+    app_id: uuid.UUID
+    number: int
+    digest: str
+    tier: str
+    data_class: str
+    reviewed: bool
+    self_approved: bool
+    promoted_at: datetime | None
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PublishedContent:
+    """What a release says about itself: the same for everyone, and it never changes."""
+
+    manifest: Manifest
+    features: tuple[Feature, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CurrentFacts:
+    """An app's current release as the catalog and the app lists need it."""
+
+    release: CurrentRelease
+    content: PublishedContent
+    owners: frozenset[str]
+
+    @property
+    def manifest(self) -> Manifest:
+        """The validated manifest."""
+        return self.content.manifest
+
+
+#: Tenant, release and digest of its files.
+ContentKey = tuple[str, uuid.UUID, str]
+
+
+class PublishedContents:
+    """Parsed contents of published releases, kept in memory (the least recently used go first).
+
+    A release is immutable, so its manifest is parsed and checked once instead of
+    for every catalog request of every person. Nothing else belongs in here: who
+    may see an app, its owners, shares, state, review and switches are read for
+    each request.
+    """
+
+    def __init__(self, limit: int = 2_000) -> None:
+        self._limit = limit
+        self._kept: OrderedDict[ContentKey, PublishedContent] = OrderedDict()
+
+    def __len__(self) -> int:
+        return len(self._kept)
+
+    def get(self, key: ContentKey) -> PublishedContent | None:
+        """The content of one release, if it is kept."""
+        content = self._kept.get(key)
+        if content is not None:
+            self._kept.move_to_end(key)
+        return content
+
+    def put(self, key: ContentKey, content: PublishedContent) -> None:
+        """Keep the content of one release."""
+        self._kept[key] = content
+        self._kept.move_to_end(key)
+        while len(self._kept) > self._limit:
+            self._kept.popitem(last=False)
+
+
+_CONTENTS = PublishedContents()
 
 
 @dataclass(frozen=True, slots=True)
@@ -207,25 +294,48 @@ async def load_release_facts(
     return _facts(app, release, owners)
 
 
+def release_features(shows_only: object, approved_scopes: Collection[object]) -> list[Feature]:
+    """What sets a release apart for its users: it only shows data, or it listens."""
+    found: list[Feature] = []
+    if shows_only is True:
+        found.append("display")
+    if format_scope(Scope.media(MediaCapture.SPEECH)) in approved_scopes:
+        found.append("voice")
+    return found
+
+
 async def load_current_facts(
-    session: AsyncSession, tenant: str, apps: Sequence[App]
-) -> dict[uuid.UUID, ReleaseFacts]:
-    """Facts of the current release of many apps in two queries, by app id.
+    session: AsyncSession,
+    tenant: str,
+    apps: Sequence[App],
+    contents: PublishedContents = _CONTENTS,
+) -> dict[uuid.UUID, CurrentFacts]:
+    """The current release of many apps in at most three queries, by app id.
 
     A catalog page reads every app: one query per app would keep the service busy
-    for as long as there are apps. Apps without a current release are left out.
+    for as long as there are apps, and so would parsing every manifest again. The
+    documents of a release are read only when ``contents`` does not have them yet.
+    Apps without a current release are left out.
     """
     current = {app.current_release_id for app in apps if app.current_release_id is not None}
     if not current:
         return {}
-    releases = {
-        release.id: release
-        for release in (
-            await session.execute(
-                select(Release).where(Release.tenant_id == tenant, Release.id.in_(current))
-            )
-        ).scalars()
-    }
+    rows = await session.execute(
+        select(
+            Release.id,
+            Release.app_id,
+            Release.number,
+            Release.digest,
+            Release.tier,
+            Release.data_class,
+            Release.reviewed,
+            Release.self_approved,
+            Release.promoted_at,
+            Release.created_at,
+        ).where(Release.tenant_id == tenant, Release.id.in_(current))
+    )
+    releases = {row.id: CurrentRelease(**row._mapping) for row in rows}
+    found = await _contents_of(session, tenant, releases, contents)
     owners: dict[uuid.UUID, set[str]] = {}
     for app_id, sub in await session.execute(
         select(AppOwner.app_id, AppOwner.sub).where(
@@ -233,11 +343,46 @@ async def load_current_facts(
         )
     ):
         owners.setdefault(app_id, set()).add(sub)
-    found: dict[uuid.UUID, ReleaseFacts] = {}
+    facts: dict[uuid.UUID, CurrentFacts] = {}
     for app in apps:
         release = None if app.current_release_id is None else releases.get(app.current_release_id)
-        if release is not None and release.app_id == app.id:
-            found[app.id] = _facts(app, release, frozenset(owners.get(app.id, ())))
+        if release is None or release.app_id != app.id or release.id not in found:
+            continue
+        facts[app.id] = CurrentFacts(release, found[release.id], frozenset(owners.get(app.id, ())))
+    return facts
+
+
+async def _contents_of(
+    session: AsyncSession,
+    tenant: str,
+    releases: Mapping[uuid.UUID, CurrentRelease],
+    contents: PublishedContents,
+) -> dict[uuid.UUID, PublishedContent]:
+    """The contents of ``releases``: kept ones, the others read and parsed now."""
+    found: dict[uuid.UUID, PublishedContent] = {}
+    missing: list[uuid.UUID] = []
+    for release in releases.values():
+        kept = contents.get((tenant, release.id, release.digest))
+        if kept is None:
+            missing.append(release.id)
+        else:
+            found[release.id] = kept
+    if not missing:
+        return found
+    rows = await session.execute(
+        select(
+            Release.id,
+            Release.manifest,
+            Release.check_report["shows_only"],
+            Release.approved_scopes,
+        ).where(Release.tenant_id == tenant, Release.id.in_(missing))
+    )
+    for release_id, manifest, shows_only, approved in rows:
+        content = PublishedContent(
+            manifest_from_mapping(manifest), tuple(release_features(shows_only, approved))
+        )
+        found[release_id] = content
+        contents.put((tenant, release_id, releases[release_id].digest), content)
     return found
 
 

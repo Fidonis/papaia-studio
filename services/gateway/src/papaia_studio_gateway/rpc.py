@@ -258,6 +258,7 @@ from papaia_studio_gateway.mcp_client import (
     SchemaDriftError,
 )
 from papaia_studio_gateway.model_routes import ModelRoutes
+from papaia_studio_gateway.model_test import ModelTester
 from papaia_studio_gateway.offline import MAX_QUEUE_AGE, MemoryOfflineReceipts, OfflineReceipts
 from papaia_studio_gateway.platform_audit import (
     AuditRecorder,
@@ -1277,6 +1278,37 @@ class RpcService:
         await self._frames.create(frame)
         return replace(frame, key=token.encode("ascii"))
 
+    async def app_stopped(
+        self, session: Session, *, app_id: str, slug: str, release_id: str
+    ) -> bool | None:
+        """Whether an emergency stop covers the whole app; ``None``: not known right now.
+
+        Asked every few seconds by every open app, so it is answered from the
+        set the gateway keeps in memory. Only an active switch on a person
+        needs the release, which names the owners; it comes from the release
+        cache. A hint for the screen: every call is still decided on its own.
+        """
+        tenant = session.identity.tenant
+        try:
+            switches = self._state.killswitches()
+        except RpcError:
+            return None
+        named = {
+            (KillLevel.TENANT, tenant),
+            (KillLevel.APP, app_id),
+            (KillLevel.RELEASE, release_id),
+        }
+        mine = [s for s in switches.switches if s.tenant == tenant]
+        if any((s.level, s.target) in named for s in mine):
+            return True
+        if not any(s.level is KillLevel.OWNER for s in mine):
+            return False
+        try:
+            release, _, _ = await self.resolve(session, slug=slug, release_id=release_id)
+        except RpcError as exc:
+            return True if exc.code is ErrorCode.KILLED else None
+        return _app_killed(switches, release)
+
     async def open_task(self, session: Session, task_id: str) -> FlowTask:
         """The Flow task as the session's person sees it (Flow checks the assignment)."""
         config = self._flow_steps.config
@@ -1933,6 +1965,19 @@ class RpcService:
         }:
             # Shared terminals neither send to Flow nor show a person's runs, tasks or orders.
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
+
+    def model_tester(self) -> ModelTester:
+        """The administrators' test of a model, with this service's rules (ADR-0110)."""
+        return ModelTester(
+            self._llm,
+            self._outbound,
+            documents=self._settings.documents,
+            speech=self._settings.speech,
+        )
+
+    def platform_routes(self) -> PlatformRoutes | None:
+        """The route classes of the platform catalog in force now; ``None`` stand-alone."""
+        return self._model_routes.current()
 
     async def simulate(  # noqa: PLR0913 - the simulator's inputs
         self,

@@ -1,12 +1,692 @@
 [
   {
+    "key": "features/admin/i18n/approvals:approvals.addSecond",
+    "text": "Zweite Freigabe hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.added",
+    "text": "{name} eingetragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.after",
+    "text": "Neu:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.atOnce",
+    "text": "Die Änderung gilt, sobald Sie speichern.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.before",
+    "text": "Bisher:",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.before_use",
+    "text": "heute müsste vorher jemand zustimmen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.live_first",
+    "text": "heute würde sie danach geprüft",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.needs.none",
+    "text": "keine Freigabe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.text.one",
+    "text": "Diese App läuft weiter. Erst ihre nächste Version braucht die Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.text.other",
+    "text": "Diese {count} Apps laufen weiter. Erst ihre nächste Version braucht die Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.below.title",
+    "text": "Apps, die nach der heutigen Regel eine Freigabe bräuchten",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.confirmTitle",
+    "text": "Das ändert sich",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.days",
+    "text": "Frist in Arbeitstagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.daysError",
+    "text": "Geben Sie eine ganze Zahl von 1 bis 90 ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.daysHint",
+    "text": "So lange hat jemand Zeit, sich die App anzusehen (1 bis 90).",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.discard",
+    "text": "Verwerfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.dropped",
+    "text": "Entfällt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.erasedPerson",
+    "text": "Person mit gelöschten Daten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.add",
+    "text": "Zusätzliche Freigabe hinzufügen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.choose",
+    "text": "Bitte wählen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.intro",
+    "text": "Hier verlangen Sie eine weitere Zustimmung, zum Beispiel für alles, was in die Warenwirtschaft schreibt. Zusätzliche Freigaben kommen immer dazu, sie ersetzen nichts.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.connection",
+    "text": "eine bestimmte Anbindung nutzt",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.data_source",
+    "text": "aus einer bestimmten Datenquelle liest",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.target",
+    "text": "an ein bestimmtes Ziel sendet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kind.team",
+    "text": "zu einem bestimmten Team gehört",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.kindLabel",
+    "text": "Wenn die App …",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.none",
+    "text": "Keine zusätzlichen Freigaben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.remove",
+    "text": "Diese zusätzliche Freigabe entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.title",
+    "text": "Zusätzliche Freigaben",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.connection",
+    "text": "App nutzt die Anbindung „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.data_source",
+    "text": "App liest aus der Datenquelle „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.target",
+    "text": "App sendet an „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.when.team",
+    "text": "App gehört zum Team „{name}“",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.connection",
+    "text": "Welche Anbindung?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.data_source",
+    "text": "Welche Datenquelle?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.target",
+    "text": "Welches Ziel?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.which.team",
+    "text": "Welches Team?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.whichError",
+    "text": "Wählen Sie einen Eintrag aus.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.extra.who",
+    "text": "Wer muss zusätzlich zustimmen?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.balanced",
+    "text": "Vorlage „Ausgewogen“ eingetragen. Nennen Sie noch, wer freigibt, und speichern Sie dann.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.profile",
+    "text": "Die Regeln des Profils stehen jetzt als eigene Regeln im Formular. Passen Sie sie an und speichern Sie dann.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.filled.simple",
+    "text": "Vorlage „Einfach“ eingetragen. Nennen Sie noch, wer freigibt, und speichern Sie dann.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.off",
+    "text": "Wer hier eingetragen ist, darf auch eigene Apps freigeben. Dann steht dort „Selbst freigegeben“. Nur bei besonders geschützten Daten sind es immer zwei Personen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.on",
+    "text": "Niemand gibt eigene Apps frei, und zwei Freigaben kommen von zwei verschiedenen Personen. Auch Änderungen an dieser Seite bestätigt eine zweite Person aus der Verwaltung.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.title",
+    "text": "Vier-Augen-Prinzip der Plattform",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fourEyes.where",
+    "text": "Das stellt die Betriebsverantwortung in der Plattform ein, nicht hier.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.fromProfile",
+    "text": "Aus dem Profil",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.intro",
+    "text": "Hier legen Sie fest, wer zustimmen muss, bevor andere eine App nutzen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.group",
+    "text": "Gruppe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.person",
+    "text": "Person",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.kind.role",
+    "text": "Rolle",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.before_use.label",
+    "text": "Ja, vor der Nutzung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.before_use.text",
+    "text": "Erst wenn jemand zugestimmt hat, können andere die App nutzen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.live_first.label",
+    "text": "Sofort nutzbar, danach prüfen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.live_first.text",
+    "text": "Die App ist gleich nutzbar. Jemand sieht sie sich innerhalb einer Frist an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.none.label",
+    "text": "Nein, sofort nutzbar",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.mode.none.text",
+    "text": "Niemand muss zustimmen. In der App steht: „Keine Freigabe nötig“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nextVersion",
+    "text": "Änderungen gelten ab der nächsten Version einer App. Laufende Apps laufen weiter. Eine Version, die noch nicht läuft oder wiederkommt, braucht die Freigabe nach den neuen Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.noChange",
+    "text": "Es ändert sich nichts.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.noDirectory",
+    "text": "Die Plattform nennt keine Gruppen. Wählen Sie Personen oder Rollen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyChosen",
+    "text": "Noch niemand eingetragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyError",
+    "text": "Tragen Sie mindestens eine Person, Gruppe oder Rolle ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.nobodyLeft",
+    "text": "Zurzeit kann niemand zustimmen. Neue Versionen warten, bis Sie jemanden eintragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.oneIsEnough",
+    "text": "Eine dieser Personen genügt. Tragen Sie eine Vertretung mit ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.onlyOne",
+    "text": "Nur eine einzige Person kann zustimmen. Ihre eigenen Apps bleiben liegen, und bei Abwesenheit wartet alles. Tragen Sie eine Vertretung ein.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.label",
+    "text": "Wenn niemand rechtzeitig prüft",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.notify",
+    "text": "Nur erinnern, App läuft weiter",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.overdue.revert_private",
+    "text": "App nur noch für ihre Verantwortlichen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.ownRule",
+    "text": "Eigene Regel",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.approve",
+    "text": "Änderung bestätigen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.approved",
+    "text": "Die neuen Regeln gelten ab der nächsten Version jeder App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.other",
+    "text": "Vorgeschlagen am {date}. Bis zur Bestätigung gelten die bisherigen Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.own",
+    "text": "Sie haben diese Änderung am {date} vorgeschlagen. Eine andere Person aus der Verwaltung muss sie bestätigen. Bis dahin gelten die bisherigen Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.ownMay",
+    "text": "Sie haben diese Änderung am {date} vorgeschlagen, zum Beispiel über die Kommandozeile. Sie dürfen sie selbst bestätigen. Bis dahin gelten die bisherigen Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.reason",
+    "text": "Begründung (freiwillig)",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.reject",
+    "text": "Änderung ablehnen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.rejectText",
+    "text": "Die bisherigen Regeln gelten weiter.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.rejected",
+    "text": "Änderung abgelehnt. Es bleibt bei den bisherigen Regeln.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.title",
+    "text": "Änderung wartet auf eine zweite Person",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.pending.titleMay",
+    "text": "Änderung wartet auf Bestätigung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.group_empty",
+    "text": "Noch niemand aus dieser Gruppe war angemeldet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.group_missing",
+    "text": "Gruppe gibt es nicht mehr",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.person_erased",
+    "text": "Daten auf Wunsch der Person gelöscht. Tragen Sie jemand anderen ein",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.person_inactive",
+    "text": "Konto nicht mehr aktiv",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.problem.role_empty",
+    "text": "Niemand hat diese Rolle",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.profileText",
+    "text": "Sie haben noch nichts eigenes festgelegt. Unten sehen Sie, was das Profil Ihrer Organisation vorgibt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.profileTitle",
+    "text": "Zurzeit gilt das Profil „{name}“",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.propose",
+    "text": "Vorschlagen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.remove",
+    "text": "{name} entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.removeSecond",
+    "text": "Zweite Freigabe entfernen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.removed",
+    "text": "{name} entfernt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.review",
+    "text": "Änderung ansehen und speichern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.rule",
+    "text": "Keine Freigabe nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.title",
+    "text": "Nur für mich oder harmlos",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.what",
+    "text": "Apps, die nur ihre Verfasserin, ihr Verfasser oder wenige benannte Personen mit internen Daten nutzen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.G.why",
+    "text": "Fest eingestellt: Hier kann kaum etwas schiefgehen. So kann jede Person in Ruhe etwas ausprobieren.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.H.title",
+    "text": "Persönliche oder vertrauliche Daten, Versand, Schreiben in andere Systeme",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.H.what",
+    "text": "Zum Beispiel Kundenadressen, Kalkulationen, eine App, die E-Mails verschickt oder in die Warenwirtschaft schreibt. Dazu zählen auch Apps für die ganze Organisation.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.rule",
+    "text": "Immer vor der Nutzung, immer mindestens zwei Personen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.title",
+    "text": "Besonders geschützt",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.what",
+    "text": "Zum Beispiel Gesundheitsdaten, Daten über Beschäftigte oder Berufsgeheimnisse.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.who",
+    "text": "Zustimmen müssen: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.K.why",
+    "text": "Fest eingestellt: Ein Fehler würde hier Menschen schaden. Diese Regel lässt sich nicht lockern.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.T.title",
+    "text": "Für ein Team",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rows.T.what",
+    "text": "Apps, die ein Team gemeinsam nutzt, ohne persönliche oder vertrauliche Daten. Zum Beispiel eine Packliste oder ein Raumplan.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.rowsTitle",
+    "text": "Wer stimmt zu?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.save",
+    "text": "Speichern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.saved",
+    "text": "Gespeichert. Die Regeln gelten ab der nächsten Version jeder App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.savedWaiting",
+    "text": "Vorgeschlagen. Eine zweite Person aus der Verwaltung muss die Änderung bestätigen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.beforeUse",
+    "text": "Erst nutzbar, wenn jemand zugestimmt hat: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.both",
+    "text": "Beide Freigaben sind nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.extra",
+    "text": "{when}: Zusätzlich stimmt zu: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.liveFirst.one",
+    "text": "Sofort nutzbar. Innerhalb von einem Arbeitstag prüft: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.liveFirst.other",
+    "text": "Sofort nutzbar. Innerhalb von {count} Arbeitstagen prüft: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.none",
+    "text": "Sofort nutzbar, niemand muss zustimmen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.says.profile",
+    "text": "Es gilt das Profil „{name}“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.search",
+    "text": "Person, Gruppe oder Rolle suchen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.searchFailed",
+    "text": "Personen lassen sich gerade nicht suchen. Gruppen und Rollen können Sie wählen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.searchPlaceholder",
+    "text": "Name eingeben",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.secondPerson",
+    "text": "Das Vier-Augen-Prinzip ist an: Eine zweite Person aus der Verwaltung muss die Änderung bestätigen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.balanced",
+    "text": "Ausgewogen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.balancedText",
+    "text": "Bei Apps für ein Team und bei persönlichen oder vertraulichen Daten stimmt vor der Nutzung jemand zu.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.simple",
+    "text": "Einfach",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.simpleText",
+    "text": "Apps für ein Team sind sofort nutzbar. Bei persönlichen oder vertraulichen Daten stimmt eine Person zu, die Sie nennen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.text",
+    "text": "Eine Vorlage füllt nur das Formular aus. Gespeichert wird erst, wenn Sie es bestätigen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.start.title",
+    "text": "Schnell anfangen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.startFromProfile",
+    "text": "Mit den Regeln des Profils anfangen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.targetsNote",
+    "text": "Wenn eine App etwas verschickt, musste bisher automatisch auch die Informationssicherheit zustimmen. Mit Ihrer eigenen Regel entfällt das. Tragen Sie sie ein, wenn sie weiter zustimmen soll.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.title",
+    "text": "Freigaben",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.unknownCondition",
+    "text": "Das gibt es nicht mehr. Die Regel greift bei keiner App.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.uploads",
+    "text": "Hochgeladene Dateien gibt trotzdem immer jemand frei, weil sie von außen kommen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.useProfile",
+    "text": "Wieder das Profil „{name}“ gelten lassen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.warnings",
+    "text": "Darum sollten Sie sich kümmern",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.when",
+    "text": "Muss jemand zustimmen?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.who",
+    "text": "Wer gibt frei?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/approvals:approvals.whoOf",
+    "text": "Freigabe {n}: Wer gibt frei?",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n/clients:clients.add",
     "text": "Hinzufügen",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/clients:clients.addIntro",
-    "text": "Das Programm muss die Geräte-Anmeldung beherrschen (RFC 8628). Es kann sich anmelden, sobald eine zweite Person zugestimmt hat.",
+    "text": "Das Programm muss die Geräte-Anmeldung beherrschen (RFC 8628). Es kann sich anmelden, sobald die Anmeldung des Programms freigegeben ist.",
     "kind": "text"
   },
   {
@@ -46,7 +726,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.editIntro",
-    "text": "Eine niedrigere Datenklasse und ein neuer Name gelten sofort, auch für bestehende Verbindungen. Eine höhere Datenklasse wartet auf eine zweite Person.",
+    "text": "Eine niedrigere Datenklasse und ein neuer Name gelten sofort, auch für bestehende Verbindungen. Eine höhere Datenklasse wartet auf eine Freigabe.",
     "kind": "text"
   },
   {
@@ -56,7 +736,7 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.fourEyes",
-    "text": "Ausschalten, Herabsetzen und Umbenennen gelten sofort. Hinzufügen, Einschalten und Heraufsetzen brauchen eine zweite Person.",
+    "text": "Ausschalten, Herabsetzen und Umbenennen gelten sofort. Hinzufügen, Einschalten und Heraufsetzen brauchen eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
     "kind": "text"
   },
   {
@@ -146,12 +826,12 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.switchOffText",
-    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Das Einschalten braucht danach eine zweite Person.",
+    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Das Einschalten braucht danach eine Freigabe.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/clients:clients.switchOffTextWaiting",
-    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Die wartende Änderung wird zurückgezogen, und das Einschalten braucht danach eine zweite Person.",
+    "text": "Bestehende Verbindungen dieses Programms enden innerhalb von Sekunden. Andere Programme arbeiten weiter. Die wartende Änderung wird zurückgezogen, und das Einschalten braucht danach eine Freigabe.",
     "kind": "text"
   },
   {
@@ -181,7 +861,427 @@
   },
   {
     "key": "features/admin/i18n/clients:clients.waiting",
-    "text": "Wartet auf zweite Person",
+    "text": "Wartet auf Freigabe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.add",
+    "text": "Zur Freigabe vorlegen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addIntro",
+    "text": "Studio liefert keine Modelle mit. Tragen Sie ein, wo Ihr Modell läuft und welche Daten es bekommen darf.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addTitle",
+    "text": "Modell hinzufügen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.address",
+    "text": "Adresse",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressHint",
+    "text": "Die Basisadresse der Schnittstelle, wie Ihr Anbieter oder Betrieb sie nennt. Meist endet sie mit v1. Das Gateway muss sie erreichen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressNumber",
+    "text": "Adresse {number}: {name}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressProblems.invalid",
+    "text": "Bitte eine vollständige Adresse eingeben, die mit https oder http beginnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.addressProblems.parts",
+    "text": "Benutzername, Passwort und Angaben nach ? oder # gehören nicht in die Adresse. Sie wäre für andere sichtbar.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.alias",
+    "text": "Name in Studio",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasHint",
+    "text": "Unter diesem Namen wählen Personen das Modell beim Bauen: Kleinbuchstaben, Ziffern, Punkt, Binde- und Unterstrich.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasProblems.invalid",
+    "text": "Dieser Name ist nicht zulässig.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.aliasProblems.known",
+    "text": "Dieser Name steht schon in der Liste.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.classHint",
+    "text": "Daten darüber bekommt dieses Modell nie. Für Lieferscheine mit Namen ist es meist „Personenbezogen“.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.classLocation",
+    "text": "Besondere Kategorien und Berufsgeheimnisse gehen nie an ein Modell in einem Drittland.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editFor",
+    "text": "„{name}“ bearbeiten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editIntro",
+    "text": "Bis zur Freigabe gilt der bisherige Stand.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.editTitle",
+    "text": "„{name}“ bearbeiten",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.fourEyes",
+    "text": "Ausschalten und Einschalten gelten sofort. Neue Modelle und jede andere Änderung brauchen eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person. Erst danach können Sie das Modell testen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.images",
+    "text": "Das Modell liest Bilder",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.imagesHint",
+    "text": "Apps dürfen ihm dann fotografierte Papiere und PDFs schicken, mit allem, was darauf steht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.key",
+    "text": "Schlüssel",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyDropped",
+    "text": "Das ist kein Name und wurde nicht übernommen. Geben Sie nie den Schlüssel selbst ein. War es ein echter Schlüssel, liegt er noch in Ihrer Zwischenablage.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyEnv",
+    "text": "Name der Einstellung",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyEnvHint",
+    "text": "Der Teil nach PAPAIA_STUDIO_SECRET_, in Großbuchstaben. Der Betrieb setzt sie in der Umgebung des Gateways.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyFile",
+    "text": "Name der Datei",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyFileHint",
+    "text": "Der Betrieb legt die Datei im Geheimnis-Ordner des Gateways ab. Hier steht nur ihr Name.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKind",
+    "text": "Wo liegt der Schlüssel?",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKindHint",
+    "text": "Der Schlüssel selbst wird hier nie eingegeben. Er liegt auf dem Server, und Studio merkt sich nur, wo.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.env",
+    "text": "In einer Einstellung des Gateways",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.file",
+    "text": "In einer Datei des Gateways",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyKinds.none",
+    "text": "Das Modell braucht keinen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.keyMissing",
+    "text": "Bitte den Namen eingeben, nicht den Schlüssel.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.locationHint",
+    "text": "Wo das Modell die Daten verarbeitet. Das Regelwerk entscheidet danach, was hingehen darf.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelHint",
+    "text": "So heißt das Modell an dieser Adresse. In der papaia-Plattform ist es der Name im Modell-Gateway.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelName",
+    "text": "Modellname",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelProblems.key",
+    "text": "Das sieht nach einem Schlüssel aus. Hier gehört der Name des Modells hin.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.modelProblems.missing",
+    "text": "Bitte den Modellnamen eingeben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.noKey",
+    "text": "ohne Schlüssel",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.off",
+    "text": "Ausgeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.on",
+    "text": "Eingeschaltet",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.address_not_allowed",
+    "text": "Der Betrieb erlaubt dem Gateway diese Adresse nicht. Sie muss auf seine Liste der erlaubten Ziele.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.class_refused",
+    "text": "Das Modell-Gateway der Plattform lehnt die Anfrage wegen der Schutzstufe ab. Der Betrieb muss dem Modell dort eine Schutzstufe geben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.failing",
+    "text": "Die Adresse antwortet mit einem Fehler oder ist überlastet. Sehen Sie dort in den Aufzeichnungen nach.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.key_missing",
+    "text": "Das Gateway findet den Schlüssel nicht. Der Betrieb muss die genannte Einstellung oder Datei anlegen und das Gateway neu starten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.key_refused",
+    "text": "Der Schlüssel wird abgelehnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.location_not_allowed",
+    "text": "Das Regelwerk erlaubt an diesem Standort kein Modell.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.model_not_allowed",
+    "text": "Der Schlüssel gilt, öffnet aber dieses Modell nicht. In der papaia-Plattform öffnet der Schlüssel von Studio nur papaia-chat, papaia-structured und papaia-documents.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.model_unknown",
+    "text": "Die Adresse kennt dieses Modell nicht. Prüfen Sie den Modellnamen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_images",
+    "text": "Das Modell antwortet auf Fragen, nimmt aber keine Bilder an. Entfernen Sie die Kennzeichnung oder wählen Sie ein anderes Modell.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_model_service",
+    "text": "Die Adresse antwortet, aber nicht wie ein Modell. Prüfen Sie das Ende der Adresse, oft fehlt dort v1.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.no_speech",
+    "text": "Die Adresse nimmt keine Tonaufnahme an. Für die Spracheingabe braucht es ein Modell, das Sprache in Text umwandelt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.not_reachable",
+    "text": "Unter dieser Adresse antwortet niemand. Prüfen Sie Adresse, Port, Zertifikat und ob das Gateway dorthin darf.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.picture_not_read",
+    "text": "Das Modell antwortet in der richtigen Form, hat aber die Zahl auf dem Testbild nicht gelesen. Vermutlich sieht es das Bild nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.route_closed",
+    "text": "Die Plattform nennt für dieses Modell keine Schutzstufe, deshalb geht nichts hin. Das Modell-Gateway muss es unter genau diesem Namen führen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.too_slow",
+    "text": "Das Modell hat nicht rechtzeitig geantwortet. Vielleicht wird es gerade geladen: Versuchen Sie es noch einmal.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.works",
+    "text": "Das Modell funktioniert.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.outcomes.wrong_form",
+    "text": "Das Modell nimmt das Bild an, antwortet aber nicht in der Form, die Studio braucht. Zum Lesen von Dokumenten eignet es sich so nicht.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformIntro",
+    "text": "Es fehlt noch ein Modell, das Bilder liest. Der Schlüssel von Studio öffnet im Modell-Gateway nur papaia-chat, papaia-structured und papaia-documents. Jeder andere Name wird abgelehnt.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.first",
+    "text": "Der Betrieb richtet im Modell-Gateway der Plattform ein Modell, das Bilder liest, unter dem Namen papaia-documents ein und startet die Plattform neu.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.second",
+    "text": "Hier „Modell hinzufügen“ wählen. Adresse, Schlüssel und Name sind schon eingetragen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformSteps.third",
+    "text": "Freigeben, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person. Danach das Modell testen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.platformTitle",
+    "text": "Dokumente lesen in der papaia-Plattform",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.replacesWaiting",
+    "text": "Für dieses Modell wartet schon eine Änderung. Ihre neue Änderung ersetzt sie.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.state",
+    "text": "Zustand",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOff",
+    "text": "Ausschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffFor",
+    "text": "„{name}“ ausschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffText",
+    "text": "Apps, die dieses Modell nutzen, bekommen innerhalb von Sekunden keine Antwort mehr. Ihre übrigen Funktionen bleiben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffTitle",
+    "text": "„{name}“ ausschalten?",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOffWaiting",
+    "text": "Die wartende Änderung wird zurückgezogen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOn",
+    "text": "Einschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.switchOnFor",
+    "text": "„{name}“ einschalten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.test",
+    "text": "Testen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testFor",
+    "text": "„{name}“ testen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testIntro",
+    "text": "Das Gateway stellt dem Modell eine kurze Frage. Liest es Bilder, zeigt das Gateway ihm danach ein erfundenes Testbild und prüft die Antwort. Es gehen keine Daten von Ihnen hinaus. Der Test wird mitgeschrieben.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testNotInForce",
+    "text": "Dieser Stand gilt noch nicht. Nach einer Freigabe dauert es einige Sekunden, bis das Gateway ihn kennt. Versuchen Sie es dann noch einmal.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testRunning",
+    "text": "Der Test läuft. Beim ersten Aufruf kann ein Modell ein bis zwei Minuten brauchen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testSeconds",
+    "text": "Dauer: {seconds} Sekunden",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testStart",
+    "text": "Test starten",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testStopped",
+    "text": "Ein Notstopp sperrt dieses Modell. Solange er gilt, geht auch kein Test hinaus.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testTitle",
+    "text": "„{name}“ testen",
+    "kind": "title"
+  },
+  {
+    "key": "features/admin/i18n/models:models.testTooMany",
+    "text": "Gerade liefen viele Tests. Bitte warten Sie eine Minute.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.toChanges",
+    "text": "Wartende Änderungen",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.waiting",
+    "text": "Wartet auf Freigabe",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n/models:models.worksPicture",
+    "text": "Es hat das Testbild gelesen und in der richtigen Form geantwortet. Wie gut es echte Papiere liest, zeigt erst eine Messung mit Ihren eigenen.",
     "kind": "text"
   },
   {
@@ -276,7 +1376,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.fourEyes",
-    "text": "Ein Vorschlag ändert noch nichts. Eine weitere Person aus der Plattformverwaltung stimmt zu; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
+    "text": "Ein Vorschlag ändert noch nichts. Jemand aus der Plattformverwaltung stimmt zu, bei eingeschaltetem Vier-Augen-Prinzip eine weitere Person; mit Betriebsrat stimmt bei Änderungen an Betriebsratseinstellungen ein Betriebsratsmitglied zu.",
     "kind": "text"
   },
   {
@@ -321,7 +1421,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.openIntro",
-    "text": "Vom aktiven oder einem mitgelieferten Regelwerk ausgehen, das Nötige ändern, die Änderungen gegen das aktive Regelwerk prüfen und vorschlagen. Wirksam wird nichts, bevor eine zweite Person zustimmt.",
+    "text": "Vom aktiven oder einem mitgelieferten Regelwerk ausgehen, das Nötige ändern, die Änderungen gegen das aktive Regelwerk prüfen und vorschlagen. Wirksam wird nichts, bevor der Vorschlag freigegeben ist.",
     "kind": "text"
   },
   {
@@ -356,7 +1456,7 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.proposed",
-    "text": "Vorschlag gespeichert. Eine weitere Administratorin oder ein weiterer Administrator muss zustimmen, bevor er wirkt.",
+    "text": "Vorschlag gespeichert. Er muss freigegeben werden, bevor er wirkt.",
     "kind": "text"
   },
   {
@@ -401,12 +1501,12 @@
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.weakenSummary.one",
-    "text": "{count} Änderung schwächt den Schutz. Die zweite Person sieht diese Markierung ebenfalls.",
+    "text": "{count} Änderung schwächt den Schutz. Wer freigibt, sieht diese Markierung ebenfalls.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/presetEditor:presetEditor.weakenSummary.other",
-    "text": "{count} Änderungen schwächen den Schutz. Die zweite Person sieht diese Markierung ebenfalls.",
+    "text": "{count} Änderungen schwächen den Schutz. Wer freigibt, sieht diese Markierung ebenfalls.",
     "kind": "text"
   },
   {
@@ -476,7 +1576,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.catalog.pendingCreationHint",
-    "text": "Neu angelegt. Bis eine zweite Person bestätigt, kann der Eintrag nicht verwendet werden.",
+    "text": "Neu angelegt. Bis er freigegeben ist, kann der Eintrag nicht verwendet werden.",
     "kind": "text"
   },
   {
@@ -806,7 +1906,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.fourEyes",
-    "text": "Die Änderung wird als Vorschlag gespeichert. Eine zweite Person aus der Plattformverwaltung bestätigt sie unter Regelwerk.",
+    "text": "Die Änderung wird als Vorschlag gespeichert und unter Regelwerk bestätigt. Ist das Vier-Augen-Prinzip an, bestätigt eine zweite Person aus der Plattformverwaltung.",
     "kind": "text"
   },
   {
@@ -921,7 +2021,7 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.proposed",
-    "text": "Vorschlag gespeichert. Er wirkt, sobald eine zweite Person ihn bestätigt.",
+    "text": "Vorschlag gespeichert. Er wirkt, sobald er bestätigt ist.",
     "kind": "text"
   },
   {
@@ -951,12 +2051,12 @@
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.singleAdmin.activateNowHint",
-    "text": "Nur einmal möglich. Ohne diese Auswahl wartet die Änderung auf eine zweite Person.",
+    "text": "Nur einmal möglich. Ohne diese Auswahl wartet die Änderung auf eine Freigabe.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n/release02:adminArea02.profile.singleAdmin.bootstrap",
-    "text": "Es wurde noch kein Profil aktiviert. Ein Profil, das nur eine Person in der Plattformverwaltung verlangt (klein oder Kanzlei/Praxis), können Sie einmalig selbst aktivieren. Das wird im Audit-Log festgehalten und jeder späteren Person in der Plattformverwaltung sowie dem Betriebsrat angezeigt. Jede spätere Änderung braucht eine zweite Person.",
+    "text": "Es wurde noch kein Profil aktiviert. Ein Profil, das nur eine Person in der Plattformverwaltung verlangt (klein oder Kanzlei/Praxis), können Sie einmalig selbst aktivieren. Das wird im Audit-Log festgehalten und jeder späteren Person in der Plattformverwaltung sowie dem Betriebsrat angezeigt. Jede spätere Änderung braucht eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
     "kind": "text"
   },
   {
@@ -1101,7 +2201,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.kill.targetHint.source",
-    "text": "„platform:“ mit dem Namen des Add-ons, für eine einzelne Anbindung danach ein Schrägstrich und ihr Name, z. B. platform:paperless oder platform:core:rag für ein Profil des Kerns",
+    "text": "Name des Add-ons oder einer einzelnen Anbindung eingeben und auswählen.",
     "kind": "text"
   },
   {
@@ -1116,7 +2216,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.connectIntro",
-    "text": "Legt einen Vorschlag an. Eine zweite Person aus der Verwaltung und die Datenverantwortung müssen zustimmen.",
+    "text": "Legt einen Vorschlag an. Jemand aus der Verwaltung und die Datenverantwortung müssen zustimmen; ist das Vier-Augen-Prinzip an, nicht Sie selbst.",
     "kind": "text"
   },
   {
@@ -1186,7 +2286,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.intro",
-    "text": "Alles, was die papaia-Plattform anbietet, erscheint hier ohne Handarbeit, sobald ein Add-on installiert ist. Ein Angebot erlaubt noch nichts: „Verbinden“ legt einen Vorschlag an. Nutzbar wird die Anbindung erst, wenn eine zweite Person aus der Verwaltung und die Datenverantwortung zugestimmt haben. Danach werden die Funktionen wie bei jeder Anbindung festgeschrieben.",
+    "text": "Alles, was die papaia-Plattform anbietet, erscheint hier ohne Handarbeit, sobald ein Add-on installiert ist. Ein Angebot erlaubt noch nichts: „Verbinden“ legt einen Vorschlag an. Nutzbar wird die Anbindung erst, wenn jemand aus der Verwaltung und die Datenverantwortung zugestimmt haben. Danach werden die Funktionen wie bei jeder Anbindung festgeschrieben.",
     "kind": "text"
   },
   {
@@ -1266,7 +2366,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.sources.proposed",
-    "text": "Vorschlag angelegt. Er wartet auf eine zweite Person und die Datenverantwortung.",
+    "text": "Vorschlag angelegt. Er wartet auf die Verwaltung und die Datenverantwortung.",
     "kind": "text"
   },
   {
@@ -1901,7 +3001,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.fourEyesHint",
-    "text": "Diese Änderung vergibt Rechte. Sie wird erst wirksam, wenn eine zweite Administratorin oder ein zweiter Administrator sie freigibt.",
+    "text": "Diese Änderung vergibt Rechte. Sie wird erst wirksam, wenn sie freigegeben ist. Ist das Vier-Augen-Prinzip an, gibt eine zweite Person aus der Plattformverwaltung sie frei.",
     "kind": "text"
   },
   {
@@ -1921,7 +3021,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.config.outcome.pending",
-    "text": "Die Änderung wartet auf die Freigabe durch eine zweite Person.",
+    "text": "Die Änderung wartet auf eine Freigabe.",
     "kind": "text"
   },
   {
@@ -2275,8 +3375,13 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.kill.confirmName",
+    "text": "Geben Sie den Namen zur Bestätigung ein. Die Abschaltung wirkt innerhalb von zwei Sekunden.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.kill.confirmSecondText",
-    "text": "Sie bestätigen als zweite Person, dass diese Abschaltung bestehen bleibt. Prüfen Sie Ziel und Grund.",
+    "text": "Sie bestätigen, dass diese Abschaltung bestehen bleibt. Prüfen Sie Ziel und Grund.",
     "kind": "text"
   },
   {
@@ -2346,7 +3451,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.liftRequested",
-    "text": "Aufheben ist beantragt. Eine zweite Person muss zustimmen.",
+    "text": "Aufheben ist beantragt. Die Zustimmung fehlt noch.",
     "kind": "text"
   },
   {
@@ -2362,6 +3467,16 @@
   {
     "key": "features/admin/i18n:adminArea.kill.liftedOn",
     "text": "Aufgehoben am {date}",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.lookupFailed",
+    "text": "Die Namen lassen sich gerade nicht laden. Mit der Kennung können Sie trotzdem abschalten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.moreTargets",
+    "text": "Es gibt weitere Treffer. Geben Sie mehr vom Namen ein.",
     "kind": "text"
   },
   {
@@ -2426,22 +3541,22 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.app",
-    "text": "Kennung der App.",
+    "text": "Name der App eingeben und auswählen. Eine Kennung geht auch.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.connector",
-    "text": "Name der Verbindung.",
+    "text": "Name der Verbindung eingeben und auswählen.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.owner",
-    "text": "Kennung der verantwortlichen Person.",
+    "text": "Name der verantwortlichen Person eingeben und auswählen. Eine Kennung geht auch.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.release",
-    "text": "Kennung der Version.",
+    "text": "Name der App und Nummer der Version eingeben und auswählen. Eine Kennung geht auch.",
     "kind": "text"
   },
   {
@@ -2456,7 +3571,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.view",
-    "text": "Name der Datensicht.",
+    "text": "Name der Datensicht eingeben und auswählen.",
     "kind": "text"
   },
   {
@@ -2487,6 +3602,16 @@
   {
     "key": "features/admin/i18n:adminArea.kill.triggerIntro",
     "text": "Wählen Sie die engste Ebene, die das Problem stoppt. Je weiter unten, desto mehr ist betroffen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.useId",
+    "text": "Kennung „{id}“ verwenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.useIdHint",
+    "text": "Kein Name gefunden. Prüfen Sie die Auswirkungen, bevor Sie abschalten.",
     "kind": "text"
   },
   {
@@ -2841,7 +3966,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.policies.changesIntro",
-    "text": "Änderungen, die Rechte vergeben, werden erst wirksam, wenn eine zweite Person sie freigibt. Eigene Vorschläge können Sie nicht selbst freigeben.",
+    "text": "Änderungen, die Rechte vergeben, werden erst wirksam, wenn sie freigegeben sind. Ist das Vier-Augen-Prinzip an, können Sie eigene Vorschläge nicht selbst freigeben.",
     "kind": "text"
   },
   {
@@ -3996,7 +5121,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.settings.branding.fourEyesIntro",
-    "text": "Änderungen wirken erst, wenn eine zweite Plattform-Administratorin oder ein zweiter Plattform-Administrator sie freigibt (Vier-Augen-Prinzip). Das gilt auch für Logo und Zurücksetzen.",
+    "text": "Änderungen wirken erst, wenn jemand aus der Plattformverwaltung sie freigibt. Ist das Vier-Augen-Prinzip an, muss das eine zweite Person sein. Das gilt auch für Logo und Zurücksetzen.",
     "kind": "text"
   },
   {
@@ -4101,7 +5226,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.settings.branding.pendingOwn",
-    "text": "Sie haben diese Änderung vorgeschlagen. Eine zweite Person aus der Plattformverwaltung muss sie freigeben, bevor alle sie sehen. Ein neuer Vorschlag ersetzt diesen.",
+    "text": "Sie haben diese Änderung vorgeschlagen. Sie muss freigegeben werden, bevor alle sie sehen. Ein neuer Vorschlag ersetzt diesen.",
     "kind": "text"
   },
   {
@@ -4401,7 +5526,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.offHint",
-    "text": "Wer die Rolle Studio-Prüfer hat, darf auch die eigene Version freigeben. Das Audit-Log kennzeichnet das als Selbstfreigabe.",
+    "text": "Wer die nötige Rolle hat, darf auch eigene Versionen, Vorschläge und Anträge freigeben. Das Audit-Log kennzeichnet das als Selbstfreigabe.",
     "kind": "text"
   },
   {
@@ -4411,8 +5536,18 @@
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.onHint",
-    "text": "Eine zweite Person prüft. Die eigene Version kann niemand selbst freigeben.",
+    "text": "Eine zweite Person gibt frei. Eigene Versionen, Vorschläge und Anträge kann niemand selbst freigeben.",
     "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.rules",
+    "text": "Wer vor der Nutzung einer App zustimmen muss, legen Sie unter „Freigaben“ fest.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.rulesAction",
+    "text": "Freigaben festlegen",
+    "kind": "button"
   },
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.setting",
@@ -4427,6 +5562,11 @@
   {
     "key": "features/admin/i18n:adminArea.setup.reviewers.source.kritis",
     "text": "Im Sicherheitsprofil kritis immer an.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.setup.reviewers.source.standalone",
+    "text": "Der Betrieb legt das in der Installation fest.",
     "kind": "text"
   },
   {
@@ -4586,7 +5726,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.formIntro",
-    "text": "Ihr Vorschlag wird wirksam, wenn eine zweite Person aus der Verwaltung ihn freigibt.",
+    "text": "Ihr Vorschlag wird wirksam, wenn jemand aus der Verwaltung ihn freigibt. Ist das Vier-Augen-Prinzip an, muss das eine zweite Person sein.",
     "kind": "text"
   },
   {
@@ -4761,7 +5901,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.targets.waiting",
-    "text": "Wartet auf zweite Person",
+    "text": "Wartet auf Freigabe",
     "kind": "text"
   },
   {
@@ -5141,7 +6281,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.users.mappingIntro",
-    "text": "Änderungen an Rollen werden erst nach Freigabe durch eine zweite Person wirksam.",
+    "text": "Änderungen an Rollen werden erst nach einer Freigabe wirksam, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
     "kind": "text"
   },
   {
@@ -11711,7 +12851,7 @@
   },
   {
     "key": "features/home/i18n:home.first.share.body",
-    "text": "Wählen Sie Ihre Gruppe. Eine zweite Person prüft die App, bevor andere sie nutzen.",
+    "text": "Wählen Sie Ihre Gruppe. Die App wird geprüft, bevor andere sie nutzen.",
     "kind": "text"
   },
   {
@@ -11857,6 +12997,11 @@
   {
     "key": "features/inbox/i18n:inbox.kinds.app_view",
     "text": "App ansehen",
+    "kind": "text"
+  },
+  {
+    "key": "features/inbox/i18n:inbox.kinds.approval_unreachable",
+    "text": "Neu zuordnen",
     "kind": "text"
   },
   {
@@ -13521,7 +14666,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.builderSubmit.body",
-    "text": "Hier legen Sie fest, wer die App nutzen soll. Braucht sie neue Datenzugriffe oder mehr Reichweite, prüft eine zweite Person, bevor sie im Katalog erscheint.",
+    "text": "Hier legen Sie fest, wer die App nutzen soll. Braucht sie neue Datenzugriffe oder mehr Reichweite, wird sie geprüft, bevor sie im Katalog erscheint.",
     "kind": "text"
   },
   {
@@ -13561,7 +14706,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.fourEyes.body",
-    "text": "Sie entscheiden nur über Apps anderer, nie über eigene. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
+    "text": "Ist das Vier-Augen-Prinzip der Plattform an, entscheiden Sie nur über Apps anderer. Ist es aus, dürfen Sie auch eigene freigeben; das Audit-Log kennzeichnet das als Selbstfreigabe. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
     "kind": "text"
   },
   {
@@ -13591,7 +14736,7 @@
   },
   {
     "key": "features/tour/i18n:tour.steps.inbox.body",
-    "text": "Alles, was auf Sie als zweite Person wartet, in einer Liste: Prüfungen, Bestätigungen eines Not-Aus, Vorschläge und Anfragen. Entschieden wird auf der verlinkten Seite, nie in der Liste.",
+    "text": "Alles, was auf Ihre Entscheidung wartet, in einer Liste: Prüfungen, Bestätigungen eines Not-Aus, Vorschläge und Anfragen. Entschieden wird auf der verlinkten Seite, nie in der Liste.",
     "kind": "text"
   },
   {
@@ -14975,6 +16120,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.browse.statusMeaning.no_approval_needed",
+    "text": "Keine Freigabe nötig: Diese Version musste niemand freigeben, und niemand hat sie geprüft.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.browse.statusMeaning.post_review_pending",
     "text": "Prüfung ausstehend: Die App ist schon nutzbar und wird innerhalb der vereinbarten Frist nachträglich geprüft.",
     "kind": "text"
@@ -14987,6 +16137,16 @@
   {
     "key": "i18n/release02:release02.browse.statusMeaning.private",
     "text": "Privat: Die App läuft, aber nur für die Person, die sie gebaut hat. Freigegeben, ohne dass jemand anderes sie geprüft hat.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.browse.statusMeaning.rejected",
+    "text": "Nicht freigegeben: Eine Prüfung hat diese Version abgelehnt. Die App ist eingefroren.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.browse.statusMeaning.self_approved",
+    "text": "Selbst freigegeben: Die Person, die diese Version gebaut hat, hat sie auch freigegeben.",
     "kind": "text"
   },
   {
@@ -15191,7 +16351,7 @@
   },
   {
     "key": "i18n/release02:release02.errors.codes.pending_creation",
-    "text": "Dieser Eintrag wartet noch auf die Bestätigung durch eine zweite Person und kann so lange nicht verwendet werden.",
+    "text": "Dieser Eintrag wartet noch auf die Freigabe und kann so lange nicht verwendet werden.",
     "kind": "text"
   },
   {
@@ -15246,7 +16406,7 @@
   },
   {
     "key": "i18n/release02:release02.myApps.auditRelevant.forceHint",
-    "text": "Erzwungen gilt die Prüfpflicht unabhängig von der App. Aufheben muss eine andere Person als die, die es gesetzt hat.",
+    "text": "Erzwungen gilt die Prüfpflicht unabhängig von der App. Ist das Vier-Augen-Prinzip an, muss sie eine andere Person aufheben als die, die sie gesetzt hat.",
     "kind": "text"
   },
   {
@@ -15276,7 +16436,7 @@
   },
   {
     "key": "i18n/release02:release02.myApps.auditRelevant.liftIntro",
-    "text": "Das muss eine andere Person bestätigen als die, die die Prüfpflicht gesetzt hat. Die Einstellung der App selbst bleibt bestehen.",
+    "text": "Ist das Vier-Augen-Prinzip an, muss das eine andere Person bestätigen als die, die die Prüfpflicht gesetzt hat. Die Einstellung der App selbst bleibt bestehen.",
     "kind": "text"
   },
   {
@@ -15395,6 +16555,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.status.no_approval_needed",
+    "text": "Keine Freigabe nötig",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.status.post_review_pending",
     "text": "Prüfung ausstehend",
     "kind": "text"
@@ -15410,8 +16575,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.status.rejected",
+    "text": "Nicht freigegeben",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.status.reviewed",
     "text": "Geprüft",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.runner.status.self_approved",
+    "text": "Selbst freigegeben",
     "kind": "text"
   },
   {
@@ -15422,6 +16597,11 @@
   {
     "key": "i18n/release02:release02.runner.status.withVersion",
     "text": "{status} · Version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.no_approval_needed",
+    "text": "Keine Freigabe nötig",
     "kind": "text"
   },
   {
@@ -15437,6 +16617,16 @@
   {
     "key": "i18n/release02:release02.status.private",
     "text": "Privat",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.rejected",
+    "text": "Nicht freigegeben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.self_approved",
+    "text": "Selbst freigegeben",
     "kind": "text"
   },
   {
@@ -15681,7 +16871,7 @@
   },
   {
     "key": "i18n/user:user.browse.statusMeaning.reviewed",
-    "text": "Geprüft: Fachlich und auf Datenschutz geprüft, bevor sie freigegeben wurde.",
+    "text": "Geprüft: Eine zuständige Person hat diese Version freigegeben.",
     "kind": "text"
   },
   {
@@ -15706,7 +16896,7 @@
   },
   {
     "key": "i18n/user:user.browse.tierHint",
-    "text": "Wie gründlich eine App vor der Freigabe geprüft wurde: G und T automatisch, H und K durch Menschen.",
+    "text": "Wie viel Schaden ein Fehler der App anrichten könnte. Ob jemand die App geprüft hat, steht auf der Karte daneben.",
     "kind": "text"
   },
   {
@@ -15716,12 +16906,12 @@
   },
   {
     "key": "i18n/user:user.browse.tierMeaning.H",
-    "text": "Stufe H: personenbezogene oder vertrauliche Daten, Schreibzugriffe oder größere Reichweite. Vor der Freigabe geprüft.",
+    "text": "Stufe H: personenbezogene oder vertrauliche Daten, Schreibzugriffe oder größere Reichweite.",
     "kind": "text"
   },
   {
     "key": "i18n/user:user.browse.tierMeaning.K",
-    "text": "Stufe K: besonders schützenswerte Daten oder Berichtsrelevanz. Mehrere Rollen haben geprüft.",
+    "text": "Stufe K: besonders schützenswerte Daten oder Berichtsrelevanz.",
     "kind": "text"
   },
   {
@@ -17145,6 +18335,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.manage.needsReview",
+    "text": "Nach den heutigen Regeln braucht diese Version erst eine Freigabe. Die Prüfung ist angefragt, bis dahin bleibt alles, wie es ist.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.manage.neverUsed",
     "text": "Noch nie",
     "kind": "text"
@@ -17576,7 +18771,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.department.text",
-    "text": "Alle in Ihrer Abteilung. Die App wird vorher geprüft.",
+    "text": "Alle in Ihrer Abteilung. Ob vorher jemand zustimmen muss und wer, steht im letzten Schritt.",
     "kind": "text"
   },
   {
@@ -17611,7 +18806,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.org.text",
-    "text": "Alle Beschäftigten. Die App wird vorher sorgfältig geprüft.",
+    "text": "Alle Beschäftigten. Wer zustimmen muss, steht im letzten Schritt.",
     "kind": "text"
   },
   {
@@ -17636,7 +18831,7 @@
   },
   {
     "key": "i18n/user:user.share.audience.team.text",
-    "text": "Alle in Ihrem Team. Die App wird vorher geprüft; wer prüft, steht im letzten Schritt.",
+    "text": "Alle in Ihrem Team. Ob vorher jemand zustimmen muss und wer, steht im letzten Schritt.",
     "kind": "text"
   },
   {
@@ -18062,6 +19257,16 @@
   {
     "key": "i18n/user:user.share.precheck.emergency",
     "text": "Einen Notfallkontakt hinterlegen (Pflicht bei hoher Bedeutung für den Betrieb).",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.precheck.purpose",
+    "text": "Sagen, wofür die App da ist – danach fragen wir gleich im Datenblatt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.share.precheck.retention",
+    "text": "Festlegen, wie lange Einträge aufbewahrt werden – danach fragen wir gleich im Datenblatt.",
     "kind": "text"
   },
   {
@@ -18597,6 +19802,11 @@
   {
     "key": "i18n/user:user.studio.unsavedMark",
     "text": "ungespeichert",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/user:user.subjectLists.approver_names",
+    "text": "Als Person eingetragen, die Apps freigeben darf",
     "kind": "text"
   },
   {
@@ -19616,7 +20826,7 @@
   },
   {
     "key": "i18n:base.admin.policy.fourEyes",
-    "text": "Änderungen an Richtlinien werden erst wirksam, wenn eine zweite Person sie bestätigt.",
+    "text": "Änderungen an Richtlinien werden erst wirksam, wenn sie bestätigt sind. Ist das Vier-Augen-Prinzip an, bestätigt eine zweite Person.",
     "kind": "text"
   },
   {
@@ -19666,7 +20876,7 @@
   },
   {
     "key": "i18n:base.admin.policy.proposed",
-    "text": "Änderung vorgeschlagen; eine zweite Person muss bestätigen.",
+    "text": "Änderung vorgeschlagen; sie wartet auf die Bestätigung.",
     "kind": "text"
   },
   {
@@ -19850,6 +21060,106 @@
     "kind": "title"
   },
   {
+    "key": "i18n:base.approval.because.import",
+    "text": "Sie enthält hochgeladene Dateien, deshalb ist eine Freigabe immer nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.owed",
+    "text": "Die offene Prüfung der laufenden Version gilt für sie weiter.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.rejected",
+    "text": "Die letzte Prüfung dieser App endete mit einer Ablehnung. Bis eine Version freigegeben ist, wird jede neue erst geprüft und dann genutzt.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.service_account",
+    "text": "Keine Person hat sie eingereicht, deshalb ist eine Freigabe immer nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.beforeUse",
+    "text": "Bevor jemand diese Version nutzen kann, muss sie freigeben: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.distinct",
+    "text": "Jede dieser Freigaben gibt eine andere Person.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.one",
+    "text": "Diese Version ist sofort nutzbar. Danach prüft sie innerhalb von einem Arbeitstag: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.other",
+    "text": "Diese Version ist sofort nutzbar. Danach prüft sie innerhalb von {count} Arbeitstagen: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.none",
+    "text": "Diese Version ist sofort nutzbar. Niemand muss sie freigeben.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.harmless",
+    "text": "Sie läuft nur für Sie oder für wenige benannte Personen und nutzt nur interne Daten.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.rule",
+    "text": "Die Verwaltung verlangt für solche Apps keine Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.unchanged",
+    "text": "Sie ändert nichts, was jemand prüfen muss.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.action",
+    "text": "Neu zuordnen",
+    "kind": "button"
+  },
+  {
+    "key": "i18n:base.approval.reassign.reason",
+    "text": "Grund",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.text",
+    "text": "Wenn niemand mehr entscheiden kann, etwa weil eine Gruppe gelöscht wurde: Die Prüfung geht an die Freigebenden, die heute in den Regeln stehen. Bereits erteilte Freigaben zählen dann nicht mehr. Die Prüfung bleibt offen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.title",
+    "text": "Andere Freigebende zuordnen",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.approval.selfApproved",
+    "text": "Selbst freigegeben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.one",
+    "text": "Ziel: innerhalb von einem Arbeitstag.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.other",
+    "text": "Ziel: innerhalb von {count} Arbeitstagen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.unnamed",
+    "text": "nicht mehr bekannt",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.approver.data_owner",
     "text": "Datenverantwortliche Stelle",
     "kind": "text"
@@ -19862,6 +21172,16 @@
   {
     "key": "i18n:base.approver.iso",
     "text": "Informationssicherheit",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approver.named",
+    "text": "Namentlich oder über eine Gruppe",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approver.peer",
+    "text": "Kollegin oder Kollege",
     "kind": "text"
   },
   {
@@ -20126,7 +21446,7 @@
   },
   {
     "key": "i18n:base.audit.events.kill.confirmed",
-    "text": "Not-Aus durch zweite Person bestätigt",
+    "text": "Not-Aus bestätigt",
     "kind": "text"
   },
   {
@@ -20162,6 +21482,11 @@
   {
     "key": "i18n:base.audit.events.llm_model.changed",
     "text": "Modell geändert",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.llm_model.tested",
+    "text": "Modell getestet",
     "kind": "text"
   },
   {
@@ -20287,6 +21612,16 @@
   {
     "key": "i18n:base.audit.events.review.delegated",
     "text": "Prüfung weitergegeben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.review.passed_on",
+    "text": "Offene Prüfung auf die nächste Version übertragen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.review.reassigned",
+    "text": "Prüfung neu zugeordnet",
     "kind": "text"
   },
   {
@@ -21321,7 +22656,7 @@
   },
   {
     "key": "i18n:base.errors.codes.export_not_approved",
-    "text": "Der Export ist noch nicht von einer zweiten Person freigegeben.",
+    "text": "Der Export ist noch nicht freigegeben.",
     "kind": "text"
   },
   {
@@ -21417,6 +22752,11 @@
   {
     "key": "i18n:base.errors.codes.release_not_approved",
     "text": "Diese Version ist noch nicht freigegeben.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.codes.release_rejected",
+    "text": "Diese Version wurde in der Prüfung abgelehnt. Reichen Sie eine korrigierte Version ein.",
     "kind": "text"
   },
   {
@@ -22061,7 +23401,7 @@
   },
   {
     "key": "i18n:base.kill.intro",
-    "text": "Das Not-Aus wirkt innerhalb von zwei Sekunden. Eine zweite Person muss es innerhalb von 48 Stunden bestätigen.",
+    "text": "Das Not-Aus wirkt innerhalb von zwei Sekunden. Es muss innerhalb von 48 Stunden bestätigt werden, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
     "kind": "text"
   },
   {
@@ -22131,7 +23471,7 @@
   },
   {
     "key": "i18n:base.kill.liftRequestConfirm",
-    "text": "Aufheben braucht eine zweite Person. Ihr Antrag hebt noch nichts auf: Die Abschaltung bleibt aktiv, bis eine andere Person mit der Rolle für das Not-Aus zustimmt.",
+    "text": "Aufheben braucht zwei Schritte. Ihr Antrag hebt noch nichts auf: Die Abschaltung bleibt aktiv, bis jemand mit der Rolle für das Not-Aus zustimmt. Ist das Vier-Augen-Prinzip an, muss das eine andere Person sein.",
     "kind": "text"
   },
   {
@@ -22716,7 +24056,7 @@
   },
   {
     "key": "i18n:base.privacy.approvedLine",
-    "text": "Als zweite Person bestätigt von {name}.",
+    "text": "Bestätigt von {name}.",
     "kind": "text"
   },
   {
@@ -22756,7 +24096,7 @@
   },
   {
     "key": "i18n:base.privacy.fourEyes",
-    "text": "Vier-Augen-Prinzip: Eine zweite Person muss bestätigen, bevor eine Auskunft herausgegeben oder Daten gelöscht werden.",
+    "text": "Eine Auskunft wird erst herausgegeben und Daten werden erst gelöscht, wenn jemand freigibt. Ist das Vier-Augen-Prinzip an, muss das eine zweite Person sein.",
     "kind": "text"
   },
   {
@@ -22876,7 +24216,7 @@
   },
   {
     "key": "i18n:base.privacy.states.awaiting_second_person",
-    "text": "Wartet auf zweite Person",
+    "text": "Wartet auf Freigabe",
     "kind": "text"
   },
   {
@@ -23440,6 +24780,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n:base.review.approvedWaits",
+    "text": "Freigabe gespeichert. Die Version läuft noch nicht. Die Verantwortlichen der App schalten sie bei Bedarf frei.",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.review.assistantIntro",
     "text": "Die App beantwortet diese Fragen aus Assistant (zum Beispiel in Teams), immer für eine bestimmte Person:",
     "kind": "text"
@@ -23771,7 +25116,7 @@
   },
   {
     "key": "i18n:base.reviews.progress",
-    "text": "{done} von {total} Rollen",
+    "text": "{done} von {total} Freigaben",
     "kind": "text"
   },
   {
@@ -24491,22 +25836,22 @@
   },
   {
     "key": "i18n:base.tierPlain.G",
-    "text": "Ohne Prüfung",
+    "text": "Geringes Risiko",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.H",
-    "text": "Von Datenverantwortlichen geprüft",
+    "text": "Hohes Risiko",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.K",
-    "text": "Mit Datenschutz geprüft",
+    "text": "Sehr hohes Risiko",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.T",
-    "text": "Vom Team geprüft",
+    "text": "Mittleres Risiko",
     "kind": "text"
   },
   {
@@ -24578,6 +25923,11 @@
     "key": "i18n:base.ui.command.title",
     "text": "Befehlspalette",
     "kind": "title"
+  },
+  {
+    "key": "i18n:base.ui.confirm.anyCase",
+    "text": "Groß- und Kleinschreibung spielt keine Rolle.",
+    "kind": "text"
   },
   {
     "key": "i18n:base.ui.confirm.cancel",

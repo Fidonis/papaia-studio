@@ -2,7 +2,9 @@
 
 A preset change is *proposed* by one ``platform_admin`` and *activated* by a
 second, different natural person (compared by identity key, so a second
-account of the proposer does not count). Every version is kept; activating a
+account of the proposer does not count) while the platform four-eyes setting
+is on; while it is off, the proposer may decide herself, flagged
+``selbstfreigabe: true`` (Fidonis/papaia#808). Every version is kept; activating a
 version supersedes the previous active one. Until a tenant activates a
 version, the built-in preset named in ``PAPAIA_STUDIO_CP_DEFAULT_PRESET`` applies.
 
@@ -23,6 +25,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
+from collections.abc import Mapping
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,6 +37,7 @@ from papaia_studio_control_plane.errors import conflict, forbidden, not_found, u
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import PolicyVersion, PrincipalRecord
 from papaia_studio_control_plane.roles import Role
+from papaia_studio_control_plane.services import four_eyes
 from papaia_studio_control_plane.services.notifications import notify_role
 from papaia_studio_core.presets import Preset, PresetError, load_preset, parse_preset
 
@@ -235,24 +239,31 @@ async def _pending(session: AsyncSession, actor: Actor, policy_id: uuid.UUID) ->
     return row
 
 
-async def _second_person(session: AsyncSession, actor: Actor, row: PolicyVersion) -> None:
+async def _second_person(
+    ctx: AppContext, session: AsyncSession, actor: Actor, row: PolicyVersion
+) -> Mapping[str, bool]:
+    """Trail detail of the decision; the proposer only while four eyes are off."""
     proposer = await _identity_key(session, actor.tenant, row.proposed_by)
-    if row.proposed_by == actor.sub or proposer == actor.principal.identity_key:
-        raise forbidden("four_eyes_required", "A second person must decide on this change.")
+    return four_eyes.decide_own(
+        ctx.settings,
+        own=row.proposed_by == actor.sub or proposer == actor.principal.identity_key,
+        detail="A second person must decide on this change.",
+    )
 
 
 async def approve(
     ctx: AppContext, session: AsyncSession, actor: Actor, policy_id: uuid.UUID
 ) -> PolicyVersion:
-    """Activate a proposed version (second person).
+    """Activate a proposed version (second person, or the proposer while four eyes are off).
 
-    The second person is a platform administrator, or a member of the works
-    council when the proposal changes codetermination settings (RT-10).
+    The decider is a platform administrator, or a member of the works council
+    when the proposal changes codetermination settings (RT-10); that role
+    check holds whatever the four-eyes setting says.
     """
     actor.require_role(Role.PLATFORM_ADMIN, Role.WORKS_COUNCIL)
     await advisory_xact_lock(session, "policy", actor.tenant)
     row = await _pending(session, actor, policy_id)
-    await _second_person(session, actor, row)
+    flag = await _second_person(ctx, session, actor, row)
     consent = needs_works_council(
         await active_preset(ctx, session, actor.tenant), parse_preset(row.content)
     )
@@ -288,6 +299,7 @@ async def approve(
             "version": row.version,
             "content_hash": row.content_hash,
             "works_council_consent": consent,
+            **flag,
         },
     )
     return row
@@ -296,10 +308,10 @@ async def approve(
 async def reject(
     ctx: AppContext, session: AsyncSession, actor: Actor, policy_id: uuid.UUID, reason: str
 ) -> PolicyVersion:
-    """Reject a proposed version (any other platform admin)."""
+    """Reject a proposed version (another platform admin, the proposer while four eyes are off)."""
     actor.require_role(Role.PLATFORM_ADMIN)
     row = await _pending(session, actor, policy_id)
-    await _second_person(session, actor, row)
+    flag = await _second_person(ctx, session, actor, row)
     now = ctx.clock()
     row.status = "rejected"
     row.decided_by = actor.sub
@@ -313,6 +325,6 @@ async def reject(
         actor_sub=actor.sub,
         now=now,
         subject={"policy_id": str(row.id), "kind": row.kind},
-        data={"version": row.version},
+        data={"version": row.version, **flag},
     )
     return row

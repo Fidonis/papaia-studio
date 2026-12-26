@@ -13,7 +13,7 @@ from typing import Any
 import httpx
 import pytest
 import respx
-from gateway_testkit import APP_ID, RELEASE_ID, TENANT, Harness, core_error
+from gateway_testkit import APP_ID, RELEASE_ID, SLUG, TENANT, Harness, core_error
 
 HR_API = "https://hr.example.com/api"
 KILLED = {"code": "killed", "message_key": "policy.killed"}
@@ -145,3 +145,75 @@ async def test_owner_level_follows_the_release_owners(harness: Harness, control_
     await harness.login()
     await _kill(harness, "owner", "u-deputy")
     assert core_error(await harness.rpc("app.info")) == APP_STOPPED
+
+
+OPEN_APP = {"app_id": APP_ID, "app_slug": SLUG, "version": RELEASE_ID}
+
+
+async def _asked(harness: Harness, **params: str) -> object:
+    response = await harness.client.get("/gw/v1/halt", params=params)
+    assert response.status_code == 200, response.text
+    return response.json().get("app_stopped", "absent")
+
+
+@pytest.mark.parametrize(
+    ("level", "target"),
+    [("tenant", TENANT), ("app", APP_ID), ("release", RELEASE_ID), ("owner", "u-author")],
+)
+async def test_an_open_app_learns_of_its_stop_and_of_the_lift(
+    harness: Harness, level: str, target: str
+) -> None:
+    await harness.login()
+    assert await _asked(harness, **OPEN_APP) is False
+    await _kill(harness, level, target)
+    assert await _asked(harness, **OPEN_APP) is True
+    harness.control_plane.switches.clear()
+    harness.control_plane.version += 1
+    await harness.gateway.state.poll_once()
+    assert await _asked(harness, **OPEN_APP) is False
+
+
+@pytest.mark.parametrize(
+    ("level", "target", "tenant"),
+    [
+        ("app", "app-2", TENANT),
+        ("release", "r2", TENANT),
+        ("owner", "u-somebody-else", TENANT),
+        ("connector", "docs", TENANT),  # stops a connection, not the app
+        ("app", APP_ID, "other-tenant"),
+    ],
+)
+async def test_an_open_app_is_not_told_of_other_stops(
+    harness: Harness, level: str, target: str, tenant: str
+) -> None:
+    await harness.login()
+    await _kill(harness, level, target, tenant=tenant)
+    assert await _asked(harness, **OPEN_APP) is False
+
+
+async def test_a_gateway_that_does_not_know_claims_no_stop(harness: Harness) -> None:
+    await harness.login()
+    assert await _asked(harness) == "absent"
+    # An owner switch needs the release; one that cannot be resolved says nothing.
+    await _kill(harness, "owner", "u-somebody-else")
+    assert await _asked(harness, **{**OPEN_APP, "app_slug": "nope", "version": "nope"}) is None
+    harness.gateway.state._last_ok = None  # noqa: SLF001 - no good poll of the control plane
+    assert await _asked(harness, **OPEN_APP) is None
+
+
+async def test_the_question_of_an_open_app_costs_no_control_plane_call(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await harness.login()
+    await _kill(harness, "app", "app-2")
+
+    async def refuse(*_: object, **__: object) -> None:
+        pytest.fail("the release was resolved")
+
+    monkeypatch.setattr(harness.gateway.state, "release", refuse)
+    for _ in range(3):
+        assert await _asked(harness, **OPEN_APP) is False
+
+
+async def test_the_question_of_an_open_app_needs_a_session(harness: Harness) -> None:
+    assert (await harness.client.get("/gw/v1/halt", params=OPEN_APP)).status_code == 401

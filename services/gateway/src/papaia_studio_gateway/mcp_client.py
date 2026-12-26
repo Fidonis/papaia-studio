@@ -27,6 +27,9 @@ internal PKI, so its calls trust the platform CA besides the usual roots. A
 connector registered by hand keeps the usual roots only, so the platform CA
 never vouches for a server outside the platform. Certificate names are always
 checked.
+
+Every call has its own HTTP client, but not its own copy of the trusted roots:
+reading them takes about 12 ms of CPU, during which every other request waits.
 """
 
 from __future__ import annotations
@@ -36,6 +39,7 @@ import json
 import logging
 import re
 import ssl
+import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -224,8 +228,35 @@ class McpCallResult:
     size: int
 
 
+#: Seconds the usual roots are kept before they are read again, so that an
+#: updated trust store counts without a restart.
+_ROOTS_TTL = 60.0
+
+
+class _UsualRoots:
+    """The TLS settings every HTTP client has by default, read once per ``ttl`` seconds."""
+
+    def __init__(
+        self, ttl: float = _ROOTS_TTL, monotonic: Callable[[], float] = time.monotonic
+    ) -> None:
+        self._ttl = ttl
+        self._now = monotonic
+        self._held: tuple[float, ssl.SSLContext] | None = None
+
+    def context(self) -> ssl.SSLContext:
+        now = self._now()
+        if self._held is None or now - self._held[0] >= self._ttl:
+            self._held = (now, httpx2.create_ssl_context())
+        return self._held[1]
+
+
+_USUAL_ROOTS = _UsualRoots()
+
+
 def _default_http(headers: dict[str, str], timeout: float) -> httpx2.AsyncClient:
-    return httpx2.AsyncClient(headers=headers, timeout=timeout, follow_redirects=False)
+    return httpx2.AsyncClient(
+        headers=headers, timeout=timeout, follow_redirects=False, verify=_USUAL_ROOTS.context()
+    )
 
 
 def platform_http(ca_file: str | None) -> HttpClientFactory | None:

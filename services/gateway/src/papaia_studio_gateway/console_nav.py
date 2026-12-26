@@ -48,6 +48,7 @@ __all__ = [
     "MANAGER",
     "NAV_TEXTS",
     "PAGES",
+    "REVIEWER",
     "REMOVED_PAGES",
     "NavPage",
     "PageRule",
@@ -74,10 +75,13 @@ _CATALOG_READERS: Final = (
 _TOOL_CHANGE_READERS: Final = _CATALOG_READERS | {"data_owner"}
 _POLICY_READERS: Final = frozenset({"platform_admin"}) | _COMPLIANCE_READERS
 _PLATFORM_WRITERS: Final = frozenset({"platform_admin"})
+#: Legacy name of a review role; it also stands for a person who may approve
+#: without any review role (``routes_console.page_roles``).
+REVIEWER: Final = "reviewer"
 #: Every approver role and compliance reader (``GET /reviews``); ``reviewer``
 #: stays for realms that still map the legacy role name.
 _REVIEWERS: Final = (
-    frozenset({"reviewer", "team_reviewer", "data_owner", "iso", "dpo", "works_council"})
+    frozenset({REVIEWER, "team_reviewer", "data_owner", "iso", "dpo", "works_council"})
     | _COMPLIANCE_READERS
 )
 _TRAIL_READERS: Final = _COMPLIANCE_READERS | {"platform_admin", "iso_breakglass"}
@@ -201,6 +205,13 @@ PAGES: Final[tuple[NavPage, ...]] = (
         path="/admin/data-paths",
     ),
     NavPage(
+        "studio.nav.approvals",
+        GROUPS[2],
+        "circle-check",
+        PageRule(_POLICY_READERS),
+        path="/admin/approvals",
+    ),
+    NavPage(
         "studio.nav.policies",
         GROUPS[2],
         "shield-check",
@@ -235,6 +246,7 @@ _OWN_TEXTS: Final[Mapping[str, Mapping[str, str]]] = {
     "studio.nav.privacy": {"de": "Datenschutz", "en": "Data protection"},
     "studio.nav.tool_changes": {"de": "Werkzeugänderungen", "en": "Function changes"},
     "studio.nav.data_paths": {"de": "Datenwege", "en": "Data paths"},
+    "studio.nav.approvals": {"de": "Freigaben", "en": "Approvals"},
     "studio.nav.policies": {"de": "Richtlinien", "en": "Policies"},
     "studio.nav.setup": {"de": "Einrichtung", "en": "Setup"},
 }

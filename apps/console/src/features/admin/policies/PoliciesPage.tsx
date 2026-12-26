@@ -1,6 +1,6 @@
 /**
  * Policies and presets: which rules apply to which data class, which preset
- * is active, which changes wait for a second administrator, and the whole
+ * is active, which changes wait for an approval, and the whole
  * configuration as code.
  *
  * - Presets: the existing preset panel (choose, propose, approve or reject
@@ -16,6 +16,7 @@ import { type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router";
 
 import { useApi } from "../../../api/context";
+import { useFourEyesOn } from "../../../api/fourEyes";
 import { useRead, useWrite } from "../../../api/queries";
 import type { ConfigChange, ConfigDocument } from "../../../api/types";
 import { Button } from "../../../components/Button";
@@ -51,6 +52,7 @@ export const EXPORT_COLLECTIONS = [
   "egress-targets",
   "builder-clients",
   "qualification-courses",
+  "approval-rules",
 ] as const;
 
 /** Kind names of the `papaia-studio/v1` format (CLI `papaia-studio config apply`). */
@@ -66,6 +68,7 @@ export const KIND_OF: Readonly<Record<(typeof EXPORT_COLLECTIONS)[number], strin
   "egress-targets": "EgressTarget",
   "builder-clients": "BuilderClient",
   "qualification-courses": "QualificationCourse",
+  "approval-rules": "ApprovalRules",
 };
 
 /** One YAML document per configuration document; secrets are references only on the server side. */
@@ -173,6 +176,7 @@ function ChangeDecision({ change, mode, onClose }: { readonly change: ConfigChan
 function Changes(): ReactNode {
   const { t, dateTime, label } = useI18n();
   const can = useCan();
+  const fourEyes = useFourEyesOn();
   const [pendingOnly, setPendingOnly] = useState(true);
   const tokens = usePageTokens();
   // `pending` is sent either way: the server defaults to pending only, so
@@ -194,7 +198,7 @@ function Changes(): ReactNode {
           cell: (c: ConfigChange) =>
             c.status === "pending" ? (
               <span className="btn-row">
-                <Button small variant="primary" disabled={c.is_own} {...(c.is_own ? { title: t("fourEyes.ownHint") } : {})} onClick={() => { setDeciding({ change: c, mode: "approve" }); }}>
+                <Button small variant="primary" disabled={c.is_own && fourEyes} {...(c.is_own && fourEyes ? { title: t("fourEyes.ownHint") } : {})} onClick={() => { setDeciding({ change: c, mode: "approve" }); }}>
                   {t("adminArea.policies.approve")}
                 </Button>
                 <Button small variant="ghost" onClick={() => { setDeciding({ change: c, mode: "reject" }); }}>

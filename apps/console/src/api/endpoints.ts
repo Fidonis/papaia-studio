@@ -26,11 +26,13 @@ import type {
   GatewayPage,
   GatewaySimulationInput,
   GatewaySimulationResult,
+  ModelTestResult,
   HandoverLanding,
   FlowEnableRequest,
   FlowProcessList,
   Items,
   LogoutResult,
+  OpenApp,
   PlatformHalt,
   SecurityEventReport,
   Session,
@@ -68,11 +70,12 @@ import type {
 import { type ApiClient, path } from "./http";
 import { type ApiPath, type BodyOf, ControlPlane, type MethodOf, type QueryOf, type ResponseOf } from "./schema";
 import type {
-  ApproverRole,
+  EntryKey,
   CatalogFilters,
   ConfigCollection,
   ConnectPlatformSource,
   ExportFormat,
+  KillListedLevel,
   KillTarget,
   ReviewDetail,
   ReviewStatusFilter,
@@ -104,8 +107,8 @@ export type { SecurityEventReport } from "./gateway";
 export interface Api {
   // Session and sign-ins (gateway)
   session(): Promise<Session>;
-  /** Platform-wide emergency halt (spec S-06 no. 3): the fixed notice on every page. */
-  platformHalt(): Promise<PlatformHalt>;
+  /** Platform-wide emergency halt (spec S-06 no. 3): the fixed notice on every page; with an open app also whether that one was stopped. */
+  platformHalt(app?: OpenApp): Promise<PlatformHalt>;
   logout(): Promise<LogoutResult>;
   /** Same-origin URL that starts a fresh interactive sign-in and returns to `returnTo`. */
   stepUpUrl(stepUpPath: string, returnTo: string): string;
@@ -252,7 +255,13 @@ export interface Api {
   reviews(status: ReviewStatusFilter, pageToken?: string): R<"/api/v1/reviews", "get">;
   /** Review plus its capability diff and findings. */
   review(reviewId: string): Promise<ReviewDetail>;
-  claimReview(reviewId: string, role: ApproverRole): R<"/api/v1/reviews/{review_id}:claim", "post">;
+  /** The approval rules with their effect, warnings and running versions below them (ADR-0109). */
+  approvalRules(): R<"/api/v1/approval-rules", "get">;
+  /** Roles, groups, connections, data sources, targets and teams an approval rule can name. */
+  approvalRuleOptions(): R<"/api/v1/approval-rules/options", "get">;
+  /** Administrators: move an open review to the approvers of the rule in force, with a reason. */
+  reassignReview(reviewId: string, reason: string): R<"/api/v1/reviews/{review_id}:reassign", "post">;
+  claimReview(reviewId: string, role: EntryKey): R<"/api/v1/reviews/{review_id}:claim", "post">;
   /** Needs a recent sign-in; answers `step_up_required` otherwise. */
   approveReview(reviewId: string, input: BodyOf<"/api/v1/reviews/{review_id}:approve", "post">): R<"/api/v1/reviews/{review_id}:approve", "post">;
   rejectReview(reviewId: string, input: BodyOf<"/api/v1/reviews/{review_id}:reject", "post">): R<"/api/v1/reviews/{review_id}:reject", "post">;
@@ -311,6 +320,8 @@ export interface Api {
 
   // Kill switches
   killSwitches(active?: boolean, pageToken?: string, order?: PageOrder): R<"/api/v1/killswitches", "get">;
+  /** What a switch of one level can stop, by name (role `killswitch`). */
+  killTargets(level: KillListedLevel, q: string): R<"/api/v1/killswitches:targets", "get">;
   killImpact(target: KillTarget): R<"/api/v1/killswitches:preview", "post">;
   createKillSwitch(input: BodyOf<"/api/v1/killswitches", "post">): R<"/api/v1/killswitches", "post">;
   confirmKillSwitch(id: string): R<"/api/v1/killswitches/{switch_id}:confirm", "post">;
@@ -367,6 +378,8 @@ export interface Api {
   // Administration: gateway decision log, simulator, freezes (ADR-0020)
   decisions(filters: DecisionFilters): Promise<GatewayPage<DecisionRecord>>;
   simulateGateway(input: GatewaySimulationInput): Promise<GatewaySimulationResult>;
+  /** Sends a fixed question, and a made-up picture where the entry says so, to one address in force; needs a recent sign-in. */
+  testModel(alias: string, backend: string): Promise<ModelTestResult>;
   freezes(): Promise<Items<AppFreeze>>;
   /** Needs a recent sign-in; answers `step_up_required` otherwise. */
   liftFreeze(appId: string): Promise<void>;
@@ -475,7 +488,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
 
   return {
     session: () => gateway.get("v1/session"),
-    platformHalt: () => gateway.get("v1/halt"),
+    platformHalt: (app) => gateway.get("v1/halt", app === undefined ? {} : { query: { ...app } }),
     logout: () => gateway.post("v1/auth/logout"),
     stepUpUrl: (stepUpPath, returnTo) => {
       const safeReturn = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
@@ -620,6 +633,9 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
       ]);
       return { review, diff };
     },
+    approvalRules: () => cp.call("get", "/api/v1/approval-rules", {}),
+    approvalRuleOptions: () => cp.call("get", "/api/v1/approval-rules/options", {}),
+    reassignReview: (reviewId, reason) => cp.call("post", "/api/v1/reviews/{review_id}:reassign", { path: { review_id: reviewId }, body: { reason } }),
     claimReview: (reviewId, role) => cp.call("post", "/api/v1/reviews/{review_id}:claim", { path: { review_id: reviewId }, body: { role } }),
     approveReview: (reviewId, input) => cp.call("post", "/api/v1/reviews/{review_id}:approve", { path: { review_id: reviewId }, body: input }),
     rejectReview: (reviewId, input) => cp.call("post", "/api/v1/reviews/{review_id}:reject", { path: { review_id: reviewId }, body: input }),
@@ -685,6 +701,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
 
     killSwitches: (active, pageToken, order) =>
       cp.call("get", "/api/v1/killswitches", { query: { ...(active === undefined ? {} : { active }), ...token(pageToken), ...ordered(order) } }),
+    killTargets: (level, q) => cp.call("get", "/api/v1/killswitches:targets", { query: { level, ...(q === "" ? {} : { q }) } }),
     killImpact: (target) => cp.call("post", "/api/v1/killswitches:preview", { body: target }),
     createKillSwitch: (input) => cp.call("post", "/api/v1/killswitches", { body: input }),
     confirmKillSwitch: (id) => cp.call("post", "/api/v1/killswitches/{switch_id}:confirm", { path: { switch_id: id } }),
@@ -747,6 +764,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
 
     decisions: (filters) => gateway.get("v1/admin/decisions", { query: { ...filters } }),
     simulateGateway: (input) => gateway.post("v1/admin/simulate", { body: input }),
+    testModel: (alias, backend) => gateway.post("v1/admin/models/test", { body: { alias, backend } }),
     freezes: () => gateway.get("v1/admin/freezes"),
     liftFreeze: (appId) => gateway.post(`${path`v1/admin/freezes/${appId}`}:lift`),
 

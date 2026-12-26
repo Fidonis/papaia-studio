@@ -1,12 +1,13 @@
 /**
  * Administration panels: connectors with tool pinning and drift, data views,
- * presets/policy with four-eyes, the LLM catalog and quotas.
+ * presets/policy with four-eyes and quotas.
  */
 import { classes } from "@papaia/kit";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useState } from "react";
 
 import { useApi } from "../../api/context";
+import { useFourEyesOn } from "../../api/fourEyes";
 import { asDataClass, type Connector, type Quota } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Drawer } from "../../components/Dialog";
@@ -246,6 +247,7 @@ export function PolicyPanel(): ReactNode {
   const api = useApi();
   const client = useQueryClient();
   const toast = useToast();
+  const fourEyes = useFourEyesOn();
   const presets = useQuery({ queryKey: ["presets"], queryFn: () => api.presets() });
   // The history is newest first and paged: the list grows with every
   // proposal, and its first page used to show only the oldest versions.
@@ -323,11 +325,11 @@ export function PolicyPanel(): ReactNode {
               {c.name} <span className="meta">v{c.version}</span>
             </h4>
             <p className="meta">{dateTime(c.created_at)}</p>
-            {c.is_own !== false ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
+            {c.is_own !== false && fourEyes ? <p className="meta">{t("fourEyes.ownHint")}</p> : null}
             <div className="btn-row">
               <Button
                 variant="primary"
-                disabled={c.is_own !== false}
+                disabled={c.is_own !== false && fourEyes}
                 busy={approve.isPending && approve.variables === c.id}
                 onClick={() => {
                   approve.mutate(c.id);
@@ -383,57 +385,6 @@ export function PolicyPanel(): ReactNode {
         </section>
       )}
     </div>
-  );
-}
-
-export function LlmPanel(): ReactNode {
-  const { t, label } = useI18n();
-  const api = useApi();
-  const list = useQuery({ queryKey: ["llm-models"], queryFn: () => api.llmModels() });
-  if (list.isPending) return <Loading />;
-  if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />;
-  if (list.data.length === 0) return <EmptyState>{t("admin.llm.empty")}</EmptyState>;
-  return (
-    <TableWrap label={t("admin.llm.intro")}>
-      <table className="table">
-        <caption>{t("admin.llm.intro")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("admin.llm.alias")}</th>
-            <th scope="col">{t("admin.llm.backend")}</th>
-            <th scope="col">{t("admin.llm.location")}</th>
-            <th scope="col">{t("admin.llm.maxClass")}</th>
-            <th scope="col">{t("admin.llm.enabled")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.data.map((m) => (
-            <tr key={m.alias}>
-              <th scope="row">
-                <code>{m.alias}</code>
-              </th>
-              <td>
-                {m.backends.length}
-                {m.backends.some((b) => b["images"] === true) ? <p className="muted">{t("admin.llm.images")}</p> : null}
-              </td>
-              <td>
-                <Badge tone={m.location === "third_country" ? "warning" : "neutral"}>{label("llmLocation", m.location)}</Badge>
-              </td>
-              <td>
-                <DataClassBadge value={asDataClass(m.max_class)} />
-                {m.platform_bound === "bounded" && m.platform_max_class ? (
-                  <p className="muted">
-                    {t("admin.llm.bounded")} <DataClassBadge value={asDataClass(m.platform_max_class)} />
-                  </p>
-                ) : null}
-                {m.platform_bound === "closed" ? <p className="muted">{t("admin.llm.closed")}</p> : null}
-              </td>
-              <td>{m.enabled ? t("common.yes") : t("common.no")}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </TableWrap>
   );
 }
 

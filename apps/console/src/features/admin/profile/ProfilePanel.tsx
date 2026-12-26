@@ -5,8 +5,8 @@
  * administration. The profile chooses which areas the menu shows, whether
  * the works-council features exist, and how many people must hold the
  * critical roles. Choosing a profile does not switch rules on its own: it
- * proposes a policy change that a second administrator confirms (four
- * eyes), exactly like any other policy. The "Required roles" tile shows the
+ * proposes a policy change that is approved exactly like any other policy
+ * (by a second administrator while four eyes are on). The "Required roles" tile shows the
  * minimums next to the people the IdP currently gives each role.
  *
  * The hints under each choice are read from the presets the server sends
@@ -19,6 +19,7 @@ import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 
 import { MINIMUM_ROLES, type MinimumRole, type Profile, type ProfileOption, SIZE_PROFILES, type SizeProfile } from "../../../api/contract02";
+import { useFourEyesOn } from "../../../api/fourEyes";
 import { useRead, useWrite } from "../../../api/queries";
 import { Button } from "../../../components/Button";
 import { Card } from "../../../components/Card";
@@ -116,7 +117,9 @@ export const PRESET_SETTING = "PAPAIA_STUDIO_PRESET";
 
 function SingleAdminNote({ profile, option }: { readonly profile: Profile; readonly option: ProfileOption | undefined }): ReactNode {
   const { t } = useI18n();
-  if ((profile.role_counts.platform_admin ?? 0) !== 1) return null;
+  const fourEyes = useFourEyesOn();
+  // While four eyes are off the only administrator approves her own proposal: nothing to explain.
+  if (!fourEyes || (profile.role_counts.platform_admin ?? 0) !== 1) return null;
   let text: string;
   if (profile.bootstrap_available !== true) text = t("adminArea.profile.singleAdmin.later");
   else if (option?.bootstrap_allowed === true) text = t("adminArea.profile.singleAdmin.bootstrap");

@@ -73,7 +73,7 @@ const OPTIONS: ManifestOptions = {
     works_council_enabled: true,
     purpose_categories: { allowed: ["quality", "absence_statistics_aggregated"], case_by_case: ["performance"], forbidden: ["surveillance"] },
     export_rules: {},
-    review: [{ tier: "G", approver_roles: [], sla_working_days: 0, post_review: true, blocked: false }],
+    review: [{ tier: "G", approver_roles: [], entries: [], sla_working_days: 0, post_review: true, blocked: false }],
   },
 };
 

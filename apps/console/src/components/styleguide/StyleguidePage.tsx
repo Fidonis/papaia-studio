@@ -281,6 +281,9 @@ export function StyleguidePage(): ReactNode {
           <AppStatusBadge status="testgroup" />
           <AppStatusBadge status="post_review_pending" />
           <AppStatusBadge status="reviewed" />
+          <AppStatusBadge status="self_approved" />
+          <AppStatusBadge status="no_approval_needed" />
+          <AppStatusBadge status="rejected" />
           <LifecycleBadge state="in_review" />
           <LifecycleBadge state="frozen" />
           <LifecycleBadge state="killed" />
@@ -432,7 +435,7 @@ export function StyleguidePage(): ReactNode {
         <ConfirmDialog
           open={confirm}
           title="Switch off “Purchase requests”?"
-          description="All 112 users lose access within two seconds. A second person must confirm within 48 hours."
+          description="All 112 users lose access within two seconds. It must be confirmed within 48 hours."
           confirmLabel="Switch off now"
           confirmPhrase="purchase-requests"
           onConfirm={() => { setConfirm(false); }}

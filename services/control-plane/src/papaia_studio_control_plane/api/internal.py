@@ -19,6 +19,7 @@ contract change that needs both sides and the ADRs updated.
 ``POST /tenants/{tenant}/usage``                       daily usage (ADR-0017)
 ``POST /tenants/{tenant}/security-events``             security events (ADR-0023)
 ``POST /tenants/{tenant}/flow-observations``           information flows (ADR-0023)
+``POST /llm-model-tests?tenant=``                      allow and record a model test (ADR-0110)
 ``GET  /tenants/{tenant}/role-mappings``               IdP group mappings (ADR-0023)
 ``GET  /tenants/{tenant}/inventory``                   ``papaia.inventory/1`` (GV-17)
 ``GET  /tenants/{tenant}/builder-clients``             builder client registry (ADR-0023)
@@ -49,6 +50,7 @@ from papaia_studio_control_plane.auth import (
 )
 from papaia_studio_control_plane.context import AppContext, ContextDep, SessionDep, internal_caller
 from papaia_studio_control_plane.errors import ProblemError, forbidden, not_found
+from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import (
     App,
     AppOwner,
@@ -63,7 +65,9 @@ from papaia_studio_control_plane.models import (
     PrincipalRecord,
     Release,
 )
+from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services import (
+    approval_rules,
     configdocs,
     flow_requests,
     flows,
@@ -410,6 +414,17 @@ async def policy_bundle(
             {"channel": d.spec["channel"], "target": d.spec["target"], **_egress_extra(d.spec)}
             for d in await configdocs.list_documents(session, tenant, "egress-targets")
         ],
+        # Only with a document: the build help tells who approves (ADR-0109).
+        **(
+            {
+                "approval_rules": {
+                    "version": rules.version,
+                    "spec": rules.spec.model_dump(mode="json", exclude_none=True),
+                }
+            }
+            if (rules := await approval_rules.load(session, tenant)).spec is not None
+            else {}
+        ),
         **(
             {"clearances": [dict(d.spec) for d in clearances]}
             if (clearances := await configdocs.list_documents(session, tenant, "clearances"))
@@ -1040,6 +1055,49 @@ async def report_security_events(
         ],
     )
     return AcceptedOut(accepted=len(stored))
+
+
+class ModelTestIn(BaseModel):
+    """Which address of a model alias the gateway is about to test (ADR-0110)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    alias: Annotated[str, Field(min_length=1, max_length=64)]
+    backend: Annotated[str, Field(min_length=1, max_length=64)]
+
+
+@router.post("/llm-model-tests", status_code=204)
+async def record_model_test(
+    body: ModelTestIn, request: Request, tenant: TenantQuery, ctx: ContextDep, session: SessionDep
+) -> None:
+    """Allow and record a test request for the asserted person, before the gateway sends it.
+
+    Only platform administrators, who also propose models, and only an address in
+    force: a model that waits for approval or is switched off is not found.
+    """
+    actor = await _requesting_actor(request, ctx, session, tenant)
+    actor.require_role(Role.PLATFORM_ADMIN)
+    row = (
+        await session.execute(
+            select(LlmModel).where(
+                LlmModel.tenant_id == tenant,
+                LlmModel.alias == body.alias,
+                LlmModel.enabled.is_(True),
+                LlmModel.state == "active",
+            )
+        )
+    ).scalar_one_or_none()
+    if row is None or body.backend not in {b.get("id") for b in row.backends}:
+        raise not_found("model")
+    await ctx.trail.append(
+        session,
+        tenant=tenant,
+        event_type=TrailEventType.LLM_MODEL_TESTED,
+        actor_sub=actor.sub,
+        now=ctx.clock(),
+        subject={"alias": body.alias},
+        data={"backend": body.backend},
+    )
 
 
 class FlowObservationIn(BaseModel):

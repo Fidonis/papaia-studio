@@ -23,7 +23,12 @@ photo or PDF ─► dialog of the platform makes pictures ─► gateway stores 
 1. **A model that reads images** behind an address that answers `POST {base_url}/chat/completions` with
    messages of the type `image_url` (JPEG as a `data:` address) and with `response_format: json_object`.
    papaia Studio ships no model.
-2. **The mark in the model catalog**: `images: true` at the backend. A second administrator approves it.
+2. **An entry in Studio's catalog** that says "The model reads images": *Administration → Data catalog → Language
+   models → Add a model*. Enter the address, the model name, where the gateway finds the key (never the key itself),
+   the location and the highest class. An administrator approves it under *Policies → Pending
+   changes*, a second one while four eyes are on.
+
+   The same as a document for `papaia-studio admin apply`:
 
    ```yaml
    apiVersion: papaia-studio/v1
@@ -31,9 +36,10 @@ photo or PDF ─► dialog of the platform makes pictures ─► gateway stores 
    metadata: { name: documents }
    spec:
      backends:
-       - id: local-documents
+       - id: main
          base_url: http://llm-proxy.internal/v1
          model: some-model-that-reads-images
+         api_key_ref: env:PAPAIA_STUDIO_SECRET_MODELS
          location: local
          max_class: personal
          images: true
@@ -42,13 +48,32 @@ photo or PDF ─► dialog of the platform makes pictures ─► gateway stores 
    In a `kind: LlmBackend` document, `images: true` holds for every alias of the document.
 3. **The right class.** Delivery notes often hold names. The class of the app's table decides which backend may
    read the page; a backend below that class is not asked, and the app says that it is not allowed.
-4. **Within the papaia platform:** the model has to stand behind the alias `papaia-chat`, because Studio's model key
-   opens no other one for apps, and the platform catalog has to list that alias with its highest class. The catalog
-   entry and the two ways to add it are in the
+4. **Within the papaia platform:** the operator first gives a model that reads images the name `papaia-documents` in the
+   platform's model gateway, with the highest class it may receive. Studio's own key opens only `papaia-chat`,
+   `papaia-structured` and `papaia-documents`; any other name is refused, whatever Studio's catalog says. The
+   form then has address, key and name filled in. The steps for the operator are in the
    [add-on README](../../deploy/papaia-addon/README.md#reading-documents-needs-a-model-that-reads-images).
 5. **Room for long answers.** The model repeats the text of all pages. `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS`
    (default 8192) and `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (default 120 seconds) bound that; the context window of
    the model has to hold pictures and answer.
+
+## Test the entry
+
+*Administration → Data catalog → Language models → Test*, for models that are approved and switched on. The gateway asks a
+short question and then shows the model a made-up picture, in the same way as an app does. It says in one sentence
+what it found: works, nobody answers, key refused, the key does not open this model, model unknown, takes no images,
+answers in another form, or did not see the picture. No data of yours goes out, neither key nor answer is shown, and
+the test is recorded in the audit log.
+
+A new or changed entry can be tested only after it is approved: until then the gateway does not
+call an address on the word of one person ([ADR-0110](../adr/0110-models-set-up-and-tested-in-the-console.md)).
+
+Three answers are for operations: an address that is not allowed has to be added to
+`PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS`; a missing key belongs into `PAPAIA_STUDIO_SECRET_<NAME>` or the file
+`/run/secrets/papaia-studio/<name>` of the gateway, followed by a restart; a base address mostly ends in `/v1`,
+without `/chat/completions`.
+
+The test says that the model sees and answers in the right form. **It does not say how well it reads.**
 
 ## Measure the model before people rely on it
 
@@ -114,5 +139,5 @@ that is allowed for the highest class of the app's tables. Dictation needs speec
 | "The model of this app cannot read images" | No backend of the alias has `images: true`, or the alias is missing |
 | "This app is not allowed to do this" | The class of the page is above that of the backend or of the platform catalog |
 | "More text than can be read at once" | The answer reached the token limit: raise it, or use fewer pages |
-| "The document could not be read" | The backend failed, took too long or did not answer in the agreed form; the gateway's log names the kind of failure without content |
+| "The document could not be read" | Test the model in the administration first. The backend failed, took too long or did not answer in the agreed form; the gateway's log names the kind of failure without content |
 | "This PDF is protected with a password" | Use a copy without a password, or photograph the pages |

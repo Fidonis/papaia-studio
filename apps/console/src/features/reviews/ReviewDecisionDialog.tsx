@@ -14,7 +14,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useState } from "react";
 
 import { useApi } from "../../api/context";
-import type { ApproverRole } from "../../api/types";
+import type { EntryKey } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { ErrorState } from "../../components/Feedback";
@@ -29,7 +29,7 @@ export interface ReviewDecisionDialogProps {
   readonly reviewId: string;
   readonly appName: string;
   /** The approver role the decision is recorded under (separation of duties is per role). */
-  readonly approverRole: ApproverRole;
+  readonly approverRole: EntryKey;
   readonly decision: Decision | undefined;
   readonly onClose: () => void;
 }
@@ -53,8 +53,8 @@ export function ReviewDecisionDialog({ reviewId, appName, approverRole: role, de
         : d === "changes"
           ? api.requestReviewChanges(reviewId, { role, comment: reason.trim() })
           : api.rejectReview(reviewId, { role, reason: reason.trim() }),
-    onSuccess: async (_data, d) => {
-      toast.show(d === "approve" ? t("review.approved") : d === "changes" ? t("review.changesSaved") : t("review.rejected"), "success");
+    onSuccess: async (review, d) => {
+      toast.show(d === "approve" ? t(review.waits_for_owner === true ? "review.approvedWaits" : "review.approved") : d === "changes" ? t("review.changesSaved") : t("review.rejected"), "success");
       setReason("");
       onClose();
       await client.invalidateQueries({ queryKey: ["reviews"] });

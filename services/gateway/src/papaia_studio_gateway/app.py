@@ -35,7 +35,8 @@ from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
-from typing import Annotated, Any, Literal
+from functools import lru_cache
+from typing import Annotated, Any, Final, Literal
 from urllib.parse import quote, unquote
 
 import httpx
@@ -80,6 +81,7 @@ from papaia_studio_gateway.claims import (
 )
 from papaia_studio_gateway.console_frame import ConsoleFrame
 from papaia_studio_gateway.console_help import contact_of
+from papaia_studio_gateway.console_nav import REVIEWER
 from papaia_studio_gateway.controlplane import ControlPlaneClient, ControlPlaneError
 from papaia_studio_gateway.correlation import CorrelationIdMiddleware
 from papaia_studio_gateway.crypto import (
@@ -113,16 +115,22 @@ from papaia_studio_gateway.oidc import OidcClient, OidcError, OidcRefusedError, 
 from papaia_studio_gateway.overload import OverloadGuard, OverloadLimits, OverloadStats
 from papaia_studio_gateway.person_level import PersonLevels
 from papaia_studio_gateway.platform_audit import PostgresAuditRecorder
+from papaia_studio_gateway.presence import SessionGlances, is_background
 from papaia_studio_gateway.ratelimit import BucketSpec, MemoryRateLimiter, RateLimiter
 from papaia_studio_gateway.revocation import RevocationService
 from papaia_studio_gateway.routes_admin import register_admin_routes
 from papaia_studio_gateway.routes_assistant import AssistantSurface, register_assistant_routes
 from papaia_studio_gateway.routes_builder import register_builder_routes
-from papaia_studio_gateway.routes_console import person_level, register_console_routes
+from papaia_studio_gateway.routes_console import (
+    page_roles,
+    person_level,
+    register_console_routes,
+)
 from papaia_studio_gateway.routes_devices import register_device_routes
 from papaia_studio_gateway.routes_flow import register_flow_routes
 from papaia_studio_gateway.routes_handover import DataHandover, register_handover_routes
 from papaia_studio_gateway.routes_me import MeSurface, register_me_routes
+from papaia_studio_gateway.routes_models import register_model_routes
 from papaia_studio_gateway.routes_oauth import register_oauth_routes
 from papaia_studio_gateway.routes_scim import register_scim_routes
 from papaia_studio_gateway.rpc import RpcEnvelope, RpcService, browser_language
@@ -384,8 +392,14 @@ class Gateway:
     console: ConsoleFrame | None = None
     start_background: bool = True
     clock: Callable[[], datetime] = lambda: datetime.now(UTC)
+    #: Sessions as the halt question of open pages last read them (ADR-0111).
+    glances: SessionGlances = field(default_factory=SessionGlances)
     closers: list[Callable[[], Awaitable[None]]] = field(default_factory=list)
     _refresh_locks: dict[bytes, asyncio.Lock] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.revocation is not None:
+            self.revocation.glances = self.glances
 
     # -------------------------------------------------------------- sessions
     async def identity_from_tokens(
@@ -503,7 +517,9 @@ class Gateway:
 
     async def end_session(self, id_hash: bytes) -> None:
         """Delete a session with its frames and exchanged tokens."""
+        self.glances.forget(id_hash)
         await self.sessions.delete(id_hash)
+        self.glances.forget(id_hash)
         await self.rpc.frames.delete_session(id_hash)
         self.exchange_cache.forget_session(id_hash)
 
@@ -538,7 +554,11 @@ class Gateway:
             raise
 
     async def load_session(self, request: Request) -> Session | None:
-        """Session of the request's cookie, if valid."""
+        """Session of the request's cookie, if valid.
+
+        A request the console made by itself reads it without renewing the
+        idle time (:mod:`papaia_studio_gateway.presence`).
+        """
         raw = request.cookies.get(SESSION_COOKIE)
         if not raw or len(raw) > 256:  # noqa: PLR2004
             return None
@@ -556,7 +576,29 @@ class Gateway:
         refreshed = await self._refresh(session)
         if refreshed is None:
             return None
+        if is_background(request):
+            return refreshed
         return await self.sessions.touch(refreshed, now)
+
+    async def glance_session(self, request: Request) -> Session | None:
+        """Like :meth:`load_session`, for the halt question only: mostly from memory."""
+        raw = request.cookies.get(SESSION_COOKIE)
+        if not raw or len(raw) > 256:  # noqa: PLR2004
+            return None
+        now = self.clock()
+        known = self.glances.get(token_digest(raw), now)
+        if (
+            known is not None
+            and known.is_valid(now, timedelta(seconds=self.config.session_idle_timeout))
+            and (is_background(request) or not known.touch_due(now))
+        ):
+            return known
+        # Unknown, due for a renewal, or idle by what is remembered: the database decides.
+        epoch = self.glances.epoch
+        session = await self.load_session(request)
+        if session is not None:
+            self.glances.put(session, now, epoch=epoch)
+        return session
 
     def csrf_ok(self, request: Request, session: Session) -> bool:
         """Double-submit check bound to the session."""
@@ -750,6 +792,20 @@ def _kiosk_answer(relative: str, content: bytes, allowed: frozenset[str]) -> byt
     return content if str(app_id) in allowed else None
 
 
+@lru_cache(maxsize=32)
+def _halt_answer(*, halted: bool, updating: bool, stopped: bool | str | None) -> bytes:
+    """The answer to the halt question; it has a dozen forms and is asked all the time."""
+    answer: dict[str, object] = {
+        "active": halted,
+        "message_key": f"gateway.{HALT_REASON}",
+        "update": updating,
+        "update_message_key": f"gateway.{UPDATE_REASON}",
+    }
+    if stopped != _NO_APP:
+        answer["app_stopped"] = stopped
+    return json.dumps(answer, separators=(",", ":")).encode("ascii")
+
+
 def _is_local_path(value: str) -> bool:
     """True for same-origin paths; ``//host`` and ``/\\host`` are other origins."""
     return value.startswith("/") and not value.startswith(("//", "/\\"))
@@ -839,6 +895,11 @@ def _error_response(error: RpcError) -> JSONResponse:
         headers["Retry-After"] = str(error.retry_after)
     return JSONResponse(error.envelope(), status_code=error.http_status, headers=headers)
 
+
+#: No app was named in the halt question (``None`` means "not known").
+_NO_APP: Final = "no-app"
+#: Longest id an open app may name.
+_MAX_ID: Final = 128
 
 #: The gateway's name on the add-on's own networks.
 SERVICE_NAME = "papaia-studio-gateway"
@@ -1129,18 +1190,30 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
         """Whether halt or update is on, for the fixed notice on every page.
 
         Only the flags: reason and author of the halt and everything about the
-        update stay in the platform's files.
+        update stay in the platform's files. An open app names itself (``app_id``,
+        ``app_slug``, ``version``) and also learns whether it was stopped
+        (``app_stopped``, ``null`` while the gateway does not know), so its page
+        needs no request of its own.
         """
-        session = await gateway.load_session(request)
+        session = await gateway.glance_session(request)
         if session is None:
             return _problem(401, "Unauthorized")
-        return JSONResponse(
-            {
-                "active": gateway.halt.halted(),
-                "message_key": f"gateway.{HALT_REASON}",
-                "update": gateway.halt.updating(),
-                "update_message_key": f"gateway.{UPDATE_REASON}",
-            },
+        asked = request.query_params
+        stopped: bool | str | None = _NO_APP
+        if "app_id" in asked:
+            app_id, slug, version = (asked.get(k, "") for k in ("app_id", "app_slug", "version"))
+            stopped = (
+                None
+                if max(len(app_id), len(slug), len(version)) > _MAX_ID
+                else await gateway.rpc.app_stopped(
+                    session, app_id=app_id, slug=slug, release_id=version
+                )
+            )
+        return Response(
+            _halt_answer(
+                halted=gateway.halt.halted(), updating=gateway.halt.updating(), stopped=stopped
+            ),
+            media_type="application/json",
             headers=_NO_STORE,
         )
 
@@ -1166,6 +1239,8 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                     "locale": identity.locale or None,
                     "roles": sorted(identity.roles),
                     "qualification": await person_level(gateway, session),
+                    # Reviews may wait for the person without a review role.
+                    "reviewer": REVIEWER in await page_roles(gateway, session),
                     "department": identity.attributes.get("department"),
                 },
                 # Offline queue (C2): entries in the browser are tagged with
@@ -1529,6 +1604,7 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
     register_oauth_routes(app, gateway)
     register_device_routes(app, gateway, speech_requests)
     register_admin_routes(app, gateway)
+    register_model_routes(app, gateway)
     register_builder_routes(app, gateway)
     register_assistant_routes(app, gateway)
     register_scim_routes(app, gateway)

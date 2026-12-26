@@ -18,7 +18,7 @@ from typing import Annotated, Any, Final, Literal
 from pydantic import Field, computed_field, model_validator
 
 from papaia_studio_control_plane.answer_by import answer_by
-from papaia_studio_control_plane.api.schemas import Input, Output
+from papaia_studio_control_plane.api.schemas import ApprovalOut, Input, Output
 
 __all__ = [
     "CapabilityChangeOut",
@@ -44,6 +44,8 @@ __all__ = [
     "KillImpactOut",
     "KillNoticeOut",
     "KillTargetIn",
+    "KillTargetOut",
+    "KillTargetsOut",
     "LaunchOut",
     "PersonRefOut",
     "PreviewOut",
@@ -174,7 +176,16 @@ class LaunchOut(Output):
     #: ``post_review_pending``: live while its retrospective review is open;
     #: ``reviewed``: passed the review its tier requires; ``preview``: draft
     #: previews only, never a release (B-BADGE).
-    status: Literal["private", "testgroup", "post_review_pending", "reviewed", "preview"]
+    status: Literal[
+        "private",
+        "testgroup",
+        "post_review_pending",
+        "reviewed",
+        "self_approved",
+        "no_approval_needed",
+        "rejected",
+        "preview",
+    ]
     state: str
     release_id: uuid.UUID
     release_number: int
@@ -256,7 +267,16 @@ class CatalogAppOut(Output):
     #: ``post_review_pending``: live while its retrospective review is open;
     #: ``reviewed``: passed the review its tier requires; ``preview``: draft
     #: previews only, never a release (B-BADGE).
-    status: Literal["private", "testgroup", "post_review_pending", "reviewed", "preview"]
+    status: Literal[
+        "private",
+        "testgroup",
+        "post_review_pending",
+        "reviewed",
+        "self_approved",
+        "no_approval_needed",
+        "rejected",
+        "preview",
+    ]
     state: str
     tier: Tier
     data_class: DataClassName
@@ -536,6 +556,8 @@ class PublishPreviewOut(Output):
     """What requesting a release of the draft head would do (nothing is written)."""
 
     commit_id: str
+    #: Who approves this version and when; ``None`` while the draft is not valid.
+    approval: ApprovalOut | None = None
     capability_diff: list[CapabilityChangeOut]
     tier: Tier
     approvers: list[str]
@@ -604,6 +626,25 @@ class KillTargetIn(Input):
 
     level: Literal["tenant", "app", "release", "owner", "connector", "source", "view", "scope"]
     target: Annotated[str, Field(min_length=1, max_length=300, pattern=r"^\S+$")]
+
+
+class KillTargetOut(Output):
+    """Something a kill switch can stop, by name."""
+
+    #: What goes into ``target`` of the switch.
+    id: str
+    name: str
+    #: Short name of the app (app and release levels).
+    slug: str | None
+    release_number: int | None
+
+
+class KillTargetsOut(Output):
+    """Matches of a search for a target."""
+
+    items: list[KillTargetOut]
+    #: More targets match than the answer holds.
+    more: bool
 
 
 class KillImpactAppOut(Output):
@@ -723,7 +764,7 @@ class SubjectRequestSummaryOut(Output):
 
 
 class SubjectRequestRejectIn(Input):
-    """Reject a request (second person)."""
+    """Reject a request (another person while the platform four-eyes setting is on)."""
 
     reason: Annotated[str, Field(min_length=3, max_length=2000)] | None = None
 

@@ -5,8 +5,9 @@
  * every change, even a changed label. Owners set this in the manifest
  * (`metadata.audit_relevant`, edited in the builder, so it travels with the
  * app's history); the platform administration or information security can
- * additionally force it. Lifting a forced flag needs a second person, which
- * the server enforces (`four_eyes_required`). The console shows both sources
+ * additionally force it. Lifting a forced flag needs a second person while
+ * the platform four-eyes setting is on, which the server enforces
+ * (`four_eyes_required`, Fidonis/papaia#808). The console shows both sources
  * so an owner understands why a text change suddenly needs a review.
  */
 import { type ReactNode, useState } from "react";
