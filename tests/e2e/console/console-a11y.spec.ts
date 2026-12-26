@@ -24,6 +24,8 @@ async function settle(page: Page): Promise<void> {
 }
 
 async function audit(page: Page): Promise<string[]> {
+  // Colours count once everything has faded in; a dialog that is still half transparent has no contrast.
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   return results.violations
     .filter((v) => v.impact === "serious" || v.impact === "critical")
