@@ -435,7 +435,11 @@ async def publish_preview(  # noqa: PLR0915 - mirrors the release flow step by s
     result.sla_working_days = requirement.days if route == "post" else risk.sla_working_days
     result.review_required = route is not None
     result.outcome = outcome
-    result.purpose_required = personal and not manifest.metadata.purpose
+    # The same rule as the check `manifest.purpose_missing`, or the dialog lets a missing
+    # purpose pass and the last step refuses it.
+    result.purpose_required = (
+        personal or risk.tier >= RiskTier.T
+    ) and not manifest.metadata.purpose
     result.retention_required = (
         bool(manifest.spec.store.tables) and personal and manifest.metadata.retention_days is None
     )

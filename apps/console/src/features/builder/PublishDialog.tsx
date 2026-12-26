@@ -611,6 +611,15 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
           {refusal === undefined ? (
             <Alert tone={blocked ? "danger" : preview.review_required ? "info" : "success"} title={t(`submit.outcomeTitle.${preview.outcome}`)}>
               {blocked || preview.approval == null ? <p>{t(`submit.outcome.${preview.outcome}`)}</p> : <ApprovalSentence approval={preview.approval} />}
+              {preview.check_report.blocked ? (
+                <ul>
+                  {problemsOf(tr, preview.check_report.findings)
+                    .filter((p) => p.severity === "block")
+                    .map((p) => (
+                      <li key={p.text}>{p.text}</li>
+                    ))}
+                </ul>
+              ) : null}
             </Alert>
           ) : (
             <RefusalNote refusal={refusal} appId={appId} onOpenSettings={onOpenSettings} />
