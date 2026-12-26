@@ -132,6 +132,24 @@ describe("app management", () => {
     expect(await screen.findByText("No reports")).toBeInTheDocument();
   });
 
+  it.each([
+    ["approved", "Version rolled back."],
+    ["pending_review", "Under today's rules this version needs an approval first."],
+  ])("says what a rollback did when the earlier version is %s", async (status, message) => {
+    const version = { id: "r-2", app_id: "app-1", number: 2, commit_sha: "c", digest: "a".repeat(64), status: "approved", tier: "T", data_class: "internal", reviewed: true, sampled: false, approved_scopes: [], risk: {}, diff: [], created_at: "2026-11-11T11:00:00Z", promoted_at: "2026-11-11T12:00:00Z", restored_from_release_id: null };
+    renderApp("/apps/app-1?tab=releases", {
+      routes: {
+        ...ROUTES,
+        "GET /api/v1/apps/app-1": { ...APP, current_release_id: "r-2" },
+        "GET /api/v1/apps/app-1/releases": page([version]),
+        "POST /api/v1/apps/app-1/releases/r-2:rollback": { ...version, id: "r-1", number: 1, status },
+      },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Roll back version 2" }));
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Roll back" }));
+    expect(await screen.findByText(new RegExp(message, "u"))).toBeInTheDocument();
+  });
+
   it("archives only after typing the short name", async () => {
     const { calls } = renderApp("/apps/app-1?tab=lifecycle", { routes: { ...ROUTES, "POST /api/v1/apps/app-1:archive": { ...APP, state: "archived" } } });
     await userEvent.click(await screen.findByRole("button", { name: "Archive" }));

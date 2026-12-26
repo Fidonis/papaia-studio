@@ -117,6 +117,7 @@ export const userEn: Shape<typeof userDe> = {
     ownersSaved: "Ownership transferred.",
     promote: "Make live",
     promoted: "Version is live.",
+    needsReview: "Under today's rules this version needs an approval first. The review has been requested; until then everything stays as it is.",
     promoteText: "Everyone with access then uses this version. You may be asked to confirm your sign-in.",
     promoteTitle: "Make version {version} live?",
     promoteVersion: "Make version {version} live",

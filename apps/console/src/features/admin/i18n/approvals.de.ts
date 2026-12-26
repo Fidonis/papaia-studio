@@ -153,7 +153,7 @@ export const approvalsDe = {
   after: "Neu:",
   dropped: "Entfällt.",
   noChange: "Es ändert sich nichts.",
-  nextVersion: "Änderungen gelten ab der nächsten Version einer App. Laufende Apps laufen weiter.",
+  nextVersion: "Änderungen gelten ab der nächsten Version einer App. Laufende Apps laufen weiter. Eine Version, die noch nicht läuft oder wiederkommt, braucht die Freigabe nach den neuen Regeln.",
   targetsNote: "Wenn eine App etwas verschickt, musste bisher automatisch auch die Informationssicherheit zustimmen. Mit Ihrer eigenen Regel entfällt das. Tragen Sie sie ein, wenn sie weiter zustimmen soll.",
   secondPerson: "Das Vier-Augen-Prinzip ist an: Eine zweite Person aus der Verwaltung muss die Änderung bestätigen.",
   atOnce: "Die Änderung gilt, sobald Sie speichern.",

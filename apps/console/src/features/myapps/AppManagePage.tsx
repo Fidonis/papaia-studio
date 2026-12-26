@@ -191,15 +191,20 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
   const pages = usePageTokens();
   const releases = useRead("releases", [app.id, pages.token, "desc"]);
   const [pending, setPending] = useState<{ readonly release: Release; readonly action: "promote" | "rollback" } | undefined>();
+  // Today's rules may ask for an approval the version does not have: then it waits instead.
+  const moved = (release: Pick<Release, "status">, done: "manage.promoted" | "manage.rolledBack"): void => {
+    if (release.status === "pending_review") toast.show(t("manage.needsReview"), "info");
+    else toast.show(t(done), "success");
+  };
   const promote = useWrite("promoteRelease", {
-    onSuccess: () => {
-      toast.show(t("manage.promoted"), "success");
+    onSuccess: (release) => {
+      moved(release, "manage.promoted");
       setPending(undefined);
     },
   });
   const rollback = useWrite("rollbackRelease", {
-    onSuccess: () => {
-      toast.show(t("manage.rolledBack"), "success");
+    onSuccess: (release) => {
+      moved(release, "manage.rolledBack");
       setPending(undefined);
     },
   });

@@ -156,7 +156,7 @@ export const approvalsEn: Widen<typeof approvalsDe> = {
   after: "New:",
   dropped: "No longer applies.",
   noChange: "Nothing changes.",
-  nextVersion: "Changes apply from the next version of an app. Running apps keep running.",
+  nextVersion: "Changes apply from the next version of an app. Running apps keep running. A version that is not running yet, or comes back, needs the approval of the new rules.",
   targetsNote: "Until now, information security had to agree automatically when an app sends something. Your own rule ends that. Add information security if it should still agree.",
   secondPerson: "The four-eyes principle is on: a second administrator has to confirm the change.",
   atOnce: "The change applies as soon as you save.",

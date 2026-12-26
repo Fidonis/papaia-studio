@@ -86,6 +86,7 @@ const base = {
       review_claimed: "Diese Prüfung hat bereits jemand anderes übernommen.",
       review_closed: "Diese Prüfung ist bereits abgeschlossen.",
       release_not_approved: "Diese Version ist noch nicht freigegeben.",
+      release_rejected: "Diese Version wurde in der Prüfung abgelehnt. Reichen Sie eine korrigierte Version ein.",
       slug_taken: "Diese Kurzadresse ist bereits vergeben.",
       name_taken: "Dieser Name ist bereits vergeben.",
       purpose_forbidden: "Dieser Zweck ist nach den Regeln Ihrer Organisation nicht erlaubt.",

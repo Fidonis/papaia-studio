@@ -83,6 +83,7 @@ const base = {
       review_claimed: "Someone else has already taken this review.",
       review_closed: "This review is already closed.",
       release_not_approved: "This version has not been approved yet.",
+      release_rejected: "A review rejected this version. Publish a corrected version.",
       slug_taken: "This short address is already taken.",
       name_taken: "This name is already taken.",
       purpose_forbidden: "Your organisation's rules do not allow this purpose.",

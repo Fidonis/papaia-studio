@@ -286,7 +286,7 @@
   },
   {
     "key": "features/admin/i18n/approvals:approvals.nextVersion",
-    "text": "Changes apply from the next version of an app. Running apps keep running.",
+    "text": "Changes apply from the next version of an app. Running apps keep running. A version that is not running yet, or comes back, needs the approval of the new rules.",
     "kind": "text"
   },
   {
@@ -18335,6 +18335,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.manage.needsReview",
+    "text": "Under today's rules this version needs an approval first. The review has been requested; until then everything stays as it is.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.manage.neverUsed",
     "text": "Never",
     "kind": "text"
@@ -22742,6 +22747,11 @@
   {
     "key": "i18n:base.errors.codes.release_not_approved",
     "text": "This version has not been approved yet.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.codes.release_rejected",
+    "text": "A review rejected this version. Publish a corrected version.",
     "kind": "text"
   },
   {

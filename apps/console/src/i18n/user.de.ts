@@ -116,6 +116,7 @@ export const userDe = {
     ownersSaved: "Verantwortung übertragen.",
     promote: "Freischalten",
     promoted: "Version freigeschaltet.",
+    needsReview: "Nach den heutigen Regeln braucht diese Version erst eine Freigabe. Die Prüfung ist angefragt, bis dahin bleibt alles, wie es ist.",
     promoteText: "Alle Berechtigten nutzen danach diese Version. Möglicherweise müssen Sie Ihre Anmeldung bestätigen.",
     promoteTitle: "Version {version} freischalten?",
     promoteVersion: "Version {version} freischalten",

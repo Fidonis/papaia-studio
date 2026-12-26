@@ -286,7 +286,7 @@
   },
   {
     "key": "features/admin/i18n/approvals:approvals.nextVersion",
-    "text": "Änderungen gelten ab der nächsten Version einer App. Laufende Apps laufen weiter.",
+    "text": "Änderungen gelten ab der nächsten Version einer App. Laufende Apps laufen weiter. Eine Version, die noch nicht läuft oder wiederkommt, braucht die Freigabe nach den neuen Regeln.",
     "kind": "text"
   },
   {
@@ -18335,6 +18335,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/user:user.manage.needsReview",
+    "text": "Nach den heutigen Regeln braucht diese Version erst eine Freigabe. Die Prüfung ist angefragt, bis dahin bleibt alles, wie es ist.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/user:user.manage.neverUsed",
     "text": "Noch nie",
     "kind": "text"
@@ -22742,6 +22747,11 @@
   {
     "key": "i18n:base.errors.codes.release_not_approved",
     "text": "Diese Version ist noch nicht freigegeben.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.errors.codes.release_rejected",
+    "text": "Diese Version wurde in der Prüfung abgelehnt. Reichen Sie eine korrigierte Version ein.",
     "kind": "text"
   },
   {
