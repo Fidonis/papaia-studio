@@ -19,7 +19,7 @@ send that secret and a person's token to the attacker's host. The same holds for
 | Create a connector, data source or LLM model | Stored as **pending creation** (`202`, `pending_change_id`), disabled, absent from the policy bundle | Yes |
 | Change a protection-relevant field of an existing entry | Pending change; the entry in force stays | Yes |
 | Switch a model off or on (`enabled` alone) | Applied at once; a change of this model that still waits is withdrawn | No |
-| Test a model (console, data catalog) | Sends a fixed question and picture to an entry **in force** only; trail event `llm_model.tested` ([ADR-0106](../adr/0106-models-set-up-and-tested-in-the-console.md)) | The entry had one |
+| Test a model (console, data catalog) | Sends a fixed question and picture to an entry **in force** only; trail event `llm_model.tested` ([ADR-0110](../adr/0110-models-set-up-and-tested-in-the-console.md)) | The entry had one |
 | Create or change a view | Applied directly (a view adds no endpoint and no secret); its class still follows the review rules | No |
 | Pin tools of a pending connector | Refused (`409 pending_creation`) until approved | – |
 | Seed directory (below) | Applied at start-up, never overwrites | No: the host operator controls the directory |

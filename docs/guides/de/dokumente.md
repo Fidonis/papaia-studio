@@ -70,7 +70,7 @@ Ihnen hinaus, weder Schlüssel noch Antwort werden angezeigt, und der Test steht
 
 Einen neuen oder geänderten Eintrag können Sie erst testen, wenn die zweite Person ihn freigegeben hat: Vorher ruft
 das Gateway keine Adresse auf das Wort einer einzelnen Person hin auf
-([ADR-0106](../../adr/0106-models-set-up-and-tested-in-the-console.md)).
+([ADR-0110](../../adr/0110-models-set-up-and-tested-in-the-console.md)).
 
 Drei Ergebnisse gehen den Betrieb an: Eine nicht erlaubte Adresse gehört in `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS`; ein
 fehlender Schlüssel gehört in `PAPAIA_STUDIO_SECRET_<NAME>` oder in die Datei `/run/secrets/papaia-studio/<name>` des

@@ -1,4 +1,4 @@
-"""Setting up a model from the console: keys, waiting changes and the test (ADR-0106)."""
+"""Setting up a model from the console: keys, waiting changes and the test (ADR-0110)."""
 
 from __future__ import annotations
 

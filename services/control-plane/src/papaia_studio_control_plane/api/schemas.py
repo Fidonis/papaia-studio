@@ -978,7 +978,7 @@ _KEY_LIKE = re.compile(
 
 
 def _no_key(value: str) -> str:
-    """Refuse an access key pasted where a name belongs: names are stored and shown (ADR-0106)."""
+    """Refuse an access key pasted where a name belongs: names are stored and shown (ADR-0110)."""
     if _KEY_LIKE.search(value):
         raise ValueError("this looks like an access key; name a secret reference instead")
     return value

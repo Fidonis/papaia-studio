@@ -1936,7 +1936,7 @@ class RpcService:
             raise error_for_reason(ReasonCode.KIOSK_NOT_ALLOWED)
 
     def model_tester(self) -> ModelTester:
-        """The administrators' test of a model, with this service's rules (ADR-0106)."""
+        """The administrators' test of a model, with this service's rules (ADR-0110)."""
         return ModelTester(
             self._llm,
             self._outbound,

@@ -40,7 +40,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-- **Models in the administration** (ADR-0106): add, change, switch off and test language models under *Data catalog →
+- **Models in the administration** (ADR-0110): add, change, switch off and test language models under *Data catalog →
   Language models*, without API, seed directory or shell. New entries and changes wait for a second administrator. The form
   asks where the gateway finds the key and never takes the key itself. *Test* sends an approved model a fixed
   question and, if it reads images, a made-up picture, and says in one sentence what is wrong; the trail records it
@@ -212,7 +212,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 
 - **Model catalog:** an address with a user name, a password, `?` or `#`, and a name or key reference that looks like an
-  access key, are refused (ADR-0106), also from the seed directory. Models stored earlier keep working and have to be
+  access key, are refused (ADR-0110), also from the seed directory. Models stored earlier keep working and have to be
   corrected with their next change. Switching a model off or on withdraws a change of it that still waits.
 - **Registrations of chat clients stored earlier had no effect and take effect now.** Look through the list
   after the update. The names `papaia-studio-cli`, `papaia-studio-builder-mcp` and `papaia-work` can no

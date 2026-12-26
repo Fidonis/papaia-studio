@@ -379,7 +379,7 @@ class FakeControlPlane:
     #: ``/api/v1/me/tasks`` and ``/summary`` answer them (PLT-81). ``None``
     #: leaves both routes to the generic proxy answer.
     my_tasks: dict[str, list[dict[str, Any]]] | None = None
-    #: Model tests the gateway asked for, with the person, and the answer (ADR-0106).
+    #: Model tests the gateway asked for, with the person, and the answer (ADR-0110).
     model_tests: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     model_test_status: int = 204
 

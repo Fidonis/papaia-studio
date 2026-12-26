@@ -1,4 +1,4 @@
-/** Models of the administration (ADR-0106): keys never enter the form, changes wait, a test names one plain result. */
+/** Models of the administration (ADR-0110): keys never enter the form, changes wait, a test names one plain result. */
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 

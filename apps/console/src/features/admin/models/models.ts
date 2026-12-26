@@ -1,4 +1,4 @@
-/** Models of the administration (ADR-0106): from the form to the document and back, and what a key may look like. */
+/** Models of the administration (ADR-0110): from the form to the document and back, and what a key may look like. */
 import { DATA_CLASSES, type DataClass, type LlmModel } from "../../../api/types";
 
 export const COLLECTION = "llm-models";

@@ -1,4 +1,4 @@
-"""The administrators' test of a model (ADR-0106).
+"""The administrators' test of a model (ADR-0110).
 
 Two halves: what may be sent at all (role, sign-in, entry in force, address and
 route rules, emergency stop, rate), and which plain word comes back for each way

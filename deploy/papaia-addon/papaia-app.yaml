@@ -347,7 +347,7 @@ exposes:
           features: [chat, json_schema, json_object]
           min_context: 32768
           max_class: internal
-        # `document.read` (ADR-0103, ADR-0106): a model that reads images. The
+        # `document.read` (ADR-0103, ADR-0110): a model that reads images. The
         # core ships no alias of this name. Without one it makes the key all the
         # same and `addon start` prints a warning ("has no route in the gateway").
         # The name starts with `papaia-`, because the platform catalog lists only

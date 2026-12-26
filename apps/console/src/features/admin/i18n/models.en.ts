@@ -1,4 +1,4 @@
-/** English texts for setting up models (`adminArea.models.*`, ADR-0106). */
+/** English texts for setting up models (`adminArea.models.*`, ADR-0110). */
 import type { Widen } from "../../../i18n";
 import type { modelsDe } from "./models.de";
 

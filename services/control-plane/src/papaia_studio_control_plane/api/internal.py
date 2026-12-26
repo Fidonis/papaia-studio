@@ -19,7 +19,7 @@ contract change that needs both sides and the ADRs updated.
 ``POST /tenants/{tenant}/usage``                       daily usage (ADR-0017)
 ``POST /tenants/{tenant}/security-events``             security events (ADR-0023)
 ``POST /tenants/{tenant}/flow-observations``           information flows (ADR-0023)
-``POST /llm-model-tests?tenant=``                      allow and record a model test (ADR-0106)
+``POST /llm-model-tests?tenant=``                      allow and record a model test (ADR-0110)
 ``GET  /tenants/{tenant}/role-mappings``               IdP group mappings (ADR-0023)
 ``GET  /tenants/{tenant}/inventory``                   ``papaia.inventory/1`` (GV-17)
 ``GET  /tenants/{tenant}/builder-clients``             builder client registry (ADR-0023)
@@ -1046,7 +1046,7 @@ async def report_security_events(
 
 
 class ModelTestIn(BaseModel):
-    """Which address of a model alias the gateway is about to test (ADR-0106)."""
+    """Which address of a model alias the gateway is about to test (ADR-0110)."""
 
     model_config = ConfigDict(extra="forbid")
 

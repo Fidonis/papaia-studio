@@ -1,4 +1,4 @@
-"""Testing a model of the catalog for an administrator (ADR-0106).
+"""Testing a model of the catalog for an administrator (ADR-0110).
 
 The test answers one question before people rely on a model: does this address
 answer, with this key, for this model, and does it really read a picture and

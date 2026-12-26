@@ -7954,7 +7954,7 @@
       },
       "ModelTestIn": {
         "additionalProperties": false,
-        "description": "Which address of a model alias the gateway is about to test (ADR-0106).",
+        "description": "Which address of a model alias the gateway is about to test (ADR-0110).",
         "properties": {
           "alias": {
             "maxLength": 64,

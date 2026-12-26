@@ -120,7 +120,7 @@ class BackendStatusError(LlmBackendError):
         self.code = code
 
 
-#: Error codes that say which part of a model entry is wrong (ADR-0106).
+#: Error codes that say which part of a model entry is wrong (ADR-0110).
 KNOWN_ERROR_CODES: Final = frozenset({"key_model_access_denied", "model_not_found"})
 
 

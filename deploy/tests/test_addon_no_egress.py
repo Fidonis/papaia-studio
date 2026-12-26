@@ -25,7 +25,7 @@ MANIFEST = ADDON_DIR / "papaia-app.yaml"
 COMPOSE = ADDON_DIR / "docker-compose.yml"
 CATALOG = ADDON_DIR / "integration" / "papaia-studio" / "llm-catalog.yaml"
 ALIASES = {"papaia-chat", "papaia-structured"}
-#: A name the operator gives a model that reads images; the core ships none (ADR-0106).
+#: A name the operator gives a model that reads images; the core ships none (ADR-0110).
 DOCUMENTS = "papaia-documents"
 #: Class of a model route in the platform catalog without an operator decision.
 CATALOG_DEFAULT_CLASS = DataClass.INTERNAL

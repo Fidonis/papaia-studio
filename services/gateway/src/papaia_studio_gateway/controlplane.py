@@ -15,7 +15,7 @@ boundary instead of being half-understood.
 ``POST /internal/v1/drift-reports``         :class:`DriftReport` (best effort)
 ``/internal/v1/flow-runs``                  runs a person started (ADR-0092)
 ``/internal/v1/flow-enable-requests``       requests to enable a Flow process (ADR-0092)
-``/internal/v1/llm-model-tests``            allow and record a model test (ADR-0106)
+``/internal/v1/llm-model-tests``            allow and record a model test (ADR-0110)
 =========================================  ======================================
 
 Secrets never travel through this API: data sources and LLM backends name a
@@ -1116,7 +1116,7 @@ class ControlPlaneClient:
     async def record_model_test(
         self, *, tenant: str, assertion: str, alias: str, backend: str
     ) -> int:
-        """Ask for and record one model test of the person (ADR-0106); the status.
+        """Ask for and record one model test of the person (ADR-0110); the status.
 
         ``204`` allows it; ``403`` and ``404`` refuse, and nothing may be sent.
         """

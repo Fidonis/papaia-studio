@@ -1,4 +1,4 @@
-"""``POST /gw/v1/admin/models/test``: test a model in force (ADR-0106).
+"""``POST /gw/v1/admin/models/test``: test a model in force (ADR-0110).
 
 The test makes the gateway call an address, so it asks for what registering that
 address asks for: the role ``platform_admin``, a recent sign-in and an entry that a

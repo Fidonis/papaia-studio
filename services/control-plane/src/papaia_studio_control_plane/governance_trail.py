@@ -121,7 +121,7 @@ class TrailEventType(StrEnum):
     VIEW_CHANGED = "view.changed"
     DATA_SOURCE_CHANGED = "data_source.changed"
     LLM_MODEL_CHANGED = "llm_model.changed"
-    #: An administrator had the gateway send a test request to a model in force (ADR-0106).
+    #: An administrator had the gateway send a test request to a model in force (ADR-0110).
     LLM_MODEL_TESTED = "llm_model.tested"
     LEGACY_TOOL_CHANGED = "legacy_tool.changed"
     PRINCIPAL_DEACTIVATED = "principal.deactivated"

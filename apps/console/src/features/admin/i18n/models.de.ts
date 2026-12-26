@@ -1,4 +1,4 @@
-/** Deutsche Texte zum Einrichten der Modelle (`adminArea.models.*`, ADR-0106). */
+/** Deutsche Texte zum Einrichten der Modelle (`adminArea.models.*`, ADR-0110). */
 export const modelsDe = {
   state: "Zustand",
   on: "Eingeschaltet",

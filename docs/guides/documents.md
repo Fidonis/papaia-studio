@@ -65,7 +65,7 @@ answers in another form, or did not see the picture. No data of yours goes out, 
 the test is recorded in the audit log.
 
 A new or changed entry can be tested only after the second person has approved it: until then the gateway does not
-call an address on the word of one person ([ADR-0106](../adr/0106-models-set-up-and-tested-in-the-console.md)).
+call an address on the word of one person ([ADR-0110](../adr/0110-models-set-up-and-tested-in-the-console.md)).
 
 Three answers are for operations: an address that is not allowed has to be added to
 `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS`; a missing key belongs into `PAPAIA_STUDIO_SECRET_<NAME>` or the file

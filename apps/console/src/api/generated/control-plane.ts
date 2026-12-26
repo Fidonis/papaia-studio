@@ -7891,7 +7891,7 @@ export interface components {
         };
         /**
          * ModelTestIn
-         * @description Which address of a model alias the gateway is about to test (ADR-0106).
+         * @description Which address of a model alias the gateway is about to test (ADR-0110).
          */
         readonly ModelTestIn: {
             /** Alias */

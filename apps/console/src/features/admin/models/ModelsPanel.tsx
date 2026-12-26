@@ -1,5 +1,5 @@
 /**
- * Tab "Modelle" / "Language models" of the data catalog (ADR-0106): add, edit
+ * Tab "Modelle" / "Language models" of the data catalog (ADR-0110): add, edit
  * and switch off a model, and test one that is in force.
  *
  * Adding and changing send the same document as `papaia-studio admin apply`
