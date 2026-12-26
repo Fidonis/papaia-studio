@@ -281,6 +281,7 @@ export function StyleguidePage(): ReactNode {
           <AppStatusBadge status="testgroup" />
           <AppStatusBadge status="post_review_pending" />
           <AppStatusBadge status="reviewed" />
+          <AppStatusBadge status="self_approved" />
           <AppStatusBadge status="no_approval_needed" />
           <AppStatusBadge status="rejected" />
           <LifecycleBadge state="in_review" />

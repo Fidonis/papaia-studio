@@ -11860,6 +11860,11 @@
     "kind": "text"
   },
   {
+    "key": "features/inbox/i18n:inbox.kinds.approval_unreachable",
+    "text": "Reassign",
+    "kind": "text"
+  },
+  {
     "key": "features/inbox/i18n:inbox.kinds.assigned_entry",
     "text": "Assigned entry",
     "kind": "text"
@@ -15000,6 +15005,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.browse.statusMeaning.self_approved",
+    "text": "Approved by the author: the person who built this version also approved it.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.browse.statusMeaning.testgroup",
     "text": "Test group: the app runs for a small, named test group. A review is still pending.",
     "kind": "text"
@@ -15435,6 +15445,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.status.self_approved",
+    "text": "Approved by the author",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.status.testgroup",
     "text": "Test group",
     "kind": "text"
@@ -15467,6 +15482,11 @@
   {
     "key": "i18n/release02:release02.status.rejected",
     "text": "Not approved",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.self_approved",
+    "text": "Approved by the author",
     "kind": "text"
   },
   {
@@ -19880,6 +19900,101 @@
     "kind": "title"
   },
   {
+    "key": "i18n:base.approval.because.import",
+    "text": "It contains uploaded files, so an approval is always needed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.owed",
+    "text": "The open review of the running version carries on for it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.service_account",
+    "text": "No person submitted it, so an approval is always needed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.beforeUse",
+    "text": "Before anybody can use this version it must be approved by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.distinct",
+    "text": "Each of these approvals comes from a different person.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.one",
+    "text": "This version can be used at once. Within one working day it is reviewed by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.other",
+    "text": "This version can be used at once. Within {count} working days it is reviewed by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.none",
+    "text": "This version can be used at once. Nobody has to approve it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.harmless",
+    "text": "It runs only for you or for a few named people and uses internal data only.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.rule",
+    "text": "The administration asks for no approval of apps like this.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.unchanged",
+    "text": "It changes nothing that somebody has to review.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.action",
+    "text": "Reassign",
+    "kind": "button"
+  },
+  {
+    "key": "i18n:base.approval.reassign.reason",
+    "text": "Reason",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.text",
+    "text": "For a review nobody can decide any more, for example because a group was deleted: it goes to the people the rules name today. Approvals given so far no longer count. The review stays open.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.title",
+    "text": "Let other people approve",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.approval.selfApproved",
+    "text": "Approved by the author",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.one",
+    "text": "Target: within one working day.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.other",
+    "text": "Target: within {count} working days.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.unnamed",
+    "text": "no longer known",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.approver.data_owner",
     "text": "Data owner",
     "kind": "text"
@@ -19892,6 +20007,11 @@
   {
     "key": "i18n:base.approver.iso",
     "text": "Information security",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approver.named",
+    "text": "By name or through a group",
     "kind": "text"
   },
   {
@@ -20327,6 +20447,11 @@
   {
     "key": "i18n:base.audit.events.review.passed_on",
     "text": "Open review passed on to the next version",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.review.reassigned",
+    "text": "Review reassigned",
     "kind": "text"
   },
   {
@@ -23811,7 +23936,7 @@
   },
   {
     "key": "i18n:base.reviews.progress",
-    "text": "{done} of {total} roles",
+    "text": "{done} of {total} approvals",
     "kind": "text"
   },
   {

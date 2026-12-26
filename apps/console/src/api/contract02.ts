@@ -24,7 +24,7 @@ import type { CheckReport, DataAccessItem, DataClass, RiskTier } from "./types";
 // --- B-BADGE: release status (contract §3) ---------------------------------------
 
 /** `CatalogAppOut.status` / `LaunchOut.status` from release 0.2 on. */
-export const RELEASE_STATUSES = ["private", "testgroup", "post_review_pending", "reviewed", "no_approval_needed", "rejected", "preview"] as const;
+export const RELEASE_STATUSES = ["private", "testgroup", "post_review_pending", "reviewed", "self_approved", "no_approval_needed", "rejected", "preview"] as const;
 export type ReleaseStatus = (typeof RELEASE_STATUSES)[number];
 
 /**

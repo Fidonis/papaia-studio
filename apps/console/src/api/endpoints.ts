@@ -68,7 +68,7 @@ import type {
 import { type ApiClient, path } from "./http";
 import { type ApiPath, type BodyOf, ControlPlane, type MethodOf, type QueryOf, type ResponseOf } from "./schema";
 import type {
-  ApproverRole,
+  EntryKey,
   CatalogFilters,
   ConfigCollection,
   ConnectPlatformSource,
@@ -252,7 +252,13 @@ export interface Api {
   reviews(status: ReviewStatusFilter, pageToken?: string): R<"/api/v1/reviews", "get">;
   /** Review plus its capability diff and findings. */
   review(reviewId: string): Promise<ReviewDetail>;
-  claimReview(reviewId: string, role: ApproverRole): R<"/api/v1/reviews/{review_id}:claim", "post">;
+  /** The approval rules with their effect, warnings and running versions below them (ADR-0109). */
+  approvalRules(): R<"/api/v1/approval-rules", "get">;
+  /** Roles, groups, connections, data sources, targets and teams an approval rule can name. */
+  approvalRuleOptions(): R<"/api/v1/approval-rules/options", "get">;
+  /** Administrators: move an open review to the approvers of the rule in force, with a reason. */
+  reassignReview(reviewId: string, reason: string): R<"/api/v1/reviews/{review_id}:reassign", "post">;
+  claimReview(reviewId: string, role: EntryKey): R<"/api/v1/reviews/{review_id}:claim", "post">;
   /** Needs a recent sign-in; answers `step_up_required` otherwise. */
   approveReview(reviewId: string, input: BodyOf<"/api/v1/reviews/{review_id}:approve", "post">): R<"/api/v1/reviews/{review_id}:approve", "post">;
   rejectReview(reviewId: string, input: BodyOf<"/api/v1/reviews/{review_id}:reject", "post">): R<"/api/v1/reviews/{review_id}:reject", "post">;
@@ -620,6 +626,9 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
       ]);
       return { review, diff };
     },
+    approvalRules: () => cp.call("get", "/api/v1/approval-rules", {}),
+    approvalRuleOptions: () => cp.call("get", "/api/v1/approval-rules/options", {}),
+    reassignReview: (reviewId, reason) => cp.call("post", "/api/v1/reviews/{review_id}:reassign", { path: { review_id: reviewId }, body: { reason } }),
     claimReview: (reviewId, role) => cp.call("post", "/api/v1/reviews/{review_id}:claim", { path: { review_id: reviewId }, body: { role } }),
     approveReview: (reviewId, input) => cp.call("post", "/api/v1/reviews/{review_id}:approve", { path: { review_id: reviewId }, body: input }),
     rejectReview: (reviewId, input) => cp.call("post", "/api/v1/reviews/{review_id}:reject", { path: { review_id: reviewId }, body: input }),

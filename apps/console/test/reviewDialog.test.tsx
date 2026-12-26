@@ -18,6 +18,10 @@ const REVIEW: ReviewDetail = {
     kind: "pre",
     status: "open",
     required_roles: ["team_reviewer", "data_owner"],
+    entries: [
+      { key: "team_reviewer", origin: "preset", because: null, alternatives: [{ kind: "role", role: "team_reviewer", label: null }] },
+      { key: "data_owner", origin: "preset", because: null, alternatives: [{ kind: "role", role: "data_owner", label: null }] },
+    ],
     decisions: [{ role: "team_reviewer", decision: "approve", created_at: "2026-11-11T09:00:00Z", decided_by_name: "Rolf Second" }],
     claimed_by: null,
     claimed_by_me: false,
@@ -274,7 +278,7 @@ describe("openRoles", () => {
     delete older.my_roles;
     expect(myOpenRoles({ ...REVIEW, review: older })).toEqual([]);
     expect(myOpenRoles(REVIEW)).toEqual(["data_owner"]);
-    expect(openRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["mystery", "iso"], decisions: [] } })).toEqual(["iso"]);
+    expect(openRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["entry-1f", "iso"], decisions: [] } })).toEqual(["entry-1f", "iso"]);
     // A colleague decides as `peer` (profiles for small organisations).
     expect(myOpenRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["peer"], my_roles: ["peer"], decisions: [] } })).toEqual(["peer"]);
   });

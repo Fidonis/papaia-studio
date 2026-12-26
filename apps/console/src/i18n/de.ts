@@ -244,6 +244,34 @@ const base = {
     due_soon: "Bald fällig ({date})",
     overdue: "Überfällig seit {date}",
   },
+  approval: {
+    reassign: {
+      title: "Andere Freigebende zuordnen",
+      text: "Wenn niemand mehr entscheiden kann, etwa weil eine Gruppe gelöscht wurde: Die Prüfung geht an die Freigebenden, die heute in den Regeln stehen. Bereits erteilte Freigaben zählen dann nicht mehr. Die Prüfung bleibt offen.",
+      reason: "Grund",
+      action: "Neu zuordnen",
+    },
+    unnamed: "nicht mehr bekannt",
+    selfApproved: "Selbst freigegeben",
+    none: "Diese Version ist sofort nutzbar. Niemand muss sie freigeben.",
+    noneBecause: {
+      harmless: "Sie läuft nur für Sie oder für wenige benannte Personen und nutzt nur interne Daten.",
+      unchanged: "Sie ändert nichts, was jemand prüfen muss.",
+      rule: "Die Verwaltung verlangt für solche Apps keine Freigabe.",
+    },
+    liveFirst: {
+      one: "Diese Version ist sofort nutzbar. Danach prüft sie innerhalb von einem Arbeitstag: {who}.",
+      other: "Diese Version ist sofort nutzbar. Danach prüft sie innerhalb von {count} Arbeitstagen: {who}.",
+    },
+    beforeUse: "Bevor jemand diese Version nutzen kann, muss sie freigeben: {who}.",
+    target: { one: "Ziel: innerhalb von einem Arbeitstag.", other: "Ziel: innerhalb von {count} Arbeitstagen." },
+    because: {
+      import: "Sie enthält hochgeladene Dateien, deshalb ist eine Freigabe immer nötig.",
+      service_account: "Keine Person hat sie eingereicht, deshalb ist eine Freigabe immer nötig.",
+      owed: "Die offene Prüfung der laufenden Version gilt für sie weiter.",
+    },
+    distinct: "Jede dieser Freigaben gibt eine andere Person.",
+  },
   approver: {
     team_reviewer: "Führungskraft oder Ansprechperson des Teams",
     data_owner: "Datenverantwortliche Stelle",
@@ -251,6 +279,7 @@ const base = {
     dpo: "Datenschutzbeauftragte Person",
     works_council: "Betriebsrat",
     peer: "Kollegin oder Kollege",
+    named: "Namentlich oder über eine Gruppe",
   },
   authMode: {
     gateway_sts: "Ausweis des Gateways",
@@ -635,7 +664,7 @@ const base = {
     title: "Prüfungen",
     intro: "Anfragen, die Ihre Freigabe brauchen. Die Frist richtet sich nach der Risikostufe.",
     tabs: { open: "Offen", mine: "Von mir übernommen", approved: "Freigegeben", rejected: "Abgelehnt", returned: "Zurückgegeben" },
-    progress: "{done} von {total} Rollen",
+    progress: "{done} von {total} Freigaben",
     roles: "Freigaben",
     empty: "Keine Prüfungen in dieser Liste.",
     app: "App",
@@ -1141,6 +1170,7 @@ const base = {
         changes_requested: "Änderungen angefordert",
         sod_denied: "Prüfung verweigert (Funktionstrennung)",
         passed_on: "Offene Prüfung auf die nächste Version übertragen",
+        reassigned: "Prüfung neu zugeordnet",
       },
       kill: {
         triggered: "Not-Aus ausgelöst",

@@ -29,6 +29,7 @@ const STATUS_TONE: Readonly<Record<ReleaseStatus, BadgeTone>> = {
   testgroup: "info",
   post_review_pending: "warning",
   reviewed: "success",
+  self_approved: "warning",
   no_approval_needed: "neutral",
   rejected: "danger",
   preview: "warning",

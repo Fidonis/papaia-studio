@@ -189,8 +189,12 @@ export function publishOutcomeOf(release: PublishRequestResult): PublishOutcome 
 }
 
 // --- Reviews -----------------------------------------------------------------
-export type ApproverRole = Schemas["ReviewRoleIn"]["role"];
-export const APPROVER_ROLES: readonly ApproverRole[] = ["team_reviewer", "data_owner", "iso", "dpo", "works_council", "peer"];
+/** Key of a review's entry: the name of an approver role, or `entry-…` (ADR-0109). */
+export type EntryKey = Schemas["ReviewRoleIn"]["role"];
+/** One decision a version needs; any one of its alternatives gives it. */
+export type ApprovalEntry = Schemas["ApprovalEntryOut"];
+/** Who approves a version and when, as the preview says it. */
+export type VersionApproval = Schemas["ApprovalOut"];
 export type ReviewSummary = Schemas["ReviewOut"];
 export type ReviewDiff = Schemas["ReviewDiffOut"];
 /** A review with its capability diff and findings (two server answers, fetched together). */

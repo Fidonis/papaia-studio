@@ -12,6 +12,7 @@ import { classes } from "@papaia/kit";
 import { type ReactNode, useState } from "react";
 
 import type { PublishPreview } from "../../../api/types";
+import { approverText } from "../../../components/Approval";
 import { Button } from "../../../components/Button";
 import { Alert } from "../../../components/Feedback";
 import { Icon, type IconName } from "../../../components/Icon";
@@ -143,7 +144,7 @@ function Light({ preview, loading, stale, onShare, shareDisabled, problems = [],
     headline = tr.tp("simple.light.warnings", warnings.length);
     detail = warnings[0];
   } else if (light === "yellow") {
-    const who = tr.list(preview.approvers.map((a) => tr.label("approver", a)));
+    const who = tr.list(preview.approvers.map((a) => approverText(tr, preview.approval?.entries, a)));
     const why = preview.triggers.length === 0 ? undefined : tr.list(preview.triggers.slice(0, 2).map((x) => tr.label("submit.trigger", x)));
     headline = who === "" ? t("simple.light.review") : t("simple.light.reviewBy", { who });
     detail = [

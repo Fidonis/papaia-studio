@@ -11860,6 +11860,11 @@
     "kind": "text"
   },
   {
+    "key": "features/inbox/i18n:inbox.kinds.approval_unreachable",
+    "text": "Neu zuordnen",
+    "kind": "text"
+  },
+  {
     "key": "features/inbox/i18n:inbox.kinds.assigned_entry",
     "text": "Zugewiesener Eintrag",
     "kind": "text"
@@ -15000,6 +15005,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.browse.statusMeaning.self_approved",
+    "text": "Selbst freigegeben: Die Person, die diese Version gebaut hat, hat sie auch freigegeben.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.browse.statusMeaning.testgroup",
     "text": "Testgruppe: Die App läuft für eine kleine, benannte Testgruppe. Eine fachliche Prüfung steht noch aus.",
     "kind": "text"
@@ -15435,6 +15445,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.status.self_approved",
+    "text": "Selbst freigegeben",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.status.testgroup",
     "text": "Testgruppe",
     "kind": "text"
@@ -15467,6 +15482,11 @@
   {
     "key": "i18n/release02:release02.status.rejected",
     "text": "Nicht freigegeben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.self_approved",
+    "text": "Selbst freigegeben",
     "kind": "text"
   },
   {
@@ -19880,6 +19900,101 @@
     "kind": "title"
   },
   {
+    "key": "i18n:base.approval.because.import",
+    "text": "Sie enthält hochgeladene Dateien, deshalb ist eine Freigabe immer nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.owed",
+    "text": "Die offene Prüfung der laufenden Version gilt für sie weiter.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.service_account",
+    "text": "Keine Person hat sie eingereicht, deshalb ist eine Freigabe immer nötig.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.beforeUse",
+    "text": "Bevor jemand diese Version nutzen kann, muss sie freigeben: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.distinct",
+    "text": "Jede dieser Freigaben gibt eine andere Person.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.one",
+    "text": "Diese Version ist sofort nutzbar. Danach prüft sie innerhalb von einem Arbeitstag: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.other",
+    "text": "Diese Version ist sofort nutzbar. Danach prüft sie innerhalb von {count} Arbeitstagen: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.none",
+    "text": "Diese Version ist sofort nutzbar. Niemand muss sie freigeben.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.harmless",
+    "text": "Sie läuft nur für Sie oder für wenige benannte Personen und nutzt nur interne Daten.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.rule",
+    "text": "Die Verwaltung verlangt für solche Apps keine Freigabe.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.unchanged",
+    "text": "Sie ändert nichts, was jemand prüfen muss.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.action",
+    "text": "Neu zuordnen",
+    "kind": "button"
+  },
+  {
+    "key": "i18n:base.approval.reassign.reason",
+    "text": "Grund",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.text",
+    "text": "Wenn niemand mehr entscheiden kann, etwa weil eine Gruppe gelöscht wurde: Die Prüfung geht an die Freigebenden, die heute in den Regeln stehen. Bereits erteilte Freigaben zählen dann nicht mehr. Die Prüfung bleibt offen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.title",
+    "text": "Andere Freigebende zuordnen",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.approval.selfApproved",
+    "text": "Selbst freigegeben",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.one",
+    "text": "Ziel: innerhalb von einem Arbeitstag.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.other",
+    "text": "Ziel: innerhalb von {count} Arbeitstagen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.unnamed",
+    "text": "nicht mehr bekannt",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.approver.data_owner",
     "text": "Datenverantwortliche Stelle",
     "kind": "text"
@@ -19892,6 +20007,11 @@
   {
     "key": "i18n:base.approver.iso",
     "text": "Informationssicherheit",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approver.named",
+    "text": "Namentlich oder über eine Gruppe",
     "kind": "text"
   },
   {
@@ -20327,6 +20447,11 @@
   {
     "key": "i18n:base.audit.events.review.passed_on",
     "text": "Offene Prüfung auf die nächste Version übertragen",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.review.reassigned",
+    "text": "Prüfung neu zugeordnet",
     "kind": "text"
   },
   {
@@ -23811,7 +23936,7 @@
   },
   {
     "key": "i18n:base.reviews.progress",
-    "text": "{done} von {total} Rollen",
+    "text": "{done} von {total} Freigaben",
     "kind": "text"
   },
   {

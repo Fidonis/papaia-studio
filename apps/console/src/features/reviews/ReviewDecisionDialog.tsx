@@ -14,7 +14,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { type SubmitEvent, type ReactNode, useState } from "react";
 
 import { useApi } from "../../api/context";
-import type { ApproverRole } from "../../api/types";
+import type { EntryKey } from "../../api/types";
 import { Button } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { ErrorState } from "../../components/Feedback";
@@ -29,7 +29,7 @@ export interface ReviewDecisionDialogProps {
   readonly reviewId: string;
   readonly appName: string;
   /** The approver role the decision is recorded under (separation of duties is per role). */
-  readonly approverRole: ApproverRole;
+  readonly approverRole: EntryKey;
   readonly decision: Decision | undefined;
   readonly onClose: () => void;
 }

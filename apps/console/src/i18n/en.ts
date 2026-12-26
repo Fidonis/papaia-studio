@@ -241,6 +241,34 @@ const base = {
     due_soon: "Due soon ({date})",
     overdue: "Overdue since {date}",
   },
+  approval: {
+    reassign: {
+      title: "Let other people approve",
+      text: "For a review nobody can decide any more, for example because a group was deleted: it goes to the people the rules name today. Approvals given so far no longer count. The review stays open.",
+      reason: "Reason",
+      action: "Reassign",
+    },
+    unnamed: "no longer known",
+    selfApproved: "Approved by the author",
+    none: "This version can be used at once. Nobody has to approve it.",
+    noneBecause: {
+      harmless: "It runs only for you or for a few named people and uses internal data only.",
+      unchanged: "It changes nothing that somebody has to review.",
+      rule: "The administration asks for no approval of apps like this.",
+    },
+    liveFirst: {
+      one: "This version can be used at once. Within one working day it is reviewed by: {who}.",
+      other: "This version can be used at once. Within {count} working days it is reviewed by: {who}.",
+    },
+    beforeUse: "Before anybody can use this version it must be approved by: {who}.",
+    target: { one: "Target: within one working day.", other: "Target: within {count} working days." },
+    because: {
+      import: "It contains uploaded files, so an approval is always needed.",
+      service_account: "No person submitted it, so an approval is always needed.",
+      owed: "The open review of the running version carries on for it.",
+    },
+    distinct: "Each of these approvals comes from a different person.",
+  },
   approver: {
     team_reviewer: "Supervisor or champion",
     data_owner: "Data owner",
@@ -248,6 +276,7 @@ const base = {
     dpo: "Data protection officer",
     works_council: "Works council",
     peer: "Colleague",
+    named: "By name or through a group",
   },
   authMode: {
     gateway_sts: "Gateway credential",
@@ -632,7 +661,7 @@ const base = {
     title: "Reviews",
     intro: "Requests that need your approval. The deadline depends on the risk tier.",
     tabs: { open: "Open", mine: "Claimed by me", approved: "Approved", rejected: "Rejected", returned: "Returned" },
-    progress: "{done} of {total} roles",
+    progress: "{done} of {total} approvals",
     roles: "Approvals",
     empty: "No reviews in this list.",
     app: "App",
@@ -1138,6 +1167,7 @@ const base = {
         changes_requested: "Changes requested",
         sod_denied: "Review refused (separation of duties)",
         passed_on: "Open review passed on to the next version",
+        reassigned: "Review reassigned",
       },
       kill: {
         triggered: "Emergency stop triggered",

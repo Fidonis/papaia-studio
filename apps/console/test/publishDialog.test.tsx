@@ -10,6 +10,17 @@ const PREVIEW: PublishPreview = {
   capability_diff: [{ kind: "store_column", op: "added", subject: "requests.requester", tier: "H", before: null, after: null }],
   tier: "H",
   approvers: ["data_owner", "iso"],
+  approval: {
+    when: "before_use",
+    reason: "required",
+    days: 5,
+    distinct_people: true,
+    rules_version: 0,
+    entries: [
+      { key: "data_owner", origin: "preset", because: null, alternatives: [{ kind: "role", role: "data_owner", label: null }] },
+      { key: "iso", origin: "egress", because: null, alternatives: [{ kind: "role", role: "iso", label: null }] },
+    ],
+  },
   sla_working_days: 5,
   data_sheet: {
     purpose: null,
@@ -94,7 +105,7 @@ describe("PublishDialog", () => {
     await next();
     expect(screen.getByText("requests.requester")).toBeInTheDocument();
     expect(screen.getByText("Table column")).toBeInTheDocument();
-    expect(screen.getByText(/Approval by: Data owner, Information security\. Target: 5 working days\./u)).toBeInTheDocument();
+    expect(screen.getByText(/must be approved by: Data owner and Information security\. Target: within 5 working days\./u)).toBeInTheDocument();
     await next();
     expect(screen.getByText("Personal data", { selector: "dd" })).toBeInTheDocument();
   });
@@ -155,7 +166,7 @@ describe("PublishDialog", () => {
 
   it("reports auto-promotion with sampling", async () => {
     open(
-      { ...PREVIEW, capability_diff: [], approvers: [], tier: "G", purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote" },
+      { ...PREVIEW, capability_diff: [], approvers: [], approval: { when: "none", reason: "unchanged", entries: [], days: 0, distinct_people: true, rules_version: 0 }, tier: "G", purpose_required: false, retention_required: false, review_required: false, outcome: "auto_promote" },
       { "POST /api/v1/apps/app-1/releases": { id: "r", status: "approved", promoted_at: "2026-11-14T10:00:00Z", sampled: true } },
     );
     await screen.findByText("Green – no blockers or warnings");
@@ -163,7 +174,7 @@ describe("PublishDialog", () => {
     expect(screen.getByText("No changes to permissions.")).toBeInTheDocument();
     await next();
     await next();
-    expect(screen.getByText(/No review needed/u)).toBeInTheDocument();
+    expect(screen.getByText(/Nobody has to approve it/u)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Submit" }));
     expect(await screen.findByText("Released, sample review follows")).toBeInTheDocument();
   });

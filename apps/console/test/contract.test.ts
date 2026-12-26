@@ -200,6 +200,9 @@ const INVOCATIONS: Readonly<Record<Exclude<keyof Api, `${string}Url`>, Invocatio
   reviews: (a) => a.reviews("open"),
   // Two requests (review and its diff); both are checked below.
   review: (a) => a.review(ARG),
+  approvalRules: (a) => a.approvalRules(),
+  approvalRuleOptions: (a) => a.approvalRuleOptions(),
+  reassignReview: (a) => a.reassignReview(ARG, "group is gone"),
   claimReview: (a) => a.claimReview(ARG, "team_reviewer"),
   approveReview: (a) => a.approveReview(ARG, { role: "team_reviewer" }),
   rejectReview: (a) => a.rejectReview(ARG, { role: "team_reviewer", reason: "r" }),
