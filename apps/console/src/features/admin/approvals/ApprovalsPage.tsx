@@ -224,7 +224,7 @@ interface RowEditorProps {
 }
 
 function RowEditor({ id, row, profile, options, showErrors, modes, onChange }: RowEditorProps): ReactNode {
-  const { t, tp, label } = useI18n();
+  const { t, label } = useI18n();
   const problems = rowProblems(row);
   const setEntry = (index: number, approvers: RowState["entries"][number]): void => {
     onChange({ ...row, configured: true, entries: row.entries.map((e, i) => (i === index ? approvers : e)) });
@@ -236,9 +236,10 @@ function RowEditor({ id, row, profile, options, showErrors, modes, onChange }: R
       icon={id === "T" ? "users" : "shield-check"}
       level={3}
       landmark
-      actions={row.configured ? <Badge tone="info">{t("adminArea.approvalRules.ownRule")}</Badge> : <Badge tone="neutral">{t("adminArea.approvalRules.fromProfile")}</Badge>}
     >
       <div className="stack">
+        {/* In the body, not in the header: on a phone the title needs the whole width. */}
+        <p>{row.configured ? <Badge tone="info">{t("adminArea.approvalRules.ownRule")}</Badge> : <Badge tone="neutral">{t("adminArea.approvalRules.fromProfile")}</Badge>}</p>
         <RadioGroup
           label={t("adminArea.approvalRules.when")}
           variant="cards"
@@ -302,7 +303,7 @@ function RowEditor({ id, row, profile, options, showErrors, modes, onChange }: R
             </Button>
           ) : null}
         </div>
-        {row.mode !== "none" && row.entries.length > 1 ? <p className="meta">{tp("adminArea.approvalRules.bothNeeded", row.entries.length)}</p> : null}
+        {row.mode !== "none" && row.entries.length > 1 ? <p className="meta">{t("adminArea.approvalRules.says.both")}</p> : null}
       </div>
     </Card>
   );
@@ -402,7 +403,7 @@ function Editor({ rules, options }: { readonly rules: ApprovalRules; readonly op
   };
 
   return (
-    <div className="stack-lg" ref={form}>
+    <div className="stack-lg approval-form" ref={form}>
       {rules.version === 0 ? (
         <Alert tone="info" title={t("adminArea.approvalRules.profileTitle", { name: label("adminArea.profile.presets", rules.preset_name) })}>
           <p>{t("adminArea.approvalRules.profileText")}</p>
@@ -426,6 +427,7 @@ function Editor({ rules, options }: { readonly rules: ApprovalRules; readonly op
 
       <section aria-labelledby="approval-rows" className="stack">
         <h2 id="approval-rows">{t("adminArea.approvalRules.rowsTitle")}</h2>
+        <p className="meta">{t("adminArea.approvalRules.nextVersion")}</p>
         <LockedRow rules={rules} id="G" />
         {ROW_IDS.map((id) => (
           <RowEditor
@@ -476,7 +478,6 @@ function Editor({ rules, options }: { readonly rules: ApprovalRules; readonly op
       </Card>
 
       <div className="form-actions form-actions--sticky">
-        <p className="meta approval-hint">{t("adminArea.approvalRules.nextVersion")}</p>
         {changed ? (
           <Button variant="ghost" onClick={() => { setState(saved); setShowErrors(false); setFilled(""); }}>{t("adminArea.approvalRules.discard")}</Button>
         ) : null}

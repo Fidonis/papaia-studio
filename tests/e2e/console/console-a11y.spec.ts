@@ -9,6 +9,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { CONSOLE_ORIGIN } from "./config.ts";
 
+// Without the frame the console speaks the language of the browser; the names below are German.
+test.use({ locale: "de-DE" });
+
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const ROUTES = ["/", "/catalog", "/me/reports", "/apps/new", "/qualification", "/me/data"] as const;

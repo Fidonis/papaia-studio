@@ -55,16 +55,6 @@
     "kind": "title"
   },
   {
-    "key": "features/admin/i18n/approvals:approvals.bothNeeded.one",
-    "text": "This approval is needed.",
-    "kind": "text"
-  },
-  {
-    "key": "features/admin/i18n/approvals:approvals.bothNeeded.other",
-    "text": "All {count} approvals are needed.",
-    "kind": "text"
-  },
-  {
     "key": "features/admin/i18n/approvals:approvals.confirmTitle",
     "text": "This is what changes",
     "kind": "title"
