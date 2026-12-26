@@ -14,7 +14,7 @@ import json
 import logging
 import ssl
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -72,7 +72,13 @@ from papaia_studio_gateway.egress import EgressGate
 from papaia_studio_gateway.flow_steps import FlowSteps
 from papaia_studio_gateway.frames import FrameStore, MemoryFrameStore, PostgresFrameStore
 from papaia_studio_gateway.halt import HaltGuard
-from papaia_studio_gateway.keys import FileKeyStore, KeyRing, KeyStore, MemoryKeyStore
+from papaia_studio_gateway.keys import (
+    FileKeyStore,
+    KeyRing,
+    KeyStore,
+    MemoryKeyStore,
+    first_maintenance,
+)
 from papaia_studio_gateway.knowledge import KnowledgeHints
 from papaia_studio_gateway.llm import (
     BudgetLedger,
@@ -314,6 +320,7 @@ def share_notifier(  # noqa: PLR0913 - the peers of the notices
     allowlist: TokenEndpointAllowlist,
     clients: KitClients,
     halt: HaltGuard | None = None,
+    sessions: SessionStore | None = None,
 ) -> StudioNotifier | None:
     """Review and share notices (S-14 no. 5, 6; ADR-0080), or ``None`` while off."""
     if not settings.share_notices_enabled:
@@ -350,12 +357,18 @@ def share_notifier(  # noqa: PLR0913 - the peers of the notices
         if settings.assist_hook_url and settings.assist_hook_secret
         else None
     )
+
+    async def stored_address(sub: str) -> str | None:
+        if sessions is None:
+            return None
+        return await sessions.address_of(settings.tenant_default, sub, datetime.now(UTC))
+
     return StudioNotifier(
         control_plane=control_plane,
         prefs=PrefsReader(http, settings.prefs_url, token),
         mailer=mailer,
         hint=hint,
-        addresses=AddressBook(),
+        addresses=AddressBook(stored=stored_address),
         halt=halt,
         settings=NotifySettings(
             installation_name=settings.installation_name,
@@ -641,7 +654,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
         activation_delay=timedelta(seconds=settings.sts_key_activation_delay),
         retire_after=timedelta(seconds=max(2 * settings.sts_token_ttl, 3600)),
     )
-    keys.maintain()
+    await first_maintenance(keys, pool)
     tokens = TokenService(
         keys,
         issuer=settings.public_url,
@@ -934,6 +947,7 @@ async def build_gateway(  # noqa: PLR0915 - composition root
             secrets,
             allowlist=token_endpoints,
             clients=exchange_cache.clients,
+            sessions=sessions,
             halt=halt,
         ),
         metrics_token=(

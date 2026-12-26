@@ -655,6 +655,39 @@ def test_the_address_book_keeps_only_plain_addresses() -> None:
     assert book.get("u-ben") is None
 
 
+async def test_an_address_this_gateway_has_not_seen_comes_from_the_running_session() -> None:
+    asked: list[str] = []
+    held = {"u-eve": "eve@example.org", "u-bad": "a@example.org\r\nBcc: x@evil.example"}
+
+    async def stored(sub: str) -> str | None:
+        asked.append(sub)
+        if sub == "u-down":
+            raise RuntimeError("database away")
+        return held.get(sub)
+
+    book = AddressBook(stored=stored)
+    book.remember("u-ben", "ben@example.org")
+    assert await book.find("u-ben") == "ben@example.org"
+    assert asked == []
+    assert await book.find("u-eve") == "eve@example.org"
+    # The session is asked again each time: after a sign-out there is no address left.
+    held.clear()
+    assert await book.find("u-eve") is None
+    assert [await book.find(s) for s in ("u-bad", "u-down", "u-none")] == [None, None, None]
+
+
+async def test_a_notice_reaches_a_person_who_used_another_gateway() -> None:
+    world = _World([_shared(persons=["u-zoe"], groups=[])])
+    notifier, mailer, _ = _notifier(world)
+
+    async def stored(sub: str) -> str | None:
+        return "zoe@example.org" if sub == "u-zoe" else None
+
+    notifier.addresses = AddressBook(stored=stored)
+    await notifier.run_once()
+    assert [m["To"] for m in mailer.sent] == ["zoe@example.org"]
+
+
 @pytest.mark.parametrize(
     ("method", "path", "expected"),
     [
