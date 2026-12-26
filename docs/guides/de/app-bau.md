@@ -518,6 +518,19 @@ sein Stand:
 **Bevor es den Ablauf gibt**, können Sie die App schon verwenden. Einträge werden gespeichert und warten in der
 Liste. Hat die Verwaltung den Ablauf freigeschaltet, übergibt jede Person ihre eigenen.
 
+**Zwei Beispiel-Abläufe** passen zu den Vorlagen: [Fahrauftrag](../examples/flow-driver-order.yaml) zu *Aufträge für
+Fahrer* und [Lieferschein](../examples/flow-delivery-note.yaml) zu *Lieferschein prüfen*. Die Verwaltung von
+papaia Flow trägt Ordner, Dienstkonto und Gruppen des Hauses ein und gibt den Ablauf dort frei. Felder und Link
+passen zu den Vorlagen, Sie müssen nichts zuordnen. In der Aufgabe steht der Link neben den Werten
+(`details` im Freigabeschritt):
+
+```yaml
+details:
+  Auftrag: "${trigger.data.order_link}"
+```
+
+Wer entscheidet, muss die Einträge der App sehen dürfen, sonst öffnet der Link nichts.
+
 **Wer was sieht:** Wählen Sie beim Teilen, dass alle Einträge hinzufügen und nur die eigenen sehen. Für die
 Disposition, die alle sieht, wechseln Sie oben auf **Code**, öffnen `papaia-studio.yaml` und dort **Einstellungen ›
 Speicher**. Wählen Sie unter **Weitere Gruppe** deren Gruppe, wenn Sie ihr nicht angehören, und haken Sie sie bei *Wer

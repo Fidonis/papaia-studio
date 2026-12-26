@@ -269,6 +269,20 @@ where it stands:
 **Before the workflow exists** you can use the app already. Entries are saved and wait in the list; once two
 administrators have enabled the workflow, everyone hands over their own.
 
+**Two example workflows** go with the templates:
+[driver order](examples/flow-driver-order.yaml) for *Driver orders* and
+[delivery note](examples/flow-delivery-note.yaml) for *Check a delivery note*. The administration of papaia Flow
+puts in its own folder, service account and groups and releases the workflow there. Fields and link match the
+templates, so nothing has to be assigned. In the task the link stands next to the values
+(`details` of the approval step):
+
+```yaml
+details:
+  Auftrag: "${trigger.data.order_link}"
+```
+
+Whoever decides needs the right to see the entries of the app, otherwise the link opens nothing.
+
 **Who sees what:** when you share the app, choose "everyone adds entries and sees only their own". For
 dispatchers, who see all of them, switch to **Code** at the top, open `papaia-studio.yaml` and there **Settings ›
 Storage**. Choose their group under **Another group** if you do not belong to it, and tick it under *Who may read*. When
