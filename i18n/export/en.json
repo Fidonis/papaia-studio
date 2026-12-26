@@ -12305,6 +12305,11 @@
     "kind": "text"
   },
   {
+    "key": "features/inbox/i18n:inbox.kinds.approval_unreachable",
+    "text": "Reassign",
+    "kind": "text"
+  },
+  {
     "key": "features/inbox/i18n:inbox.kinds.assigned_entry",
     "text": "Assigned entry",
     "kind": "text"
@@ -15420,6 +15425,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.browse.statusMeaning.no_approval_needed",
+    "text": "No approval needed: nobody had to approve this version, and nobody reviewed it.",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.browse.statusMeaning.post_review_pending",
     "text": "Review pending: the app is already usable and is reviewed afterwards within the agreed period.",
     "kind": "text"
@@ -15432,6 +15442,16 @@
   {
     "key": "i18n/release02:release02.browse.statusMeaning.private",
     "text": "Private: the app runs, but only for the person who built it. Released without anyone else reviewing it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.browse.statusMeaning.rejected",
+    "text": "Not approved: a review rejected this version. The app is frozen.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.browse.statusMeaning.self_approved",
+    "text": "Approved by the author: the person who built this version also approved it.",
     "kind": "text"
   },
   {
@@ -15840,6 +15860,11 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.status.no_approval_needed",
+    "text": "No approval needed",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.status.post_review_pending",
     "text": "Review pending",
     "kind": "text"
@@ -15855,8 +15880,18 @@
     "kind": "text"
   },
   {
+    "key": "i18n/release02:release02.runner.status.rejected",
+    "text": "Not approved",
+    "kind": "text"
+  },
+  {
     "key": "i18n/release02:release02.runner.status.reviewed",
     "text": "Reviewed",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.runner.status.self_approved",
+    "text": "Approved by the author",
     "kind": "text"
   },
   {
@@ -15867,6 +15902,11 @@
   {
     "key": "i18n/release02:release02.runner.status.withVersion",
     "text": "{status} · Version {version}",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.no_approval_needed",
+    "text": "No approval needed",
     "kind": "text"
   },
   {
@@ -15882,6 +15922,16 @@
   {
     "key": "i18n/release02:release02.status.private",
     "text": "Private",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.rejected",
+    "text": "Not approved",
+    "kind": "text"
+  },
+  {
+    "key": "i18n/release02:release02.status.self_approved",
+    "text": "Approved by the author",
     "kind": "text"
   },
   {
@@ -16126,7 +16176,7 @@
   },
   {
     "key": "i18n/user:user.browse.statusMeaning.reviewed",
-    "text": "Reviewed: checked for its purpose and for data protection before it was released.",
+    "text": "Reviewed: a responsible person approved this version.",
     "kind": "text"
   },
   {
@@ -16151,7 +16201,7 @@
   },
   {
     "key": "i18n/user:user.browse.tierHint",
-    "text": "How strictly an app was checked before release: G and T are checked automatically, H and K by people.",
+    "text": "How much harm a fault of the app could do. Whether somebody reviewed the app is shown next to it on the card.",
     "kind": "text"
   },
   {
@@ -16161,12 +16211,12 @@
   },
   {
     "key": "i18n/user:user.browse.tierMeaning.H",
-    "text": "Tier H: personal or confidential data, write access or a wider reach. Reviewed before release.",
+    "text": "Tier H: personal or confidential data, write access or a wider reach.",
     "kind": "text"
   },
   {
     "key": "i18n/user:user.browse.tierMeaning.K",
-    "text": "Tier K: specially protected data or report relevance. Several roles reviewed it.",
+    "text": "Tier K: specially protected data or report relevance.",
     "kind": "text"
   },
   {
@@ -20295,6 +20345,101 @@
     "kind": "title"
   },
   {
+    "key": "i18n:base.approval.because.import",
+    "text": "It contains uploaded files, so an approval is always needed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.owed",
+    "text": "The open review of the running version carries on for it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.because.service_account",
+    "text": "No person submitted it, so an approval is always needed.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.beforeUse",
+    "text": "Before anybody can use this version it must be approved by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.distinct",
+    "text": "Each of these approvals comes from a different person.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.one",
+    "text": "This version can be used at once. Within one working day it is reviewed by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.liveFirst.other",
+    "text": "This version can be used at once. Within {count} working days it is reviewed by: {who}.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.none",
+    "text": "This version can be used at once. Nobody has to approve it.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.harmless",
+    "text": "It runs only for you or for a few named people and uses internal data only.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.rule",
+    "text": "The administration asks for no approval of apps like this.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.noneBecause.unchanged",
+    "text": "It changes nothing that somebody has to review.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.action",
+    "text": "Reassign",
+    "kind": "button"
+  },
+  {
+    "key": "i18n:base.approval.reassign.reason",
+    "text": "Reason",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.text",
+    "text": "For a review nobody can decide any more, for example because a group was deleted: it goes to the people the rules name today. Approvals given so far no longer count. The review stays open.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.reassign.title",
+    "text": "Let other people approve",
+    "kind": "title"
+  },
+  {
+    "key": "i18n:base.approval.selfApproved",
+    "text": "Approved by the author",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.one",
+    "text": "Target: within one working day.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.target.other",
+    "text": "Target: within {count} working days.",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approval.unnamed",
+    "text": "no longer known",
+    "kind": "text"
+  },
+  {
     "key": "i18n:base.approver.data_owner",
     "text": "Data owner",
     "kind": "text"
@@ -20307,6 +20452,16 @@
   {
     "key": "i18n:base.approver.iso",
     "text": "Information security",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approver.named",
+    "text": "By name or through a group",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.approver.peer",
+    "text": "Colleague",
     "kind": "text"
   },
   {
@@ -20737,6 +20892,16 @@
   {
     "key": "i18n:base.audit.events.review.delegated",
     "text": "Review passed on",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.review.passed_on",
+    "text": "Open review passed on to the next version",
+    "kind": "text"
+  },
+  {
+    "key": "i18n:base.audit.events.review.reassigned",
+    "text": "Review reassigned",
     "kind": "text"
   },
   {
@@ -24221,7 +24386,7 @@
   },
   {
     "key": "i18n:base.reviews.progress",
-    "text": "{done} of {total} roles",
+    "text": "{done} of {total} approvals",
     "kind": "text"
   },
   {
@@ -24941,22 +25106,22 @@
   },
   {
     "key": "i18n:base.tierPlain.G",
-    "text": "Not reviewed",
+    "text": "Low risk",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.H",
-    "text": "Reviewed by the data owners",
+    "text": "High risk",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.K",
-    "text": "Reviewed with data protection",
+    "text": "Very high risk",
     "kind": "text"
   },
   {
     "key": "i18n:base.tierPlain.T",
-    "text": "Reviewed by the team",
+    "text": "Medium risk",
     "kind": "text"
   },
   {

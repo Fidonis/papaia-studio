@@ -9,6 +9,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Security
 
+- **Review after going live:** a new version no longer ends the open review of the version it replaces. The
+  review passes on with its deadline until somebody decides, an overdue one acts on the version that runs, and
+  every review shows all changes since the last version that met its requirement (ADR-0108).
 - PostgreSQL comes from an own image, `papaia-studio-postgres` (ADR-0101): the official PostgreSQL 16.16
   image on Alpine without the Go helper `gosu`, with the fixed busybox and `krb5-libs`. The scan
   finds nothing on both platforms, and the 26 exceptions in `.trivyignore.yaml` are gone. Server, sort
@@ -51,6 +54,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - An open app shows after at most about 12 seconds that it was stopped, also on a display nobody touches, and a display
   opens it again after the stop was lifted. `GET /gw/v1/halt` takes the open app and answers `app_stopped`; this costs no
   request more than before. The gateway refuses the calls of a stopped app within 2 seconds as before.
+- **Approval rules** (ADR-0109): administrators choose for team apps "no approval", "live first, check within N days"
+  or "before use", and for personal or confidential data, sending and writing "live first" or "before use". They name
+  people, groups of the directory or roles, any one of whom decides, and can ask for a further approval for a connection, a data
+  source, a target or a team. Without rules nothing changes, and choosing a profile keeps them. Harmless and specially protected
+  apps, uploaded files and the works council cannot be configured. API: `GET /api/v1/approval-rules`,
+  `PUT /api/v1/config/approval-rules/default`.
+- Before submitting, the author reads in one sentence who approves the version and when, or that nobody has to.
+- Administrators can reassign an open review to the people the rules name today, with a reason; they get a task when
+  nobody can decide a review or a rule.
+- An approval the author gave herself is shown as "Approved by the author".
 - Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
   directly (ADR-0105). Authors choose them under "On the phone" (`spec.home_screen`); the frame bar and the
   builder show a QR code, the steps for iPhone and Android, or the browser's own installation. The web app
@@ -220,6 +233,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Model catalog:** an address with a user name, a password, `?` or `#`, and a name or key reference that looks like an
   access key, are refused (ADR-0110), also from the seed directory. Models stored earlier keep working and have to be
   corrected with their next change. Switching a model off or on withdraws a change of it that still waits.
+- With the platform's four-eyes setting off, one person may give several approvals of one version in the tiers T and H.
+  K always needs two people. An approval can no longer be delegated to somebody who worked on the version, and it ends when
+  the person who delegated it may no longer decide (ADR-0109). Database migration 0037.
 - **The platform setting `approvals.four_eyes` decides every approval** (Fidonis/papaia#808, ADR-0106;
   `docs/governance/four-eyes.md`). While it is off, **the default of the papaia platform**, the person who
   submitted something may decide it herself: policy versions, every configuration change (role mappings,
@@ -288,6 +304,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   session from the database only every 30 seconds.
 - Emergency stop for a single permission: the example in the hint was `tool:crm.*`, which stops nothing. It is now
   `tool:crm`; a permission covers itself and everything below it.
+- A colleague can decide reviews of the profiles for small organisations: `peer` was missing in the request and in
+  the console, and the page "Reviews" refused people without a review role.
+- A live team version that nobody reviewed is shown as "No approval needed", one a review rejected as "Not
+  approved", no longer as "Reviewed". The catalog names the risk of an app instead of who reviewed it.
+- A preset tier without approvers no longer opens reviews nobody can decide; the approvers of the specification apply.
 - **Fresh sign-in:** a confirmation that needs one, for example the approval of a pending change, now shows the button
   "Sign in again". Until now it only said so, and the person had to sign out and in by hand. The button is readable
   again as well: it had the colour of a link on the navy fill.

@@ -120,4 +120,6 @@ administrator.
 Team apps go live right away and a colleague reviews them within 14 days. When the deadline passes
 without a review, the platform makes the release **private** for everyone but its owners, notifies
 the owners and the escalation contact (Administration → Settings → "Escalation contact"), and
-writes `release.post_review_reverted` to the trail. Reviewing it later makes it visible again.
+writes `release.post_review_reverted` to the trail. A new version does not end the review: the open
+review passes on with its deadline. Once the deadline has passed, the next shared version is reviewed
+before it goes live.

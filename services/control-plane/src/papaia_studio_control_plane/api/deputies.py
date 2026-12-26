@@ -24,12 +24,16 @@ from papaia_studio_control_plane.errors import not_found, unprocessable
 from papaia_studio_control_plane.governance_trail import TrailEventType
 from papaia_studio_control_plane.models import PrincipalRecord, Review, ReviewerDeputy
 from papaia_studio_control_plane.roles import COMPLIANCE_READERS, Role
+from papaia_studio_control_plane.services import approval_rules
+from papaia_studio_control_plane.services.deputies import NAMED
+from papaia_studio_core.approvals import alternatives_of
 
 __all__ = ["admin_router", "router"]
 
 router = APIRouter(prefix="/me/deputies", tags=["people"])
 admin_router = APIRouter(prefix="/admin", tags=["admin"])
-ApproverName = Literal["team_reviewer", "data_owner", "iso", "dpo", "works_council"]
+#: ``named``: approvals given by name or as a member of a group (ADR-0109).
+ApproverName = Literal["team_reviewer", "data_owner", "iso", "dpo", "works_council", "named"]
 _APPROVER_ROLES: tuple[str, ...] = ("team_reviewer", "data_owner", "iso", "dpo", "works_council")
 _MAX_CANDIDATES = 500
 _OVERDUE_SHARE = 0.25
@@ -41,7 +45,7 @@ class DeputyIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     deputy_sub: Annotated[str, Field(min_length=1, max_length=255)]
-    roles: list[ApproverName] = Field(min_length=1, max_length=5)
+    roles: list[ApproverName] = Field(min_length=1, max_length=6)
     valid_from: datetime
     valid_until: datetime
 
@@ -104,15 +108,20 @@ async def list_deputies(session: SessionDep, actor: ActorDep) -> list[DeputyOut]
 
 
 @router.get("/candidates", response_model=list[DeputyCandidateOut])
-async def deputy_candidates(session: SessionDep, actor: ActorDep) -> list[DeputyCandidateOut]:
+async def deputy_candidates(
+    ctx: ContextDep, session: SessionDep, actor: ActorDep
+) -> list[DeputyCandidateOut]:
     """Active personal accounts holding an approver role the caller holds.
 
     Only roles the caller holds are considered, so the list shows nobody to a
     person without a review role, and ``roles`` names only those shared roles,
-    never the rest of a person's roles.
+    never the rest of a person's roles. ``named`` stands for people who may
+    decide an entry of the approval rules that the caller may decide too, by
+    name or through a group.
     """
     mine = {r for r in _APPROVER_ROLES if r in actor.principal.roles}
-    if not mine:
+    named = await approval_rules.named_with(ctx, session, actor)
+    if not mine and not named:
         return []
     rows = (
         (
@@ -131,6 +140,8 @@ async def deputy_candidates(session: SessionDep, actor: ActorDep) -> list[Deputy
     out: list[DeputyCandidateOut] = []
     for record in rows:
         shared = sorted(mine & {str(r) for r in record.roles or []})
+        if record.sub in named:
+            shared.append(NAMED)
         if shared:
             out.append(
                 DeputyCandidateOut(sub=record.sub, display_name=record.display_name, roles=shared)
@@ -171,6 +182,10 @@ async def add_deputy(
     if record is None:
         raise unprocessable("deputy_unknown", "No active person has this account id.")
     held = {str(r) for r in record.roles or []}
+    if NAMED in body.roles and body.deputy_sub in await approval_rules.named_with(
+        ctx, session, actor
+    ):
+        held.add(NAMED)
     if not set(body.roles) <= held:
         raise unprocessable(
             "deputy_not_qualified", "The deputy does not hold every one of these roles."
@@ -298,12 +313,20 @@ async def reviewer_capacity(
     warnings: set[str] = set()
     for tier in ("T", "H", "K"):
         rows = [r for r in reviews if r.tier == tier]
-        roles = {str(role) for r in rows for role in r.required_roles} or (
-            {"team_reviewer"} if tier == "T" else set()
-        )
+        found = {
+            (str(a["kind"]), str(a["id"]))
+            for r in rows
+            for e in approval_rules.entries_of(r)
+            for a in alternatives_of(e)
+        } or ({("role", "team_reviewer")} if tier == "T" else set())
+        roles = {ident for kind, ident in found if kind == "role"}
         # Realms that still map the legacy name ``reviewer`` review team apps (F12).
         wanted = roles | ({"reviewer"} if "team_reviewer" in roles else set())
         subs = {sub for sub, held in holders if wanted & {str(x) for x in held or []}}
+        subs |= {sub for sub, _ in holders if ("person", sub) in found}
+        for kind, ident in found:
+            if kind == "group":
+                subs |= await approval_rules.members(ctx, session, actor.tenant, ident)
         open_rows = [r for r in rows if r.status == "open"]
         overdue = [r for r in open_rows if r.due_at < now]
         hours = [
@@ -311,7 +334,7 @@ async def reviewer_capacity(
             for r in rows
             if r.closed_at is not None and r.created_at >= now - timedelta(days=90)
         ]
-        if roles and not subs:
+        if found and not subs:
             warnings.add("no_holder")
         elif len(subs) == 1:
             warnings.add("single_holder")

@@ -584,6 +584,46 @@ export interface paths {
         readonly patch?: never;
         readonly trace?: never;
     };
+    readonly "/api/v1/approval-rules": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Read Rules
+         * @description The approval rules with their effect (administrators and compliance readers).
+         */
+        readonly get: operations["read_rules_api_v1_approval_rules_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/approval-rules/options": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        /**
+         * Rule Options
+         * @description Roles, groups, connections, data sources, targets and teams a rule can name.
+         */
+        readonly get: operations["rule_options_api_v1_approval_rules_options_get"];
+        readonly put?: never;
+        readonly post?: never;
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
     readonly "/api/v1/apps": {
         readonly parameters: {
             readonly query?: never;
@@ -1449,6 +1489,9 @@ export interface paths {
         /**
          * Create Share
          * @description Share the app. ``only_me`` restricts at once; everything else waits for review.
+         *
+         *     Where the approval rules ask nobody to approve a version of this kind, the
+         *     share takes effect at once too (state ``active``).
          */
         readonly post: operations["create_share_api_v1_apps__app_id__shares_post"];
         readonly delete?: never;
@@ -2607,7 +2650,9 @@ export interface paths {
          *
          *     Only roles the caller holds are considered, so the list shows nobody to a
          *     person without a review role, and ``roles`` names only those shared roles,
-         *     never the rest of a person's roles.
+         *     never the rest of a person's roles. ``named`` stands for people who may
+         *     decide an entry of the approval rules that the caller may decide too, by
+         *     name or through a group.
          */
         readonly get: operations["deputy_candidates_api_v1_me_deputies_candidates_get"];
         readonly put?: never;
@@ -2751,7 +2796,7 @@ export interface paths {
         };
         /**
          * Notifications
-         * @description Notifications addressed to the caller or to one of the caller's roles.
+         * @description Notifications addressed to the caller, or to a role or group of the caller.
          */
         readonly get: operations["notifications_api_v1_notifications_get"];
         readonly put?: never;
@@ -3022,7 +3067,7 @@ export interface paths {
         };
         /**
          * My Qualification
-         * @description Effective qualification of the caller.
+         * @description Effective qualification of the caller, and whether reviews may wait for them.
          */
         readonly get: operations["my_qualification_api_v1_qualifications_me_get"];
         readonly put?: never;
@@ -3410,6 +3455,29 @@ export interface paths {
          * @description Delegate one role of this review to another person.
          */
         readonly post: operations["delegate_api_v1_reviews__review_id__delegate_post"];
+        readonly delete?: never;
+        readonly options?: never;
+        readonly head?: never;
+        readonly patch?: never;
+        readonly trace?: never;
+    };
+    readonly "/api/v1/reviews/{review_id}:reassign": {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly get?: never;
+        readonly put?: never;
+        /**
+         * Reassign
+         * @description Move an open review to the approvers of the rule in force (administrators, with a reason).
+         *
+         *     Decides nothing: the review stays open and approvals given so far no longer
+         *     count. ``409 approvers_unchanged`` when the rule names the same approvers.
+         */
+        readonly post: operations["reassign_api_v1_reviews__review_id__reassign_post"];
         readonly delete?: never;
         readonly options?: never;
         readonly head?: never;
@@ -4878,6 +4946,16 @@ export interface components {
             readonly visible: boolean;
         };
         /**
+         * AdditionalRuleOut
+         * @description One additional rule with its entry.
+         */
+        readonly AdditionalRuleOut: {
+            readonly entry: components["schemas"]["RuleEntryOut"];
+            /** Known */
+            readonly known: boolean;
+            readonly when: components["schemas"]["ApprovalBecauseOut"];
+        };
+        /**
          * AgreementIn
          * @description Reference of the works agreement that settles the item.
          */
@@ -5083,6 +5161,129 @@ export interface components {
              * @enum {string}
              */
             readonly status: "applied" | "unchanged" | "dry_run" | "pending_confirmation";
+        };
+        /**
+         * ApprovalBecauseOut
+         * @description The condition of the additional rule that asked for an entry.
+         */
+        readonly ApprovalBecauseOut: {
+            /** Id */
+            readonly id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "connection" | "data_source" | "target" | "team";
+        };
+        /**
+         * ApprovalEntryOut
+         * @description One decision a version needs; any one of ``alternatives`` gives it (ADR-0109).
+         */
+        readonly ApprovalEntryOut: {
+            /** Alternatives */
+            readonly alternatives: readonly components["schemas"]["ApproverOut"][];
+            readonly because?: components["schemas"]["ApprovalBecauseOut"] | null;
+            /** Key */
+            readonly key: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            readonly origin: "preset" | "rule" | "additional" | "egress" | "works_council";
+        };
+        /**
+         * ApprovalOut
+         * @description Who approves a version, and when: what the author reads before submitting.
+         */
+        readonly ApprovalOut: {
+            /** Days */
+            readonly days: number;
+            /** Distinct People */
+            readonly distinct_people: boolean;
+            /** Entries */
+            readonly entries: readonly components["schemas"]["ApprovalEntryOut"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            readonly reason: "harmless" | "unchanged" | "rule" | "required" | "import" | "service_account" | "owed";
+            /** Rules Version */
+            readonly rules_version: number;
+            /**
+             * When
+             * @enum {string}
+             */
+            readonly when: "none" | "live_first" | "before_use";
+        };
+        /**
+         * ApprovalRuleOptionsOut
+         * @description What the editor offers. People are searched with ``GET /admin/users?active=true&q=``.
+         */
+        readonly ApprovalRuleOptionsOut: {
+            /** Connections */
+            readonly connections: readonly components["schemas"]["RuleOptionOut"][];
+            /** Data Sources */
+            readonly data_sources: readonly components["schemas"]["RuleOptionOut"][];
+            /**
+             * Directory
+             * @enum {string}
+             */
+            readonly directory: "ok" | "absent" | "invalid";
+            /** Groups */
+            readonly groups: readonly components["schemas"]["RuleOptionOut"][];
+            /** Roles */
+            readonly roles: readonly string[];
+            /** Targets */
+            readonly targets: readonly components["schemas"]["RuleOptionOut"][];
+            /** Teams */
+            readonly teams: readonly components["schemas"]["RuleOptionOut"][];
+        };
+        /**
+         * ApprovalRulesOut
+         * @description The rules, their effect and what needs attention.
+         */
+        readonly ApprovalRulesOut: {
+            /** Additional */
+            readonly additional: readonly components["schemas"]["AdditionalRuleOut"][];
+            /** Document */
+            readonly document: {
+                readonly [key: string]: unknown;
+            } | null;
+            /**
+             * Four Eyes
+             * @enum {string}
+             */
+            readonly four_eyes: "on" | "off";
+            /** Live Below */
+            readonly live_below: readonly components["schemas"]["LiveBelowOut"][];
+            readonly pending_change: components["schemas"]["ConfigChangeOut"] | null;
+            /** Preset Name */
+            readonly preset_name: string;
+            /** Rows */
+            readonly rows: readonly components["schemas"]["RuleRowOut"][];
+            /** Updated At */
+            readonly updated_at: string | null;
+            /** Updated By Name */
+            readonly updated_by_name: string | null;
+            /** Version */
+            readonly version: number;
+        };
+        /**
+         * ApproverOut
+         * @description One of the alternatives that may decide an entry.
+         *
+         *     ``role`` is set for an approver role, ``label`` for a person or a group; an
+         *     account id or a group id is never part of it.
+         */
+        readonly ApproverOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "person" | "group" | "role";
+            readonly label?: components["schemas"]["NameOut"] | null;
+            /** Role */
+            readonly role?: string | null;
         };
         /** AssistantMembersIn */
         readonly AssistantMembersIn: {
@@ -5415,7 +5616,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "preview";
+            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "self_approved" | "no_approval_needed" | "rejected" | "preview";
             /** Team */
             readonly team: string;
             /**
@@ -6092,7 +6293,7 @@ export interface components {
             /** Deputy Sub */
             readonly deputy_sub: string;
             /** Roles */
-            readonly roles: readonly ("team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council")[];
+            readonly roles: readonly ("team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council" | "named")[];
             /**
              * Valid From
              * Format: date-time
@@ -7511,7 +7712,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "preview";
+            readonly status: "private" | "testgroup" | "post_review_pending" | "reviewed" | "self_approved" | "no_approval_needed" | "rejected" | "preview";
             /** Team */
             readonly team: string | null;
         };
@@ -7682,6 +7883,33 @@ export interface components {
         };
         /** @enum {string} */
         readonly ListedLevel: "app" | "release" | "owner" | "connector" | "source" | "view";
+        /**
+         * LiveBelowOut
+         * @description A running version the rules of today would not let run without an approval.
+         */
+        readonly LiveBelowOut: {
+            /**
+             * App Id
+             * Format: uuid
+             */
+            readonly app_id: string;
+            /** App Name */
+            readonly app_name: string;
+            /** App Slug */
+            readonly app_slug: string;
+            /**
+             * Needs
+             * @enum {string}
+             */
+            readonly needs: "none" | "live_first" | "before_use";
+            /** Release Number */
+            readonly release_number: number;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
+        };
         /**
          * LlmBackendIn
          * @description A chat-completions compatible endpoint serving one alias.
@@ -8068,6 +8296,29 @@ export interface components {
             readonly support_code: string;
         };
         /**
+         * MyQualificationOut
+         * @description The caller's qualification, and whether reviews may wait for them.
+         */
+        readonly MyQualificationOut: {
+            /** Grace Until */
+            readonly grace_until?: string | null;
+            /** Level */
+            readonly level: string;
+            /** Maintenance Level */
+            readonly maintenance_level: string;
+            /** Reminder Days */
+            readonly reminder_days?: number | null;
+            /**
+             * Reviewer
+             * @default false
+             */
+            readonly reviewer?: boolean;
+            /** State */
+            readonly state: string;
+            /** Valid Until */
+            readonly valid_until?: string | null;
+        };
+        /**
          * MyRequestIn
          * @description Ask for a copy, for a correction or for erasure.
          */
@@ -8113,6 +8364,16 @@ export interface components {
             readonly kind: "access" | "erasure" | "rectification";
             /** Status */
             readonly status: string;
+        };
+        /**
+         * NameOut
+         * @description A name in both console languages, as it was when it was written down.
+         */
+        readonly NameOut: {
+            /** De */
+            readonly de: string;
+            /** En */
+            readonly en: string;
         };
         /**
          * NoticeClaimIn
@@ -9017,6 +9278,7 @@ export interface components {
          * @description What requesting a release of the draft head would do (nothing is written).
          */
         readonly PublishPreviewOut: {
+            readonly approval?: components["schemas"]["ApprovalOut"] | null;
             /** Approvers */
             readonly approvers: readonly string[];
             readonly authorization: components["schemas"]["PublishAuthorizationOut"];
@@ -9394,6 +9656,11 @@ export interface components {
             readonly reason?: string | null;
             /** Role */
             readonly role: string;
+            /**
+             * Self Approval
+             * @default false
+             */
+            readonly self_approval?: boolean;
         };
         /**
          * ReleaseDetailOut
@@ -9525,6 +9792,8 @@ export interface components {
              * Format: date-time
              */
             readonly due_at: string;
+            /** Entries */
+            readonly entries?: readonly components["schemas"]["ApprovalEntryOut"][];
             /** Required Roles */
             readonly required_roles: readonly string[];
             /** Status */
@@ -9580,11 +9849,8 @@ export interface components {
         readonly ReviewApproveIn: {
             /** Comment */
             readonly comment?: string | null;
-            /**
-             * Role
-             * @enum {string}
-             */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            /** Role */
+            readonly role: string;
         };
         /**
          * ReviewChangesIn
@@ -9593,11 +9859,8 @@ export interface components {
         readonly ReviewChangesIn: {
             /** Comment */
             readonly comment: string;
-            /**
-             * Role
-             * @enum {string}
-             */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            /** Role */
+            readonly role: string;
         };
         /**
          * ReviewCodeDiffOut
@@ -9633,17 +9896,19 @@ export interface components {
             readonly reason?: string | null;
             /** Role */
             readonly role: string;
+            /**
+             * Self Approval
+             * @default false
+             */
+            readonly self_approval?: boolean;
         };
         /**
          * ReviewDelegateIn
          * @description Delegate a role on one review.
          */
         readonly ReviewDelegateIn: {
-            /**
-             * Role
-             * @enum {string}
-             */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            /** Role */
+            readonly role: string;
             /** To */
             readonly to: string;
         };
@@ -9717,6 +9982,8 @@ export interface components {
              * Format: date-time
              */
             readonly due_at: string;
+            /** Entries */
+            readonly entries: readonly components["schemas"]["ApprovalEntryOut"][];
             /**
              * Id
              * Format: uuid
@@ -9749,38 +10016,46 @@ export interface components {
             readonly tier: string;
         };
         /**
+         * ReviewReassignIn
+         * @description Move the review to the approvers of the rule in force today.
+         */
+        readonly ReviewReassignIn: {
+            /** Reason */
+            readonly reason: string;
+        };
+        /**
          * ReviewRejectIn
          * @description Rejection with a mandatory reason.
          */
         readonly ReviewRejectIn: {
             /** Reason */
             readonly reason: string;
-            /**
-             * Role
-             * @enum {string}
-             */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            /** Role */
+            readonly role: string;
         };
         /**
          * ReviewRoleIn
-         * @description Act under one approver role.
+         * @description Act on one entry of the review.
+         *
+         *     ``role`` is the entry's ``key``: the name of an approver role
+         *     (``team_reviewer``, ``data_owner``, ``iso``, ``dpo``, ``works_council``,
+         *     ``peer``) for an entry of that role alone, else ``entry-…``.
          */
         readonly ReviewRoleIn: {
-            /**
-             * Role
-             * @enum {string}
-             */
-            readonly role: "team_reviewer" | "data_owner" | "iso" | "dpo" | "works_council";
+            /** Role */
+            readonly role: string;
         };
         /**
          * ReviewTierOut
-         * @description Who reviews a tier under the active preset.
+         * @description Who approves a tier under the approval rules and the active preset.
          */
         readonly ReviewTierOut: {
             /** Approver Roles */
             readonly approver_roles: readonly string[];
             /** Blocked */
             readonly blocked: boolean;
+            /** Entries */
+            readonly entries: readonly components["schemas"]["ApprovalEntryOut"][];
             /** Post Review */
             readonly post_review: boolean;
             /** Sla Working Days */
@@ -9907,6 +10182,75 @@ export interface components {
             readonly mappings: readonly components["schemas"]["RoleMappingDocument"][];
             /** Tenant */
             readonly tenant: string;
+        };
+        /**
+         * RuleApproverOut
+         * @description An alternative with its id, for the people who edit the rules.
+         */
+        readonly RuleApproverOut: {
+            /** Id */
+            readonly id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            readonly kind: "person" | "group" | "role";
+            readonly label?: components["schemas"]["NameOut"] | null;
+            /** Problem */
+            readonly problem?: ("person_inactive" | "group_missing" | "group_empty" | "role_empty") | null;
+        };
+        /**
+         * RuleEntryOut
+         * @description One entry; ``reachable`` is false when nobody can decide it: such versions wait.
+         */
+        readonly RuleEntryOut: {
+            /** Alternatives */
+            readonly alternatives: readonly components["schemas"]["RuleApproverOut"][];
+            readonly because?: components["schemas"]["ApprovalBecauseOut"] | null;
+            /** Key */
+            readonly key: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            readonly origin: "preset" | "rule" | "additional" | "egress" | "works_council";
+            /** Reachable */
+            readonly reachable: boolean;
+        };
+        /**
+         * RuleOptionOut
+         * @description Something a rule can name: ``id`` goes into the document.
+         */
+        readonly RuleOptionOut: {
+            /** Id */
+            readonly id: string;
+            readonly label: components["schemas"]["NameOut"];
+        };
+        /**
+         * RuleRowOut
+         * @description What a version of one tier needs under the rules and the active preset.
+         */
+        readonly RuleRowOut: {
+            /** Choices */
+            readonly choices: readonly ("none" | "live_first" | "before_use")[];
+            /** Configured */
+            readonly configured: boolean;
+            /** Days */
+            readonly days: number | null;
+            /** Entries */
+            readonly entries: readonly components["schemas"]["RuleEntryOut"][];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            readonly mode: "none" | "live_first" | "before_use";
+            /** On Overdue */
+            readonly on_overdue: ("notify" | "revert_private") | null;
+            /**
+             * Tier
+             * @enum {string}
+             */
+            readonly tier: "G" | "T" | "H" | "K";
         };
         /**
          * SaveFileIn
@@ -10579,7 +10923,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            readonly kind: "review" | "deputy_review" | "kill_confirmation" | "policy_change" | "config_change" | "branding_change" | "catalog_change" | "tool_change" | "privacy_request" | "app_view" | "assigned_entry" | "build_request" | "integration_request";
+            readonly kind: "review" | "deputy_review" | "kill_confirmation" | "policy_change" | "config_change" | "branding_change" | "catalog_change" | "tool_change" | "privacy_request" | "app_view" | "assigned_entry" | "build_request" | "integration_request" | "approval_unreachable";
             readonly open_in?: components["schemas"]["TaskOpenInOut"] | null;
             /** Ref */
             readonly ref?: {
@@ -12657,6 +13001,46 @@ export interface operations {
                 };
                 content: {
                     readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly read_rules_api_v1_approval_rules_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ApprovalRulesOut"];
+                };
+            };
+        };
+    };
+    readonly rule_options_api_v1_approval_rules_options_get: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path?: never;
+            readonly cookie?: never;
+        };
+        readonly requestBody?: never;
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ApprovalRuleOptionsOut"];
                 };
             };
         };
@@ -15024,7 +15408,7 @@ export interface operations {
             readonly query?: never;
             readonly header?: never;
             readonly path: {
-                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings";
+                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules";
             };
             readonly cookie?: never;
         };
@@ -15057,7 +15441,7 @@ export interface operations {
             };
             readonly header?: never;
             readonly path: {
-                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings";
+                readonly collection: "connectors" | "data-sources" | "views" | "llm-models" | "presets" | "role-mappings" | "builder-clients" | "egress-targets" | "clearances" | "qualification-courses" | "tenant-settings" | "approval-rules";
                 readonly name: string;
             };
             readonly cookie?: never;
@@ -16792,7 +17176,7 @@ export interface operations {
                     readonly [name: string]: unknown;
                 };
                 content: {
-                    readonly "application/json": components["schemas"]["QualificationOut"];
+                    readonly "application/json": components["schemas"]["MyQualificationOut"];
                 };
             };
         };
@@ -17366,6 +17750,41 @@ export interface operations {
         readonly requestBody: {
             readonly content: {
                 readonly "application/json": components["schemas"]["ReviewDelegateIn"];
+            };
+        };
+        readonly responses: {
+            /** @description Successful Response */
+            readonly 200: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            readonly 422: {
+                headers: {
+                    readonly [name: string]: unknown;
+                };
+                content: {
+                    readonly "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readonly reassign_api_v1_reviews__review_id__reassign_post: {
+        readonly parameters: {
+            readonly query?: never;
+            readonly header?: never;
+            readonly path: {
+                readonly review_id: string;
+            };
+            readonly cookie?: never;
+        };
+        readonly requestBody: {
+            readonly content: {
+                readonly "application/json": components["schemas"]["ReviewReassignIn"];
             };
         };
         readonly responses: {

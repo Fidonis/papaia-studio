@@ -445,6 +445,8 @@ class Release(Base):
     dependencies: Mapped[dict[str, Any]]
     author_snapshot: Mapped[dict[str, Any]]
     reviewed: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Approved by the author herself (``reviewed`` is set too).
+    self_approved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     sampled: Mapped[bool] = mapped_column(Boolean, default=False)
     promote_on_approval: Mapped[bool] = mapped_column(Boolean, default=True)
     status: Mapped[str] = mapped_column(String(16))
@@ -472,7 +474,15 @@ class Review(Base):
     release_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("releases.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(String(8))
     tier: Mapped[str] = mapped_column(String(1))
+    #: Keys of the entries that must be decided; for one approver role its name.
     required_roles: Mapped[list[Any]]
+    #: Who may decide each entry, frozen with names (``ApprovalEntry.to_dict``);
+    #: empty for reviews of earlier releases, which name roles only.
+    entries: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
+    #: Reassignments so far; only decisions of the current round count.
+    round: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: ``notify`` or ``revert_private`` of the rule; ``None``: the preset decides.
+    on_overdue: Mapped[str | None] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(16), default="open", index=True)
     claimed_by: Mapped[str | None] = mapped_column(String(SUB_LEN))
     claimed_at: Mapped[datetime | None]
@@ -495,6 +505,9 @@ class ReviewDecision(Base):
     approver_sub: Mapped[str] = mapped_column(String(SUB_LEN))
     role: Mapped[str] = mapped_column(String(32))
     decision: Mapped[str] = mapped_column(String(8))
+    round: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: The author approved her own version (the platform's four eyes are off).
+    self_approval: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     reason: Mapped[str | None] = mapped_column(Text)
     delegated_from: Mapped[str | None] = mapped_column(String(SUB_LEN))
     created_at: Mapped[datetime] = _created()
@@ -554,6 +567,8 @@ class Notification(Base):
     tenant_id: Mapped[str] = _tenant()
     recipient_sub: Mapped[str | None] = mapped_column(String(SUB_LEN), index=True)
     recipient_role: Mapped[str | None] = mapped_column(String(32), index=True)
+    #: Directory group id; its members read the notice.
+    recipient_group: Mapped[str | None] = mapped_column(String(255), index=True)
     kind: Mapped[str] = mapped_column(String(48))
     app_id: Mapped[uuid.UUID | None]
     data: Mapped[dict[str, Any]] = mapped_column(default=dict)

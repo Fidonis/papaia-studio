@@ -21,6 +21,7 @@ import { type ReactNode, useId, useMemo, useState } from "react";
 import { ApiError } from "../../../api/http";
 import { useRead } from "../../../api/queries";
 import type { CheckFinding, PublishPreview } from "../../../api/types";
+import { approvalSentence } from "../../../components/Approval";
 import { Button } from "../../../components/Button";
 import { DiffView } from "../../../components/DiffView";
 import { Alert, ErrorState, LoadingBlock } from "../../../components/Feedback";
@@ -269,9 +270,7 @@ export function ManifestSettings({ appId, text, saved, onChange, onSave, onDisca
             </h3>
             <p>
               <TierBadge tier={preview.tier} />{" "}
-              {preview.approvers.length === 0
-                ? t("manifestForm.noReview")
-                : t("manifestForm.approvers", { roles: preview.approvers.map((r) => tr.label("approver", r)).join(", ") })}
+              {preview.approval == null ? null : approvalSentence(tr, preview.approval)}
             </p>
             {preview.works_council !== "not_required" ? (
               <GovNote tone="warning">

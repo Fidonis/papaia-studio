@@ -44,6 +44,7 @@ from pydantic import (
     model_validator,
 )
 
+from papaia_studio_core.approvals import ApprovalRules
 from papaia_studio_core.catalog import (
     AuthMode,
     CatalogView,
@@ -547,6 +548,13 @@ class ClearanceConfig(_Model):
     max_class: str
 
 
+class ApprovalRulesConfig(_Model):
+    """The document ``approval-rules/default`` and its version."""
+
+    version: Annotated[int, Field(ge=0)]
+    spec: ApprovalRules
+
+
 class PolicyBundle(_Model):
     """Everything the gateway needs to evaluate and execute calls for one tenant."""
 
@@ -564,6 +572,13 @@ class PolicyBundle(_Model):
     #: Mail domains of the organisation (tenant setting, S12). Recipients in
     #: other domains are external; without the list every recipient is.
     internal_mail_domains: tuple[Annotated[str, Field(max_length=253)], ...] = ()
+    #: The administrators' approval rules (ADR-0109); the build help names the
+    #: approvers with them. The control plane decides at the request.
+    approval_rules: ApprovalRulesConfig | None = None
+
+    def parsed_rules(self) -> ApprovalRules | None:
+        """The rules in force, if any."""
+        return None if self.approval_rules is None else self.approval_rules.spec
 
     def egress_target(self, channel: str, target: str) -> EgressTargetConfig | None:
         """Allowlisted egress target."""

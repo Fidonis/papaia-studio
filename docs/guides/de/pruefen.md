@@ -20,6 +20,7 @@ Betriebsrat und Verwaltung. Die Regeln dahinter stehen in der
 | Funktionsänderung | Eine Lockerung des Schutzes einer Funktion, die eine Datenverantwortliche Stelle bestätigt |
 | Datenschutzanfrage | Eine Auskunft oder Löschung, die Sie freigeben, oder eine Berichtigung, die Sie bearbeiten |
 | Freischaltung | Eine Anbindung oder ein Ablauf, den jemand in Apps nutzen möchte |
+| Neu zuordnen | Nur Verwaltung: eine Prüfung oder eine Freigaberegel, für die niemand mehr entscheiden kann |
 
 Die Zahl neben dem Menüpunkt zeigt, wie viele Aufgaben offen sind. Was Sie selbst angestoßen haben,
 steht nur in Ihrer Liste, wenn das Vier-Augen-Prinzip der Plattform aus ist. Entschieden wird nicht in der Liste, sondern auf der verlinkten Seite,
@@ -33,8 +34,8 @@ steht dort „Flow ist gerade nicht erreichbar“; Ihre Studio-Aufgaben sind dav
 ## Wo Sie Ihre Prüfungen finden
 
 Der Menüpunkt **Prüfungen** erscheint, sobald Sie eine Prüfrolle haben (Team-Prüfung,
-Datenverantwortung, Informationssicherheit, Datenschutz, Betriebsrat) oder als Ansprechperson des Teams
-Qualifikation Q4 haben. Lesende Rollen (Revision, Datenschutz lesend, Betriebsrat lesend) sehen die
+Datenverantwortung, Informationssicherheit, Datenschutz, Betriebsrat), als Ansprechperson des Teams
+Qualifikation Q4 haben oder in den Freigaberegeln stehen, namentlich oder über eine Gruppe. Lesende Rollen (Revision, Datenschutz lesend, Betriebsrat lesend) sehen die
 Liste ebenfalls, entscheiden aber nicht.
 
 Die Liste zeigt pro Prüfung:
@@ -45,7 +46,7 @@ Die Liste zeigt pro Prüfung:
 | Angefragt von | Wer die Freigabe beantragt hat |
 | Datenklasse | Die höchste Datenklasse, mit der die Version arbeitet |
 | Stufe, Frist | Risikostufe und bis wann entschieden sein muss. Überfällige stehen oben |
-| Freigaben | Wie viele der nötigen Rollen schon entschieden haben |
+| Freigaben | Wie viele der nötigen Freigaben schon erteilt sind |
 
 Sie können nach App, Team oder Person suchen und nach Stufe, Art und Frist filtern. Die Filter stehen
 in der Adresse; Sie können eine gefilterte Liste als Lesezeichen speichern oder weitergeben.
@@ -95,6 +96,19 @@ Entscheidung fest. Lehnen Sie ab oder fordern Sie Änderungen an, lesen die Vera
 Begründung bei der Version, ohne Ihren Namen. Ob Sie freigeben dürfen, was
 Sie selbst beantragt oder geschrieben haben, regelt das Vier-Augen-Prinzip der Plattform (nächster
 Abschnitt).
+
+## Wer freigeben darf
+
+Jede nötige Freigabe nennt, wer sie erteilen darf, zum Beispiel „Pia Maier, Qualität oder Informationssicherheit“.
+Es genügt eine dieser Personen. Stehen zwei Freigaben auf der Seite, braucht es zwei Entscheidungen.
+
+- Es zählt, ob Sie im Moment der Entscheidung dazugehören. Hat sich Ihre Gruppe geändert, melden Sie sich neu an.
+- Eine Übertragung an eine andere Person gilt nur, solange Sie selbst dazugehören. An jemanden, der an der Version
+  mitgearbeitet hat, können Sie nicht übertragen.
+- **Selbst freigegeben** heißt: Die Person, die die Version gebaut hat, hat sie auch freigegeben. Das geht nur, wenn
+  das Vier-Augen-Prinzip der Plattform aus ist.
+- Kann niemand mehr entscheiden, etwa weil eine Gruppe gelöscht wurde, ändert die Verwaltung die Regel und wählt auf
+  der Prüfseite **Neu zuordnen**. Sie nennt einen Grund; bereits erteilte Freigaben zählen dann nicht mehr.
 
 ## Rechte an den Einträgen prüfen
 

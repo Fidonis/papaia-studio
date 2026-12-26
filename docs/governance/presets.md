@@ -104,6 +104,12 @@ version, so an approval. To stop or limit a single program, use its registration
 off applies at once. The preset switch is asked first: while it is off, no registration opens anything.
 papaia Work has no registration; the platform pairing and the preset switch govern it.
 
+### Presets and approval rules
+
+`review_matrix` and `post_review` answer for every tier the administrators' approval rules leave open. The rules are
+a document of their own ([ADR-0109](../adr/0109-administrators-decide-who-approves-a-version.md)): choosing another
+profile or preset never changes them. A tier with an empty list of `approver_roles` uses those of the specification.
+
 ## Settings by preset (release 0.1 presets)
 
 | Setting | `midsize` | `small` | `association` | `codetermined` | `strict` | `public_sector` |

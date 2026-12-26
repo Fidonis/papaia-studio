@@ -13,6 +13,7 @@ from starlette.routing import BaseRoute
 from papaia_studio_control_plane import __version__
 from papaia_studio_control_plane.api import (
     admin,
+    approval_rules,
     apps,
     branding,
     build_requests,
@@ -121,6 +122,7 @@ def _routes() -> tuple[BaseRoute, ...]:
         me_section.router,
         me_apps.router,
         admin.app_router,
+        approval_rules.router,
         config.router,
         config.changes_router,
         platform_sources.router,

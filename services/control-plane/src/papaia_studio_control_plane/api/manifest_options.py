@@ -14,6 +14,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from papaia_studio_control_plane.api.schemas import ApprovalEntryOut
 from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
 from papaia_studio_control_plane.services.manifest_options import manifest_options
 
@@ -186,10 +187,12 @@ class PurposeCategoriesOut(BaseModel):
 
 
 class ReviewTierOut(BaseModel):
-    """Who reviews a tier under the active preset."""
+    """Who approves a tier under the approval rules and the active preset."""
 
     tier: Tier
+    #: Keys of ``entries``; empty where nobody has to approve.
     approver_roles: list[str]
+    entries: list[ApprovalEntryOut]
     sla_working_days: int
     post_review: bool
     blocked: bool

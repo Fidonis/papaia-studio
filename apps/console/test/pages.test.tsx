@@ -283,7 +283,7 @@ describe("reviews", () => {
   it("lists reviews with SLA and ampel", async () => {
     renderApp("/reviews", { routes: ROUTES, session: ALL_ROLES });
     expect(await screen.findByText("Overdue since Nov 12, 2026")).toBeInTheDocument();
-    expect(screen.getByText("0 of 2 roles")).toBeInTheDocument();
+    expect(screen.getByText("0 of 2 approvals")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Purchase requests" })).toHaveAttribute("href", "/reviews/rv-1");
   });
 });

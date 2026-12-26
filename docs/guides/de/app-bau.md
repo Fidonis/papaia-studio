@@ -345,7 +345,8 @@ eigene App, wenn das stört.
    - ein kurzes **Datenblatt**: Sie beantworten *Wofür ist die App?* und *Wie lange müssen Einträge
      aufbewahrt werden?*,
    - die Prüfergebnisse (Ampel).
-3. **Einreichen.** Die Bestätigung nennt, wer die App nutzen kann. Ist die App gleich freigegeben,
+3. **Einreichen.** Vorher steht dort in einem Satz, wer die Version freigibt und bis wann, oder dass niemand sie freigeben
+   muss. Dateien, die Sie hochgeladen haben, gibt immer jemand frei. Die Bestätigung nennt, wer die App nutzen kann. Ist die App gleich freigegeben,
    öffnen Sie sie mit **App öffnen** oder kopieren den Link mit **Link kopieren**.
 
 ### Teilen nach Gruppe und Zurücknehmen
@@ -361,7 +362,8 @@ eine Zeile, wer lesen und wer schreiben darf.
 - Eine **Erweiterung** (neue Gruppe, Person oder die ganze Organisation) wird mit der nächsten
   Prüfung wirksam. Reichen Sie dazu eine Version ein, mit einem anderen Nutzerkreis als *Nur ich*:
   Eine App nur für Sie wird nicht geprüft. Solange ein Eintrag wartet, wird jede andere Version geprüft,
-  auch wenn sich nichts geändert hat.
+  auch wenn sich nichts geändert hat. Verlangen die Freigaberegeln für Team-Apps keine Freigabe, gilt die
+  Erweiterung sofort; für die ganze Organisation oder sehr viele Personen gibt trotzdem jemand frei.
 - **Nur ich** und **Teilen zurücknehmen** wirken sofort, ohne Prüfung. Wer nur über das
   zurückgenommene Teilen Zugriff hatte, verliert ihn binnen einer Minute. Die Daten der App
   bleiben erhalten.

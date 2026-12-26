@@ -38,6 +38,7 @@ import { type SubmitEvent, type ReactNode, useState } from "react";
 import { useApi } from "../../api/context";
 import { useRead, useWrite } from "../../api/queries";
 import { publishOutcomeOf, type PublishPreview, type PublishRequestResult } from "../../api/types";
+import { ApprovalSentence } from "../../components/Approval";
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Alert, ErrorState, LoadingBlock } from "../../components/Feedback";
@@ -588,13 +589,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
           <h3>{t("submit.sendTitle")}</h3>
           {refusal === undefined ? (
             <Alert tone={blocked ? "danger" : preview.review_required ? "info" : "success"} title={t(`submit.outcomeTitle.${preview.outcome}`)}>
-              <p>{t(`submit.outcome.${preview.outcome}`)}</p>
-              {preview.review_required && preview.approvers.length > 0 ? (
-                <p>
-                  {t("simple.light.reviewBy", { who: tr.list(preview.approvers.map((a) => tr.label("approver", a))) })}
-                  {preview.sla_working_days > 0 ? ` · ${tr.tp("simple.light.days", preview.sla_working_days)}` : ""}
-                </p>
-              ) : null}
+              {blocked || preview.approval == null ? <p>{t(`submit.outcome.${preview.outcome}`)}</p> : <ApprovalSentence approval={preview.approval} />}
             </Alert>
           ) : (
             <RefusalNote refusal={refusal} appId={appId} onOpenSettings={onOpenSettings} />

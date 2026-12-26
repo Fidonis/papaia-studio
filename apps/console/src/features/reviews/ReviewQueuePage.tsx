@@ -19,7 +19,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { useApi, useSession } from "../../api/context";
 import { invalidate, staleTimeOf } from "../../api/queries";
-import { type ApproverRole, type ReviewStatusFilter, type ReviewSummary, type SlaState, slaStateOf } from "../../api/types";
+import { type EntryKey, type ReviewStatusFilter, type ReviewSummary, type SlaState, slaStateOf } from "../../api/types";
 import { Button } from "../../components/Button";
 import { type Column, DataTable } from "../../components/DataTable";
 import { Badge } from "../../components/Feedback";
@@ -61,15 +61,13 @@ export function filterReviews(rows: readonly ReviewSummary[], tab: QueueTab, fil
   );
 }
 
-/** Reviews among `rows` the caller can claim now, each with the first role they may act under. */
-export function claimable(rows: readonly ReviewSummary[]): { readonly id: string; readonly role: ApproverRole }[] {
+/** Reviews among `rows` the caller can claim now, each with the first entry they may decide. */
+export function claimable(rows: readonly ReviewSummary[]): { readonly id: string; readonly role: EntryKey }[] {
   return rows.flatMap((r) => {
-    const role = (r.my_roles ?? []).find((x): x is ApproverRole => (APPROVER_ROLES as readonly string[]).includes(x));
+    const role = (r.my_roles ?? [])[0];
     return r.status === "open" && r.claimed_by === null && role !== undefined ? [{ id: r.id, role }] : [];
   });
 }
-
-const APPROVER_ROLES: readonly ApproverRole[] = ["team_reviewer", "data_owner", "iso", "dpo", "works_council"];
 
 function isTab(value: string | null): value is QueueTab {
   return (QUEUE_TABS as readonly (string | null)[]).includes(value);

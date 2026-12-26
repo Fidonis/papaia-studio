@@ -15,6 +15,19 @@ You may review only up to your own data class. Releases you authored, forked or 
 review only while the platform's four-eyes setting is off; the audit log then marks the approval
 as `selbstfreigabe` ([four-eyes.md](../governance/four-eyes.md)). The platform enforces this.
 
+## Who may approve
+
+Every approval names who may give it, for example "Pia Maier, Quality or Information security". One of them is
+enough. Two approvals on the page are two decisions.
+
+- What counts is whether you belong at the moment you decide. After a change of your groups, sign in again.
+- An approval you hand to somebody else counts only while you belong yourself. You cannot hand it to anybody who
+  worked on the version.
+- **Approved by the author** means that the person who built the version also approved it. That is possible only while the
+  platform's four-eyes setting is off.
+- When nobody can decide any more, for example because a group was deleted, administrators change the rule and choose
+  **Reassign** on the review page. They give a reason; approvals given so far no longer count.
+
 ## My tasks
 
 "Meine Aufgaben" ("My tasks") lists everything that waits for your decision (your own

@@ -21,7 +21,7 @@ from papaia_studio_core.presets import (
     parse_preset,
 )
 from papaia_studio_core.qualification import QualificationLevel
-from papaia_studio_core.risk import ApproverRole, RiskTier
+from papaia_studio_core.risk import DEFAULT_REVIEW_MATRIX, ApproverRole, RiskTier
 
 
 @pytest.mark.parametrize("name", BUILTIN_PRESETS)
@@ -196,3 +196,13 @@ def test_employee_data_views_only_cannot_be_disabled() -> None:
     data["employee_data_views_only"] = False
     with pytest.raises(PresetError, match="employee_data_views_only"):
         parse_preset(_dump(data))
+
+
+@pytest.mark.parametrize("tier", ["T", "H"])
+def test_a_tier_without_approvers_keeps_those_of_the_specification(tier: str) -> None:
+    """An empty list opened a review nobody could decide; it never means "no review"."""
+    data = _midsize_data()
+    data["review_matrix"] = {tier: {"approver_roles": [], "sla_working_days": 7}}
+    requirement = parse_preset(_dump(data)).review_requirement(RiskTier(tier))
+    assert requirement.approver_roles == DEFAULT_REVIEW_MATRIX[RiskTier(tier)].approver_roles
+    assert requirement.approver_roles and requirement.sla_working_days == 7

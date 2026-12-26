@@ -203,6 +203,7 @@ const INVALIDATES = {
   createHandoverDraft: ["myApps", "catalog", "inventory"],
   requestPublish: ["releases", "reviews", "myApps", "adminDashboard"],
   claimReview: ["reviews", "review", "myTasks"],
+  reassignReview: ["reviews", "review", "myTasks"],
   approveReview: ["reviews", "review", "releases", "myApps", "catalog", "adminDashboard", "myTasks"],
   rejectReview: ["reviews", "review", "releases", "myApps", "adminDashboard", "myTasks"],
   requestReviewChanges: ["reviews", "review", "releases", "myApps", "adminDashboard", "myTasks"],

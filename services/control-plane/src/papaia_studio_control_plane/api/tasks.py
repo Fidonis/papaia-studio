@@ -17,6 +17,8 @@ she may decide them herself (Fidonis/papaia#808):
 * reviews of a person they stand in for that are overdue (deputy, S2);
 * kill switches that wait for confirmation;
 * policy, configuration, branding and catalog proposals;
+* approval rules and open reviews nobody can decide any more (the group is
+  gone, the person left), for administrators;
 * tool changes waiting for a data owner;
 * data-subject requests waiting for a privacy coordinator, and
   corrections waiting for one, due one calendar month after they came in;
@@ -59,7 +61,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Request
 from pydantic import AfterValidator, BaseModel, Field
-from sqlalchemy import ColumnElement, select, true
+from sqlalchemy import ColumnElement, func, select, true
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from papaia_studio_control_plane.answer_by import answer_by
@@ -81,6 +83,7 @@ from papaia_studio_control_plane.models import (
 )
 from papaia_studio_control_plane.roles import Role
 from papaia_studio_control_plane.services import (
+    approval_rules,
     assigned_entries,
     build_rights,
     flow_requests,
@@ -92,6 +95,7 @@ from papaia_studio_control_plane.services import (
 from papaia_studio_control_plane.services import reviews as review_service
 from papaia_studio_control_plane.services.policies import active_preset
 from papaia_studio_control_plane.services.qualifications import status_for
+from papaia_studio_core.approvals import alternatives_of
 from papaia_studio_core.qualification import QualificationLevel
 
 router = APIRouter(tags=["tasks"])
@@ -120,6 +124,7 @@ TaskKind = Literal[
     "assigned_entry",
     "build_request",
     "integration_request",
+    "approval_unreachable",
 ]
 
 
@@ -402,6 +407,79 @@ async def _kill_items(
                 ref={"kill_switch_id": str(row.id)},
             )
         )
+    return items
+
+
+async def _unreachable_items(
+    ctx: AppContext, session: AsyncSession, actor: Actor
+) -> list[TaskItemOut]:
+    """Administrators: approval rules and open reviews that nobody can decide (ADR-0109)."""
+    if not actor.has_role(Role.PLATFORM_ADMIN):
+        return []
+    items: list[TaskItemOut] = []
+    rules = await approval_rules.load(session, actor.tenant)
+    if rules.spec is not None and await approval_rules.dead_entries(
+        ctx, session, actor.tenant, rules.spec
+    ):
+        items.append(
+            TaskItemOut(
+                id=f"studio:approval-rules:{rules.version}",
+                kind="approval_unreachable",
+                title=_title(
+                    "Freigaberegeln: Für einen Eintrag kann niemand mehr entscheiden",
+                    "Approval rules: nobody can decide one of the entries",
+                ),
+                subject=None,
+                folder=None,
+                href="/admin/policies",
+                created_at=rules.updated_at,
+                due_at=None,
+                ref={"approval_rules": str(rules.version)},
+            )
+        )
+    rows = await session.execute(
+        select(Review, App.name, Release.requested_by)
+        .join(App, App.id == Review.app_id)
+        .join(Release, Release.id == Review.release_id)
+        .where(
+            Review.tenant_id == actor.tenant,
+            Review.status == "open",
+            # Reviews of earlier releases name roles only, as before.
+            func.jsonb_array_length(Review.entries) > 0,
+        )
+        .order_by(Review.due_at)
+        .limit(MAX_TASKS)
+    )
+    four = four_eyes.current(ctx.settings).required
+    known: dict[str, bool] = {}
+    for review, name, author in rows.all():
+        without = {author} if four else set()
+        stuck = False
+        for entry in approval_rules.entries_of(review):
+            cache = f"{entry['key']}\x00{author if four else ''}"
+            if cache not in known:
+                known[cache], _ = await approval_rules.reachable(
+                    ctx, session, actor.tenant, alternatives_of(entry), without=without
+                )
+            stuck = stuck or not known[cache]
+        if stuck:
+            items.append(
+                TaskItemOut(
+                    id=f"studio:unreachable:{review.id}",
+                    kind="approval_unreachable",
+                    title=_title(
+                        f"Prüfung neu zuordnen: Für {name} kann niemand entscheiden",
+                        f"Reassign the review: nobody can decide on {name}",
+                    ),
+                    subject=name,
+                    folder=None,
+                    href=f"/reviews/{review.id}",
+                    created_at=review.created_at,
+                    due_at=review.due_at,
+                    risk_level=_tier(review.tier),
+                    ref={"review_id": str(review.id)},
+                )
+            )
     return items
 
 
@@ -750,6 +828,7 @@ async def _all_items(ctx: AppContext, session: AsyncSession, actor: Actor) -> li
     others_only = four_eyes.current(ctx.settings).required
     items += await _kill_items(session, actor, others_only=others_only)
     items += await _proposal_items(session, actor, others_only=others_only)
+    items += await _unreachable_items(ctx, session, actor)
     items += await _tool_items(session, actor, others_only=others_only)
     items += await _privacy_items(session, actor, others_only=others_only)
     items += await _shared_app_items(ctx, session, actor)

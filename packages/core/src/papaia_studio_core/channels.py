@@ -201,6 +201,7 @@ STEP_UP_RULES = _rules(
         # Making a change live or approving someone else's request.
         ("POST", rf"apps/{_ID}/releases/{_ID}:(?:promote|rollback|restore)"),
         ("POST", rf"reviews/{_ID}:approve"),
+        ("POST", rf"reviews/{_ID}:reassign"),
         ("POST", rf"policies/{_ID}:approve"),
         ("POST", rf"connectors/{_ID}/tools/{_ID}:approve-change"),
         ("POST", rf"subjects/requests/{_ID}:approve(?:-erasure|-export)?"),

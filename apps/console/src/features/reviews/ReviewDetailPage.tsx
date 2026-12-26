@@ -19,18 +19,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
 
-import { useApi } from "../../api/context";
+import { useApi, useSession } from "../../api/context";
 import { ApiError } from "../../api/http";
 import { invalidate, useRead } from "../../api/queries";
-import { type ApproverRole, type ReviewDetail, severityCounts, slaStateOf } from "../../api/types";
+import { type EntryKey, type ReviewDetail, ROLES, severityCounts, slaStateOf } from "../../api/types";
 import { Button } from "../../components/Button";
 import { DiffView, vendoredLast } from "../../components/DiffView";
+import { approverText } from "../../components/Approval";
 import { Alert, Badge, ErrorState, Loading } from "../../components/Feedback";
 import { SelectField } from "../../components/Form";
 import { Ampel, CapabilityDiffList, CheckFindings, SlaBadge, TierBadge } from "../../components/Governance";
 import { PageHeader } from "../../components/PageHeader";
 import { useI18n } from "../../i18n";
 import "./reviews.css";
+import { ReassignReview } from "./ReassignReview";
 import { type Decision, ReviewDecisionDialog } from "./ReviewDecisionDialog";
 
 export interface RiskTriggerView {
@@ -66,7 +68,8 @@ export function riskView(risk: Readonly<Record<string, unknown>>): RiskView {
 }
 
 function RiskAssessment({ detail }: { readonly detail: ReviewDetail }): ReactNode {
-  const { t, tp, label, number } = useI18n();
+  const tr = useI18n();
+  const { t, tp, label, number } = tr;
   const risk = riskView(detail.diff.risk);
   return (
     <section aria-labelledby="review-risk" className="stack-sm">
@@ -81,7 +84,7 @@ function RiskAssessment({ detail }: { readonly detail: ReviewDetail }): ReactNod
         </div>
         <div>
           <dt>{t("reviews.roles")}</dt>
-          <dd>{detail.review.required_roles.map((r) => label("approver", r)).join(", ") || "–"}</dd>
+          <dd>{detail.review.required_roles.map((r) => approverText(tr, detail.review.entries, r)).join(", ") || "–"}</dd>
         </div>
         {risk.slaDays === undefined ? null : (
           <div>
@@ -118,9 +121,6 @@ function RiskAssessment({ detail }: { readonly detail: ReviewDetail }): ReactNod
   );
 }
 
-const APPROVER_ROLES: readonly ApproverRole[] = ["team_reviewer", "data_owner", "iso", "dpo", "works_council"];
-
-/** Required roles without a decision yet, in the order the server lists them. */
 /** Queries the release offers to assistants (`assistant:<name>` scopes), in plain words (ADR-0072). */
 export function assistantQueries(detail: ReviewDetail): readonly string[] {
   const scopes = [...detail.diff.approved_scopes, ...detail.diff.changes.filter((c) => c.kind === "permission" && c.op !== "removed").map((c) => c.subject)];
@@ -145,15 +145,14 @@ function AssistantExposure({ detail }: { readonly detail: ReviewDetail }): React
   );
 }
 
-export function openRoles(detail: ReviewDetail): readonly ApproverRole[] {
+/** Entries without a decision yet, in the order the server lists them. */
+export function openRoles(detail: ReviewDetail): readonly EntryKey[] {
   const decided = new Set(detail.review.decisions.map((d) => d.role));
-  return detail.review.required_roles.filter(
-    (role): role is ApproverRole => (APPROVER_ROLES as readonly string[]).includes(role) && !decided.has(role),
-  );
+  return detail.review.required_roles.filter((key) => !decided.has(key));
 }
 
-/** Open roles the caller may decide under (server hint `my_roles`; absent = none, fail closed). */
-export function myOpenRoles(detail: ReviewDetail): readonly ApproverRole[] {
+/** Open entries the caller may decide (server hint `my_roles`; absent = none, fail closed). */
+export function myOpenRoles(detail: ReviewDetail): readonly EntryKey[] {
   const mine = new Set(detail.review.my_roles ?? []);
   return openRoles(detail).filter((role) => mine.has(role));
 }
@@ -238,18 +237,21 @@ function ReviewSummaryCard({ detail }: { readonly detail: ReviewDetail }): React
 }
 
 export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }): ReactNode {
-  const { t, dateTime, label } = useI18n();
+  const tr = useI18n();
+  const { t, dateTime, label } = tr;
   const api = useApi();
   const client = useQueryClient();
+  const { user } = useSession();
   const { review, diff } = detail;
+  const approver = (key: string): string => approverText(tr, review.entries, key);
   const pending = openRoles(detail);
   const roles = myOpenRoles(detail);
-  const [role, setRole] = useState<ApproverRole | undefined>(roles[0]);
+  const [role, setRole] = useState<EntryKey | undefined>(roles[0]);
   const chosen = role !== undefined && roles.includes(role) ? role : roles[0];
   const [decision, setDecision] = useState<Decision | undefined>();
   const appName = review.app_name ?? t("reviews.app");
   const claim = useMutation({
-    mutationFn: (as: ApproverRole) => api.claimReview(review.id, as),
+    mutationFn: (as: EntryKey) => api.claimReview(review.id, as),
     onSuccess: () => invalidate(client, "claimReview"),
   });
   const isOpen = review.status === "open";
@@ -265,7 +267,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
             <Button busy={claim.isPending} onClick={() => {
               claim.mutate(chosen);
             }}>
-              {t("review.claimAs", { role: label("approver", chosen) })}
+              {t("review.claimAs", { role: approver(chosen) })}
             </Button>
           ) : undefined
         }
@@ -303,8 +305,9 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
             {review.decisions.map((d) => (
               <li key={`${d.role}-${d.created_at}`}>
                 {d.decided_by_name == null
-                  ? t("review.decisionLine", { role: label("approver", d.role), outcome: label("review.outcome", d.decision), date: dateTime(d.created_at) })
-                  : t("review.decisionLineBy", { role: label("approver", d.role), outcome: label("review.outcome", d.decision), who: d.decided_by_name, date: dateTime(d.created_at) })}
+                  ? t("review.decisionLine", { role: approver(d.role), outcome: label("review.outcome", d.decision), date: dateTime(d.created_at) })
+                  : t("review.decisionLineBy", { role: approver(d.role), outcome: label("review.outcome", d.decision), who: d.decided_by_name, date: dateTime(d.created_at) })}
+                {d.self_approval === true ? <> <Badge tone="warning">{t("approval.selfApproved")}</Badge></> : null}
                 {d.reason == null || d.reason === "" ? null : <blockquote className="review-reason">{d.reason}</blockquote>}
               </li>
             ))}
@@ -328,7 +331,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
           </Alert>
         ) : chosen === undefined ? (
           <Alert tone="info">
-            <p>{t("review.notYourRole", { roles: pending.map((r) => label("approver", r)).join(", ") })}</p>
+            <p>{t("review.notYourRole", { roles: pending.map((r) => approver(r)).join(", ") })}</p>
           </Alert>
         ) : (
           <>
@@ -336,7 +339,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
               <SelectField
                 label={t("review.role")}
                 hint={t("review.roleHint")}
-                options={roles.map((r) => ({ value: r, label: label("approver", r) }))}
+                options={roles.map((r) => ({ value: r, label: approver(r) }))}
                 value={chosen}
                 onChange={(v) => {
                   setRole(roles.find((r) => r === v));
@@ -344,7 +347,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
               />
             ) : (
               <p className="meta">
-                {t("review.role")}: {label("approver", chosen)}
+                {t("review.role")}: {approver(chosen)}
               </p>
             )}
             {diff.blocked ? (
@@ -376,6 +379,7 @@ export function ReviewDetailView({ detail }: { readonly detail: ReviewDetail }):
           </>
         )}
       </section>
+      {isOpen && user.roles.includes(ROLES.admin) ? <ReassignReview reviewId={review.id} /> : null}
       {chosen === undefined ? null : (
         <ReviewDecisionDialog
           reviewId={review.id}

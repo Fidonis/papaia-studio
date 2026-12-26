@@ -81,6 +81,7 @@ from papaia_studio_gateway.claims import (
 )
 from papaia_studio_gateway.console_frame import ConsoleFrame
 from papaia_studio_gateway.console_help import contact_of
+from papaia_studio_gateway.console_nav import REVIEWER
 from papaia_studio_gateway.controlplane import ControlPlaneClient, ControlPlaneError
 from papaia_studio_gateway.correlation import CorrelationIdMiddleware
 from papaia_studio_gateway.crypto import (
@@ -120,7 +121,11 @@ from papaia_studio_gateway.revocation import RevocationService
 from papaia_studio_gateway.routes_admin import register_admin_routes
 from papaia_studio_gateway.routes_assistant import AssistantSurface, register_assistant_routes
 from papaia_studio_gateway.routes_builder import register_builder_routes
-from papaia_studio_gateway.routes_console import person_level, register_console_routes
+from papaia_studio_gateway.routes_console import (
+    page_roles,
+    person_level,
+    register_console_routes,
+)
 from papaia_studio_gateway.routes_devices import register_device_routes
 from papaia_studio_gateway.routes_flow import register_flow_routes
 from papaia_studio_gateway.routes_handover import DataHandover, register_handover_routes
@@ -1234,6 +1239,8 @@ def create_app(gateway: Gateway) -> FastAPI:  # noqa: PLR0915 - route table
                     "locale": identity.locale or None,
                     "roles": sorted(identity.roles),
                     "qualification": await person_level(gateway, session),
+                    # Reviews may wait for the person without a review role.
+                    "reviewer": REVIEWER in await page_roles(gateway, session),
                     "department": identity.attributes.get("department"),
                 },
                 # Offline queue (C2): entries in the browser are tagged with

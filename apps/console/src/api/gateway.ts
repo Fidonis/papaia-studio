@@ -23,6 +23,8 @@ export interface Session {
     readonly roles: readonly string[];
     /** IdP-asserted level (0 when none); stored evidence is applied server-side. */
     readonly qualification: QualificationLevel;
+    /** Reviews may wait for the person although no review role says so (a colleague who may approve). */
+    readonly reviewer?: boolean;
     readonly department: string | null;
   };
   /**

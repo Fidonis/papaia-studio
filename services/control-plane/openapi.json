@@ -173,6 +173,28 @@
         "title": "AccessSimulationOut",
         "type": "object"
       },
+      "AdditionalRuleOut": {
+        "description": "One additional rule with its entry.",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/RuleEntryOut"
+          },
+          "known": {
+            "title": "Known",
+            "type": "boolean"
+          },
+          "when": {
+            "$ref": "#/components/schemas/ApprovalBecauseOut"
+          }
+        },
+        "required": [
+          "when",
+          "known",
+          "entry"
+        ],
+        "title": "AdditionalRuleOut",
+        "type": "object"
+      },
       "AgreementIn": {
         "additionalProperties": false,
         "description": "Reference of the works agreement that settles the item.",
@@ -746,6 +768,339 @@
           "change_id"
         ],
         "title": "ApplyResultOut",
+        "type": "object"
+      },
+      "ApprovalBecauseOut": {
+        "description": "The condition of the additional rule that asked for an entry.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "connection",
+              "data_source",
+              "target",
+              "team"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "ApprovalBecauseOut",
+        "type": "object"
+      },
+      "ApprovalEntryOut": {
+        "description": "One decision a version needs; any one of ``alternatives`` gives it (ADR-0109).",
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ApproverOut"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "because": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalBecauseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "preset",
+              "rule",
+              "additional",
+              "egress",
+              "works_council"
+            ],
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "origin",
+          "alternatives"
+        ],
+        "title": "ApprovalEntryOut",
+        "type": "object"
+      },
+      "ApprovalOut": {
+        "description": "Who approves a version, and when: what the author reads before submitting.",
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "distinct_people": {
+            "title": "Distinct People",
+            "type": "boolean"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "harmless",
+              "unchanged",
+              "rule",
+              "required",
+              "import",
+              "service_account",
+              "owed"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "rules_version": {
+            "title": "Rules Version",
+            "type": "integer"
+          },
+          "when": {
+            "enum": [
+              "none",
+              "live_first",
+              "before_use"
+            ],
+            "title": "When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "when",
+          "reason",
+          "entries",
+          "days",
+          "distinct_people",
+          "rules_version"
+        ],
+        "title": "ApprovalOut",
+        "type": "object"
+      },
+      "ApprovalRuleOptionsOut": {
+        "description": "What the editor offers. People are searched with ``GET /admin/users?active=true&q=``.",
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "data_sources": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Data Sources",
+            "type": "array"
+          },
+          "directory": {
+            "enum": [
+              "ok",
+              "absent",
+              "invalid"
+            ],
+            "title": "Directory",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "directory",
+          "groups",
+          "connections",
+          "data_sources",
+          "targets",
+          "teams"
+        ],
+        "title": "ApprovalRuleOptionsOut",
+        "type": "object"
+      },
+      "ApprovalRulesOut": {
+        "description": "The rules, their effect and what needs attention.",
+        "properties": {
+          "additional": {
+            "items": {
+              "$ref": "#/components/schemas/AdditionalRuleOut"
+            },
+            "title": "Additional",
+            "type": "array"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document"
+          },
+          "four_eyes": {
+            "enum": [
+              "on",
+              "off"
+            ],
+            "title": "Four Eyes",
+            "type": "string"
+          },
+          "live_below": {
+            "items": {
+              "$ref": "#/components/schemas/LiveBelowOut"
+            },
+            "title": "Live Below",
+            "type": "array"
+          },
+          "pending_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfigChangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "preset_name": {
+            "title": "Preset Name",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Name"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "updated_at",
+          "updated_by_name",
+          "document",
+          "four_eyes",
+          "preset_name",
+          "rows",
+          "additional",
+          "pending_change",
+          "live_below"
+        ],
+        "title": "ApprovalRulesOut",
+        "type": "object"
+      },
+      "ApproverOut": {
+        "description": "One of the alternatives that may decide an entry.\n\n``role`` is set for an approver role, ``label`` for a person or a group; an\naccount id or a group id is never part of it.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "person",
+              "group",
+              "role"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NameOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ApproverOut",
         "type": "object"
       },
       "AssistantMembersIn": {
@@ -1600,6 +1955,9 @@
               "testgroup",
               "post_review_pending",
               "reviewed",
+              "self_approved",
+              "no_approval_needed",
+              "rejected",
               "preview"
             ],
             "title": "Status",
@@ -3421,11 +3779,12 @@
                 "data_owner",
                 "iso",
                 "dpo",
-                "works_council"
+                "works_council",
+                "named"
               ],
               "type": "string"
             },
-            "maxItems": 5,
+            "maxItems": 6,
             "minItems": 1,
             "title": "Roles",
             "type": "array"
@@ -6858,6 +7217,9 @@
               "testgroup",
               "post_review_pending",
               "reviewed",
+              "self_approved",
+              "no_approval_needed",
+              "rejected",
               "preview"
             ],
             "title": "Status",
@@ -7377,6 +7739,57 @@
           "view"
         ],
         "type": "string"
+      },
+      "LiveBelowOut": {
+        "description": "A running version the rules of today would not let run without an approval.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
+          "app_slug": {
+            "title": "App Slug",
+            "type": "string"
+          },
+          "needs": {
+            "enum": [
+              "none",
+              "live_first",
+              "before_use"
+            ],
+            "title": "Needs",
+            "type": "string"
+          },
+          "release_number": {
+            "title": "Release Number",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "G",
+              "T",
+              "H",
+              "K"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "app_name",
+          "app_slug",
+          "release_number",
+          "tier",
+          "needs"
+        ],
+        "title": "LiveBelowOut",
+        "type": "object"
       },
       "LlmBackendIn": {
         "additionalProperties": false,
@@ -8318,6 +8731,70 @@
         "title": "MyProblemReportOut",
         "type": "object"
       },
+      "MyQualificationOut": {
+        "description": "The caller's qualification, and whether reviews may wait for them.",
+        "properties": {
+          "grace_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Until"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "maintenance_level": {
+            "title": "Maintenance Level",
+            "type": "string"
+          },
+          "reminder_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Days"
+          },
+          "reviewer": {
+            "default": false,
+            "title": "Reviewer",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "level",
+          "maintenance_level",
+          "state"
+        ],
+        "title": "MyQualificationOut",
+        "type": "object"
+      },
       "MyRequestIn": {
         "additionalProperties": false,
         "description": "Ask for a copy, for a correction or for erasure.",
@@ -8397,6 +8874,25 @@
           "due_at"
         ],
         "title": "MyRequestOut",
+        "type": "object"
+      },
+      "NameOut": {
+        "description": "A name in both console languages, as it was when it was written down.",
+        "properties": {
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "de",
+          "en"
+        ],
+        "title": "NameOut",
         "type": "object"
       },
       "NoticeClaimIn": {
@@ -10616,6 +11112,16 @@
       "PublishPreviewOut": {
         "description": "What requesting a release of the draft head would do (nothing is written).",
         "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "approvers": {
             "items": {
               "type": "string"
@@ -11562,6 +12068,11 @@
           "role": {
             "title": "Role",
             "type": "string"
+          },
+          "self_approval": {
+            "default": false,
+            "title": "Self Approval",
+            "type": "boolean"
           }
         },
         "required": [
@@ -11875,6 +12386,13 @@
             "title": "Due At",
             "type": "string"
           },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
           "required_roles": {
             "items": {
               "type": "string"
@@ -12004,13 +12522,7 @@
             "title": "Comment"
           },
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           }
@@ -12032,13 +12544,7 @@
             "type": "string"
           },
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           }
@@ -12121,6 +12627,11 @@
           "role": {
             "title": "Role",
             "type": "string"
+          },
+          "self_approval": {
+            "default": false,
+            "title": "Self Approval",
+            "type": "boolean"
           }
         },
         "required": [
@@ -12136,13 +12647,7 @@
         "description": "Delegate a role on one review.",
         "properties": {
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           },
@@ -12327,6 +12832,13 @@
             "title": "Due At",
             "type": "string"
           },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -12426,6 +12938,7 @@
           "kind",
           "tier",
           "required_roles",
+          "entries",
           "status",
           "claimed_by",
           "due_at",
@@ -12439,6 +12952,23 @@
         "title": "ReviewOut",
         "type": "object"
       },
+      "ReviewReassignIn": {
+        "additionalProperties": false,
+        "description": "Move the review to the approvers of the rule in force today.",
+        "properties": {
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ReviewReassignIn",
+        "type": "object"
+      },
       "ReviewRejectIn": {
         "additionalProperties": false,
         "description": "Rejection with a mandatory reason.",
@@ -12450,13 +12980,7 @@
             "type": "string"
           },
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           }
@@ -12470,16 +12994,10 @@
       },
       "ReviewRoleIn": {
         "additionalProperties": false,
-        "description": "Act under one approver role.",
+        "description": "Act on one entry of the review.\n\n``role`` is the entry's ``key``: the name of an approver role\n(``team_reviewer``, ``data_owner``, ``iso``, ``dpo``, ``works_council``,\n``peer``) for an entry of that role alone, else ``entry-\u2026``.",
         "properties": {
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           }
@@ -12491,7 +13009,7 @@
         "type": "object"
       },
       "ReviewTierOut": {
-        "description": "Who reviews a tier under the active preset.",
+        "description": "Who approves a tier under the approval rules and the active preset.",
         "properties": {
           "approver_roles": {
             "items": {
@@ -12503,6 +13021,13 @@
           "blocked": {
             "title": "Blocked",
             "type": "boolean"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
           },
           "post_review": {
             "title": "Post Review",
@@ -12526,6 +13051,7 @@
         "required": [
           "tier",
           "approver_roles",
+          "entries",
           "sla_working_days",
           "post_review",
           "blocked"
@@ -12823,6 +13349,208 @@
           "mappings"
         ],
         "title": "RoleMappingsDocument",
+        "type": "object"
+      },
+      "RuleApproverOut": {
+        "description": "An alternative with its id, for the people who edit the rules.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "person",
+              "group",
+              "role"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NameOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "person_inactive",
+                  "group_missing",
+                  "group_empty",
+                  "role_empty"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "RuleApproverOut",
+        "type": "object"
+      },
+      "RuleEntryOut": {
+        "description": "One entry; ``reachable`` is false when nobody can decide it: such versions wait.",
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/RuleApproverOut"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "because": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalBecauseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "preset",
+              "rule",
+              "additional",
+              "egress",
+              "works_council"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "origin",
+          "alternatives",
+          "reachable"
+        ],
+        "title": "RuleEntryOut",
+        "type": "object"
+      },
+      "RuleOptionOut": {
+        "description": "Something a rule can name: ``id`` goes into the document.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/NameOut"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "RuleOptionOut",
+        "type": "object"
+      },
+      "RuleRowOut": {
+        "description": "What a version of one tier needs under the rules and the active preset.",
+        "properties": {
+          "choices": {
+            "items": {
+              "enum": [
+                "none",
+                "live_first",
+                "before_use"
+              ],
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RuleEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "none",
+              "live_first",
+              "before_use"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "on_overdue": {
+            "anyOf": [
+              {
+                "enum": [
+                  "notify",
+                  "revert_private"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Overdue"
+          },
+          "tier": {
+            "enum": [
+              "G",
+              "T",
+              "H",
+              "K"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier",
+          "choices",
+          "configured",
+          "mode",
+          "days",
+          "on_overdue",
+          "entries"
+        ],
+        "title": "RuleRowOut",
         "type": "object"
       },
       "SaveFileIn": {
@@ -14532,7 +15260,8 @@
               "app_view",
               "assigned_entry",
               "build_request",
-              "integration_request"
+              "integration_request",
+              "approval_unreachable"
             ],
             "title": "Kind",
             "type": "string"
@@ -18864,6 +19593,50 @@
         ]
       }
     },
+    "/api/v1/approval-rules": {
+      "get": {
+        "description": "The approval rules with their effect (administrators and compliance readers).",
+        "operationId": "read_rules_api_v1_approval_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRulesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Rules",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/approval-rules/options": {
+      "get": {
+        "description": "Roles, groups, connections, data sources, targets and teams a rule can name.",
+        "operationId": "rule_options_api_v1_approval_rules_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRuleOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rule Options",
+        "tags": [
+          "config"
+        ]
+      }
+    },
     "/api/v1/apps": {
       "get": {
         "description": "Apps owned by the caller (default), the catalog the caller can open, or all apps.\n\n``view`` overrides ``mine``: the console's catalog lists every app the\ncaller may open (same visibility rule as the gateway), never apps that\nare hidden from them.",
@@ -21850,7 +22623,7 @@
         ]
       },
       "post": {
-        "description": "Share the app. ``only_me`` restricts at once; everything else waits for review.",
+        "description": "Share the app. ``only_me`` restricts at once; everything else waits for review.\n\nWhere the approval rules ask nobody to approve a version of this kind, the\nshare takes effect at once too (state ``active``).",
         "operationId": "create_share_api_v1_apps__app_id__shares_post",
         "parameters": [
           {
@@ -22892,7 +23665,8 @@
                 "egress-targets",
                 "clearances",
                 "qualification-courses",
-                "tenant-settings"
+                "tenant-settings",
+                "approval-rules"
               ],
               "title": "Collection",
               "type": "string"
@@ -22952,7 +23726,8 @@
                 "egress-targets",
                 "clearances",
                 "qualification-courses",
-                "tenant-settings"
+                "tenant-settings",
+                "approval-rules"
               ],
               "title": "Collection",
               "type": "string"
@@ -24735,7 +25510,7 @@
     },
     "/api/v1/me/deputies/candidates": {
       "get": {
-        "description": "Active personal accounts holding an approver role the caller holds.\n\nOnly roles the caller holds are considered, so the list shows nobody to a\nperson without a review role, and ``roles`` names only those shared roles,\nnever the rest of a person's roles.",
+        "description": "Active personal accounts holding an approver role the caller holds.\n\nOnly roles the caller holds are considered, so the list shows nobody to a\nperson without a review role, and ``roles`` names only those shared roles,\nnever the rest of a person's roles. ``named`` stands for people who may\ndecide an entry of the approval rules that the caller may decide too, by\nname or through a group.",
         "operationId": "deputy_candidates_api_v1_me_deputies_candidates_get",
         "responses": {
           "200": {
@@ -24955,7 +25730,7 @@
     },
     "/api/v1/notifications": {
       "get": {
-        "description": "Notifications addressed to the caller or to one of the caller's roles.",
+        "description": "Notifications addressed to the caller, or to a role or group of the caller.",
         "operationId": "notifications_api_v1_notifications_get",
         "parameters": [
           {
@@ -25667,14 +26442,14 @@
     },
     "/api/v1/qualifications/me": {
       "get": {
-        "description": "Effective qualification of the caller.",
+        "description": "Effective qualification of the caller, and whether reviews may wait for them.",
         "operationId": "my_qualification_api_v1_qualifications_me_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/QualificationOut"
+                  "$ref": "#/components/schemas/MyQualificationOut"
                 }
               }
             },
@@ -26616,6 +27391,60 @@
           }
         },
         "summary": "Delegate",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/{review_id}:reassign": {
+      "post": {
+        "description": "Move an open review to the approvers of the rule in force (administrators, with a reason).\n\nDecides nothing: the review stays open and approvals given so far no longer\ncount. ``409 approvers_unchanged`` when the rule names the same approvers.",
+        "operationId": "reassign_api_v1_reviews__review_id__reassign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReassignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reassign",
         "tags": [
           "reviews"
         ]

@@ -22,9 +22,8 @@ Lässt sich ein Teil nicht laden, steht dort ein kurzer Satz; der Rest funktioni
 ## Eine App finden
 
 - Öffnen Sie den **Katalog** im Menü. Sie können nach Name, Beschreibung oder Zweck suchen; Abteilung, Team, Datenquelle,
-  Datenklasse und Prüfung wählen Sie unter **Filter**. Jede Karte sagt, wer die App geprüft hat:
-  *Ohne Prüfung*, *Vom Team geprüft*, *Von Datenverantwortlichen geprüft* oder *Mit Datenschutz
-  geprüft*. Auf dem Handy sind die Karten kompakter, und die Sortierung steht ebenfalls unter
+  Datenklasse und Risiko wählen Sie unter **Filter**. Jede Karte zeigt das Risiko der App und ob
+  jemand sie geprüft hat: *Geprüft*, *Prüfung ausstehend* oder *Keine Freigabe nötig*. Auf dem Handy sind die Karten kompakter, und die Sortierung steht ebenfalls unter
   **Filter**.
 - Die Ergebnisse erscheinen schon beim Tippen. Die Reihenfolge der Wörter ist egal, Groß- und
   Kleinschreibung, Umlaute („Übersicht“, „Uebersicht“, „Ubersicht“) und Bindestriche auch. Alle
@@ -50,9 +49,11 @@ App kann sie weder ändern noch verdecken. Sie zeigt:
 | In der Leiste | Bedeutung |
 |---|---|
 | Name der App und Verantwortliche | Wer für diese App zuständig ist |
-| Status **Entwurf** | Die App ist noch in Arbeit und nicht geprüft. Vorsicht |
-| Status **Team** | Im Team geteilt, bei Bedarf von einer Prüferin im Team geprüft |
-| Status **Geprüft** | Vor der Freigabe von den zuständigen Stellen geprüft |
+| Status **Privat** oder **Testgruppe** | Die App läuft nur für die Person, die sie gebaut hat, oder für wenige benannte Personen |
+| Status **Prüfung ausstehend** | Die App ist schon nutzbar und wird noch geprüft |
+| Status **Keine Freigabe nötig** | Diese Version musste niemand freigeben, und niemand hat sie geprüft |
+| Status **Geprüft** | Eine zuständige Person hat diese Version freigegeben |
+| Status **Nicht freigegeben** | Eine Prüfung hat die laufende Version abgelehnt. Die App ist eingefroren |
 | Datenzugriff | Was die App lesen oder ändern darf, in einfachen Worten, z. B. „liest Ihre Lieferantenliste“ |
 | „Nutzt ein Modell“ | Die App erzeugt automatische Antworten. Diese können falsch sein. Bitte prüfen |
 | **Zurück zu …** | Führt dorthin, wo Sie herkamen: in das papaia-Modul, das die App geöffnet hat (sofern es den Rückweg mitgibt), zu Ihrer Übersicht, zu Ihren Aufgaben oder zum Katalog |
