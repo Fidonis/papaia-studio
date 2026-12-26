@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Security
 
 - **Review after going live:** a new version no longer ends the open review of the version it replaces. The
