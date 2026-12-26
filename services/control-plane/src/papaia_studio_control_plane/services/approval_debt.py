@@ -174,6 +174,17 @@ async def last_rejection(session: AsyncSession, app: App) -> Review | None:
     return latest if latest is not None and latest.status == _REJECTED else None
 
 
+async def good_before(session: AsyncSession, release: Release, rejection: Review) -> bool:
+    """Whether ``release`` ran before the rejected version was made and owes no review."""
+    refused = await session.get(Release, rejection.release_id)
+    return (
+        refused is not None
+        and release.number < refused.number
+        and release.promoted_at is not None
+        and await met_requirement(session, release)
+    )
+
+
 async def oldest_undecided(session: AsyncSession, app: App) -> Review | None:
     """The review with the earliest deadline that a version which ran still lacks.
 

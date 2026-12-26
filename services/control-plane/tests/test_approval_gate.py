@@ -691,6 +691,38 @@ async def test_after_a_rejection_the_next_version_is_reviewed_before_use(
     assert (await _preview(flow, app_id))["approval"]["reason"] != "rejected"
 
 
+async def test_after_a_rejection_a_good_earlier_version_returns_at_once(
+    flow: Any, ctx: AppContext
+) -> None:
+    """Or the refused version would keep running until somebody approves the good one."""
+    app_id = await _app(flow)
+    await _set_rules(flow, ctx, {"T": LIVE_FIRST})
+    first = await _release(flow, app_id, _manifest(), **{"index.html": _html("one")})
+    review = await _review(ctx, first["id"])
+    assert (await _act(flow, review, "u-pia", PIA, review.required_roles[0])).status_code == 200
+    second = await _release(flow, app_id, _manifest(), **{"index.html": _html("two")})
+    assert second["status"] == "approved" and await _open(ctx, second["id"]) is None
+    third = await _release(
+        flow, app_id, _manifest(retention_days=30), **{"index.html": _html("bad")}
+    )
+    await _reject(flow, await _review(ctx, third["id"]), "u-pia", PIA)
+    unfrozen = await flow.api.request(
+        "POST",
+        f"/api/v1/apps/{app_id}:unfreeze",
+        "u-inv",
+        claims={"roles": ("inventory_admin",)},
+        json={"reason": "back to the good version"},
+    )
+    assert unfrozen.status_code == 200, unfrozen.text
+    assert await _running(ctx, app_id) == 3
+    back = await _move(flow, app_id, third["id"], "rollback")
+    assert back.status_code == 200, back.text
+    assert await _running(ctx, app_id) == 2
+    # Something new is still reviewed before use.
+    fourth = await _release(flow, app_id, _manifest(), **{"index.html": _html("bad ")})
+    assert fourth["status"] == "pending_review"
+
+
 async def test_going_back_in_between_starts_no_new_period(flow: Any, ctx: AppContext) -> None:
     app_id = await _app(flow)
     await _set_rules(flow, ctx, {"T": LIVE_FIRST})

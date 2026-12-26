@@ -60,7 +60,8 @@ other configuration document. The rules and the one function that applies them a
   review opens and the running version stays. A version that never met its requirement owes its review whenever it runs
   again, with its old deadline, and one a review rejected never runs again. All ways share one function.
 - **After a rejection** every version others can open is reviewed before use until one is approved, also when the rule says
-  "live first" or "no approval"; the preview says so.
+  "live first" or "no approval"; the preview says so. Going back to a version that ran before the rejected one and
+  owes nothing is no new version and takes effect at once.
 - **A late approval** does not replace a version that went live since its review was opened. The version stays approved,
   and an owner of the app puts it live.
 - **Checked at the decision.** Membership counts when somebody decides, not when the review was opened.

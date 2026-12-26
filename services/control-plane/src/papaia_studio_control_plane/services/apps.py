@@ -904,12 +904,14 @@ async def review_route(  # noqa: PLR0913 - the facts of one decision
     now: datetime,
     *,
     waiting: bool = True,
+    release: Release | None = None,
 ) -> tuple[ReviewRoute | None, ApprovalRequirement]:
     """Whether and when a version is reviewed, and by whom.
 
     The same for the preview, the request and every later way to the running
     version (:func:`_clear`). ``digest`` names the files; ``waiting``: whether a
-    share that waits asks for a review.
+    share that waits asks for a review; ``release``: the version itself, when it
+    exists already.
     """
     route: ReviewRoute | None = "inherited" if debts else None
     if risk.tier <= RiskTier.G and requirement.mode is ApprovalMode.NONE:
@@ -919,8 +921,15 @@ async def review_route(  # noqa: PLR0913 - the facts of one decision
     # The same files were refused, or went live and nobody decided about them.
     unsettled = await approval_debt.unsettled(session, app, digest)
     refused = unsettled is not None and unsettled.status == "rejected"
-    # After a rejection every version is reviewed before use until one is approved.
+    # After a rejection every version is reviewed before use until one is approved,
+    # except going back to a good version from before it: that ends the rejected one.
     rejection = await approval_debt.last_rejection(session, app)
+    if (
+        rejection is not None
+        and release is not None
+        and await approval_debt.good_before(session, release, rejection)
+    ):
+        rejection = None
     owed = unsettled is not None and (refused or not debts)
     # A share that waits for "the next review" needs one, also when nothing else does;
     # so does a file from outside where nobody would have to look at it.
@@ -1514,6 +1523,7 @@ async def _route_today(  # noqa: PLR0913 - the facts of one decision
         debts,
         now,
         waiting=waiting,
+        release=release,
     )
 
 
