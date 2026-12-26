@@ -32,6 +32,7 @@ import type {
   FlowProcessList,
   Items,
   LogoutResult,
+  OpenApp,
   PlatformHalt,
   SecurityEventReport,
   Session,
@@ -74,6 +75,7 @@ import type {
   ConfigCollection,
   ConnectPlatformSource,
   ExportFormat,
+  KillListedLevel,
   KillTarget,
   ReviewDetail,
   ReviewStatusFilter,
@@ -105,8 +107,8 @@ export type { SecurityEventReport } from "./gateway";
 export interface Api {
   // Session and sign-ins (gateway)
   session(): Promise<Session>;
-  /** Platform-wide emergency halt (spec S-06 no. 3): the fixed notice on every page. */
-  platformHalt(): Promise<PlatformHalt>;
+  /** Platform-wide emergency halt (spec S-06 no. 3): the fixed notice on every page; with an open app also whether that one was stopped. */
+  platformHalt(app?: OpenApp): Promise<PlatformHalt>;
   logout(): Promise<LogoutResult>;
   /** Same-origin URL that starts a fresh interactive sign-in and returns to `returnTo`. */
   stepUpUrl(stepUpPath: string, returnTo: string): string;
@@ -312,6 +314,8 @@ export interface Api {
 
   // Kill switches
   killSwitches(active?: boolean, pageToken?: string, order?: PageOrder): R<"/api/v1/killswitches", "get">;
+  /** What a switch of one level can stop, by name (role `killswitch`). */
+  killTargets(level: KillListedLevel, q: string): R<"/api/v1/killswitches:targets", "get">;
   killImpact(target: KillTarget): R<"/api/v1/killswitches:preview", "post">;
   createKillSwitch(input: BodyOf<"/api/v1/killswitches", "post">): R<"/api/v1/killswitches", "post">;
   confirmKillSwitch(id: string): R<"/api/v1/killswitches/{switch_id}:confirm", "post">;
@@ -478,7 +482,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
 
   return {
     session: () => gateway.get("v1/session"),
-    platformHalt: () => gateway.get("v1/halt"),
+    platformHalt: (app) => gateway.get("v1/halt", app === undefined ? {} : { query: { ...app } }),
     logout: () => gateway.post("v1/auth/logout"),
     stepUpUrl: (stepUpPath, returnTo) => {
       const safeReturn = returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : "/";
@@ -688,6 +692,7 @@ export function createApi(client: ApiClient, gateway: ApiClient): Api {
 
     killSwitches: (active, pageToken, order) =>
       cp.call("get", "/api/v1/killswitches", { query: { ...(active === undefined ? {} : { active }), ...token(pageToken), ...ordered(order) } }),
+    killTargets: (level, q) => cp.call("get", "/api/v1/killswitches:targets", { query: { level, ...(q === "" ? {} : { q }) } }),
     killImpact: (target) => cp.call("post", "/api/v1/killswitches:preview", { body: target }),
     createKillSwitch: (input) => cp.call("post", "/api/v1/killswitches", { body: input }),
     confirmKillSwitch: (id) => cp.call("post", "/api/v1/killswitches/{switch_id}:confirm", { path: { switch_id: id } }),

@@ -109,8 +109,9 @@ Verbindungen wieder. Die Verwaltung der Verbindungen erhält eine Benachrichtigu
 
 ## Not-Aus für eine Anbindung
 
-Unter **Not-Aus** gibt es die Ebene **Plattformquelle**. Ziel `platform:<Erweiterung>` stoppt alles, was
-aus dieser Erweiterung verbunden ist, `platform:<Erweiterung>/<Kennung>` nur diesen einen Dienst.
+Unter **Not-Aus** gibt es die Ebene **Plattformquelle**. Geben Sie den Namen der Erweiterung ein und
+wählen Sie das Ziel: Der Name der Erweiterung allein (`platform:<Erweiterung>`) stoppt alles, was aus ihr
+verbunden ist, der Name mit Dienst (`platform:<Erweiterung>/<Kennung>`) nur diesen einen Dienst.
 Die Vorschau zeigt vorher, welche Apps betroffen sind.
 
 Sperren wirkt sofort und braucht keine zweite Person. Aufrufe an die gesperrte Anbindung werden mit

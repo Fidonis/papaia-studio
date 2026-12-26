@@ -64,7 +64,7 @@ input happened (a tap, key press, touch or scroll; never what it was) at most ev
 over the app's bridge channel; every request the app makes counts as well. The console restarts
 the idle timer on it. While the 20-second warning is shown, only "Continue" dismisses it. The
 signal itself never reaches the gateway. Because the server ends an idle kiosk session on its own
-(it counts authenticated requests), the console then reads the session once, at most every third
+(it counts authenticated requests, except those an open page sends by itself), the console then reads the session once, at most every third
 of the idle time (and at least 10 seconds apart), so a person who works without any app call is
 not signed out by the server either.
 

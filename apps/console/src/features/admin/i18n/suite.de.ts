@@ -58,7 +58,7 @@ export const suiteAdminDe = {
     },
     kill: {
       levelHint: { source: "Alle Verbindungen aus einer Plattformquelle, z. B. alle Verbindungen zu Paperless" },
-      targetHint: { source: "„platform:“ mit dem Namen des Add-ons, für eine einzelne Anbindung danach ein Schrägstrich und ihr Name, z. B. platform:paperless oder platform:core:rag für ein Profil des Kerns" },
+      targetHint: { source: "Name des Add-ons oder einer einzelnen Anbindung eingeben und auswählen." },
     },
   },
   audit: {

@@ -366,12 +366,13 @@ describe("admin", () => {
     expect(calls.some((c) => c.url.endsWith("get_order:pin"))).toBe(true);
   });
 
-  it("previews kill-switch impact and switches off only after a reason and the typed target", async () => {
+  it("previews kill-switch impact and switches off only after a reason and the typed name", async () => {
     const { calls } = renderApp("/admin/emergency-stop", {
       routes: {
         ...ROUTES,
         "POST /api/v1/killswitches:preview": IMPACT,
         "POST /api/v1/killswitches": { ...KILLS[0], id: "k-2", is_own: true },
+        "GET /api/v1/killswitches:targets": { items: [{ id: "app-1", name: "Purchase requests", slug: "purchase-requests", release_number: null }], more: false },
       },
       session: sessionWith([ROLES.killswitch], 0),
     });
@@ -379,7 +380,8 @@ describe("admin", () => {
     // Own switch: confirmation must come from someone else.
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled();
     expect(screen.getByRole("radio", { name: /^App/u })).toBeChecked();
-    await userEvent.type(await screen.findByRole("textbox", { name: /^Target/u }), "app-1");
+    await userEvent.type(await screen.findByRole("combobox", { name: /^Target/u }), "purch");
+    await userEvent.click(await screen.findByRole("option", { name: /^Purchase requests/u }));
     await userEvent.click(screen.getByRole("button", { name: "Show impact" }));
     expect(await screen.findByText("Critical apps affected")).toBeInTheDocument();
     expect(screen.getByText("High")).toBeInTheDocument();
@@ -390,7 +392,7 @@ describe("admin", () => {
     const dialog = await screen.findByRole("dialog");
     const confirm = within(dialog).getByRole("button", { name: "Switch off now" });
     expect(confirm).toBeDisabled();
-    await userEvent.type(within(dialog).getByRole("textbox", { name: "Type “app-1” to confirm" }), "app-1");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: "Type “Purchase requests” to confirm" }), "purchase requests");
     await userEvent.click(confirm);
     expect(await screen.findByText("The emergency stop is active.")).toBeInTheDocument();
     expect(calls.find((c) => c.url === "/api/v1/killswitches" && c.method === "POST")?.body).toEqual({

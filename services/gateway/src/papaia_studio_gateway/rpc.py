@@ -1278,6 +1278,37 @@ class RpcService:
         await self._frames.create(frame)
         return replace(frame, key=token.encode("ascii"))
 
+    async def app_stopped(
+        self, session: Session, *, app_id: str, slug: str, release_id: str
+    ) -> bool | None:
+        """Whether an emergency stop covers the whole app; ``None``: not known right now.
+
+        Asked every few seconds by every open app, so it is answered from the
+        set the gateway keeps in memory. Only an active switch on a person
+        needs the release, which names the owners; it comes from the release
+        cache. A hint for the screen: every call is still decided on its own.
+        """
+        tenant = session.identity.tenant
+        try:
+            switches = self._state.killswitches()
+        except RpcError:
+            return None
+        named = {
+            (KillLevel.TENANT, tenant),
+            (KillLevel.APP, app_id),
+            (KillLevel.RELEASE, release_id),
+        }
+        mine = [s for s in switches.switches if s.tenant == tenant]
+        if any((s.level, s.target) in named for s in mine):
+            return True
+        if not any(s.level is KillLevel.OWNER for s in mine):
+            return False
+        try:
+            release, _, _ = await self.resolve(session, slug=slug, release_id=release_id)
+        except RpcError as exc:
+            return True if exc.code is ErrorCode.KILLED else None
+        return _app_killed(switches, release)
+
     async def open_task(self, session: Session, task_id: str) -> FlowTask:
         """The Flow task as the session's person sees it (Flow checks the assignment)."""
         config = self._flow_steps.config

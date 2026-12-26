@@ -1521,7 +1521,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.kill.targetHint.source",
-    "text": "platform: and the add-on, optionally followed by a slash and the source, for example platform:paperless, or platform:core:rag for a profile of the core",
+    "text": "Type the name of the add-on or of a single source and choose it.",
     "kind": "text"
   },
   {
@@ -2695,6 +2695,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.kill.confirmName",
+    "text": "Type the name to confirm. The switch takes effect within two seconds.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.kill.confirmSecondText",
     "text": "You confirm that this switch stays in place. Check the target and the reason.",
     "kind": "text"
@@ -2785,6 +2790,16 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.kill.lookupFailed",
+    "text": "The names cannot be loaded right now. You can still switch off with the identifier.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.moreTargets",
+    "text": "There are more matches. Type more of the name.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.kill.noneTitle",
     "text": "No emergency stops",
     "kind": "title"
@@ -2846,22 +2861,22 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.app",
-    "text": "App identifier.",
+    "text": "Type the name of the app and choose it. An identifier works too.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.connector",
-    "text": "Integration name.",
+    "text": "Type the name of the integration and choose it.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.owner",
-    "text": "Identifier of the owner.",
+    "text": "Type the name of the owner and choose it. An identifier works too.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.release",
-    "text": "Version identifier.",
+    "text": "Type the name of the app and the version number and choose it. An identifier works too.",
     "kind": "text"
   },
   {
@@ -2876,7 +2891,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.view",
-    "text": "Data view name.",
+    "text": "Type the name of the data view and choose it.",
     "kind": "text"
   },
   {
@@ -2907,6 +2922,16 @@
   {
     "key": "features/admin/i18n:adminArea.kill.triggerIntro",
     "text": "Choose the narrowest level that stops the problem. The further down, the more is affected.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.useId",
+    "text": "Use the identifier “{id}”",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.useIdHint",
+    "text": "No name found. Check the impact before you switch off.",
     "kind": "text"
   },
   {
@@ -25003,6 +25028,11 @@
     "key": "i18n:base.ui.command.title",
     "text": "Command palette",
     "kind": "title"
+  },
+  {
+    "key": "i18n:base.ui.confirm.anyCase",
+    "text": "Upper and lower case do not matter.",
+    "kind": "text"
   },
   {
     "key": "i18n:base.ui.confirm.cancel",

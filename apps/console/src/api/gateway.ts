@@ -54,6 +54,19 @@ export interface PlatformHalt {
   /** Writes wait, reading goes on; absent from an older gateway. */
   readonly update?: boolean;
   readonly update_message_key?: string;
+  /**
+   * Whether the app named in the question was stopped; `null` while the gateway
+   * does not know, absent without an app or from an older gateway.
+   */
+  readonly app_stopped?: boolean | null;
+}
+
+/** The open app a halt question is asked for (`GET /gw/v1/halt?app_id=...`). */
+export interface OpenApp {
+  readonly app_id: string;
+  readonly app_slug: string;
+  /** Release id, as in the RPC envelope. */
+  readonly version: string;
 }
 
 /** Answer of `POST /gw/v1/auth/logout`: the IdP end-session URL, if any. */

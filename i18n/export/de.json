@@ -1521,7 +1521,7 @@
   },
   {
     "key": "features/admin/i18n/suite:suiteAdmin.adminArea.kill.targetHint.source",
-    "text": "„platform:“ mit dem Namen des Add-ons, für eine einzelne Anbindung danach ein Schrägstrich und ihr Name, z. B. platform:paperless oder platform:core:rag für ein Profil des Kerns",
+    "text": "Name des Add-ons oder einer einzelnen Anbindung eingeben und auswählen.",
     "kind": "text"
   },
   {
@@ -2695,6 +2695,11 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.kill.confirmName",
+    "text": "Geben Sie den Namen zur Bestätigung ein. Die Abschaltung wirkt innerhalb von zwei Sekunden.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.kill.confirmSecondText",
     "text": "Sie bestätigen, dass diese Abschaltung bestehen bleibt. Prüfen Sie Ziel und Grund.",
     "kind": "text"
@@ -2785,6 +2790,16 @@
     "kind": "text"
   },
   {
+    "key": "features/admin/i18n:adminArea.kill.lookupFailed",
+    "text": "Die Namen lassen sich gerade nicht laden. Mit der Kennung können Sie trotzdem abschalten.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.moreTargets",
+    "text": "Es gibt weitere Treffer. Geben Sie mehr vom Namen ein.",
+    "kind": "text"
+  },
+  {
     "key": "features/admin/i18n:adminArea.kill.noneTitle",
     "text": "Keine Abschaltungen",
     "kind": "title"
@@ -2846,22 +2861,22 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.app",
-    "text": "Kennung der App.",
+    "text": "Name der App eingeben und auswählen. Eine Kennung geht auch.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.connector",
-    "text": "Name der Verbindung.",
+    "text": "Name der Verbindung eingeben und auswählen.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.owner",
-    "text": "Kennung der verantwortlichen Person.",
+    "text": "Name der verantwortlichen Person eingeben und auswählen. Eine Kennung geht auch.",
     "kind": "text"
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.release",
-    "text": "Kennung der Version.",
+    "text": "Name der App und Nummer der Version eingeben und auswählen. Eine Kennung geht auch.",
     "kind": "text"
   },
   {
@@ -2876,7 +2891,7 @@
   },
   {
     "key": "features/admin/i18n:adminArea.kill.targetHint.view",
-    "text": "Name der Datensicht.",
+    "text": "Name der Datensicht eingeben und auswählen.",
     "kind": "text"
   },
   {
@@ -2907,6 +2922,16 @@
   {
     "key": "features/admin/i18n:adminArea.kill.triggerIntro",
     "text": "Wählen Sie die engste Ebene, die das Problem stoppt. Je weiter unten, desto mehr ist betroffen.",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.useId",
+    "text": "Kennung „{id}“ verwenden",
+    "kind": "text"
+  },
+  {
+    "key": "features/admin/i18n:adminArea.kill.useIdHint",
+    "text": "Kein Name gefunden. Prüfen Sie die Auswirkungen, bevor Sie abschalten.",
     "kind": "text"
   },
   {
@@ -25003,6 +25028,11 @@
     "key": "i18n:base.ui.command.title",
     "text": "Befehlspalette",
     "kind": "title"
+  },
+  {
+    "key": "i18n:base.ui.confirm.anyCase",
+    "text": "Groß- und Kleinschreibung spielt keine Rolle.",
+    "kind": "text"
   },
   {
     "key": "i18n:base.ui.confirm.cancel",
