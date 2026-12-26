@@ -548,6 +548,9 @@ services:
       # of the builder MCP server; the control-plane API is reached there too
       # (PAPAIA_STUDIO_API_URL defaults to the public URL; https is required).
       PAPAIA_STUDIO_BUILDER_RESOURCE_URL: ${PAPAIA_STUDIO_PUBLIC_URL}/builder/mcp
+      # The calls connect to the gateway on the shell network, path and Host header
+      # unchanged: inside the network nobody answers on the port of the public URL.
+      PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN: ${PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN:-http://gateway:8080}
       PAPAIA_STUDIO_BUILDER_CLIENT_ID: papaia-studio-builder-mcp
       PAPAIA_STUDIO_BUILDER_CLIENT_SECRET: ${PAPAIA_STUDIO_BUILDER_CLIENT_SECRET:-}
       PAPAIA_STUDIO_BUILDER_HOST: 0.0.0.0

@@ -297,6 +297,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Compose stack:** the builder MCP server calls the gateway at its address inside the stack. It called the public
+  address, where nobody answers inside the networks, so no chat client could sign in.
 - **Idle timeout:** a page that is merely open no longer keeps its session alive (ADR-0111). Until now its own question for
   the platform halt renewed the session every minute, so the idle timeout (1 hour by default) never came, and on a kiosk
   only the browser ended an idle session. **People are now asked to sign in again after an hour without use**, also with an
