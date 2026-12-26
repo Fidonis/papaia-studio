@@ -110,6 +110,23 @@ Es genügt eine dieser Personen. Stehen zwei Freigaben auf der Seite, braucht es
 - Kann niemand mehr entscheiden, etwa weil eine Gruppe gelöscht wurde, ändert die Verwaltung die Regel und wählt auf
   der Prüfseite **Neu zuordnen**. Sie nennt einen Grund; bereits erteilte Freigaben zählen dann nicht mehr.
 
+## Festlegen, wer freigibt (Verwaltung)
+
+Unter **Verwaltung › Freigaben** legt die Verwaltung fest, wer zustimmen muss, bevor andere eine App nutzen. Solange dort
+nichts gespeichert ist, gilt das Profil der Organisation; die Seite zeigt, was es vorgibt.
+
+1. **Schnell anfangen:** „Einfach“ (Apps für ein Team sind sofort nutzbar, bei persönlichen oder vertraulichen Daten
+   stimmt jemand zu) oder „Ausgewogen“ (bei beiden stimmt vorher jemand zu). Das füllt nur das Formular aus.
+2. **Wer gibt frei?** Suchen Sie Personen, Gruppen oder Rollen. Eine davon genügt; tragen Sie eine Vertretung mit ein.
+   Mit **Zweite Freigabe hinzufügen** sind zwei Zustimmungen nötig.
+3. **Sofort nutzbar, danach prüfen:** Geben Sie an, wie viele Arbeitstage Zeit ist und was danach geschieht.
+4. **Zusätzliche Freigaben** verlangen eine weitere Zustimmung für eine Anbindung, eine Datenquelle, ein Ziel oder ein Team.
+5. **Änderung ansehen und speichern** zeigt in Sätzen, was sich ändert. Es gilt ab der nächsten Version einer App. Ist das
+   Vier-Augen-Prinzip der Plattform an, bestätigt eine zweite Person aus der Verwaltung.
+
+Harmlose Apps brauchen nie eine Freigabe. Bei besonders geschützten Daten stimmen immer zwei Personen zu. Beides lässt sich
+nicht ändern. „Noch niemand aus dieser Gruppe war angemeldet“ heißt: Studio kennt die Mitglieder erst nach ihrer ersten Anmeldung.
+
 ## Rechte an den Einträgen prüfen
 
 **Was sich ändert** nennt je Tabelle, wer lesen, anlegen, ändern und löschen darf und ob das für alle

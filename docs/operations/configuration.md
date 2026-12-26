@@ -358,6 +358,7 @@ empty list and `link_allow_unlisted: false` every link is refused (ADR-0025, ADR
 | `DataSource` | Database, web service or file behind data views, by secret reference | [admin.md](../guides/admin.md#data-views) |
 | `View` | Data view: source, query, parameters, columns, class, owner, purpose, k | [admin.md](../guides/admin.md#data-views) |
 | `LlmBackend` | Endpoint, model aliases, key reference, `location`, `max_class` | [admin.md](../guides/admin.md#model-catalog) |
+| `ApprovalRules` | Who approves a version; the single document `default` | [approval-rules.md](../architecture/approval-rules.md) |
 | `RoleMapping` | Documents which roles the realm sends; the gateway reads the claims (`PAPAIA_STUDIO_CLAIM_*`), not sent by `admin apply` | [admin.md](../guides/admin.md#role-mapping) |
 | `BuilderClient` | External MCP client registration with class ceiling and switch; registered in the console, not sent by `admin apply` | [ADR-0008](../adr/0008-builder-clients-data-ceiling.md), [ADR-0099](../adr/0099-registered-chat-clients.md) |
 

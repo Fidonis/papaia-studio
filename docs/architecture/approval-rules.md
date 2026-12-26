@@ -46,11 +46,16 @@ groups; a client may send it back or leave it out. An empty document (`{}`) retu
   preset answers), `mode`, `days`, `on_overdue` and `entries`;
 - `additional`: `when`, `known` (the connection, source, target or team exists) and `entry`;
 - an entry has `key`, `origin`, `because`, `reachable` (false: nobody can decide it, such versions wait) and
-  `alternatives` with `kind`, `id`, `label`, `problem` (`person_inactive`, `group_missing`, `group_empty`,
-  `role_empty` or `null`);
-- `pending_change`: the change that waits for a second administrator;
+  `alternatives` with `kind`, `id`, `label`, `problem` (`person_inactive`, `person_erased`, `group_missing`,
+  `group_empty`: nobody of it has signed in yet, `role_empty` or `null`); `only_one`: a single person can decide it;
+- `profile_rows`: what the organisation profile alone says for T and H; a row the document leaves out follows it;
+- `pending_change` and `pending_document`: the change that waits to be confirmed, and the document it would put in force;
 - `live_below`: running versions without an approval today's rules ask for (`app_id`, `app_name`,
   `app_slug`, `release_number`, `tier`, `needs`). They keep running.
+
+Configuration as code: `kind: ApprovalRules`, `metadata.name: default`, `spec` as above. `papaia-studio admin apply`
+proposes the change, `admin export` writes ids without names. A person whose data were erased has an id that starts
+with `erased:`; it matches nobody.
 
 Errors: `422 invalid_document` (shape, or something no document can say), `approver_unknown`,
 `approver_group_unknown` (with `approver`; a vanished person or group the document already names is kept),

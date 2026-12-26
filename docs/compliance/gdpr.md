@@ -99,6 +99,13 @@ enable a process, favourites and recently used apps.
   principal id before anybody approves.
 - Coordinators see the number of entries per list before they approve. The copy contains the entries; an
   approved erasure deletes exactly those the search found and records each one in the erasure journal.
+- **People who may approve** ([ADR-0109](../adr/0109-administrators-decide-who-approves-a-version.md)): the
+  approval rules name people, and every version and review keeps the names of those who could have
+  approved it. The copy says where the person is named. An erasure replaces account id and name by the
+  person's pseudonym of the audit trail, in the rules, in changes of the rules, in versions and in reviews. Which
+  approvals were needed and which decisions were made stays; a decision the person gave is a record the
+  organisation keeps (below). A rule that named the person lets nobody pass: versions wait, the page
+  "Approvals" warns and administrators get a task.
 - The processes themselves are records of papaia Flow and stay there. Ask for access or erasure in Flow
   separately.
 - A request opened before this version names no lists. Open a new one to cover them.
