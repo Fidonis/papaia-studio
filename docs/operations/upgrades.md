@@ -164,6 +164,8 @@ after the update; reckon with half a minute without Studio on one host.
 - **Migration 0036** adds three columns to `subject_requests`; no setting changes. Erasure requests opened
   before the upgrade do not name the person's started and requested workflows, favourites and recent
   apps: open a new request to cover them.
+- **Migrations 0037 and 0038** add what the approval rules need: who may decide an entry of a review, and which version
+  ran when the review was opened. Reviews opened before the upgrade are read by their role names as until now.
 - **Updates from now on.** With the papaia add-on, saving is refused while `papaia-ctl upgrade` holds the
   write lock (`STUDIO-HALT-003`, ADR-0100). Reading goes on until the containers restart.
 
@@ -191,7 +193,7 @@ this for the whole installation.
 
 Stand-alone: put the files of the previous release back, set `PAPAIA_STUDIO_VERSION` to it and follow
 [Restore](backup-restore.md#restore). The version alone does not lead back: `migrate` of the previous
-release ends with status 3 (`Can't locate revision identified by '0036'`) and nothing starts. What was
+release ends with status 3 (`Can't locate revision identified by '0038'`) and nothing starts. What was
 entered or released after the backup is gone, and what was erased after it is back: open those erasures
 again.
 

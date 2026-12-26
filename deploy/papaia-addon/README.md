@@ -140,7 +140,7 @@ tells people with a Studio role that Studio is not reachable.
 
 Each caller reaches the routes it needs and nothing else: the task routes, and for `flow-console` the
 list of the person's apps with id, name and description. Everything else answers 403 and is recorded.
-Flow reaches Studio only once its own release joins `…-papaia-studio-modules`. Until then Flow says
+Flow reaches Studio from release 0.2.0 on, which joins `…-papaia-studio-modules`. An older Flow says
 that Studio's apps cannot be fetched, and its task list says to everyone that Studio is not reachable,
 with or without the pairing. Nothing in Studio can switch that line off.
 
