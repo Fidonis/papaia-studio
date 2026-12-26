@@ -50,6 +50,11 @@ FORMS = [
 SIGNED_OUT = "/_kit/signed-out"
 
 
+def _origin(url: str) -> str:
+    parts = urlsplit(url)
+    return f"{parts.scheme}://{parts.netloc}"
+
+
 @pytest.fixture
 async def console(control_plane: FakeControlPlane) -> AsyncIterator[Harness]:
     h = build_harness(control_plane, console=_frame())
@@ -247,6 +252,16 @@ async def test_appearance_and_language_lead_to_my_area_without_a_write(
     # Nothing in Studio remembers the choice: the next document is as before.
     page = await platform.client.get("/catalog", headers=HTML)
     assert page.text.startswith('<!doctype html>\n<html lang="de">')
+
+
+async def test_the_policy_of_the_page_lets_the_forms_reach_my_area(platform: Harness) -> None:
+    """Browsers check the target of the redirect too; a blocked form does nothing at all."""
+    await platform.login()
+    page = await platform.client.get("/catalog", headers=HTML)
+    targets = re.search(r"form-action ([^;]+);", page.headers["content-security-policy"])
+    assert targets is not None
+    me = urlsplit(_me_url())
+    assert targets.group(1).split() == ["'self'", _origin(ISSUER), f"{me.scheme}://{me.netloc}"]
 
 
 @pytest.mark.parametrize(("path", "name", "value"), FORMS[1:])

@@ -27,7 +27,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
-from urllib.parse import parse_qsl, quote, urlencode
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from markupsafe import Markup
 from papaia_kit import __version__ as KIT_VERSION  # noqa: N812 - a constant
@@ -415,6 +415,12 @@ class ConsoleFrame:
         me = catalog.surface("me") if catalog is not None else None
         return me.public_url if me is not None else None
 
+    def _my_area_origin(self) -> str | None:
+        parts = urlsplit(self.my_area() or "")
+        if parts.scheme not in {"http", "https"} or not parts.netloc:
+            return None
+        return f"{parts.scheme}://{parts.netloc}"
+
     @property
     def platform_dir(self) -> Path | None:
         """The folder of the catalog (the logo lies next to it)."""
@@ -584,7 +590,10 @@ class ConsoleFrame:
         """
         base = self.public_url.rstrip("/")
         frames = self.app_origin or "'none'"
-        forms = " ".join(("'self'", self.issuer_origin)) if self.issuer_origin else "'self'"
+        # Signing out ends at the issuer; language and appearance end in My area, on
+        # its own host. The browser checks the target of the redirect as well.
+        targets = dict.fromkeys(filter(None, (self.issuer_origin, self._my_area_origin())))
+        forms = " ".join(("'self'", *targets))
         scripts = " ".join(
             (base + self.assets.script, base + "/assets/", f"{base}/_kit/{KIT_VERSION}/js/shell.js")
         )

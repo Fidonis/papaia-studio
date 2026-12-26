@@ -297,6 +297,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Dark mode and language as part of the papaia platform:** the buttons in the frame did nothing, because the page's
+  content security policy kept their forms from leading to My area on its own host.
 - **Compose stack:** the builder MCP server calls the gateway at its address inside the stack. It called the public
   address, where nobody answers inside the networks, so no chat client could sign in.
 - **Idle timeout:** a page that is merely open no longer keeps its session alive (ADR-0111). Until now its own question for
