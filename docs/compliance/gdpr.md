@@ -106,6 +106,8 @@ enable a process, favourites and recently used apps.
   approvals were needed and which decisions were made stays; a decision the person gave is a record the
   organisation keeps (below). A rule that named the person lets nobody pass: versions wait, the page
   "Approvals" warns and administrators get a task.
+- **Copies of apps** keep who worked on the original only as pseudonyms of the audit trail, without account id or name.
+  Separation of duties needs them, also after the original was erased.
 - The processes themselves are records of papaia Flow and stay there. Ask for access or erasure in Flow
   separately.
 - A request opened before this version names no lists. Open a new one to cover them.

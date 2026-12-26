@@ -192,6 +192,7 @@ Further rules add people for a connection, a data source, a target or a team.
 - The rules count from the next version. Running versions keep running; those below the rules are listed. A version that
   was accepted but does not run yet, or comes back by a rollback, is checked against today's rules: if they ask for more
   than it has, a review opens and the running version stays.
+- After a rejection every new version is reviewed before use until one is approved, whatever the rule says.
 - Who approves a share follows from the audience it reaches. A group nobody of which has signed in yet counts as large.
 - Uploaded files are approved even where the rule says "no approval".
 - When a group was deleted or a person left, versions wait and you get a task. Change the rule, then choose

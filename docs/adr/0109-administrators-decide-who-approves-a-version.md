@@ -59,9 +59,13 @@ other configuration document. The rules and the one function that applies them a
   delayed promotion, a rollback and a restore today's rules are asked again: if they want more than the version has, a
   review opens and the running version stays. A version that never met its requirement owes its review whenever it runs
   again, with its old deadline, and one a review rejected never runs again. All ways share one function.
+- **After a rejection** every version others can open is reviewed before use until one is approved, also when the rule says
+  "live first" or "no approval"; the preview says so.
+- **A late approval** does not replace a version that went live since its review was opened. The version stays approved,
+  and an owner of the app puts it live.
 - **Checked at the decision.** Membership counts when somebody decides, not when the review was opened.
   Groups match by directory id only. After a change of groups reported by the identity provider, a decision
-  through a group needs a new sign-in, and a delegation given through it ends. A delegation ends too when its giver no
+  through a group needs a new sign-in, and a delegation given through it ends; roles count as groups here, because they come from them. A delegation ends too when its giver no
   longer belongs, and nobody can delegate to an author. People named by name or group need no reviewer qualification (Q4), like
   information security and data protection: naming them is the administrators' decision.
 - **Two people.** While the platform's four eyes are on, the author decides nothing and two entries need two

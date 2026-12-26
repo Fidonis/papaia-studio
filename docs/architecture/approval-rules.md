@@ -72,8 +72,20 @@ promotion, `:rollback` and `:restore`. It asks today's rules as if the same file
   entry today's rules ask for: it runs.
 - **Live first.** It runs with an open review. A version that owed one before gets it back with its old deadline; once that
   has passed, it is reviewed before use.
+- **After a rejection.** Until a version of the app is approved, every version that others can open is reviewed before use
+  (preview: `reason: rejected`).
 - **Not enough.** The version becomes `pending_review`, a review opens and the running version stays. `:promote` and
   `:rollback` answer `200` with that status.
+
+The deadline of "live first" is the earliest one that a version which ran since the last approved one still lacks: going back
+in between, or replacing the version, starts no new period.
+
+An approval puts its version live only while the version still runs that ran when the review was opened
+(`reviews.running_release_id`; the overdue job's private copy counts as that version). Otherwise the version stays approved,
+the review says `waits_for_owner: true`, the author and the owners are told, and `:promote` puts it live. Entries are compared
+with their number: two entries for one group are two approvals.
+
+Whoever decides about a version locks the app, then the version, then the review (`common.lock_apps`, `reviews._load`).
 
 The overdue job alone goes another way (`turn_private`): only to the private copy, and the shares in force wait again.
 
@@ -81,14 +93,17 @@ A share takes effect only in `free_shares.put_in_force`: with the running versio
 wider audience did, or nobody has to. An app that is shared is never harmless, whatever reach its manifest names.
 
 "Uploaded" and "who wrote it" come from `services/provenance.py`: the commits since the approved versions a version builds on,
-and every commit that wrote a file no approved version has, also in the apps it was copied from.
+and every commit that wrote a file no approved version has, also in the apps it was copied from. A copy keeps that part itself
+(`apps.origin`: pseudonyms of the authors, and whether an uploaded file is in it), so it can be decided after the original was
+erased. Where the origin of an older copy is gone, nobody can approve (`409 history_incomplete`), but everybody who decides
+can reject or ask for changes.
 
 `tests/test_approval_gate.py` lists every caller of these functions; a new one fails the test.
 
 ## What versions and reviews say
 
 - `GET …/publish-preview`: `approval` with `when` (`none`, `live_first`, `before_use`), `reason` (`harmless`,
-  `unchanged`, `rule`, `required`, `import`, `service_account`, `owed`), `entries`, `days`, `distinct_people`,
+  `unchanged`, `rule`, `required`, `import`, `service_account`, `owed`, `rejected`), `entries`, `days`, `distinct_people`,
   `rules_version`. `approvers` keeps the keys of the entries.
 - A review and `release.review` have `entries` next to `required_roles`, which holds their keys. `role` in claim,
   approve, reject, request-changes and delegate takes a key; for an entry of one role it is the role's name, as before.

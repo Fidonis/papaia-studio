@@ -22,6 +22,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   - A delegated approval ends when the identity provider reports a change of the giver's groups.
   - Tightened rules also count for versions that were accepted and do not run yet. Then `:promote` and `:rollback` answer
     with `pending_review`, and the running version stays. A group nobody of which has signed in counts as large.
+  - A late approval no longer replaces a version that went live meanwhile: the version stays approved, the owners are told and
+    decide (`waits_for_owner`). Two entries for the same group are two approvals.
+  - After a rejection every version others can open is reviewed before use until one is approved. Going back to an earlier
+    version in between starts no new deadline.
+  - A copy can be decided after its original was erased: it keeps the authors as pseudonyms. A reviewer can always reject.
+  - A decision and a promotion at the same time no longer block each other. Database migration 0038.
 - PostgreSQL comes from an own image, `papaia-studio-postgres` (ADR-0101): the official PostgreSQL 16.16
   image on Alpine without the Go helper `gosu`, with the fixed busybox and `krb5-libs`. The scan
   finds nothing on both platforms, and the 26 exceptions in `.trivyignore.yaml` are gone. Server, sort

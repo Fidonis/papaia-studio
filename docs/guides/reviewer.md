@@ -29,6 +29,10 @@ enough. Two approvals on the page are two decisions.
 - When nobody can decide any more, for example because a group was deleted, administrators change the rule and choose
   **Reassign** on the review page. They give a reason; approvals given so far no longer count.
 
+- If another version went live while you were deciding, your approval does not replace it. The app's owners are told and
+  can put the approved version live.
+- After you reject a version, every new one is reviewed before use until one is approved.
+
 ## My tasks
 
 "Meine Aufgaben" ("My tasks") lists everything that waits for your decision (your own

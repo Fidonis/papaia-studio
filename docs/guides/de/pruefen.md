@@ -110,6 +110,9 @@ Es genügt eine dieser Personen. Stehen zwei Freigaben auf der Seite, braucht es
   das Vier-Augen-Prinzip der Plattform aus ist.
 - Kann niemand mehr entscheiden, etwa weil eine Gruppe gelöscht wurde, ändert die Verwaltung die Regel und wählt auf
   der Prüfseite **Neu zuordnen**. Sie nennt einen Grund; bereits erteilte Freigaben zählen dann nicht mehr.
+- Läuft inzwischen eine andere Version, ersetzt Ihre Freigabe sie nicht. Die Verantwortlichen der App bekommen Bescheid und
+  schalten die freigegebene Version bei Bedarf frei.
+- Nach einer Ablehnung wird jede neue Version erst geprüft und dann genutzt, bis eine freigegeben ist.
 
 ## Festlegen, wer freigibt (Verwaltung)
 
