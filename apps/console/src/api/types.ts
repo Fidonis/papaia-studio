@@ -194,6 +194,12 @@ export function publishOutcomeOf(release: PublishRequestResult): PublishOutcome 
 export type EntryKey = Schemas["ReviewRoleIn"]["role"];
 /** One decision a version needs; any one of its alternatives gives it. */
 export type ApprovalEntry = Schemas["ApprovalEntryOut"];
+/** The approval rules with their effect, warnings and running versions below them. */
+export type ApprovalRules = Schemas["ApprovalRulesOut"];
+export type ApprovalRuleOptions = Schemas["ApprovalRuleOptionsOut"];
+export type RuleRow = Schemas["RuleRowOut"];
+export type RuleEntry = Schemas["RuleEntryOut"];
+export type RuleApprover = Schemas["RuleApproverOut"];
 /** Who approves a version and when, as the preview says it. */
 export type VersionApproval = Schemas["ApprovalOut"];
 export type ReviewSummary = Schemas["ReviewOut"];
@@ -303,5 +309,6 @@ export const CONFIG_COLLECTIONS = [
   "clearances",
   "qualification-courses",
   "tenant-settings",
+  "approval-rules",
 ] as const;
 export type ConfigCollection = (typeof CONFIG_COLLECTIONS)[number];

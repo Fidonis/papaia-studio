@@ -69,6 +69,10 @@ function Steps({ setup }: { readonly setup: AdminSetup }): ReactNode {
         <p className="meta">{t(`adminArea.setup.reviewers.source.${setup.four_eyes.source}`)}</p>
         <p className="meta">{on ? t("adminArea.setup.reviewers.onHint") : t("adminArea.setup.reviewers.offHint")}</p>
         <p>{t("adminArea.setup.reviewers.count", { count: number(setup.reviewers) })}</p>
+        <p>{t("adminArea.setup.reviewers.rules")}</p>
+        <p>
+          <Link className="btn btn--secondary btn--sm" to="/admin/approvals">{t("adminArea.setup.reviewers.rulesAction")}</Link>
+        </p>
         {setup.second_reviewer_missing ? (
           <Alert tone="warning" title={t("adminArea.setup.reviewers.missing")} live="polite">
             <p>

@@ -9,7 +9,7 @@ import type { SubjectRequestDetail } from "../../api/types";
 import { Alert } from "../../components/Feedback";
 import { useI18n } from "../../i18n";
 
-const LISTS = ["flow_run_starts", "flow_enable_requests", "personal_apps"] as const;
+const LISTS = ["flow_run_starts", "flow_enable_requests", "personal_apps", "approver_names"] as const;
 
 /** Entries per list; an older control plane names none. */
 export function listEntries(detail: SubjectRequestDetail): readonly { readonly table: (typeof LISTS)[number]; readonly entries: number }[] {

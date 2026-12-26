@@ -47,6 +47,8 @@ export const adminAreaEn: Widen<typeof adminAreaDe> = {
       intro: "People who build apps get the Studio author role in the platform's user management.",
     },
     reviewers: {
+      rules: "Who has to agree before an app is used is decided under “Approvals”.",
+      rulesAction: "Set up approvals",
       title: "Who reviews",
       intro: "Versions with new or wider permissions are reviewed by a person with the Studio reviewer role.",
       setting: "Approvals: four-eyes principle",
