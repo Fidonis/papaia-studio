@@ -62,7 +62,6 @@ export const approvalsEn: Widen<typeof approvalsDe> = {
   remove: "Remove {name}",
   addSecond: "Add a second approval",
   removeSecond: "Remove the second approval",
-  bothNeeded: { one: "This approval is needed.", other: "All {count} approvals are needed." },
   start: {
     title: "Quick start",
     text: "A template only fills in the form. Nothing is saved until you confirm it.",

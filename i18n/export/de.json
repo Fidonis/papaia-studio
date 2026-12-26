@@ -55,16 +55,6 @@
     "kind": "title"
   },
   {
-    "key": "features/admin/i18n/approvals:approvals.bothNeeded.one",
-    "text": "Diese Freigabe ist nötig.",
-    "kind": "text"
-  },
-  {
-    "key": "features/admin/i18n/approvals:approvals.bothNeeded.other",
-    "text": "Alle {count} Freigaben sind nötig.",
-    "kind": "text"
-  },
-  {
     "key": "features/admin/i18n/approvals:approvals.confirmTitle",
     "text": "Das ändert sich",
     "kind": "title"

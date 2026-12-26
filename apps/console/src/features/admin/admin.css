@@ -277,4 +277,5 @@
 .approval-changes dt { font-weight: var(--weight-medium); }
 .approval-changes dd { margin: 0; overflow-wrap: anywhere; }
 .approval-changes__when { color: var(--color-text-muted); }
-.approval-hint { flex: 1 1 14rem; margin: 0; align-self: center; }
+/* Long labels wrap instead of widening the page on a phone. */
+.approval-form .btn { white-space: normal; text-align: start; height: auto; max-width: 100%; }

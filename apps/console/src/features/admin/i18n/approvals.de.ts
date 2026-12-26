@@ -59,7 +59,6 @@ export const approvalsDe = {
   remove: "{name} entfernen",
   addSecond: "Zweite Freigabe hinzufügen",
   removeSecond: "Zweite Freigabe entfernen",
-  bothNeeded: { one: "Diese Freigabe ist nötig.", other: "Alle {count} Freigaben sind nötig." },
   start: {
     title: "Schnell anfangen",
     text: "Eine Vorlage füllt nur das Formular aus. Gespeichert wird erst, wenn Sie es bestätigen.",
