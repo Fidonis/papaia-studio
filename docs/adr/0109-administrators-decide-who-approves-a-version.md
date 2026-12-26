@@ -48,22 +48,29 @@ other configuration document. The rules and the one function that applies them a
 - **Fixed additions.** A row for H replaces the automatic information-security approval for outgoing
   targets, because an administrator already enabled the target. The works council's approval stays on top.
 - **From outside.** Uploaded files count as from outside until a review approved a version that contains
-  them, also through a private version or a copy of the app; with those, and for service accounts, "no
+  them, also through a private version, an older commit, a restored state, or a copy of the app and its copies. What counts
+  is the content: "an approved version came later" is not "the approved version contains it". With those, and for service accounts, "no
   approval" does not apply and the preset's approvers decide.
 - **Frozen.** Requirement, names and the version of the rules are stored with the version and with its
-  review. Changed rules count from the next version. Entries are named by a key of at most 32
+  review. A running version stays as decided, and changed rules count from its next version. Entries are named by a key of at most 32
   characters: the role for an entry of one role, else a digest of the alternatives, so no column is widened
   and earlier reviews, clients and the works council's feed keep working.
+- **Not live yet.** A version that was accepted but does not run is no decided case. At the last approval, a promotion, a
+  delayed promotion, a rollback and a restore today's rules are asked again: if they want more than the version has, a
+  review opens and the running version stays. A version that never met its requirement owes its review whenever it runs
+  again, with its old deadline, and one a review rejected never runs again. All ways share one function.
 - **Checked at the decision.** Membership counts when somebody decides, not when the review was opened.
   Groups match by directory id only. After a change of groups reported by the identity provider, a decision
-  through a group needs a new sign-in. A delegation ends when its giver no longer belongs, and nobody can
-  delegate to an author. People named by name or group need no reviewer qualification (Q4), like
+  through a group needs a new sign-in, and a delegation given through it ends. A delegation ends too when its giver no
+  longer belongs, and nobody can delegate to an author. People named by name or group need no reviewer qualification (Q4), like
   information security and data protection: naming them is the administrators' decision.
 - **Two people.** While the platform's four eyes are on, the author decides nothing and two entries need two
   people. While they are off, one person may decide every entry in T and H; K always needs two people. This
   replaces the exception for `approver_not_distinct` in ADR-0106 for T and H, with or without a document.
 - **Shares.** A share waits for the next review of the app. Where nobody has to approve, it takes effect at once,
-  under the rule for the wider audience: the whole organisation, or more people than the preset's threshold, is H.
+  under the rule for the wider audience: the whole organisation, more people than the preset's threshold, or a group
+  nobody of which was seen, is H. The version's own tier never decides that. A shared app is at least T, also when its
+  manifest says "private", and a share opens only the version whose review counted it.
 - **No dead end.** An entry nobody can decide waits; the settings page warns and administrators get a
   task. They change the rule and reassign the review to it, with a reason. Reassigning drops the approvals
   given so far and never decides: where the rule asks for nobody, the preset's approvers are asked.
@@ -94,4 +101,5 @@ no queries to assistants, because `reviewed` stays false.
 ### Confirmation
 
 `packages/core/tests/test_approvals.py`, `services/control-plane/tests/test_approval_rules.py`,
+`services/control-plane/tests/test_approval_gate.py` (every way to a running version and to a share in force),
 `apps/console/test/approval.test.tsx`.

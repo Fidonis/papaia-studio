@@ -61,6 +61,30 @@ Errors: `422 invalid_document` (shape, or something no document can say), `appro
 `approver_group_unknown` (with `approver`; a vanished person or group the document already names is kept),
 `invalid_name`; `409 approvers_unchanged` when a reassignment would change nothing.
 
+## The one way to a running version
+
+Every way ends in `_go_live` (`services/apps.py`): a request, the last approval, `:promote`, the works council's delayed
+promotion, `:rollback` and `:restore`. It asks today's rules as if the same files were requested now:
+
+- **Refused.** A version a review rejected never runs again: `409 release_rejected`; a rollback passes over it. A request
+  for exactly the same files is reviewed before use.
+- **Enough.** Nothing to review against the last version that met its requirement, or the version's own review has every
+  entry today's rules ask for: it runs.
+- **Live first.** It runs with an open review. A version that owed one before gets it back with its old deadline; once that
+  has passed, it is reviewed before use.
+- **Not enough.** The version becomes `pending_review`, a review opens and the running version stays. `:promote` and
+  `:rollback` answer `200` with that status.
+
+The overdue job alone goes another way (`turn_private`): only to the private copy, and the shares in force wait again.
+
+A share takes effect only in `free_shares.put_in_force`: with the running version, and when the people who must approve the
+wider audience did, or nobody has to. An app that is shared is never harmless, whatever reach its manifest names.
+
+"Uploaded" and "who wrote it" come from `services/provenance.py`: the commits since the approved versions a version builds on,
+and every commit that wrote a file no approved version has, also in the apps it was copied from.
+
+`tests/test_approval_gate.py` lists every caller of these functions; a new one fails the test.
+
 ## What versions and reviews say
 
 - `GET …/publish-preview`: `approval` with `when` (`none`, `live_first`, `before_use`), `reason` (`harmless`,

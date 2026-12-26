@@ -21,7 +21,8 @@ Every approval names who may give it, for example "Pia Maier, Quality or Informa
 enough. Two approvals on the page are two decisions.
 
 - What counts is whether you belong at the moment you decide. After a change of your groups, sign in again.
-- An approval you hand to somebody else counts only while you belong yourself. You cannot hand it to anybody who
+- An approval you hand to somebody else counts only while you belong yourself. If your groups change afterwards, sign in
+  again and hand it over once more. You cannot hand it to anybody who
   worked on the version.
 - **Approved by the author** means that the person who built the version also approved it. That is possible only while the
   platform's four-eyes setting is off.

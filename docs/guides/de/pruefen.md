@@ -103,7 +103,8 @@ Jede nötige Freigabe nennt, wer sie erteilen darf, zum Beispiel „Pia Maier, Q
 Es genügt eine dieser Personen. Stehen zwei Freigaben auf der Seite, braucht es zwei Entscheidungen.
 
 - Es zählt, ob Sie im Moment der Entscheidung dazugehören. Hat sich Ihre Gruppe geändert, melden Sie sich neu an.
-- Eine Übertragung an eine andere Person gilt nur, solange Sie selbst dazugehören. An jemanden, der an der Version
+- Eine Übertragung an eine andere Person gilt nur, solange Sie selbst dazugehören. Ändern sich danach Ihre Gruppen,
+  melden Sie sich neu an und übertragen noch einmal. An jemanden, der an der Version
   mitgearbeitet hat, können Sie nicht übertragen.
 - **Selbst freigegeben** heißt: Die Person, die die Version gebaut hat, hat sie auch freigegeben. Das geht nur, wenn
   das Vier-Augen-Prinzip der Plattform aus ist.
@@ -123,6 +124,10 @@ nichts gespeichert ist, gilt das Profil der Organisation; die Seite zeigt, was e
 4. **Zusätzliche Freigaben** verlangen eine weitere Zustimmung für eine Anbindung, eine Datenquelle, ein Ziel oder ein Team.
 5. **Änderung ansehen und speichern** zeigt in Sätzen, was sich ändert. Es gilt ab der nächsten Version einer App. Ist das
    Vier-Augen-Prinzip der Plattform an, bestätigt eine zweite Person aus der Verwaltung.
+
+Laufende Apps laufen nach einer Änderung weiter. Eine Version, die noch nicht läuft oder durch Zurückrollen wiederkommt, wird
+an den heutigen Regeln gemessen: Verlangen sie mehr, als die Version hat, wird erst eine Prüfung angefragt, und die laufende
+Version bleibt. Eine Gruppe, aus der noch niemand angemeldet war, zählt beim Teilen als groß.
 
 Harmlose Apps brauchen nie eine Freigabe. Bei besonders geschützten Daten stimmen immer zwei Personen zu. Beides lässt sich
 nicht ändern. „Noch niemand aus dieser Gruppe war angemeldet“ heißt: Studio kennt die Mitglieder erst nach ihrer ersten Anmeldung.

@@ -12,6 +12,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Review after going live:** a new version no longer ends the open review of the version it replaces. The
   review passes on with its deadline until somebody decides, an overdue one acts on the version that runs, and
   every review shows all changes since the last version that met its requirement (ADR-0108).
+- **No way around an approval:** every way to a running version asks today's rules in one place (ADR-0109).
+  - A private version no longer puts a waiting share in force, and an app that is shared is reviewed like one, whatever
+    reach its manifest names. When an overdue version turns private, its shares wait again.
+  - A version that owed its review owes it again after a rollback, promotion or restore, with the old deadline. A version a
+    review rejected cannot be promoted, rolled back to or restored.
+  - An older commit, a restored state, a new draft and a copy of a copy keep the mark of an uploaded file, and whoever wrote
+    the files in them cannot approve them.
+  - A delegated approval ends when the identity provider reports a change of the giver's groups.
+  - Tightened rules also count for versions that were accepted and do not run yet. Then `:promote` and `:rollback` answer
+    with `pending_review`, and the running version stays. A group nobody of which has signed in counts as large.
 - PostgreSQL comes from an own image, `papaia-studio-postgres` (ADR-0101): the official PostgreSQL 16.16
   image on Alpine without the Go helper `gosu`, with the fixed busybox and `krb5-libs`. The scan
   finds nothing on both platforms, and the 26 exceptions in `.trivyignore.yaml` are gone. Server, sort
