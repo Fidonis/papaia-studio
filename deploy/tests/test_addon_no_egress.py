@@ -79,7 +79,7 @@ def test_no_service_names_a_host_address(compose: dict[str, Any]) -> None:
 
 def test_the_core_attaches_identity_provider_and_model_gateway(manifest: dict[str, Any]) -> None:
     attached = manifest["networks"]["attach"]
-    assert {"keycloak", "litellm"} <= set(attached)
+    assert {"keycloak", "model-gateway"} <= set(attached)
 
 
 def test_the_gateway_reaches_the_identity_provider_on_the_platform_network(
@@ -175,7 +175,7 @@ def test_the_main_key_of_the_model_gateway_is_never_asked_for(path: Any) -> None
 def test_the_catalog_seed_names_aliases_only(manifest: dict[str, Any]) -> None:
     (backend,) = [d for d in load_yaml_documents(CATALOG) if d["kind"] == "LlmBackend"]
     spec = backend["spec"]
-    assert spec["base_url"] == "http://litellm:4000/v1"
+    assert spec["base_url"] == "http://model-gateway:4000/v1"
     assert spec["credential_ref"] == "env:PAPAIA_STUDIO_SECRET_LITELLM"
     assert spec["models"] == {alias: alias for alias in ALIASES}
     # Not above what the manifest declares for the conversation alias, and not
@@ -205,7 +205,7 @@ def test_the_seed_creates_both_aliases_without_a_second_person(manifest: dict[st
     assert set(seeded) == ALIASES
     for alias, model in seeded.items():
         (backend,) = model.backends
-        assert str(backend.base_url).rstrip("/") == "http://litellm:4000/v1"
+        assert str(backend.base_url).rstrip("/") == "http://model-gateway:4000/v1"
         assert backend.model == alias
         assert backend.api_key_ref == "env:PAPAIA_STUDIO_SECRET_LITELLM"
         assert backend.location == "local"

@@ -30,15 +30,18 @@ requires:
   # 24  kit 0.4: `widgets`, free model names and lowered data classes in the
   #     platform catalog, which an older reader refused, and the flat `roles`
   #     claim in every exchanged token, by which Studio knows its base roles
-  addon_api: [24]
+  # 32  `model-gateway`, the neutral name of the model gateway: `networks.attach` and
+  #     `networks.isolated` may name it, `http://model-gateway:4000` answers on every network
+  #     the gateway joins, and `PAPAIA_MODEL_GATEWAY_URL` carries its address
+  addon_api: [32]
   # Data and Flow are optional neighbours: without them Studio runs and shows a
   # quiet state; installed, `upgrade` updates them first.
   addons:
     - {id: papaia-data, optional: true}
     - {id: papaia-flow, optional: true}
-# Fallback for cores that do not read `requires` yet: 1.14.0 is the first core
-# serving generation 24.
-papaia_compat: ">=1.14.0"
+# Fallback for cores that do not read `requires` yet: 1.16.0 is the first core
+# serving generation 32.
+papaia_compat: ">=1.16.0"
 description: "Governed internal apps: catalog, review, policy-enforcing gateway and sandboxed app host"
 
 # The software this add-on packages. `version` above counts the add-on itself;
@@ -105,7 +108,7 @@ networks:
   # (STU-13). What it needs of the platform is attached here instead.
   # nginx-proxy-manager serves the two hosts of `integration.nginx`; keycloak
   # answers the gateway's sign-in, token and key calls on its internal origin
-  # (https://keycloak:8443); litellm is the model gateway, called by alias with
+  # (https://keycloak:8443); model-gateway is the model gateway, called by alias with
   # Studio's own key; librechat reaches the builder MCP server at the public
   # studio URL and joins for the internal fallback URL (README).
   # qdrant-mcp (core profile `rag`) and knowledge-map-mcp (core profile
@@ -121,7 +124,7 @@ networks:
     - nginx-proxy-manager
     - keycloak
     - librechat
-    - litellm
+    - model-gateway
     - qdrant-mcp
     - knowledge-map-mcp
     - papaia-audit

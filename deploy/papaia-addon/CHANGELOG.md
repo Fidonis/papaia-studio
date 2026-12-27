@@ -7,6 +7,18 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Changed
+- **The model gateway is addressed as `model-gateway`** (contract generation 32, Fidonis/papaia#1009): the add-on
+  attaches it under that name, and the model catalog document and the seeded model entries point at
+  `http://model-gateway:4000/v1`. Requires papaia 1.16.0 or later.
+
+### Upgrade notes
+- **Upgrade the core to 1.16.0 first.** An older core refuses this version and names the missing generation.
+- Model entries that exist keep `http://litellm:4000/v1`: the seed only creates entries that are missing. That
+  address answers only while LiteLLM is the active model gateway. To follow the gateway, change the address of the
+  backends in the console, or apply `integration/papaia-studio/llm-catalog.yaml` for the catalog entry; both need
+  the usual approval. If `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS` is set and lists `litellm`, add `model-gateway` first.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added

@@ -3,12 +3,12 @@
 Runs [papaia Studio](https://github.com/Fidonis/papaia-studio) on a [papAIa](https://github.com/Fidonis/papaia)
 stack: employees build, share and run small internal apps under central governance, and the apps
 reach company data only through the papaia Studio gateway. The add-on reuses the stack's Keycloak for
-sign-in, its model gateway (LiteLLM) for language models, and the MCP servers of
+sign-in, its model gateway for language models, and the MCP servers of
 the platform (Paperless, Qdrant; optionally the wiki and the knowledge map) as connectors.
 
-**Requires papaia >= 1.14.0** (`addon_api` 24: the core accepts Studio's widgets, puts
-the roles into every exchanged token and joins the gateway to Flow's network while Flow is there; it
-includes the audit client certificate of 20, see "Audit rows", and the backup items and the restore
+**Requires papaia >= 1.16.0** (`addon_api` 32: the core gives its model gateway the neutral name
+`model-gateway`, accepts Studio's widgets, puts the roles into every exchanged token and joins the
+gateway to Flow's network while Flow is there; it includes the audit client certificate of 20, see "Audit rows", and the backup items and the restore
 action `erasure-replay` of 13 and 14). A core with an older contract generation refuses the install
 with a message naming the missing generations. Core 1.14.0 keeps the widgets out of the platform catalog, and
 its workplace (0.4) shows none: they appear with a later core and a workplace that reads them. Data (`papaia-data`) and Flow (`papaia-flow`) are
@@ -56,7 +56,7 @@ lives under the directory name `papaia-studio`, which must equal `name` in the m
 
 | Network | Internal | Members |
 |---|---|---|
-| `${PAPAIA_PROJECT:-papaia}-papaia-studio-net` (app network, subnet `PAPAIA_STUDIO_NET_SUBNET`) | yes | console, gateway, app-host, builder MCP; attached: nginx-proxy-manager, keycloak, librechat, litellm, qdrant-mcp, knowledge-map-mcp, papaia-audit, me-web; the workplace and Me by their confirmed pairings |
+| `${PAPAIA_PROJECT:-papaia}-papaia-studio-net` (app network, subnet `PAPAIA_STUDIO_NET_SUBNET`) | yes | console, gateway, app-host, builder MCP; attached: nginx-proxy-manager, keycloak, librechat, model-gateway, qdrant-mcp, knowledge-map-mcp, papaia-audit, me-web; the workplace and Me by their confirmed pairings |
 | `…-papaia-studio-backend` | yes | gateway, control plane, migration, PostgreSQL |
 | `…-papaia-studio-killlist` | yes | app-host, control plane (kill list, ADR-0012) |
 | `…-papaia-studio-connectors` | yes | gateway, demo connector |
@@ -70,7 +70,7 @@ Studio needs of the platform the core attaches to the app network instead:
   key and exchange calls to the issuer's origin connect to Keycloak's internal origin
   (`PAPAIA_STUDIO_OIDC_BACKCHANNEL_ORIGIN`, default `https://keycloak:8443`) with path and `Host`
   header unchanged. See "TLS trust".
-- **Model gateway** (`litellm`), see "Language models".
+- **Model gateway** (`model-gateway`), see "Language models".
 - **Audit store** (`papaia-audit`): the gateway delivers its audit rows to
   `https://papaia-audit:8443/v1/ingest`, see "Audit rows".
 - The builder MCP server calls the Studio URL on the gateway's internal origin
@@ -303,7 +303,7 @@ the next start of the control plane without a second person:
 alias: papaia-documents
 backends:
   - id: main
-    base_url: http://litellm:4000/v1
+    base_url: http://model-gateway:4000/v1
     model: papaia-documents
     api_key_ref: env:PAPAIA_STUDIO_SECRET_LITELLM
     location: local
@@ -322,8 +322,9 @@ its own (PLT-41, STU-13):
   aliases and writes it to the add-on `.env` as `PAPAIA_MODEL_KEY`; the gateway reads it as
   `PAPAIA_STUDIO_SECRET_LITELLM`. The platform's main key is never asked for.
 - The catalog seed (`integration/papaia-studio/seed/default/llm-models/`) creates `papaia-chat` and `papaia-structured` at
-  the first start, pointing at the gateway alias of the same name (`http://litellm:4000/v1`).
-  `integration/papaia-studio/llm-catalog.yaml` is the same content for `papaia-studio admin apply`.
+  the first start, pointing at the gateway alias of the same name (`http://model-gateway:4000/v1`).
+  `integration/papaia-studio/llm-catalog.yaml` is the same content for `papaia-studio admin apply`. Entries that exist
+  already keep their address (see the changelog).
 - Which model answers behind an alias is decided in the platform (`PAPAIA_DEFAULT_MODEL`, or the
   overlay of the model gateway); Studio is not reconfigured when it changes.
 - The data class a route may receive comes from the platform catalog only (block `models` of

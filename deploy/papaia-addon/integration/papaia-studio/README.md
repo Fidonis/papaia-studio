@@ -13,6 +13,6 @@ entries, a second one while four eyes are on). Name the file, not the directory:
 
 | File | Content |
 |---|---|
-| `llm-catalog.yaml` | LiteLLM of the papAIa stack as the local LLM backend |
+| `llm-catalog.yaml` | The model gateway of the papAIa stack as the local LLM backend |
 | `role-mapping.yaml` | papAIa realm roles and groups to papaia Studio roles; not sent by `admin apply` |
 | `builder-clients.yaml` | Example registration of a chat client, switched off; not sent by `admin apply`, register it in the console |

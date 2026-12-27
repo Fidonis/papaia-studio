@@ -10,7 +10,7 @@
 #       PAPAIA_STUDIO_NET_SUBNET); papaia-ctl attaches nginx-proxy-manager
 #       (the two hosts of `integration.nginx`: console and app-host), keycloak
 #       (sign-in, tokens and keys for the gateway), librechat (builder MCP
-#       server), litellm (model gateway), papaia-audit (the ingest of the
+#       server), model-gateway, papaia-audit (the ingest of the
 #       gateway's audit rows) and the MCP servers of the core profiles `rag`
 #       and `knowledge-map`.
 #   papaia-studio-backend    gateway, control plane, migration, database

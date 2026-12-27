@@ -51,17 +51,18 @@ def _networks_of(service: dict[str, Any]) -> set[str]:
 # --- manifest ----------------------------------------------------------------
 
 
-def test_manifest_requires_generation_24(manifest: dict[str, Any]) -> None:
+def test_manifest_requires_generation_32(manifest: dict[str, Any]) -> None:
     """A core with an older generation refuses the install instead of ignoring sections.
 
     20 includes 12 (ingress), 13 (`volumes`, the backup declaration), 14 (the
     reserved restore action `erasure-replay`) and the audit client certificate
     the core issues for papaia-studio before the add-on starts (20), the optional
     join of Flow's network (22), and with kit 0.4 the widgets in the catalog and
-    the roles in an exchanged token (24, ADR-0091).
+    the roles in an exchanged token (24, ADR-0091), and the neutral name of the
+    model gateway (32).
     """
-    assert manifest["requires"]["addon_api"] == [24]
-    assert manifest["papaia_compat"] == ">=1.14.0"
+    assert manifest["requires"]["addon_api"] == [32]
+    assert manifest["papaia_compat"] == ">=1.16.0"
 
 
 def test_data_and_flow_are_optional_neighbours(manifest: dict[str, Any]) -> None:
