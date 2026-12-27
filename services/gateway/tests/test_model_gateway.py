@@ -46,7 +46,7 @@ from papaia_studio_gateway.web import CSRF_HEADER
 ROOT = Path(__file__).resolve().parents[3]
 RECORDING = ROOT / "dist" / "conformance" / "model-recording.ndjson"
 ADDON = ROOT / "deploy" / "papaia-addon"
-GATEWAY = "http://litellm:4000/v1"
+GATEWAY = "http://model-gateway:4000/v1"
 #: Studio's module key as the core writes it (`PAPAIA_MODEL_KEY`); a test value.
 MODULE_KEY = "sk-module-papaia-studio-test"
 KEY_ENV = "PAPAIA_STUDIO_SECRET_LITELLM"
@@ -240,7 +240,7 @@ async def test_every_model_request_follows_the_model_suite_rules(gateway: Harnes
     await h.login(_identity())
     with respx.mock(assert_all_called=False) as router:
         recorder.mount(router)
-        router.route(host="litellm").pass_through()
+        router.route(host="model-gateway").pass_through()
         screens = await _post(h, "/gw/v1/builder/screens", {"description": "Offene Bestellungen"})
         assert screens.status_code == 200, screens.text
         recorder.answers.append(json.dumps({"reply": "Fertig.", "changes": []}))
