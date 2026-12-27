@@ -10,8 +10,7 @@ the platform (Paperless, Qdrant; optionally the wiki and the knowledge map) as c
 `model-gateway`, accepts Studio's widgets, puts the roles into every exchanged token and joins the
 gateway to Flow's network while Flow is there; it includes the audit client certificate of 20, see "Audit rows", and the backup items and the restore
 action `erasure-replay` of 13 and 14). A core with an older contract generation refuses the install
-with a message naming the missing generations. Core 1.14.0 keeps the widgets out of the platform catalog, and
-its workplace (0.4) shows none: they appear with a later core and a workplace that reads them. Data (`papaia-data`) and Flow (`papaia-flow`) are
+with a message naming the missing generations. Data (`papaia-data`) and Flow (`papaia-flow`) are
 optional neighbours: without them Studio runs and says so quietly where it matters; installed,
 `upgrade` updates them first. See "Working with Flow, Data, Me and the workplace".
 

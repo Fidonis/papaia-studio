@@ -15,9 +15,14 @@ operator has to do by hand are listed under `### Upgrade notes`.
 ### Upgrade notes
 - **Upgrade the core to 1.16.0 first.** An older core refuses this version and names the missing generation.
 - Model entries that exist keep `http://litellm:4000/v1`: the seed only creates entries that are missing. That
-  address answers only while LiteLLM is the active model gateway. To follow the gateway, change the address of the
-  backends in the console, or apply `integration/papaia-studio/llm-catalog.yaml` for the catalog entry; both need
-  the usual approval. If `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS` is set and lists `litellm`, add `model-gateway` first.
+  address answers only while LiteLLM is the active model gateway. If `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS` is set and
+  lists `litellm`, add `model-gateway` first.
+- To follow the gateway, change the address of the backends of the existing entries in the console; the change needs
+  the usual approval. Do this before adding a model: a new entry starts with the address of an existing one.
+- For `papaia-chat` and `papaia-structured` entries that nobody has changed,
+  `papaia-studio admin apply -f integration/papaia-studio/llm-catalog.yaml` does the same; run it with `--dry-run`
+  first and read the plan. It overwrites both entries with what the document says: one backend, class `internal`, no
+  required groups, switched on. Change a modified entry in the console instead.
 
 ## [0.3.0] - 2026-12-26
 

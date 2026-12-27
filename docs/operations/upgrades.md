@@ -40,7 +40,7 @@ no dump and restore are needed.
 
 ## Install and upgrade as a papAIa add-on
 
-Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.14.0). A German operator guide
+Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.16.0). A German operator guide
 with the same steps is [docs/guides/de/betrieb-installation-aktualisierung.md](../guides/de/betrieb-installation-aktualisierung.md).
 
 **Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon --accept-unlisted-images`
