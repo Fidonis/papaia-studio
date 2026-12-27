@@ -119,7 +119,7 @@ command palette keeps listing the console pages.
 
 ### Shell contract of kit 0.4 and the way back (2026-12-24)
 
-Studio renders the shell of kit 0.4.1 (`contract/shell/shell.md`):
+Studio renders the shell of kit 0.6.0 (`contract/shell/shell.md`):
 
 - The brand links to `/`, Studio's own start page; My area stays in the account menu.
 - Studio passes its own release as `module.version`. The last line of the sidebar names the
