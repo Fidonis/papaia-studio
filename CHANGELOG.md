@@ -7,6 +7,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
+### Changed
+
+- Studio runs papaia-kit 0.6.0 in place of 0.4.1.
+  Where the sidebar scrolls in a low window, a band at its edge shows that more
+  entries lie beyond it.
+  Kit 0.6.0 is a visual release: the modules of a suite that render kit UI move to it
+  together.
+
 ## [0.3.0] - 2026-12-26
 
 ### Security

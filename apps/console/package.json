@@ -38,7 +38,7 @@
     "@codemirror/view": "^6.44.2",
     "@papaia-studio/blocks": "^0.3.0",
     "@papaia-studio/sdk": "^0.3.0",
-    "@papaia/kit": "file:../../vendor/papaia-kit/js/papaia-kit-0.4.1.tgz",
+    "@papaia/kit": "file:../../vendor/papaia-kit/js/papaia-kit-0.6.0.tgz",
     "@tanstack/react-query": "^5.108.4",
     "pdfjs-dist": "6.5.438",
     "qrcode-generator": "2.0.4",
