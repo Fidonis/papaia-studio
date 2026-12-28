@@ -86,7 +86,10 @@ describe("display view", () => {
     const bar = await screen.findByRole("region", { name: "Display" });
     expect(within(bar).getByRole("heading", { level: 1, name: "Purchase requests" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Report a problem" })).toBeNull();
-    expect(document.documentElement).toHaveAttribute(VIEW_ATTRIBUTE, "display");
+    // The mark is set by an effect, which can run after the screen is already there.
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute(VIEW_ATTRIBUTE, "display");
+    });
     const iframe = screen.getByTitle<HTMLIFrameElement>("App: Purchase requests");
     expect(new URL(iframe.src).hash).toBe("");
     // The frame itself gets nothing new.
@@ -111,7 +114,9 @@ describe("display view", () => {
     await userEvent.keyboard("{Enter}");
     expect(await screen.findByRole("button", { name: "Show on screen" })).toBeInTheDocument();
     expect(screen.getByTitle("App: Purchase requests")).toBe(iframe);
-    expect(document.documentElement).not.toHaveAttribute(VIEW_ATTRIBUTE);
+    await waitFor(() => {
+      expect(document.documentElement).not.toHaveAttribute(VIEW_ATTRIBUTE);
+    });
     expect(exitFullscreen).toHaveBeenCalled();
     expect(locks[0]?.release).toHaveBeenCalled();
   });
@@ -119,7 +124,9 @@ describe("display view", () => {
   it("gives the arrow keys to the app, but takes the focus from no control", async () => {
     mount("/run/app-123?view=display");
     const iframe = await screen.findByTitle("App: Purchase requests");
-    expect(document.activeElement).toBe(iframe);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(iframe);
+    });
     const exit = screen.getByRole("button", { name: "Exit display" });
     exit.focus();
     iframe.dispatchEvent(new Event("load"));
@@ -221,6 +228,8 @@ describe("display view", () => {
     expect(screen.getByRole("heading", { name: "Display stopped" })).toBeInTheDocument();
     expect(screen.getByText("Display: app-123")).toBeInTheDocument();
     expect(screen.queryByText(/Entries in apps/u)).toBeNull();
-    expect(document.documentElement).toHaveAttribute(VIEW_ATTRIBUTE);
+    await waitFor(() => {
+      expect(document.documentElement).toHaveAttribute(VIEW_ATTRIBUTE);
+    });
   });
 });
