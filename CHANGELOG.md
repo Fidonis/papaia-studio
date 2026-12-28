@@ -70,6 +70,9 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `company_memory: true` on an `llm` permission (off by default): the platform adds what the
+  company keeps to the model requests of the app, up to the class of the request
+  (`x-papaia-memory: company`, ADR-0102). Not possible together with an `egress` permission.
 - **Example workflows for papaia Flow:** `docs/guides/examples/flow-driver-order.yaml` and
   `flow-delivery-note.yaml` go with the templates *Driver orders* and *Check a delivery note*. A person decides and
   finds the link to the entry in the task.

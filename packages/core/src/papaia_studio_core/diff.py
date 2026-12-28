@@ -69,6 +69,8 @@ class ChangeKind(StrEnum):
     CONSTRAINT = "constraint"
     VIEW_PARAMS = "view_params"
     LLM_TOOL_USE = "llm_tool_use"
+    #: The platform adds what the company keeps to the model request (ADR-0102).
+    LLM_COMPANY_MEMORY = "llm_company_memory"
     SYSTEM_PROMPT = "system_prompt"
     DEPENDENCY = "dependency"
     STORE_TABLE = "store_table"
@@ -179,6 +181,36 @@ def _view_param_map(manifest: Manifest) -> dict[str, str]:
         )
         result.setdefault(permission.view, []).append(dumped)
     return {view: _canonical(sorted(entries)) for view, entries in result.items()}
+
+
+def _memory_models(manifest: Manifest) -> set[str]:
+    """Model aliases for which the manifest asks for the company's entries (ADR-0102)."""
+    return {
+        model
+        for permission in manifest.permissions_of(LlmPermission)
+        if permission.company_memory
+        for model in permission.models
+    }
+
+
+def _memory_changes(old: Manifest | None, new: Manifest) -> list[Change]:
+    """One change per model that gets or loses the company's entries.
+
+    Per model, because an app that has them for one model has not been reviewed for another.
+    """
+    old_models = set() if old is None else _memory_models(old)
+    new_models = _memory_models(new)
+    return [
+        Change(
+            ChangeKind.LLM_COMPANY_MEMORY,
+            ChangeOp.CHANGED,
+            model,
+            RiskTier.T if model in new_models else RiskTier.G,
+            str(model in old_models).lower(),
+            str(model in new_models).lower(),
+        )
+        for model in sorted(old_models ^ new_models)
+    ]
 
 
 def _uses_llm_data(manifest: Manifest) -> bool:
@@ -626,6 +658,8 @@ def capability_diff(  # noqa: PLR0912 - one block per compared aspect
                 str(new_tool_use).lower(),
             )
         )
+
+    changes.extend(_memory_changes(old, new))
 
     prompt_tier = RiskTier.H if _uses_llm_data(new) else RiskTier.T
     old_prompts = dict(old_release.prompt_digests) if old_release is not None else {}

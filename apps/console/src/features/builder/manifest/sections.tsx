@@ -240,6 +240,7 @@ export function LlmSection(): ReactNode {
   const tr = useI18n();
   const { t } = tr;
   const llm = permissions(data, ["llm"]);
+  const hasEgress = permissions(data, ["egress"]).length > 0;
   const models = options?.llm_models ?? [];
   const prompts = strings(data, ["spec", "llm", "system_prompts"]);
   const promptFiles = [...new Set([...files.filter((f) => /\.(md|txt)$/iu.test(f)), ...prompts])];
@@ -282,6 +283,9 @@ export function LlmSection(): ReactNode {
             </At>
             <At path={[...base, "tool_use"]}>
               <Checkbox label={t("manifestForm.llm.toolUse")} description={t("manifestForm.llm.toolUseHint")} checked={value["tool_use"] === true} disabled={readOnly} {...errorProp(issue([...base, "tool_use"]))} onChange={(v) => { edit((e) => { e.set([...base, "tool_use"], v ? true : undefined); }); }} />
+            </At>
+            <At path={[...base, "company_memory"]}>
+              <Checkbox label={t("manifestForm.llm.companyMemory")} description={t(hasEgress ? "manifestForm.llm.companyMemoryEgress" : "manifestForm.llm.companyMemoryHint")} checked={value["company_memory"] === true} disabled={readOnly || (hasEgress && value["company_memory"] !== true)} {...errorProp(issue([...base, "company_memory"]))} onChange={(v) => { edit((e) => { e.set([...base, "company_memory"], v ? true : undefined); }); }} />
             </At>
             {llm.length > 1 ? (
               <Button size="sm" variant="ghost" icon="trash-2" disabled={readOnly} onClick={() => { edit((e) => { e.removeAt(["spec", "permissions"], index); }); }}>
