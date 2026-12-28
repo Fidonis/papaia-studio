@@ -65,6 +65,7 @@ from papaia_studio_gateway.speech import Recording
 __all__ = [
     "CLASS_EXCEEDED",
     "DATA_CLASS_HEADER",
+    "MEMORY_HEADER",
     "ERROR_CODE_HEADER",
     "GATEWAY_REFUSAL_CODES",
     "INVALID_DATA_CLASS",
@@ -87,6 +88,8 @@ __all__ = [
 
 #: Request header naming the class of a model request (one name of the scale).
 DATA_CLASS_HEADER: Final = "x-papaia-data-class"
+#: Asks the model gateway to add what the company keeps, up to the class above (ADR-0102).
+MEMORY_HEADER: Final = "x-papaia-memory"
 #: Response header in which the model gateway names the code of a refusal.
 ERROR_CODE_HEADER: Final = "x-papaia-error-code"
 #: Refusal codes of the model gateway's class guard.
@@ -361,10 +364,13 @@ class LlmProxy:
         system_prompts: Sequence[str],
         messages: Sequence[dict[str, str]],
         opts: dict[str, Any],
+        company_memory: bool = False,
     ) -> tuple[dict[str, Any], int]:
         """One completion; returns the protocol ``ChatResult`` and tokens used.
 
         ``data_class`` is the class of the call, sent as ``x-papaia-data-class``.
+        ``company_memory`` asks the model gateway to add the company's entries up to
+        that class; Studio never sees them.
         A refusal of the model gateway raises :class:`GatewayRefusalError`.
         """
         full = [{"role": "system", "content": p} for p in system_prompts] + list(messages)
@@ -381,7 +387,7 @@ class LlmProxy:
         if opts.get("response_format") == "json":
             body["response_format"] = {"type": "json_object"}
         content, finish, usage_out = await self._complete(
-            backend, data_class, body, wait=self._timeout
+            backend, data_class, body, wait=self._timeout, company=company_memory
         )
         tokens = (
             usage_out["prompt_tokens"] + usage_out["completion_tokens"]
@@ -397,10 +403,18 @@ class LlmProxy:
         return result, tokens
 
     async def _complete(
-        self, backend: LlmBackendConfig, data_class: DataClass, body: dict[str, Any], *, wait: float
+        self,
+        backend: LlmBackendConfig,
+        data_class: DataClass,
+        body: dict[str, Any],
+        *,
+        wait: float,
+        company: bool = False,
     ) -> tuple[str, str | None, dict[str, int] | None]:
         """Text, finish reason and reported usage of one chat completion."""
-        response = await self._post(backend, "/chat/completions", data_class, wait=wait, json=body)
+        response = await self._post(
+            backend, "/chat/completions", data_class, wait=wait, json=body, company=company
+        )
         try:
             data = response.json()
             choice = data["choices"][0]
@@ -546,10 +560,13 @@ class LlmProxy:
         data_class: DataClass,
         *,
         wait: float,
+        company: bool = False,
         **request: Any,
     ) -> httpx.Response:
         """One request to a backend with its key and the class of the call."""
         headers = {"Accept": "application/json", DATA_CLASS_HEADER: data_class.value}
+        if company:
+            headers[MEMORY_HEADER] = "company"
         if backend.api_key_ref is not None:
             headers["Authorization"] = f"Bearer {self._secrets.resolve(backend.api_key_ref)}"
         try:

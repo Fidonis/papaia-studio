@@ -160,6 +160,14 @@ def _with_input(**changes: Any) -> Edit:
 
 
 #: One change of every field that is compared; each has to ask for a review.
+def _no_egress(d: dict[str, Any]) -> None:
+    d["spec"]["permissions"] = [p for p in d["spec"]["permissions"] if p["kind"] != "egress"]
+
+
+#: What both sides need before an edit, where BASE does not allow the edit as it is.
+PREPARE: dict[str, Edit] = {"spec.permissions<LlmPermission>.company_memory": _no_egress}
+
+
 COMPARED: dict[str, Edit] = {
     "metadata.team": lambda d: d["metadata"].update(team="office"),
     "metadata.purpose_category": lambda d: d["metadata"].update(purpose_category="reporting"),
@@ -203,6 +211,9 @@ COMPARED: dict[str, Edit] = {
     ),
     "spec.permissions<LlmPermission>.tool_use": lambda d: _permission(d, "llm").update(
         tool_use=True
+    ),
+    "spec.permissions<LlmPermission>.company_memory": lambda d: _permission(d, "llm").update(
+        company_memory=True
     ),
     "spec.permissions<StorePermission>.tables": _second_table,
     "spec.permissions<ExportPermission>.formats": lambda d: _permission(d, "export")[
@@ -305,9 +316,12 @@ def test_every_field_is_classified() -> None:
 
 @pytest.mark.parametrize("path", sorted(COMPARED))
 def test_a_change_of_a_compared_field_needs_a_review(path: str) -> None:
-    changed = copy.deepcopy(BASE)
+    base = copy.deepcopy(BASE)
+    if path in PREPARE:
+        PREPARE[path](base)
+    changed = copy.deepcopy(base)
     COMPARED[path](changed)
-    old, new = (ReleaseSnapshot(manifest_from_mapping(d)) for d in (BASE, changed))
+    old, new = (ReleaseSnapshot(manifest_from_mapping(d)) for d in (base, changed))
     if path == "spec.llm.system_prompts":
         # The paths alone say nothing; the content of the named files is compared.
         new = ReleaseSnapshot(new.manifest, prompt_digests={"p.md": "1"})
