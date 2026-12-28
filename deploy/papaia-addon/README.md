@@ -117,7 +117,7 @@ Flow has to be 0.3 or later. Flow 0.1 answers other modules over TLS while the c
 | `flow-console` | `papaia-studio` | read | Studio's tasks in Flow, and the choice of an app for an approval step |
 | `papaia-work` | `papaia-studio` | read | Nothing yet: for a later release of the workplace that reads task lists; leave it open until then |
 | `papaia-me` | `papaia-studio-me` | read, write, delete | Studio's settings and data in the personal area |
-| `papaia-work` | `papaia-studio-builder-mcp` | read | Studio's tools in the workplace, once an administrator approves the server "Studio-Builder" there; later the widgets "Meine Apps", "Zuletzt genutzte Apps" and "Offene Aufgaben in Studio" |
+| `papaia-work` | `papaia-studio-builder-mcp` | read and write | Studio's tools in the workplace, creating and changing drafts included, once an administrator approves the server "Studio-Builder" there; later the widgets "Meine Apps", "Zuletzt genutzte Apps" and "Offene Aufgaben in Studio" |
 | `papaia-studio-gateway` | `flow` | read and write | Flow's tasks in Studio; apps start workflows and serve steps |
 
 `papaia-ctl pairing list` shows the confirmed pairings; core 1.14.0 does not name the open ones of an add-on.
@@ -127,7 +127,7 @@ Confirm each one, then let the realm sync assign them:
 papaia-ctl pairing approve --client=papaia-me --audience=papaia-studio --effects=r
 papaia-ctl pairing approve --client=flow-console --audience=papaia-studio --effects=r
 papaia-ctl pairing approve --client=papaia-me --audience=papaia-studio-me --effects=rwd
-papaia-ctl pairing approve --client=papaia-work --audience=papaia-studio-builder-mcp --effects=r
+papaia-ctl pairing approve --client=papaia-work --audience=papaia-studio-builder-mcp --effects=rw
 papaia-ctl pairing approve --client=papaia-studio-gateway --audience=flow --effects=rw
 papaia-ctl realm sync
 ```
