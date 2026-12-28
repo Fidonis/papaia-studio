@@ -247,5 +247,5 @@ export function aggregateRows(
 ): unknown[] {
   const zone = zoneFormat(typeof params["time_zone"] === "string" ? params["time_zone"] : "UTC");
   const queries = Array.isArray(params["queries"]) ? params["queries"].filter(isPlainObject) : [];
-  return queries.map((query) => aggregateOne(rows, query as Query, zone, declared));
+  return queries.map((query) => aggregateOne(rows, query, zone, declared));
 }

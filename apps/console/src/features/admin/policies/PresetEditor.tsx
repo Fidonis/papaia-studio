@@ -314,9 +314,9 @@ export function PresetEditor({ fields, initial, onClose }: EditorProps): ReactNo
     };
   }, [api, yaml]);
 
-  const checked = validation !== null && validation.yaml === yaml ? validation.result : null;
+  const checked = validation?.yaml === yaml ? validation.result : null;
   const problems = useMemo(() => problemsByField(checked), [checked]);
-  const unreadable = checked !== null && checked.document === null;
+  const unreadable = checked?.document === null;
   const canPropose = checked?.valid === true;
   const allProblems = checked?.errors ?? [];
 

@@ -46,5 +46,5 @@ export function usePagedQuery<P extends TokenPage>(
     ...options,
   });
   const items: RowOf<P>[] = query.data?.pages.flatMap((p) => p.items) ?? [];
-  return { ...query, items } as PagedQuery<P>;
+  return { ...query, items };
 }

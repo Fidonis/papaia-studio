@@ -37,7 +37,7 @@ describe("sample rows", () => {
         const source = screens.sources?.[block.source];
         const { rows } = await sampleClient(screens, { locale: "en" }).store.query(source?.kind === "table" ? source.table : "", { limit: 500 });
         const values = new Set(rows.map((r) => r[block.valueField]));
-        expect(block.rules.every((rule) => values.has(rule.value as string)), `${kind}/${block.id}`).toBe(true);
+        expect(block.rules.every((rule) => values.has(rule.value)), `${kind}/${block.id}`).toBe(true);
       }
     }
   });

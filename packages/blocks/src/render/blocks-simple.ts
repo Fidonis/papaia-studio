@@ -19,7 +19,7 @@ export function Heading({ block, env }: { block: HeadingBlock; env: Env }): Comp
 }
 
 /** Plain text: blank lines separate paragraphs, single line breaks are kept. */
-export function Text({ block }: { block: TextBlock; env: Env }): ComponentChild {
+export function Text({ block }: { block: TextBlock }): ComponentChild {
   const paragraphs = block.text
     .split(/\n\s*\n/u)
     .map((p) => p.trim())

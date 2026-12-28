@@ -147,7 +147,7 @@ describe("console catalogs", () => {
   it("keep no label of an own appearance switch (the frame's switch is the only one)", () => {
     const switchLabel = /dunkelmodus|hellmodus|dunkler modus|heller modus|\b(light|dark) mode\b/iu;
     for (const locale of LOCALES) {
-      expect(texts(CATALOGS[locale] as unknown as Tree).filter((text) => switchLabel.test(text))).toEqual([]);
+      expect(texts(CATALOGS[locale]).filter((text) => switchLabel.test(text))).toEqual([]);
     }
   });
 });
