@@ -317,7 +317,8 @@ def test_every_field_is_classified() -> None:
 @pytest.mark.parametrize("path", sorted(COMPARED))
 def test_a_change_of_a_compared_field_needs_a_review(path: str) -> None:
     base = copy.deepcopy(BASE)
-    PREPARE.get(path, lambda _: None)(base)
+    if path in PREPARE:
+        PREPARE[path](base)
     changed = copy.deepcopy(base)
     COMPARED[path](changed)
     old, new = (ReleaseSnapshot(manifest_from_mapping(d)) for d in (base, changed))
