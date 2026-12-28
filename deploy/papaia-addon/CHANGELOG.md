@@ -7,24 +7,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
-### Changed
-- **The model gateway is addressed as `model-gateway`** (contract generation 32, Fidonis/papaia#1009): the add-on
-  attaches it under that name, and the model catalog document and the seeded model entries point at
-  `http://model-gateway:4000/v1`. Requires papaia 1.16.0 or later.
+## [0.3.0] - 2026-12-29
 
-### Upgrade notes
-- **Upgrade the core to 1.16.0 first.** An older core refuses this version and names the missing generation.
-- Model entries that exist keep `http://litellm:4000/v1`: the seed only creates entries that are missing. That
-  address answers only while LiteLLM is the active model gateway. If `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS` is set and
-  lists `litellm`, add `model-gateway` first.
-- To follow the gateway, change the address of the backends of the existing entries in the console; the change needs
-  the usual approval. Do this before adding a model: a new entry starts with the address of an existing one.
-- For `papaia-chat` and `papaia-structured` entries that nobody has changed,
-  `papaia-studio admin apply -f integration/papaia-studio/llm-catalog.yaml` does the same; run it with `--dry-run`
-  first and read the plan. It overwrites both entries with what the document says: one backend, class `internal`, no
-  required groups, switched on. Change a modified entry in the console instead.
-
-## [0.3.0] - 2026-12-26
+First published version of the add-on. Version 0.2.0 below was never published; 0.3.0 contains its changes.
 
 ### Added
 - A third model need, `papaia-documents`, for reading documents (ADR-0110): Studio's own key now opens a model the
@@ -58,6 +43,9 @@ operator has to do by hand are listed under `### Upgrade notes`.
   applies the local copy of the erasure journal instead of refusing (#28).
 
 ### Changed
+- **The model gateway is addressed as `model-gateway`** (contract generation 32, Fidonis/papaia#1009): the add-on
+  attaches it under that name, and the model catalog document and the seeded model entries point at
+  `http://model-gateway:4000/v1`. Requires papaia 1.16.0 or later (`addon_api` 32).
 - The install generates the six keys as `PAPAIA_STUDIO_*_COOKIE_SECRET` (ADR-0107, #19). `PAPAIA_STUDIO_*_KEY` is empty
   in `.env.example` and takes keys of your own, which win over the generated ones.
 - `papaia-studio-migrate` and the control plane refuse to start with a key that does not fit the stored data and name it;
@@ -65,12 +53,21 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - Approvals follow the platform setting `approvals.four_eyes` without exceptions (ADR-0106).
 - `papaia-studio-postgres` runs the image `ghcr.io/fidonis/papaia-studio-postgres` instead of the official
   `postgres:16.16-alpine`: the same PostgreSQL without the helper `gosu` (ADR-0101).
-- Requires papaia 1.14.0 or later (`addon_api` 24).
-- Contract kit 0.4.1, the visual line of suite 1.14. No new environment variable.
+- papaia-kit 0.6.0, the visual line of suite 1.16. No new environment variable.
 - `integration/papaia-studio/builder-clients.yaml` fits the schema and is switched off: LibreChat needs a
   browser authorization, which the gateway does not offer (ADR-0099).
 
 ### Upgrade notes
+- **Upgrade the core to 1.16.0 first.** An older core refuses this version and names the missing generation.
+- Model entries that exist keep `http://litellm:4000/v1`: the seed only creates entries that are missing. That
+  address answers only while LiteLLM is the active model gateway. If `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS` is set and
+  lists `litellm`, add `model-gateway` first.
+- To follow the gateway, change the address of the backends of the existing entries in the console; the change needs
+  the usual approval. Do this before adding a model: a new entry starts with the address of an existing one.
+- For `papaia-chat` and `papaia-structured` entries that nobody has changed,
+  `papaia-studio admin apply -f integration/papaia-studio/llm-catalog.yaml` does the same; run it with `--dry-run`
+  first and read the plan. It overwrites both entries with what the document says: one backend, class `internal`, no
+  required groups, switched on. Change a modified entry in the console instead.
 - **Never empty or change a `PAPAIA_STUDIO_*_KEY` that is in use.** The update keeps these keys and adds six generated
   values that stay unused beside them. Without its key an installation cannot read its data, pseudonyms and trail.
 - `approvals.four_eyes` is `off` by default in the platform. After the update whoever submitted a role mapping, policy,
@@ -80,7 +77,7 @@ operator has to do by hand are listed under `### Upgrade notes`.
   reindex is needed. A value of your own in `PAPAIA_STUDIO_POSTGRES_IMAGE` stays in force: remove it, or mirror the
   new image. The image starts only as `70:70`, as the add-on sets it.
 - Confirm the pairings in the README ("Pairings"). Until then Me names Studio as not reachable in its task
-  list. Flow 0.2 joins `…-papaia-studio-modules` and reaches Studio; Flow 0.1 does not.
+  list. Flow 0.3 joins `…-papaia-studio-modules` and reaches Studio; Flow 0.1 does not.
 - Whoever holds the older role `reviewer` in the papaia realm can approve releases of every team; check its
   holders before the upgrade.
 - Under `PAPAIA_SECURITY_PROFILE=kritis` the gateway refuses to start with a `PAPAIA_STUDIO_FLOW_URL` or
@@ -102,9 +99,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   after the upgrade.
 - An existing client `papaia-studio-gateway` keeps sending group names. Switch "Full group path" on in its mapper
   `groups` in Keycloak (README, Keycloak checklist, item 5).
-- Flow 0.1 is not reachable for Studio; update Flow to 0.2.
-- The install needs `--accept-unlisted-images`, checked with core 1.15.0. On core 1.14.0 three certificate folders
-  have to be handed over by hand (README, "Images and certificates").
+- Flow 0.1 is not reachable for Studio; update Flow to 0.3.
+- The install needs `--accept-unlisted-images` (README, "Images and certificates").
 - After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed
@@ -119,7 +115,13 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - A stopped or started add-on and a changed list of approved callers no longer notify the
   connector administrators of a changed source (#17).
 
+### Known gaps
+- The handover of an analysis from papaia Data and the channel for papaia Assist (audience
+  `papaia-studio-assist`) are neither declared nor switched on; #21 follows up in 0.4.0.
+
 ## [0.2.0] - 2026-11-30
+
+Never published; released as part of 0.3.0.
 
 ### Added
 - `exposes:` entry `studio.builder` (kind `mcp`): the builder MCP server with its nine tools and

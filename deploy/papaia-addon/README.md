@@ -106,7 +106,7 @@ removed is no longer used, both without a restart of Studio. Only two things are
    `stop --clean-up --addons` with `start`: core 1.15.0 starts Studio before Flow, and the gateway stays outside.
    Apps then keep entries as "saved, not handed over yet", and `doctor` of the add-on says that Flow does not answer.
 
-Flow has to be 0.2 or later. Flow 0.1 answers other modules over TLS while the catalog lists it with
+Flow has to be 0.3 or later. Flow 0.1 answers other modules over TLS while the catalog lists it with
 `http`; Studio and Me then both say that Flow is not reachable, and no setting changes that.
 
 #### Pairings
@@ -139,7 +139,7 @@ tells people with a Studio role that Studio is not reachable.
 
 Each caller reaches the routes it needs and nothing else: the task routes, and for `flow-console` the
 list of the person's apps with id, name and description. Everything else answers 403 and is recorded.
-Flow reaches Studio from release 0.2.0 on, which joins `…-papaia-studio-modules`. An older Flow says
+Flow reaches Studio from release 0.3.0 on, which joins `…-papaia-studio-modules`. An older Flow says
 that Studio's apps cannot be fetched, and its task list says to everyone that Studio is not reachable,
 with or without the pairing. Nothing in Studio can switch that line off.
 

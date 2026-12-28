@@ -7,16 +7,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-29
 
-### Changed
-
-- Studio runs papaia-kit 0.6.0.
-  Where the sidebar scrolls in a low window, a band at its edge shows that more
-  entries lie beyond it.
-  Kit 0.6.0 is a visual release: the modules of a suite that render kit UI move to it
-  together.
-
-## [0.3.0] - 2026-12-26
+First published release, for papaia core 1.16.0. Version 0.2.0 was never published: there is no
+tag and no image of it, and 0.3.0 contains everything its section below lists. A note on an update
+from 0.2 concerns only installations built from the sources of that version.
 
 ### Security
 
@@ -302,12 +297,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The governance trail records that a reason was given for a decision on a data subject request, no longer
   its text. Rejecting a copy or an erasure in the console asks for a reason.
 - Decimals that arrive as text show at least two places and no zeros beyond them.
-- The papaia add-on needs a core of 1.14.0 or later. With it every platform administrator becomes a
+- The papaia add-on needs a core of 1.16.0 or later. With it every platform administrator becomes a
   Studio administrator; the duty roles stay a step by hand (add-on changelog).
-- Contract kit 0.4.1. Studio reads platform catalogs with widgets, model names of any form and classes
-  lowered by an operator; an older kit refused the whole file and closed model routes and connections.
-  The frame follows the shell of kit 0.4: a symbol in every navigation row, a line with the platform and
-  Studio release, and the brand leads to the start page of Studio.
+- The papaia add-on reaches the model gateway under the neutral name `model-gateway` (contract
+  generation 32, Fidonis/papaia#1009). Model entries that exist keep their address (add-on changelog,
+  "Upgrade notes").
+- Studio runs papaia-kit 0.6.0. It reads platform catalogs with widgets, model names of any form and
+  classes lowered by an operator; an older kit refused the whole file and closed model routes and
+  connections. The frame follows the shell of the kit: a symbol in every navigation row, a line with the
+  platform and Studio release, the brand leads to the start page of Studio, and a band at the edge of
+  the sidebar shows in a low window that more entries lie beyond it. Kit 0.6.0 is a visual release:
+  papaia-manager 1.14.0, papaia-me 0.5.0, papaia-work 0.6.0 and this release go together.
 - Refusals of papaia Flow have their own reasons in German and English, with field errors.
   `task.context` hands out the business values of a step only, no longer its whole configuration.
   `task.complete` may answer `completed: false` while others still have to decide.
@@ -520,13 +520,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   building is refused. Not covered are the command line and the console
   (`docs/governance/presets.md`).
 
-## [0.2.0] - 2026-11-30
+### Known gaps
 
-First published release. It contains the 0.1 foundation (the pilot scope of the roadmap, which
-was never released on its own) and the release 0.2 work. All packages, images, the Helm chart
-and the papaia add-on carry version 0.2.0. The cut of 2026-11-16 was not published; this section
-also holds every change made after it, up to papaia core 1.10.0, the kit release v0.1.0 and
-papaia-connect.
+- In the papaia add-on two of the three channels for other modules stay off: the handover of an analysis from
+  papaia Data and the use of apps by papaia Assist. The third, Studio's tasks in papaia Me and papaia Flow, is on.
+  #21 follows up in 0.4.0.
+
+## 0.2.0 - 2026-11-30
+
+Never published; released as part of 0.3.0. It contains the 0.1 foundation (the pilot scope of the
+roadmap, which was never released on its own) and the release 0.2 work, up to papaia core 1.10.0,
+the kit release v0.1.0 and papaia-connect.
 
 ### Added
 
@@ -2067,5 +2071,5 @@ papaia-connect.
 - Correction: file-backed data views were described as part of 0.1 but were not implemented; they
   ship with 0.2.
 
-[Unreleased]: https://github.com/Fidonis/papaia-studio/compare/v0.2.0...HEAD
-[0.2.0]: https://github.com/Fidonis/papaia-studio/releases/tag/v0.2.0
+[Unreleased]: https://github.com/Fidonis/papaia-studio/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Fidonis/papaia-studio/releases/tag/v0.3.0

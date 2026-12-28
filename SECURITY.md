@@ -35,8 +35,7 @@ for a private channel; do not include details in the first message.
 |---|---|
 | `main` (unreleased) | Yes, best effort |
 | 0.3.x | Yes |
-| 0.2.x | Yes, fixes land in 0.3.x |
-| < 0.2 | No |
+| < 0.3 | No, never published |
 
 Once 1.0 is released, the latest minor release and the previous minor release receive security
 fixes. This table is updated with every release.
