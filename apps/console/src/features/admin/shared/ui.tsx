@@ -26,6 +26,7 @@ import { type Capability, useCan } from "../permissions";
 export function RequireCapability({ capability, children }: {
   readonly capability: Capability | readonly Capability[];
   /** Title of the page for people with access; the state page names no page or object. */
+  // eslint-disable-next-line @typescript-eslint/no-unused-destructure-type-properties -- every caller names its page
   readonly title: string;
   readonly children: ReactNode;
 }): ReactNode {

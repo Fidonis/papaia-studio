@@ -6,7 +6,9 @@
  *    my team, my department, everyone). The choice is written into
  *    `spec.visibility` of the manifest (`manifestEdit.setReach`) through the
  *    workspace's own save, so it is part of the reviewed release. A reach the
- *    author's level does not allow is shown with the reason.
+ *    author's level does not allow is shown with the reason. For a shared app
+ *    the same step asks who may do what with each own table (ADR-0093); the
+ *    answers are written as grants in the same save.
  *
  * 1. **Checks**: the check pipeline's findings; blocking findings stop here
  *    and link back to the file and line.
@@ -36,6 +38,7 @@ import { type SubmitEvent, type ReactNode, useState } from "react";
 import { useApi } from "../../api/context";
 import { useRead, useWrite } from "../../api/queries";
 import { publishOutcomeOf, type PublishPreview, type PublishRequestResult } from "../../api/types";
+import { ApprovalSentence } from "../../components/Approval";
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Alert, ErrorState, LoadingBlock } from "../../components/Feedback";
@@ -45,9 +48,13 @@ import { Stepper } from "../../components/Stepper";
 import { severityCounts } from "../../api/types";
 import { useI18n } from "../../i18n";
 import { DeputyPicker } from "../myapps/DeputyPicker";
+import { MANIFEST_PATH } from "./manifest/model";
+import { SCREENS_PATH } from "./simple/model";
 import { ChangesPanel, ChecksPanel } from "./ChecksPanel";
-import { type Reach, readMetadata, setMetadata, setReach } from "./manifestEdit";
-import { type PlainLabels, plainChanges, problemsOf, type Refusal, refusalOf, teamName } from "./shareText";
+import { changesGrants, type GrantFacts, initialRights, needsPersonalConsent, ownTables, type OwnTable, type RightsChoice, rightsOf, setTableRights, sharedWith } from "./manifest/shareRights";
+import { type Reach, readGroups, readMetadata, setMetadata, setReach } from "./manifestEdit";
+import { ShareRights, type TableQuestion } from "./ShareRights";
+import { type PlainLabels, plainChanges, problemsOf, type Refusal, refusalOf, STORE_UNREACHABLE, teamName } from "./shareText";
 
 export interface PublishDialogProps {
   readonly open: boolean;
@@ -123,17 +130,39 @@ export function manifestChanges(
   return out;
 }
 
+/** Blocking findings the data sheet of this dialog asks for, two steps later. */
+const ANSWERED_IN_SHEET: ReadonlySet<string> = new Set(["manifest.purpose_missing", "manifest.retention_missing"]);
+
+/**
+ * The preview without the blockers the data sheet resolves, once nothing else
+ * blocks: they are questions still to come and must not end the way to them.
+ */
+export function withoutSheetBlockers<P extends Pick<PublishPreview, "check_report">>(preview: P): P {
+  const { findings, counts, blocked } = preview.check_report;
+  const blockers = findings.filter((f) => f.severity === "block");
+  if (!blocked || blockers.length === 0 || !blockers.every((f) => ANSWERED_IN_SHEET.has(f.code))) return preview;
+  return {
+    ...preview,
+    check_report: { ...preview.check_report, blocked: false, findings: findings.filter((f) => f.severity !== "block"), counts: { ...counts, block: 0 } },
+  };
+}
+
 const STEPS = ["checks", "changes", "sheet", "send"] as const;
 const SIMPLE_STEPS = ["audience", ...STEPS] as const;
 type StepId = (typeof SIMPLE_STEPS)[number];
 
 /** "Who should use the app?": one card per audience with its consequence. */
-function AudienceStep({ value, onChange, level, team }: { readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string }): ReactNode {
+function AudienceStep({ value, onChange, level, team, listDecides }: { readonly listDecides: boolean; readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string }): ReactNode {
   const { t } = useI18n();
   return (
     <fieldset className="share-audience">
       <legend className="share-audience__legend">{t("share.audience.question")}</legend>
       <p className="meta">{t("share.audience.intro")}</p>
+      {listDecides ? (
+        <Alert tone="info">
+          <p>{t("share.audience.listDecides")}</p>
+        </Alert>
+      ) : null}
       <div className="share-audience__cards">
         {AUDIENCES.map((reach) => {
           const needed = AUDIENCE_LEVEL[reach];
@@ -175,6 +204,8 @@ function Prechecks({ preview }: { readonly preview: PublishPreview }): ReactNode
     owners.accountable_missing ? t("share.precheck.accountable") : undefined,
     owners.deputy_missing && !owners.accountable_missing ? t("share.precheck.deputy") : undefined,
     owners.emergency_contact_missing ? t("share.precheck.emergency") : undefined,
+    preview.check_report.findings.some((f) => f.code === "manifest.purpose_missing") ? t("share.precheck.purpose") : undefined,
+    preview.check_report.findings.some((f) => f.code === "manifest.retention_missing") ? t("share.precheck.retention") : undefined,
   ].filter((x) => x !== undefined);
   if (items.length === 0) return null;
   return (
@@ -214,7 +245,7 @@ function RefusalNote({ refusal, appId, onOpenSettings }: { readonly refusal: Ref
 }
 
 /** Warnings and blocking findings once each, in plain words (block apps). */
-function PlainChecks({ preview }: { readonly preview: PublishPreview }): ReactNode {
+function PlainChecks({ preview, onChooseRights }: { readonly preview: PublishPreview; readonly onChooseRights: () => void }): ReactNode {
   const tr = useI18n();
   const problems = problemsOf(tr, preview.check_report.findings);
   if (problems.length === 0) return <p>{tr.t("share.checks.fine")}</p>;
@@ -226,6 +257,14 @@ function PlainChecks({ preview }: { readonly preview: PublishPreview }): ReactNo
           <li key={`${p.severity}-${p.text}`}>
             {p.text}
             {p.count > 1 ? <span className="meta"> {tr.t("share.checks.repeated", { count: p.count })}</span> : null}
+            {p.code === STORE_UNREACHABLE ? (
+              <>
+                {" "}
+                <Button variant="link" size="sm" onClick={onChooseRights}>
+                  {tr.t("share.rights.open")}
+                </Button>
+              </>
+            ) : null}
           </li>
         ))}
       </ul>
@@ -233,7 +272,26 @@ function PlainChecks({ preview }: { readonly preview: PublishPreview }): ReactNo
   );
 }
 
-function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile, onOpenSettings, simple, labels, initialReach, writeManifest, teamLabel }: {
+/** The draft's files the audience step reads: its own tables and how the screens use them. */
+interface DraftTexts {
+  readonly manifest: string;
+  readonly screens: string | null;
+}
+
+/** Showing personal entries to these people was confirmed when it was saved before. */
+function hasConsent(table: OwnTable, people: readonly GrantFacts[], choice: RightsChoice | undefined): boolean {
+  return choice !== undefined && rightsOf(table, people) === choice;
+}
+
+/** Whom the table rights are for, by reach. The chosen groups stay while the reach stays. */
+function peopleOf(manifest: string, reach: Reach, savedReach: Reach, teamLabel: string): readonly GrantFacts[] {
+  const team = readMetadata(manifest, "team");
+  const own = team === undefined || team === "" ? [] : [team];
+  const groups = reach === savedReach ? readGroups(manifest) : [];
+  return sharedWith(reach, groups.length > 0 ? groups : own, teamLabel);
+}
+
+function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile, onOpenSettings, simple, labels, initialReach, writeManifest, teamLabel, texts }: {
   readonly preview: PublishPreview;
   readonly appId: string;
   readonly draftId: string;
@@ -246,6 +304,8 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   readonly onOpenSettings: (() => void) | undefined;
   readonly simple: boolean;
   readonly labels: PlainLabels | undefined;
+  /** `undefined`: the files could not be read; the audience can still be chosen. */
+  readonly texts: DraftTexts | undefined;
 }): ReactNode {
   const tr = useI18n();
   const { t } = tr;
@@ -256,7 +316,27 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   const [savedReach, setSavedReach] = useState<Reach>(initialReach);
   const [audienceBusy, setAudienceBusy] = useState(false);
   const [audienceError, setAudienceError] = useState(false);
+  // Answers per reach and table: another audience is another question.
+  const [rights, setRights] = useState<Readonly<Record<string, RightsChoice>>>({});
+  const [consents, setConsents] = useState<Readonly<Record<string, boolean>>>({});
+  const [rightsMissing, setRightsMissing] = useState(false);
+  const shared = reach !== "private" && writeManifest !== undefined && texts !== undefined;
+  const people = shared ? peopleOf(texts.manifest, reach, savedReach, teamLabel) : [];
+  const before = shared ? peopleOf(texts.manifest, savedReach, savedReach, teamLabel) : [];
+  const answerKey = (table: string): string => `${reach}:${table}`;
+  const questions: readonly TableQuestion[] = (shared ? ownTables(texts.manifest, texts.screens) : []).map((table) => {
+    const answered = rights[answerKey(table.name)];
+    const choice = answered ?? initialRights(table, people, before);
+    return {
+      table,
+      choice,
+      suggested: answered === undefined && rightsOf(table, people) !== choice,
+      written: rightsOf(table, people) === "keep",
+      consent: consents[answerKey(table.name)] ?? hasConsent(table, people, choice),
+    };
+  });
   const options = useRead("manifestOptions", [], { enabled: simple });
+  const listDecides = useRead("shares", [appId], { enabled: simple }).data?.list_decides === true;
   const level = options.data === undefined ? undefined : Number(/^Q([0-4])$/u.exec(options.data.author.level)?.[1] ?? "0");
   const [purpose, setPurpose] = useState(preview.data_sheet.purpose ?? "");
   const [retention, setRetention] = useState(preview.data_sheet.retention_days === null ? "" : String(preview.data_sheet.retention_days));
@@ -273,8 +353,10 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   });
 
   const [changingDeputy, setChangingDeputy] = useState(false);
-  const checksBlocked = preview.check_report.blocked;
-  const blocked = checksBlocked || preview.forbidden_purpose || preview.outcome === "blocked" || !preview.authorization.allowed;
+  // The data sheet still asks for some answers, so they do not end the way to it.
+  const shown = withoutSheetBlockers(preview);
+  const checksBlocked = shown.check_report.blocked;
+  const blocked = preview.check_report.blocked || preview.forbidden_purpose || preview.outcome === "blocked" || !preview.authorization.allowed;
   const refusal = refusalOf(tr, preview);
   const index = steps.indexOf(step);
 
@@ -289,7 +371,11 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
 
   /** Writes a changed audience into the manifest, then moves on (the preview follows the new head). */
   const confirmAudience = async (): Promise<void> => {
-    if (reach === savedReach || writeManifest === undefined) {
+    const open = questions.some((q) => q.choice === undefined || (needsPersonalConsent(q.table, q.choice) && !q.consent));
+    setRightsMissing(open);
+    if (open) return;
+    const rightsChanged = questions.some((q) => changesGrants(q.table, q.choice, people));
+    if ((reach === savedReach && !rightsChanged) || writeManifest === undefined) {
       next();
       return;
     }
@@ -298,7 +384,9 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
     try {
       const head = await writeManifest(t("share.audience.history", { audience: tr.label("reach", reach) }), (text) => {
         const team = readMetadata(text, "team");
-        return setReach(text, reach, team === undefined || team === "" ? [] : [team]);
+        const reached = reach === savedReach ? text : setReach(text, reach, team === undefined || team === "" ? [] : [team]);
+        if (reached === undefined || !rightsChanged) return reached;
+        return setTableRights(reached, Object.fromEntries(questions.map((q) => [q.table.name, q.choice])), people);
       });
       if (head === undefined) {
         setAudienceError(true);
@@ -366,7 +454,32 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
 
       {step === "audience" ? (
         <section className="stack-sm">
-          <AudienceStep value={reach} onChange={setReachChoice} level={level} team={teamLabel} />
+          <AudienceStep
+            value={reach}
+            onChange={(chosen) => {
+              setReachChoice(chosen);
+              setRightsMissing(false);
+            }}
+            level={level}
+            team={teamLabel}
+            listDecides={listDecides}
+          />
+          <ShareRights
+            questions={questions}
+            labels={labels}
+            missing={rightsMissing}
+            onChoose={(table, choice) => {
+              setRights({ ...rights, [answerKey(table)]: choice });
+              // Another answer is another decision: it is confirmed anew.
+              setConsents({ ...consents, [answerKey(table)]: false });
+              setRightsMissing(false);
+            }}
+            onConsent={(table, given) => {
+              setConsents({ ...consents, [answerKey(table)]: given });
+              setRightsMissing(false);
+            }}
+          />
+          {reach !== "private" && writeManifest !== undefined && texts === undefined ? <p className="meta">{t("share.rights.unreadable")}</p> : null}
           {audienceError ? (
             <Alert tone="danger" live="assertive">
               <p>{t("share.audience.error")}</p>
@@ -381,8 +494,13 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
           <Prechecks preview={preview} />
           {simple ? (
             <>
-              <Ampel counts={severityCounts(preview.check_report.counts)} blocked={preview.check_report.blocked} />
-              <PlainChecks preview={preview} />
+              <Ampel counts={severityCounts(shown.check_report.counts)} blocked={checksBlocked} />
+              <PlainChecks
+                preview={shown}
+                onChooseRights={() => {
+                  setStep("audience");
+                }}
+              />
               <details className="share-details">
                 <summary>{t("share.details")}</summary>
                 <ChecksPanel preview={preview} onOpenLocation={(file, line) => onOpenFile?.(file, line)} />
@@ -492,7 +610,16 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
           <h3>{t("submit.sendTitle")}</h3>
           {refusal === undefined ? (
             <Alert tone={blocked ? "danger" : preview.review_required ? "info" : "success"} title={t(`submit.outcomeTitle.${preview.outcome}`)}>
-              <p>{t(`submit.outcome.${preview.outcome}`)}</p>
+              {blocked || preview.approval == null ? <p>{t(`submit.outcome.${preview.outcome}`)}</p> : <ApprovalSentence approval={preview.approval} />}
+              {preview.check_report.blocked ? (
+                <ul>
+                  {problemsOf(tr, preview.check_report.findings)
+                    .filter((p) => p.severity === "block")
+                    .map((p) => (
+                      <li key={p.text}>{p.text}</li>
+                    ))}
+                </ul>
+              ) : null}
             </Alert>
           ) : (
             <RefusalNote refusal={refusal} appId={appId} onOpenSettings={onOpenSettings} />
@@ -599,9 +726,16 @@ function SuccessStep({ result, reach, appId, appSlug, simple }: { readonly resul
   const [copied, setCopied] = useState<"yes" | "no" | undefined>();
   const link = appSlug === undefined ? undefined : `${window.location.origin}/a/${encodeURIComponent(appSlug)}`;
   const audience = label("share.audience.who", reach);
+  // Shares made by hand decide who may open the app, whatever audience the version names.
+  const listDecides = useRead("shares", [appId]).data?.list_decides === true;
+  const text = listDecides
+    ? t(live ? "share.success.listDecidesLive" : "share.success.listDecidesWaiting")
+    : simple
+      ? t(live ? "share.success.liveText" : "share.success.waitingText", { audience })
+      : label("publish.outcomeText", outcome);
   return (
     <Alert tone="success" title={simple ? t(`share.success.${live ? "live" : "waiting"}`) : label("publish.outcome", outcome)} live="polite">
-      <p>{simple ? t(live ? "share.success.liveText" : "share.success.waitingText", { audience }) : label("publish.outcomeText", outcome)}</p>
+      <p>{text}</p>
       <div className="btn-row">
         {live && appSlug !== undefined ? (
           <LinkButton to={`/a/${encodeURIComponent(appSlug)}`} size="sm" variant="primary" icon="play">
@@ -626,6 +760,11 @@ function SuccessStep({ result, reach, appId, appSlug, simple }: { readonly resul
             {t("share.success.copy")}
           </Button>
         )}
+        {listDecides ? (
+          <LinkButton to={`/apps/${encodeURIComponent(appId)}?tab=sharing`} size="sm">
+            {t("share.success.toSharing")}
+          </LinkButton>
+        ) : null}
         <LinkButton to={`/apps/${encodeURIComponent(appId)}?tab=releases`} size="sm">
           {t("submit.toReleases")}
         </LinkButton>
@@ -641,6 +780,12 @@ export function PublishDialog({ open, appId, draftId, headCommitId, onClose, onP
   const { t } = useI18n();
   const [result, setResult] = useState<{ readonly release: PublishRequestResult; readonly reach: Reach } | undefined>();
   const preview = useRead("publishPreview", [appId, draftId], { enabled: open });
+  const asks = open && simple && writeManifest !== undefined;
+  const manifest = useRead("readFile", [appId, draftId, MANIFEST_PATH], { enabled: asks });
+  const screens = useRead("readFile", [appId, draftId, SCREENS_PATH], { enabled: asks });
+  const reading = asks && (manifest.isPending || screens.isPending);
+  const manifestText = manifest.data?.content ?? undefined;
+  const texts = !asks || manifestText === undefined ? undefined : { manifest: manifestText, screens: screens.data?.content ?? null };
 
   const close = (): void => {
     setResult(undefined);
@@ -651,7 +796,7 @@ export function PublishDialog({ open, appId, draftId, headCommitId, onClose, onP
     <Dialog open={open} onClose={close} title={simple ? t("share.title") : t("publish.title")} description={simple ? t("share.intro") : t("publish.intro")} size="lg" dismissible={false}>
       {result !== undefined ? (
         <SuccessStep result={result.release} reach={result.reach} appId={appId} appSlug={appSlug} simple={simple} />
-      ) : preview.isPending ? (
+      ) : preview.isPending || reading ? (
         <LoadingBlock lines={4} label={t("publish.loading")} />
       ) : preview.isError ? (
         <ErrorState error={preview.error} onRetry={() => void preview.refetch()} />
@@ -668,6 +813,7 @@ export function PublishDialog({ open, appId, draftId, headCommitId, onClose, onP
           initialReach={reach}
           writeManifest={writeManifest}
           teamLabel={teamLabel}
+          texts={texts}
           onDone={(r, chosen) => {
             setResult({ release: r, reach: chosen });
             onPublished?.(r);

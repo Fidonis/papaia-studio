@@ -15,6 +15,7 @@ import { Drawer } from "../../components/Dialog";
 import { AppStatusBadge, DataClassBadge, TierBadge } from "../../components/Governance";
 import { useI18n } from "../../i18n";
 import { runnerPath } from "./AppCard";
+import { AppKindBadge, appKinds } from "./kinds";
 
 export function AppDetailsDrawer({ app, onClose }: { readonly app: CatalogApp | undefined; readonly onClose: () => void }): ReactNode {
   const { t, label, date } = useI18n();
@@ -41,6 +42,9 @@ export function AppDetailsDrawer({ app, onClose }: { readonly app: CatalogApp | 
           <AppStatusBadge status={app.status} />
           <TierBadge tier={app.tier} plain />
           <DataClassBadge value={dataClass} />
+          {appKinds(app).map((kind) => (
+            <AppKindBadge key={kind} kind={kind} />
+          ))}
         </p>
         <DescriptionList
           items={[
@@ -58,6 +62,9 @@ export function AppDetailsDrawer({ app, onClose }: { readonly app: CatalogApp | 
           <p>{label("browse.statusMeaning", asReleaseStatus(app.status))}</p>
           {tier === null ? null : <p>{t(`browse.tierMeaning.${tier}`)}</p>}
           <p>{t("browse.classMeaning", { cls: t(`dataClass.${dataClass}`) })}</p>
+          {appKinds(app).map((kind) => (
+            <p key={kind}>{t(`catalogKind.${kind}Meaning`)}</p>
+          ))}
           <p className="meta">{t("browse.protection")}</p>
         </section>
       </div>

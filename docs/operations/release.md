@@ -11,7 +11,7 @@ the workflow `Images` (`.github/workflows/images.yml`).
   (`X.Y.Z`). Every Python member, every npm workspace, `uv.lock`,
   `package-lock.json`, the add-on manifest (`deploy/papaia-addon/papaia-app.yaml`
   and its Studio components), the Helm chart (`version`, `appVersion`), the
-  Compose defaults and the README status name the same version; the check
+  Compose defaults (also those of the overlays) and the README status name the same version; the check
   fails on any drift.
 - The release tag is `vX.Y.Z` and names that version.
 
@@ -25,6 +25,7 @@ the workflow `Images` (`.github/workflows/images.yml`).
 | `ghcr.io/fidonis/papaia-studio-console` | `apps/console/Dockerfile` |
 | `ghcr.io/fidonis/papaia-studio-builder-mcp` | `packages/builder-mcp/Dockerfile` |
 | `ghcr.io/fidonis/papaia-studio-demo-connector` | `services/demo-connector/Dockerfile` |
+| `ghcr.io/fidonis/papaia-studio-postgres` | `services/postgres/Dockerfile` |
 
 Every image:
 
@@ -32,7 +33,7 @@ Every image:
   release, with the pin check;
 - has its base images pinned by tag and digest;
 - runs as user `10001:10001`, never root (the add-on runs the control plane as the account of
-  the core's configuration directory, ADR-0087). The Compose files add a read-only root
+  the core's configuration directory, ADR-0087); PostgreSQL runs as `70:70`. The Compose files add a read-only root
   file system, `cap_drop: [ALL]` and `no-new-privileges` for every service
   (`deploy/tests/test_compose_hardening.py`);
 - carries the labels `org.opencontainers.image.version` (project version),
@@ -50,7 +51,7 @@ docker image inspect ghcr.io/fidonis/papaia-studio-gateway:<version> \
 
 ### Images in the add-on bundle
 
-`deploy/papaia-addon/docker-compose.yml` names every image, the six Studio
+`deploy/papaia-addon/docker-compose.yml` names every image, the seven Studio
 images included, by version **and** digest (`name:version@sha256:…`); the
 Studio images carry the project version. `latest`, `dev`, a branch name or a
 missing digest fail the check, and all entries of one image (the control
@@ -63,7 +64,7 @@ release notes.
 
 ### Reproducible build, pin and verify
 
-`scripts/release_images.py` builds the six images so that the same tree gives
+`scripts/release_images.py` builds the seven images so that the same tree gives
 the same digests, and writes and checks the pins:
 
 | Target | Effect |
@@ -89,7 +90,10 @@ What makes the build reproducible:
 - no file that records the time of the build: the Python images drop uv's
   `uv_cache.json` (installer state of the local packages) and its `RECORD`
   line and the logs of `apt`, `dpkg` and `update-alternatives`, the console
-  drops `/var/log/apk.log`;
+  and PostgreSQL images drop `/var/log/apk.log`;
+- Python bytecode compiled by one process in a fixed order (`compileall -j 1`,
+  fixed hash seed): the parallel workers of uv now and then write another,
+  equally valid file for the same source, and with it another digest;
 - the revision label names that same commit, so writing the pins (which
   changes no input) does not change the images it pins;
 - the build context is a clean export of the inputs at that commit
@@ -105,7 +109,7 @@ What makes the build reproducible:
 Pin and check:
 
 ```bash
-make image-build                 # prints the six references
+make image-build                 # prints the seven references
 make image-pin                   # compose file and .env.example
 make image-verify-pin            # rebuild, compare with the pins
 uv run --locked python scripts/release_images.py built   # references of the last build
@@ -118,18 +122,41 @@ emulation and does not give the digest of the CI runner (the arm64 half
 does); the release digest is the one of the CI build. Pins for a release are
 therefore taken from the CI build of the commit and checked there with
 `image-verify-pin`; a pin from a workstation is only a provisional one.
+The console (JavaScript and CSS) is the exception: its stage runs on the
+building machine (`--platform=$BUILDPLATFORM`) for both platforms, because its
+output is the same everywhere and node is not reliable under emulation.
+
+### The PostgreSQL image
+
+`papaia-studio-postgres` is the official PostgreSQL 16 image on Alpine without its helper `gosu`
+(ADR-0101). It runs as `70:70` and refuses to start as root. Its tag is the Studio version; the
+PostgreSQL version stands in the base image named in the Dockerfile and in `postgres --version`.
+
+Before the base moves to another digest, compare it with the digest pinned until then:
+
+1. `postgres --version`: the same major version. A new major version needs `pg_upgrade` or a dump
+   and restore, never only a new image.
+2. `apk list --installed`: the same versions of `musl`, `icu-libs` and `icu-data-full`. They sort
+   text, and an index built with another order gives wrong answers without a message.
+   `deploy/tests/test_postgres_image.py` holds the versions and fails when one moves.
+3. If one of them moves, open a data directory of the old image with the new one: compare
+   `collversion` with `pg_collation_actual_version(oid)` in `pg_collation` and run
+   `pg_amcheck --heapallindexed --parent-check` over text indexes. PostgreSQL records no version
+   for the C library on Alpine, so a clean ICU comparison alone proves nothing for the default
+   collation. When the order moved, the release needs `REINDEX DATABASE` in its upgrade notes.
+4. Drop the upgraded packages from the Dockerfile that the new base already carries.
 
 ### Pin check on release branches
 
 The workflow "Images" runs on every push to a `releases/` branch and on
 every pull request into one (job "Images with the pin check (both
-platforms)"): `make image-build IMAGE_BUILD_FLAGS=--verify-pin` builds the six
+platforms)"): `make image-build IMAGE_BUILD_FLAGS=--verify-pin` builds the seven
 images for both platforms on the CI runner and fails when a digest differs
 from the pin of the add-on; both platforms of every image are scanned with the
 same gate as below (`make image-layouts`, report artifact
 `image-scan-release-branch`). Nothing is pushed and the job holds no secret.
 The step summary of the run, written also after a failed pin check, lists the
-six built references, their state against the pin and the manifest digest of
+seven built references, their state against the pin and the manifest digest of
 each platform, and ends with the `make image-pin` call for exactly this
 build. Pull requests into other branches keep the single-platform build.
 
@@ -161,12 +188,18 @@ Pin a release branch:
    fails the pin check while the pins are stale.
 2. Take the call from the step summary of that run and write it, for example
    `make image-pin IMAGE_DIGESTS="console=sha256:... gateway=sha256:..."`
-   with all six digests. Never pin a digest of a local build: on an arm64
+   with all seven digests. Never pin a digest of a local build: on an arm64
    workstation the amd64 half is built under emulation.
 3. Commit the pins (they change no image input, so the images stay the same)
-   and push again; the run must now pass the pin check. The pin commit is the
-   last change before the merge, and the push run on the release branch after
-   the merge must pass with the same digests.
+   and push again; the run must now pass the pin check.
+4. **Merge a pull request that changes an image input with a merge commit, not
+   with a squash.** Revision label and build time come from the last commit
+   that changed an input; a squash writes a new one, and with it every digest
+   changes. The pin commit is the last change before the merge, and the push
+   run on the release branch after the merge must pass with the same digests.
+   When a squash happened anyway, that run fails and prints the new call:
+   write those pins in a second pull request. A pin changes no input, so this
+   one may be squashed.
 
 On release, the job of each image builds again with the pin check, pushes
 that same build by digest (`scripts/release_images.py push`, no tag yet),
@@ -233,7 +266,8 @@ The gate refuses an entry without a digest, with a term longer than 14 days,
 dated in the future, for a digest that is no longer pinned in
 `deploy/papaia-addon/docker-compose.yml`, for an own image, or one that covers
 a finding without a fix (such findings need no entry; the report lists them).
-An expired or refused entry fails the scan. Entries need the security
+An expired or refused entry fails the scan. Since ADR-0101 the add-on names no third-party image,
+and the file holds no entry. Entries need the security
 officer's countersignature before a release, like every other exception: on a
 published release the workflow runs the gate with `--release`, which refuses
 an entry whose countersignature is still `pending`.
@@ -258,19 +292,25 @@ maintainer then adds one row here:
 
 | Date | Run | Without fix per image | Actions |
 |---|---|---|---|
+| 2026-12-26 (due 2026-12-01) | [51952803392](https://github.com/Fidonis/papaia-studio/actions/runs/51952803392), `releases/0.3.0` at `68c33bbc`, both platforms | gateway, control plane, app host, builder MCP, demo connector: 2 critical, 87 high each, all in Debian 12 packages of the common base; console and PostgreSQL: 0 | None possible: Debian 12 ships no fixed package. |
 
-No review yet; the first is due on 2026-12-01.
+What the review of 2026-12-26 found, the same in all five Python based images:
+
+- `zlib1g`, CVE-2023-45853 (critical): the flaw is in MiniZip, which Debian does not build into this package.
+- `libsqlite3-0`, CVE-2025-7458 (critical) and 7 high: no service of Studio opens an SQLite database.
+- The four `krb5` libraries (68 of the 87 high findings): no service of Studio uses Kerberos.
+- `dpkg`, `gzip`, `perl-base`, `ncurses`, `libacl1`, `libsystemd0`, `libudev1` and `glibc` (12 high): packages of the base
+  system. The containers never run as root and have a read-only file system and no capability.
 
 State at the last pin (Trivy 0.70.0, 2026-11-21, recorded under the earlier
-rule that gated only critical findings; the 14-day entry form replaced the
-`gosu` exception, so its findings fail `make image-scan` until
-`postgres:16.16-alpine` is re-pinned):
+rule that gated only critical findings; the row of PostgreSQL is of
+2026-12-24):
 
 | Image | Critical | High (reason) |
 |---|---|---|
 | `python:3.12-slim-bookworm` (base of five images) | 0 | 0 |
 | `nginxinc/nginx-unprivileged:1.30.6-alpine` (base of the console) | 0 after the pinned package updates in the Dockerfile (nginx 1.30.7, brotli, musl, zlib); unused modules and curl removed | 0 |
-| `postgres:16.16-alpine` | 1, `CVE-2025-68121` in `gosu` (formerly excepted: gosu is not executed, the add-on starts PostgreSQL as `70:70`; the exception is withdrawn under the current rule) | 25 in `gosu` (Go runtime, same reason) and 1 in `libxml2` (`CVE-2026-86144`, no updated image yet; the Studio schema has no XML column or function, checked over the 24 migrations, and data views refuse the `*_to_xml` functions) |
+| `papaia-studio-postgres` (from `postgres:16.16-alpine`) | 0 | 0 after `gosu` is removed and busybox and `krb5-libs` are upgraded (ADR-0101); the base alone: 33 fixable findings, 30 of them in `gosu`, on both platforms |
 | `alpine/socat:1.8.1.3` | 0 | 0 |
 
 Since 2026-11-27 the pinned `python:3.12-slim-bookworm` digest has one fixable
@@ -322,23 +362,48 @@ uv run --locked python scripts/ci/verify_signature.py --key cosign.pub \
   --download signatures.jsonl
 ```
 
-Repository setup before the first release (owner): secrets
+Repository setup before the first release (owner of the GitHub organisation): secrets
 `COSIGN_PRIVATE_KEY` and `COSIGN_PASSWORD`; write access of this repository's
-workflow token to the packages `papaia-studio-*` and `papaia-signatures`. Which
-registry the images are published to is still open; until then the images are
-built locally or pushed to a local test registry with a test key, marked "not
-published".
+workflow token to the packages `papaia-studio-*` and `papaia-signatures`.
+
+The package `papaia-studio-postgres` is new with 0.3.0. Before that release the owner checks that
+the workflow may create packages in the organisation, or, where the package already exists, gives
+this repository write access under "Manage Actions access" of the package. GHCR creates a package
+as private: right after the first push the owner sets it to public in the package settings (the
+organisation must allow public packages). Until then an add-on without registry credentials cannot
+pull its database, and the upgrade stops there.
 
 ## Cutting a release
 
-1. Move the entries of `## [Unreleased]` in `CHANGELOG.md` into
+Before the cut, on the milestone branch:
+
+1. **Review due?** The monthly review above has a row for the current month.
+2. **Changelog.** Move the entries of `## [Unreleased]` in `CHANGELOG.md` into
    `## [X.Y.Z] - YYYY-MM-DD`; leave `## [Unreleased]` empty. Do the same in
    `deploy/papaia-addon/CHANGELOG.md`.
-2. Set ADR-0070 to ADR-0074 to the status that matches the code (`accepted`,
-   `rejected`, `deprecated` or `superseded by ADR-NNNN`).
-3. If the version changes, change it in every place listed above; `make
+3. **Decisions.** Set every ADR whose feature ships to the status that matches the
+   code (`accepted`, `rejected`, `deprecated` or `superseded by ADR-NNNN`):
+   `grep -il "status.*proposed" docs/adr/*.md` lists the open ones. The check of step 7
+   covers only ADR-0070 to ADR-0074. For 0.3.0 this is done.
+4. **Supported versions.** Update the table in `SECURITY.md` and the status in
+   `README.md`.
+5. **Version.** If it changes, change it in every place listed above; `make
    check-release` lists what is missing.
-4. Check the cut: `uv run --locked python scripts/ci/release_check.py --tag vX.Y.Z`.
-5. Merge the milestone branch into `main` (`--no-ff`) and publish the release
-   `vX.Y.Z` from `main`. The workflow repeats the check of step 4 before it
+6. **Pins.** The pins of the add-on come from a CI build, never from a
+   workstation: the latest run "Images with the pin check" of this branch is
+   green ("Pin a release branch" above). A pin commit names the run it was
+   taken from.
+7. **Check the cut:** `uv run --locked python scripts/ci/release_check.py --tag vX.Y.Z`.
+
+The release:
+
+8. **Repository setup** (once, see above): the signing secrets, and write access of the
+   workflow to **every** package, `papaia-studio-postgres` included, which is new with
+   0.3.0.
+9. Merge the milestone branch into `main` (`--no-ff`) and publish the release
+   `vX.Y.Z` from `main`. The workflow repeats the check of step 7 before it
    builds anything.
+10. **Visibility.** Set every new package to public right after the first push, for 0.3.0
+    `papaia-studio-postgres`. Check it without a login: `docker logout ghcr.io && docker
+    pull ghcr.io/fidonis/papaia-studio-postgres:X.Y.Z`. While it is private, an add-on without
+    registry credentials cannot pull its database and every upgrade stops there.

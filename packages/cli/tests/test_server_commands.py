@@ -610,7 +610,7 @@ def test_admin_apply_dry_run_then_apply(
     assert not any(m in {"PUT", "POST"} for m, _, _ in cp.calls)
     result = invoke(runner, "admin", "apply", "-f", str(config))
     assert result.exit_code == 0, result.output
-    assert "waiting for a second administrator" in result.output
+    assert "waiting for approval" in result.output
     assert cp.collections["connectors"][0]["audience"] == "erp"
     assert cp.tools["erp"][0]["data_class"] == "internal"
     assert cp.collections["views"][0]["definition"]["source"] == "erp-sql"
@@ -623,6 +623,29 @@ def test_admin_apply_dry_run_then_apply(
     assert actions["erp"] == "unchanged"
     assert actions["default"] == "unchanged"
     assert not any(m == "PUT" for m, _, _ in cp.calls), again
+
+
+@pytest.mark.parametrize(
+    ("line", "stored"), [("", None), ("images: false", None), ("images: true", True)]
+)
+def test_admin_apply_marks_models_that_read_images(  # noqa: PLR0917 - fixtures and cases
+    runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path, line: str, stored: bool | None
+) -> None:
+    config = tmp_path / "models.yaml"
+    config.write_text(
+        "apiVersion: papaia-studio/v1\nkind: LlmBackend\nmetadata: {name: eyes}\nspec:\n"
+        "  base_url: http://llm.internal/v1\n  models: {documents: some-model}\n"
+        f"  location: local\n  max_class: internal\n  {line}\n---\n"
+        "apiVersion: papaia-studio/v1\nkind: LlmModel\nmetadata: {name: direct}\nspec:\n"
+        "  backends:\n    - {id: b, base_url: 'http://llm.internal/v1', model: m, location: local, "
+        f"max_class: internal{', ' + line if line else ''}}}\n",
+        "utf-8",
+    )
+    assert invoke(runner, "admin", "apply", "-f", str(config)).exit_code == 0
+    models = {m["alias"]: m["backends"][0] for m in cp.collections["llm-models"]}
+    assert [models[name].get("images") for name in ("documents", "direct")] == [stored, stored]
+    again = json.loads(invoke(runner, "admin", "apply", "-f", str(config), "--json").stdout)
+    assert {op["action"] for op in again["operations"]} == {"unchanged"}
 
 
 def test_admin_apply_refusals(runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path) -> None:
@@ -687,4 +710,140 @@ def test_admin_apply_refuses_collections_before_upload(
     assert result.exit_code == 1
     assert json.loads(result.stdout)["error"]["code"] == "invalid_config"
     assert "collections" in result.stdout
+    assert len(cp.calls) == before
+
+
+def test_admin_apply_says_what_waits_and_goes_on(
+    runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path
+) -> None:
+    """A proposal is not "applied", and one refusal does not hide the other documents."""
+    config = tmp_path / "config.yaml"
+    config.write_text(CONFIG, "utf-8")
+    waiting = "11111111-1111-1111-1111-111111111111"
+
+    def propose(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        entry = {**cp._entry_out("connectors", body), "enabled": False}  # noqa: SLF001
+        entry["state"] = "pending_creation"
+        cp.collections["connectors"] = [entry]
+        return httpx.Response(200, json={**entry, "pending_change_id": waiting})
+
+    cp.overrides["PUT /api/v1/connectors/{name}"] = propose
+    cp.overrides["PUT /api/v1/views/{name}"] = lambda _: httpx.Response(
+        422, json={"code": "source_unknown", "detail": "The data source is not registered."}
+    )
+    first = invoke(runner, "admin", "apply", "-f", str(config))
+    assert first.exit_code == 1, first.output
+    assert "Connector/erp: waiting for approval" in first.output
+    assert "View/open-orders: not applied" in first.output
+    # Documents after the refused one are still sent, and no function of a mere proposal is.
+    assert "LlmModel/default: applied" in first.output
+    assert "Run the command again after the approval" in first.output
+    assert not [path for m, path, _ in cp.calls if m == "PUT" and path.endswith("/tools")]
+
+    # A second run leaves the proposal alone instead of replacing it.
+    del cp.overrides["PUT /api/v1/views/{name}"]
+    cp.calls.clear()
+    again = invoke(runner, "admin", "apply", "-f", str(config))
+    assert again.exit_code == 0, again.output
+    assert "Connector/erp: waiting for approval" in again.output
+    assert not [path for m, path, _ in cp.calls if m == "PUT" and "/connectors/" in path]
+
+    # Approved: the functions follow.
+    del cp.overrides["PUT /api/v1/connectors/{name}"]
+    cp.collections["connectors"][0].update(state="active", enabled=True)
+    done = invoke(runner, "admin", "apply", "-f", str(config))
+    assert "Connector/erp: applied" in done.output
+    assert cp.tools["erp"][0]["name"] == "list_orders"
+
+
+def test_admin_apply_sends_what_the_document_says(
+    runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path
+) -> None:
+    """Rules for single documents and the key of a model backend are not dropped silently."""
+    config = tmp_path / "config.yaml"
+    config.write_text(
+        """
+apiVersion: papaia-studio/v1
+kind: Connector
+metadata: {name: dms}
+spec:
+  url: https://dms.internal/mcp
+  auth_mode: gateway_sts
+  audience: dms
+  document_classification:
+    tools: [search]
+    items: results
+    attribute: tags
+    rules: [{match: hr, class: employee}]
+---
+apiVersion: papaia-studio/v1
+kind: LlmBackend
+metadata: {name: local}
+spec:
+  base_url: http://llm.internal/v1
+  credential_ref: env:PAPAIA_STUDIO_SECRET_LLM
+  models: {default: m}
+  location: local
+  max_class: internal
+""",
+        "utf-8",
+    )
+    dry = invoke(runner, "admin", "apply", "-f", str(config), "--dry-run")
+    assert dry.exit_code == 0, dry.output
+    assert "document_classification" in dry.output
+    assert "api_key_ref: env:PAPAIA_STUDIO_SECRET_LLM" in dry.output
+
+
+APPROVAL_RULES = """\
+apiVersion: papaia-studio/v1
+kind: ApprovalRules
+metadata: {name: default}
+spec:
+  tiers:
+    T: {mode: none}
+    H:
+      mode: before_use
+      entries:
+        - alternatives:
+            - {kind: person, id: u-pia, label: {de: Pia, en: Pia}}
+            - {kind: role, id: iso}
+"""
+
+
+def test_approval_rules_as_code(runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path) -> None:
+    config = tmp_path / "rules.yaml"
+    config.write_text(APPROVAL_RULES, "utf-8")
+    dry = invoke(runner, "admin", "apply", "-f", str(config), "--dry-run")
+    assert "ApprovalRules/default: create" in dry.output and "mode: none" in dry.output
+    cp.config_waits = True
+    waiting = invoke(runner, "admin", "apply", "-f", str(config))
+    assert waiting.exit_code == 0 and "waiting for approval" in waiting.output
+    cp.config_waits = False
+    assert invoke(runner, "admin", "apply", "-f", str(config)).exit_code == 0
+    [stored] = cp.config["approval-rules"]
+    # The server names people itself; a difference in names alone is no change.
+    assert "label" not in json.dumps(stored["spec"])
+    stored["spec"]["tiers"]["H"]["entries"][0]["alternatives"][0]["label"] = {
+        "de": "Pia Neu",
+        "en": "Pia Neu",
+    }
+    again = json.loads(invoke(runner, "admin", "apply", "-f", str(config), "--json").stdout)
+    assert [op["action"] for op in again["operations"]] == ["unchanged"]
+    exported = invoke(runner, "admin", "export", "-k", "ApprovalRules").output
+    assert "u-pia" in exported and "Pia" not in exported
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [("name: default", "name: other"), ("T: {mode: none}", "K: {mode: none}")],
+)
+def test_wrong_approval_rules_are_refused_before_anything_is_sent(  # noqa: PLR0917 - fixtures
+    runner: CliRunner, logged_in: Any, cp: Any, tmp_path: Path, old: str, new: str
+) -> None:
+    config = tmp_path / "rules.yaml"
+    config.write_text(APPROVAL_RULES.replace(old, new), "utf-8")
+    before = len(cp.calls)
+    result = invoke(runner, "admin", "apply", "-f", str(config), "--json")
+    assert json.loads(result.stdout)["error"]["code"] == "invalid_config"
     assert len(cp.calls) == before

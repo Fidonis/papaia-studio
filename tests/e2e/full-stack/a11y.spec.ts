@@ -13,6 +13,7 @@
  * by the template suite.
  */
 import AxeBuilder from "@axe-core/playwright";
+import { randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -22,7 +23,7 @@ import { Api, BASE_URL, CONSOLE_ROUTES, REPO_ROOT, requireStack, signIn, templat
 
 /** Publishes a private checklist (tier G, no review) for `api`'s person and returns its slug. */
 async function seedRunnerApp(api: Api, scheme: string): Promise<string> {
-  const slug = `a11y-${scheme}-${Date.now().toString(36)}${Math.floor(Math.random() * 1296).toString(36)}`;
+  const slug = `a11y-${scheme}-${Date.now().toString(36)}${randomInt(1296).toString(36)}`;
   const app = await api.json<{ id: string }>("POST", "/api/v1/apps", { slug, name: "Accessibility checklist", team: "hr", files: templateFiles("checklist"), via: "ui" });
   const draft = await api.json<{ head_commit_id: string }>("GET", `/api/v1/apps/${app.id}/drafts/main`);
   const manifest = readFileSync(join(REPO_ROOT, "templates", "checklist", "papaia-studio.yaml"), "utf8")
@@ -44,7 +45,7 @@ test.beforeAll(() => {
 
 /** Waits until the route rendered its main heading (or an error state) and settled. */
 async function settle(page: Page): Promise<void> {
-  await expect(page.locator("main h1").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 20_000 });
   await page.waitForLoadState("networkidle");
   // Skeletons fade out; wait until no loading indicator is left.
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0, { timeout: 15_000 });

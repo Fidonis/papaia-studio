@@ -1,4 +1,7 @@
 /** German administration texts of release 0.2 (`adminArea.*` additions). */
+import { approvalsDe } from "./approvals.de";
+import { clientsDe } from "./clients.de";
+import { modelsDe } from "./models.de";
 import { presetEditorDe } from "./presetEditor.de";
 
 export const adminArea02De = {
@@ -36,9 +39,9 @@ export const adminArea02De = {
     preview: "Vorschau für das gewählte Profil ({name}). Heute aktiv: {active}.",
     singleAdmin: {
       title: "Sie sind die einzige Person in der Plattformverwaltung",
-      bootstrap: "Es wurde noch kein Profil aktiviert. Ein Profil, das nur eine Person in der Plattformverwaltung verlangt (klein oder Kanzlei/Praxis), können Sie einmalig selbst aktivieren. Das wird im Audit-Log festgehalten und jeder späteren Person in der Plattformverwaltung sowie dem Betriebsrat angezeigt. Jede spätere Änderung braucht eine zweite Person.",
+      bootstrap: "Es wurde noch kein Profil aktiviert. Ein Profil, das nur eine Person in der Plattformverwaltung verlangt (klein oder Kanzlei/Praxis), können Sie einmalig selbst aktivieren. Das wird im Audit-Log festgehalten und jeder späteren Person in der Plattformverwaltung sowie dem Betriebsrat angezeigt. Jede spätere Änderung braucht eine Freigabe, bei eingeschaltetem Vier-Augen-Prinzip durch eine zweite Person.",
       activateNow: "Jetzt als einzige Person in der Plattformverwaltung aktivieren",
-      activateNowHint: "Nur einmal möglich. Ohne diese Auswahl wartet die Änderung auf eine zweite Person.",
+      activateNowHint: "Nur einmal möglich. Ohne diese Auswahl wartet die Änderung auf eine Freigabe.",
       needsTwo: "Dieses Profil verlangt mindestens zwei Personen in der Plattformverwaltung. Geben Sie zuerst einer zweiten Person die Rolle im Identitätsanbieter oder wählen Sie das Profil bei der Installation (Einstellung {setting}).",
       later: "Es ist bereits ein Profil aktiv, deshalb brauchen Änderungen eine zweite Person in der Plattformverwaltung. Geben Sie einer zweiten Person die Rolle im Identitätsanbieter. Das Betriebshandbuch beschreibt im Kapitel zu den Größenprofilen den Betrieb mit einer Person in der Verwaltung.",
     },
@@ -49,9 +52,9 @@ export const adminArea02De = {
     preset: "Aktives Regelwerk: {name}",
     hidden: "Im Menü verborgen: {areas}",
     areas: { "data-flows": "Datenwege", quotas: "Kontingente", "security-events": "Sicherheitsereignisse", "llm-models": "Modelle", policies: "Regelwerk" },
-    fourEyes: "Die Änderung wird als Vorschlag gespeichert. Eine zweite Person aus der Plattformverwaltung bestätigt sie unter Regelwerk.",
+    fourEyes: "Die Änderung wird als Vorschlag gespeichert und unter Regelwerk bestätigt. Ist das Vier-Augen-Prinzip an, bestätigt eine zweite Person aus der Plattformverwaltung.",
     propose: "Änderung vorschlagen",
-    proposed: "Vorschlag gespeichert. Er wirkt, sobald eine zweite Person ihn bestätigt.",
+    proposed: "Vorschlag gespeichert. Er wirkt, sobald er bestätigt ist.",
     notChosen: "Es ist noch kein Profil gewählt. Bis dahin sind alle Bereiche sichtbar.",
     pending: "Eine Profiländerung wartet auf Bestätigung.",
     pendingLink: "Zum Regelwerk",
@@ -119,14 +122,12 @@ export const adminArea02De = {
   },
   users: {
     revokeAccess: "Alle Sitzungen und Anmeldungen beenden",
-    revokeAccessTitle: "Zugang von {name} beenden",
-    revokeAccessIntro: "Beendet sofort alle Sitzungen in Konsole und Apps und entzieht allen Apps den Zugriff im Namen der Person. Das Konto beim Identitätsanbieter bleibt unverändert; sperren Sie es dort, wenn die Person nicht mehr anmelden darf.",
     revokeAccessStepUp: "Für diese Aktion ist eine frische Anmeldung nötig.",
     revokeAccessDone: "Alle Sitzungen von {name} wurden beendet.",
   },
   catalog: {
     pendingCreation: "Wartet auf Bestätigung",
-    pendingCreationHint: "Neu angelegt. Bis eine zweite Person bestätigt, kann der Eintrag nicht verwendet werden.",
+    pendingCreationHint: "Neu angelegt. Bis er freigegeben ist, kann der Eintrag nicht verwendet werden.",
     identity: "Mit wessen Rechten",
     identities: { service: "Plattform-Anmeldung", user_context: "Angemeldete Person (Zeilenschutz in der Datenbank)", user_token: "Eigene Zugangsdaten der Person" },
     mutableClaim: "Änderbarer Name",
@@ -140,4 +141,7 @@ export const adminArea02De = {
     mutableClaimWarning: "Diese Datenquelle nennt die angemeldete Person über „{claim}“. Bei manchen Identitätsanbietern können Personen diesen Wert ändern und sähen dann die Zeilen einer anderen Person. Bestätigen Sie nur, wenn Ihr Identitätsanbieter den Wert festschreibt; sonst bitten Sie um „sub“.",
   },
   policies: { editor: presetEditorDe },
+  clients: clientsDe,
+  models: modelsDe,
+  approvalRules: approvalsDe,
 };

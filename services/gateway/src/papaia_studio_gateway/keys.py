@@ -24,6 +24,7 @@ secret), rotation is performed outside the gateway by adding a file.
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -37,6 +38,7 @@ from typing import Any, Protocol
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
+from psycopg_pool import AsyncConnectionPool
 
 from papaia_studio_gateway.crypto import b64url_encode
 
@@ -46,10 +48,13 @@ __all__ = [
     "KeyStore",
     "MemoryKeyStore",
     "SigningKey",
+    "first_maintenance",
     "jwk_thumbprint",
 ]
 
 _LOG = logging.getLogger("papaia_studio.gateway.keys")
+# Advisory lock key: an arbitrary constant reserved for the first signing key.
+_FIRST_KEY_LOCK = 0x7459_6778
 _FILE_PATTERN = re.compile(r"^(\d{1,12})-([A-Za-z0-9_-]{43})\.pem$")
 
 
@@ -203,6 +208,20 @@ class FileKeyStore:
             _LOG.warning("could not delete retired signing key", extra={"kid": key.kid})
 
 
+async def first_maintenance(ring: KeyRing, pool: AsyncConnectionPool[Any] | None) -> None:
+    """:meth:`KeyRing.maintain` at start, one gateway of the installation at a time.
+
+    Whoever waits for the lock finds the key of the one before and creates none.
+    Without a database there is a single gateway and nothing to wait for.
+    """
+    if pool is None:
+        ring.maintain()
+        return
+    async with pool.connection() as conn, conn.transaction():
+        await conn.execute("SELECT pg_advisory_xact_lock(%s)", (_FIRST_KEY_LOCK,))
+        await asyncio.to_thread(ring.maintain)
+
+
 class KeyRing:
     """Selects the signing key and the published key set; performs rotation."""
 
@@ -242,9 +261,12 @@ class KeyRing:
     def maintain(self) -> None:
         """Reload, create a first or successor key when due, drop retired keys.
 
-        Safe to run concurrently on several replicas: the worst case is two
-        successor keys created at the same moment, which are both published and
-        the newer one signs.
+        Safe to run concurrently on several replicas once a key exists: the worst
+        case is two successor keys created at the same moment, which are both
+        published before the newer one signs. The *first* key signs at once, so
+        the start of a gateway runs this under a database lock
+        (:func:`first_maintenance`); otherwise two gateways on an empty store
+        would each sign with a key the other does not publish yet.
         """
         self.reload()
         now = self._clock()

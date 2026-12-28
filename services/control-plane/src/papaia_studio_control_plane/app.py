@@ -4,13 +4,16 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from functools import cache
 
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import JSONResponse
+from starlette.routing import BaseRoute
 
 from papaia_studio_control_plane import __version__
 from papaia_studio_control_plane.api import (
     admin,
+    approval_rules,
     apps,
     branding,
     build_requests,
@@ -75,6 +78,76 @@ accept `Idempotency-Key`.
 """
 
 
+@cache
+def _routes() -> tuple[BaseRoute, ...]:
+    """The route table, assembled once per process.
+
+    Routes hold no state of an application: handlers read the container from
+    ``request.app``. FastAPI analyses the signature of every endpoint and its
+    dependencies when a router is included and keeps the result with the
+    inclusion, so a further application in the same process starts without
+    repeating that work: the test suite starts one for almost every test. The
+    routes belong to no application, so ``dependency_overrides`` does not reach them.
+    """
+    root = APIRouter()
+    api = APIRouter(prefix="/api/v1")
+    # Literal paths first: ``/builder/prompt-pack`` and ``/presets:validate``.
+    api.include_router(policy_editor.builder_router)
+    api.include_router(manifest_options.router)
+    api.include_router(policy_editor.router)
+    # Imports before ``builder``: ``drafts/{draft}:import`` must not be read as a draft name.
+    api.include_router(imports.router)
+    # ``runner`` first: its literal paths (``/apps/facets``) must win over
+    # ``/apps/{app_id}``.
+    for module in (runner, apps, builder, reviews, people, inventory, catalog, governance):
+        api.include_router(module.router)
+    # ``/apps/{app_id}/co-authors`` (S-14 Nr. 2).
+    api.include_router(co_authors.router)
+    # ``/apps/{app_id}/handover`` and ``/handovers/{id}:draft`` (S-15).
+    api.include_router(data_handovers.router)
+    for router in (
+        operations.router,
+        tasks.router,
+        admin.router,
+        branding.router,
+        branding.admin_router,
+        identity.admin_router,
+        works_council.router,
+        profile.router,
+        setup.router,
+        deputies.router,
+        deputies.admin_router,
+        kiosk.admin_router,
+        my_data.router,
+        me_section.router,
+        me_apps.router,
+        admin.app_router,
+        approval_rules.router,
+        config.router,
+        config.changes_router,
+        platform_sources.router,
+        shares.router,
+        build_requests.router,
+        integration_requests.router,
+    ):
+        api.include_router(router)
+    for router in (
+        api,
+        internal.router,
+        data_handovers.internal_router,
+        lifecycle.router,
+        build_requests.internal_router,
+        identity.internal_router,
+        kiosk.internal_router,
+        notice_mail.internal_router,
+        studio_notices.internal_router,
+        scim.router,
+        health.router,
+    ):
+        root.include_router(router)
+    return tuple(root.routes)
+
+
 def create_app(settings: Settings | None = None, *, context: AppContext | None = None) -> FastAPI:
     """Build the ASGI application (``context`` lets tests inject collaborators)."""
     ctx = context or build_context(settings or Settings())  # type: ignore[call-arg]
@@ -108,64 +181,10 @@ def create_app(settings: Settings | None = None, *, context: AppContext | None =
         description=API_DESCRIPTION,
         license_info={"name": "MIT", "identifier": "MIT"},
         lifespan=lifespan,
+        routes=list(_routes()),
     )
     app.state.ctx = ctx
     install_error_handlers(app)
-
-    api = APIRouter(prefix="/api/v1")
-    # Literal paths first: ``/builder/prompt-pack`` and ``/presets:validate``.
-    api.include_router(policy_editor.builder_router)
-    api.include_router(manifest_options.router)
-    api.include_router(policy_editor.router)
-    # Imports before ``builder``: ``drafts/{draft}:import`` must not be read as a draft name.
-    api.include_router(imports.router)
-    # ``runner`` first: its literal paths (``/apps/facets``) must win over
-    # ``/apps/{app_id}``.
-    for module in (runner, apps, builder, reviews, people, inventory, catalog, governance):
-        api.include_router(module.router)
-    # ``/apps/{app_id}/co-authors`` (S-14 Nr. 2).
-    api.include_router(co_authors.router)
-    # ``/apps/{app_id}/handover`` and ``/handovers/{id}:draft`` (S-15).
-    api.include_router(data_handovers.router)
-    for router in (
-        operations.router,
-        tasks.router,
-        admin.router,
-        branding.router,
-        branding.admin_router,
-        identity.admin_router,
-        works_council.router,
-        profile.router,
-        setup.router,
-        deputies.router,
-        deputies.admin_router,
-        kiosk.admin_router,
-        my_data.router,
-        me_section.router,
-        me_apps.router,
-        admin.app_router,
-        config.router,
-        config.changes_router,
-        platform_sources.router,
-        shares.router,
-        build_requests.router,
-        integration_requests.router,
-    ):
-        api.include_router(router)
-    for router in (
-        api,
-        internal.router,
-        data_handovers.internal_router,
-        lifecycle.router,
-        build_requests.internal_router,
-        identity.internal_router,
-        kiosk.internal_router,
-        notice_mail.internal_router,
-        studio_notices.internal_router,
-        scim.router,
-        health.router,
-    ):
-        app.include_router(router)
 
     @app.exception_handler(scim.ScimError)
     async def _scim_error(_: Request, exc: scim.ScimError) -> JSONResponse:

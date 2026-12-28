@@ -256,7 +256,7 @@ def test_login_requires_server(runner: CliRunner, store: CredentialStore) -> Non
 def test_version_flag(runner: CliRunner) -> None:
     result = invoke(runner, "--version")
     assert result.exit_code == 0
-    assert "papaia-studio 0.2.0" in result.output
+    assert "papaia-studio 0.3.0" in result.output
 
 
 def test_dev_command_wires_runner(

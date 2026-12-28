@@ -1,0 +1,159 @@
+{
+  "id": "25-en-display-repaired",
+  "locale": "en",
+  "description": "Put the sales pipeline on the TV in the office.",
+  "responses": [
+    {
+      "version": 1,
+      "sources": {
+        "pipeline": {
+          "kind": "view",
+          "view": "sales-pipeline"
+        }
+      },
+      "screens": [
+        {
+          "id": "main",
+          "title": "Sales pipeline",
+          "blocks": [
+            {
+              "id": "pick",
+              "type": "filter",
+              "fields": [
+                {
+                  "field": "owner_team",
+                  "label": "Team",
+                  "control": "multi"
+                },
+                {
+                  "field": "country",
+                  "label": "Country",
+                  "control": "select"
+                }
+              ]
+            },
+            {
+              "id": "value",
+              "type": "kpi",
+              "width": "half",
+              "source": "pipeline",
+              "label": "Value",
+              "aggregate": "sum",
+              "field": "value",
+              "format": "currency",
+              "target": 500000,
+              "compare": {
+                "field": "close_month",
+                "period": "quarter"
+              },
+              "spark": {
+                "field": "won_on",
+                "period": "month"
+              }
+            },
+            {
+              "id": "stages",
+              "type": "chart",
+              "width": "half",
+              "source": "pipeline",
+              "title": "Value by stage and team",
+              "chart": "stacked_bar",
+              "x": "stage",
+              "y": "value",
+              "aggregate": "sum",
+              "series": "owner_team",
+              "drill": true
+            },
+            {
+              "id": "months",
+              "type": "chart",
+              "source": "pipeline",
+              "title": "Value by month",
+              "chart": "area",
+              "x": "close_month",
+              "y": "value",
+              "aggregate": "sum",
+              "dateGroup": "month"
+            }
+          ]
+        }
+      ],
+      "display": {
+        "rotateSeconds": 30
+      }
+    },
+    {
+      "version": 1,
+      "sources": {
+        "pipeline": {
+          "kind": "view",
+          "view": "sales-pipeline"
+        }
+      },
+      "screens": [
+        {
+          "id": "main",
+          "title": "Sales pipeline",
+          "blocks": [
+            {
+              "id": "value",
+              "type": "kpi",
+              "width": "half",
+              "source": "pipeline",
+              "label": "Value",
+              "aggregate": "sum",
+              "field": "value",
+              "format": "currency",
+              "target": 500000,
+              "compare": {
+                "field": "close_month",
+                "period": "quarter"
+              }
+            },
+            {
+              "id": "stages",
+              "type": "chart",
+              "width": "half",
+              "source": "pipeline",
+              "title": "Value by stage and team",
+              "chart": "stacked_bar",
+              "x": "stage",
+              "y": "value",
+              "aggregate": "sum",
+              "series": "owner_team"
+            },
+            {
+              "id": "months",
+              "type": "chart",
+              "source": "pipeline",
+              "title": "Value by month",
+              "chart": "area",
+              "x": "close_month",
+              "y": "value",
+              "aggregate": "sum",
+              "dateGroup": "month"
+            }
+          ]
+        }
+      ],
+      "display": {
+        "refreshSeconds": 300
+      }
+    }
+  ],
+  "expect": {
+    "views": [
+      "sales-pipeline"
+    ],
+    "block_types": [
+      "kpi",
+      "chart"
+    ],
+    "permissions": [
+      "view"
+    ],
+    "repair_rounds": 1,
+    "notes": 0,
+    "summary_contains": "It only shows data"
+  }
+}

@@ -2,7 +2,7 @@
  * Steps of the guided tour and who sees them.
  *
  * The tour explains the platform along the main flow: find and run apps,
- * build one from a template, have it reviewed by a second person, publish it.
+ * build one from a template, have it reviewed, publish it.
  * A general part is shown to everyone; role parts follow for builders,
  * reviewers, the works council and administrators.
  *

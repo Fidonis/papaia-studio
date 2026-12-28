@@ -15,10 +15,11 @@
 import { classes } from "@papaia/kit";
 import { type MouseEvent, type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 
+import { describeError } from "../api/errors";
 import { useI18n } from "../i18n";
 import { cx } from "../lib/cx";
 import { Button } from "./Button";
-import { Alert } from "./Feedback";
+import { Alert, ErrorState } from "./Feedback";
 import { Icon } from "./Icon";
 
 export type DialogVariant = "dialog" | "drawer" | "drawer-left" | "sheet";
@@ -172,21 +173,46 @@ export interface ConfirmDialogProps {
    * Enter from switching off production apps.
    */
   readonly confirmPhrase?: string;
+  /**
+   * The phrase is a name people read off the screen: upper and lower case,
+   * spacing and the kind of dash or quote do not matter.
+   */
+  readonly confirmByName?: boolean;
   readonly busy?: boolean;
-  /** Error of the last attempt, shown inside the dialog. */
+  /**
+   * What the last attempt threw, shown inside the dialog. When the action needs a
+   * fresh sign-in, the message comes with the button for it.
+   */
+  readonly failure?: unknown;
+  /** A problem with what was entered, shown inside the dialog. */
   readonly error?: string;
+}
+
+/** A name as somebody types it: without case, invisible characters and typographic variants. */
+function plainName(name: string): string {
+  return name
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .replace(/\p{Pd}/gu, "-")
+    .replace(/["'„“”‚‘’«»‹›]/gu, "'")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .toLowerCase();
 }
 
 /** Confirmation for consequential actions, with optional typed confirmation. */
 export function ConfirmDialog({
-  open, title, description, children, confirmLabel, onConfirm, onCancel, tone = "danger", confirmPhrase, busy = false, error,
+  open, title, description, children, confirmLabel, onConfirm, onCancel, tone = "danger", confirmPhrase, confirmByName = false, busy = false, failure, error,
 }: ConfirmDialogProps): ReactNode {
-  const { t } = useI18n();
+  const tr = useI18n();
+  const { t } = tr;
+  const described = failure === undefined || failure === null ? undefined : describeError(tr, failure);
+  const message = error ?? described?.text;
   const [typed, setTyped] = useState("");
   const [wasOpen, setWasOpen] = useState(open);
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
-  const matches = confirmPhrase === undefined || typed.trim() === confirmPhrase;
+  const matches = confirmPhrase === undefined || (confirmByName ? plainName(typed) === plainName(confirmPhrase) : typed.trim() === confirmPhrase);
 
   // Reset the typed phrase whenever the dialog closes (state derived during render, no effect).
   if (wasOpen !== open) {
@@ -243,13 +269,15 @@ export function ConfirmDialog({
               }}
             />
             <span id={`${inputId}-hint`} className="field__hint">
-              {typed === "" ? t("ui.confirm.caseSensitive") : matches ? t("ui.confirm.matches") : t("ui.confirm.mismatch")}
+              {typed === "" ? t(confirmByName ? "ui.confirm.anyCase" : "ui.confirm.caseSensitive") : matches ? t("ui.confirm.matches") : t("ui.confirm.mismatch")}
             </span>
           </div>
         )}
-        {error === undefined ? null : (
+        {described !== undefined && described.stepUpUrl !== null ? (
+          <ErrorState error={failure} triggered />
+        ) : message === undefined ? null : (
           <Alert tone="danger" live="assertive">
-            <p>{error}</p>
+            <p>{message}</p>
           </Alert>
         )}
       </form>

@@ -1,8 +1,9 @@
 """Organisation size profile (M9, ADR-0037).
 
 Choosing a profile *proposes* the mapped built-in preset through the existing
-policy approval, so a second administrator approves it like any preset
-change; nothing about the rules changes before that.
+policy approval, so it is approved like any preset change (by a second
+administrator while the platform four-eyes setting is on); nothing about the
+rules changes before that.
 
 One exception (ADR-0055, UI-07): while no preset version was ever activated
 and exactly one platform administrator is known, that person may activate a
@@ -26,7 +27,7 @@ from typing import Literal
 import yaml
 from fastapi import APIRouter, Response, status
 from pydantic import BaseModel, ConfigDict
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 
 from papaia_studio_control_plane.api.schemas import UiProfileOut
 from papaia_studio_control_plane.auth import Actor
@@ -41,6 +42,7 @@ from papaia_studio_control_plane.services.tenant_settings import (
     SETTINGS_NAME,
     load_tenant_settings,
 )
+from papaia_studio_control_plane.services.works_council import waits_for_nobody
 from papaia_studio_core.presets import PROFILE_PRESETS, Preset, load_preset, preset_for_profile
 
 __all__ = ["UiProfileOut", "router", "ui_profile"]
@@ -167,7 +169,9 @@ async def _out(ctx: AppContext, session: SessionDep, actor: Actor) -> ProfileOut
     preset = await policies.active_preset(ctx, session, actor.tenant)
     minimums = _minimums(preset)
     all_counts = await _role_counts(session, actor.tenant)
-    counts = {role: all_counts.get(role, 0) for role in minimums}
+    # Every role somebody holds, not only those with a minimum: the page names them all,
+    # and a missing number would read as "nobody".
+    counts = {role: all_counts.get(role, 0) for role in {*minimums, *(r.value for r in Role)}}
     bootstrap = await _bootstrap_available(session, actor.tenant, all_counts)
     options = []
     for size in PROFILE_PRESETS:
@@ -236,7 +240,7 @@ async def put_profile(
             raise conflict(
                 "profile_bootstrap_not_allowed",
                 "Only the first activation by the only platform administrator, to a profile "
-                "that asks for one administrator, can skip the second person.",
+                "that asks for one administrator, can skip the approval.",
             )
     settings = await load_tenant_settings(session, actor.tenant)
     updated = settings.model_copy(
@@ -293,7 +297,10 @@ async def _wc_pending(session: SessionDep, tenant: str) -> int:
         .select_from(WcFeedItem)
         .where(
             WcFeedItem.tenant_id == tenant,
-            WcFeedItem.status.in_(("open", "objected", "awaiting_decision")),
+            or_(
+                WcFeedItem.status == "objected",
+                and_(WcFeedItem.status.in_(("open", "awaiting_decision")), ~waits_for_nobody()),
+            ),
         )
     )
     return int(count or 0)

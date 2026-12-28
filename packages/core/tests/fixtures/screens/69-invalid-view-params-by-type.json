@@ -1,0 +1,52 @@
+{
+  "description": "1 and true are different values of a view parameter.",
+  "screens": {
+    "version": 1,
+    "sources": {
+      "a": {
+        "kind": "view",
+        "view": "v",
+        "params": {
+          "p": {
+            "value": 1
+          }
+        }
+      },
+      "b": {
+        "kind": "view",
+        "view": "v",
+        "params": {
+          "p": {
+            "value": true
+          }
+        }
+      }
+    },
+    "screens": [
+      {
+        "id": "main",
+        "title": "Main",
+        "blocks": [
+          {
+            "id": "k",
+            "type": "kpi",
+            "source": "a",
+            "label": "A"
+          },
+          {
+            "id": "l",
+            "type": "kpi",
+            "source": "b",
+            "label": "B"
+          }
+        ]
+      }
+    ]
+  },
+  "issues": [
+    {
+      "code": "view_params_conflict",
+      "path": "/sources/b/params"
+    }
+  ]
+}

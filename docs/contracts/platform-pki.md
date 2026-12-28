@@ -109,5 +109,25 @@ Studio's variables pointing into the directory (all set by the Compose file from
 | app-host | `PAPAIA_STUDIO_INTERNAL_MTLS_CERT`/`_KEY`/`_CA` |
 | PostgreSQL | `config_file=postgresql-tls.conf` (`ssl_cert_file`, `ssl_key_file`, `ssl_ca_file`) |
 
+### Connections from the platform catalog
+
+The CA in `PAPAIA_STUDIO_INTERNAL_MTLS_CA` also counts for the MCP servers an administrator
+connected from the platform catalog ([ADR-0070](../adr/0070-every-papaia-connection-is-a-studio-source.md)):
+
+| Connector | Trusted |
+|---|---|
+| Origin `platform:<provider>/<id>`, also `platform:core:<profile>/<id>` | the usual roots and the platform CA |
+| Registered by hand (no platform origin) | the usual roots only |
+| CA file unset, missing or unreadable | the usual roots only, for every connector |
+
+The certificate must carry the name in the connector's address; this is never switched off. The
+gateway reads the file again when it changed.
+
+The search of the core profile `rag` is such a server: the catalog names
+`https://qdrant-mcp-tls:8443/mcp`. The core joins `qdrant-mcp-tls` to the add-on's network by
+itself once the pairing of Studio's client with the audience `mcp-qdrant` is confirmed; the
+manifest attaches nothing for it. Without `PAPAIA_PKI_DIR` Studio does not know the CA, and a call
+to this address ends as "source not reachable".
+
 For development and the deployment tests, `scripts/dev-pki.sh` writes a throwaway set in this
 layout. It is not a producer for installations.

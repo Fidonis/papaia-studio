@@ -138,6 +138,24 @@ describe("admin overview", () => {
     expect(await axe(container)).toHaveNoViolations();
   });
 
+  it("ends the access of a person at once, and links to no page that is missing", async () => {
+    const { calls } = renderApp("/admin/overview", { routes: { ...ROUTES, "POST /api/v1/admin/users/u-erika:revoke-access": { revocation_seq: 7 } }, session: ADMIN });
+    // Stand-alone: the user page belongs to a manager that is not there.
+    expect(await screen.findByText("Expiring qualifications")).toBeInTheDocument();
+    expect(document.querySelector('a[href="/admin/users"]')).toBeNull();
+    await userEvent.click(await screen.findByRole("button", { name: "End a person's access" }));
+    await userEvent.type(screen.getByRole("searchbox"), "Erika");
+    await userEvent.click(await screen.findByRole("radio", { name: /Erika Muster/u }));
+    const end = screen.getByRole("button", { name: "End all sessions and sign-ins" });
+    await userEvent.type(screen.getByRole("textbox", { name: /Reason/u }), "Leaver");
+    await userEvent.click(end);
+    expect(calls.some((c) => c.method === "POST")).toBe(false);
+    await userEvent.type(screen.getByRole("textbox", { name: /Reason/u }), ", ticket 4711");
+    await userEvent.click(end);
+    expect(await screen.findByText("All sessions of u-erika have been ended.")).toBeInTheDocument();
+    expect(calls.find((c) => c.method === "POST")?.body).toEqual({ reason: "Leaver, ticket 4711" });
+  });
+
   it("shows a locked state to people without an administrative role", async () => {
     renderApp("/admin/overview", { routes: ROUTES, session: sessionWith([], 2) });
     expect(await screen.findByText("No access")).toBeInTheDocument();
@@ -372,6 +390,24 @@ describe("settings", () => {
     expect(within(card).getByText(/^You proposed this change/u)).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: /^Approve/u })).toBeDisabled();
     expect(within(card).getByRole("button", { name: /^Reject/u })).toBeDisabled();
+  });
+
+  it("lets the proposer decide her own change while four eyes are off", async () => {
+    renderApp("/admin/settings?tab=branding", {
+      routes: {
+        ...ROUTES,
+        "GET /api/v1/me": { ...(ROUTES["GET /api/v1/me"] as object), four_eyes: "off" },
+        "GET /api/v1/branding": effective,
+        "GET /api/v1/admin/branding": { ...adminBranding, pending: pending(true) },
+      },
+      session: ADMIN,
+    });
+    const card = await screen.findByTestId("branding-pending");
+    await waitFor(() => {
+      expect(within(card).getByRole("button", { name: /^Approve/u })).toBeEnabled();
+    });
+    expect(within(card).getByRole("button", { name: /^Reject/u })).toBeEnabled();
+    expect(within(card).getByText(/^This is how the console looks/u)).toBeInTheDocument();
   });
 
   it("lets a second administrator approve or reject the waiting change", async () => {

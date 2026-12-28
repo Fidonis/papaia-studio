@@ -43,11 +43,6 @@
   --pb-success-surface: #e2f3eb;
   --pb-shadow: 0 1px 2px rgb(11 14 18 / 6%), 0 1px 3px rgb(11 14 18 / 8%);
   --pb-chart-1: #0a2f4d;
-  --pb-chart-2: #c8972a;
-  --pb-chart-3: #2b6fa8;
-  --pb-chart-4: #0d724e;
-  --pb-chart-5: #8a6014;
-  --pb-chart-6: #5b2fb0;
 
   color-scheme: light;
   background: var(--pb-bg);
@@ -84,11 +79,6 @@
     --pb-success-surface: #10291d;
     --pb-shadow: 0 1px 2px rgb(0 0 0 / 40%);
     --pb-chart-1: #5aaee2;
-    --pb-chart-2: #d1a33c;
-    --pb-chart-3: #46c98a;
-    --pb-chart-4: #c3d2de;
-    --pb-chart-5: #ef6a6a;
-    --pb-chart-6: #b69cf0;
 
     color-scheme: dark;
   }
@@ -118,11 +108,6 @@
   --pb-success-surface: #10291d;
   --pb-shadow: 0 1px 2px rgb(0 0 0 / 40%);
   --pb-chart-1: #5aaee2;
-  --pb-chart-2: #d1a33c;
-  --pb-chart-3: #46c98a;
-  --pb-chart-4: #c3d2de;
-  --pb-chart-5: #ef6a6a;
-  --pb-chart-6: #b69cf0;
 
   color-scheme: dark;
 }
@@ -213,11 +198,17 @@
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: var(--pb-gap);
-  align-items: start;
 }
 
+/* Cards next to each other end at the same height. */
 .pb-block {
+  display: grid;
   grid-column: span 12;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.pb-block > * {
   min-width: 0;
 }
 
@@ -340,10 +331,15 @@
   font-weight: 600;
 }
 
+.pb-kpi-figure {
+  container-type: inline-size;
+}
+
 .pb-kpi-value {
   margin: 0.25rem 0 0;
   font-family: var(--pb-font-heading);
-  font-size: 1.875rem;
+  /* A digit is about 0.6 of the font size wide: an amount in millions stays on one line with its currency. */
+  font-size: clamp(1.125rem, 165cqi / var(--pb-kpi-length, 1), 1.875rem);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
@@ -372,6 +368,380 @@
   font-weight: 600;
 }
 
+/* Data sets side by side: neighbours stay apart with colour vision deficiency too. The order
+   is part of that; "other" is always the grey. */
+.pb-root {
+  --pb-series-1: #2b6fa8;
+  --pb-series-2: #b07f1a;
+  --pb-series-3: #0f8f68;
+  --pb-series-4: #6f45c4;
+  --pb-series-5: #d0557f;
+  --pb-series-6: #8a6014;
+  --pb-series-other: #7b8794;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pb-root {
+    --pb-series-1: #3d8fce;
+    --pb-series-2: #c08a1e;
+    --pb-series-3: #1f9d72;
+    --pb-series-4: #8a6fe0;
+    --pb-series-5: #d85a84;
+    --pb-series-6: #a07a30;
+    --pb-series-other: #7f8a95;
+  }
+}
+
+:root[data-theme="dark"] .pb-root {
+  --pb-series-1: #3d8fce;
+  --pb-series-2: #c08a1e;
+  --pb-series-3: #1f9d72;
+  --pb-series-4: #8a6fe0;
+  --pb-series-5: #d85a84;
+  --pb-series-6: #a07a30;
+  --pb-series-other: #7f8a95;
+}
+
+.pb-chart-tall {
+  height: 28rem;
+}
+
+.pb-chart-tallest {
+  height: 56rem;
+}
+
+.pb-chart-drill canvas {
+  cursor: pointer;
+}
+
+.pb-chart-reset {
+  margin-top: 0.75rem;
+}
+
+.pb-button[aria-disabled="true"] {
+  opacity: 0.55;
+}
+
+/* What a reader has to know about the figures of a block. */
+.pb-notes {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--pb-text-muted);
+  font-size: 0.875rem;
+}
+
+.pb-note-cut {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--pb-accent);
+  border-radius: var(--pb-radius);
+  color: var(--pb-text);
+  font-weight: 600;
+}
+
+/* Shapes of the states; the shape and the text next to it say the same as the colour. */
+.pb-mark {
+  flex: none;
+  width: 1.125em;
+  height: 1.125em;
+  margin-right: 0.375em;
+  vertical-align: -0.2em;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.pb-mark-outline {
+  fill: currentcolor;
+}
+
+.pb-mark-sign {
+  stroke: var(--pb-surface);
+}
+
+.pb-mark-line {
+  stroke: currentcolor;
+}
+
+.pb-tone-good {
+  color: var(--pb-success-text);
+}
+
+.pb-tone-warn {
+  color: #9a6a00;
+}
+
+.pb-tone-bad {
+  color: var(--pb-danger-text);
+}
+
+.pb-tone-neutral {
+  color: var(--pb-text-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pb-tone-warn {
+    color: var(--pb-accent);
+  }
+}
+
+:root[data-theme="dark"] .pb-tone-warn {
+  color: var(--pb-accent);
+}
+
+/* Key figures: target, comparison and trend. */
+.pb-kpi-line,
+.pb-kpi-detail {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.pb-kpi-line {
+  font-weight: 600;
+}
+
+.pb-kpi-detail {
+  color: var(--pb-text-muted);
+}
+
+.pb-kpi-target,
+.pb-kpi-compare {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.75rem;
+}
+
+.pb-kpi-target .pb-progress {
+  width: 100%;
+}
+
+.pb-kpi-good {
+  color: var(--pb-success-text);
+}
+
+.pb-kpi-bad {
+  color: var(--pb-danger-text);
+}
+
+.pb-spark {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  height: auto;
+  margin-top: 0.75rem;
+}
+
+.pb-spark-line {
+  fill: none;
+  stroke: var(--pb-text-muted);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.pb-spark-end {
+  fill: var(--pb-primary-text);
+  stroke: var(--pb-surface);
+  stroke-width: 2;
+}
+
+/* Filter block. */
+.pb-filter-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.75rem 1rem;
+}
+
+.pb-filter-field {
+  flex: 1 1 12rem;
+  min-width: 0;
+  max-width: 24rem;
+  margin: 0;
+}
+
+.pb-filter-multi summary {
+  display: list-item;
+  min-height: var(--pb-control);
+  padding: 0.5rem 0;
+}
+
+/* In line with the controls next to it, which have a label above. */
+.pb-filter-multi,
+.pb-filter-reset {
+  margin-top: 1.875rem;
+}
+
+@container pb-root (max-width: 640px) {
+  .pb-filter-multi,
+  .pb-filter-reset {
+    margin-top: 0;
+  }
+}
+
+.pb-filter-multi[open] {
+  flex-basis: 100%;
+  margin-top: 0;
+  max-width: none;
+}
+
+.pb-filter-multi .pb-choice-list {
+  max-height: 16rem;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
+
+.pb-filter-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pb-filter-dates .pb-field {
+  flex: 1 1 9rem;
+}
+
+/* Status block. */
+.pb-state-counts,
+.pb-states {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-state-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-bottom: 0.5rem;
+  color: var(--pb-text-muted);
+  font-size: 0.875rem;
+}
+
+.pb-states-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.125rem 1rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--pb-border-subtle);
+}
+
+.pb-states-label {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pb-states-value {
+  color: var(--pb-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-states-text {
+  font-weight: 600;
+}
+
+/* A run of papaia Flow: its state after a start and in "My requests". */
+.pb-run-state {
+  font-weight: 600;
+}
+
+.pb-run p {
+  margin: 0.25rem 0 0;
+}
+
+/* Entries handed over to a process (ADR-0104): one card each, readable on a phone. */
+.pb-entries {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-entries-linked {
+  margin-bottom: 0.75rem;
+}
+
+.pb-entry {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 0.75rem;
+  border: 1px solid var(--pb-border-subtle);
+  border-radius: 0.5rem;
+}
+
+.pb-entries-linked .pb-entry {
+  border: 2px solid var(--pb-accent);
+}
+
+.pb-entry-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  width: 100%;
+}
+
+.pb-entry-name {
+  min-width: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pb-entry-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 0.375rem 1rem;
+  width: 100%;
+  margin: 0;
+}
+
+.pb-entry-facts dt {
+  color: var(--pb-text-muted);
+  font-size: 0.875em;
+}
+
+.pb-entry-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.pb-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pb-requests > .pb-entry-actions,
+.pb-requests > .pb-status-success {
+  margin-bottom: 0.75rem;
+}
+
+.pb-entry-actions .pb-button[aria-pressed="true"] {
+  border-color: var(--pb-accent);
+  box-shadow: inset 0 -3px 0 var(--pb-accent);
+}
+
+.pb-entry-history {
+  width: 100%;
+  font-size: 0.875em;
+}
+
+.pb-entry-image {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-top: 0.5rem;
+  border-radius: 0.25rem;
+}
+
 /* Tables ---------------------------------------------------------------------- */
 
 .pb-toolbar {
@@ -398,6 +768,12 @@
 
 .pb-table-wrap {
   overflow-x: auto;
+  /* A shadow at an edge says that the table goes on there: the covers move with the content, the shadows stay. */
+  background:
+    linear-gradient(to right, var(--pb-surface) 40%, transparent) left / 2.5rem 100% no-repeat local,
+    linear-gradient(to left, var(--pb-surface) 40%, transparent) right / 2.5rem 100% no-repeat local,
+    linear-gradient(to right, var(--pb-border), transparent) left / 0.875rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--pb-border), transparent) right / 0.875rem 100% no-repeat scroll;
   border: 1px solid var(--pb-border-subtle);
   border-radius: var(--pb-radius);
 }
@@ -438,6 +814,10 @@
 
 .pb-table .pb-num {
   text-align: right;
+}
+
+.pb-table .pb-code {
+  white-space: nowrap;
 }
 
 .pb-table-compact th,
@@ -704,6 +1084,223 @@ textarea.pb-input {
   font-weight: 600;
 }
 
+/* Documents (ADR-0103) --------------------------------------------------------------- */
+
+.pb-document-start,
+.pb-document-wait,
+.pb-document-values {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.pb-document-values {
+  align-items: stretch;
+}
+
+.pb-document-busy,
+.pb-document-lead {
+  margin: 0;
+  font-weight: 600;
+}
+
+.pb-note {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--pb-radius);
+  background: var(--pb-surface-sunken);
+}
+
+.pb-document-review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+.pb-document-page {
+  display: grid;
+  place-items: center;
+  max-height: 45vh;
+  overflow: auto;
+  border: 1px solid var(--pb-border);
+  border-radius: var(--pb-radius);
+  background: var(--pb-surface-sunken);
+}
+
+.pb-document-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pb-document-page-large {
+  place-items: start;
+}
+
+.pb-document-page-large img {
+  width: auto;
+  max-width: none;
+}
+
+.pb-document-page .pb-help {
+  padding: 2rem 1rem;
+}
+
+.pb-document-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.pb-field-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.375rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.pb-field-unsure .pb-input {
+  border-width: 2px;
+}
+
+.pb-document-text pre {
+  max-height: 20rem;
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  overflow: auto;
+  border-radius: var(--pb-radius);
+  background: var(--pb-surface-sunken);
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pb-document-text summary {
+  min-height: var(--pb-control);
+  align-content: center;
+  cursor: pointer;
+}
+
+.pb-finding {
+  padding: 1rem;
+  border: 2px solid var(--pb-border);
+  border-radius: var(--pb-radius);
+}
+
+.pb-finding-found,
+.pb-finding-bad {
+  border-color: var(--pb-danger-text);
+}
+
+/* The short lines above the fields and the note at the save button. */
+.pb-finding-lines,
+.pb-finding-heed ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-finding-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.25rem 0.5rem;
+  width: 100%;
+  min-height: var(--pb-control);
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--pb-border);
+  border-radius: var(--pb-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.pb-finding-line.pb-finding-found,
+.pb-finding-line.pb-finding-bad {
+  border-color: var(--pb-danger-text);
+}
+
+.pb-finding-more {
+  grid-column: 2;
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+@media (min-width: 40rem) {
+  .pb-finding-line {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .pb-finding-more {
+    grid-column: 3;
+  }
+}
+
+.pb-finding-heed {
+  font-weight: 600;
+}
+
+.pb-finding-heed p {
+  margin: 0 0 0.5rem;
+}
+
+.pb-finding-heed li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.pb-finding-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.pb-finding p {
+  margin: 0.5rem 0 0;
+}
+
+.pb-finding-signs {
+  margin: 0.5rem 0 0;
+  padding-inline-start: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+.pb-finding-advice {
+  font-weight: 600;
+}
+
+/* Side by side where there is room; on a phone the page stays above the fields. */
+@media (min-width: 60rem) {
+  .pb-document-review:not(.pb-document-alone) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .pb-document-pages {
+    position: sticky;
+    top: 1rem;
+  }
+
+  .pb-document-page {
+    max-height: 80vh;
+  }
+}
+
 /* Checklists ---------------------------------------------------------------------- */
 
 .pb-progress-row {
@@ -909,7 +1506,12 @@ textarea.pb-input {
 
 /* The block's own content; inert in the editor unless the preview is being tried out. */
 .pb-block-body {
-  display: contents;
+  display: grid;
+  min-width: 0;
+}
+
+.pb-block-body > * {
+  min-width: 0;
 }
 
 .pb-editor .pb-editable:focus-visible .pb-block-tag,
@@ -1059,4 +1661,583 @@ textarea.pb-input {
 .pb-data-facts .pb-link {
   justify-self: start;
   font-size: inherit;
+}
+
+/* Voice: command bar and dictation (ADR-0090) ----------------------------------- */
+
+.pb-voice {
+  margin-bottom: var(--pb-gap);
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--pb-border-subtle);
+  border-radius: var(--pb-radius-lg);
+  background: var(--pb-surface);
+}
+
+.pb-voice-title {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.pb-voice-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.pb-voice-form label {
+  font-weight: 600;
+}
+
+.pb-voice-form .pb-input {
+  flex: 1 1 12rem;
+  width: auto;
+  min-width: 0;
+}
+
+.pb-voice-typed {
+  margin-top: 0.5rem;
+}
+
+.pb-voice-result p {
+  margin: 0.5rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.pb-voice-understood {
+  color: var(--pb-text-muted);
+}
+
+.pb-voice-problem p:last-child {
+  color: var(--pb-danger-text);
+  font-weight: 600;
+}
+
+.pb-voice-choices > p {
+  margin: 0.75rem 0 0.375rem;
+  font-weight: 600;
+}
+
+.pb-voice-choices ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pb-voice-choices .pb-button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pb-dictate {
+  align-self: start;
+}
+
+/* Display apps: large type, the whole screen (ADR-0089) --------------------------- */
+
+.pb-display {
+  --pb-control: 3rem;
+  --pb-gap: clamp(1rem, 1.5cqi, 2rem);
+
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: clamp(0.75rem, 2cqi, 2.5rem);
+  font-size: clamp(1.125rem, 0.9rem + 0.7cqi, 2rem);
+}
+
+.pb-display .pb-header {
+  margin-bottom: 0.5rem;
+}
+
+.pb-display .pb-title {
+  font-size: clamp(1.75rem, 1rem + 2.4cqi, 4rem);
+}
+
+.pb-display .pb-card-title {
+  font-size: clamp(1.25rem, 1rem + 0.9cqi, 2.25rem);
+}
+
+.pb-display .pb-heading-1 {
+  font-size: clamp(1.5rem, 1rem + 1.6cqi, 3rem);
+}
+
+.pb-display .pb-heading-2 {
+  font-size: clamp(1.25rem, 1rem + 1.1cqi, 2.5rem);
+}
+
+.pb-display .pb-kpi-label {
+  font-size: clamp(1.125rem, 0.9rem + 0.8cqi, 2rem);
+}
+
+/* On a screen the size follows the width of the page, not of the card. */
+.pb-display .pb-kpi-figure {
+  container-type: normal;
+}
+
+.pb-display .pb-kpi-value {
+  font-size: clamp(2.5rem, 1rem + 4.5cqi, 7rem);
+}
+
+.pb-display .pb-text {
+  max-width: none;
+}
+
+.pb-display .pb-table thead th,
+.pb-display .pb-doc-meta,
+.pb-display .pb-count,
+.pb-display .pb-kpi-line,
+.pb-display .pb-kpi-detail,
+.pb-display .pb-notes,
+.pb-display .pb-state-counts,
+.pb-display .pb-data-facts {
+  font-size: 0.875em;
+}
+
+.pb-display .pb-chart-canvas {
+  height: clamp(12rem, 28vh, 48rem);
+}
+
+/* The rows share the height that is left; more content than fits scrolls. */
+.pb-display .pb-grid {
+  flex: 1 1 auto;
+  align-content: stretch;
+}
+
+.pb-display-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: var(--pb-gap);
+}
+
+.pb-display-controls,
+.pb-display-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.pb-display-times {
+  margin-inline-start: auto;
+  color: var(--pb-text-muted);
+}
+
+.pb-display-clock {
+  color: var(--pb-text);
+}
+
+.pb-display-time {
+  font-size: 1.5em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pb-display-problem {
+  flex: 1 0 100%;
+}
+
+.pb-display-problem p {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid currentcolor;
+  border-radius: var(--pb-radius);
+  background: var(--pb-danger-surface);
+  color: var(--pb-danger-text);
+  font-weight: 700;
+}
+
+/* The builder shows a display in a frame of its own size, not of the window. */
+.pb-editor.pb-display {
+  min-height: 56.25cqi;
+}
+
+.pb-editor.pb-display .pb-chart-canvas {
+  height: 15.75cqi;
+}
+
+/* Microphone in buttons. */
+.pb-mic {
+  margin-right: 0.5em;
+}
+
+/* Phones (ADR-0105) -----------------------------------------------------------------
+   Everything below follows the width of the root, so the phone preview of the
+   builder shows it as well. */
+
+.pb-nav-more-item,
+.pb-sort-list,
+.pb-data-more,
+.pb-bar-mark {
+  display: none;
+}
+
+/* From tablets on the label and its list stand in the line of the bar. */
+.pb-data-choice {
+  display: contents;
+}
+
+@container pb-root (max-width: 640px) {
+  /* The screens as a bar at the lower edge, in reach of the thumb. The header
+     gives up its box, so that the bar can stick to the end of the whole app. */
+  .pb-app:not(.pb-display) {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .pb-app:not(.pb-display) > * {
+    flex: none;
+  }
+
+  .pb-editor.pb-app:not(.pb-display) {
+    min-height: 36rem;
+  }
+
+  .pb-app:not(.pb-display) > .pb-header {
+    display: contents;
+  }
+
+  .pb-app:not(.pb-display) .pb-title {
+    margin-bottom: 1rem;
+  }
+
+  .pb-nav {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    order: 1;
+    margin: auto -0.75rem -0.75rem;
+    padding-top: 1rem;
+    pointer-events: none;
+  }
+
+  .pb-nav ul {
+    flex-wrap: wrap;
+    gap: 0;
+    max-height: 80vh;
+    overflow-y: auto;
+    padding: 0;
+    border-top: 1px solid var(--pb-border);
+    border-radius: 0;
+    background: var(--pb-surface);
+    pointer-events: auto;
+  }
+
+  /* The basis is not zero: next to a full row of the open list nothing may fit. */
+  .pb-nav li {
+    display: flex;
+    flex: 1 1 1px;
+    min-width: 0;
+  }
+
+  .pb-nav .pb-nav-rest {
+    display: none;
+  }
+
+  .pb-nav-open .pb-nav-rest {
+    display: flex;
+    flex: 1 0 100%;
+    order: -1;
+    border-bottom: 1px solid var(--pb-border-subtle);
+  }
+
+  .pb-nav .pb-tab {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 3.5rem;
+    padding: 0.25rem 0.125rem;
+    border-top: 3px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    hyphens: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .pb-nav .pb-tab-text {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+
+  .pb-nav .pb-tab-words {
+    display: block;
+  }
+
+  .pb-nav .pb-tab-word {
+    display: inline-block;
+    max-width: 100%;
+  }
+
+  .pb-nav .pb-nav-rest .pb-tab {
+    padding: 0.25rem 1rem;
+    border-top: 0;
+    font-size: 1rem;
+    text-align: start;
+  }
+
+  .pb-nav .pb-tab-active {
+    border-top-color: var(--pb-primary-text);
+    color: var(--pb-primary-text);
+  }
+
+  .pb-nav .pb-nav-rest .pb-tab-active {
+    background: var(--pb-primary-surface);
+  }
+
+  /* Inside the bar an outline outside of the button would be cut off. */
+  .pb-nav .pb-tab:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* Refresh, age of the figures and the automatic refresh in one line. */
+  .pb-data-bar {
+    gap: 0 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .pb-data-idle {
+    display: none;
+  }
+
+  .pb-bar-mark {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+  }
+
+  .pb-data-refresh,
+  .pb-data-more {
+    display: inline-flex;
+    flex: none;
+    width: var(--pb-control);
+    padding: 0;
+  }
+
+  .pb-data-more {
+    order: 2;
+    margin-inline-start: auto;
+  }
+
+  /* Switched on: the thick frame says it without the colour as well. */
+  .pb-data-on {
+    border: 3px solid var(--pb-primary-text);
+    color: var(--pb-primary-text);
+  }
+
+  .pb-data-word {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .pb-data-state {
+    order: 1;
+    font-size: 0.875rem;
+  }
+
+  .pb-data-partly {
+    flex: 1 0 100%;
+    order: 3;
+  }
+
+  .pb-data-choice {
+    display: none;
+  }
+
+  .pb-data-choice-open {
+    display: flex;
+    flex: 1 0 100%;
+    flex-direction: column;
+    order: 4;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+  }
+
+  .pb-data-choice .pb-input {
+    width: 100%;
+  }
+
+  /* Rows as cards: every value carries the label of its column. */
+  .pb-table-wrap:has(.pb-table-cards) {
+    overflow-x: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .pb-table-cards thead {
+    display: none;
+  }
+
+  .pb-table-cards,
+  .pb-table-cards tbody {
+    display: block;
+  }
+
+  .pb-table-cards tbody tr {
+    display: block;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--pb-border-subtle);
+    border-radius: var(--pb-radius);
+  }
+
+  .pb-table-cards tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  .pb-table-cards tbody th,
+  .pb-table-cards tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    min-width: 0;
+    padding: 0.25rem 0;
+    border-bottom: 0;
+    text-align: end;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .pb-table-cards tbody [data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    max-width: 45%;
+    color: var(--pb-text-muted);
+    font-size: 0.875rem;
+    font-weight: 400;
+    text-align: start;
+  }
+
+  .pb-table-cards tbody th {
+    padding-bottom: 0.375rem;
+    font-size: 1.0625rem;
+  }
+
+  .pb-table-cards .pb-row-editing th,
+  .pb-table-cards .pb-row-editing td {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.25rem;
+    text-align: start;
+  }
+
+  .pb-table-cards .pb-row-editing [data-label]::before {
+    max-width: none;
+  }
+
+  .pb-table-cards tbody td.pb-actions {
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    margin-top: 0.25rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--pb-border-subtle);
+  }
+
+  .pb-table-cards .pb-actions .pb-button {
+    flex: 1 1 auto;
+    margin-left: 0;
+  }
+
+  .pb-table-cards .pb-confirm-text {
+    flex: 1 0 100%;
+  }
+
+  .pb-sort-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .pb-sort-list label {
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .pb-pager {
+    justify-content: space-between;
+  }
+
+  /* One thumb: the main button of a form takes the whole width. */
+  .pb-form-actions .pb-button {
+    flex: 1 1 100%;
+  }
+}
+
+/* The narrowest phones: everyday words of nine letters still fit into a fifth of the width. */
+@container pb-root (max-width: 360px) {
+  .pb-nav li:not(.pb-nav-rest) .pb-tab {
+    padding-inline: 0;
+    font-size: 0.75rem;
+    letter-spacing: -0.02em;
+  }
+}
+
+/* The bar never covers what the keyboard or a jump brings into view. */
+@media (max-width: 640px) {
+  html:has(body > .pb-root .pb-nav) {
+    scroll-padding-bottom: 5.5rem;
+  }
+}
+
+/* Fingers: every target at least 44 px. Safari zooms into fields with smaller type than 16 px. */
+@media (pointer: coarse) {
+  .pb-input {
+    font-size: max(1em, 16px);
+  }
+
+  /* Safari draws its own list box and ignores the height; the arrow is drawn here instead. */
+  select.pb-input {
+    appearance: none;
+    padding-inline-end: 2.25rem;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentcolor 50%),
+      linear-gradient(135deg, currentcolor 50%, transparent 50%);
+    background-position:
+      right 1.125rem center,
+      right 0.8125rem center;
+    background-repeat: no-repeat;
+    background-size: 0.3125rem 0.3125rem;
+  }
+
+  .pb-sort,
+  .pb-details summary {
+    min-height: 2.75rem;
+  }
+
+  .pb-details summary {
+    padding-block: 0.625rem;
+  }
+
+  .pb-link {
+    min-height: 2.75rem;
+  }
+
+  .pb-check {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
 }

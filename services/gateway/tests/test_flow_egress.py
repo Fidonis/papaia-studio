@@ -211,6 +211,8 @@ async def test_start_input_refused_by_flow_is_an_input_error(flow_harness: Harne
         body = (await h.rpc("egress.send", _send("leave", {"days": "x"}))).json()
     assert body["error"]["code"] == "invalid_params"
     assert body["error"]["reason_codes"] == ["flow_input_invalid"]
+    # An error without a rule says nothing the app could show.
+    assert "fields" not in body["error"]
 
 
 async def test_start_refused_by_flow_is_a_downstream_refusal(flow_harness: Harness) -> None:
@@ -259,7 +261,7 @@ async def _run_state(h: Harness, run: dict[str, Any], **params: Any) -> dict[str
         (_run(state="running", wait_reason=None), "running"),
         (_run(state="queued", wait_reason=None), "running"),
         (
-            _run(state="succeeded", steps=[{"id": "approve", "output": {"outcome": "approve"}}]),
+            _run(state="succeeded", steps=[{"id": "approve", "output": {"decision": "approve"}}]),
             "approved",
         ),
         (
@@ -279,7 +281,8 @@ async def test_the_app_reads_the_state_of_the_persons_own_run(
     assert body["ok"] is True, body
     assert body["result"]["run_id"] == "42"
     assert body["result"]["status"] == status
-    assert set(body["result"]) == {"run_id", "state", "status"}
+    assert set(body["result"]) - {"decision"} == {"run_id", "state", "status"}
+    assert ("decision" in body["result"]) == (status in {"approved", "rejected"})
 
 
 @pytest.mark.parametrize(

@@ -12,7 +12,10 @@ data. Studio only reads it: no runtime right on the identity provider.
   paths in ``groups`` (and, once the platform sends it, the ids in
   ``group_ids``); :func:`with_group_ids` adds the id of every group the person
   holds by path, so a share still matches after a rename or a move, as long
-  as the directory has been rendered again.
+  as the directory has been rendered again. The gateway adds each group's bare
+  name, which another group elsewhere in the tree may bear as well: a name
+  counts only for a person whose sign-in carries no path at all (a client of
+  an earlier release).
 
 The file is checked by the kit's reader (schema, unique ids) and the last
 valid version is kept when a newer one is broken.
@@ -57,7 +60,8 @@ def with_group_ids(principal: Principal, directory: GroupList | None) -> Princip
     if directory is None or not principal.groups:
         return principal
     index = _index(directory)
-    ids = {index[name] for name in principal.groups if name in index}
+    paths = {group for group in principal.groups if group.startswith("/")}
+    ids = {index[name] for name in paths or principal.groups if name in index}
     if ids <= principal.groups:
         return principal
     return dataclasses.replace(principal, groups=principal.groups | frozenset(ids))

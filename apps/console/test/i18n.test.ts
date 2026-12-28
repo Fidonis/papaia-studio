@@ -27,7 +27,7 @@ function placeholders(text: string): string[] {
   return [...text.matchAll(/\{([a-zA-Z0-9_]+)\}/gu)].map((m) => m[1] ?? "").sort();
 }
 
-const flat = Object.fromEntries(LOCALES.map((l) => [l, flatten(CATALOGS[l] as unknown as Tree)])) as Record<
+const flat = Object.fromEntries(LOCALES.map((l) => [l, flatten(CATALOGS[l])])) as Record<
   (typeof LOCALES)[number],
   Map<string, string>
 >;

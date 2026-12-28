@@ -102,6 +102,10 @@ class PrincipalClaims(BaseModel):
     channel: Literal["shell", "cli", "builder", "tasks", "me"] = Field(
         default="shell", alias="ty_channel"
     )
+    #: The module that calls for the person (``azp`` of its token, ADR-0091). In
+    #: the channel ``tasks`` it opens that module's routes; absent, only the task
+    #: routes answer.
+    caller: str | None = Field(default=None, alias="ty_caller", max_length=128)
     #: Highest data class a CLI or builder request may read.
     class_ceiling: str | None = Field(default=None, alias="ty_class_ceiling", max_length=32)
     #: Time of the last interactive sign-in (step-up routes).

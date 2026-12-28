@@ -352,6 +352,8 @@ The control plane reads only PAPAIA_STUDIO_CP_* variables (own prefix). */}}
 {{- define "papaia-studio.controlPlaneEnv" -}}
 - name: PAPAIA_STUDIO_CP_SECURITY_PROFILE
   value: {{ .Values.global.securityProfile | quote }}
+- name: PAPAIA_STUDIO_CP_STANDALONE_FOUR_EYES
+  value: {{ .Values.governance.fourEyes | quote }}
 - name: PAPAIA_STUDIO_CP_LOG_LEVEL
   value: {{ .Values.global.logLevel | quote }}
 - name: PAPAIA_STUDIO_CP_DEFAULT_TENANT

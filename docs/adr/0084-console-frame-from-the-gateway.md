@@ -57,7 +57,10 @@ Chosen option: **1**.
 - **Document route.** `GET` and `HEAD` with `Accept: text/html` on every path except `/gw/`,
   `/api/`, `/scim/`, `/.well-known/`, `/assets/`, `/_kit/` and `/builder/mcp`. A signed-in person
   gets the frame. A signed-out browser is sent to `/gw/v1/auth/login?return_to=<path>` and comes
-  back to the same path. The return path is same-origin only; a `next` value is dropped, a
+  back to the same path. Two pages are open without a session, because a shared terminal has
+  nobody yet: its start page `/kiosk` and `/kiosk/enrol` (S9). They get the console bundle
+  without the frame and without any data; what they show comes from the device cookie or the
+  one-time code. The return path is same-origin only; a `next` value is dropped, a
   `from` value is kept only when the kit's `resolve_from` resolves it against the catalog
   (kit vectors `from.json`). Any other request on these paths is `404`.
 - **Content security policy of the document.** `script-src` names the entry script by its full
@@ -100,7 +103,8 @@ open point of Flow ADR 0148), and answer `303` to the `me` surface of the catalo
 sign-out (`POST /auth/logout` with `pk_csrf`) ends the session like `/gw/v1/auth/logout` and
 sends the browser through the identity provider to the kit's page `/_kit/signed-out`, unless
 `PAPAIA_STUDIO_OIDC_POST_LOGOUT_REDIRECT_URL` names another address. The document names the
-profile in `<meta name="papaia-studio-profile">` (`papaia` with a catalog, else `standalone`); in
+profile in `<meta name="papaia-studio-profile">` (`papaia` with a catalog, else `standalone`), and names
+`<meta name="papaia-studio-people">` while a manager with a user page is there; in
 the platform the console's tenant branding is off and name and logo are the frame's. The
 console keeps no theme or language of its own (no switch, no browser storage, no
 `theme-init.js`). The page header comes from `routes.json`
@@ -112,6 +116,38 @@ the same rule decides whether an entry shows and whether the document route serv
 manager are built from the catalog's manager surface and are left out without it; the former
 page "Personen" answers `308` to the manager's user page, `404` without a manager. The console's
 command palette keeps listing the console pages.
+
+### Shell contract of kit 0.4 and the way back (2026-12-24)
+
+Studio renders the shell of kit 0.6.0 (`contract/shell/shell.md`):
+
+- The brand links to `/`, Studio's own start page; My area stays in the account menu.
+- Studio passes its own release as `module.version`. The last line of the sidebar names the
+  platform's release (from the catalog) and Studio's.
+- Every row of `console_nav.py` names a symbol of the kit's sprite, each a different one: the open
+  sidebar shows the symbols only when every row has one, and the narrow rail shows nothing else.
+- `POST /_kit/sidebar` writes the cookie with the kit's `sidebar_set_cookie`. Studio knows no
+  platform domain, so the cookie stays one of Studio's own host and the state of the sidebar is
+  not shared with the other modules. A setting for the domain can follow when the platform gives
+  the add-on that domain.
+- The writer of the audit outbox does not set the kit's new option `source`: no quarantine, no new
+  table, a refused row holds the outbox as before. Gateway migration 8 is written out in
+  `platform_audit.py`, because the kit's `outbox_ddl` now also lists the quarantine's tables and a
+  released migration never changes.
+
+**Way back.** Another module opens an app or a task of Studio with `from=<module>:<target>:<key>`.
+Documents below `/run/`, `/a/` and `/tasks/` then carry
+
+```html
+<meta name="papaia-way-back" content="{&quot;title&quot;: &quot;Mein Bereich&quot;, &quot;url&quot;: &quot;https://...&quot;}">
+```
+
+(JSON, HTML-escaped) in `main`, before the console's entry script; like the profile, the console
+has to move it into `head` before React takes over `main`. Title and address are the
+catalog's, resolved by the kit's `resolve_from`; the parameter is only a reference and none of its
+text reaches the document. The element is missing without a catalog, for a missing, repeated,
+unknown, foreign or malformed value and for a module that is not running: no message, no redirect.
+The reference grants nothing. `from` survives the sign-in, as described above.
 
 ### Page header from the route table (STUDIO-035, UXB-P11)
 
@@ -140,7 +176,7 @@ In the browser no page renders its own `h1` inside the frame: `PageHeader` and t
 and kiosk screens hand their title to `window.pkShell.update({ title, focus: false })`; focus
 after a route change goes to the frame's heading as before. The breadcrumb (the page's own, else
 the route table's) replaces the served one above the frame's `h1` with client-side links, because
-the kit's `pkShell.update` of kit 0.1.0 does not update the breadcrumb. A page's actions go into the
+the kit's `pkShell.update` does not update the breadcrumb. A page's actions go into the
 frame's `.pk-actions` by portal. Outside the frame (the Vite dev entry) the console still renders
 its own heading.
 

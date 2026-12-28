@@ -76,6 +76,6 @@ describe("loadRuntimeConfig", () => {
 
   it("fails on HTTP errors", async () => {
     const fetchMock = vi.fn(async () => new Response("", { status: 500 }));
-    await expect(loadRuntimeConfig(fetchMock as unknown as typeof fetch, SHELL)).rejects.toThrow(ConfigError);
+    await expect(loadRuntimeConfig(fetchMock, SHELL)).rejects.toThrow(ConfigError);
   });
 });

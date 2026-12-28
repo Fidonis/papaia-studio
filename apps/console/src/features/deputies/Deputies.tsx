@@ -76,8 +76,25 @@ export function delegableRoles(held: readonly string[]): string[] {
   return DEPUTY_ROLES.filter((r) => held.includes(r));
 }
 
-function AddDeputy({ roles }: { readonly roles: readonly string[] }): ReactNode {
+/**
+ * Role name of a deputy for approvals a person gives by name or as a member of a
+ * group, without holding a review role (ADR-0109).
+ */
+export const NAMED = "named";
+
+/** What the caller can hand to a deputy: review roles, and approvals by name when somebody could stand in. */
+export function delegable(held: readonly string[], candidates: readonly { readonly roles: readonly string[] }[]): string[] {
+  return [...delegableRoles(held), ...(candidates.some((c) => c.roles.includes(NAMED)) ? [NAMED] : [])];
+}
+
+function useRoleLabel(): (role: string) => string {
   const { t, label } = useI18n();
+  return (role) => (role === NAMED ? t("approver.named") : label("adminArea.roles", role));
+}
+
+function AddDeputy({ roles }: { readonly roles: readonly string[] }): ReactNode {
+  const { t } = useI18n();
+  const roleLabel = useRoleLabel();
   const toast = useToast();
   const [state, setState] = useState<DeputyFormState>({ sub: "", roles: roles.length === 1 ? roles : [], from: "", until: "" });
   const [error, setError] = useState<DeputyFormError | null>(null);
@@ -110,7 +127,7 @@ function AddDeputy({ roles }: { readonly roles: readonly string[] }): ReactNode 
         label={t("deputies.roles")}
         selected={state.roles}
         onChange={(v) => { setState((s) => ({ ...s, roles: v })); }}
-        options={roles.map((r) => ({ value: r, label: label("adminArea.roles", r) }))}
+        options={roles.map((r) => ({ value: r, label: roleLabel(r) }))}
         {...(error === "roles" ? { error: t("deputies.errors.roles") } : {})}
       />
       {candidates.isSuccess && candidates.data.length === 0 ? (
@@ -128,7 +145,7 @@ function AddDeputy({ roles }: { readonly roles: readonly string[] }): ReactNode 
           options={people.map((c) => ({
             value: c.sub,
             label: c.display_name ?? c.sub,
-            description: t("deputies.candidateRoles", { roles: c.roles.map((r) => label("adminArea.roles", r)).join(", ") }),
+            description: t("deputies.candidateRoles", { roles: c.roles.map(roleLabel).join(", ") }),
           }))}
           {...(error === "sub" ? { error: t("deputies.errors.sub") } : {})}
         />
@@ -157,11 +174,17 @@ function AddDeputy({ roles }: { readonly roles: readonly string[] }): ReactNode 
   );
 }
 
-/** "Deputies" on the qualification page; shown only to people who hold a review role. */
-export function DeputiesSection({ roles }: { readonly roles: readonly string[] }): ReactNode {
-  const { t, label, date } = useI18n();
-  const delegable = delegableRoles(roles);
-  const deputies = useRead("myDeputies", [], { enabled: delegable.length > 0 });
+/**
+ * "Deputies" on the qualification page; shown to people who hold a review role,
+ * and to those who approve by name or through a group when somebody named with
+ * them could stand in.
+ */
+export function DeputiesSection({ roles, reviewer = false }: { readonly roles: readonly string[]; /** Reviews may wait for the person without a review role. */ readonly reviewer?: boolean }): ReactNode {
+  const { t, date } = useI18n();
+  const roleLabel = useRoleLabel();
+  const candidates = useRead("deputyCandidates", [], { enabled: reviewer || delegableRoles(roles).length > 0 });
+  const mine = delegable(roles, candidates.data ?? []);
+  const deputies = useRead("myDeputies", [], { enabled: mine.length > 0 });
   const remove = useWrite("removeDeputy");
   const location = useLocation();
   const anchor = useRef<HTMLDivElement>(null);
@@ -169,7 +192,7 @@ export function DeputiesSection({ roles }: { readonly roles: readonly string[] }
   useEffect(() => {
     if (location.hash === `#${DEPUTIES_ANCHOR}`) anchor.current?.scrollIntoView({ block: "start" });
   }, [location.hash]);
-  if (delegable.length === 0) return null;
+  if (mine.length === 0) return null;
   return (
     <div id={DEPUTIES_ANCHOR} ref={anchor}>
     <Card title={t("deputies.title")} description={t("deputies.intro")} icon="users" landmark>
@@ -184,7 +207,7 @@ export function DeputiesSection({ roles }: { readonly roles: readonly string[] }
                   <li key={d.id} className="row row--between">
                     <span>
                       <strong>{d.deputy.display_name ?? d.deputy.sub}</strong>
-                      <span className="meta"> · {d.roles.map((r) => label("adminArea.roles", r)).join(", ")} · {t("deputies.period", { from: date(d.valid_from), until: date(d.valid_until) })}</span>
+                      <span className="meta"> · {d.roles.map(roleLabel).join(", ")} · {t("deputies.period", { from: date(d.valid_from), until: date(d.valid_until) })}</span>
                     </span>
                     <Button small variant="ghost" icon="trash-2" busy={remove.isPending && remove.variables[0] === d.id} onClick={() => { remove.mutate([d.id]); }}>
                       {t("deputies.remove")}
@@ -195,7 +218,7 @@ export function DeputiesSection({ roles }: { readonly roles: readonly string[] }
             )
           }
         </QueryView>
-        <AddDeputy roles={delegable} />
+        <AddDeputy roles={mine} />
       </div>
     </Card>
     </div>

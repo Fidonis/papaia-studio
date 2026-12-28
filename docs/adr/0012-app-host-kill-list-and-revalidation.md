@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-14
 decision-makers: papaia Studio maintainers
 consulted: threat model (TB8), security model §4

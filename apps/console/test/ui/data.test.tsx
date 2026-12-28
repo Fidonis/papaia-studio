@@ -213,4 +213,13 @@ describe("flows and code", () => {
     mount(<DiffView files={[file]} />);
     expect(await screen.findByText("2 lines added, 1 line removed")).toBeInTheDocument();
   });
+
+  it("renders the lines of a runtime file when it is opened", async () => {
+    const file = { path: "vendor/runtime.js", status: "added" as const, binary: false, hunks: [{ header: "@@", lines: [{ op: "+" as const, text: "const runtime = 1;" }] }] };
+    mount(<DiffView files={[file]} />);
+    expect(await screen.findByText("1 line added, 0 lines removed")).toBeInTheDocument();
+    expect(screen.queryByText("const runtime = 1;")).toBeNull();
+    await userEvent.click(screen.getByText("vendor/runtime.js"));
+    expect(await screen.findByText("const runtime = 1;")).toBeInTheDocument();
+  });
 });

@@ -55,6 +55,7 @@ export function TemplateCard({ template, level }: { readonly template: TemplateI
           ))
         )}
       </ul>
+      {template.demo === true ? <p className="meta">{t("gallery.demoNote")}</p> : null}
       {template.level > level ? <p className="meta">{t("gallery.levelNote", { level: `Q${String(template.level)}` })}</p> : null}
       <LinkButton to={`/apps/new?template=${encodeURIComponent(template.id)}`} variant="secondary" size="sm" icon="plus" aria-label={t("gallery.useTemplateNamed", { template: name })}>
         {t("gallery.useTemplate")}

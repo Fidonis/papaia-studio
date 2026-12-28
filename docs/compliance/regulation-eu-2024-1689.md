@@ -63,6 +63,15 @@ obligation. Review checklists ask whether outputs are presented as generated.
 Art. 50(4) (disclosure of generated text published to inform the public) is normally not relevant
 for internal apps; if an app publishes texts externally, the owner must add disclosure.
 
+## Speech recognition
+
+Turning speech into text for commands and dictation
+([ADR-0090](../adr/0090-voice-commands-and-dictation.md)) is itself done by a model. In papaia
+Studio it identifies nobody, assigns people to no category and infers no emotion, so it is not used
+for the biometric purposes of Annex III point 1 or Art. 5(1)(f), as long as the speech backend adds
+no such function. The command is chosen by a fixed comparison of words, not by a model. Operators
+should record this assessment for the model they use and repeat it when the model changes.
+
 ## Annex III point 4 and Art. 5: employment context → hard-blocked purposes
 
 Annex III point 4 lists as high-risk, among others, systems intended for recruitment and selection,

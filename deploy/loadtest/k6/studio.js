@@ -12,7 +12,8 @@
 //   USER_PASSWORD     password of the development users (required)
 //   USERS             comma-separated user names (default: the Q1-Q4 dev users)
 //   INSECURE_TLS      "1" to accept the local proxy CA (development only)
-//   PROFILE           smoke | load | soak (default load), see `profiles` below
+//   PROFILE           smoke | load | hold | soak (default load), see `profiles` below
+//   PEAK_VUS          peak of `load` and `hold` (default 30)
 //
 // Thresholds (the pass criteria of the sizing table): p95 of RPC and API
 // calls below 500 ms, error rate below 0.5 %.
@@ -32,15 +33,23 @@ const errors = new Rate('studio_errors');
 const rpcDuration = new Trend('studio_rpc_duration', true);
 const apiDuration = new Trend('studio_api_duration', true);
 
-// Peak of the load profile; the sizing method raises it in steps of 10.
+// Peak of the load and hold profiles; the sizing method raises it in steps of 10.
 const PEAK = Number(__ENV.PEAK_VUS || '30');
 
 const profiles = {
   smoke: [{ duration: '30s', target: 2 }],
+  // Rises to the peak over three minutes and leaves it at once: its p95 covers the
+  // whole rise, not the peak alone.
   load: [
     { duration: '1m', target: Math.min(10, PEAK) },
     { duration: '3m', target: PEAK },
     { duration: '1m', target: 0 },
+  ],
+  // Stays at the peak for four of five minutes.
+  hold: [
+    { duration: '30s', target: PEAK },
+    { duration: '4m', target: PEAK },
+    { duration: '30s', target: 0 },
   ],
   soak: [
     { duration: '2m', target: 20 },

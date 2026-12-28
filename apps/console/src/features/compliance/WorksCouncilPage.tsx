@@ -14,7 +14,7 @@
  * omits them); the feed shows no personal data of employees at all.
  */
 import { type ReactNode, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 
 import { useSession } from "../../api/context";
 import type { WcFeedItem, WcFeedStatus, WcSource } from "../../api/contract02";
@@ -31,7 +31,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { Tabs } from "../../components/Tabs";
 import { useToast } from "../../components/Toasts";
 import { RequireCapability } from "../admin/shared/ui";
-import { useI18n } from "../../i18n";
+import { type MessageKey, useI18n } from "../../i18n";
 import { purposeLabel } from "../../lib/purpose";
 import { PLATFORM_ROLES } from "../admin/permissions";
 import { QueryView } from "../admin/shared/ui";
@@ -63,8 +63,27 @@ function sourcesOf(item: WcFeedItem): readonly WcSource[] {
   return item.sources ?? item.summary.sources.map((name): WcSource => ({ name, kind: "unknown" }));
 }
 
-function StatusBadge({ status }: { readonly status: WcFeedStatus }): ReactNode {
-  const { label } = useI18n();
+const ENDED_RELEASE: ReadonlySet<string> = new Set(["rejected", "returned", "withdrawn"]);
+
+/** Its version never goes live: nothing to object to and nothing to wait for. */
+function isEnded(item: WcFeedItem): boolean {
+  return item.status !== "objected" && ENDED_RELEASE.has(item.release_status ?? "");
+}
+
+/** What happens next, as the server enforces it. */
+function effectOf(item: WcFeedItem): MessageKey {
+  if (isEnded(item)) return "worksCouncil.feed.effectEnded";
+  if (item.status === "objected") return "worksCouncil.feed.effectObjected";
+  if (item.status === "awaiting_decision") return "worksCouncil.feed.effectDecision";
+  if (item.status !== "open") return "worksCouncil.feed.effectOther";
+  if (item.feed_mode === "live_during_period") return "worksCouncil.feed.effectOpenLive";
+  return item.release_status === "pending_review" ? "worksCouncil.feed.effectOpenReview" : "worksCouncil.feed.effectOpen";
+}
+
+function StatusBadge({ item }: { readonly item: WcFeedItem }): ReactNode {
+  const { t, label } = useI18n();
+  const { status } = item;
+  if (isEnded(item)) return <Badge tone="neutral" dot>{t("worksCouncil.feed.ended")}</Badge>;
   return <Badge tone={STATUS_TONE[status]} dot>{label("worksCouncil.feed.status", status)}</Badge>;
 }
 
@@ -74,7 +93,7 @@ function Deadline({ item }: { readonly item: WcFeedItem }): ReactNode {
   return (
     <span>
       {date(item.objection_deadline)}
-      {item.days_left === null || item.status !== "open" ? null : (
+      {item.days_left === null || isEnded(item) || item.status !== "open" ? null : (
         <span className="meta"> · {item.days_left <= 0 ? t("worksCouncil.feed.lastDay") : t("worksCouncil.feed.daysLeft", { days: item.days_left })}</span>
       )}
     </span>
@@ -131,7 +150,7 @@ function FeedTable({ statuses, onOpen }: { readonly statuses: readonly WcFeedSta
     },
     { id: "purpose", header: t("worksCouncil.feed.purposeCategory"), cell: (i) => purposeLabel(label, i.purpose_category) },
     { id: "deadline", header: t("worksCouncil.deadline"), sortValue: (i) => i.objection_deadline ?? "", cell: (i) => <Deadline item={i} /> },
-    { id: "status", header: t("worksCouncil.state"), cell: (i) => <StatusBadge status={i.status} /> },
+    { id: "status", header: t("worksCouncil.state"), cell: (i) => <StatusBadge item={i} /> },
   ];
   const error = primary.error ?? secondary.error ?? undefined;
   return (
@@ -265,20 +284,12 @@ function ItemDetail({ item, canDecide }: { readonly item: WcFeedItem; readonly c
   const open = item.objections?.filter((o) => o.withdrawn_at === null) ?? [];
   const sources = sourcesOf(item);
   const purpose = item.purpose ?? "";
-  const effect =
-    item.status === "objected"
-      ? "worksCouncil.feed.effectObjected"
-      : item.status === "open"
-        ? item.feed_mode === "live_during_period"
-          ? "worksCouncil.feed.effectOpenLive"
-          : "worksCouncil.feed.effectOpen"
-        : "worksCouncil.feed.effectOther";
   return (
     <div className="stack">
       <DescriptionList
         columns={2}
         items={[
-          { term: t("worksCouncil.state"), value: <StatusBadge status={item.status} /> },
+          { term: t("worksCouncil.state"), value: <StatusBadge item={item} /> },
           { term: t("worksCouncil.deadline"), value: <Deadline item={item} /> },
           { term: t("worksCouncil.feed.purposeCategory"), value: purposeLabel(label, item.purpose_category) },
           { term: t("worksCouncil.category"), value: label("worksCouncil.categories", item.category) },
@@ -354,8 +365,20 @@ function ItemDetail({ item, canDecide }: { readonly item: WcFeedItem; readonly c
         </section>
       )}
       <Alert tone="info">
-        <p>{t(effect)}</p>
+        <p>{t(effectOf(item))}</p>
       </Alert>
+      {item.review_waiting === undefined || item.review_waiting === null ? null : (
+        <Alert
+          tone="warning"
+          actions={
+            <Link className="btn btn--secondary btn--sm" to={`/reviews/${encodeURIComponent(item.review_waiting)}`}>
+              {t("worksCouncil.feed.toReview")}
+            </Link>
+          }
+        >
+          <p>{t("worksCouncil.feed.reviewWaiting")}</p>
+        </Alert>
+      )}
       {canDecide ? (
         <div className="btn-row">
           {item.can_object ? (
@@ -375,7 +398,7 @@ function ItemDetail({ item, canDecide }: { readonly item: WcFeedItem; readonly c
               {t("worksCouncil.object.withdrawAllButton", { count: open.length })}
             </Button>
           ) : null}
-          {item.status === "objected" || item.status === "awaiting_decision" || item.status === "open" ? (
+          {!isEnded(item) && (item.status === "objected" || item.status === "awaiting_decision" || item.status === "open") ? (
             <Button variant="primary" icon="file-text" onClick={() => { setAction("agreement"); }}>
               {t("worksCouncil.object.agreementButton")}
             </Button>

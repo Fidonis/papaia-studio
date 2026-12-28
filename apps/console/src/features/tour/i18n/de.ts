@@ -66,11 +66,11 @@ export const tourDe = {
     },
     builderSubmit: {
       title: "Zur Freigabe einreichen",
-      body: "Hier legen Sie fest, wer die App nutzen soll. Braucht sie neue Datenzugriffe oder mehr Reichweite, prüft eine zweite Person, bevor sie im Katalog erscheint.",
+      body: "Hier legen Sie fest, wer die App nutzen soll. Braucht sie neue Datenzugriffe oder mehr Reichweite, wird sie geprüft, bevor sie im Katalog erscheint.",
     },
     inbox: {
       title: "Meine Aufgaben",
-      body: "Alles, was auf Sie als zweite Person wartet, in einer Liste: Prüfungen, Bestätigungen eines Not-Aus, Vorschläge und Anfragen. Entschieden wird auf der verlinkten Seite, nie in der Liste.",
+      body: "Alles, was auf Ihre Entscheidung wartet, in einer Liste: Prüfungen, Bestätigungen eines Not-Aus, Vorschläge und Anfragen. Entschieden wird auf der verlinkten Seite, nie in der Liste.",
     },
     reviewQueue: {
       title: "Ihre Prüfungen",
@@ -78,7 +78,7 @@ export const tourDe = {
     },
     fourEyes: {
       title: "Vier-Augen-Prinzip",
-      body: "Sie entscheiden nur über Apps anderer, nie über eigene. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
+      body: "Ist das Vier-Augen-Prinzip der Plattform an, entscheiden Sie nur über Apps anderer. Ist es aus, dürfen Sie auch eigene freigeben; das Audit-Log kennzeichnet das als Selbstfreigabe. Die Plattform setzt das durch und protokolliert jede Entscheidung mit Begründung.",
     },
     wcFeed: {
       title: "Übersicht für den Betriebsrat",

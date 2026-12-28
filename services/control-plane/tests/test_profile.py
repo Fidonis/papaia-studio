@@ -33,11 +33,15 @@ async def test_profile_proposes_preset_with_four_eyes(flow: Any) -> None:
     await flow.touch("u-adm", **ADMIN)
     await flow.touch("u-adm2", **ADMIN2)
     await flow.touch("u-ks", roles=("killswitch",))
+    await flow.touch("u-dora", roles=("data_owner",))
     current = await flow.api.request("GET", "/api/v1/admin/profile", "u-adm", claims=ADMIN)
     assert current.status_code == 200, current.text
     body = current.json()
     assert body["size_profile"] is None and body["preset_name"] == "midsize"
     assert body["role_counts"]["platform_admin"] == 2
+    # A role without a minimum is counted as well: a missing number would read as "nobody".
+    assert body["role_counts"]["data_owner"] == 1
+    assert body["role_counts"]["dpo"] == 0
     assert "killswitch" in body["unmet"]  # midsize asks for two
     denied = await flow.api.request("GET", "/api/v1/admin/profile", "u-x", claims={})
     assert denied.status_code == 403

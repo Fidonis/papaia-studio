@@ -30,6 +30,7 @@ from papaia_studio_control_plane.db import CATALOG_LOCK, JOBS_LOCK
 from papaia_studio_control_plane.models import IdempotencyRecord, TrailEvent
 from papaia_studio_control_plane.services import (
     deputies,
+    flow_requests,
     imports,
     killswitches,
     lifecycle,
@@ -84,6 +85,8 @@ JOBS: tuple[tuple[str, Job], ...] = (
     ("import_purge", imports.purge_imports),
     # Records of opened shared apps live at most 14 days (ADR-0080).
     ("shared_app_views_purge", studio_notices.purge_views),
+    # Runs started from apps and closed enabling requests live 90 days (ADR-0092).
+    ("flow_requests_purge", flow_requests.purge),
     ("works_council_deadlines", works_council_flow.run_deadlines),
     # After the deadlines, so a digest shows the states the job just set.
     ("works_council_digest", works_council_digest.run_digest),

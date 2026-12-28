@@ -15,7 +15,9 @@
  * Paths are JSON Pointers (`/screens/0/blocks/2/source`); the root is `""`.
  */
 import schemaJson from "./schema/screens.v1.json" with { type: "json" };
-import type { Column, ScreensV1, Table } from "./types.js";
+import { confirmColumns, effectiveTableClass, sourcesOf } from "./derive.js";
+import { foldPhrase } from "./phrases.js";
+import { CHECK_STATES, DATA_CLASSES, DATE_RANGE_NAMES, LIMIT_STATES, type Block, type BlockType, type Column, type DocumentBlock, type FilterControl, type FilterField, type FormProcess, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
 
 export interface ValidationIssue {
   path: string;
@@ -212,7 +214,7 @@ class Evaluator {
     const required = schema["required"];
     if (Array.isArray(required)) {
       for (const name of required as string[]) {
-        if (!(name in value)) {
+        if (!Object.hasOwn(value, name)) {
           this.add(pointer(path, name), "is required");
         }
       }
@@ -230,7 +232,8 @@ class Evaluator {
           continue;
         }
       }
-      const sub = properties[key];
+      // Own properties only: "constructor" is not a property of the schema.
+      const sub = Object.hasOwn(properties, key) ? properties[key] : undefined;
       if (sub !== undefined) {
         this.check(sub, value[key], child);
       } else if (additional === false) {
@@ -259,12 +262,155 @@ export const CHECKLIST_COLUMNS: Readonly<Record<string, readonly string[]>> = {
 /** Columns the store adds itself; app tables must not declare them. */
 export const RESERVED_COLUMNS: readonly string[] = ["id"];
 
+/** Blocks a display app cannot hold: they write, ask, or run code of the author (ADR-0089). */
+export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "requests", "assignments", "ask", "custom", "filter", "document"];
+
+/** Options a display app cannot use, per block type. */
+export const DISPLAY_REFUSED_OPTIONS: Readonly<Partial<Record<BlockType, readonly string[]>>> = {
+  table: ["editable", "action", "export"],
+  chart: ["drill"],
+  documents: ["searchArg"],
+};
+
+const DATE_TYPES: readonly string[] = ["date", "datetime"];
+const NUMBER_TYPES: readonly string[] = ["integer", "decimal"];
+/** Form columns a spoken text cannot fill. */
+const NOT_SPOKEN: readonly string[] = ["photo", "boolean"];
+
+function isRealDate(value: string): boolean {
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !value.startsWith("0000") && !Number.isNaN(time) && new Date(time).toISOString().startsWith(value);
+}
+
+/** Whether `value` can be the start value of a filter control. */
+function fitsControl(control: FilterControl, value: unknown): boolean {
+  switch (control) {
+    case "daterange": {
+      if (typeof value === "string") return (DATE_RANGE_NAMES as readonly string[]).includes(value);
+      if (!isObject(value)) return false;
+      const bounds = [value["from"], value["to"]].filter((b): b is string => typeof b === "string");
+      const [first, last] = bounds;
+      return bounds.every(isRealDate) && (first === undefined || last === undefined || first <= last);
+    }
+    case "multi":
+      return Array.isArray(value);
+    case "search":
+      return typeof value === "string";
+    case "select":
+      return typeof value !== "object";
+  }
+}
+
+/** A display app only shows data. */
+function displayIssues(app: ScreensV1, add: (path: string, message: string) => void): void {
+  if (app.display === undefined) return;
+  if (app.voice !== undefined) {
+    add("/voice", "a display app only shows data; it takes no voice commands");
+  }
+  app.screens.forEach((screen, s) => {
+    screen.blocks.forEach((block, b) => {
+      const path = `/screens/${String(s)}/blocks/${String(b)}`;
+      if (DISPLAY_REFUSED_BLOCKS.includes(block.type)) {
+        add(`${path}/type`, `a display app only shows data; it cannot hold a "${block.type}" block`);
+      }
+      const options = block as unknown as Readonly<Record<string, unknown>>;
+      for (const option of DISPLAY_REFUSED_OPTIONS[block.type] ?? []) {
+        if (options[option] !== undefined && options[option] !== false) {
+          add(`${path}/${option}`, `a display app only shows data; "${option}" is not possible`);
+        }
+      }
+    });
+  });
+}
+
+const CURRENCY_CODE = /^[A-Z]{3}$/u;
+
+/** The parts of a value format fit its kind (ADR-0097). */
+function formatIssues(app: ScreensV1, add: (path: string, message: string) => void): void {
+  for (const [field, format] of Object.entries(app.formats ?? {})) {
+    const path = pointer("/formats", field);
+    const { kind, unit, decimals } = format;
+    if (unit !== undefined && (kind === "percent" || kind === "text")) add(`${path}/unit`, `the format "${kind}" takes no unit`);
+    if (unit !== undefined && kind === "currency" && !CURRENCY_CODE.test(unit)) add(`${path}/unit`, "a currency is a code of three capital letters, for example EUR");
+    if (decimals !== undefined && (kind === "integer" || kind === "text")) add(`${path}/decimals`, `the format "${kind}" takes no decimals`);
+  }
+}
+
+/** Voice commands point at existing screens, blocks and fields. */
+function voiceIssues(app: ScreensV1, add: (path: string, message: string) => void): void {
+  const blocks = new Map<string, Block>();
+  for (const block of app.screens.flatMap((s) => s.blocks)) {
+    if (!blocks.has(block.id)) blocks.set(block.id, block);
+  }
+  const target = <T extends BlockType>(id: string, types: readonly T[], path: string): Extract<Block, { type: T }> | undefined => {
+    const block = blocks.get(id);
+    if (block === undefined || !(types as readonly BlockType[]).includes(block.type)) {
+      add(path, `there is no ${types.join(" or ")} block "${id}"`);
+      return undefined;
+    }
+    return block as Extract<Block, { type: T }>;
+  };
+  const checkAction = (action: VoiceAction, path: string): void => {
+    switch (action.kind) {
+      case "screen":
+        if (!app.screens.some((s) => s.id === action.screen)) add(`${path}/screen`, `there is no screen "${action.screen}"`);
+        break;
+      case "read":
+        target(action.block, ["kpi", "status"], `${path}/block`);
+        break;
+      case "filter": {
+        const block = target(action.filter, ["filter"], `${path}/filter`);
+        const field = block?.fields.find((f) => f.field === action.field);
+        if (block !== undefined && field === undefined) {
+          add(`${path}/field`, `the filter "${action.filter}" has no field "${action.field}"`);
+        }
+        // A command names one value, also for a control that takes several.
+        if (field !== undefined && action.value !== undefined && (field.control === "daterange" || field.control === "search") && !fitsControl(field.control, action.value)) {
+          add(`${path}/value`, `this value does not fit the control "${field.control}"`);
+        }
+        break;
+      }
+      case "fill": {
+        const block = target(action.block, ["form"], `${path}/block`);
+        if (block === undefined) break;
+        if (!block.fields.some((f) => f.column === action.column)) {
+          add(`${path}/column`, `the form "${action.block}" has no field "${action.column}"`);
+          break;
+        }
+        const column = app.tables?.find((t) => t.name === block.table)?.columns.find((c) => c.name === action.column);
+        if (column !== undefined && NOT_SPOKEN.includes(column.type)) {
+          add(`${path}/column`, `spoken words cannot fill "${action.column}" (${column.type})`);
+        }
+        break;
+      }
+      case "reset":
+      case "refresh":
+        break;
+    }
+  };
+  const ids = new Set<string>();
+  const phrases = new Set<string>();
+  (app.voice?.commands ?? []).forEach((command, c) => {
+    const path = `/voice/commands/${String(c)}`;
+    if (ids.has(command.id)) add(`${path}/id`, `the command id "${command.id}" is used twice`);
+    ids.add(command.id);
+    command.phrases.forEach((phrase, p) => {
+      const folded = foldPhrase(phrase);
+      if (folded === "") add(`${path}/phrases/${String(p)}`, "the phrase needs at least one letter or digit");
+      else if (phrases.has(folded)) add(`${path}/phrases/${String(p)}`, `the phrase "${phrase}" is used twice`);
+      phrases.add(folded);
+    });
+    checkAction(command.action, `${path}/action`);
+  });
+}
+
 function semanticIssues(app: ScreensV1): ValidationIssue[] {
   const issues: ValidationIssue[] = [];
   const add = (path: string, message: string): void => {
     issues.push({ path, message });
   };
-  const sources = app.sources ?? {};
+  // Without a prototype, so that a source called "constructor" is only there when the app declares it.
+  const sources: Readonly<Record<string, Source>> = Object.assign(Object.create(null) as Record<string, Source>, app.sources);
   const tables = new Map<string, Table>();
   (app.tables ?? []).forEach((table, t) => {
     const path = `/tables/${String(t)}`;
@@ -287,6 +433,17 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       }
       if (column.type !== "choice" && column.options !== undefined) {
         add(`${cpath}/options`, "options are only allowed for choice columns");
+      }
+    });
+    const taken = new Set<string>();
+    (table.assignment?.steps ?? []).forEach((step, i) => {
+      for (const [key, type] of [["column", "datetime"], ["photo", "photo"]] as const) {
+        const name = step[key];
+        if (name === undefined) continue;
+        const spath = `${path}/assignment/steps/${String(i)}/${key}`;
+        if (taken.has(name)) add(spath, `the column "${name}" is used by two steps`);
+        taken.add(name);
+        if (table.columns.find((c) => c.name === name)?.type !== type) add(spath, `the table "${table.name}" needs a column "${name}" of type ${type}`);
       }
     });
   });
@@ -326,12 +483,142 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       add(path, `the table "${table.name}" has no column "${field}"`);
     }
   };
+  /** Type of a column of a table source; undefined when it is not known here (views, tools, Data). */
+  const typeOfField = (sourceId: string, field: string): string | undefined => {
+    const table = tableOfSource(sourceId);
+    return table === undefined ? undefined : columnOf(table, field)?.type;
+  };
+  const checkNumberField = (path: string, sourceId: string, field: string | undefined, aggregate: string): void => {
+    const type = field === undefined || aggregate === "count" ? undefined : typeOfField(sourceId, field);
+    if (type !== undefined && !NUMBER_TYPES.includes(type)) add(path, `"${aggregate}" needs a number; "${field ?? ""}" is ${type}`);
+  };
+  const checkDateField = (path: string, sourceId: string, field: string): void => {
+    checkField(path, sourceId, field);
+    const type = typeOfField(sourceId, field);
+    if (type !== undefined && !DATE_TYPES.includes(type)) add(path, `"${field}" is ${type}, not a date`);
+  };
+  /** Fields the screen already filters by; reset per screen. */
+  let filterFields = new Set<string>();
+  const checkFilterField = (path: string, field: FilterField, screenSources: readonly (readonly [string, Source])[]): void => {
+    if (filterFields.has(field.field)) add(`${path}/field`, `the screen already filters by "${field.field}"`);
+    filterFields.add(field.field);
+    // A view or tool may return the field too; its type is not known here.
+    const types = screenSources.flatMap(([id]) => typeOfField(id, field.field) ?? []);
+    if (field.control === "daterange" && screenSources.every(([, source]) => source.kind === "table") && types.length > 0 && !types.some((t) => DATE_TYPES.includes(t))) {
+      add(`${path}/control`, `"${field.field}" is not a date`);
+    }
+    if (field.default !== undefined && !fitsControl(field.control, field.default)) {
+      add(`${path}/default`, `this start value does not fit the control "${field.control}"`);
+    }
+  };
   const checkTable = (path: string, name: string): Table | undefined => {
     const table = tables.get(name);
     if (table === undefined) {
       add(path, `there is no table "${name}"`);
     }
     return table;
+  };
+
+  /** A setting of a document block that names a column with a fixed purpose. */
+  const checkTarget = (path: string, table: Table, name: string | undefined, types: readonly string[], taken: Set<string>): Column | undefined => {
+    if (name === undefined) return undefined;
+    if (taken.has(name)) add(path, `the column "${name}" is used twice in this block`);
+    taken.add(name);
+    const column = columnOf(table, name);
+    if (column === undefined) add(path, `the table "${table.name}" has no column "${name}"`);
+    else if (!types.includes(column.type)) add(path, `"${name}" is ${column.type}; needed is ${types.join(" or ")}`);
+    return column;
+  };
+  /** A column for a result: a text, or a choice that offers every state. */
+  const checkResult = (path: string, table: Table, name: string | undefined, states: readonly string[], taken: Set<string>): void => {
+    const result = checkTarget(path, table, name, ["choice", "text"], taken);
+    if (result?.type === "choice" && !states.every((s) => (result.options ?? []).includes(s))) {
+      add(path, `"${result.name}" needs the options ${states.join(", ")}`);
+    }
+  };
+  /** The customer's limits fit the fields they are about, and every unit can be compared. */
+  const checkLimits = (path: string, table: Table, block: DocumentBlock): void => {
+    const units = new Map<string, string>();
+    block.limits?.rules.forEach((rule, r) => {
+      const rpath = `${path}/limits/rules/${String(r)}`;
+      const field = block.fields.find((f) => f.column === rule.field);
+      const type = columnOf(table, rule.field)?.type;
+      if (field === undefined || type === undefined) {
+        add(`${rpath}/field`, `"${rule.field}" is no field of this block`);
+        return;
+      }
+      const number = type === "integer" || type === "decimal";
+      if (rule.op !== "eq" && !number) add(`${rpath}/op`, `"${rule.op}" compares numbers; "${rule.field}" is ${type}`);
+      else if (typeof rule.value !== (number ? "number" : type === "boolean" ? "boolean" : "string")) add(`${rpath}/value`, `this value does not fit "${rule.field}" (${type})`);
+      if ((field.unitColumn === undefined) !== (rule.unit === undefined)) {
+        add(`${rpath}/unit`, field.unitColumn === undefined ? `no field holds the unit of "${rule.field}" (unitColumn), so it cannot be compared` : `"${rule.field}" has a field for its unit; name the unit of this limit`);
+      } else if (rule.unit !== undefined && (units.get(rule.field) ?? rule.unit) !== rule.unit) {
+        add(`${rpath}/unit`, `the limits of "${rule.field}" need one and the same unit`);
+      }
+      if (rule.unit !== undefined && !units.has(rule.field)) units.set(rule.field, rule.unit);
+    });
+  };
+  /** The hand-over names columns of the table, each field of the process once (ADR-0104). */
+  const checkProcess = (path: string, table: Table | undefined, process: FormProcess | undefined): void => {
+    const names = new Set<string>();
+    (process?.fields ?? []).forEach((field, f) => {
+      const fpath = `${path}/process/fields/${String(f)}`;
+      if (names.has(field.name)) add(`${fpath}/name`, `the process field "${field.name}" is filled twice`);
+      names.add(field.name);
+      const column = table === undefined ? undefined : columnOf(table, field.column);
+      if (table !== undefined && column === undefined) add(`${fpath}/column`, `the table "${table.name}" has no column "${field.column}"`);
+      if (column?.type === "photo") add(`${fpath}/column`, "a photo cannot be handed over to a process; use the link to the entry");
+    });
+    const link = process?.link;
+    if (link !== undefined && names.has(link)) add(`${path}/process/link`, `the process field "${link}" is filled twice`);
+  };
+
+  const checkDocument = (path: string, block: DocumentBlock): void => {
+    const table = checkTable(`${path}/table`, block.table);
+    const kinds = new Set<string>();
+    (block.checks ?? []).forEach((check, c) => {
+      const cpath = `${path}/checks/${String(c)}`;
+      if (kinds.has(check.kind)) add(`${cpath}/kind`, `the check "${check.kind}" is there twice`);
+      kinds.add(check.kind);
+      const { articles } = check;
+      if (articles === undefined) return;
+      if (check.kind !== "dangerous_goods") add(`${cpath}/articles`, "a list of articles belongs to the check for dangerous goods");
+      const list = checkTable(`${cpath}/articles/table`, articles.table);
+      if (list === undefined) return;
+      const used = new Set<string>();
+      checkTarget(`${cpath}/articles/articleColumn`, list, articles.articleColumn, ["text", "integer"], used);
+      checkTarget(`${cpath}/articles/unColumn`, list, articles.unColumn, ["text", "integer"], used);
+    });
+    if (block.input === "text" && block.pageColumn !== undefined) add(`${path}/pageColumn`, "a text has no page to keep");
+    if (block.morePageColumns !== undefined && block.pageColumn === undefined) add(`${path}/morePageColumns`, "the first page has no column (pageColumn)");
+    if (table === undefined) return;
+    const taken = new Set<string>();
+    block.fields.forEach((field, f) => {
+      const fpath = `${path}/fields/${String(f)}/column`;
+      if (taken.has(field.column)) add(fpath, `the column "${field.column}" appears twice in the form`);
+      taken.add(field.column);
+      const column = columnOf(table, field.column);
+      if (column === undefined) add(fpath, `the table "${table.name}" has no column "${field.column}"`);
+      else if (column.type === "photo") add(fpath, `a photo cannot be read from a document; "${field.column}" can keep the first page instead (pageColumn)`);
+      if (field.unitColumn === undefined) return;
+      const upath = `${path}/fields/${String(f)}/unitColumn`;
+      const unit = columnOf(table, field.unitColumn);
+      if (column !== undefined && column.type !== "integer" && column.type !== "decimal") add(upath, `only a number has a unit; "${field.column}" is ${column.type}`);
+      else if (!block.fields.some((other) => other.column === field.unitColumn) || (unit?.type !== "text" && unit?.type !== "choice")) add(upath, `"${field.unitColumn}" has to be a field of this block of the type text or choice`);
+    });
+    checkTarget(`${path}/pageColumn`, table, block.pageColumn, ["photo"], taken);
+    (block.morePageColumns ?? []).forEach((name, i) => {
+      checkTarget(`${path}/morePageColumns/${String(i)}`, table, name, ["photo"], taken);
+    });
+    checkProcess(path, table, block.process);
+    checkTarget(`${path}/textColumn`, table, block.textColumn, ["longtext"], taken);
+    (block.checks ?? []).forEach((check, c) => {
+      checkResult(`${path}/checks/${String(c)}/resultColumn`, table, check.resultColumn, CHECK_STATES, taken);
+      checkTarget(`${path}/checks/${String(c)}/signsColumn`, table, check.signsColumn, ["longtext"], taken);
+    });
+    checkLimits(path, table, block);
+    checkResult(`${path}/limits/resultColumn`, table, block.limits?.resultColumn, LIMIT_STATES, taken);
+    checkTarget(`${path}/limits/reasonColumn`, table, block.limits?.reasonColumn, ["longtext"], taken);
   };
 
   const screenIds = new Set<string>();
@@ -342,6 +629,17 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       add(`${spath}/id`, `the screen id "${screen.id}" is used twice`);
     }
     screenIds.add(screen.id);
+    if (screen.onlyFor !== undefined) {
+      const table = checkTable(`${spath}/onlyFor/table`, screen.onlyFor.table);
+      if (screen.onlyFor.right === "assign" && table !== undefined && table.assignment === undefined) add(`${spath}/onlyFor/right`, `the entries of the table "${table.name}" are not assigned to anybody`);
+      if (app.display !== undefined) add(`${spath}/onlyFor`, "a display shows the same to everybody");
+      if (s === 0 && app.screens.every((x) => x.onlyFor !== undefined)) add(`${spath}/onlyFor`, "one screen has to be there for everybody");
+    }
+    filterFields = new Set();
+    const screenSources = screen.blocks.flatMap(sourcesOf).flatMap((id) => {
+      const source = sources[id];
+      return source === undefined ? [] : [[id, source] as const];
+    });
     screen.blocks.forEach((block, b) => {
       const path = `${spath}/blocks/${String(b)}`;
       if (blockIds.has(block.id)) {
@@ -355,6 +653,9 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
         case "kpi":
           if (checkSource(`${path}/source`, block.source)) {
             checkField(`${path}/field`, block.source, block.field);
+            checkNumberField(`${path}/field`, block.source, block.field, block.aggregate ?? "count");
+            if (block.compare !== undefined) checkDateField(`${path}/compare/field`, block.source, block.compare.field);
+            if (block.spark !== undefined) checkDateField(`${path}/spark/field`, block.source, block.spark.field);
           }
           if ((block.aggregate ?? "count") !== "count" && block.field === undefined) {
             add(`${path}/field`, `"${block.aggregate ?? ""}" needs a field to calculate with`);
@@ -364,6 +665,18 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
           if (checkSource(`${path}/source`, block.source)) {
             checkField(`${path}/x`, block.source, block.x);
             checkField(`${path}/y`, block.source, block.y);
+            checkNumberField(`${path}/y`, block.source, block.y, block.aggregate ?? "count");
+            checkField(`${path}/series`, block.source, block.series);
+            const type = typeOfField(block.source, block.x);
+            if (block.dateGroup !== undefined && type !== undefined && !DATE_TYPES.includes(type)) {
+              add(`${path}/dateGroup`, `grouping by period needs a date; "${block.x}" is ${type}`);
+            }
+          }
+          if (block.series !== undefined && (block.chart === "pie" || block.chart === "donut")) {
+            add(`${path}/series`, "pie and donut charts show one data set; leave out the series");
+          }
+          if (block.chart === "stacked_bar" && block.aggregate === "avg") {
+            add(`${path}/aggregate`, "stacked bars add up, and averages cannot be added; choose another chart");
           }
           if ((block.aggregate ?? "count") !== "count" && block.y === undefined) {
             add(`${path}/y`, `"${block.aggregate ?? ""}" needs a field to calculate with`);
@@ -391,7 +704,14 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
             if (table !== undefined && columnOf(table, field.column) === undefined) {
               add(fpath, `the table "${table.name}" has no column "${field.column}"`);
             }
+            if (table !== undefined && confirmColumns(table).includes(field.column)) {
+              add(fpath, `the person the entry is assigned to fills "${field.column}", not the form`);
+            }
           });
+          checkProcess(path, table, block.process);
+          if (block.offline === true && table !== undefined && DATA_CLASSES.indexOf(effectiveTableClass(table)) > DATA_CLASSES.indexOf("internal")) {
+            add(`${path}/offline`, "only entries up to the class internal may wait on a device");
+          }
           break;
         }
         case "checklist": {
@@ -433,9 +753,72 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
             add(`${path}/source`, "a question box needs a tool source; data views and tables take no input");
           }
           break;
+        case "workflow":
+          (block.fields ?? []).forEach((field, f) => {
+            const fpath = `${path}/fields/${String(f)}/options`;
+            if (field.type === "choice" && (field.options ?? []).length === 0) add(fpath, "a choice field needs at least one option");
+            if (field.type !== "choice" && field.options !== undefined) add(fpath, "options are only allowed for choice fields");
+          });
+          break;
+        case "requests": {
+          if (block.table === undefined) {
+            for (const key of ["labelColumn", "columns"] as const) {
+              if (block[key] !== undefined) add(`${path}/${key}`, "columns need a table");
+            }
+            break;
+          }
+          const table = checkTable(`${path}/table`, block.table);
+          if (table === undefined) break;
+          const named = [...(block.labelColumn === undefined ? [] : [["labelColumn", block.labelColumn] as const]), ...(block.columns ?? []).map((c, i) => [`columns/${String(i)}`, c] as const)];
+          for (const [key, name] of named) {
+            if (columnOf(table, name) === undefined) add(`${path}/${key}`, `the table "${table.name}" has no column "${name}"`);
+          }
+          break;
+        }
+        case "document":
+          checkDocument(path, block);
+          break;
+        case "assignments": {
+          const table = checkTable(`${path}/table`, block.table);
+          if (table === undefined) break;
+          if (table.assignment === undefined) add(`${path}/table`, `the entries of the table "${table.name}" are not assigned to anybody`);
+          const named = [
+            ...(["labelColumn", "dateColumn"] as const).flatMap((key) => (block[key] === undefined ? [] : [[key, block[key]] as const])),
+            ...(block.columns ?? []).map((c, i) => [`columns/${String(i)}`, c] as const),
+          ];
+          for (const [key, name] of named) {
+            if (columnOf(table, name) === undefined) add(`${path}/${key}`, `the table "${table.name}" has no column "${name}"`);
+          }
+          const date = block.dateColumn === undefined ? undefined : columnOf(table, block.dateColumn);
+          if (date !== undefined && !DATE_TYPES.includes(date.type)) add(`${path}/dateColumn`, "the due date needs a date column");
+          break;
+        }
+        case "filter":
+          block.fields.forEach((field, f) => {
+            checkFilterField(`${path}/fields/${String(f)}`, field, screenSources);
+          });
+          break;
+        case "status": {
+          if (checkSource(`${path}/source`, block.source)) {
+            checkField(`${path}/labelField`, block.source, block.labelField);
+            checkField(`${path}/valueField`, block.source, block.valueField);
+          }
+          const ordered = block.rules.flatMap((rule, r) => (rule.op === "eq" ? [] : [[rule, r] as const]));
+          for (const [rule, r] of ordered) {
+            if (typeof rule.value !== "number") add(`${path}/rules/${String(r)}/value`, `the comparison "${rule.op}" needs a number`);
+          }
+          const type = typeOfField(block.source, block.valueField);
+          if (ordered.length > 0 && type !== undefined && !NUMBER_TYPES.includes(type)) {
+            add(`${path}/valueField`, `the rules compare sizes; "${block.valueField}" is ${type}`);
+          }
+          break;
+        }
       }
     });
   });
+  formatIssues(app, add);
+  voiceIssues(app, add);
+  displayIssues(app, add);
   return issues;
 }
 

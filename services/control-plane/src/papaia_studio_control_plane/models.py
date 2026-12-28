@@ -31,6 +31,7 @@ from sqlalchemy import (
     LargeBinary,
     MetaData,
     Sequence,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -58,6 +59,8 @@ __all__ = [
     "DataView",
     "DeletionJournalEntry",
     "Draft",
+    "FlowEnableRequest",
+    "FlowRunStart",
     "FlowObservation",
     "HandoverTask",
     "IdempotencyRecord",
@@ -159,6 +162,9 @@ class PrincipalRecord(Base):
     account_type: Mapped[str] = mapped_column(String(16), default="personal")
     groups: Mapped[list[Any]] = mapped_column(default=list)
     roles: Mapped[list[Any]] = mapped_column(default=list)
+    #: Level the identity provider named at the last console sign-in (0 to 4). Tokens
+    #: other modules exchange carry no level; their calls use this one (ADR-0091).
+    qualification: Mapped[int | None] = mapped_column(SmallInteger)
     active: Mapped[bool] = mapped_column(Boolean, default=True)
     last_seen_at: Mapped[datetime | None]
     deactivated_at: Mapped[datetime | None]
@@ -213,6 +219,9 @@ class App(Base):
     created_by: Mapped[str] = mapped_column(String(SUB_LEN))
     forked_from_app_id: Mapped[uuid.UUID | None]
     forked_from_commit: Mapped[str | None] = mapped_column(String(64))
+    #: What a copy brought along (``services/provenance.py``): pseudonyms of the authors
+    #: and whether an uploaded file is in it. ``None``: no copy, or an older one.
+    origin: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     current_release_id: Mapped[uuid.UUID | None]
     tier: Mapped[str | None] = mapped_column(String(1))
     data_class: Mapped[str | None] = mapped_column(String(32))
@@ -439,6 +448,8 @@ class Release(Base):
     dependencies: Mapped[dict[str, Any]]
     author_snapshot: Mapped[dict[str, Any]]
     reviewed: Mapped[bool] = mapped_column(Boolean, default=False)
+    #: Approved by the author herself (``reviewed`` is set too).
+    self_approved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     sampled: Mapped[bool] = mapped_column(Boolean, default=False)
     promote_on_approval: Mapped[bool] = mapped_column(Boolean, default=True)
     status: Mapped[str] = mapped_column(String(16))
@@ -466,7 +477,15 @@ class Review(Base):
     release_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("releases.id", ondelete="CASCADE"))
     kind: Mapped[str] = mapped_column(String(8))
     tier: Mapped[str] = mapped_column(String(1))
+    #: Keys of the entries that must be decided; for one approver role its name.
     required_roles: Mapped[list[Any]]
+    #: Who may decide each entry, frozen with names (``ApprovalEntry.to_dict``);
+    #: empty for reviews of earlier releases, which name roles only.
+    entries: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
+    #: Reassignments so far; only decisions of the current round count.
+    round: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: ``notify`` or ``revert_private`` of the rule; ``None``: the preset decides.
+    on_overdue: Mapped[str | None] = mapped_column(String(16))
     status: Mapped[str] = mapped_column(String(16), default="open", index=True)
     claimed_by: Mapped[str | None] = mapped_column(String(SUB_LEN))
     claimed_at: Mapped[datetime | None]
@@ -475,6 +494,9 @@ class Review(Base):
     #: Second escalation stage (S2): the preset's fallback roles were notified.
     escalated_at: Mapped[datetime | None]
     closed_at: Mapped[datetime | None]
+    #: The version that ran when the review was opened: an approval puts its own version
+    #: live only while that one still runs. ``None``: none ran, or an older review.
+    running_release_id: Mapped[uuid.UUID | None]
     created_at: Mapped[datetime] = _created()
 
 
@@ -489,6 +511,9 @@ class ReviewDecision(Base):
     approver_sub: Mapped[str] = mapped_column(String(SUB_LEN))
     role: Mapped[str] = mapped_column(String(32))
     decision: Mapped[str] = mapped_column(String(8))
+    round: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    #: The author approved her own version (the platform's four eyes are off).
+    self_approval: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     reason: Mapped[str | None] = mapped_column(Text)
     delegated_from: Mapped[str | None] = mapped_column(String(SUB_LEN))
     created_at: Mapped[datetime] = _created()
@@ -548,6 +573,8 @@ class Notification(Base):
     tenant_id: Mapped[str] = _tenant()
     recipient_sub: Mapped[str | None] = mapped_column(String(SUB_LEN), index=True)
     recipient_role: Mapped[str | None] = mapped_column(String(32), index=True)
+    #: Directory group id; its members read the notice.
+    recipient_group: Mapped[str | None] = mapped_column(String(255), index=True)
     kind: Mapped[str] = mapped_column(String(48))
     app_id: Mapped[uuid.UUID | None]
     data: Mapped[dict[str, Any]] = mapped_column(default=dict)
@@ -812,7 +839,8 @@ class LlmModel(Base):
     tenant_id: Mapped[str] = _tenant()
     alias: Mapped[str] = mapped_column(String(NAME_LEN))
     #: Backends in preference order: ``id``, ``base_url``, ``model``, ``api_key_ref``,
-    #: ``location``, ``max_class``. ``location``/``max_class`` below mirror the first one.
+    #: ``location``, ``max_class``, ``images`` (only when true). ``location``/``max_class``
+    #: below mirror the first one.
     backends: Mapped[list[Any]] = mapped_column(default=list)
     location: Mapped[str] = mapped_column(String(16))
     max_class: Mapped[str] = mapped_column(String(32))
@@ -867,7 +895,7 @@ class KillSwitchState(Base):
 
 
 class PolicyVersion(Base):
-    """A versioned policy document (preset); activation needs a second person."""
+    """A versioned policy document (preset); activation needs an approval."""
 
     __tablename__ = "policy_versions"
     __table_args__ = (UniqueConstraint("tenant_id", "kind", "version"),)
@@ -994,6 +1022,15 @@ class SubjectRequest(Base):
     subject_sub: Mapped[str | None] = mapped_column(String(SUB_LEN))
     #: Optional note of a self-service request (the person's own words).
     note: Mapped[str | None] = mapped_column(Text)
+    #: The reason a coordinator gave with the decision (ADR-0100). Written for the
+    #: person: only their own "My data" and export show it.
+    answer: Mapped[str | None] = mapped_column(Text)
+    #: Rows of the platform's own lists of the person the search found, as
+    #: ``[{"table": ..., "ids": [...]}]`` (references only, ``erasure.OWN_LISTS``).
+    own_lists: Mapped[list[Any]] = mapped_column(default=list, server_default="[]")
+    #: Accounts the identifiers named. 0 means that ``own_lists`` is empty because nobody
+    #: was recognised; ``None`` for corrections and for requests from before ADR-0100.
+    matched_accounts: Mapped[int | None]
     created_at: Mapped[datetime] = _created()
 
 
@@ -1141,7 +1178,7 @@ class ConfigDocument(Base):
 
 
 class ConfigChange(Base):
-    """A configuration change waiting for a second administrator (four eyes)."""
+    """A configuration change waiting for an approval (four eyes)."""
 
     __tablename__ = "config_changes"
     __table_args__ = (Index("ix_config_changes_tenant_status", "tenant_id", "status"),)
@@ -1432,7 +1469,7 @@ class TenantBranding(Base):
     ``tagline`` ``None`` means the default line, an empty string hides it. The
     logo is stored inline: it is at most 512 KiB and read rarely (its URL
     carries the content hash, so browsers cache it). A proposed logo waits in
-    ``pending_logo*`` until a second administrator approves it (ADR-0030).
+    ``pending_logo*`` until it is approved (ADR-0030).
     """
 
     __tablename__ = "tenant_branding"
@@ -1555,7 +1592,9 @@ class MeErasure(Base):
     __tablename__ = "me_erasures"
     __table_args__ = (
         UniqueConstraint("receipt_id"),
-        CheckConstraint("category IN ('favourites', 'recent_apps')", name="category"),
+        CheckConstraint(
+            "category IN ('favourites', 'recent_apps', 'started_processes')", name="category"
+        ),
     )
 
     id: Mapped[uuid.UUID] = _id()
@@ -1612,3 +1651,62 @@ class IntegrationRequest(Base):
     sub: Mapped[str] = mapped_column(String(SUB_LEN))
     day: Mapped[date] = mapped_column(Date)
     created_at: Mapped[datetime] = _created()
+
+
+class FlowRunStart(Base):
+    """A Flow run a person started from an app (ADR-0092): the list "my requests".
+
+    Only the run id is kept, never the input, the state or the decision:
+    those are read from Flow as the person. Rows live 90 days.
+    """
+
+    __tablename__ = "flow_run_starts"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "sub", "app_id", "target", "run_id"),
+        Index("ix_flow_run_starts_own", "tenant_id", "sub", "app_id", "target", "started_at"),
+        Index("ix_flow_run_starts_started_at", "started_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[str] = mapped_column(String(TENANT_LEN), nullable=False)
+    sub: Mapped[str] = mapped_column(String(SUB_LEN))
+    app_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("apps.id", ondelete="CASCADE"))
+    target: Mapped[str] = mapped_column(String(128))
+    run_id: Mapped[str] = mapped_column(String(18))
+    started_at: Mapped[datetime]
+
+
+class FlowEnableRequest(Base):
+    """A person's request to enable a Flow process for apps (ADR-0092).
+
+    One open request per workflow. It closes when an approved start target
+    for the workflow is in force (``fulfilled``) or an administrator declines
+    it, or after 90 days without an answer (``declined`` without ``closed_by``).
+    ``title`` is Flow's title of the process when the request was made; the
+    person is stored by subject only. ``reason`` is what the administrator
+    tells them with a decline.
+    """
+
+    __tablename__ = "flow_enable_requests"
+    __table_args__ = (
+        CheckConstraint("state IN ('open', 'fulfilled', 'declined')", name="state"),
+        CheckConstraint("(state = 'open') = (closed_at IS NULL)", name="closed"),
+        Index(
+            "uq_flow_enable_requests_open",
+            "tenant_id",
+            "workflow",
+            unique=True,
+            postgresql_where=text("state = 'open'"),
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = _id()
+    tenant_id: Mapped[str] = _tenant()
+    workflow: Mapped[str] = mapped_column(String(128))
+    title: Mapped[str] = mapped_column(String(300))
+    sub: Mapped[str] = mapped_column(String(SUB_LEN))
+    state: Mapped[str] = mapped_column(String(16), default="open")
+    created_at: Mapped[datetime] = _created()
+    closed_at: Mapped[datetime | None]
+    closed_by: Mapped[str | None] = mapped_column(String(SUB_LEN))
+    reason: Mapped[str | None] = mapped_column(String(500))

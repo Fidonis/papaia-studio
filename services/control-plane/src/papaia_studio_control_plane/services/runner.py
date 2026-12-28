@@ -37,7 +37,7 @@ import secrets
 import uuid
 from collections import Counter
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
@@ -59,25 +59,40 @@ from papaia_studio_control_plane.models import (
     PrincipalRecord,
     ProblemReport,
     Release,
-    Review,
 )
 from papaia_studio_control_plane.services import search
 from papaia_studio_control_plane.services.access import (
+    CurrentFacts,
+    CurrentRelease,
+    Feature,
     ReleaseFacts,
     ScopeVerdict,
     decide_scopes,
+    load_current_facts,
     load_release_facts,
     principal_sees,
+    release_features,
     session_label_ceiling,
 )
+from papaia_studio_control_plane.services.approval_debt import status_facts
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.killswitches import active_set
 from papaia_studio_control_plane.services.notifications import notify
 from papaia_studio_control_plane.services.policies import active_preset
+from papaia_studio_control_plane.services.principals import teams_of
 from papaia_studio_control_plane.services.reporting import display_names
 from papaia_studio_control_plane.services.security_events import EventIn, record_events
 from papaia_studio_control_plane.services.shares import in_force_shares
-from papaia_studio_core.manifest import Manifest, MediaPermission
+from papaia_studio_core.manifest import (
+    HOME_SCREEN_COLORS,
+    HomeScreenColor,
+    HomeScreenSpec,
+    Manifest,
+    MediaPermission,
+    TableOperation,
+    table_access,
+)
+from papaia_studio_core.principal import Principal
 from papaia_studio_core.scopes import ScopeKind, format_scope, scopes_from_manifest
 
 __all__ = [
@@ -91,7 +106,6 @@ __all__ = [
     "catalog",
     "facets",
     "identities",
-    "post_review_pending",
     "release_status",
     "launch_signature",
     "report_problem",
@@ -103,7 +117,7 @@ __all__ = [
 #: forms, never same-origin, popups, top navigation or downloads.
 FRAME_SANDBOX = "allow-scripts allow-forms allow-modals"
 _SUPPORT_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-_PURPOSE_PROBLEM = "problem-report"
+PURPOSE_PROBLEM = "problem-report"
 _WORD = re.compile(r"[a-z0-9äöüß]{3,}")
 _STOP = frozenset(
     {
@@ -127,10 +141,25 @@ _STOP = frozenset(
 _RESOLVABLE = frozenset({"released", "in_review", "frozen", "killed"})
 
 #: What the frame bar and the catalog card say about a release (B-BADGE).
-ReleaseStatusName = Literal["private", "testgroup", "post_review_pending", "reviewed", "preview"]
+ReleaseStatusName = Literal[
+    "private",
+    "testgroup",
+    "post_review_pending",
+    "reviewed",
+    "self_approved",
+    "no_approval_needed",
+    "rejected",
+    "preview",
+]
 
 
-def release_status(release: Release, reach: str, *, post_review_open: bool) -> ReleaseStatusName:
+def release_status(
+    release: Release | CurrentRelease,
+    reach: str,
+    *,
+    post_review_open: bool,
+    rejected: bool = False,
+) -> ReleaseStatusName:
     """Status label of a *live* release.
 
     Release 0.1 answered ``draft`` for every unreviewed private or test-group
@@ -138,38 +167,28 @@ def release_status(release: Release, reach: str, *, post_review_open: bool) -> R
     published (B-BADGE). A live release is never a draft:
 
     * ``post_review_pending`` while a retrospective review of this release is open;
+    * ``rejected`` when a retrospective review refused it (the app is frozen);
     * ``private`` / ``testgroup`` for unreviewed releases with that reach (no
       review is needed for them);
-    * ``reviewed`` otherwise: the release passed the review its risk tier
-      requires, which for tier G is the automatic check pipeline (ADR-0049).
+    * ``self_approved`` when the author approved it herself (four eyes are off);
+    * ``reviewed`` when another person approved this version, or the version it
+      changes nothing against;
+    * ``no_approval_needed`` for every other shared version: nobody had to
+      approve it, and nobody did. It is never called reviewed.
 
     ``preview`` is reserved for draft previews and never returned here.
     """
     if post_review_open:
         return "post_review_pending"
-    if not release.reviewed and reach == "private":
+    if rejected:
+        return "rejected"
+    if release.reviewed:
+        return "self_approved" if release.self_approved else "reviewed"
+    if reach == "private":
         return "private"
-    if not release.reviewed and reach == "testgroup":
+    if reach == "testgroup":
         return "testgroup"
-    return "reviewed"
-
-
-async def post_review_pending(
-    session: AsyncSession, tenant: str, release_ids: Iterable[uuid.UUID]
-) -> set[uuid.UUID]:
-    """Releases among ``release_ids`` with an open retrospective (``post``) review."""
-    wanted = sorted(set(release_ids))
-    if not wanted:
-        return set()
-    rows = await session.execute(
-        select(Review.release_id).where(
-            Review.tenant_id == tenant,
-            Review.release_id.in_(wanted),
-            Review.kind == "post",
-            Review.status == "open",
-        )
-    )
-    return {r for (r,) in rows.all()}
+    return "no_approval_needed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -184,6 +203,8 @@ class Identities:
 
     views: dict[str, str]
     connectors: dict[str, str]
+    #: What the person may do in each own table of the app (its grants).
+    store: dict[str, Literal["read", "write"] | None] = field(default_factory=dict)
 
     def of(self, kind: str, resource: str) -> Literal["person", "platform"] | None:
         """Identity for a scope kind and resource; ``None`` where no source is reached."""
@@ -213,6 +234,30 @@ async def identities(session: AsyncSession, tenant: str) -> Identities:
         views={name: identity or "service" for name, identity in view_rows.all()},
         connectors={name: mode for name, mode in connector_rows.all()},
     )
+
+
+def store_rights(
+    manifest: Manifest, principal: Principal, *, is_owner: bool
+) -> dict[str, Literal["read", "write"] | None]:
+    """What the person may do in each own table; ``None`` where they have no right.
+
+    The gateway decides on every call; this only keeps the frame bar from
+    promising more. Service accounts are not part of an app's audience
+    (ADR-0093); a shared device is known only to the gateway.
+    """
+    rights: dict[str, Literal["read", "write"] | None] = {}
+    for table in manifest.spec.store.tables:
+        allowed = table_access(
+            table,
+            is_owner=is_owner,
+            groups=principal.groups,
+            audience=principal.is_personal_account,
+        )
+        if set(allowed) - {TableOperation.READ}:
+            rights[table.name] = "write"
+        else:
+            rights[table.name] = "read" if allowed else None
+    return rights
 
 
 @dataclass(frozen=True, slots=True)
@@ -262,10 +307,8 @@ def _kill_for(rows: Sequence[KillSwitch], app: App, facts: ReleaseFacts) -> Kill
     return None
 
 
-async def build_launch(
-    ctx: AppContext, session: AsyncSession, actor: Actor, ref: str
-) -> LaunchFacts:
-    """Launch facts for the current release of ``ref`` (slug or id) or 404."""
+async def visible_app(session: AsyncSession, actor: Actor, ref: str) -> tuple[App, ReleaseFacts]:
+    """The app ``ref`` (slug or id) and its current release, or 404 without the right to open it."""
     app = await _app_by_ref(session, actor.tenant, ref)
     if app.state not in _RESOLVABLE:
         raise not_found("app")
@@ -275,6 +318,14 @@ async def build_launch(
     visible, _ = await principal_sees(session, actor.principal, app, facts.manifest, facts.owners)
     if not visible:
         raise not_found("app")
+    return app, facts
+
+
+async def build_launch(
+    ctx: AppContext, session: AsyncSession, actor: Actor, ref: str
+) -> LaunchFacts:
+    """Launch facts for the current release of ``ref`` (slug or id) or 404."""
+    app, facts = await visible_app(session, actor, ref)
     now = ctx.clock()
     preset = await active_preset(ctx, session, actor.tenant)
     catalog = await load_catalog(session, actor.tenant)
@@ -321,7 +372,7 @@ async def build_launch(
             "expires_at": expires.isoformat(),
         },
     )
-    pending = await post_review_pending(session, actor.tenant, [facts.release.id])
+    pending, refused = await status_facts(session, actor.tenant, [facts.release.id])
     return LaunchFacts(
         facts=facts,
         verdicts=verdicts,
@@ -329,8 +380,12 @@ async def build_launch(
             facts.release,
             facts.manifest.spec.visibility.reach.value,
             post_review_open=facts.release.id in pending,
+            rejected=facts.release.id in refused,
         ),
-        identities=await identities(session, actor.tenant),
+        identities=replace(
+            await identities(session, actor.tenant),
+            store=store_rights(facts.manifest, actor.principal, is_owner=actor.sub in facts.owners),
+        ),
         owner_name=owner_name,
         kill=kill,
         issued_at=now,
@@ -357,7 +412,7 @@ def data_access_items(
         if scope.kind is ScopeKind.TOOL and scope.access is not None:
             access = scope.access.value
         elif scope.kind is ScopeKind.STORE:
-            access = "write"
+            access = ids.store.get(scope.resource, "write") if ids is not None else "write"
         elif scope.kind is ScopeKind.VIEW:
             access = "read"
         reason = v.decision.reason_code
@@ -408,6 +463,50 @@ def offline_tables(manifest: Manifest) -> list[str]:
     return [] if offline is None else list(offline.tables)
 
 
+def home_screen(app_name: str, manifest: Manifest) -> dict[str, str]:
+    """Name, symbol and colour of the app on a home screen (ADR-0105)."""
+    spec = manifest.spec.home_screen or HomeScreenSpec()
+    return {"name": spec.name or app_name, "icon": spec.icon.value, "color": spec.color.value}
+
+
+#: Sides of the symbol's pictures: 192 and 512 are what browsers ask for.
+HOME_SCREEN_ICON_SIZES = (192, 512)
+#: Route of the gateway that draws the symbols; they name no app.
+HOME_SCREEN_ICON_PATH = "/gw/v1/home-screen-icons"
+
+
+def web_app_manifest(app: App, manifest: Manifest) -> dict[str, Any]:
+    """The web app manifest of one app (W3C Web Application Manifest, ADR-0105).
+
+    Every app has an ``id`` of its own, and one that survives a new slug; the
+    scope ends with a slash, so ``/a/orders/`` never covers ``/a/orders-old``.
+    """
+    look = home_screen(app.name, manifest)
+    color = HOME_SCREEN_COLORS[HomeScreenColor(look["color"])]
+    own = f"/a/{app.slug}/"
+    return {
+        "id": f"/run/{app.id}",
+        "name": look["name"],
+        "short_name": look["name"],
+        "start_url": own,
+        "scope": own,
+        "display": "standalone",
+        "background_color": color,
+        "theme_color": color,
+        "prefer_related_applications": False,
+        "icons": [
+            {
+                "src": f"{HOME_SCREEN_ICON_PATH}/{look['icon']}-{look['color']}-{size}.png",
+                "sizes": f"{size}x{size}",
+                "type": "image/png",
+                "purpose": purpose,
+            }
+            for purpose in ("any", "maskable")
+            for size in HOME_SCREEN_ICON_SIZES
+        ],
+    }
+
+
 def llm_notice(manifest: Manifest) -> bool:
     """True when the app uses an LLM (the frame bar shows a notice)."""
     return any(s.kind is ScopeKind.LLM for s in scopes_from_manifest(manifest))
@@ -442,7 +541,7 @@ async def report_problem(  # noqa: PLR0913 - report facts
     if not visible:
         raise not_found("app")
     nonce, ciphertext = ctx.data_sealer.seal(
-        message.encode("utf-8"), tenant=actor.tenant, purpose=_PURPOSE_PROBLEM
+        message.encode("utf-8"), tenant=actor.tenant, purpose=PURPOSE_PROBLEM
     )
     now = ctx.clock()
     pseudonym = await ctx.trail.pseudonymize(session, actor.tenant, actor.sub)
@@ -535,7 +634,7 @@ async def my_problem_reports(
 def problem_message(ctx: AppContext, row: ProblemReport) -> str:
     """Decrypted message of a report."""
     return ctx.data_sealer.open(
-        row.nonce, row.message_ciphertext, tenant=row.tenant_id, purpose=_PURPOSE_PROBLEM
+        row.nonce, row.message_ciphertext, tenant=row.tenant_id, purpose=PURPOSE_PROBLEM
     ).decode("utf-8")
 
 
@@ -547,7 +646,7 @@ class VisibleApp:
     """An app the caller can open, with its current release facts."""
 
     app: App
-    facts: ReleaseFacts
+    facts: CurrentFacts
 
 
 async def visible_apps(session: AsyncSession, actor: Actor) -> list[VisibleApp]:
@@ -567,15 +666,17 @@ async def visible_apps(session: AsyncSession, actor: Actor) -> list[VisibleApp]:
         .scalars()
         .all()
     )
-    # One query for the shares of all candidates instead of one per app.
+    # One query each for shares, releases, owners and teams instead of some per app.
     shares = await in_force_shares(session, actor.tenant, [app.id for app in rows])
+    current = await load_current_facts(session, actor.tenant, rows)
+    teams = await teams_of(session, actor.tenant, actor.sub)
     result: list[VisibleApp] = []
     for app in rows:
-        facts = await load_release_facts(session, app)
+        facts = current.get(app.id)
         if facts is None:
             continue
         visible, _ = await principal_sees(
-            session, actor.principal, app, facts.manifest, facts.owners, shares[app.id]
+            session, actor.principal, app, facts.manifest, facts.owners, shares[app.id], teams
         )
         if visible:
             result.append(VisibleApp(app, facts))
@@ -692,6 +793,11 @@ def _matches(item: VisibleApp, flt: CatalogFilter, department: str | None) -> in
     return search.rank(wanted, item.app.name, item.app.description, purpose)
 
 
+def features(release: Release) -> list[Feature]:
+    """What sets the release apart for its users: it only shows data, or it listens."""
+    return release_features(release.check_report.get("shows_only"), release.approved_scopes)
+
+
 async def catalog(
     session: AsyncSession,
     actor: Actor,
@@ -734,8 +840,8 @@ async def catalog(
             )
         )
         people = {sub: (name, dept) for sub, name, dept in person_rows.all()}
-    pending = await post_review_pending(
-        session, actor.tenant, (item.facts.release.id for item in apps)
+    pending, refused = await status_facts(
+        session, actor.tenant, {item.facts.release.id for item in apps}
     )
     entries: list[tuple[int, CatalogEntry]] = []
     for item in apps:
@@ -747,6 +853,7 @@ async def catalog(
                 item.facts.release,
                 item.facts.manifest.spec.visibility.reach.value,
                 post_review_open=item.facts.release.id in pending,
+                rejected=item.facts.release.id in refused,
             )
             entries.append(
                 (

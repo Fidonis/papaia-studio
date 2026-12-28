@@ -1,0 +1,131 @@
+{
+  "description": "A form that hands its entry over to a process and keeps it on the device, and the list of entries with their state.",
+  "screens": {
+    "version": 1,
+    "tables": [
+      {
+        "name": "orders",
+        "label": "Orders",
+        "columns": [
+          {
+            "name": "customer",
+            "type": "text",
+            "required": true
+          },
+          {
+            "name": "due",
+            "type": "date"
+          },
+          {
+            "name": "photo",
+            "type": "photo"
+          }
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "id": "new",
+        "title": "New order",
+        "blocks": [
+          {
+            "id": "form",
+            "type": "form",
+            "table": "orders",
+            "fields": [
+              {
+                "column": "customer"
+              },
+              {
+                "column": "due"
+              }
+            ],
+            "offline": true,
+            "process": {
+              "target": "driver-orders",
+              "fields": [
+                {
+                  "name": "customer",
+                  "column": "customer"
+                },
+                {
+                  "name": "due_on",
+                  "column": "due"
+                }
+              ],
+              "link": "order_link"
+            }
+          }
+        ]
+      },
+      {
+        "id": "orders",
+        "title": "My orders",
+        "blocks": [
+          {
+            "id": "list",
+            "type": "requests",
+            "target": "driver-orders",
+            "table": "orders",
+            "labelColumn": "customer",
+            "columns": [
+              "due",
+              "photo"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "derived": {
+    "permissions": [
+      {
+        "kind": "egress",
+        "channel": "flow",
+        "targets": [
+          "driver-orders"
+        ]
+      },
+      {
+        "kind": "store",
+        "tables": [
+          "orders"
+        ]
+      },
+      {
+        "kind": "media",
+        "capture": [
+          "photo"
+        ],
+        "class": "internal"
+      }
+    ],
+    "store": {
+      "tables": [
+        {
+          "name": "orders",
+          "class": "internal",
+          "columns": [
+            {
+              "name": "customer",
+              "type": "text"
+            },
+            {
+              "name": "due",
+              "type": "date"
+            },
+            {
+              "name": "photo",
+              "type": "attachment"
+            }
+          ]
+        }
+      ]
+    },
+    "offline": {
+      "tables": [
+        "orders"
+      ]
+    }
+  }
+}

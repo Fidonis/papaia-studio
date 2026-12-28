@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 
 import type { CapabilityChange, CheckFinding, PublishPreview } from "../../api/types";
 import { severityCounts } from "../../api/types";
+import { approvalSentence } from "../../components/Approval";
 import { Alert, Badge, EmptyState } from "../../components/Feedback";
 import { Ampel, CapabilityDiffList, TierBadge } from "../../components/Governance";
 import { useI18n } from "../../i18n";
@@ -76,20 +77,16 @@ export function ChecksPanel({ preview, onOpenLocation }: ChecksPanelProps): Reac
 }
 
 export function ChangesPanel({ preview }: { readonly preview: PublishPreview }): ReactNode {
-  const { t, tp, label } = useI18n();
+  const tr = useI18n();
+  const { t } = tr;
   const changes: readonly CapabilityChange[] = preview.capability_diff;
   return (
     <div className="stack-sm">
       <p>
         <TierBadge tier={preview.tier} />{" "}
-        {preview.approvers.length === 0
-          ? t("publish.noReview")
-          : t("publish.approvers", {
-              roles: preview.approvers.map((r) => label("approver", r)).join(", "),
-              sla: tp("publish.workingDays", preview.sla_working_days),
-            })}
+        {preview.approval == null ? t(`submit.outcome.${preview.outcome}`) : approvalSentence(tr, preview.approval)}
       </p>
-      <p className="meta">{t(`submit.outcome.${preview.outcome}`)}</p>
+      {preview.outcome === "blocked" ? <p className="meta">{t("submit.outcome.blocked")}</p> : null}
       <CapabilityDiffList changes={changes} />
     </div>
   );

@@ -30,7 +30,7 @@
  */
 import { type ChildProcess, spawn } from "node:child_process";
 import { createSocket } from "node:dgram";
-import { mkdtemp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createServer as createTcpServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -210,11 +210,13 @@ function within(root: string, relative: string): string | null {
 
 async function serveFile(res: ServerResponse, root: string, relative: string, headers: Record<string, string>): Promise<void> {
   const path = within(root, relative);
-  if (path === null || !(await stat(path).then((s) => s.isFile(), () => false))) {
+  // Missing files and directories fail to read alike.
+  const data = path === null ? null : await readFile(path).catch(() => null);
+  if (path === null || data === null) {
     send(res, 404, "not found", { "Content-Type": "text/plain" });
     return;
   }
-  send(res, 200, await readFile(path), { "Content-Type": CONTENT_TYPES[extname(path)] ?? "application/octet-stream", ...headers });
+  send(res, 200, data, { "Content-Type": CONTENT_TYPES[extname(path)] ?? "application/octet-stream", ...headers });
 }
 
 async function onShell(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -223,8 +225,9 @@ async function onShell(req: IncomingMessage, res: ServerResponse): Promise<void>
     "Content-Security-Policy": SHELL_CSP,
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
-    // As the console: the shell may use the camera for its photo dialog (S6), no frame may.
-    "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
+    // As the console: the shell may use the camera for its photo dialog (S6) and
+    // the microphone for its recording dialog (ADR-0090), no frame may.
+    "Permissions-Policy": "camera=(self), microphone=(self), geolocation=()",
   };
   if (url.pathname === "/__exfil/health") {
     send(res, 200, "ok");

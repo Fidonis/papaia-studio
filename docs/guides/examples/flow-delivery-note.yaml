@@ -1,0 +1,64 @@
+# Example for papaia Flow: a qualified person decides on a checked delivery note.
+#
+# Goes with the papaia Studio template "Check a delivery note" with the
+# hand-over switched on. The fields of the start form have the names the
+# template hands over. Every note goes to a person, also when the check found
+# nothing: "none" means that no sign was found, not that there are no
+# dangerous goods. Do not add a branch that skips the approval.
+#
+# The task shows a link to the entry with the pages. The link carries no
+# right: whoever opens it signs in and needs the right to see the entry.
+#
+# Before you use it: put in your folder, service account and groups, and
+# translate the texts people read if you need another language.
+apiVersion: flow.papaia/v1beta1
+kind: Workflow
+metadata:
+  name: delivery-note
+  folder: logistics
+  title: Lieferschein freigeben
+  description: Eine ausgebildete Person entscheidet über einen geprüften Lieferschein.
+spec:
+  data_class: internal
+  run_as: {mode: service, identity: svc-flow-logistics}
+  timeout: 5bd
+  triggers:
+    - id: studio
+      type: manual@1
+      title: Lieferschein übergeben
+      input_schema:
+        type: object
+        required: [note_no, dangerous_goods, note_link]
+        additionalProperties: false
+        properties:
+          note_no: {type: string, title: Lieferschein-Nr.}
+          supplier: {type: string, title: Lieferant}
+          delivered_on: {type: string, title: Lieferdatum, format: date}
+          goods: {type: string, title: Ware}
+          dangerous_goods: {type: string, title: Gefahrgut-Prüfung, enum: [found, possible, none, unreadable]}
+          signs: {type: string, title: Hinweise}
+          note_link: {type: string, title: Link zum Lieferschein}
+  steps:
+    - id: check
+      type: approval@1
+      title: "Lieferschein ${trigger.data.note_no}"
+      assignees: {groups: [dangerous-goods]}
+      details:
+        Lieferant: "${'supplier' in trigger.data ? trigger.data.supplier : 'keine Angabe'}"
+        Lieferdatum: "${'delivered_on' in trigger.data ? trigger.data.delivered_on : 'keine Angabe'}"
+        Ware: "${'goods' in trigger.data ? trigger.data.goods : 'keine Angabe'}"
+        Gefahrgut-Prüfung: >-
+          ${trigger.data.dangerous_goods == 'found' ? 'Hinweise gefunden' :
+          trigger.data.dangerous_goods == 'possible' ? 'möglich' :
+          trigger.data.dangerous_goods == 'unreadable' ? 'nicht lesbar' : 'keine Hinweise gefunden'}
+        Hinweise: "${'signs' in trigger.data ? trigger.data.signs : 'keine Angabe'}"
+        Lieferschein: "${trigger.data.note_link}"
+      # Studio shows the person this word as the state of the note.
+      outcomes: [approved, rejected]
+      escalation:
+        - {after: 1bd, remind: assignees}
+        - {after: 3bd, then: reject}
+    - id: answer
+      type: notify@1
+      to: {persons: ["${trigger.started_by}"]}
+      text: "Lieferschein ${trigger.data.note_no}: ${steps.check.output.decision == 'approved' ? 'freigegeben' : 'nicht freigegeben'}."
