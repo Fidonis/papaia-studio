@@ -106,7 +106,7 @@ removed is no longer used, both without a restart of Studio. Only two things are
    `stop --clean-up --addons` with `start`: core 1.15.0 starts Studio before Flow, and the gateway stays outside.
    Apps then keep entries as "saved, not handed over yet", and `doctor` of the add-on says that Flow does not answer.
 
-Flow has to be 0.2 or later. Flow 0.1 answers other modules over TLS while the catalog lists it with
+Flow has to be 0.3 or later. Flow 0.1 answers other modules over TLS while the catalog lists it with
 `http`; Studio and Me then both say that Flow is not reachable, and no setting changes that.
 
 #### Pairings
@@ -117,7 +117,7 @@ Flow has to be 0.2 or later. Flow 0.1 answers other modules over TLS while the c
 | `flow-console` | `papaia-studio` | read | Studio's tasks in Flow, and the choice of an app for an approval step |
 | `papaia-work` | `papaia-studio` | read | Nothing yet: for a later release of the workplace that reads task lists; leave it open until then |
 | `papaia-me` | `papaia-studio-me` | read, write, delete | Studio's settings and data in the personal area |
-| `papaia-work` | `papaia-studio-builder-mcp` | read | Studio's tools in the workplace, once an administrator approves the server "Studio-Builder" there; later the widgets "Meine Apps", "Zuletzt genutzte Apps" and "Offene Aufgaben in Studio" |
+| `papaia-work` | `papaia-studio-builder-mcp` | read and write | Studio's tools in the workplace, creating and changing drafts included, once an administrator approves the server "Studio-Builder" there; later the widgets "Meine Apps", "Zuletzt genutzte Apps" and "Offene Aufgaben in Studio" |
 | `papaia-studio-gateway` | `flow` | read and write | Flow's tasks in Studio; apps start workflows and serve steps |
 
 `papaia-ctl pairing list` shows the confirmed pairings; core 1.14.0 does not name the open ones of an add-on.
@@ -127,7 +127,7 @@ Confirm each one, then let the realm sync assign them:
 papaia-ctl pairing approve --client=papaia-me --audience=papaia-studio --effects=r
 papaia-ctl pairing approve --client=flow-console --audience=papaia-studio --effects=r
 papaia-ctl pairing approve --client=papaia-me --audience=papaia-studio-me --effects=rwd
-papaia-ctl pairing approve --client=papaia-work --audience=papaia-studio-builder-mcp --effects=r
+papaia-ctl pairing approve --client=papaia-work --audience=papaia-studio-builder-mcp --effects=rw
 papaia-ctl pairing approve --client=papaia-studio-gateway --audience=flow --effects=rw
 papaia-ctl realm sync
 ```
@@ -139,7 +139,7 @@ tells people with a Studio role that Studio is not reachable.
 
 Each caller reaches the routes it needs and nothing else: the task routes, and for `flow-console` the
 list of the person's apps with id, name and description. Everything else answers 403 and is recorded.
-Flow reaches Studio from release 0.2.0 on, which joins `…-papaia-studio-modules`. An older Flow says
+Flow reaches Studio from release 0.3.0 on, which joins `…-papaia-studio-modules`. An older Flow says
 that Studio's apps cannot be fetched, and its task list says to everyone that Studio is not reachable,
 with or without the pairing. Nothing in Studio can switch that line off.
 
