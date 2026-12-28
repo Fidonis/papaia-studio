@@ -467,9 +467,9 @@ def _check_image_models(
     if len(grounding.image_models) == 1:
         (only,) = grounding.image_models
         for screen in document.get("screens", []):
-            for block in screen.get("blocks", []):
-                if block.get("type") == "document" and block["model"] in wrong:
-                    block["model"] = only
+            for item in screen.get("blocks", []):
+                if item.get("type") == "document" and item["model"] in wrong:
+                    item["model"] = only
         return [
             f"Das Modell {names} liest keine Bilder; verwendet wird {only!r}."
             if _de(locale)
