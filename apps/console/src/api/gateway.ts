@@ -23,6 +23,8 @@ export interface Session {
     readonly roles: readonly string[];
     /** IdP-asserted level (0 when none); stored evidence is applied server-side. */
     readonly qualification: QualificationLevel;
+    /** Reviews may wait for the person although no review role says so (a colleague who may approve). */
+    readonly reviewer?: boolean;
     readonly department: string | null;
   };
   /**
@@ -54,6 +56,19 @@ export interface PlatformHalt {
   /** Writes wait, reading goes on; absent from an older gateway. */
   readonly update?: boolean;
   readonly update_message_key?: string;
+  /**
+   * Whether the app named in the question was stopped; `null` while the gateway
+   * does not know, absent without an app or from an older gateway.
+   */
+  readonly app_stopped?: boolean | null;
+}
+
+/** The open app a halt question is asked for (`GET /gw/v1/halt?app_id=...`). */
+export interface OpenApp {
+  readonly app_id: string;
+  readonly app_slug: string;
+  /** Release id, as in the RPC envelope. */
+  readonly version: string;
 }
 
 /** Answer of `POST /gw/v1/auth/logout`: the IdP end-session URL, if any. */
@@ -385,6 +400,35 @@ export interface GatewaySimulationResult {
   readonly app_ceiling: FlowLabel;
   readonly app_id: string;
   readonly release_id: string;
+}
+
+/** Words of `POST /gw/v1/admin/models/test` (`model_test.Outcome`); `test/admin/models.test.tsx` compares them. */
+export const MODEL_TEST_OUTCOMES = [
+  "works",
+  "address_not_allowed",
+  "location_not_allowed",
+  "route_closed",
+  "key_missing",
+  "not_reachable",
+  "too_slow",
+  "failing",
+  "no_model_service",
+  "key_refused",
+  "model_not_allowed",
+  "model_unknown",
+  "class_refused",
+  "no_images",
+  "wrong_form",
+  "picture_not_read",
+  "no_speech",
+] as const;
+export type ModelTestOutcome = (typeof MODEL_TEST_OUTCOMES)[number];
+
+/** What a test of a model found: one word, never the answer of the address. */
+export interface ModelTestResult {
+  readonly outcome: ModelTestOutcome;
+  readonly step: "question" | "picture" | "speech" | null;
+  readonly seconds: number;
 }
 
 /** An app frozen by the volume guard (`volume.Freeze.to_json`). */

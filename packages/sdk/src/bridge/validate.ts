@@ -16,6 +16,10 @@ import { IDENTIFIER, isWhere } from "../where.js";
 
 /** Limits that do not depend on configuration. */
 export const LIMITS = {
+  /** Characters of a search for people. */
+  search: 100,
+  /** Rows of one `flow.entries` or `store.assignments` call. */
+  entries: 50,
   messages: 256,
   stop: 8,
   orderBy: 8,
@@ -41,6 +45,10 @@ export const LIMITS = {
   formAttachments: 50,
   mediaEdgeMin: 640,
   mediaEdgeMax: 4096,
+  documentPages: 8,
+  documentFields: 40,
+  documentOptions: 50,
+  documentText: 12_000,
   listenSeconds: 60,
   speak: 500,
 } as const;
@@ -246,6 +254,30 @@ function isExport(p: Params): boolean {
 
 const EGRESS_TARGET = /^[a-z0-9][a-z0-9:_.-]{0,127}$/u;
 
+function isTarget(value: unknown): boolean {
+  return typeof value === "string" && EGRESS_TARGET.test(value);
+}
+
+const FLOW_FIELD = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/u;
+const SCREEN_ID = /^[a-z0-9][a-z0-9_-]{0,40}$/u;
+
+/** A process a row is handed over to: names mapped to columns, never values (ADR-0104). */
+function isProcess(p: Params, others: readonly string[]): boolean {
+  const fields = p["fields"];
+  return (
+    isTarget(p["target"]) &&
+    isPlainObject(fields) &&
+    Object.keys(fields).length <= 50 &&
+    Object.entries(fields).every(([name, column]) => FLOW_FIELD.test(name) && isId(column)) &&
+    optional(p["link"], (link) => {
+      if (!isPlainObject(link)) return false;
+      const { field, screen, ...rest } = link;
+      return typeof field === "string" && FLOW_FIELD.test(field) && typeof screen === "string" && SCREEN_ID.test(screen) && Object.keys(rest).length === 0;
+    }) &&
+    Object.keys(p).every((key) => key === "target" || key === "fields" || key === "link" || others.includes(key))
+  );
+}
+
 /**
  * `egress.send` (S12): a target name, never an address or URL. Mail carries a
  * subject, plain text and at most 20 attachment references; a workflow
@@ -392,6 +424,42 @@ function isAggregate(p: Params): boolean {
   );
 }
 
+const DOCUMENT_FIELD_NAME = /^[a-z][a-z0-9_]{0,62}$/u;
+const DOCUMENT_CHECKS: ReadonlySet<unknown> = new Set(["dangerous_goods", "hazardous_waste"]);
+const DOCUMENT_FIELD_TYPES: ReadonlySet<unknown> = new Set(["text", "longtext", "integer", "decimal", "boolean", "date", "datetime", "choice"]);
+
+function isDocumentField(value: unknown): boolean {
+  return (
+    isPlainObject(value) &&
+    onlyKeys(value, ["name", "label", "type", "options", "hint"]) &&
+    typeof value["name"] === "string" &&
+    DOCUMENT_FIELD_NAME.test(value["name"]) &&
+    isText(value["label"], 120, 1) &&
+    DOCUMENT_FIELD_TYPES.has(value["type"]) &&
+    (value["type"] === "choice"
+      ? isStringArray(value["options"], LIMITS.documentOptions, (o) => isText(o, 200, 1)) && (value["options"] as unknown[]).length > 0
+      : value["options"] === undefined) &&
+    optional(value["hint"], (v) => isText(v, 300))
+  );
+}
+
+/** `document.read` (ADR-0103): a closed set of keys; the app gives no prompt. */
+function isDocumentRead(p: Params): boolean {
+  const { attachments, text, fields, checks } = p;
+  return (
+    onlyKeys(p, ["model", "attachments", "text", "fields", "checks"]) &&
+    isId(p["model"]) &&
+    (attachments === undefined
+      ? isText(text, LIMITS.documentText, 1)
+      : text === undefined && Array.isArray(attachments) && attachments.length >= 1 && attachments.length <= LIMITS.documentPages && attachments.every(isAttachmentId)) &&
+    Array.isArray(fields) &&
+    fields.length >= 1 &&
+    fields.length <= LIMITS.documentFields &&
+    fields.every(isDocumentField) &&
+    optional(checks, (v) => Array.isArray(v) && new Set(v).size === v.length && v.every((c) => DOCUMENT_CHECKS.has(c)))
+  );
+}
+
 const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolean>> = {
   "data.call": (p) => isId(p["connector"]) && isId(p["tool"]) && isPlainObject(p["args"]),
   "data.view": (p) => isId(p["view"]) && isPlainObject(p["params"]),
@@ -409,12 +477,20 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
     optional(p["limit"], (v) => isIntInRange(v, 1, LIMITS.queryLimit)) &&
     optional(p["page_token"], (v) => typeof v === "string" && v.length <= LIMITS.pageToken),
   "store.aggregate": isAggregate,
-  // Only table and rows: `offline` and `idempotency_key` are the shell's to set (C2).
+  // `offline` and `idempotency_key` are the shell's to set (C2).
   "store.insert": (p) =>
-    isId(p["table"]) && isRowArray(p["rows"], 1, LIMITS.insertRows) && Object.keys(p).every((k) => k === "table" || k === "rows"),
+    isId(p["table"]) &&
+    isRowArray(p["rows"], 1, p["process"] === undefined ? LIMITS.insertRows : 1) &&
+    optional(p["process"], (v) => isPlainObject(v) && isAttachmentId(v["key"]) && isProcess(v, ["key"])) &&
+    Object.keys(p).every((k) => k === "table" || k === "rows" || k === "process"),
   "store.update": (p) =>
     isId(p["table"]) && isWhere(p["where"], true) && isRowArray([p["set"]], 1, 1) && Object.keys(p["set"] as object).length > 0,
   "store.delete": (p) => isId(p["table"]) && isWhere(p["where"], true),
+  "store.assign": (p) =>
+    isId(p["table"]) && isAttachmentId(p["id"]) && (p["assignee"] === null || isAttachmentId(p["assignee"])) && onlyKeys(p, ["table", "id", "assignee"]),
+  "store.assignees": (p) => isId(p["table"]) && optional(p["search"], (v) => isText(v, LIMITS.search)) && onlyKeys(p, ["table", "search"]),
+  "store.assignments": (p) =>
+    isId(p["table"]) && isStringArray(p["ids"], LIMITS.entries, isAttachmentId) && (p["ids"] as unknown[]).length > 0 && onlyKeys(p, ["table", "ids"]),
   "export.create": isExport,
   "user.me": () => true,
   "app.info": () => true,
@@ -426,6 +502,11 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
   "ui.navigate": (p) => isInnerPath(p["path"]),
   "ui.openLink": (p) => isText(p["url"], LIMITS.url, 1) && optional(p["reason"], (v) => isText(v, LIMITS.linkReason)),
   "media.capture": (p) => optional(p["max_edge"], (v) => isIntInRange(v, LIMITS.mediaEdgeMin, LIMITS.mediaEdgeMax)),
+  "media.document": (p) =>
+    onlyKeys(p, ["max_edge", "max_pages"]) &&
+    optional(p["max_edge"], (v) => isIntInRange(v, LIMITS.mediaEdgeMin, LIMITS.mediaEdgeMax)) &&
+    optional(p["max_pages"], (v) => isIntInRange(v, 1, LIMITS.documentPages)),
+  "document.read": isDocumentRead,
   "media.listen": (p) =>
     optional(p["language"], isSpeechLanguage) && optional(p["max_seconds"], (v) => isIntInRange(v, 1, LIMITS.listenSeconds)),
   "ui.speak": (p) => isText(p["text"], LIMITS.speak, 1) && optional(p["language"], isSpeechLanguage),
@@ -438,6 +519,13 @@ const VALIDATORS: Readonly<Record<Method, (p: Params, maxText: number) => boolea
     FLOW_RUN_ID.test(p["run_id"]) &&
     Object.keys(p).every((key) => key === "target" || key === "run_id"),
   "flow.runs": (p) => typeof p["target"] === "string" && EGRESS_TARGET.test(p["target"]) && Object.keys(p).length === 1,
+  "flow.submit": (p) => isId(p["table"]) && isAttachmentId(p["id"]) && isProcess(p, ["table", "id"]),
+  "flow.entries": (p) =>
+    isId(p["table"]) &&
+    isTarget(p["target"]) &&
+    isStringArray(p["ids"], LIMITS.entries, isAttachmentId) &&
+    (p["ids"] as unknown[]).length > 0 &&
+    Object.keys(p).every((key) => key === "table" || key === "target" || key === "ids"),
   "task.context": isTaskContext,
   "task.complete": isTaskComplete,
 };

@@ -238,7 +238,7 @@ reminders at 30 and 7 days; grace period (default 30 days).
 | H high | personal/confidential, write, egress, LLM with data, org-wide, reach > 25, view beyond author rights | data owner (+ ISO for egress) | 5 working days |
 | K critical | employee, special, professional_secret, write-capable LLM tools, report-relevant | data owner + DPO (+ ISO) ; works council per framework agreement | 10 working days |
 
-Separation of duties: approver ≠ any commit author in the diff range ≠ release requester (checked by `sub`).
+Separation of duties: approver ≠ any commit author since the last version a review approved ≠ release requester (checked by `sub`).
 Preset `small` allows post-review within N days for T/H (never K).
 
 Works-council channel (preset-driven): categories `allowed` (info feed with objection period, deemed
@@ -266,7 +266,8 @@ shown in kill-switch impact preview; high ⇒ notification contact + read-only e
 Hierarchy: tenant, app, release, owner, connector, view, scope. Effective in the gateway within ≤ 2 s
 (gateway polls `/internal/v1/killswitch/version` every second and refetches on change). Triggers
 session revocation for the app context and shows a plain-language notice in the shell. Requires
-`killswitch` role; no four-eyes to trigger, mandatory confirmation by a second person within 48 h.
+`killswitch` role; no four-eyes to trigger, mandatory confirmation within 48 h (by a second person
+while the platform setting `approvals.four_eyes` is on, see docs/governance/four-eyes.md).
 
 ---
 
@@ -354,6 +355,7 @@ spec:
     system_prompts: [prompts/summary.md]  # versioned, part of review
   tests:
     expectations: [tests/expectations.csv] # calculator target-value tables
+  home_screen: { name: Purchases, icon: inbox, color: teal }  # optional; appearance only (ADR-0105)
 ```
 
 ## 11. Builder paths

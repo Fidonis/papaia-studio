@@ -150,7 +150,7 @@ Sie **App erstellen** wählen.
 
 | Quelle | Was Sie wählen |
 |---|---|
-| **Funktion eines verbundenen Systems** | Eine lesende Funktion, zum Beispiel eine Liste von Rechnungen. Enthält ihre Antwort mehrere Listen, wählen Sie eine. Pflichtangaben, zum Beispiel ein Jahr, geben Sie als festen Wert an. |
+| **Funktion eines verbundenen Systems** | Eine lesende Funktion, zum Beispiel eine Liste von Rechnungen. Enthält ihre Antwort mehrere Listen, wählen Sie eine. Pflichtangaben, zum Beispiel ein Jahr, geben Sie als festen Wert an. Die App fragt so viele Einträge an, wie die Funktion in einer Antwort liefert, meist 100; die Zahl ändern Sie im Reiter **Daten**. Hat das System mehr, zählen Anzahl, Summen und Diagramme nur diese und sind als unvollständig gekennzeichnet: Grenzen Sie die Einträge ein oder nehmen Sie eine Datensicht. |
 | **Freigegebene Datenquelle** | Eine Datensicht, die Ihre Verwaltung bereitstellt. Ein Pflichtfilter bekommt einen festen Wert oder ein Merkmal aus Ihrer Anmeldung, zum Beispiel Ihre Abteilung. |
 | **Eigene Tabelle mit Formular** | Was erfasst wird, durch Kommas getrennt. Sie und andere tragen die Zahlen in der App ein. Darunter steht, welche Felder als Zahl erkannt wurden, zum Beispiel „Umsatz“ oder „Stunden“; nur sie lassen sich zusammenzählen. Die Art eines Feldes ändern Sie später im Reiter **Daten**. |
 
@@ -231,7 +231,7 @@ Alles hier geht ohne Code, mit Bausteinen im Baukasten. Beginnen Sie auf der Sei
 
 Eine Anzeige-App hängt auf einem Bildschirm und zeigt nur Daten. Beginnen Sie auf der Seite „Neue
 App“ mit **Anzeige**, oder wandeln Sie eine App mit **Nur anzeigen** um; der Baukasten sagt vorher,
-was dabei entfernt wird. Formulare, Checklisten, Abläufe, eigene Anträge, Fragefelder, Filter, eigener Code,
+was dabei entfernt wird. Formulare, Checklisten, Abläufe, eigene Anträge, zugewiesene Einträge, Fragefelder, Filter, eigener Code,
 bearbeitbare Tabellen, Schaltflächen in Zeilen, Export und Sprache sind darin nicht möglich;
 Baukasten und Prüfung lehnen sie ab.
 
@@ -265,13 +265,71 @@ bedienen** ein; der Baukasten kann passende Befehle vorschlagen. Sie treffen dre
 
 **Kein Befehl speichert, sendet oder löscht etwas.** Nach dem Diktieren liest die Person den Text
 und drückt selbst auf Speichern. Befehle werden Wort für Wort verglichen (Groß- und Kleinschreibung,
-Umlaute und Satzzeichen zählen nicht); die längste Formulierung gewinnt, geraten wird nicht. Wählen
+Umlaute und Satzzeichen zählen nicht); die längste Formulierung gewinnt, geraten wird nicht. Enthält
+eine Frage nach einer Zahl mehr als die Formulierung, zum Beispiel einen Ort, nennt die App keine
+Zahl, sondern die Wörter, die sie nicht verstanden hat. Wählen
 Sie Formulierungen, die verschieden klingen, und probieren Sie sie durch Tippen aus.
 
 Die Spracherkennung braucht ein Modell, das Ihre Verwaltung einrichtet
 ([sprache.md](sprache.md)). Ohne dieses Modell funktioniert die App weiter: Sie sagt, dass die
 Spracherkennung nicht eingerichtet ist, und man tippt. Mit **Ausprobieren** lassen sich die Befehle
 in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
+
+## Apps für das Handy
+
+- **Vorschau:** Wählen Sie über der Vorschau **Telefon**. Die Seiten rücken in eine Leiste am unteren Rand,
+  und die Zeilen einer Tabelle werden zu Karten. Das geschieht von selbst; Sie stellen nichts ein.
+- Halten Sie die Titel der Seiten kurz, und stellen Sie die wichtigsten nach vorn: Fünf passen in die
+  Leiste. Ab sechs bleiben vier dort, und **Mehr** zeigt die übrigen.
+- **Name, Symbol und Farbe** für den Startbildschirm stehen unter **Einstellungen**, **Auf dem Handy**. Sie
+  gelten ab der nächsten veröffentlichten Version. Ohne Auswahl behält die App ihren Namen und bekommt ein
+  schlichtes Symbol.
+- **Auf dem Handy öffnen** über der Vorschau zeigt einen QR-Code, sobald die App eine veröffentlichte
+  Version hat.
+- Apps aus der Zeit vor 0.3.0 bekommen Leiste und Karten mit ihrer nächsten Version.
+
+Es sind Web-Apps: Man fügt sie im Browser hinzu, nicht über einen App-Store.
+
+## Dokumente auslesen und auf Gefahrgut prüfen
+
+Mit dem Baustein **Dokument auslesen** fotografiert man ein Papier oder wählt ein PDF. Ein Modell schreibt
+den Text ab und füllt Ihre Felder aus; die Person vergleicht jeden Wert mit der Seite daneben, berichtigt
+ihn und speichert erst dann. Am schnellsten beginnen Sie mit der Vorlage **Lieferschein prüfen**.
+
+1. **Modell.** Sie sehen die Modelle, die Bilder lesen. Gibt es keines, muss Ihre Verwaltung eines
+   einrichten ([dokumente.md](dokumente.md)). Sie können weiterbauen; bis dahin füllen die Personen die
+   Felder selbst aus.
+2. **Tabelle und Felder.** Jedes geprüfte Dokument wird ein neuer Eintrag. Wählen Sie die Spalten zum
+   Auslesen. Ein Hinweis wie „oben rechts, beginnt mit LS“ hilft dem Modell und den Personen.
+3. **Höchstzahl der Seiten.** Eine bis acht. Ein längeres Dokument wird abgelehnt, damit niemand einen Teil
+   für das Ganze hält.
+4. **Bild und Text behalten**, wenn jemand später etwas nachsehen möchte. Beides kann Namen enthalten:
+   Wählen Sie die Klasse der Tabelle danach, denn sie entscheidet, welches Modell die Seiten lesen darf.
+5. **Auf Gefahrgut prüfen.** Feste Regeln achten auf UN-Nummern, Klassen, Verpackungsgruppen, Tunnelcodes,
+   begrenzte Mengen und andere Hinweise, im Text und in den Feldern. Mit einer Tabelle Ihrer Artikel und
+   deren UN-Nummern weist die App auch auf Ware hin, deren Papiere nichts sagen.
+6. **Auf gefährlichen Abfall prüfen.** Achtet auf Abfallschlüssel mit Stern („17 06 05*“) und auf Wörter wie
+   Asbest oder Teer. Hat ein Schlüssel immer einen Stern und wurde keiner gelesen, sagt die App das. Das ist
+   eine andere Frage als Gefahrgut; schalten Sie beides ein, wenn Sie beide Antworten brauchen.
+7. **Ampel nach eigenen Grenzwerten.** Tragen Sie Regeln ein, zum Beispiel „Blei ist größer als 700: Schlecht,
+   zu viel Blei“. Die erste zutreffende Regel entscheidet. Ordnen Sie also von streng nach locker und enden Sie
+   mit einer Regel, die „Gut“ bedeutet. Nennen Sie das Feld, in dem die Einheit steht: Einheiten werden genau
+   verglichen und nie umgerechnet. Ein fehlender Wert oder eine andere Einheit ergibt *nicht entscheidbar*, nie
+   ein gutes Ergebnis. Ebenso ein Ja/Nein oder eine Auswahl, die so nicht im Text steht: Die Regel zählt erst, wenn
+   jemand **Wert stimmt** gedrückt oder den Wert geändert hat. Die Grenzwerte sind Ihre; papaia Studio liefert keine. Die Vorlage
+   **Laborwerte prüfen** hat die Felder schon und wartet auf Ihre Regeln.
+8. **Was ausgelesen wird.** Statt einer Seite kann man einen Satz tippen, etwa „Bauschutt für die Baustelle
+   Nord, Kennzeichen …“, und erhält einen Entwurf der Felder. Diktieren geht, wenn es in den Einstellungen zur
+   Sprache eingeschaltet ist.
+
+Jede Prüfung kennt vier Ergebnisse: *Hinweise gefunden*, *möglich*, *keine Hinweise gefunden* und *nicht
+lesbar*. **Sie sagt nie, dass kein Gefahrgut dabei oder dass Abfall ungefährlich ist.** Ein Modell kann eine Zeile übersehen, und die
+Regeln sehen nur, was es abgeschrieben hat. Es entscheidet eine dafür ausgebildete Person; bauen Sie keinen
+Ablauf, der diese Person auslässt.
+
+Eine App mit diesem Baustein nutzt ein Modell. Nach dem Lesen ihrer Tabellen warten das Ändern von
+Einträgen, das Abhaken einer Checkliste und das Senden auf eine Bestätigung. Legen Sie solche Teile in eine
+eigene App, wenn das stört.
 
 ## Teilen
 
@@ -287,7 +345,8 @@ in der Vorschau eintippen; sie arbeitet mit Beispieldaten und nimmt nie auf.
    - ein kurzes **Datenblatt**: Sie beantworten *Wofür ist die App?* und *Wie lange müssen Einträge
      aufbewahrt werden?*,
    - die Prüfergebnisse (Ampel).
-3. **Einreichen.** Die Bestätigung nennt, wer die App nutzen kann. Ist die App gleich freigegeben,
+3. **Einreichen.** Vorher steht dort in einem Satz, wer die Version freigibt und bis wann, oder dass niemand sie freigeben
+   muss. Dateien, die Sie hochgeladen haben, gibt immer jemand frei. Die Bestätigung nennt, wer die App nutzen kann. Ist die App gleich freigegeben,
    öffnen Sie sie mit **App öffnen** oder kopieren den Link mit **Link kopieren**.
 
 ### Teilen nach Gruppe und Zurücknehmen
@@ -301,7 +360,10 @@ Daten, die sie in … selbst sehen darf. Ihre Daten werden nicht weitergegeben.�
 eine Zeile, wer lesen und wer schreiben darf.
 
 - Eine **Erweiterung** (neue Gruppe, Person oder die ganze Organisation) wird mit der nächsten
-  Prüfung wirksam. Reichen Sie dazu eine Version ein.
+  Prüfung wirksam. Reichen Sie dazu eine Version ein, mit einem anderen Nutzerkreis als *Nur ich*:
+  Eine App nur für Sie wird nicht geprüft. Solange ein Eintrag wartet, wird jede andere Version geprüft,
+  auch wenn sich nichts geändert hat. Verlangen die Freigaberegeln für Team-Apps keine Freigabe, gilt die
+  Erweiterung sofort; für die ganze Organisation oder sehr viele Personen gibt trotzdem jemand frei.
 - **Nur ich** und **Teilen zurücknehmen** wirken sofort, ohne Prüfung. Wer nur über das
   zurückgenommene Teilen Zugriff hatte, verliert ihn binnen einer Minute. Die Daten der App
   bleiben erhalten.
@@ -310,11 +372,15 @@ eine Zeile, wer lesen und wer schreiben darf.
 - Verlässt die verantwortliche Person das Unternehmen, bleibt die App für die Empfänger nutzbar und
   ist als „Eigentümer nicht mehr aktiv“ gekennzeichnet. Teilen *an* deaktivierte Konten wirkt
   nicht mehr.
-- Bis zum ersten wirksamen Teilen gilt die Reichweite aus dem Manifest. Danach entscheidet nur noch
-  die Liste unter **Teilen**; die Reichweite im Manifest wird beim ersten Teilen übernommen.
+- Bis zum ersten wirksamen Teilen gilt der Nutzerkreis, den Sie beim Einreichen gewählt haben. Die Seite
+  **Teilen** nennt ihn; **Zugriff beenden** nimmt ihn sofort zurück. Danach entscheidet nur noch die
+  Liste unter **Teilen**, auch wenn Sie beim Einreichen wieder einen Nutzerkreis wählen. Der Dialog
+  sagt Ihnen das.
 
 Wartet die Einreichung auf eine Freigabe, zeigt die Ampel im Baukasten *Eingereicht am …, wartet auf
-Freigabe* und für wen die App danach nutzbar ist. Mit **Einreichung zurückziehen** nehmen Sie die
+Freigabe*, für wen die App danach nutzbar ist, welche Freigaben noch fehlen und bis wann. Dasselbe steht
+unter **Meine Apps** › App › **Versionen**, bei einer Ablehnung mit der Begründung und bei einem Einspruch
+des Betriebsrats mit dessen Begründung. Mit **Einreichung zurückziehen** nehmen Sie die
 Anfrage selbst zurück, etwa weil Sie noch etwas ändern wollen; sie verschwindet aus der Liste der
 Prüfenden, und Sie können später neu einreichen. Unter *Meine Apps* sehen Sie, ob eine freigegebene
 Version weiterläuft, während eine neue Version wartet. Bei einer Ablehnung sehen Sie den Grund.
@@ -400,7 +466,7 @@ So bauen Sie es:
    papaia Flow, die Sie starten dürfen. Seine Felder werden übernommen: Text, Zahl, Datum, Ja/Nein,
    Auswahl. Ändern können Sie Beschriftungen, Titel, den Text der Schaltfläche und die Bestätigung.
 3. Steht beim Ablauf „noch nicht freigeschaltet“, wählen Sie **Freischaltung anfragen**. Die Verwaltung
-   bekommt eine Aufgabe; zwei Personen aus der Verwaltung schalten den Ablauf frei. Sie können so
+   bekommt eine Aufgabe; sie schaltet den Ablauf frei. Sie können so
    lange weiterbauen; senden lässt sich ein Antrag erst nach der Freischaltung. Lehnt die Verwaltung ab,
    zeigt der Baustein, wann und warum.
 
@@ -421,6 +487,89 @@ Gut zu wissen:
 - **Eine Eingabe, die der Ablauf nicht annimmt**, wird im Formular mit dem Grund markiert. Die Eingaben
   bleiben erhalten.
 - Hat die App Daten gelesen, die höher eingestuft sind, als das Ziel erlaubt, wird nichts gesendet.
+
+## Einträge, die an einen Ablauf weitergehen
+
+Das passt, wenn Einträge in der App bleiben sollen **und** jemand anderes damit weiterarbeitet, zum Beispiel wenn
+Fahrer Aufträge erfassen. Die Vorlage **Aufträge für Fahrer** zeigt es fertig: Kennzahlen, die erfassten
+Aufträge mit ihrem Stand und ein Formular mit Kunde, Abholung, Lieferung, Termin, Ware, Gefahrgut und Foto.
+Zwei weitere Seiten zeigen jedem Fahrer seine Aufträge für heute und lassen die Disposition sie zuweisen.
+
+In den Einstellungen eines **Formulars** unter **Nach dem Speichern**:
+
+- **An einen Ablauf übergeben**: Jeder gespeicherte Eintrag startet einen Ablauf in papaia Flow. Wählen Sie zu
+  jedem Feld des Ablaufs die passende Spalte; Spalten mit gleichem Namen sind schon zugeordnet.
+- **Ein Foto lässt sich nicht übergeben.** Geben Sie einem Textfeld des Ablaufs stattdessen **Link zum Eintrag**.
+  Wer entscheidet, öffnet den Link, meldet sich an und sieht Eintrag und Foto, wenn er den Eintrag in der App
+  sehen darf.
+- **Auch ohne Verbindung erfassen**: Neue Einträge warten verschlüsselt auf dem Gerät. Das geht bis zur Stufe
+  „Intern“ und ohne personenbezogene Spalten. Fotos brauchen eine Verbindung.
+
+**Meine Anträge** kann statt der gesendeten Anträge die Einträge der Tabelle zeigen. Bei jedem Eintrag steht dann
+sein Stand:
+
+| Stand | Bedeutung | Was die Person tun kann |
+|---|---|---|
+| Gespeichert, noch nicht übergeben | Es wurde nichts gestartet: Der Ablauf ist noch nicht freigeschaltet, papaia Flow war nicht erreichbar oder hat den Eintrag abgelehnt. Oder jemand hat den Eintrag geändert, bevor er noch einmal gesendet wurde; Studio zeigt dann, was hinausgeht, und fragt nach | **Jetzt übergeben** |
+| Übergabe noch nicht bestätigt | papaia Flow hat nicht geantwortet. Der Ablauf läuft vielleicht schon | **Erneut prüfen**; das startet nie einen zweiten |
+| In Bearbeitung, wartet, genehmigt, abgelehnt, ... | Der Stand in papaia Flow | nichts |
+| Übergeben | Der Eintrag einer anderen Person. Was daraus wurde, zeigt papaia Flow denen, die es sehen dürfen | nichts |
+
+**Bevor es den Ablauf gibt**, können Sie die App schon verwenden. Einträge werden gespeichert und warten in der
+Liste. Hat die Verwaltung den Ablauf freigeschaltet, übergibt jede Person ihre eigenen.
+
+**Zwei Beispiel-Abläufe** passen zu den Vorlagen: [Fahrauftrag](../examples/flow-driver-order.yaml) zu *Aufträge für
+Fahrer* und [Lieferschein](../examples/flow-delivery-note.yaml) zu *Lieferschein prüfen*. Die Verwaltung von
+papaia Flow trägt Ordner, Dienstkonto und Gruppen des Hauses ein und gibt den Ablauf dort frei. Felder und Link
+passen zu den Vorlagen, Sie müssen nichts zuordnen. In der Aufgabe steht der Link neben den Werten
+(`details` im Freigabeschritt):
+
+```yaml
+details:
+  Auftrag: "${trigger.data.order_link}"
+```
+
+Wer entscheidet, muss die Einträge der App sehen dürfen, sonst öffnet der Link nichts.
+
+**Wer was sieht:** Wählen Sie beim Teilen, dass alle Einträge hinzufügen und nur die eigenen sehen. Für die
+Disposition, die alle sieht, wechseln Sie oben auf **Code**, öffnen `papaia-studio.yaml` und dort **Einstellungen ›
+Speicher**. Wählen Sie unter **Weitere Gruppe** deren Gruppe, wenn Sie ihr nicht angehören, und haken Sie sie bei *Wer
+darf lesen* an. Beim Einreichen wählen Sie dann **Festgelegte Rechte beibehalten**. Übergeben kann einen Eintrag nur, wer ihn erfasst hat.
+
+### Einträge für eine bestimmte Person
+
+Arbeit kommt auch in der anderen Richtung: Jemand plant sie und gibt sie einer Person, etwa einen Auftrag einem
+Fahrer. Fügen Sie den Baustein **Zugewiesene Einträge** zweimal hinzu:
+
+- **Was der Person zugewiesen ist, zum Bestätigen.** Mit einer Datumsspalte beginnt die Liste mit heute und mit
+  dem, was von vorher noch offen ist. Jeder Schritt ist ein Knopf, etwa **Angenommen** und **Erledigt**; die Zeit
+  wird festgehalten, und je Schritt können Sie ein Foto erlauben.
+- **Alle Einträge, zum Zuweisen.** Wählen Sie eine Person und drücken Sie **Zuweisen**. Zur Wahl stehen Personen, die die
+  App öffnen können und darin Einträge sehen und bearbeiten dürfen. **Zurücknehmen** macht den Eintrag wieder frei.
+  Geben Sie einen schon bestätigten Eintrag einer anderen Person, entfällt die Bestätigung; der Verlauf behält sie.
+  Hinter Personen mit demselben Namen steht ein kurzes Kürzel, in der Liste dasselbe wie in der Rückfrage vor dem
+  Zuweisen. Wurde ein Eintrag zusammen 500-mal zugewiesen und zurückgenommen, legen Sie ihn neu an.
+
+Einen neu zugewiesenen Eintrag findet die Person auch unter **Meine Aufgaben**, ebenso in den anderen Modulen der
+Plattform, bis der erste Schritt bestätigt ist. Die Aufgabe nennt die App und nichts aus dem Eintrag; eine E-Mail
+gibt es nicht.
+
+Solange ein Eintrag zugewiesen ist, kann die Person ihn nur bestätigen. Den Inhalt ändert, wer alle Einträge
+bearbeiten darf. Der **Verlauf** zeigt, wer wann zugewiesen, geändert und bestätigt hat; Namen sieht nur, wer zuweist.
+
+**Wer zuweisen darf:** Wählen Sie beim Teilen „Jede Person trägt ein und sieht ihre eigenen und die ihr
+zugewiesenen Einträge“, dann weisen die Verantwortlichen der App zu. Für eine andere Gruppe, etwa die Disposition,
+öffnen Sie **Speicher** auf demselben Weg und haken sie unter **Wer Einträge einer Person zuweisen darf** an. Diese
+Gruppe sieht alle Einträge.
+
+**Eine Seite nur für einige.** In den Einstellungen einer Seite lässt **Diese Seite sehen** sie für alle weg, die nicht
+zuweisen (oder eintragen) dürfen. Die Vorlage macht das mit „Aufträge zuweisen“. Das hält die App übersichtlich und ist
+kein Schutz: Wer lesen und schreiben darf, entscheiden die Rechte der Tabelle, auch bei ausgeblendeter Seite.
+
+Die App braucht eine Aufbewahrungsfrist, weil sie nun festhält, wer was getan hat. Das Bestätigen braucht eine Verbindung.
+
+Hat die App eine Antwort eines Modells verwendet, zeigt Studio vorher, was gespeichert und gesendet wird, und
+fragt nach.
 
 ## Rechner: Sollwert-Tabellen
 

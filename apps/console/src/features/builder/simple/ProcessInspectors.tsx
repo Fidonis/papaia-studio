@@ -7,15 +7,16 @@
  */
 import { type ReactNode, useId } from "react";
 
-import { useWrite } from "../../../api/queries";
 import { Button } from "../../../components/Button";
 import { Alert } from "../../../components/Feedback";
 import { SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
-import { fieldsOf, type FlowProcess, hasChanged, NO_PROCESSES, processOf, startOf, targetOf } from "../processes/api";
+import { fieldsOf, type FlowProcess, hasChanged, isStale, isUnfilled, NO_PROCESSES, processOf, startOf, targetOf } from "../processes/api";
 import { useBlockName, useDefaultTexts, useEditor } from "./context";
 import { type Patch, usePatch } from "./fields";
-import { addBlock, compact, findBlock, processTargets, type RequestsBlock, updateBlock, type WorkflowBlock, type WorkflowField } from "./model";
+import { addBlock, compact, findBlock, type FormBlock, processTargets, type RequestsBlock, updateBlock, type WorkflowBlock, type WorkflowField } from "./model";
+import { EntriesSettings } from "./FormProcessSettings";
+import { Enabling } from "./ProcessEnabling";
 import { fieldId } from "./RequiredText";
 
 const optional = (value: string): string | undefined => (value.trim() === "" ? undefined : value);
@@ -30,50 +31,20 @@ export function useProcessWarnings(): (blocks: readonly { readonly type: string 
   const { t } = useI18n();
   const blockName = useBlockName();
   return (blocks, processes) =>
-    (blocks as readonly (WorkflowBlock | { readonly type: "" })[]).flatMap((block) => {
+    (blocks as readonly (WorkflowBlock | FormBlock | { readonly type: "" })[]).flatMap((block) => {
+      if (block.type === "form" && block.process !== undefined) {
+        const { process: handOver } = block;
+        const target = processOf(processes, handOver.target);
+        if (target === undefined) return [];
+        if (target.target === null) return [t("simple.handOver.warnEnable", { name: blockName(block) })];
+        return target.target !== handOver.target || target.fields.some((f) => isUnfilled(f, handOver)) || isStale(target, handOver) ? [t("simple.handOver.warnFields", { name: blockName(block) })] : [];
+      }
       if (block.type !== "workflow") return [];
       const process = processOf(processes, block.target);
       if (process === undefined) return [];
       if (process.target === null) return [t("simple.process.warnEnable", { name: blockName(block) })];
       return isOutdated(block, process) ? [t("simple.process.warnChanged", { name: blockName(block) })] : [];
     });
-}
-
-function Enabling({ process }: { readonly process: FlowProcess }): ReactNode {
-  const { t, date } = useI18n();
-  const request = useWrite("requestFlowEnabling");
-  const requested = process.requested || request.isSuccess;
-  // The answer to the last request, so nobody asks again without knowing it.
-  const answer = process.declined ?? null;
-  return (
-    <Alert
-      tone="info"
-      live="polite"
-      actions={
-        requested ? undefined : (
-          <Button
-            size="sm"
-            busy={request.isPending}
-            onClick={() => {
-              request.mutate([process.workflow]);
-            }}
-          >
-            {t("simple.process.enable")}
-          </Button>
-        )
-      }
-    >
-      <p>{t("simple.process.enableText")}</p>
-      {answer === null || requested ? null : (
-        <p>
-          {t(answer.expired ? "simple.process.expired" : "simple.process.declined", { date: date(answer.at) })}
-          {answer.reason === null ? null : ` ${t("simple.process.declinedReason", { reason: answer.reason })}`}
-        </p>
-      )}
-      {requested ? <p>{t("simple.process.requested")}</p> : null}
-      {request.isError ? <p>{t("simple.process.enableFailed")}</p> : null}
-    </Alert>
-  );
 }
 
 function FieldLabels({ block }: { readonly block: WorkflowBlock }): ReactNode {
@@ -248,13 +219,14 @@ export function RequestsInspector({ block }: { readonly block: RequestsBlock }):
       <SelectField
         id={fieldId(block.id, "target")}
         label={t("simple.process.requestsOf")}
-        hint={t("simple.process.requestsNote")}
+        hint={t(block.table === undefined ? "simple.process.requestsNote" : "simple.handOver.requestsNote")}
         value={block.target}
         options={targets.map((target) => ({ value: target, label: processOf(processes.items, target)?.title[locale] ?? target }))}
         onChange={(target) => {
           patch(t("simple.process.requestsOf"), { target });
         }}
       />
+      <EntriesSettings block={block} />
       <TextField label={t("simple.inspector.title")} value={block.title ?? ""} maxLength={120} onChange={(v) => { patch(t("simple.inspector.title"), { title: optional(v) }); }} />
     </>
   );

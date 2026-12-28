@@ -44,9 +44,10 @@ from papaia_studio_control_plane.models import (
     Team,
     TeamMember,
 )
-from papaia_studio_control_plane.services import configdocs
+from papaia_studio_control_plane.services import approval_rules, configdocs
 from papaia_studio_control_plane.services.catalog import load_catalog
 from papaia_studio_control_plane.services.policies import active_preset
+from papaia_studio_core.approvals import ApprovalMode, ApprovalRules, tier_requirement
 from papaia_studio_core.catalog import CatalogView
 from papaia_studio_core.classes import DataClass, parse_data_class
 from papaia_studio_core.manifest import NAME_PATTERN, Access, EgressChannel, ExportFormat
@@ -123,7 +124,8 @@ _MAX_TEXT = 300
 
 
 def _compact_input_schema(schema: dict[str, Any] | None) -> dict[str, Any]:
-    """Top-level arguments of a pinned input schema: type, enum, description, required.
+    """Top-level arguments of a pinned input schema: type, enum, description,
+    largest value, required.
 
     Only what a builder needs to call the tool correctly; nested schemas,
     defaults and examples are dropped (examples may hold real values).
@@ -144,6 +146,9 @@ def _compact_input_schema(schema: dict[str, Any] | None) -> dict[str, Any]:
         description = spec.get("description")
         if isinstance(description, str) and description:
             entry["description"] = description[:_MAX_TEXT]
+        maximum = spec.get("maximum")
+        if isinstance(maximum, int | float) and not isinstance(maximum, bool):
+            entry["maximum"] = maximum
         out[str(name)] = entry
     required = (schema or {}).get("required")
     names = [str(r) for r in required if str(r) in out] if isinstance(required, list) else []
@@ -422,13 +427,13 @@ async def _connectors(session: AsyncSession, who: _Author) -> list[dict[str, Any
 async def _models(session: AsyncSession, who: _Author) -> list[dict[str, Any]]:
     rows = (
         await session.execute(
-            select(LlmModel.alias, LlmModel.required_groups)
+            select(LlmModel.alias, LlmModel.required_groups, LlmModel.backends)
             .where(LlmModel.tenant_id == who.principal.tenant, LlmModel.enabled.is_(True))
             .order_by(LlmModel.alias)
         )
     ).all()
     result: list[dict[str, Any]] = []
-    for alias, required_groups in rows:
+    for alias, required_groups, backends in rows:
         entry = who.catalog.llm_models.get(alias)
         if entry is None or not who.visible(required_groups):
             continue
@@ -439,6 +444,8 @@ async def _models(session: AsyncSession, who: _Author) -> list[dict[str, Any]]:
                 "alias": alias,
                 "location": entry.location.value,
                 "max_class": entry.max_class.value,
+                # Document blocks can use only these (ADR-0103).
+                "images": any(b.get("images") is True for b in backends),
                 # LLM, export and egress scopes carry the class of the app's
                 # data; the lowest class here, the publish check uses the real one.
                 "decision": who.decide(Scope.llm(alias), DataClass.PUBLIC),
@@ -477,8 +484,9 @@ async def _egress_targets(session: AsyncSession, who: _Author) -> list[dict[str,
     return result
 
 
-def _preset_facts(preset: Preset) -> dict[str, Any]:
+def _preset_facts(preset: Preset, rules: ApprovalRules | None) -> dict[str, Any]:
     wc = preset.works_council
+    needed = {tier: tier_requirement(tier, preset, rules) for tier in RiskTier}
     return {
         "name": preset.name,
         "testgroup_max": preset.testgroup_max,
@@ -496,9 +504,10 @@ def _preset_facts(preset: Preset) -> dict[str, Any]:
         "review": [
             {
                 "tier": tier.value,
-                "approver_roles": [r.value for r in preset.review_requirement(tier).approver_roles],
+                "approver_roles": list(needed[tier].keys),
+                "entries": approval_rules.entries_out(e.to_dict() for e in needed[tier].entries),
                 "sla_working_days": preset.review_requirement(tier).sla_working_days,
-                "post_review": preset.post_review_allowed(tier),
+                "post_review": needed[tier].mode is ApprovalMode.LIVE_FIRST,
                 "blocked": preset.tier_blocked(tier),
             }
             for tier in RiskTier
@@ -533,5 +542,5 @@ async def manifest_options(ctx: AppContext, session: AsyncSession, actor: Actor)
             for fmt in ExportFormat
         ],
         egress_targets=await _egress_targets(session, who),
-        preset=_preset_facts(preset),
+        preset=_preset_facts(preset, (await approval_rules.load(session, actor.tenant)).spec),
     )

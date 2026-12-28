@@ -29,6 +29,7 @@ from typing import Any, Final
 import yaml
 from pydantic import ValidationError
 
+from papaia_studio_core.approvals import ApprovalRules
 from papaia_studio_core.catalog import (
     KNOWLEDGE_SOURCE_PATTERN,
     AuthMode,
@@ -82,7 +83,8 @@ class ConfigKind(StrEnum):
     converts it to ``LlmModel`` aliases. ``RoleMapping`` and ``BuilderClient``
     are validated offline but not applied (ADR-0022): the role mapping is a
     gateway setting, a chat client is registered in the console or with
-    ``PUT /config/builder-clients/<client id>`` (ADR-0099).
+    ``PUT /config/builder-clients/<client id>`` (ADR-0099). ``ApprovalRules``
+    has the single name ``default`` (ADR-0109).
     """
 
     PRESET = "Preset"
@@ -93,6 +95,7 @@ class ConfigKind(StrEnum):
     LLM_BACKEND = "LlmBackend"
     ROLE_MAPPING = "RoleMapping"
     BUILDER_CLIENT = "BuilderClient"
+    APPROVAL_RULES = "ApprovalRules"
 
     @property
     def collection(self) -> str | None:
@@ -109,6 +112,7 @@ _COLLECTIONS: Final[dict[ConfigKind, str | None]] = {
     ConfigKind.LLM_BACKEND: "llm-models",
     ConfigKind.ROLE_MAPPING: None,
     ConfigKind.BUILDER_CLIENT: None,
+    ConfigKind.APPROVAL_RULES: "approval-rules",
 }
 
 #: Apply order: what others refer to goes first (views reference data
@@ -122,6 +126,8 @@ APPLY_ORDER: Final = (
     ConfigKind.LLM_MODEL,
     ConfigKind.LLM_BACKEND,
     ConfigKind.BUILDER_CLIENT,
+    # After the connections and sources its additional rules name.
+    ConfigKind.APPROVAL_RULES,
 )
 
 #: Kinds ``admin export`` can read back from the API.
@@ -131,6 +137,7 @@ EXPORTABLE: Final = (
     ConfigKind.CONNECTOR,
     ConfigKind.VIEW,
     ConfigKind.LLM_MODEL,
+    ConfigKind.APPROVAL_RULES,
 )
 
 
@@ -244,6 +251,8 @@ def _check_llm_model(spec: Mapping[str, Any], source: str) -> None:
         if backend.get("location") not in {loc.value for loc in LlmLocation}:
             raise ConfigError(source, f"{where}.location must be local, eu or third_country")
         _check_class(backend.get("max_class"), source, f"{where}.max_class")
+        if not isinstance(backend.get("images", False), bool):
+            raise ConfigError(source, f"{where}.images must be true or false")
 
 
 def _check_builder_client(name: str, spec: Mapping[str, Any], source: str) -> None:
@@ -297,6 +306,15 @@ def _validate(  # noqa: PLR0912 - one branch per kind
         _check_class(spec.get("max_class"), source, "spec.max_class")
         if not isinstance(spec.get("models"), dict) or not spec["models"]:
             raise ConfigError(source, "spec.models must map at least one alias to a model")
+        if not isinstance(spec.get("images", False), bool):
+            raise ConfigError(source, "spec.images must be true or false")
+    elif kind is ConfigKind.APPROVAL_RULES:
+        if name != "default":
+            raise ConfigError(source, "metadata.name of ApprovalRules must be default")
+        try:
+            ApprovalRules.model_validate(spec)
+        except ValidationError as exc:
+            raise ConfigError(source, f"invalid approval rules: {_first_error(exc)}") from exc
     elif kind is ConfigKind.BUILDER_CLIENT:
         _check_builder_client(name, spec, source)
 

@@ -151,6 +151,8 @@ export interface Env {
   readonly modules: Readonly<Record<string, CustomBlockFunction | { default: CustomBlockFunction }>>;
   /** Id of the screen shown. */
   readonly screenId: string;
+  /** Entry named in the address (`/<screen>/<id>`), for the list of entries on this screen. */
+  readonly entryId?: string | undefined;
   readonly filters: ScreenFilters;
   readonly voice: VoicePort;
   /** A block reads a source again on its own: the note about the last refresh follows the outcome. */

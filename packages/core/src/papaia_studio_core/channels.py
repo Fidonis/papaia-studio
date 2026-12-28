@@ -108,7 +108,7 @@ _SHARED = _rules(
 
 #: Configuration-as-code for ``papaia-studio admin export|apply`` (CLI only). A
 #: change of an existing catalog entry, of power-granting documents or a
-#: weakening of tenant settings only *proposes*: a second person approves in
+#: weakening of tenant settings only *proposes*: it is approved in
 #: the browser, which needs a step-up sign-in (ADR-0030).
 _CLI_ONLY = _rules(
     (
@@ -201,6 +201,7 @@ STEP_UP_RULES = _rules(
         # Making a change live or approving someone else's request.
         ("POST", rf"apps/{_ID}/releases/{_ID}:(?:promote|rollback|restore)"),
         ("POST", rf"reviews/{_ID}:approve"),
+        ("POST", rf"reviews/{_ID}:reassign"),
         ("POST", rf"policies/{_ID}:approve"),
         ("POST", rf"connectors/{_ID}/tools/{_ID}:approve-change"),
         ("POST", rf"subjects/requests/{_ID}:approve(?:-erasure|-export)?"),

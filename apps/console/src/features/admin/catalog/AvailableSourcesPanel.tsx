@@ -6,7 +6,7 @@
  * entry shows its kind and every function with what it does to data (reads,
  * writes, deletes, sends, checks) and its data class (STU-01-A1). An offer
  * grants nothing. "Verbinden" proposes a connector; it becomes usable only
- * after a second administrator and the data owner approved it, and its tools
+ * after an administrator and the data owner approved it, and its tools
  * are pinned afterwards like for every connector. The server checks every right.
  */
 import { type ReactNode, type SubmitEvent, useState } from "react";

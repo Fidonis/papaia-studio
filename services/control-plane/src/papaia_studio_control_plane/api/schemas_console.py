@@ -18,7 +18,7 @@ from typing import Annotated, Any, Final, Literal
 from pydantic import Field, computed_field, model_validator
 
 from papaia_studio_control_plane.answer_by import answer_by
-from papaia_studio_control_plane.api.schemas import Input, Output
+from papaia_studio_control_plane.api.schemas import ApprovalOut, Input, Output
 
 __all__ = [
     "CapabilityChangeOut",
@@ -39,10 +39,13 @@ __all__ = [
     "DraftFilesOut",
     "FileDiffOut",
     "FramePolicyOut",
+    "HomeScreenOut",
     "KillImpactAppOut",
     "KillImpactOut",
     "KillNoticeOut",
     "KillTargetIn",
+    "KillTargetOut",
+    "KillTargetsOut",
     "LaunchOut",
     "PersonRefOut",
     "PreviewOut",
@@ -147,6 +150,14 @@ class LinkPolicyOut(Output):
     allow_unlisted: bool
 
 
+class HomeScreenOut(Output):
+    """How the app looks on a home screen (ADR-0105)."""
+
+    name: str
+    icon: str
+    color: str
+
+
 class LaunchOut(Output):
     """Signed launch descriptor: everything the runner needs to start one release.
 
@@ -165,7 +176,16 @@ class LaunchOut(Output):
     #: ``post_review_pending``: live while its retrospective review is open;
     #: ``reviewed``: passed the review its tier requires; ``preview``: draft
     #: previews only, never a release (B-BADGE).
-    status: Literal["private", "testgroup", "post_review_pending", "reviewed", "preview"]
+    status: Literal[
+        "private",
+        "testgroup",
+        "post_review_pending",
+        "reviewed",
+        "self_approved",
+        "no_approval_needed",
+        "rejected",
+        "preview",
+    ]
     state: str
     release_id: uuid.UUID
     release_number: int
@@ -188,6 +208,8 @@ class LaunchOut(Output):
     #: Store tables whose inserts the shell may queue offline (C2,
     #: ``spec.offline.tables``); the gateway still decides every insert.
     offline_tables: list[str] = []
+    #: Name, symbol and colour on a home screen (``spec.home_screen``, else the defaults).
+    home_screen: HomeScreenOut
     issued_at: datetime
     expires_at: datetime
     signature: str
@@ -245,7 +267,16 @@ class CatalogAppOut(Output):
     #: ``post_review_pending``: live while its retrospective review is open;
     #: ``reviewed``: passed the review its tier requires; ``preview``: draft
     #: previews only, never a release (B-BADGE).
-    status: Literal["private", "testgroup", "post_review_pending", "reviewed", "preview"]
+    status: Literal[
+        "private",
+        "testgroup",
+        "post_review_pending",
+        "reviewed",
+        "self_approved",
+        "no_approval_needed",
+        "rejected",
+        "preview",
+    ]
     state: str
     tier: Tier
     data_class: DataClassName
@@ -525,6 +556,8 @@ class PublishPreviewOut(Output):
     """What requesting a release of the draft head would do (nothing is written)."""
 
     commit_id: str
+    #: Who approves this version and when; ``None`` while the draft is not valid.
+    approval: ApprovalOut | None = None
     capability_diff: list[CapabilityChangeOut]
     tier: Tier
     approvers: list[str]
@@ -576,6 +609,15 @@ class CommitDiffOut(Output):
     files: list[FileDiffOut]
 
 
+class ReviewCodeDiffOut(Output):
+    """Every file that differs from the last version a reviewer approved."""
+
+    release_number: int
+    #: ``None``: no version was approved in a review yet, so every file is new.
+    base_release_number: int | None
+    files: list[FileDiffOut]
+
+
 # -- kill switches -----------------------------------------------------------------------
 
 
@@ -584,6 +626,25 @@ class KillTargetIn(Input):
 
     level: Literal["tenant", "app", "release", "owner", "connector", "source", "view", "scope"]
     target: Annotated[str, Field(min_length=1, max_length=300, pattern=r"^\S+$")]
+
+
+class KillTargetOut(Output):
+    """Something a kill switch can stop, by name."""
+
+    #: What goes into ``target`` of the switch.
+    id: str
+    name: str
+    #: Short name of the app (app and release levels).
+    slug: str | None
+    release_number: int | None
+
+
+class KillTargetsOut(Output):
+    """Matches of a search for a target."""
+
+    items: list[KillTargetOut]
+    #: More targets match than the answer holds.
+    more: bool
 
 
 class KillImpactAppOut(Output):
@@ -658,6 +719,8 @@ class SubjectMatchOut(Output):
     table: str
     rows: int
     data_class: DataClassName | None
+    #: Rows the person created without being named in them: part of a copy, not of an erasure.
+    written: bool = False
 
 
 #: Status of a correction request -> its state in the list. No other kind uses them.
@@ -701,7 +764,7 @@ class SubjectRequestSummaryOut(Output):
 
 
 class SubjectRequestRejectIn(Input):
-    """Reject a request (second person)."""
+    """Reject a request (another person while the platform four-eyes setting is on)."""
 
     reason: Annotated[str, Field(min_length=3, max_length=2000)] | None = None
 

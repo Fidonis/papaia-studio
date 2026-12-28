@@ -7,8 +7,38 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+
+### Changed
+
+- Studio runs papaia-kit 0.6.0.
+  Where the sidebar scrolls in a low window, a band at its edge shows that more
+  entries lie beyond it.
+  Kit 0.6.0 is a visual release: the modules of a suite that render kit UI move to it
+  together.
+
+## [0.3.0] - 2026-12-26
+
 ### Security
 
+- **Review after going live:** a new version no longer ends the open review of the version it replaces. The
+  review passes on with its deadline until somebody decides, an overdue one acts on the version that runs, and
+  every review shows all changes since the last version that met its requirement (ADR-0108).
+- **No way around an approval:** every way to a running version asks today's rules in one place (ADR-0109).
+  - A private version no longer puts a waiting share in force, and an app that is shared is reviewed like one, whatever
+    reach its manifest names. When an overdue version turns private, its shares wait again.
+  - A version that owed its review owes it again after a rollback, promotion or restore, with the old deadline. A version a
+    review rejected cannot be promoted, rolled back to or restored.
+  - An older commit, a restored state, a new draft and a copy of a copy keep the mark of an uploaded file, and whoever wrote
+    the files in them cannot approve them.
+  - A delegated approval ends when the identity provider reports a change of the giver's groups.
+  - Tightened rules also count for versions that were accepted and do not run yet. Then `:promote` and `:rollback` answer
+    with `pending_review`, and the running version stays. A group nobody of which has signed in counts as large.
+  - A late approval no longer replaces a version that went live meanwhile: the version stays approved, the owners are told and
+    decide (`waits_for_owner`). Two entries for the same group are two approvals.
+  - After a rejection every version others can open is reviewed before use until one is approved. Going back to an earlier
+    version in between starts no new deadline.
+  - A copy can be decided after its original was erased: it keeps the authors as pseudonyms. A reviewer can always reject.
+  - A decision and a promotion at the same time no longer block each other. Database migration 0038.
 - PostgreSQL comes from an own image, `papaia-studio-postgres` (ADR-0101): the official PostgreSQL 16.16
   image on Alpine without the Go helper `gosu`, with the fixed busybox and `krb5-libs`. The scan
   finds nothing on both platforms, and the 26 exceptions in `.trivyignore.yaml` are gone. Server, sort
@@ -18,11 +48,93 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **Chart:** the backup job runs `papaia-studio-postgres` as `70:70` and uses `global.imagePullSecrets`.
   `backup.image.repository` and `tag` are empty by default; a repository of your own needs a tag.
 
+- **Photos** are readable only for the person who took them and for whoever may read an entry that holds them
+  (ADR-0104). Until now every user of an app could read a photo of that app whose id they knew. An app that
+  shows photos to others without keeping their id in a table column of the type `attachment` has to do so.
+
+- **Reviews** also see what a page hands over to a workflow, the checks and limits for read documents, what a model
+  reads there, who an entry can be assigned to with which fields, and the class of photos and speech. A release that
+  changes only one of these waits for a review (ADR-0104).
+- **Reviews** also see other labels of tables, fields, values and steps that existed before, and other values for a
+  connection or a workflow: the arguments of a row action, fixed arguments of a source, the inputs of a start button.
+- **Hand-over:** an entry that somebody changed between the first and the second try no longer goes to papaia Flow
+  unseen in an app without a model; the person sees it first. An entry sent once more after it was deleted is not
+  stored again (ADR-0104).
+- **Limits for read documents:** a yes/no, or a choice the text does not name word for word, no longer turns the
+  traffic light green before a person has confirmed it with "Value is right" or changed it (ADR-0103).
+- **Assigned entries:** people with the same name who can take an entry have a short code behind it, in the list and in
+  the confirmation. After 500 assignments and withdrawals an entry cannot be assigned again, and the app says so (ADR-0104).
+- **Confirmation** of a write into a connection shows every argument that is sent. All confirmations show the names of
+  table and fields below their labels, name the conditions of a filter by columns, make invisible characters visible and
+  say how many characters of a long value are left out. A text full of emoji can be confirmed (ADR-0079, ADR-0104).
+
 ### Added
 
 - `company_memory: true` on an `llm` permission (off by default): the platform adds what the
   company keeps to the model requests of the app, up to the class of the request
   (`x-papaia-memory: company`, ADR-0102). Not possible together with an `egress` permission.
+- **Example workflows for papaia Flow:** `docs/guides/examples/flow-driver-order.yaml` and
+  `flow-delivery-note.yaml` go with the templates *Driver orders* and *Check a delivery note*. A person decides and
+  finds the link to the entry in the task.
+- **Four eyes without the papaia platform:** `PAPAIA_STUDIO_FOUR_EYES=off` (Compose) or `governance.fourEyes: "off"`
+  (chart) lets one administrator run Studio alone. The default stays `on`; within the platform only its own setting
+  counts (ADR-0106).
+- **Models in the administration** (ADR-0110): add, change, switch off and test language models under *Data catalog →
+  Language models*, without API, seed directory or shell. New entries and changes wait for approval, by a second
+  person while four eyes are on. The form asks where the gateway finds the key and never takes the key itself. *Test* sends an approved model a fixed
+  question and, if it reads images, a made-up picture, and says in one sentence what is wrong; the trail records it
+  as `llm_model.tested`. In the papaia stack the page names what the operator has to do first.
+- Emergency stop by name: apps, versions, owners, integrations, platform sources and data views are found by typing
+  their name, and the name confirms the stop; a pasted identifier still works, and the whole organisation still needs
+  its identifier. `GET /api/v1/killswitches:targets` gives the role `killswitch` names and ids for this and nothing else.
+- An open app shows after at most about 12 seconds that it was stopped, also on a display nobody touches, and a display
+  opens it again after the stop was lifted. `GET /gw/v1/halt` takes the open app and answers `app_stopped`; this costs no
+  request more than before. The gateway refuses the calls of a stopped app within 2 seconds as before.
+- **Approval rules** (ADR-0109): administrators choose for team apps "no approval", "live first, check within N days"
+  or "before use", and for personal or confidential data, sending and writing "live first" or "before use". They name
+  people, groups of the directory or roles, any one of whom decides, and can ask for a further approval for a connection, a data
+  source, a target or a team. Without rules nothing changes, and choosing a profile keeps them. Harmless and specially protected
+  apps, uploaded files and the works council cannot be configured. API: `GET /api/v1/approval-rules`,
+  `PUT /api/v1/config/approval-rules/default`.
+- The page "Approvals" in the administration sets the approval rules in plain words: two templates to start from, one search
+  for people, groups and roles, a summary before saving, warnings when nobody can approve, and the running apps below today's rule.
+- Approval rules as configuration as code: `kind: ApprovalRules` for `papaia-studio admin apply` and `export`. The command
+  line only proposes a change; it is confirmed in the console.
+- People named as approvers are part of access and erasure requests. An erasure replaces their name in rules, versions and
+  reviews by a pseudonym; decisions stay, and a rule that named them waits and warns (ADR-0109).
+- People who approve by name or through a group can name a deputy among those named with them.
+- Before submitting, the author reads in one sentence who approves the version and when, or that nobody has to.
+- Administrators can reassign an open review to the people the rules name today, with a reason; they get a task when
+  nobody can decide a review or a rule.
+- An approval the author gave herself is shown as "Approved by the author".
+- Every app can be put on the home screen of a phone under its own name, symbol and colour and opens
+  directly (ADR-0105). Authors choose them under "On the phone" (`spec.home_screen`); the frame bar and the
+  builder show a QR code, the steps for iPhone and Android, or the browser's own installation. The web app
+  manifest of an app (`GET /api/v1/apps/{app}/manifest.webmanifest`) answers only people who may open the
+  app. Apps still need a connection.
+- Block apps are made for phones: the screens are a bar at the lower edge, the rows of a table are cards
+  with a list for sorting, fields do not make Safari zoom, and an open app takes the whole page. Published
+  apps get this with their next version.
+- Entries that go on to a workflow (ADR-0104): a form saves an entry and hands it over to papaia Flow in one
+  step. An entry starts at most one workflow, also after a lost answer, a second try or a time without a
+  connection. "My requests" can list the entries of a table with their state and a button to hand over later;
+  a link in the workflow opens the entry with its photo for people who may see it. The template "Driver orders" is
+  usable before the workflow is enabled. SDK: `store.insert` with `process`, `flow.submit`, `flow.entries`. App tables get
+  the system column `_flow` when a release is first used.
+- Entries assigned to a person (ADR-0104): whoever has the new right `assign` gives an entry to somebody of the
+  directory. That person sees it next to their own entries, confirms it step by step with time and optionally a
+  photo, and can change nothing else about it. The building block "Assigned entries" shows both sides, and the
+  template "Driver orders" has "My orders today" and "Assign orders". Who assigned, changed and confirmed an entry
+  and when is kept with it, and privacy requests cover it. Manifest: `assignment` of a table, `rows: involved` and
+  `assign` of a grant; an app with such a table needs a retention period. SDK: `store.assign`, `store.assignees`,
+  `store.assignments`, filter `_assigned`. An entry a person has not confirmed yet is a task in "My tasks" of the
+  console and the other modules; it names the app, never the entry. A page can be left out for people without a
+  right (`onlyFor`), which is a convenience and no protection. App tables get the system columns `_assignee_sub` and `_trail`.
+- Forms have the switch "Record without a connection too".
+- After an answer of a language model, Studio asks before a mail, a webhook, a start or a decision in papaia Flow and
+  before changing, assigning or deleting entries, and shows target and content (ADR-0104, amends ADR-0082). Until now
+  these were refused. Conditions and recipients that do not fit into the dialog are counted. It names
+  tables, fields and values as the app does, and an entry by its content instead of its id.
 - Studio works with the other modules of the platform without settings (ADR-0091): the gateway finds
   papaia Flow and papaia Data in the platform catalog and follows it without a restart, offers its tasks
   to Mein Bereich and Flow and the person's apps to Flow, and translates the roles
@@ -62,6 +174,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Display view: "Show on screen" above an app or `/a/<short name>?view=display` hides the console, offers
   full screen, keeps the screen on where the browser can, and always shows the exit. Not on kiosk
   devices and not for tasks of papaia Flow. An ended session leads to the sign-in, not to old figures.
+- Apps read documents (ADR-0103): the building block "Read document" takes photos or a PDF, a model that sees
+  images copies the pages and fills in the fields, and the person compares and corrects before a new entry
+  is saved. Values that were not read or are not in the text are marked. With the option "Check for dangerous
+  goods", fixed rules look for UN numbers and other signs in the text and the fields; the app never says that
+  goods are free of danger. "Check for hazardous waste" does the same for codes of the European list of waste
+  (also when the asterisk was lost in reading), asbestos and tar. "Traffic light from your own limits" compares
+  the checked values with rules of the author; a missing value or another unit is never good. The block also
+  takes a dictated or typed text instead of pages. Templates "Check a delivery note" (with a
+  choice to look for hazardous waste too) and "Check laboratory values", which holds no limits: until the author
+  enters some, every result is "not decidable". SDK: `studio.media.captureDocument`,
+  `studio.documents.read` and `imageModels` of `studio.app.info`; new bridge host hook `captureDocument`.
+- Model catalog: a backend has the field `images`. **Pages go only to backends marked with it**; without one
+  apps say what the administration has to do. Settings `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` and
+  `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (Helm: `documents.*`). Guide: `docs/guides/documents.md`.
 - Voice input through the shell: a recording dialog with visible state, level and time limit, and
   `POST /gw/v1/speech`, which has the recording recognised by a model of the existing catalog and
   drops it. Off until `PAPAIA_STUDIO_SPEECH_MODEL` names an alias; further settings
@@ -147,6 +273,27 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Model catalog:** an address with a user name, a password, `?` or `#`, and a name or key reference that looks like an
+  access key, are refused (ADR-0110), also from the seed directory. Models stored earlier keep working and have to be
+  corrected with their next change. Switching a model off or on withdraws a change of it that still waits.
+- With the platform's four-eyes setting off, one person may give several approvals of one version in the tiers T and H.
+  K always needs two people. An approval can no longer be delegated to somebody who worked on the version, and it ends when
+  the person who delegated it may no longer decide (ADR-0109). Database migration 0037.
+- **The platform setting `approvals.four_eyes` decides every approval** (Fidonis/papaia#808, ADR-0106;
+  `docs/governance/four-eyes.md`). While it is off, **the default of the papaia platform**, the person who
+  submitted something may decide it herself: policy versions, every configuration change (role mappings,
+  chat clients, outgoing targets, models, clearances, weaker tenant settings, branding, not only
+  connections), confirming and lifting the emergency stop, copies, erasures, corrections and rejections of
+  privacy requests, and clearing a forced review duty; the trail event carries `selbstfreigabe: true`. While
+  it is on, always in `kritis` and when the catalogue cannot be read, a second person is needed as before.
+  Set it to `on` in the core before the update to keep the second person. `GET /api/v1/me` returns
+  `four_eyes`; the console enables the decision buttons on the caller's own items while it is off, the
+  requester's review roles appear in `my_roles`, and "My tasks" lists her own submissions. Console, command
+  line and guides no longer promise a second person where the setting decides.
+- The papaia add-on generates its six keys at install (ADR-0107, #19); an install without questions starts.
+  Keys in `PAPAIA_STUDIO_*_KEY` stay in force and are never replaced. The gateway also reads keys in base64url.
+- The control plane refuses to start (exit status 4) with a trail, signing or data key that does not fit the stored
+  data, and names the variable. `PAPAIA_STUDIO_CP_ALLOW_CHANGED_KEYS` starts anyway when a key is lost (ADR-0107).
 - **Registrations of chat clients stored earlier had no effect and take effect now.** Look through the list
   after the update. The names `papaia-studio-cli`, `papaia-studio-builder-mcp` and `papaia-work` can no
   longer be registered. Update gateway and control plane together (`docs/operations/upgrades.md`).
@@ -193,6 +340,89 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Submitting an app without a purpose** stopped at the automatic checks, two steps before the dialog asks for it. The
+  way now leads on to the data sheet; the audience step no longer promises a review where the rules ask for none.
+- **Dark mode and language as part of the papaia platform:** the buttons in the frame did nothing, because the page's
+  content security policy kept their forms from leading to My area on its own host.
+- **Compose stack:** the builder MCP server calls the gateway at its address inside the stack. It called the public
+  address, where nobody answers inside the networks, so no chat client could sign in.
+- **Idle timeout:** a page that is merely open no longer keeps its session alive (ADR-0111). Until now its own question for
+  the platform halt renewed the session every minute, so the idle timeout (1 hour by default) never came, and on a kiosk
+  only the browser ended an idle session. **People are now asked to sign in again after an hour without use**, also with an
+  app open. Input, also inside an app, calls of an app and the display view count as use. The question itself reads the
+  session from the database only every 30 seconds.
+- Emergency stop for a single permission: the example in the hint was `tool:crm.*`, which stops nothing. It is now
+  `tool:crm`; a permission covers itself and everything below it.
+- A colleague can decide reviews of the profiles for small organisations: `peer` was missing in the request and in
+  the console, and the page "Reviews" refused people without a review role.
+- A live team version that nobody reviewed is shown as "No approval needed", one a review rejected as "Not
+  approved", no longer as "Reviewed". The catalog names the risk of an app instead of who reviewed it.
+- A preset tier without approvers no longer opens reviews nobody can decide; the approvers of the specification apply.
+- **Load:** the catalog and the other lists of apps parse the manifest of a published version once and no longer
+  for every request; rights, shares, state and reviews are read each time as before. With 500 published apps a
+  catalog request takes 11 ms of CPU instead of 57 ms.
+- **Several gateways:** gateways that start together on an empty key volume share one first signing key, and a notice
+  by mail also reaches people who are signed in through another gateway.
+- **Load:** the gateway read the system's root certificates again for every connector call, about 12 ms of CPU in
+  which all other requests waited. It now reads them at most once a minute. In the load test on a laptop limited
+  to 4 vCPU the 95th percentile of app calls at 30 virtual users fell from 300 ms to 42 ms
+  (`docs/operations/high-availability.md`). The load test has the profile `hold`, which stays at the peak.
+- **Fresh sign-in:** a confirmation that needs one, for example the approval of a pending change, now shows the button
+  "Sign in again". Until now it only said so, and the person had to sign out and in by hand. The button is readable
+  again as well: it had the colour of a link on the navy fill.
+- **Table rights:** "Storage" offers the groups of the directory the author is not in, so that dispatch can see and
+  assign the entries of an app built by somebody else. `GET /apps/{id}/share-options` names the `path` of each group.
+- **Guides:** installation on core 1.15.0, the steps in Keycloak's admin console, which model alias can read images and
+  how to add it, where table rights are edited.
+- Nobody approves code they wrote themselves by way of a version that went live without a review. Authors now count
+  since the last version a review approved, the same changes the reviewer is shown, no longer since the version
+  before.
+- **Reviewers see every change since the last version a review approved**, a first version as a whole. The page
+  showed only the last saved step, often just the audience, while a changed text stayed invisible. New
+  `GET /api/v1/reviews/{id}/code-diff`. The lines of the bundled runtime files load when a file is opened.
+- The reason of a review decision can be read: by everyone who may read the review, and, for a rejection or
+  requested changes, by the people responsible for the app with the version, without the reviewer's name. They
+  also see which approvals are missing and until when, that the works council holds a version, and why; such
+  a version is no longer offered for activation (`review` and `works_council` of a release).
+- The *Share* page names who opens an app through the audience chosen when submitting and can end that at once;
+  it said "not shared with anybody". Where the list under *Share* decides, submitting no longer promises
+  access for the chosen audience. A version requested while a share waits is reviewed, so that the share
+  takes effect.
+- "My data" and requests of data subjects cover rows a person wrote, and find e-mail addresses in any
+  spelling of capitals. **An erasure leaves rows the person only wrote in the app, and both sides are told.** A
+  request shows who asked and their note; the copy contains profile, evidence and apps; a finished erasure says
+  what was deleted, when and who confirmed it.
+- The audit filtered by app contains the decisions of reviews, also those recorded before this version.
+- The works-council feed says what happens next: a missing approval in the review, a decision that is needed,
+  a version that was rejected. Silence on a rejected version no longer counts as consent for the next one.
+- *Works council* and *Data protection* are in the menu; the role `dpo` exports the records of processing.
+- Voice apps: a question that holds more than a known phrase ("How many customers in Hamburg?") gives no figure
+  and names the words that were not understood; before, it answered with the unfiltered total. Without speech
+  recognition the app says so from the start.
+- Status lists put the highest (or lowest) value first within a state and name their order; the list said
+  "the most urgent first" while the order of the source hid larger ones.
+- The review and the app information call the permission `media:speech` a microphone, not a camera, and the
+  data sheet counts recordings as data for a model.
+- Dashboards and displays over a company function load as many entries as the function gives (mostly 100,
+  before 20), and the builder says that figures may cover a part. Headings of columns and names of filters
+  can be set and are no longer lost when a column is taken out.
+- The first field of a form built on the default table has its label again for screen readers. Wide tables
+  show that they go on and can be scrolled with the keyboard.
+- "New for me" lists new apps of the catalog and no longer claims there are none. Key figures say "62.7% lower"
+  instead of "−62.7% lower", and name a filter without a match as the reason for "–".
+- `papaia-studio admin apply` says "waiting for a second administrator" for a change that is not in force, goes on
+  after a refused document (exit code 1), leaves its own open proposals alone, and no longer drops
+  `document_classification`, the key of a model backend and other optional fields. The configuration examples
+  can be applied; `data-sources.yaml` is new, preset and role mapping left the directory.
+- `PAPAIA_STUDIO_METRICS_TOKEN` reaches gateway, app host, builder server and control plane in Compose and the
+  add-on; before, the shipped availability alerts could never fire there.
+- *Administration > Overview* counts every required role and ends all sessions of a person ("End a person's
+  access"); the guides named a page that no longer exists, and the console links to the user page only where a manager
+  has one. The chart of security events shows its columns again, and the search page no longer claims for a moment
+  that no page matches. The list of data views no longer tells everyone the
+  owner's subject id.
+- Guides: keys and start of the add-on, secrets and database URL of the Helm chart, SCIM at the proxy, and
+  one list for cutting a release.
 - The documented way back works for the stand-alone stack. The restore kept tables of the newer release, which left
   the app list of the newer release beside restored rest; it now creates the database anew. The backup covers
   the Git repositories of the apps, without which drafts could not be saved after a restore, and the upgrade

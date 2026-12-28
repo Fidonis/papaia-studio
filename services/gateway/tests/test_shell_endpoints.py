@@ -30,6 +30,7 @@ async def test_session_exposes_ui_hints_without_secrets(harness: Harness) -> Non
         "locale": "de-DE",
         "roles": ["employee", "platform_admin"],
         "qualification": 2,
+        "reviewer": False,
         "department": "north",
     }
     # Neither the subject, groups nor tokens leave the gateway.

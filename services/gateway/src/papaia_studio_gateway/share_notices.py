@@ -349,10 +349,20 @@ class GroupMembers:
 
 
 class AddressBook:
-    """IdP-verified addresses from people's own sessions, in memory only."""
+    """IdP-verified addresses from people's own sessions.
 
-    def __init__(self, limit: int = 50_000) -> None:
+    Kept in memory for people this gateway has seen. Somebody who used another
+    gateway of the installation, or this one before a restart, is looked up with
+    ``stored``: the address in their running session. Nothing is stored for it.
+    """
+
+    def __init__(
+        self,
+        limit: int = 50_000,
+        stored: Callable[[str], Awaitable[str | None]] | None = None,
+    ) -> None:
         self._limit = limit
+        self._stored = stored
         self._rows: OrderedDict[str, str] = OrderedDict()
 
     def remember(self, sub: str, address: str | None) -> None:
@@ -367,6 +377,18 @@ class AddressBook:
     def get(self, sub: str) -> str | None:
         """The verified address, if the person signed in since the gateway started."""
         return self._rows.get(sub)
+
+    async def find(self, sub: str) -> str | None:
+        """The verified address from memory or from the person's running session."""
+        known = self.get(sub)
+        if known is not None or self._stored is None:
+            return known
+        try:
+            found = await self._stored(sub)
+        except Exception as exc:  # noqa: BLE001 - a notice falls back, it never breaks the batch
+            _LOG.warning("session address not readable", extra={"error": type(exc).__name__})
+            return None
+        return found if found is not None and _ADDRESS.fullmatch(found) else None
 
     def forget(self, sub: str) -> None:
         """Drop the address (deprovisioning)."""
@@ -395,6 +417,9 @@ _TEXTS = {
         "review": "Aufgabe: Prüfung {app}",
         "approved": "{actor} hat Version {n} von ‚{app}‘ geprüft und freigegeben.",
         "shared_now": " Sie ist jetzt mit {group} geteilt.",
+        "waits": (
+            " Sie läuft noch nicht. Die Verantwortlichen der App schalten sie bei Bedarf frei."
+        ),
         "organisation": "der ganzen Organisation",
         "and": " und ",
         "rejected": (
@@ -415,6 +440,7 @@ _TEXTS = {
         "review": "Task: Review {app}",
         "approved": "{actor} reviewed and approved version {n} of ‘{app}’.",
         "shared_now": " It is now shared with {group}.",
+        "waits": " It does not run yet. The app's owners can put it live.",
         "organisation": "the whole organisation",
         "and": " and ",
         "rejected": "{actor} rejected version {n} of ‘{app}’. The reason is in Studio.",
@@ -450,6 +476,8 @@ def compose(notice: Mapping[str, Any], settings: NotifySettings) -> tuple[str, s
             reach = [_line(notice.get("shared_with"), 200)]
             if notice.get("shared_with_organisation"):
                 reach.append(t["organisation"])
+            if notice.get("waits_for_owner"):
+                body += t["waits"]
             reach = [part for part in reach if part]
             if reach:
                 body += t["shared_now"].format(group=t["and"].join(reach))
@@ -736,7 +764,7 @@ class StudioNotifier:
             if self._hint is None:
                 return False
             return await self._hint.send(str(notice["id"]), sub, notice["kind"], subject, link)
-        address = self.addresses.get(sub)
+        address = await self.addresses.find(sub)
         if address is None or not self._mailer.configured:
             return False
         try:

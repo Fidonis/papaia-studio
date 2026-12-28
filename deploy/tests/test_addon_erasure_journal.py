@@ -67,8 +67,8 @@ def _uses(service: dict[str, Any], source: str) -> bool:
 
 def test_manifest_requires_a_generation_with_the_restore_action(manifest: dict[str, Any]) -> None:
     """`volumes` (13) and the reserved restore action (14) must not be ignored by a core;
-    generation 24, which the add-on requires, includes both."""
-    assert manifest["requires"]["addon_api"] == [24]
+    generation 32, which the add-on requires, includes both."""
+    assert manifest["requires"]["addon_api"] == [32]
 
 
 def test_every_volume_is_declared_once_with_a_decision(

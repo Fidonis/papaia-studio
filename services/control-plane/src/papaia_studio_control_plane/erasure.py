@@ -35,7 +35,9 @@ Object references (anything else is refused, on writing and on replaying):
                                                    on it in the control plane
 ``row:<tenant>:<app hex>:<table>:<id>`` ``erase``  the row of the app store (Art. 17)
 ``list:<tenant>:<table>:<uuid>``        ``erase``  the row of a list the platform keeps
-                                                   for the person (:data:`OWN_LISTS`)
+                                                   for the person (:data:`OWN_LISTS`); for
+                                                   :data:`APPROVER_NAMES` the name of the
+                                                   person is replaced by the pseudonym
 ======================================  =========  ===================================
 """
 
@@ -94,6 +96,7 @@ if TYPE_CHECKING:
     from papaia_studio_control_plane.context import AppContext
 
 __all__ = [
+    "APPROVER_NAMES",
     "AUDIT_LOGGER",
     "MODULE",
     "NO_TARGET",
@@ -146,7 +149,11 @@ OWN_LISTS: Final[Mapping[str, type[FlowRunStart | FlowEnableRequest | PersonalAp
     "flow_enable_requests": FlowEnableRequest,
     "personal_apps": PersonalApp,
 }
-_LIST = re.compile(rf"list:({_TENANT}):({'|'.join(OWN_LISTS)}):({_UUID})")
+#: The person's name among those who may approve: in the approval rules, versions and
+#: reviews (ADR-0109). Its "row" is the principal record; erasing replaces the name and
+#: the account id by a pseudonym and deletes nothing.
+APPROVER_NAMES: Final = "approver_names"
+_LIST = re.compile(rf"list:({_TENANT}):({'|'.join((*OWN_LISTS, APPROVER_NAMES))}):({_UUID})")
 
 
 class ForeignReferenceError(ValueError):
@@ -382,6 +389,9 @@ async def erase_app_data(
     commit and the removal stay until the line is applied again after a
     restore.
     """
+    from papaia_studio_control_plane.services import provenance  # noqa: PLC0415 - cycle
+
+    await provenance.keep_origins(ctx, session, tenant, app_id)
     digests = await _bundle_digests(session, tenant, app_id=app_id)
     rows = await _delete_store(session, app_id)
     result = await session.execute(delete(App).where(App.tenant_id == tenant, App.id == app_id))
@@ -404,10 +414,24 @@ def _remove_app_files(ctx: AppContext, tenant: str, app_id: uuid.UUID, digests: 
     LOG.info("files of erased app %s removed (%d bundles)", app_id, removed)
 
 
-async def delete_list_rows(
-    session: AsyncSession, tenant: str, table: str, ids: Sequence[uuid.UUID]
+async def delete_list_rows(  # noqa: PLR0913 - what to delete, and up to when
+    ctx: AppContext,
+    session: AsyncSession,
+    tenant: str,
+    table: str,
+    ids: Sequence[uuid.UUID],
+    *,
+    before: datetime | None = None,
 ) -> int:
-    """Delete these rows of one of :data:`OWN_LISTS`; rows deleted. Idempotent."""
+    """Delete these rows of one of :data:`OWN_LISTS`; rows deleted. Idempotent.
+
+    For :data:`APPROVER_NAMES` the names of these people are replaced; ``before``
+    then spares what was written after the erasure that is applied again.
+    """
+    if table == APPROVER_NAMES:
+        from papaia_studio_control_plane.services import approver_names  # noqa: PLC0415 - cycle
+
+        return await approver_names.erase(ctx, session, tenant, ids, before=before)
     model = OWN_LISTS[table]
     result = await session.execute(
         delete(model).where(model.tenant_id == tenant, model.id.in_(ids))
@@ -427,7 +451,7 @@ async def _apply(
     ref = parse_ref(entry.kind, entry.object_ref)
     if ref.what == "list":
         assert ref.table is not None and ref.key is not None  # noqa: S101 - set for lists
-        rows = await delete_list_rows(session, ref.tenant, ref.table, [uuid.UUID(ref.key)])
+        rows = await delete_list_rows(ctx, session, ref.tenant, ref.table, [uuid.UUID(ref.key)])
         return ref.tenant, rows, 0
     assert ref.app_id is not None  # noqa: S101 - set for apps and rows
     if ref.what == "app":

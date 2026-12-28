@@ -195,3 +195,33 @@ def test_speech_is_a_media_scope_of_its_own(make_manifest: Any) -> None:
         (ChangeKind.PERMISSION, ChangeOp.ADDED, "media:speech", RiskTier.H)
     ]
     assert diff.requires_review
+
+
+# --- home screen (ADR-0105) ------------------------------------------------------------------
+
+
+def test_the_home_screen_look_is_optional_and_from_fixed_lists(make_manifest: Any) -> None:
+    assert make_manifest([]).spec.home_screen is None
+    look = make_manifest(
+        [], spec={"home_screen": {"name": "Aufträge", "icon": "truck", "color": "teal"}}
+    ).spec.home_screen
+    assert (look.name, look.icon.value, look.color.value) == ("Aufträge", "truck", "teal")
+    for refused in (
+        {"icon": "https://example.org/logo.png"},
+        {"color": "#ff0000"},
+        {"name": ""},
+        {"name": " Aufträge"},
+        {"name": "x" * 31},
+        {"name": "two\nlines"},
+        {"name": f"turned{chr(0x202E)}round"},
+        {"name": f"hidden{chr(0x200B)}space"},
+    ):
+        with pytest.raises(ManifestError):
+            make_manifest([], spec={"home_screen": refused})
+
+
+def test_a_new_look_needs_no_review(make_manifest: Any) -> None:
+    before = make_manifest([])
+    after = make_manifest([], spec={"home_screen": {"name": "Orders", "icon": "truck"}})
+    diff = capability_diff(ReleaseSnapshot(before, {}), ReleaseSnapshot(after, {}))
+    assert not diff.changes

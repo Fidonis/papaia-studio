@@ -6,11 +6,14 @@ shared for the session (see ``gateway_testkit.postgres_dsn``).
 
 from __future__ import annotations
 
+import asyncio
 import secrets
+import time
 import uuid
 from collections.abc import AsyncIterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -37,6 +40,7 @@ from papaia_studio_gateway.decisions import DecisionQuery, DecisionRecord, Postg
 from papaia_studio_gateway.downloads import Download, PostgresDownloadStore
 from papaia_studio_gateway.frames import Frame, PostgresFrameStore, implicit_frame_key
 from papaia_studio_gateway.ifc import BOTTOM, Label
+from papaia_studio_gateway.keys import FileKeyStore, KeyRing, SigningKey, first_maintenance
 from papaia_studio_gateway.llm import PostgresBudgetLedger
 from papaia_studio_gateway.oauth import (
     USER_CODE_ALPHABET,
@@ -48,7 +52,12 @@ from papaia_studio_gateway.oauth import (
 )
 from papaia_studio_gateway.oidc import TokenResponse
 from papaia_studio_gateway.secrets import SecretResolver
-from papaia_studio_gateway.sessions import PostgresSessionStore, Session, seal_tokens
+from papaia_studio_gateway.sessions import (
+    MemorySessionStore,
+    PostgresSessionStore,
+    Session,
+    seal_tokens,
+)
 from papaia_studio_gateway.store import AppStore, schema_name
 from papaia_studio_gateway.usage import UsageTracker
 from papaia_studio_gateway.views import ViewError, ViewExecutor
@@ -93,6 +102,68 @@ async def test_migrations_are_idempotent(pool: AsyncConnectionPool[Any]) -> None
         )
         tables = {row[0] for row in await result.fetchall()}
     assert {"sessions", "principals", "app_tables", "app_releases", "llm_usage"} <= tables
+
+
+async def test_the_address_of_a_person_comes_from_the_newest_running_session(
+    pool: AsyncConnectionPool[Any],
+) -> None:
+    box = SealedBox(bytes(32))
+    now = datetime.now(UTC).replace(microsecond=0)
+    for store in (PostgresSessionStore(pool), MemorySessionStore()):
+
+        async def sign_in(name: str, email: str | None, age: int, **changes: Any) -> None:
+            created = now - timedelta(minutes=age)
+            session = Session(
+                id_hash=token_digest(name),
+                identity=default_identity(sub="u-eve", email=email),
+                sealed_tokens=seal_tokens(box, TokenResponse("at", None, None, None)),
+                csrf_hash=token_digest("csrf"),
+                created_at=created,
+                last_seen=created,
+                expires_at=now + timedelta(hours=1),
+            )
+            await store.create(replace(session, **changes))  # noqa: B023 - called in this turn
+
+        await sign_in("old", "old@example.org", 50)
+        await sign_in("new", "new@example.org", 40)
+        await sign_in("none", None, 30)
+        await sign_in("ended", "ended@example.org", 20, expires_at=now)
+        await sign_in("terminal", "kiosk@example.org", 10, kind="kiosk")
+        assert await store.address_of(TENANT, "u-eve", now) == "new@example.org"
+        assert await store.address_of("other", "u-eve", now) is None
+        await store.delete_subject(TENANT, "u-eve")
+        assert await store.address_of(TENANT, "u-eve", now) is None
+
+
+async def test_gateways_starting_together_on_an_empty_store_share_one_first_key(
+    database: str, tmp_path: Path
+) -> None:
+    class SlowStore(FileKeyStore):
+        """Leaves time between looking for a key and creating one."""
+
+        def load(self) -> list[SigningKey]:
+            keys = super().load()
+            time.sleep(0.2)
+            return keys
+
+    async def start() -> KeyRing:
+        ring = KeyRing(
+            SlowStore(tmp_path),
+            rotation_period=timedelta(days=30),
+            activation_delay=timedelta(hours=1),
+            retire_after=timedelta(hours=2),
+        )
+        own = await create_pool(database, max_size=1)
+        try:
+            await first_maintenance(ring, own)
+        finally:
+            await own.close()
+        return ring
+
+    rings = await asyncio.gather(*(start() for _ in range(3)))
+    assert len({ring.signing_key().kid for ring in rings}) == 1
+    assert len(FileKeyStore(tmp_path).load()) == 1
+    assert all(ring.jwks() == rings[0].jwks() for ring in rings)
 
 
 async def test_session_store_round_trip(pool: AsyncConnectionPool[Any]) -> None:

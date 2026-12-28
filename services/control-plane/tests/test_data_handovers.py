@@ -279,7 +279,13 @@ async def test_a_release_names_the_data_metrics_its_screens_bind(flow: Any) -> N
     app = await flow.create_app("auftragswert")
     screens = draft_screens(validate_handover(handover_object()))
     screens["sources"]["orders"] = {"kind": "table", "table": "orders"}
-    screens["tables"] = [{"name": "orders", "columns": [{"name": "region", "type": "text"}]}]
+    screens["tables"] = [
+        {
+            "name": "orders",
+            "label": "Aufträge",
+            "columns": [{"name": "region", "type": "text", "label": "Region"}],
+        }
+    ]
     await flow.commit(app["id"], {"app.screens.json": json.dumps(screens)})
     release = (await flow.request_release(app["id"])).json()
     response = await flow.api.client.get(
@@ -292,6 +298,11 @@ async def test_a_release_names_the_data_metrics_its_screens_bind(flow: Any) -> N
         {"metric": {"id": "auftragswert", "version": 1}, "dimensions": ["region"], "filters": []},
         {"metric": {"id": "auftragswert", "version": 1}, "dimensions": [], "filters": []},
     ]
+    # The shell's confirmations use the labels of the screens (ADR-0104).
+    assert response.json()["labels"] == {
+        "tables": {"orders": {"label": "Aufträge", "columns": {"region": "Region"}}},
+        "values": {},
+    }
 
 
 async def test_a_release_without_screens_binds_no_data_metric(flow: Any) -> None:
@@ -304,3 +315,4 @@ async def test_a_release_without_screens_binds_no_data_metric(flow: Any) -> None
     )
     assert response.status_code == 200, response.text
     assert response.json()["data_metrics"] == []
+    assert response.json()["labels"] == {"tables": {}, "values": {}}

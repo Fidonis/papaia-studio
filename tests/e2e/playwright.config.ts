@@ -3,6 +3,7 @@ import { defineConfig, devices, type Project } from "@playwright/test";
 import { CONSOLE_ORIGIN } from "./console/config.ts";
 import { ORIGIN_MODE as EXFIL_ORIGIN_MODE, SHELL_API as EXFIL_SHELL_API, SHELL_ORIGIN as EXFIL_SHELL_ORIGIN } from "./exfil/config.ts";
 import { SHELL_ORIGIN } from "./harness/config.ts";
+import { PHONE_ORIGIN } from "./phone/config.ts";
 
 /**
  * End-to-end suites.
@@ -18,6 +19,9 @@ import { SHELL_ORIGIN } from "./harness/config.ts";
  * - **Console smoke** (`console/`): the production console build with a
  *   fixed API; axe in light and dark mode and 320 px reflow per route. Needs
  *   nothing but Node and Chromium (ADR-0064).
+ * - **Phone suite** (`phone/`): the production console in the frame the
+ *   gateway renders with a sandboxed block app (ADR-0105), in the projects
+ *   `mobile-chromium` and `mobile-webkit`. Needs `uv`.
  * - **Exfiltration suite** (`exfil/`): malicious fixture apps served by the
  *   real Python app-host, framed like the console does, against attacker
  *   HTTP/TCP/UDP listeners; Chromium, Firefox and WebKit. Needs `uv`. With
@@ -33,13 +37,20 @@ const ci = process.env["CI"] !== undefined;
 
 const HARNESS_SPECS = /(sandbox|bridge|kill|kiosk-idle|templates|vetted-libs)\.spec\.ts$/u;
 
+/**
+ * Apps on phones (ADR-0105) run in the two mobile projects, next to the harness
+ * suites; only Chromium tells whether it would install an app (`install.spec.ts`).
+ */
+const PHONE_SPECS = /phone\/phone\.spec\.ts$/u;
+const INSTALL_SPECS = /phone\/install\.spec\.ts$/u;
+
 const harnessProjects: Project[] = [
   { name: "chromium", use: { ...devices["Desktop Chrome"] } },
   { name: "firefox", use: { ...devices["Desktop Firefox"] } },
   { name: "webkit", use: { ...devices["Desktop Safari"] } },
-  { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
-  { name: "mobile-webkit", use: { ...devices["iPhone 13"] } },
-].map((project) => ({ ...project, testMatch: HARNESS_SPECS, use: { ...project.use, baseURL: SHELL_ORIGIN } }));
+  { name: "mobile-chromium", testMatch: [HARNESS_SPECS, PHONE_SPECS, INSTALL_SPECS], use: { ...devices["Pixel 7"] } },
+  { name: "mobile-webkit", testMatch: [HARNESS_SPECS, PHONE_SPECS], use: { ...devices["iPhone 13"] } },
+].map((project) => ({ testMatch: HARNESS_SPECS, ...project, use: { ...project.use, baseURL: SHELL_ORIGIN } }));
 
 const EXFIL_SPECS = /exfil\/exfil\.spec\.ts$/u;
 
@@ -63,10 +74,15 @@ const exfilProjects: Project[] = [
 
 const CONSOLE_SPECS = /console\/[a-z0-9-]+\.spec\.ts$/u;
 
+const DOCUMENT_SPEC = /console\/document\.spec\.ts$/u;
+
 const consoleProjects: Project[] = [
   { name: "console-chromium", use: { ...devices["Desktop Chrome"] } },
   { name: "console-mobile-chromium", use: { ...devices["Pixel 7"] } },
-].map((project) => ({ ...project, testMatch: CONSOLE_SPECS, use: { ...project.use, baseURL: CONSOLE_ORIGIN, locale: "de-DE" } }));
+  // PDFs are drawn by the browser itself: every engine has to show that it can (ADR-0103).
+  { name: "console-firefox", testMatch: DOCUMENT_SPEC, use: { ...devices["Desktop Firefox"] } },
+  { name: "console-mobile-webkit", testMatch: DOCUMENT_SPEC, use: { ...devices["iPhone 13"] } },
+].map((project) => ({ testMatch: CONSOLE_SPECS, ...project, use: { ...project.use, baseURL: CONSOLE_ORIGIN, locale: "de-DE" } }));
 
 const projects: Project[] = [...harnessProjects, ...exfilProjects, ...consoleProjects, { name: "unit", testMatch: /\.unit\.spec\.ts$/u }];
 
@@ -122,6 +138,15 @@ export default defineConfig({
     {
       command: "npm run build --prefix ../../apps/console && node console/server.ts",
       url: `${CONSOLE_ORIGIN}/__console/health`,
+      reuseExistingServer: !ci,
+      stdout: "ignore",
+      stderr: "pipe",
+      timeout: 120_000,
+    },
+    {
+      // The console server builds the console; this one starts once the build is there.
+      command: "node phone/server.ts",
+      url: `${PHONE_ORIGIN}/__phone/health`,
       reuseExistingServer: !ci,
       stdout: "ignore",
       stderr: "pipe",

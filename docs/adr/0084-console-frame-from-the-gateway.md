@@ -103,7 +103,8 @@ open point of Flow ADR 0148), and answer `303` to the `me` surface of the catalo
 sign-out (`POST /auth/logout` with `pk_csrf`) ends the session like `/gw/v1/auth/logout` and
 sends the browser through the identity provider to the kit's page `/_kit/signed-out`, unless
 `PAPAIA_STUDIO_OIDC_POST_LOGOUT_REDIRECT_URL` names another address. The document names the
-profile in `<meta name="papaia-studio-profile">` (`papaia` with a catalog, else `standalone`); in
+profile in `<meta name="papaia-studio-profile">` (`papaia` with a catalog, else `standalone`), and names
+`<meta name="papaia-studio-people">` while a manager with a user page is there; in
 the platform the console's tenant branding is off and name and logo are the frame's. The
 console keeps no theme or language of its own (no switch, no browser storage, no
 `theme-init.js`). The page header comes from `routes.json`
@@ -118,7 +119,7 @@ command palette keeps listing the console pages.
 
 ### Shell contract of kit 0.4 and the way back (2026-12-24)
 
-Studio renders the shell of kit 0.4.1 (`contract/shell/shell.md`):
+Studio renders the shell of kit 0.6.0 (`contract/shell/shell.md`):
 
 - The brand links to `/`, Studio's own start page; My area stays in the account menu.
 - Studio passes its own release as `module.version`. The last line of the sidebar names the

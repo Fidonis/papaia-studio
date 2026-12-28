@@ -652,14 +652,14 @@ export class Chart extends SourceBlock<ChartBlock> {
     const text = (value: number | null | undefined): string => (value === null || value === undefined ? env.t("kpi.none") : this.figureText(value));
     // Wider than its box on small screens: reachable and named, so that it can be scrolled with the keyboard.
     return html`<div class="pb-table-wrap" tabindex="0" role="region" aria-label=${env.t("chart.table_of", { title })}>
-      <table class="pb-table pb-table-compact">
+      <table role="table" class=${`pb-table pb-table-compact${data.sets.length > 1 ? " pb-table-cards" : ""}`}>
         <caption class="pb-visually-hidden">${split ? `${title}: ${this.yLabel()}` : title}</caption>
-        <thead><tr>
-          <th scope="col">${fieldLabel(env.screens, block.source, block.x)}</th>
-          ${data.sets.map((set) => html`<th scope="col" class="pb-num">${split ? set.label : this.yLabel()}</th>`)}
+        <thead role="rowgroup"><tr role="row">
+          <th scope="col" role="columnheader">${fieldLabel(env.screens, block.source, block.x)}</th>
+          ${data.sets.map((set) => html`<th scope="col" role="columnheader" class="pb-num">${split ? set.label : this.yLabel()}</th>`)}
         </tr></thead>
-        <tbody>
-          ${data.categories.map((category, i) => html`<tr key=${`${String(category.choice === undefined)}-${category.label}`}><th scope="row">${this.rowHead(category)}</th>${data.sets.map((set) => html`<td class="pb-num">${text(set.values[i])}</td>`)}</tr>`)}
+        <tbody role="rowgroup">
+          ${data.categories.map((category, i) => html`<tr role="row" key=${`${String(category.choice === undefined)}-${category.label}`}><th scope="row" role="rowheader">${this.rowHead(category)}</th>${data.sets.map((set) => html`<td role="cell" class="pb-num" data-label=${split ? set.label : this.yLabel()}>${text(set.values[i])}</td>`)}</tr>`)}
         </tbody>
       </table>
     </div>`;

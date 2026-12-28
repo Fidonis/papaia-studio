@@ -39,10 +39,12 @@ implementation runs the same cases (`packages/core/tests/fixtures/screens`).
   `personal`;
 - one `{kind: store, tables}` with the tables blocks use;
 - `{kind: export, formats: [csv]}` when a table block has `export: true`;
-- `{kind: media, capture: [photo], class}` when a form has a photo field,
+- `{kind: media, capture: [photo], class}` when a form or a list of entries has a photo field,
   with the most sensitive class of those tables;
 - `{kind: media, capture: [speech], class}` when the file has `voice`, as an
   entry of its own.
+
+- `offline.tables` with the tables of forms with `offline: true`.
 
 The manifest has no `spec.media`; photos and speech are only `permissions`
 entries, and `ManifestSpecPart.media` is always undefined. The result is
@@ -85,6 +87,69 @@ nothing is sent.
 same target. The preview shows samples and says so.
 
 The derivation adds one `{kind: egress, channel: flow, targets}` for both. A display app takes neither.
+
+## Document block
+
+`{type: "document", model, table, fields: [{column, label?, hint?, unitColumn?}], input?, maxPages?, pageColumn?,
+morePageColumns?, textColumn?, checks?, limits?, submitLabel?, successMessage?, process?}` reads a photographed document or a PDF into the columns of an app table
+(ADR-0103). The shell takes the pages (`media.captureDocument`), a model that sees images copies them
+(`documents.read`), and the person compares, corrects and saves a new row. A value that was not read stays
+empty with a note; one that the copied text does not hold is marked.
+
+`pageColumn` keeps the first page, `morePageColumns` the next ones in their order: whoever may read the entry may see them, so
+give every page a column when others decide on it. `process` works as for a form (below).
+
+`input` is `document` (default), `text` (a dictated or typed text, no photo permission) or `both`.
+
+`checks [{kind: "dangerous_goods"|"hazardous_waste", resultColumn?, signsColumn?, articles? {table,
+articleColumn, unColumn}}]` run on the text and the fields: one engine (`src/checks/engine.ts`) and one set of
+rules per kind. A new kind is a new set in `src/checks/index.ts`. The states are
+`found`, `possible`, `none` and `unreadable`; `none` is no all-clear, and the block says so. The view of the
+model can only raise the result.
+
+Each result (checks and limits) stands in three places with the same words: a line above the first field that
+leads to the box, the box with the evidence, and a note at the save button unless the result is `none` or
+`good`. Only the live region of the app speaks: once per changed result, after a pause in typing.
+
+`limits {title?, rules: [{field, op, value, unit?, tone: good|warn|bad, text}], resultColumn?, reasonColumn?}` is
+a traffic light from the customer's own limits (`src/checks/limits.ts`). The first rule that matches decides; a
+missing value or another unit gives `undecided`, and `good` needs every rule decided.
+
+The derivation adds the photo permission and one `{kind: llm, models, with_data: true}`. A display app does not
+take the block. The preview shows a made-up reading and says so.
+## Screens for some people only
+
+`onlyFor {table, right}` of a screen leaves it out for people without this right (`read`, `insert`, `update`, `delete`,
+`assign`) on a table of the app. The runtime asks `app.info` once; until the answer is there the screen is missing, and
+without an answer it is shown. **It is a convenience and protects nothing.** The screens file is part of the app and
+readable for everybody who opens it, and the gateway decides on every call by the grants of the table alone. One screen has
+to be there for everybody.
+
+## Entries assigned to a person
+
+`assignment {steps: [{label, column, photo?}]}` of a table names what the person an entry is assigned to confirms
+(ADR-0104): `column` is a `datetime`, `photo` a `photo` column. Forms cannot fill these columns. `{type: "assignments", table,
+view, title?, labelColumn?, columns?, dateColumn?}` shows the entries: `view: "mine"` those assigned to the
+person, with a button for the next step and, with `dateColumn`, first those of today and what is open from before; `view:
+"all"` every entry the person may read, with a choice of people for whoever may assign. The derivation writes
+`assignment.confirm` into the store table. Who may assign is a grant and never derived. A step is written only
+while it is open, so pressing twice or again after a lost answer never changes the first time.
+
+## Entries handed over to a process
+
+`process {target, fields: [{name, column}], link?}` of a `form` or a `document` hands every saved entry over to a papaia Flow
+process (ADR-0104), `offline: true` lets new entries wait on the device (table class up to `internal`). `requests` with
+`table`, `labelColumn?` and `columns?` lists the entries of that table with their state and a button to hand
+over or to ask again. The address `/<screen>/<entry id>` opens one entry above that list.
+
+The form keeps one key per entry until it knows the outcome:
+
+| Outcome | What the form does |
+|---|---|
+| no answer (`transport_error`, `timeout`, `internal`) | locks the fields, sends the same entry under the same key again, or starts over |
+| saved, content refused (`fields`) | marks the fields; "send" corrects the saved entry and hands it over |
+| saved, not started for another reason, or without an answer of Flow | is free for the next entry; a button hands this one over |
+| declined in the shell's dialog | nothing was saved, the entries stay |
 
 ## Figures of Data metrics
 

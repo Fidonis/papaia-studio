@@ -55,7 +55,7 @@ describe("comparison", () => {
     expect(texts(block("k"), ".pb-kpi-compare p")).toEqual(["No comparison up to this time: the data name only days.", "Today: 40. Yesterday (whole day): 100."]);
     expect(block("k").querySelector(".pb-kpi-bad, .pb-kpi-good")).toBeNull();
     await mount(app([kpi({ compare: { field: "d", period: "day" } })]), { v: [{ d: "2026-05-20T08:00:00", n: 40 }, { d: "2026-05-19T08:00:00", n: 100 }, { d: "2026-05-19T10:00:00", n: 7 }] });
-    expect(texts(block("k"), ".pb-kpi-line")).toEqual(["Today: −60% lower, a change for the worse"]);
+    expect(texts(block("k"), ".pb-kpi-line")).toEqual(["Today: 60% lower, a change for the worse"]);
   });
 
   it("a share that changes by less than is shown is almost unchanged", async () => {

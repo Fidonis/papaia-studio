@@ -1,0 +1,61 @@
+# Example for papaia Flow: dispatch confirms an order a driver recorded.
+#
+# Goes with the papaia Studio template "Driver orders". The fields of the
+# start form have the names the template hands over, so Studio matches them by
+# itself. The entry stays in the app; the task shows a link to it, where the
+# photo is. The link carries no right: whoever opens it signs in and needs the
+# right to see the entry in the app.
+#
+# Before you use it: put in your folder, service account and groups, and
+# translate the texts people read if you need another language.
+apiVersion: flow.papaia/v1beta1
+kind: Workflow
+metadata:
+  name: driver-orders
+  folder: logistics
+  title: Fahrauftrag bestätigen
+  description: Die Disposition bestätigt einen Auftrag, den ein Fahrer erfasst hat.
+spec:
+  data_class: internal
+  run_as: {mode: service, identity: svc-flow-logistics}
+  timeout: 5bd
+  triggers:
+    - id: studio
+      type: manual@1
+      title: Auftrag übergeben
+      input_schema:
+        type: object
+        required: [customer, pickup, delivery, due_on, goods, dangerous_goods, order_link]
+        additionalProperties: false
+        properties:
+          customer: {type: string, title: Kunde}
+          pickup: {type: string, title: Abholung}
+          delivery: {type: string, title: Lieferung}
+          due_on: {type: string, title: Termin, format: date}
+          goods: {type: string, title: Ware}
+          pallets: {type: integer, title: Paletten, minimum: 0}
+          dangerous_goods: {type: string, title: "Gefahrgut dabei?"}
+          order_link: {type: string, title: Link zum Auftrag}
+  steps:
+    - id: dispatch
+      type: approval@1
+      title: "Auftrag ${trigger.data.customer}, ${trigger.data.due_on}"
+      assignees: {groups: [dispatch]}
+      details:
+        Abholung: "${trigger.data.pickup}"
+        Lieferung: "${trigger.data.delivery}"
+        Ware: "${trigger.data.goods}"
+        Paletten: "${'pallets' in trigger.data ? string(trigger.data.pallets) : 'keine Angabe'}"
+        Gefahrgut: "${trigger.data.dangerous_goods}"
+        Auftrag: "${trigger.data.order_link}"
+      # Studio shows the driver this word as the state of the order.
+      outcomes: [approved, rejected]
+      escalation:
+        - {after: 1bd, remind: assignees}
+        - {after: 3bd, then: reject}
+    - id: answer
+      type: notify@1
+      to: {persons: ["${trigger.started_by}"]}
+      text: >-
+        Auftrag ${trigger.data.customer} am ${trigger.data.due_on}:
+        ${steps.dispatch.output.decision == 'approved' ? 'bestätigt' : 'nicht bestätigt'}.

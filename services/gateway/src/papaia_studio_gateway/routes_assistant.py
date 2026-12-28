@@ -59,7 +59,7 @@ from papaia_studio_gateway.assistant_auth import (
 )
 from papaia_studio_gateway.builder import BuilderError, BuilderTruncatedError, beyond_ceiling
 from papaia_studio_gateway.builder_grounding import ground
-from papaia_studio_gateway.builder_screens import ScreensInvalidError, build_screens
+from papaia_studio_gateway.builder_screens import Approvals, ScreensInvalidError, build_screens
 from papaia_studio_gateway.controlplane import AssistantApp, ControlPlaneError
 from papaia_studio_gateway.crypto import CryptoError, SealedBox, b64url_decode, b64url_encode
 from papaia_studio_gateway.errors import ErrorCode, RpcError
@@ -860,6 +860,7 @@ def register_assistant_routes(app: FastAPI, gateway: Gateway) -> None:  # noqa: 
                 author=author,
                 catalog=catalog,
                 preset=preset,
+                approvals=Approvals.of(bundle),
                 now=gateway.clock(),
                 locale=identity.locale or "de",
             )

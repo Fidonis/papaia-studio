@@ -40,12 +40,25 @@ no dump and restore are needed.
 
 ## Install and upgrade as a papAIa add-on
 
-Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.14.0). A German operator guide
+Studio runs as the add-on `papaia-studio` of a papAIa core (>= 1.16.0). A German operator guide
 with the same steps is [docs/guides/de/betrieb-installation-aktualisierung.md](../guides/de/betrieb-installation-aktualisierung.md).
 
-**Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon`
-asks for the values listed in `papaia-app.yaml` (`env_prompts`), generates the secrets, creates
-the realm clients and the two proxy hosts (`studio`, `apps`) and starts the add-on. The one-shot
+**Fresh install.** `papaia-ctl addon install papaia-studio --path=<checkout>/deploy/papaia-addon --accept-unlisted-images`
+([why the option](../../deploy/papaia-addon/README.md#images-and-certificates))
+asks for the values listed in `papaia-app.yaml` (`env_prompts`), generates passwords, tokens and the
+six encryption keys and creates the realm clients and the two proxy hosts (`studio`, `apps`). It does
+not start the add-on. Three steps are yours; the commands are in the
+[add-on README](../../deploy/papaia-addon/README.md#installation-via-papaia-ctl):
+
+1. **Keep the six keys.** Store the add-on's `.env` safely: without the generated
+   `PAPAIA_STUDIO_*_COOKIE_SECRET` stored data, pseudonyms and the trail cannot be read again. Keys of
+   your own go into `PAPAIA_STUDIO_*_KEY`, before the first start only
+   ([the six keys](../../deploy/papaia-addon/README.md#the-six-keys)).
+2. **Certificates, when `papaia-ctl` does not run as root:** `sudo papaia-ctl pki renew` once
+   ([why, and the commands for core 1.14.0](../../deploy/papaia-addon/README.md#images-and-certificates)).
+3. **Start:** `papaia-ctl addon start papaia-studio`.
+
+The one-shot
 service `papaia-studio-migrate` creates the schema before the control plane starts; the gateway
 creates its own schema when it starts. Running the install again changes nothing: values already
 in the add-on's `.env` are kept, no secret is generated anew, and both schemas are already at
@@ -115,6 +128,15 @@ Read this before the maintenance window. Sign-ins, command-line sign-ins, enroll
 apps with the runtime they were built with, drafts, open reviews and entries waiting on a device go on
 after the update; reckon with half a minute without Studio on one host.
 
+- **Four eyes follow the platform setting everywhere** (ADR-0106). Until 0.2 role mappings, policies,
+  outgoing targets, chat clients, branding, the emergency stop and privacy requests always needed a second
+  person, whatever `approvals.four_eyes` said. From now on the setting decides, and **its default in the
+  papaia platform is `off`**: whoever submitted something and holds the role may then approve it alone,
+  marked `selbstfreigabe` in the trail. To keep the second person, set `approvals.four_eyes` to `on` in
+  the core before the update. Stand-alone and in the profile `kritis` nothing changes
+  ([four-eyes.md](../governance/four-eyes.md)).
+- **The six keys of the add-on stay.** The update adds generated values under new names that are not used
+  while `PAPAIA_STUDIO_*_KEY` is set. Do not empty or change these keys.
 - **Role `reviewer` in the papaia stack.** The gateway now reads this older name as `team_reviewer`, the
   right to approve releases of tier T of any team. Look up who holds it in the papaia realm and take it from
   everyone who should not approve; `studio-reviewer` is the name to assign. A stand-alone installation
@@ -142,6 +164,8 @@ after the update; reckon with half a minute without Studio on one host.
 - **Migration 0036** adds three columns to `subject_requests`; no setting changes. Erasure requests opened
   before the upgrade do not name the person's started and requested workflows, favourites and recent
   apps: open a new request to cover them.
+- **Migrations 0037 and 0038** add what the approval rules need: who may decide an entry of a review, and which version
+  ran when the review was opened. Reviews opened before the upgrade are read by their role names as until now.
 - **Updates from now on.** With the papaia add-on, saving is refused while `papaia-ctl upgrade` holds the
   write lock (`STUDIO-HALT-003`, ADR-0100). Reading goes on until the containers restart.
 
@@ -169,7 +193,7 @@ this for the whole installation.
 
 Stand-alone: put the files of the previous release back, set `PAPAIA_STUDIO_VERSION` to it and follow
 [Restore](backup-restore.md#restore). The version alone does not lead back: `migrate` of the previous
-release ends with status 3 (`Can't locate revision identified by '0036'`) and nothing starts. What was
+release ends with status 3 (`Can't locate revision identified by '0038'`) and nothing starts. What was
 entered or released after the backup is gone, and what was erased after it is back: open those erasures
 again.
 

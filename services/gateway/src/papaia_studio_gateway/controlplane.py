@@ -15,6 +15,7 @@ boundary instead of being half-understood.
 ``POST /internal/v1/drift-reports``         :class:`DriftReport` (best effort)
 ``/internal/v1/flow-runs``                  runs a person started (ADR-0092)
 ``/internal/v1/flow-enable-requests``       requests to enable a Flow process (ADR-0092)
+``/internal/v1/llm-model-tests``            allow and record a model test (ADR-0110)
 =========================================  ======================================
 
 Secrets never travel through this API: data sources and LLM backends name a
@@ -43,6 +44,7 @@ from pydantic import (
     model_validator,
 )
 
+from papaia_studio_core.approvals import ApprovalRules
 from papaia_studio_core.catalog import (
     AuthMode,
     CatalogView,
@@ -202,6 +204,7 @@ class StudioNotice(_Model):
     shared_with: Annotated[str, Field(max_length=2000)] | None = None
     #: The whole organisation was added (worded in the installation's language).
     shared_with_organisation: bool = False
+    waits_for_owner: bool = False
     #: Path in the Studio console.
     link: Annotated[str, Field(pattern=r"^/[A-Za-z0-9/._-]{1,300}$")]
     persons: tuple[_Sub, ...] = Field(default=(), max_length=500)
@@ -447,6 +450,8 @@ class LlmBackendConfig(_Model):
     #: Highest class this backend is cleared for, read strictly by
     #: :func:`backend_entry`: missing or not exactly a name of the scale closes it.
     max_class: str | None = None
+    #: The administrators marked this backend as able to read images (ADR-0103).
+    images: bool = False
 
 
 def route_ceiling(backend: LlmBackendConfig, routes: PlatformRoutes | None) -> RouteCeiling | None:
@@ -544,6 +549,13 @@ class ClearanceConfig(_Model):
     max_class: str
 
 
+class ApprovalRulesConfig(_Model):
+    """The document ``approval-rules/default`` and its version."""
+
+    version: Annotated[int, Field(ge=0)]
+    spec: ApprovalRules
+
+
 class PolicyBundle(_Model):
     """Everything the gateway needs to evaluate and execute calls for one tenant."""
 
@@ -561,6 +573,13 @@ class PolicyBundle(_Model):
     #: Mail domains of the organisation (tenant setting, S12). Recipients in
     #: other domains are external; without the list every recipient is.
     internal_mail_domains: tuple[Annotated[str, Field(max_length=253)], ...] = ()
+    #: The administrators' approval rules (ADR-0109); the build help names the
+    #: approvers with them. The control plane decides at the request.
+    approval_rules: ApprovalRulesConfig | None = None
+
+    def parsed_rules(self) -> ApprovalRules | None:
+        """The rules in force, if any."""
+        return None if self.approval_rules is None else self.approval_rules.spec
 
     def egress_target(self, channel: str, target: str) -> EgressTargetConfig | None:
         """Allowlisted egress target."""
@@ -779,6 +798,28 @@ class AssistantMembers(BaseModel):
     members: tuple[AssistantMember, ...] = Field(default=(), max_length=100)
 
 
+class AppPerson(BaseModel):
+    """A person entries of an app can be assigned to (``/internal/v1/apps/people``)."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    sub: Annotated[str, Field(min_length=1, max_length=255)]
+    name: Annotated[str, Field(max_length=255)] = ""
+    groups: tuple[str, ...] = ()
+    #: Active personal account that may open the app; a person looked up by
+    #: subject only to show their name may have lost either.
+    may_open: bool = False
+
+
+class AppPeople(BaseModel):
+    """People of one app; ``more``: the search matched others that were not looked at."""
+
+    model_config = ConfigDict(extra="ignore", frozen=True)
+
+    people: tuple[AppPerson, ...] = Field(default=(), max_length=500)
+    more: bool = False
+
+
 class DataMetricRef(_Model):
     """One version of a metric of papaia Data."""
 
@@ -796,6 +837,34 @@ class DataMetricBinding(_Model):
     def key(self) -> str:
         """Canonical form for comparing a request with the binding."""
         return json.dumps(self.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+
+
+_Text = Annotated[str, Field(max_length=120)]
+
+
+class TableLabels(_Model):
+    """What people read instead of the names of one table and its columns."""
+
+    label: _Text = ""
+    columns: dict[str, _Text] = Field(default_factory=dict)
+
+
+class ScreenLabels(_Model):
+    """Labels of the release's screens, for the shell's own dialogs (ADR-0104)."""
+
+    tables: dict[str, TableLabels] = Field(default_factory=dict)
+    #: By column: what people read instead of a stored value.
+    values: dict[str, dict[str, _Text]] = Field(default_factory=dict)
+
+    def table(self, name: str) -> str:
+        """The label of a table, or nothing."""
+        found = self.tables.get(name)
+        return found.label if found is not None else ""
+
+    def column(self, table: str, name: str) -> str:
+        """The label of a column, or nothing."""
+        found = self.tables.get(table)
+        return found.columns.get(name, "") if found is not None else ""
 
 
 class ReleaseDocument(_Model):
@@ -823,6 +892,8 @@ class ReleaseDocument(_Model):
     system_prompts: tuple[Annotated[str, Field(max_length=65_536)], ...] = ()
     #: Data metric selections of the release's screens (S-16); none for older control planes.
     data_metrics: tuple[DataMetricBinding, ...] = ()
+    #: Labels of the release's screens; none for older control planes and hand-written apps.
+    labels: ScreenLabels = Field(default_factory=ScreenLabels)
 
     @field_validator("approved_scopes")
     @classmethod
@@ -1058,6 +1129,22 @@ class ControlPlaneClient:
         if response.status_code != 204:  # noqa: PLR2004
             raise ControlPlaneError(f"control plane answered {response.status_code} for flow runs")
 
+    async def record_model_test(
+        self, *, tenant: str, assertion: str, alias: str, backend: str
+    ) -> int:
+        """Ask for and record one model test of the person (ADR-0110); the status.
+
+        ``204`` allows it; ``403`` and ``404`` refuse, and nothing may be sent.
+        """
+        response = await self._for_person(
+            "POST",
+            "/internal/v1/llm-model-tests",
+            tenant=tenant,
+            assertion=assertion,
+            body={"alias": alias, "backend": backend},
+        )
+        return response.status_code
+
     async def flow_runs(
         self, *, tenant: str, assertion: str, app_id: str, target: str
     ) -> list[FlowRunRecord]:
@@ -1158,6 +1245,41 @@ class ControlPlaneClient:
         except ValueError as exc:
             raise ControlPlaneError("control plane sent invalid JSON for members") from exc
         return list(_validate(AssistantMembers, data, "assistant members").members)
+
+    async def app_people(  # noqa: PLR0913 - one argument per part of the request
+        self,
+        *,
+        tenant: str,
+        assertion: str,
+        app_id: str,
+        search: str | None = None,
+        ref: str | None = None,
+        subs: Sequence[str] | None = None,
+    ) -> AppPeople:
+        """People who may open an app, the one behind ``ref``, or the names of ``subs``."""
+        body: dict[str, Any] = {"app_id": app_id}
+        if search:
+            body["search"] = search
+        if ref is not None:
+            body["ref"] = ref
+        if subs is not None:
+            body["subs"] = list(subs)
+        try:
+            response = await self._http.post(
+                "/internal/v1/apps/people",
+                params={"tenant": tenant},
+                json=body,
+                headers=self._request_headers(**{"X-Papaia-Studio-Principal": assertion}),
+            )
+        except httpx.HTTPError as exc:
+            raise ControlPlaneError(f"control plane unreachable: {type(exc).__name__}") from exc
+        if response.status_code != 200:  # noqa: PLR2004
+            raise ControlPlaneError(f"control plane answered {response.status_code} for people")
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise ControlPlaneError("control plane sent invalid JSON for people") from exc
+        return _validate(AppPeople, data, "people")
 
     async def resolve_release(
         self, *, tenant: str, slug: str, release_id: str, assertion: str

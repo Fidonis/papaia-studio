@@ -14,6 +14,7 @@ from typing import Literal
 from fastapi import APIRouter
 from pydantic import BaseModel
 
+from papaia_studio_control_plane.api.schemas import ApprovalEntryOut
 from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
 from papaia_studio_control_plane.services.manifest_options import manifest_options
 
@@ -98,6 +99,8 @@ class ToolArgumentOut(BaseModel):
     type: str | None = None
     enum: list[str | int | float] | None = None
     description: str | None = None
+    #: Largest number the function takes; the builder loads as many entries as it may.
+    maximum: float | None = None
 
 
 class ToolInputOut(BaseModel):
@@ -154,6 +157,8 @@ class LlmOptionOut(BaseModel):
     location: str
     #: Highest data class this alias may receive.
     max_class: str
+    #: The alias reads images, so an app may send it documents (ADR-0103).
+    images: bool
     decision: OptionDecisionOut
     #: Decision for ``with_data`` (data from views, tools or the store in prompts).
     with_data: OptionDecisionOut
@@ -182,10 +187,12 @@ class PurposeCategoriesOut(BaseModel):
 
 
 class ReviewTierOut(BaseModel):
-    """Who reviews a tier under the active preset."""
+    """Who approves a tier under the approval rules and the active preset."""
 
     tier: Tier
+    #: Keys of ``entries``; empty where nobody has to approve.
     approver_roles: list[str]
+    entries: list[ApprovalEntryOut]
     sla_working_days: int
     post_review: bool
     blocked: bool

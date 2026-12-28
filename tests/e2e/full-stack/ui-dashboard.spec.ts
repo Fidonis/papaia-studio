@@ -81,7 +81,7 @@ test("filters change every figure of the page to the right number, and a refresh
 
   // Two filters together, then back to the start.
   const customer = String(rows.find((row) => row["status"] === "paid")?.["customer_id"]);
-  await filter.getByRole("searchbox", { name: "Kunde" }).fill(customer);
+  await filter.getByRole("searchbox", { name: "Kundennummer" }).fill(customer);
   await expect(count).toHaveText(String(rows.filter((row) => row["status"] === "paid" && row["customer_id"] === customer).length));
   await filter.getByRole("button", { name: "Filter zurücksetzen" }).click();
   await expect(count).toHaveText(String(rows.length));

@@ -228,7 +228,8 @@ async def test_the_copy_contains_the_lists_without_a_subject(flow: Any, ctx: App
     )
     assert copy.status_code == 200, copy.text
     tables = {t["table"]: t for t in copy.json()}
-    assert {name: len(t["rows"]) for name, t in tables.items()} == COUNTS
+    # Beside the lists the copy holds what the platform keeps about the account itself.
+    assert {name: len(t["rows"]) for name, t in tables.items()} == {**COUNTS, "profile": 1}
     assert {t["app"] for t in tables.values()} == {"papaia Studio"}
     assert {t["data_class"] for t in tables.values()} == {"personal"}
     assert tables["flow_run_starts"]["rows"][0]["target"] == "leave"

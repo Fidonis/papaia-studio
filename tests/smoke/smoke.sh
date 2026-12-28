@@ -101,7 +101,7 @@ rows = json.loads(raw) if raw.startswith("[") else [json.loads(l) for l in raw.s
 bad = []
 for row in rows:
     name, state, health = row["Service"], row["State"], row.get("Health", "")
-    if name == "migrate":
+    if name in ("migrate", "postgres-image"):  # do their work once and end
         if not (state == "exited" and row.get("ExitCode", 1) == 0):
             bad.append(f"{name}: {state} exit={row.get('ExitCode')}")
     elif state != "running" or health not in ("healthy", ""):
@@ -112,7 +112,7 @@ for line in bad:
     print(line, file=sys.stderr)
 sys.exit(1 if bad or not rows else 0)
 PY
-then pass "all services running and healthy, migrate exited 0"; else fail "service health"; fi
+then pass "all services running and healthy, one-shot services exited 0"; else fail "service health"; fi
 
 # ---------------------------------------------------------------------------
 section "2. readiness endpoints (inside the stack)"

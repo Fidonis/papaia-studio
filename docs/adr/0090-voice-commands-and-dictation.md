@@ -59,7 +59,8 @@ Option 1.
   a status aloud, put text into a form field. None of them writes. After `fill` and dictation the
   text stands in the field and the person saves it. The comparison is fixed: case, umlauts,
   accents and punctuation do not count, the longest phrase wins, and an unknown or ambiguous
-  sentence is answered with examples. Words that do not fit a field are refused before another
+  sentence is answered with examples. A phrase inside a longer sentence counts, but words left over
+  that may be a condition stop a figure and a reset; other commands run and name them. Words that do not fit a field are refused before another
   page is opened, and a filter of the current page is meant before a field of the same name on
   another one. No model chooses an action.
 - **Reading aloud stays on the device.** `studio.ui.speak()` uses only voices installed on the

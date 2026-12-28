@@ -9,8 +9,8 @@
  * (`AppLayout`) and the full-screen surfaces outside it, the app runner, the
  * Flow task page and the kiosk pages (`HaltSurface`). The text is the gateway's
  * fixed message (`gateway.platform_halt`, `gateway.platform_update`), so the
- * console says exactly what a refused call says. The flags are asked every 10
- * seconds, well within the 60 seconds the platform allows for the notice. The
+ * console says exactly what a refused call says. The flags are asked about every
+ * 10 seconds, well within the 60 seconds the platform allows for the notice. The
  * notice is a hint only: the gateway decides on every call, whatever this page
  * shows.
  *
@@ -26,8 +26,13 @@ import { Alert } from "../components/Feedback";
 import { useI18n } from "../i18n";
 import { cx } from "../lib/cx";
 
-/** How often the console asks whether halt or update is on. */
-export const HALT_POLL_MS = 10_000;
+/**
+ * How often the console asks whether halt or update is on: 9 to 11 seconds,
+ * drawn once per page, so that pages opened or reconnected together drift apart.
+ */
+export const HALT_POLL_MS = 9_000 + Math.floor(Math.random() * 2_000);
+/** An open app asks for itself and passes the answer on (`appStop.ts`); this notice then only stands in. */
+const STAND_IN_MS = 1.5 * HALT_POLL_MS;
 
 interface PlatformStop {
   readonly kind: "halt" | "update";
@@ -36,7 +41,9 @@ interface PlatformStop {
 
 /** What stops the platform right now, as far as the gateway answers. */
 function usePlatformStop(): PlatformStop | null {
-  const { data } = useRead("platformHalt", [], { refetchInterval: HALT_POLL_MS });
+  const { data } = useRead("platformHalt", [], {
+    refetchInterval: (query) => (query.state.data?.app_stopped === undefined ? HALT_POLL_MS : STAND_IN_MS),
+  });
   if (data?.active === true) return { kind: "halt", messageKey: data.message_key };
   if (data?.update === true) return { kind: "update", messageKey: data.update_message_key };
   return null;

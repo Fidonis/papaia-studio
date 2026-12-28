@@ -9,6 +9,7 @@
  *
  * Run: `node tests/e2e/console/server.ts` after `npm run build -w @papaia-studio/console`.
  */
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
@@ -21,6 +22,8 @@ const DIST = resolve(dirname(fileURLToPath(import.meta.url)), "../../../apps/con
 const TYPES: Readonly<Record<string, string>> = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
+  ".pfb": "application/octet-stream",
+  ".ttf": "font/ttf",
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
@@ -82,6 +85,39 @@ const STATE_FAILURES: Readonly<Record<string, { readonly status: number; readonl
   maintenance: { status: 503, body: { code: "platform_halt", module_code: "STUDIO-HALT-002" } },
   "server-error": { status: 500, body: { detail: "Traceback (most recent call last): KeyError 'app_id'" } },
 };
+/** An administrator on the page "Approvals" (ADR-0109): names, a warning, a long label. */
+const ruleEntry = (key: string, kind: string, name: string | null, problem: string | null = null, reachable = true): Readonly<Record<string, unknown>> => ({
+  key, origin: "rule", because: null, reachable, only_one: false,
+  alternatives: [{ kind, id: key, label: name === null ? null : { de: name, en: name }, problem }],
+});
+const ruleRow = (tier: string, choices: readonly string[], mode: string, entries: readonly unknown[], configured = false): Readonly<Record<string, unknown>> => ({
+  tier, choices, configured, mode, days: mode === "live_first" ? 14 : null, on_overdue: mode === "live_first" ? "revert_private" : null, entries,
+});
+const PROFILE_ROWS = [
+  ruleRow("T", ["none", "live_first", "before_use"], "before_use", [ruleEntry("team_reviewer", "role", null)]),
+  ruleRow("H", ["live_first", "before_use"], "before_use", [ruleEntry("data_owner", "role", null)]),
+];
+const ADMIN_ANSWERS: Readonly<Record<string, unknown>> = {
+  "GET /gw/v1/session": { user: { display_name: "Vera Beispiel", locale: "de", roles: ["platform_admin"], qualification: 2, department: "IT" }, csrf_token: "smoke-csrf" },
+  "GET /api/v1/approval-rules": {
+    version: 2, updated_at: "2026-12-01T09:00:00Z", updated_by_name: "Vera Beispiel", document: { tiers: {}, additional: [] }, four_eyes: "on", preset_name: "midsize",
+    rows: [
+      ruleRow("G", ["none"], "none", []),
+      ruleRow("T", ["none", "live_first", "before_use"], "live_first", [ruleEntry("g-1", "group", "Qualitätssicherung und Produktfreigabe Werk Nord", "group_empty", false), ruleEntry("u-1", "person", "Dr. Maximiliane Musterfrau-Beispielhausen")], true),
+      PROFILE_ROWS[1],
+      ruleRow("K", ["before_use"], "before_use", [ruleEntry("data_owner", "role", null), ruleEntry("dpo", "role", null)]),
+    ],
+    profile_rows: PROFILE_ROWS,
+    additional: [{ when: { kind: "connection", id: "warenwirtschaft" }, known: true, entry: ruleEntry("iso", "role", null) }],
+    pending_change: null, pending_document: null,
+    live_below: [{ app_id: APP.id, app_name: APP.name, app_slug: APP.slug, release_number: 3, tier: "T", needs: "before_use" }],
+  },
+  "GET /api/v1/approval-rules/options": {
+    roles: ["data_owner", "dpo", "iso", "peer", "team_reviewer"], directory: "ok",
+    groups: [{ id: "g-1", label: { de: "Qualitätssicherung und Produktfreigabe Werk Nord", en: "Quality assurance" } }],
+    connections: [{ id: "warenwirtschaft", label: { de: "warenwirtschaft", en: "warenwirtschaft" } }], data_sources: [], targets: [], teams: [],
+  },
+};
 export const STATE_CORRELATION_ID = "0193f2c4-7d1e-7a00-8000-00000000c0de";
 
 function scenario(req: IncomingMessage): string | undefined {
@@ -99,6 +135,9 @@ function stateAnswer(state: string | undefined, key: string): { status: number; 
     }
     return stateAnswer("empty", key);
   }
+  if (state === "admin") {
+    return key in ADMIN_ANSWERS ? { status: 200, body: ADMIN_ANSWERS[key] } : undefined;
+  }
   if (state === "empty") {
     if (key === "GET /api/v1/apps/catalog") return { status: 200, body: { items: [], next_page_token: null } };
     if (key === "GET /gw/v1/me/tasks") return { status: 200, body: { tasks: [], count: 0, overdue: 0, unavailable: [], hints: { de: [], en: [] } } };
@@ -108,6 +147,16 @@ function stateAnswer(state: string | undefined, key: string): { status: number; 
   if (failure !== undefined && key === "GET /api/v1/apps/catalog") return failure;
   return undefined;
 }
+
+/**
+ * The policy of the production console (`apps/console/nginx`), for specs that
+ * depend on it: they set the cookie `smoke_csp`. Inline styles stay allowed,
+ * because the nonce of a request exists only behind nginx.
+ */
+const CSP = /Content-Security-Policy "([^"]+)"/u
+  .exec(readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "../../../apps/console/nginx/security-headers.conf.template"), "utf8"))?.[1]
+  ?.replaceAll("${PAPAIA_STUDIO_USERCONTENT_URL}", "http://localhost:4731")
+  .replace("'nonce-$request_id'", "'unsafe-inline'");
 
 /** Pages served from a static file of the build at another path. */
 const ALIASES: Readonly<Record<string, string>> = { "/_kit/specimen": "/_kit/specimen.html" };
@@ -163,6 +212,11 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
   // `/` is the overview (S-25): the entry document, served as HTML.
   const path = url.pathname === "/" ? "/index.html" : (ALIASES[url.pathname] ?? url.pathname);
   const body = await staticFile(path);
+  if (/(?:^|;\s*)smoke_csp=1/u.test(req.headers.cookie ?? "")) {
+    if (CSP === undefined || CSP.includes("$")) throw new Error("the policy of the console was not understood");
+    // Scripts and workers carry it too, as from nginx.
+    res.setHeader("Content-Security-Policy", CSP);
+  }
   if (body !== undefined) {
     send(res, 200, TYPES[extname(path)] ?? "application/octet-stream", body);
     return;

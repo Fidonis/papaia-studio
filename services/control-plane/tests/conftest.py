@@ -15,6 +15,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import time
 import uuid
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
@@ -36,6 +37,9 @@ from papaia_studio_control_plane.app import create_app
 from papaia_studio_control_plane.context import AppContext, build_context
 from papaia_studio_control_plane.migrations import upgrade_head
 from papaia_studio_control_plane.settings import Settings
+
+# ``--import-mode=importlib`` leaves this directory out; test modules share helpers.
+sys.path.insert(0, str(Path(__file__).parent))
 
 ISSUER = "https://gateway.test"
 KID = "test-key"

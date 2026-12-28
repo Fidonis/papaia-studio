@@ -59,26 +59,26 @@ type ErrorKey =
   | "encode_failed"
   | "upload";
 
-function defaultGetUserMedia(): CaptureDialogProps["getUserMedia"] {
+export function defaultGetUserMedia(): CaptureDialogProps["getUserMedia"] {
   if (typeof navigator === "undefined") return undefined;
   const devices = navigator.mediaDevices as MediaDevices | undefined;
   if (devices === undefined || typeof devices.getUserMedia !== "function") return undefined;
   return (constraints) => devices.getUserMedia(constraints);
 }
 
-function cameraError(error: unknown): ErrorKey {
+export function cameraError(error: unknown): ErrorKey {
   const name = error instanceof DOMException || error instanceof Error ? error.name : "";
   if (name === "NotAllowedError" || name === "SecurityError") return "cameraDenied";
   if (name === "NotFoundError" || name === "OverconstrainedError") return "cameraMissing";
   return "cameraFailed";
 }
 
-function stopStream(stream: MediaStream | null): void {
+export function stopStream(stream: MediaStream | null): void {
   for (const track of stream?.getTracks() ?? []) track.stop();
 }
 
 /** Draws the prepared JPEG onto the preview canvas (the shell CSP allows no blob: images). */
-async function drawPreview(canvas: HTMLCanvasElement, photo: PreparedPhoto): Promise<void> {
+export async function drawPreview(canvas: HTMLCanvasElement, photo: PreparedPhoto): Promise<void> {
   if (typeof createImageBitmap !== "function") return;
   try {
     const bitmap = await createImageBitmap(photo.blob);

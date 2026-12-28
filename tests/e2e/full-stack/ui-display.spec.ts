@@ -83,7 +83,8 @@ test("the pages change by themselves, except for people who asked for less motio
   await expect(title).toHaveText("Rechnungen mit Handlungsbedarf", { timeout: 45_000 });
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.reload();
+  // The address keeps the page a display has reached; start at the first one again.
+  await page.goto(`/a/${app.slug}?view=display`);
   await expect(title).toHaveText("Rechnungen auf einen Blick", { timeout: 30_000 });
   await expect(page.frameLocator('iframe[name^="ty:"]').getByRole("button", { name: "Seiten automatisch wechseln" })).toBeVisible();
   await page.context().close();

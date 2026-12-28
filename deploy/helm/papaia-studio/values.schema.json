@@ -319,6 +319,12 @@
             "large"
           ]
         },
+        "fourEyes": {
+          "enum": [
+            "on",
+            "off"
+          ]
+        },
         "configFiles": {
           "type": "object",
           "propertyNames": {
@@ -1354,6 +1360,22 @@
           "type": "string",
           "maxLength": 1030,
           "pattern": "^((env:[A-Z][A-Z0-9_]{0,127})|(file:/\\S+))?$"
+        }
+      }
+    },
+    "documents": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "maxTokens": {
+          "type": "integer",
+          "minimum": 1024,
+          "maximum": 131072
+        },
+        "timeoutSeconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 125
         }
       }
     },

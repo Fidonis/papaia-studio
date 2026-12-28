@@ -265,6 +265,16 @@ def _doc(kind: str, spec: str, *, name: str = "x") -> str:
         ("BuilderClient", "{class_ceiling: internal}", "spec.name must name the program"),
         ("BuilderClient", "{name: Desk, max_class: internal}", "unknown fields in spec: max_class"),
         ("BuilderClient", "{name: Desk, enabled: 'no'}", "spec.enabled must be true or false"),
+        (
+            "LlmBackend",
+            "{location: eu, max_class: internal, models: {a: b}, images: 'yes'}",
+            "spec.images must be true or false",
+        ),
+        (
+            "LlmModel",
+            "{backends: [{location: eu, max_class: internal, images: 1}]}",
+            ".images must be true or false",
+        ),
         ("LlmModel", "{backends: []}", "at least one backend"),
         ("LlmModel", "{backends: [1]}", "must be a mapping"),
         ("LlmModel", "{backends: [{location: moon, max_class: internal}]}", "location"),

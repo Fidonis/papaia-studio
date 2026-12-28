@@ -9,12 +9,14 @@
  */
 import { Connection, type ConnectionOptions, type EventHandler } from "./connection.js";
 import { BridgeError, RateLimitedError, errorPayload } from "./errors.js";
-import { ERROR_CODES, isPlainObject, type ShellEventName } from "./protocol.js";
+import { ERROR_CODES, fieldErrors, isPlainObject, type ShellEventName } from "./protocol.js";
 import { ChatStream } from "./stream.js";
 import type {
   AppInfo,
   CallOptions,
+  CapturedDocument,
   CapturedPhoto,
+  CaptureDocumentOptions,
   CapturePhotoOptions,
   ChatDelta,
   ChatMessage,
@@ -24,8 +26,16 @@ import type {
   DataMetricRequest,
   DataMetricResult,
   DataMetricStatus,
+  DocumentFieldReading,
+  DocumentReading,
+  DocumentReadRequest,
   EgressChannel,
   EgressResult,
+  Assignee,
+  AssignmentState,
+  AssignmentStep,
+  EntryState,
+  PersonMark,
   FlowResult,
   FlowRunItem,
   FlowRunState,
@@ -33,12 +43,14 @@ import type {
   AttachableExportResult,
   ExportRequest,
   ExportResult,
+  InsertProcess,
   JsonObject,
   JsonValue,
   ListenOptions,
   MailPayload,
   NotifyRequest,
   OpenLinkOptions,
+  ProcessRequest,
   Row,
   SpeakOptions,
   SpeakResult,
@@ -50,6 +62,7 @@ import type {
   StoreInsertResult,
   StoreQueryOptions,
   StoreQueryResult,
+  SubmitResult,
   TaskCompleted,
   TaskCompletion,
   TaskContext,
@@ -113,11 +126,31 @@ export interface StudioClient {
      * decides to which day a `datetime` belongs.
      */
     aggregate(table: string, queries: readonly StoreAggregateQuery[], options?: { readonly timeZone?: string }, call?: CallOptions): Promise<readonly StoreAggregateResult[]>;
-    insert(table: string, rows: Row | readonly Row[], call?: CallOptions): Promise<StoreInsertResult>;
+    /**
+     * Adds rows. With `process`, the one row is handed over to a papaia Flow
+     * process in the same step (ADR-0104): the row is saved whatever becomes of
+     * the start, and `process` of the result says what did.
+     */
+    insert(table: string, rows: Row | readonly Row[], call?: CallOptions & { readonly process?: InsertProcess }): Promise<StoreInsertResult>;
     /** Updates matching rows. `where` must contain at least one condition. */
     update(table: string, where: Where, set: Row, call?: CallOptions): Promise<StoreCountResult>;
     /** Deletes matching rows. `where` must contain at least one condition. */
     delete(table: string, where: Where, call?: CallOptions): Promise<StoreCountResult>;
+    /**
+     * Assigns an entry to a person, or takes it back with `null` (ADR-0104). Needs
+     * the right to assign; the table declares `assignment`. The person then reads
+     * the entry and may write its confirmation columns, nobody else but holders of
+     * rights on all rows may. Naming somebody else empties these columns.
+     */
+    assign(table: string, id: string, assignee: string | null, call?: CallOptions): Promise<StoreCountResult>;
+    /** People an entry can be assigned to, for whoever may assign. `more`: narrow it with `search`. */
+    assignees(table: string, search?: string, call?: CallOptions): Promise<{ readonly people: readonly Assignee[]; readonly more: boolean }>;
+    /**
+     * Whom entries are assigned to and who did what when, at most 50 at a time.
+     * Entries the person may not read are left out. The filter
+     * `{_assigned: "me" | "nobody" | "somebody"}` of `query` finds them.
+     */
+    assignments(table: string, ids: readonly string[], call?: CallOptions): Promise<AssignmentState[]>;
   };
   /** Server-generated files (XLSX/CSV/PDF), delivered to the user by the shell. */
   readonly export: {
@@ -156,6 +189,14 @@ export interface StudioClient {
      * last 90 days, newest first, at most 20, with their state in Flow now.
      */
     runs(target: string, options?: CallOptions): Promise<FlowRunItem[]>;
+    /**
+     * Hands a saved row of the signed-in person over to a process, also again:
+     * one row starts at most one process, however often this is called. Fails
+     * with the reason when nothing was started; the row stays as it is.
+     */
+    submit(table: string, id: string, process: ProcessRequest, options?: CallOptions): Promise<SubmitResult>;
+    /** Hand-over state of up to 50 rows, in the order asked; rows the person may not read are left out. */
+    entries(table: string, ids: readonly string[], target: string, options?: CallOptions): Promise<EntryState[]>;
   };
   /**
    * The Flow step this app was opened for (S-18): an approval or a form step
@@ -189,6 +230,12 @@ export interface StudioClient {
      */
     capturePhoto(options?: CapturePhotoOptions): Promise<CapturedPhoto>;
     /**
+     * Asks the shell for a document: one or more photos, or a PDF whose pages
+     * the shell turns into photos. Needs the same permission as a photo and
+     * rejects like `capturePhoto`. Every page is an attachment of its own.
+     */
+    captureDocument(options?: CaptureDocumentOptions): Promise<CapturedDocument>;
+    /**
      * Reads one of this app's photos as a JPEG `Blob` (show it with
      * `URL.createObjectURL`). Reading raises the frame's data label to the
      * class of the `media` permission.
@@ -203,6 +250,18 @@ export interface StudioClient {
      * has no speech recognition: offer typing then.
      */
     listen(options?: ListenOptions): Promise<SpokenText>;
+  };
+  /** Documents read by a model that sees images (ADR-0103). */
+  readonly documents: {
+    /**
+     * Has a model copy the pages and fill in the declared fields. Needs the
+     * manifest permissions for photos and `{kind: llm, models: [<alias>], with_data: true}`.
+     * The result is model output: from then on changes, deletions and sends of
+     * this frame wait for the person, new rows do not. Rejects with code
+     * `method_not_allowed` and `messageKey` {@link NO_IMAGE_MODEL_KEY} when no
+     * backend of the model reads images.
+     */
+    read(request: DocumentReadRequest, options?: CallOptions): Promise<DocumentReading>;
   };
   /** Shell user-interface services. */
   readonly ui: {
@@ -414,6 +473,89 @@ function toFlowRunItems(value: unknown): FlowRunItem[] {
   });
 }
 
+function toSubmitResult(value: unknown): SubmitResult {
+  const r = asRecord(value);
+  if (r["status"] === "started" && typeof r["run_id"] === "string" && FLOW_ID.test(r["run_id"])) {
+    return { status: "started", runId: r["run_id"] };
+  }
+  if (r["status"] === "open") {
+    const fields = fieldErrors(r["fields"]);
+    return { status: "open", code: asString(r["code"]), messageKey: asString(r["message_key"]), ...(fields === undefined ? {} : { fields }) };
+  }
+  // Anything this version does not know may have started something.
+  return { status: "unclear", repeatable: r["status"] === "unclear" && r["repeatable"] === true };
+}
+
+const ENTRY_STATUS: ReadonlySet<string> = new Set(["open", "unclear", "submitted"]);
+
+function toEntryStates(value: unknown): EntryState[] {
+  const items = asRecord(value)["items"];
+  if (!Array.isArray(items)) {
+    throw protocolError();
+  }
+  return items.map((item: unknown): EntryState => {
+    const r = asRecord(item);
+    const status = r["status"];
+    const known = typeof status === "string" && (ENTRY_STATUS.has(status) || RUN_STATUS.has(status));
+    const runId = r["run_id"];
+    const at = r["at"];
+    return {
+      id: asString(r["id"]),
+      own: r["own"] === true,
+      status: known ? (status as EntryState["status"]) : "unknown",
+      ...(status === "unclear" ? { repeatable: r["repeatable"] === true } : {}),
+      ...(typeof runId === "string" && FLOW_ID.test(runId) ? { runId } : {}),
+      ...(typeof at === "string" && !Number.isNaN(Date.parse(at)) ? { at } : {}),
+      ...decisionOf(r["decision"]),
+    };
+  });
+}
+
+function toPersonMark(value: unknown): PersonMark {
+  const r = asRecord(value);
+  return {
+    me: r["me"] === true,
+    ...(typeof r["ref"] === "string" ? { ref: r["ref"] } : {}),
+    ...(typeof r["name"] === "string" ? { name: r["name"] } : {}),
+  };
+}
+
+const STEP_KINDS: ReadonlySet<string> = new Set(["assigned", "withdrawn", "changed", "confirmed"]);
+
+function toAssignmentStates(value: unknown): AssignmentState[] {
+  const items = asRecord(value)["items"];
+  if (!Array.isArray(items)) {
+    throw protocolError();
+  }
+  return items.map((item: unknown): AssignmentState => {
+    const r = asRecord(item);
+    const steps = r["steps"];
+    if (!Array.isArray(steps)) {
+      throw protocolError();
+    }
+    return {
+      id: asString(r["id"]),
+      ...(r["assignee"] === null ? {} : { assignee: toPersonMark(r["assignee"]) }),
+      ...(r["created_by"] === null ? {} : { createdBy: toPersonMark(r["created_by"]) }),
+      // A kind this version does not know is left out, not shown as something else.
+      steps: steps.map(asRecord).flatMap((step) => {
+        const kind = asString(step["kind"]);
+        if (!STEP_KINDS.has(kind)) return [];
+        const columns = step["columns"];
+        return [
+          {
+            kind: kind as AssignmentStep["kind"],
+            at: asString(step["at"]),
+            by: toPersonMark(step["by"]),
+            ...(step["to"] === undefined ? {} : { to: toPersonMark(step["to"]) }),
+            ...(Array.isArray(columns) ? { columns: columns.map(String) } : {}),
+          },
+        ];
+      }),
+    };
+  });
+}
+
 function toTaskCompleted(value: unknown): TaskCompleted {
   const r = asRecord(value);
   const taskId = asString(r["task_id"]);
@@ -538,6 +680,37 @@ function toCapturedPhoto(value: unknown): CapturedPhoto {
   };
 }
 
+const FIELD_STATES: ReadonlySet<unknown> = new Set(["read", "not_read", "unusable"]);
+const DOCUMENT_CHECKS: ReadonlySet<unknown> = new Set(["dangerous_goods", "hazardous_waste"]);
+const OPINIONS: ReadonlySet<unknown> = new Set(["yes", "no", "unclear"]);
+
+function toFieldReading(value: unknown): DocumentFieldReading {
+  const r = asRecord(value);
+  const found = r["value"];
+  const inText = r["in_text"];
+  if (!FIELD_STATES.has(r["status"]) || !isScalar(found) || (inText !== null && typeof inText !== "boolean")) {
+    throw protocolError();
+  }
+  return { status: r["status"] as DocumentFieldReading["status"], value: found, inText };
+}
+
+/** Maps a wire `document.read` result to {@link DocumentReading}. */
+function toDocumentReading(value: unknown): DocumentReading {
+  const r = asRecord(value);
+  const { pages, complete } = r;
+  const opinions = Object.entries(asRecord(r["opinions"]));
+  if (!Array.isArray(pages) || typeof complete !== "boolean" || !opinions.every(([name, said]) => DOCUMENT_CHECKS.has(name) && OPINIONS.has(said))) {
+    throw protocolError();
+  }
+  return {
+    pages: pages.map(asString),
+    complete,
+    fields: Object.fromEntries(Object.entries(asRecord(r["fields"])).map(([name, field]) => [name, toFieldReading(field)])),
+    opinions: Object.fromEntries(opinions),
+    model: asString(r["model"]),
+  };
+}
+
 /** Decodes the base64 payload of `media.read` into a JPEG blob. */
 /** Value of one base64 character (`A-Z`, `a-z`, `0-9`, `+`, `/`), or -1. */
 function sextet(code: number): number {
@@ -618,7 +791,14 @@ export function createClient(options: ClientOptions = {}): StudioClient {
   const connection = new Connection(options);
   const defaultTimeout = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const OPEN_LINK_TIMEOUT_MS = 10 * 60_000;
+  /** The shell may ask the person first; each request itself is limited in the bridge. */
+  const asking = (o?: CallOptions): CallOptions => ({
+    timeoutMs: o?.timeoutMs ?? OPEN_LINK_TIMEOUT_MS,
+    ...(o?.signal === undefined ? {} : { signal: o.signal }),
+  });
   const llmTimeout = options.llmTimeoutMs ?? DEFAULT_LLM_TIMEOUT_MS;
+  // The gateway ends a reading after 125 s at the latest; its answer should still arrive.
+  const documentTimeout = Math.max(llmTimeout, 130_000);
   const retry = options.retry ?? NO_RETRY;
 
   async function call(
@@ -733,23 +913,40 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         }
         return results.map(toAggregateResult);
       },
-      async insert(table: string, rows: Row | readonly Row[], o?: CallOptions): Promise<StoreInsertResult> {
+      async insert(table: string, rows: Row | readonly Row[], o?: CallOptions & { readonly process?: InsertProcess }): Promise<StoreInsertResult> {
         const list: readonly Row[] = Array.isArray(rows) ? rows : [rows as Row];
-        const r = asRecord(await call("store.insert", { table, rows: list }, o));
+        const process = o?.process;
+        const r = asRecord(await call("store.insert", compact({ table, rows: list, process }), process === undefined ? o : asking(o)));
         const ids = r["ids"];
         if (!Array.isArray(ids) || !ids.every((id) => typeof id === "string")) {
           throw protocolError();
         }
         // Only the shell's offline queue answers `queued: true` (contract C2).
-        return r["queued"] === true ? { ids, queued: true } : { ids };
+        if (r["queued"] === true) return { ids, queued: true };
+        return r["process"] === undefined ? { ids } : { ids, process: toSubmitResult(r["process"]) };
       },
       async update(table: string, where: Where, set: Row, o?: CallOptions): Promise<StoreCountResult> {
-        const r = asRecord(await call("store.update", { table, where, set }, o));
+        const r = asRecord(await call("store.update", { table, where, set }, asking(o)));
         return { count: asCount(r["count"]) };
       },
       async delete(table: string, where: Where, o?: CallOptions): Promise<StoreCountResult> {
-        const r = asRecord(await call("store.delete", { table, where }, o));
+        const r = asRecord(await call("store.delete", { table, where }, asking(o)));
         return { count: asCount(r["count"]) };
+      },
+      async assign(table: string, id: string, assignee: string | null, o?: CallOptions): Promise<StoreCountResult> {
+        const r = asRecord(await call("store.assign", { table, id, assignee }, asking(o)));
+        return { count: asCount(r["count"]) };
+      },
+      async assignees(table: string, search?: string, o?: CallOptions): Promise<{ readonly people: readonly Assignee[]; readonly more: boolean }> {
+        const r = asRecord(await call("store.assignees", compact({ table, search: search === "" ? undefined : search }), o));
+        const people = r["people"];
+        if (!Array.isArray(people)) {
+          throw protocolError();
+        }
+        return { people: people.map(asRecord).map((p) => ({ ref: asString(p["ref"]), name: asString(p["name"]) })), more: r["more"] === true };
+      },
+      async assignments(table: string, ids: readonly string[], o?: CallOptions): Promise<AssignmentState[]> {
+        return ids.length === 0 ? [] : toAssignmentStates(await call("store.assignments", { table, ids }, o));
       },
     },
     export: {
@@ -795,7 +992,7 @@ export function createClient(options: ClientOptions = {}): StudioClient {
     },
     egress: {
       async send(channel: EgressChannel, target: string, payload: MailPayload | JsonObject, o?: CallOptions): Promise<EgressResult> {
-        const r = asRecord(await call("egress.send", { channel, target, payload }, o));
+        const r = asRecord(await call("egress.send", { channel, target, payload }, asking(o)));
         return {
           delivered: r["delivered"] === true,
           ...(typeof r["recipients"] === "number" ? { recipients: r["recipients"] } : {}),
@@ -805,10 +1002,10 @@ export function createClient(options: ClientOptions = {}): StudioClient {
     },
     flow: {
       async start(target: string, input?: JsonObject, o?: CallOptions): Promise<FlowResult> {
-        return toFlowResult(await call("egress.send", { channel: "flow", target, payload: input ?? {} }, o));
+        return toFlowResult(await call("egress.send", { channel: "flow", target, payload: input ?? {} }, asking(o)));
       },
       async signal(target: string, correlation: string, payload?: JsonObject, o?: CallOptions): Promise<FlowResult> {
-        return toFlowResult(await call("egress.send", { channel: "flow", target, payload: { correlation, payload: payload ?? {} } }, o));
+        return toFlowResult(await call("egress.send", { channel: "flow", target, payload: { correlation, payload: payload ?? {} } }, asking(o)));
       },
       async run(target: string, runId: string, o?: CallOptions): Promise<FlowRunState> {
         return toFlowRunState(await call("flow.run", { target, run_id: runId }, o));
@@ -816,13 +1013,19 @@ export function createClient(options: ClientOptions = {}): StudioClient {
       async runs(target: string, o?: CallOptions): Promise<FlowRunItem[]> {
         return toFlowRunItems(await call("flow.runs", { target }, o));
       },
+      async submit(table: string, id: string, process: ProcessRequest, o?: CallOptions): Promise<SubmitResult> {
+        return toSubmitResult(await call("flow.submit", compact({ table, id, target: process.target, fields: process.fields, link: process.link }), asking(o)));
+      },
+      async entries(table: string, ids: readonly string[], target: string, o?: CallOptions): Promise<EntryState[]> {
+        return ids.length === 0 ? [] : toEntryStates(await call("flow.entries", { table, ids, target }, o));
+      },
     },
     task: {
       async context(o?: CallOptions): Promise<TaskContext> {
         return toTaskContext(await call("task.context", {}, o));
       },
       async complete(completion: TaskCompletion, o?: CallOptions): Promise<TaskCompleted> {
-        return toTaskCompleted(await call("task.complete", compact({ decision: completion.decision, fields: completion.fields }), o));
+        return toTaskCompleted(await call("task.complete", compact({ decision: completion.decision, fields: completion.fields }), asking(o)));
       },
     },
     media: {
@@ -833,6 +1036,17 @@ export function createClient(options: ClientOptions = {}): StudioClient {
           ...(o?.signal === undefined ? {} : { signal: o.signal }),
         };
         return toCapturedPhoto(await call("media.capture", compact({ max_edge: o?.maxEdge }), options));
+      },
+      async captureDocument(o?: CaptureDocumentOptions): Promise<CapturedDocument> {
+        const options: CallOptions = {
+          timeoutMs: o?.timeoutMs ?? OPEN_LINK_TIMEOUT_MS,
+          ...(o?.signal === undefined ? {} : { signal: o.signal }),
+        };
+        const r = asRecord(await call("media.document", compact({ max_edge: o?.maxEdge, max_pages: o?.maxPages }), options));
+        if (!Array.isArray(r["pages"]) || r["pages"].length === 0) {
+          throw protocolError();
+        }
+        return { pages: r["pages"].map(toCapturedPhoto) };
       },
       async read(attachmentId: string, o?: CallOptions): Promise<Blob> {
         return toPhotoBlob(await call("media.read", { attachment_id: attachmentId }, o));
@@ -845,6 +1059,17 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         };
         const r = asRecord(await call("media.listen", compact({ language: o?.language, max_seconds: o?.maxSeconds }), options));
         return { text: asString(r["text"]), language: asString(r["language"]) };
+      },
+    },
+    documents: {
+      async read(request: DocumentReadRequest, o?: CallOptions): Promise<DocumentReading> {
+        const params = {
+          model: request.model,
+          ...(request.text === undefined ? { attachments: request.pages } : { text: request.text }),
+          fields: request.fields.map((f) => compact({ name: f.name, label: f.label, type: f.type, options: f.options, hint: f.hint })),
+          ...(request.checks === undefined ? {} : { checks: request.checks }),
+        };
+        return toDocumentReading(await call("document.read", params, o, documentTimeout));
       },
     },
     ui: {
@@ -885,7 +1110,7 @@ export function createClient(options: ClientOptions = {}): StudioClient {
         if (status !== "draft" && status !== "team" && status !== "reviewed") {
           throw protocolError();
         }
-        return { slug: asString(r["slug"]), name: asString(r["name"]), version: asString(r["version"]), status, ...(typeof r["speech"] === "boolean" ? { speech: r["speech"] } : {}) };
+        return { slug: asString(r["slug"]), name: asString(r["name"]), version: asString(r["version"]), status, ...(typeof r["speech"] === "boolean" ? { speech: r["speech"] } : {}), ...(Array.isArray(r["image_models"]) ? { imageModels: r["image_models"].map(asString) } : {}), ...(isPlainObject(r["tables"]) ? { tables: Object.fromEntries(Object.entries(r["tables"]).map(([name, rights]) => [name, Array.isArray(rights) ? rights.map(asString) : []])) } : {}) };
       },
     },
     on: (event, handler) => connection.on(event, handler),

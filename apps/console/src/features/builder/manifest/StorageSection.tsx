@@ -10,7 +10,7 @@ import { Button } from "../../../components/Button";
 import { Checkbox, FormSection, SelectField, TextField } from "../../../components/Form";
 import { useI18n } from "../../../i18n";
 import { At, GovNote } from "./controls";
-import { AUDIENCE, type GrantChoices, grantChoices, grantsFor, OWNER, setOwnRows, toggle } from "./grants";
+import { AUDIENCE, type GrantChoices, grantChoices, grantsFor, OWNER, setAssign, setOwnRows, toggle } from "./grants";
 import { type Data, isRecord, items, permissions, storeTables, strings, text, useForm } from "./model";
 import { propertyPattern, schemaEnum } from "./schema";
 import { classRank, errorProp, numberValue, tableClass } from "./sections";
@@ -117,8 +117,9 @@ function Column({ tableIndex, columnIndex, column }: { readonly tableIndex: numb
 
 /** "Who may read / who may write": choices of the owners and directory groups (spec S-10, ADR-0093). */
 function TableGrants({ index, table }: { readonly index: number; readonly table: Data }): ReactNode {
-  const { edit, issue, options, readOnly } = useForm();
+  const { edit, issue, options, otherGroups = [], readOnly } = useForm();
   const { t } = useI18n();
+  const [added, setAdded] = useState<readonly string[]>([]);
   const path: Path = [...TABLES, index, "grants"];
   const choices = grantChoices(table);
   const teams = options?.teams ?? [];
@@ -130,7 +131,9 @@ function TableGrants({ index, table }: { readonly index: number; readonly table:
     { id: AUDIENCE, label: t("manifestForm.storage.grants.audience") },
     ...teams.map((tm) => ({ id: tm.name, label: tm.display_name })),
     ...extra.map((id) => ({ id, label: choices.labels[id] ?? id })),
+    ...otherGroups.filter((group) => added.includes(group.id) && !extra.includes(group.id)),
   ];
+  const more = otherGroups.filter((group) => !subjects.some((subject) => subject.id === group.id));
   const write = (next: GrantChoices): void => {
     edit((e) => { e.set(path, grantsFor(next), { flowMaps: true }); });
   };
@@ -153,12 +156,35 @@ function TableGrants({ index, table }: { readonly index: number; readonly table:
     <At path={path}>
       <GovNote>{t(empty ? "manifestForm.storage.grants.ownerOnly" : "manifestForm.storage.grants.review")}</GovNote>
       {issue(path) === undefined ? null : <p className="field__error">{issue(path)}</p>}
+      {more.length === 0 || readOnly ? null : (
+        <SelectField
+          label={t("manifestForm.storage.grants.addGroup")}
+          hint={t("manifestForm.storage.grants.addGroupHint")}
+          value=""
+          options={[{ value: "", label: t("manifestForm.storage.grants.addGroupChoose") }, ...more.map((group) => ({ value: group.id, label: group.label }))]}
+          onChange={(id) => { if (id !== "") setAdded([...added, id]); }}
+        />
+      )}
       <div className="manifest-row">
         {list("read", t("manifestForm.storage.grants.read"))}
         {list("write", t("manifestForm.storage.grants.write"))}
       </div>
+      {choices.assigned ? (
+        <fieldset className="manifest-subgroup">
+          <legend>{t("manifestForm.storage.grants.assign")}</legend>
+          {subjects.map((subject) => (
+            <Checkbox
+              key={subject.id}
+              label={subject.label}
+              checked={choices.assign.includes(subject.id)}
+              disabled={readOnly || empty}
+              onChange={(on) => { write(setAssign(choices, subject.id, on, subject.id === OWNER || subject.id === AUDIENCE ? undefined : subject.label)); }}
+            />
+          ))}
+        </fieldset>
+      ) : null}
       <Checkbox
-        label={t("manifestForm.storage.grants.ownRows")}
+        label={t(choices.assigned ? "manifestForm.storage.grants.involvedRows" : "manifestForm.storage.grants.ownRows")}
         description={t("manifestForm.storage.grants.ownRowsHint")}
         checked={choices.ownRows}
         disabled={readOnly || empty}

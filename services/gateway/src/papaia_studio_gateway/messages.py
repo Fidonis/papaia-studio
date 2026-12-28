@@ -166,6 +166,12 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "wenn Sie ihn bestätigt haben, und diese App kann die Bestätigung noch nicht einholen. "
         "Es wurde nichts geändert.",
     ),
+    "entry_changed": (
+        "The entry is saved, but it is no longer what you entered. Hand it over once more: you "
+        "will then see what is sent.",
+        "Der Eintrag ist gespeichert, entspricht aber nicht mehr Ihrer Eingabe. Übergeben Sie ihn "
+        "noch einmal: Dann sehen Sie, was gesendet wird.",
+    ),
     # Dashboard figures from papaia Data (S-16; codes STUDIO-DATA-001 to -005).
     "data_metric_unbound": (
         "This app does not show this figure from Data. Ask the person responsible for the app.",
@@ -289,9 +295,45 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "Die Aufnahme konnte nicht in Text umgewandelt werden. Bitte versuchen Sie es noch einmal "
         "oder tippen Sie stattdessen.",
     ),
+    "document_no_image_model": (
+        "The model of this app cannot read images, so documents cannot be read. The "
+        "administrators have to set up a model that reads images and mark it in the model "
+        "catalog. You can fill in the fields yourself until then.",
+        "Das Modell dieser App kann keine Bilder lesen, deshalb lassen sich keine Dokumente "
+        "auslesen. Die Verwaltung muss ein Modell einrichten, das Bilder liest, und es im "
+        "Modellkatalog kennzeichnen. Bis dahin können Sie die Felder selbst ausfüllen.",
+    ),
+    "document_failed": (
+        "The document could not be read this time. Please try again or fill in the fields "
+        "yourself.",
+        "Das Dokument konnte diesmal nicht gelesen werden. Bitte versuchen Sie es noch einmal "
+        "oder füllen Sie die Felder selbst aus.",
+    ),
+    "document_too_long": (
+        "The document holds more text than can be read at once, so nothing was taken over. Use "
+        "fewer pages or fill in the fields yourself.",
+        "Das Dokument enthält mehr Text, als auf einmal gelesen werden kann. Es wurde nichts "
+        "übernommen. Verwenden Sie weniger Seiten oder füllen Sie die Felder selbst aus.",
+    ),
+    "document_too_large": (
+        "The pages are too large together. Use fewer pages.",
+        "Die Seiten sind zusammen zu groß. Verwenden Sie weniger Seiten.",
+    ),
     "attachment_unknown": (
         "The attachment does not exist or belongs to another app.",
         "Der Anhang existiert nicht oder gehört zu einer anderen App.",
+    ),
+    "assignee_unknown": (
+        "This person cannot take the entry: they cannot open the app or may not edit its entries.",
+        "Diese Person kann den Eintrag nicht übernehmen: Sie kann die App nicht öffnen "
+        "oder darf darin keine Einträge bearbeiten.",
+    ),
+    "assignment_limit": (
+        "This entry has been assigned so often that it cannot be assigned again. Enter it anew "
+        "and assign the new entry. The history of this one is kept.",
+        "Dieser Eintrag wurde so oft zugewiesen, dass er sich nicht noch einmal zuweisen lässt. "
+        "Legen Sie ihn neu an und weisen Sie den neuen Eintrag zu. Der Verlauf dieses Eintrags "
+        "bleibt erhalten.",
     ),
     "offline_entry_expired": (
         "This entry was saved offline more than 72 hours ago and was discarded.",
@@ -332,6 +374,12 @@ _REASON_TEXTS: dict[str, tuple[str, str]] = {
         "later or ask the administrators.",
         "Flow steht Studio derzeit nicht zur Verfügung. Es wurde nichts gesendet; bitte "
         "versuchen Sie es später erneut oder wenden Sie sich an die Verwaltung.",
+    ),
+    "flow_target_missing": (
+        "The administration has not enabled this process for apps yet. Nothing was started; the "
+        "entry can be handed over later.",
+        "Die Verwaltung hat diesen Ablauf noch nicht für Apps freigeschaltet. Es wurde nichts "
+        "gestartet; der Eintrag lässt sich später übergeben.",
     ),
     "flow_process_enabled": (
         "This workflow is already enabled for apps.",

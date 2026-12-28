@@ -73,8 +73,14 @@ Role `privacy_coordinator`, available from 0.2:
 1. Open a request with an external reference (ticket number). Searches without reference are
    impossible.
 2. Search by identifiers (name, e-mail, personnel number, principal id) across app stores
-   (columns flagged `personal: true` and `principal` columns).
-3. Results are shown per app; **export requires a second person** (four eyes).
+   (columns flagged `personal: true` and `principal` columns). Identifiers match exactly; only an
+   e-mail address matches without regard to case.
+   Rows the person **wrote** without being named in them are listed separately, by the author the
+   store records with every row. They are part of a copy. **An erasure leaves them in place**, because
+   they are records of the app, such as an order; the request says so to both sides. Where such a row
+   holds personal details, the people responsible for the app delete it there.
+3. Results are shown per app; **export requires an approval**, by a second person while the
+   platform four-eyes setting is on ([four-eyes.md](../governance/four-eyes.md)).
 4. Erasure deletes or anonymises matching rows; it is recorded in the **deletion journal** with
    request reference, apps, tables and row keys — not the deleted content.
 5. Every step is a trail event; the DPO is notified.
@@ -93,6 +99,15 @@ enable a process, favourites and recently used apps.
   principal id before anybody approves.
 - Coordinators see the number of entries per list before they approve. The copy contains the entries; an
   approved erasure deletes exactly those the search found and records each one in the erasure journal.
+- **People who may approve** ([ADR-0109](../adr/0109-administrators-decide-who-approves-a-version.md)): the
+  approval rules name people, and every version and review keeps the names of those who could have
+  approved it. The copy says where the person is named. An erasure replaces account id and name by the
+  person's pseudonym of the audit trail, in the rules, in changes of the rules, in versions and in reviews. Which
+  approvals were needed and which decisions were made stays; a decision the person gave is a record the
+  organisation keeps (below). A rule that named the person lets nobody pass: versions wait, the page
+  "Approvals" warns and administrators get a task.
+- **Copies of apps** keep who worked on the original only as pseudonyms of the audit trail, without account id or name.
+  Separation of duties needs them, also after the original was erased.
 - The processes themselves are records of papaia Flow and stay there. Ask for access or erasure in Flow
   separately.
 - A request opened before this version names no lists. Open a new one to cover them.
@@ -117,16 +132,19 @@ without a ticket, what the platform holds about them:
 | Profile | Display name, department, number of groups, platform roles |
 | Qualifications | Level, how it was obtained (module, import, attribute), date, valid until |
 | Apps | Apps the person owns or co-owns, with the role; number of legacy tools registered by them |
-| Data in apps | Per app and table: the **number** of rows that refer to the person (the same subject search the privacy coordinator uses, limited to the person's own identifier; counts only, no content) |
+| Data in apps | Per app and table: the **number** of rows that name the person or that they wrote (the same subject search the privacy coordinator uses, limited to the person's own identifiers: principal id, and the user name where it is an e-mail address; counts only, no content) |
 | Works-council mail reminder | Only for holders of a works-council role with a subscription (M8, ADR-0056): masked address of the sign-in (stored sealed), on/off, overview cadence, immediate announcements, language, stored since, last mail, number of composed mails still waiting and of periods already served (those rows keep no address or text) |
 | Requests | The person's own access, correction and erasure requests with their status and, once decided, the reason the privacy coordinator gave |
 | What is not stored about you | No access log with your identity (logs are pseudonymised), no content of your work in apps, no keystrokes, no screen time |
 
 Two buttons create requests: **Request a copy** (Art. 15) and **Request erasure** (Art. 17). Both
-need a fresh sign-in. The request lands with the privacy coordinator, marked "from the person",
-and is completed with the same four-eyes flow as above (search, second person for export or
-erasure, deletion journal). The person sees the status change; the copy is handed over by the
-privacy coordinator through the organisation's usual secure channel.
+need a fresh sign-in. The request lands with the privacy coordinator, with the name of the person and
+their note,
+and is completed with the same four-eyes flow as above (search, approval of export or
+erasure, deletion journal). The copy also contains the profile, qualifications and the apps the person
+is responsible for. The person sees the status change; the copy is handed over by the
+privacy coordinator through the organisation's usual secure channel. A finished request stays on the page
+as the record for the file: what was covered, when it was completed and who confirmed it.
 
 Limits to explain in the privacy notice:
 
@@ -175,6 +193,18 @@ Uploads are the most likely path for shadow copies (resolves RF-02, ADR-0007):
 - column detection warns about names, e-mail addresses, IBANs, dates of birth; Art. 9 patterns
   block,
 - never shareable directly; a data owner can turn a file into a classified *view from file*.
+
+## Reading documents
+
+Off until a backend of the model catalog is marked `images: true` ([documents.md](../guides/documents.md),
+[ADR-0103](../adr/0103-documents-read-by-a-model-and-checked-by-rules.md)). With it:
+
+- The whole page goes to the model, with every name, signature and note on it, also those no field asks for.
+  The class of the app's table has to cover that; it decides which backend may read the page.
+- What the backend logs or stores is decided by its operator. Check this before switching on, and conclude a
+  processor agreement when it is not your own (Art. 28).
+- Every page is stored as a photo of the app, with its retention, erasure and access. Pages of a document
+  that was read and then discarded stay until then: set `metadata.retention_days`.
 
 ## Voice input
 

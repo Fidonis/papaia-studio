@@ -3,7 +3,7 @@
  * Studio may build apps, each with a switch and a ceiling.
  *
  * Switching off, lowering and renaming apply at once; adding, switching on and
- * raising wait for a second platform administrator. The server decides which of
+ * raising wait for an approval. The server decides which of
  * the two it is, so the page says what the answer says. The switch for all
  * programs together stays in the preset (`builder_clients_enabled`).
  */

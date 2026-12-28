@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { Column, ScreensV1, VoiceCommand } from "../src/index.js";
-import { commandsOf, dateRangeOptions, draftFromWords, examplesOf, filterValue, matchCommand, matchOption, withoutFullStop, type FilterOption } from "../src/render/commands.js";
+import { commandsIn, commandsOf, dateRangeOptions, draftFromWords, examplesOf, filterValue, matchCommand, matchOption, withoutFullStop, type FilterOption } from "../src/render/commands.js";
 import { shortened } from "../src/render/voice.js";
 
 const COMMANDS: VoiceCommand[] = [
@@ -42,6 +42,19 @@ describe("matchCommand", () => {
     expect(result("Auftragsliste")).toBe("unknown");
     expect(result("Überregional")).toBe("unknown");
     expect(result("?!")).toBe("unknown");
+  });
+
+  it("reports words that a command found inside a sentence does not use", () => {
+    const ignored = (text: string): unknown => {
+      const match = matchCommand(text, commandsOf(screens(), "de"));
+      return match.kind === "command" ? [match.command.phrase, match.ignored] : match.kind;
+    };
+    expect(ignored("Wie viele Aufträge haben wir in Atlantis?")).toEqual(["Wie viele Aufträge", "in Atlantis"]);
+    expect(ignored("Heute: wie viele Aufträge nicht bezahlt")).toEqual(["Wie viele Aufträge", "Heute … nicht bezahlt"]);
+    expect(ignored("Wie viele Aufträge gibt es denn?")).toEqual(["Wie viele Aufträge", ""]);
+    expect(ignored("Kannst du mir die Aufträge zeigen")).toEqual(["Aufträge", ""]);
+    expect(ignored("nur Nord im Mai")).toEqual(["nur Nord", "im Mai"]);
+    expect(commandsIn("Wie viele Aufträge in Region Nord", commandsOf(screens(), "de")).map((c) => c.phrase)).toEqual(["Wie viele Aufträge", "Region Nord", "Aufträge", "Region"]);
   });
 
   it("keeps dictated words as written, whatever they contain", () => {

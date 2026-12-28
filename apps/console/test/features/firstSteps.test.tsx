@@ -332,7 +332,7 @@ const SHARE_ROUTES: Record<string, unknown> = {
   "GET /api/v1/apps/app-1/share-options": {
     directory: "ok",
     audiences: ["only_me", "persons", "idp_group", "organisation"],
-    groups: [{ id: VERTRIEB, label: { de: "Vertrieb", en: "Sales" }, mine: true }],
+    groups: [{ id: VERTRIEB, path: "/vertrieb", label: { de: "Vertrieb", en: "Sales" }, mine: true }],
     connections: [],
     tables: [],
   },

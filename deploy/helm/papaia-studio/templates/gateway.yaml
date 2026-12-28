@@ -145,6 +145,11 @@ spec:
             - name: PAPAIA_STUDIO_SPEECH_TIMEOUT
               value: {{ .Values.speech.timeoutSeconds | quote }}
             {{- end }}
+            # Reading documents (ADR-0103)
+            - name: PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS
+              value: {{ .Values.documents.maxTokens | int64 | quote }}
+            - name: PAPAIA_STUDIO_DOCUMENT_TIMEOUT
+              value: {{ .Values.documents.timeoutSeconds | quote }}
             {{- if .Values.flowTasks.enabled }}
             - name: PAPAIA_STUDIO_FLOW_TASKS_ENABLED
               value: "true"

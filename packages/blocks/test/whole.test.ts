@@ -269,7 +269,7 @@ describe("blocks over a long table", () => {
     expect(block("k").querySelector(".pb-spark")?.getAttribute("aria-label")).toContain("Apr 2026: 10; May 2026: 3,489");
     expect(texts(block("c"), "tbody tr")).toEqual(["usual2,489", "newest1,000", "old10"]);
     expect(texts(block("s"), ".pb-state-counts li")).toEqual(["Old: 10", "No state: 2489", "New: 1"]);
-    expect(texts(block("s"), ".pb-notes li")).toEqual(["The numbers cover all 2,500 entries. The list shows 3 of the latest 2,000, the most urgent first."]);
+    expect(texts(block("s"), ".pb-notes li")).toEqual(["The numbers cover all 2,500 entries. The list shows 3 of the latest 2,000, ordered by state. Within a state the order of the data source applies."]);
     expect(texts(block("t"), "tbody tr:first-child > *")).toEqual(["newest", "1,000", "10 May 2026"]);
     expect(texts(block("t"), ".pb-count")).toEqual(["Latest 2,000 of 2,500"]);
     const search = block("t").querySelector("input[type=search]");
@@ -391,7 +391,8 @@ describe("blocks over a long table", () => {
     [...root.querySelectorAll("button")].find((b) => b.textContent === "Refresh")?.click();
     await flush();
     expect(calls()).toBeLessThanOrEqual(2 * first);
-  });
+    // 2500 rows and ten blocks: a second on a desktop, over five on a busy CI runner. The number of calls is the point.
+  }, 20_000);
 
   it("an entry added here counts at once", async () => {
     const screens = app([...BOARD, { id: "form", type: "form", table: "orders", fields: [{ column: "name" }, { column: "amount" }] }]);

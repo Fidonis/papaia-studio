@@ -96,6 +96,7 @@ export const REVIEWS: ReviewSummary[] = [
     kind: "pre",
     status: "open",
     required_roles: ["team_reviewer", "data_owner"],
+    entries: [],
     decisions: [],
     claimed_by: null,
     claimed_by_me: false,

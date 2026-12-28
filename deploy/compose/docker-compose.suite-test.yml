@@ -17,6 +17,8 @@
 #   personal area.
 # - The gateway reads the state folder of the core (suite-double/run/state), empty
 #   at the start. The suite puts the lock of a platform update there.
+# - `vision-stub` stands in for a model that reads images: it knows the pictures of
+#   tests/document-check and reads nothing (driver-story.spec.ts adds its alias).
 # - The builder MCP server carries its suite name as a network alias.
 #
 # prepare.sh copies the catalog into suite-double/run (ignored by Git), because
@@ -49,6 +51,40 @@ services:
     networks:
       shell:
         aliases: [papaia-studio-builder-mcp]
+
+  vision-stub:
+    profiles: [dev]
+    image: ${PAPAIA_STUDIO_IMAGE_REGISTRY:-ghcr.io/fidonis}/papaia-studio-gateway:${PAPAIA_STUDIO_VERSION:-0.3.0}
+    entrypoint: ["python", "/stub/stub.py", "--host", "0.0.0.0", "--port", "8099"]
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    init: true
+    logging:
+      driver: json-file
+      options: {max-size: "10m", max-file: "5"}
+    environment:
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    volumes:
+      - ../../tests/document-check:/stub:ro
+    # The gateway reaches it; it reaches nothing outside.
+    networks: [connectors]
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8099), 3).close()"
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 5s
+    deploy:
+      resources:
+        limits: {cpus: "0.25", memory: 160M}
 
   suite-double:
     profiles: [dev]

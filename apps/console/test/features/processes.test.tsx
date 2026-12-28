@@ -5,14 +5,14 @@
  */
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { validateScreens } from "@papaia-studio/blocks";
+import { starterScreens, validateScreens } from "@papaia-studio/blocks";
 import { describe, expect, it, vi } from "vitest";
 
 import type { FlowProcess } from "../../src/api/gateway";
 import type { Draft } from "../../src/api/types";
-import { fieldsOf, firstStart, hasChanged, processOf, startOf, targetName } from "../../src/features/builder/processes/api";
+import { fieldsOf, firstStart, hasChanged, isUnfilled, mapFields, processOf, startOf, targetName } from "../../src/features/builder/processes/api";
 import { REQUIRED_TEMPLATE_FILES } from "../../src/features/builder/simple/bundle";
-import { addBlock, type DefaultTexts, paletteFor, type Screens, SCREENS_PATH, serialiseScreens, toRuntime } from "../../src/features/builder/simple/model";
+import { addBlock, type DefaultTexts, type FormBlock, fromRuntime, paletteFor, processTargets, type Screens, SCREENS_PATH, serialiseScreens, toRuntime, usages, withoutColumn } from "../../src/features/builder/simple/model";
 import { APP } from "../fixtures";
 import { axe, json, present, type Recorded, renderApp, type Rendered } from "../utils";
 
@@ -266,5 +266,86 @@ describe("start tile", () => {
     await screen.findByRole("button", { name: /^Checklist/u });
     await waitFor(() => { expect(calls.some((c) => c.url === "/gw/v1/flow/processes")).toBe(true); });
     expect(screen.queryByRole("button", { name: /^Request with approval/u })).toBeNull();
+  });
+});
+
+const ORDER: FlowProcess = {
+  ...LEAVE,
+  workflow: "driver-order",
+  title: { de: "Fahrauftrag", en: "Driver order" },
+  target: "orders-live",
+  fields: [
+    { name: "customer", type: "text", label: "Customer", required: true, options: [] },
+    { name: "due_on", type: "date", label: "Due", required: true, options: [] },
+    { name: "pallets", type: "number", label: "Pallets", required: false, options: [] },
+    { name: "driver", type: "text", label: "Driver", required: true, options: [] },
+    { name: "order_link", type: "text", label: "Address of the order", required: false, options: [] },
+  ],
+};
+const ORDERS: Screens = fromRuntime(starterScreens("orders", { locale: "en" }));
+const formOf = (screens: Screens): FormBlock => {
+  const form = screens.screens.flatMap((x) => x.blocks).find((b) => b.type === "form");
+  if (form?.type !== "form") throw new Error("no form");
+  return form;
+};
+
+describe("entries handed over to a workflow (ADR-0104)", () => {
+  it("maps columns by name and type, keeps the author's choice and finds the field for the link", () => {
+    const columns = ORDERS.tables?.[0]?.columns ?? [];
+    const mapped = mapFields(ORDER, columns);
+    expect(mapped).toEqual({ target: "orders-live", fields: [{ name: "customer", column: "customer" }, { name: "due_on", column: "due_on" }, { name: "pallets", column: "pallets" }], link: "order_link" });
+    expect(ORDER.fields.filter((f) => isUnfilled(f, mapped)).map((f) => f.name)).toEqual(["driver"]);
+    const own = mapFields(ORDER, columns, { target: "x", fields: [{ name: "driver", column: "goods" }, { name: "due_on", column: "photo" }] });
+    expect(own.fields).toContainEqual({ name: "driver", column: "goods" });
+    // A photo never fits: the link leads to it.
+    expect(own.fields).toContainEqual({ name: "due_on", column: "due_on" });
+  });
+
+  it("knows the workflow of a form, and that a list of entries uses its table", () => {
+    expect(processTargets(ORDERS)).toEqual(["driver-orders"]);
+    expect(usages(ORDERS, { table: "orders" }).map((b) => b.type)).toContain("requests");
+    const form = withoutColumn(formOf(ORDERS), "orders", "goods");
+    expect(form).toMatchObject({ process: { fields: expect.not.arrayContaining([{ name: "goods", column: "goods" }]) as unknown } });
+    expect(withoutColumn({ id: "l", type: "requests", target: "t", table: "orders", labelColumn: "goods", columns: ["goods"] }, "orders", "goods")).toEqual({ id: "l", type: "requests", target: "t", table: "orders" });
+  });
+
+  it("is set up without code: the workflow, its fields, the list and the device", async () => {
+    const { calls, container } = open(ORDERS, { state: "ready", items: [EXPENSES, ORDER] });
+    await userEvent.click(await screen.findByRole("button", { name: "Form: New order" }, { timeout: 5000 }));
+    const settings = await screen.findByRole("group", { name: "Settings of Form: New order" });
+    const after = within(settings).getByRole("group", { name: "After saving" });
+    // The example names a workflow nobody has yet: the app works, and another can be chosen.
+    expect(within(after).getByText(/The workflow behind “driver-orders” does not exist yet/u)).toBeInTheDocument();
+    await userEvent.selectOptions(within(after).getByRole("combobox", { name: "Workflow" }), "Driver order");
+    const driver = within(after).getByRole("combobox", { name: "Driver" });
+    expect(within(after).getByText("The workflow needs this field.")).toBeInTheDocument();
+    await userEvent.selectOptions(driver, "Pick-up");
+    expect(within(after).queryByText("The workflow needs this field.")).toBeNull();
+    expect(within(after).getByRole("combobox", { name: "Address of the order" })).toHaveDisplayValue("Link to the entry");
+    expect(within(after).getByRole("switch", { name: "Record without a connection too" })).toBeChecked();
+    expect(await axe(container)).toHaveNoViolations();
+    await saved(calls, (screens, manifest) => {
+      expect(formOf(screens).process).toMatchObject({ target: "orders-live", link: "order_link", fields: expect.arrayContaining([{ name: "driver", column: "pickup" }]) as unknown });
+      // The list on the other page follows the form to its new workflow.
+      expect(screens.screens[0]?.blocks.at(-1)).toMatchObject({ type: "requests", target: "orders-live", table: "orders" });
+      expect(validateScreens(toRuntime(screens))).toMatchObject({ ok: true });
+      expect(manifest).toContain("orders-live");
+      expect(manifest).toMatch(/offline:\s*\n?\s*\{?\s*tables:/u);
+    });
+  });
+
+  it("switches the hand-over and the device off again", async () => {
+    const { calls } = open(ORDERS, { state: "absent", items: [] });
+    await userEvent.click(await screen.findByRole("button", { name: "Form: New order" }, { timeout: 5000 }));
+    const after = within(await screen.findByRole("group", { name: "Settings of Form: New order" })).getByRole("group", { name: "After saving" });
+    await userEvent.click(within(after).getByRole("switch", { name: "Record without a connection too" }));
+    await userEvent.click(within(after).getByRole("switch", { name: "Hand over to a workflow" }));
+    // Without papaia Flow it cannot be switched on again, and the reason is there.
+    expect(within(after).getByRole("switch", { name: "Hand over to a workflow" })).toBeDisabled();
+    await saved(calls, (screens, manifest) => {
+      expect(formOf(screens)).not.toHaveProperty("process");
+      expect(formOf(screens).offline).toBe(false);
+      expect(manifest).not.toContain("offline");
+    });
   });
 });

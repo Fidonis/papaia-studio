@@ -4,7 +4,9 @@ import { ROLES } from "../src/api/types";
 import { isAvailable } from "../src/App";
 import { PLATFORM_ROLES } from "../src/features/admin/permissions";
 import { isItemActive, NAVIGATION, splitTarget, visibleNavigation } from "../src/layout/navigation";
-import { leavesConsole, PEOPLE_PATH } from "../src/lib/documentLinks";
+import { leavesConsole, PEOPLE_PATH, peoplePath } from "../src/lib/documentLinks";
+import { PEOPLE_META } from "../src/lib/frame";
+import { inKitFrame } from "./utils";
 
 const targets = (roles: readonly string[], level: number, available?: (p: string) => boolean): string[] =>
   visibleNavigation(roles, level, available).flatMap((s) => s.items.map((i) => i.to));
@@ -17,6 +19,18 @@ describe("the former page Personen (PLT-77, RE-78)", () => {
     expect(leavesConsole("/admin/users?tab=people")).toBe(true);
     expect(leavesConsole("/admin/users-report")).toBe(false);
     expect(leavesConsole("/admin/access")).toBe(false);
+  });
+
+  it("is linked only while the platform has a manager", () => {
+    const people = document.createElement("meta");
+    people.name = PEOPLE_META;
+    for (const [profile, manager, path] of [["standalone", false, undefined], ["papaia", false, undefined], ["papaia", true, PEOPLE_PATH]] as const) {
+      const leave = inKitFrame({ lang: "de", theme: null, profile });
+      if (manager) document.head.append(people);
+      expect(peoplePath()).toBe(path);
+      people.remove();
+      leave();
+    }
   });
 });
 

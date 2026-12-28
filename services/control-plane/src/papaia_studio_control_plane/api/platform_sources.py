@@ -138,7 +138,7 @@ async def connect_source(
     actor: ActorDep,
     response: Response,
 ) -> Any:
-    """Propose a connector for the source; a second administrator and the data owner approve."""
+    """Propose a connector for the source; an administrator and the data owner approve."""
     return await platform_sources.connect(
         ctx,
         session,

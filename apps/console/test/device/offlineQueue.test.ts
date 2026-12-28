@@ -167,11 +167,65 @@ describe("offline transport", () => {
     }
   });
 
+  const PROCESS = { target: "driver-orders", fields: { customer: "customer" }, key: "11111111-1111-4111-8111-111111111111" };
+
+  it("keeps the process with the entry, under the id its form chose (ADR-0104)", async () => {
+    for (const online of [true, false]) {
+      const { transport, innerCall, enqueue } = setup({ online, inner: { ok: false, error: { code: "transport_error", message_key: "x" } } });
+      expect(await transport.call(call("store.insert", { table: "checks", rows: [ROW], process: PROCESS }), signal)).toMatchObject({ ok: true, result: { queued: true } });
+      expect(enqueue).toHaveBeenCalledWith(expect.objectContaining({ id: PROCESS.key, rows: [ROW], process: PROCESS }));
+      if (online) expect((innerCall.mock.calls[0] as unknown as [GatewayCall])[0].params["idempotency_key"]).toBe(PROCESS.key);
+    }
+  });
+
+  it("queues an insert that gets no answer in time, but not one the app gave up", async () => {
+    const silent = (_call: GatewayCall, stop: AbortSignal) => new Promise<RpcResponse>((_resolve, reject) => {
+      stop.addEventListener("abort", () => { reject(new Error("aborted")); });
+    });
+    const enqueue = vi.fn(() => Promise.resolve({} as never));
+    const transport = withOfflineQueue({ call: silent }, { tables: ["checks"], offline: { available: true, enqueue }, app: { appId: "app-1", appSlug: "checks", releaseId: "rel-1" }, bound: () => "internal", isOnline: () => true, answerMs: 20 });
+    expect(await transport.call(call("store.insert", { table: "checks", rows: [ROW] }), signal)).toMatchObject({ ok: true, result: { queued: true } });
+    const gone = new AbortController();
+    const pending = transport.call(call("store.insert", { table: "checks", rows: [ROW] }), gone.signal);
+    gone.abort();
+    await expect(pending).rejects.toThrow("aborted");
+    expect(enqueue).toHaveBeenCalledTimes(1);
+  });
+
   it("passes refusals of the gateway through unchanged", async () => {
     const refusal: RpcResponse = { ok: false, error: { code: "data_class", message_key: "x" } };
     const { transport, enqueue } = setup({ online: true, inner: refusal });
     expect(await transport.call(call("store.insert", { table: "checks", rows: [ROW] }), signal)).toEqual(refusal);
     expect(enqueue).not.toHaveBeenCalled();
+  });
+});
+
+describe("an entry with a process on the device", () => {
+  const PERSON = "ab".repeat(16);
+  const PROCESS = { target: "driver-orders", fields: { title: "title" }, key: "11111111-1111-4111-8111-111111111111" };
+
+  it("is encrypted with its process, and entries of an older shell still open", async () => {
+    const { store, queue } = queueAt({ t: 0 });
+    await queue.enqueue({ ...BASE, person: PERSON, process: PROCESS });
+    await queue.enqueue({ ...BASE, person: PERSON });
+    const contents = await Promise.all((await store.all()).map((e) => queue.content(e)));
+    expect(contents).toEqual([{ rows: [ROW], process: PROCESS }, { rows: [ROW] }]);
+    expect((await store.all()).every((e) => !new TextDecoder().decode(e.ciphertext).includes("driver-orders"))).toBe(true);
+  });
+
+  it.each([
+    [{ status: "started", run_id: "1" }, false],
+    [{ status: "open", code: "unavailable" }, true],
+  ])("goes out with its process, and the person hears when that did not start: %j", async (process, told) => {
+    const sender = vi.fn(() => Promise.resolve<RpcResponse>({ ok: true, result: { ids: ["row-1"], process } }));
+    const store = new MemoryQueueStore();
+    await new OfflineQueue(store).enqueue({ ...BASE, person: PERSON, process: PROCESS });
+    const view = renderWithProviders(createElement(OfflineProvider, { store, sender, children: null }), { session: { ...SESSION, person_tag: PERSON } as Session });
+    await waitFor(() => { expect(store.entries.size).toBe(0); });
+    expect(sender).toHaveBeenCalledWith(expect.objectContaining({ table: "checks" }), [ROW], PROCESS);
+    await waitFor(() => { expect(document.body.textContent).toContain("Saved entries were sent."); });
+    expect(document.body.textContent.includes("1 entry is saved, but not handed over yet.")).toBe(told);
+    view.unmount();
   });
 });
 

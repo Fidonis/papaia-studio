@@ -6,7 +6,7 @@ belong to the kit (``papaia_kit.catalog``); Studio keeps no copy of them.
 This module turns a checked entry into what Studio needs: an *offered*
 connection with its origin ``platform:<provider>/<id>@<version>`` and its
 functions (operations with effect and data class). An entry grants nothing:
-connecting one creates a connector proposal that a second administrator and
+connecting one creates a connector proposal that an administrator and
 the data owner approve; tools are pinned afterwards as for every connector.
 
 This module is pure: reading the bytes through the kit, the ``origin``

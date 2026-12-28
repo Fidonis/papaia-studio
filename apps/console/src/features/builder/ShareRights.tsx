@@ -35,7 +35,7 @@ function WrittenRights({ grants, labels }: { readonly grants: readonly GrantFact
         const who = grant.who === "group" ? tr.t("share.rights.who.team", { team: grant.label ?? teamName(labels, grant.group ?? "") }) : tr.t(`share.rights.who.${grant.who}`);
         return (
           <li key={`${grant.who}-${grant.group ?? ""}`}>
-            {who}: {rightsWords(tr, grant.operations, grant.rows)}
+            {who}: {rightsWords(tr, grant.operations, grant.rows, grant.assign)}
           </li>
         );
       })}
@@ -75,7 +75,7 @@ function Question({ question, labels, missing, onChoose, onConsent }: {
               }}
             />
             <label htmlFor={`${id}-${value}`}>
-              {t(`share.rights.choice.${value}`)}
+              {t(value === "own" && table.assigned === true ? "share.rights.choice.involved" : `share.rights.choice.${value}`)}
               {suggested && choice === value ? (
                 <>
                   {" "}

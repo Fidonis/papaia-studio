@@ -12,6 +12,7 @@ import { classes } from "@papaia/kit";
 import { type ReactNode, useState } from "react";
 
 import type { PublishPreview } from "../../../api/types";
+import { approverText } from "../../../components/Approval";
 import { Button } from "../../../components/Button";
 import { Alert } from "../../../components/Feedback";
 import { Icon, type IconName } from "../../../components/Icon";
@@ -48,6 +49,8 @@ export interface PendingSubmission {
   readonly createdAt: string;
   /** Whom it will reach once approved, already as text ("your team"). */
   readonly audience: string;
+  /** Which approvals are missing, which are there and until when. */
+  readonly progress?: string | undefined;
   readonly withdraw: () => Promise<unknown>;
 }
 
@@ -65,6 +68,7 @@ function Waiting({ pending }: { readonly pending: PendingSubmission }): ReactNod
           <span className={classes.srOnly}>{t("simple.light.label")}: </span>
           <strong>{t("simple.light.waiting", { date: date(pending.createdAt) })}</strong>
           <span className="traffic-light__detail">{t("simple.light.waitingFor", { audience: pending.audience })}</span>
+          {pending.progress === undefined ? null : <span className="traffic-light__detail">{pending.progress}</span>}
         </span>
       </p>
       <Button
@@ -140,7 +144,7 @@ function Light({ preview, loading, stale, onShare, shareDisabled, problems = [],
     headline = tr.tp("simple.light.warnings", warnings.length);
     detail = warnings[0];
   } else if (light === "yellow") {
-    const who = tr.list(preview.approvers.map((a) => tr.label("approver", a)));
+    const who = tr.list(preview.approvers.map((a) => approverText(tr, preview.approval?.entries, a)));
     const why = preview.triggers.length === 0 ? undefined : tr.list(preview.triggers.slice(0, 2).map((x) => tr.label("submit.trigger", x)));
     headline = who === "" ? t("simple.light.review") : t("simple.light.reviewBy", { who });
     detail = [

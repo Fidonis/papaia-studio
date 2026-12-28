@@ -59,7 +59,28 @@ export function pageFields(fields: readonly KnownField[]): {
   };
 }
 
-function bind(data: CompanyData): { readonly screens: Screens; readonly id: string } {
+type Tool = ManifestOptions["connectors"][number]["tools"][number];
+
+/** Name of the input every listing function has for how many entries it answers with (connector conformance). */
+export const PAGE_SIZE = "limit";
+
+export function findTool(options: ManifestOptions | undefined, connector: string, tool: string): Tool | undefined {
+  return options?.connectors.find((c) => c.name === connector)?.tools.find((x) => x.name === tool);
+}
+
+/** The most entries a function gives in one answer; `undefined` when it does not say. */
+export function pageLimit(tool: Tool | undefined): number | undefined {
+  const spec = tool?.input_schema.properties[PAGE_SIZE];
+  return spec?.type === "integer" && typeof spec.maximum === "number" && spec.maximum >= 1 ? spec.maximum : undefined;
+}
+
+/** Without this a list answers with its small standard page, and every figure counts only that. */
+export function largestPage(tool: Tool | undefined): Readonly<Record<string, Scalar>> {
+  const limit = pageLimit(tool);
+  return limit === undefined ? {} : { [PAGE_SIZE]: limit };
+}
+
+function bind(data: CompanyData, catalog: ManifestOptions | undefined): { readonly screens: Screens; readonly id: string } {
   const empty: Screens = { version: 1, screens: [] };
   if (data.kind === "view") {
     const { screens, id } = ensureViewSource(empty, data.view);
@@ -67,7 +88,7 @@ function bind(data: CompanyData): { readonly screens: Screens; readonly id: stri
     return { screens: Object.keys(params).length === 0 ? screens : setSource(screens, id, { kind: "view", view: data.view, params }), id };
   }
   const { screens, id } = ensureToolSource(empty, data.connector, data.tool, data.rows);
-  const args = data.args ?? {};
+  const args = { ...largestPage(findTool(catalog, data.connector, data.tool)), ...(data.args ?? {}) };
   const source = screens.sources?.[id] as ToolSource;
   return { screens: Object.keys(args).length === 0 ? screens : setSource(screens, id, { ...source, args }), id };
 }
@@ -81,7 +102,7 @@ export interface PageOptions {
 
 /** A complete app of `kind` that reads `data`; `known` says whether the catalog names its fields. */
 export function screensFromSource(kind: "dashboard" | "display", data: CompanyData, options: PageOptions): { readonly screens: Screens; readonly known: boolean } {
-  const { screens: base, id: source } = bind(data);
+  const { screens: base, id: source } = bind(data, options.catalog);
   const { texts } = options;
   const fields = sourceFields(base, source, catalogFields(options.catalog));
   const { sum, group, date, filter, list } = pageFields(fields);
@@ -125,7 +146,6 @@ export interface InputSpec {
   readonly description?: string | undefined;
 }
 
-type Tool = ManifestOptions["connectors"][number]["tools"][number];
 type View = ManifestOptions["views"][number];
 
 const INPUT_TYPES: Readonly<Record<string, InputSpec["type"]>> = { string: "text", number: "number", integer: "integer", boolean: "boolean", date: "date" };

@@ -32,6 +32,8 @@ export const BLOCK_ICONS: Readonly<Record<BlockType, IconName>> = {
   filter: "list-filter",
   status: "activity",
   requests: "inbox",
+  document: "scan-eye",
+  assignments: "users",
 };
 
 const DRAG_NEW = "application/x-papaia-new-block";

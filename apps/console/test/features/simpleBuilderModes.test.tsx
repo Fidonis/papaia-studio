@@ -26,7 +26,7 @@ import { axe, json, present, type Recorded, renderApp } from "../utils";
 
 vi.setConfig({ testTimeout: 20_000 });
 
-const TEXTS: DefaultTexts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "Tb", form: "F", checklist: "Cl", item: "I", entries: "Entries", submit: "S", status: "Status", statusGood: "Fine", statusOther: "Open", statusHigh: "High" };
+const TEXTS: DefaultTexts = { heading: "H", text: "T", kpi: "K", chart: "C", table: "Tb", form: "F", checklist: "Cl", item: "I", entries: "Entries", submit: "S", status: "Status", statusGood: "Fine", statusOther: "Open", statusHigh: "High", accepted: "Accepted", done: "Done" };
 
 const MANIFEST = `apiVersion: papaia-studio/v1
 kind: App

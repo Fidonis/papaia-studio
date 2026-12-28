@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DataAccessItem } from "../src/api/types";
-import { summarizeDataAccess } from "../src/features/runner/dataAccess";
+import { describeScope, summarizeDataAccess } from "../src/features/runner/dataAccess";
 import { APP_ALLOW, APP_SANDBOX, BundleUrlError, bundleOf, bundleUrl, frameNonce, innerPathFrom, safeDownloadUrl } from "../src/features/runner/frame";
 import { linkPolicyOf } from "../src/features/runner/RunnerPage";
 import { LAUNCH } from "./utils";
@@ -117,6 +117,14 @@ describe("summarizeDataAccess", () => {
     );
     expect(summary.highest).toBe("employee");
     expect(summary.lines.map((l) => l.key)).toEqual(["runner.access.llmWithData", "runner.access.store", "runner.access.toolRead"]);
+  });
+
+  it("tells the microphone from the camera, and names a function readably", () => {
+    const lines = summarizeDataAccess([item({ kind: "media", label: "speech" }), item({ kind: "media", label: "photo" }), item({ label: "demo/list_invoices" })], "x").lines;
+    expect(lines.map((l) => l.key)).toEqual(["runner.access.speech", "runner.access.media", "runner.access.toolRead"]);
+    expect(lines[2]?.params).toEqual({ label: "list invoices (demo)" });
+    expect(describeScope("media:speech").key).toBe("runner.access.speech");
+    expect(describeScope("media:photo").key).toBe("runner.access.media");
   });
 
   it("maps every kind and uses the fallback label when the server withheld it", () => {

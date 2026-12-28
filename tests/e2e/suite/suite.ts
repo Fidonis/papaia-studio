@@ -241,21 +241,28 @@ async function approveRelease(browser: Browser, slug: string): Promise<void> {
 }
 
 /** A block app from {@link ORDER_SCREENS}, shared with the team and released after a review. */
-export async function orderApp(browser: Browser): Promise<PublishedApp> {
-  const slug = `suite-order-${run}`.slice(0, 40);
+export function orderApp(browser: Browser): Promise<PublishedApp> {
+  return blockApp(browser, `suite-order-${run}`.slice(0, 40), "Bestellungen", ORDER_SCREENS, `  permissions:
+    - {kind: egress, channel: flow, targets: [suite-order]}
+`);
+}
+
+/** A block app shared with the team purchasing and `groups`, released after a review; `spec` is the rest of the manifest. */
+export async function blockApp(browser: Browser, slug: string, name: string, document: object, spec: string, groups: readonly string[] = [], deputy: DevUser = USERS.authorQ2): Promise<PublishedApp> {
   const page = await signIn(browser, AUTHOR);
   const api = new Api(page);
-  const screens = JSON.stringify(ORDER_SCREENS, null, 2);
+  const screens = JSON.stringify(document, null, 2);
   const manifest = `apiVersion: papaia-studio/v1
 kind: App
 metadata:
   slug: ${slug}
-  name: Bestellungen
-  description: Sends an order for approval and shows the own orders.
+  name: ${name}
+  description: Sends orders for approval and shows them with their state.
   team: purchasing
   purpose: Send orders for approval
   criticality: low
   report_relevant: false
+  retention_days: 365
   labels: [blocks]
 spec:
   runtime: static
@@ -263,15 +270,13 @@ spec:
   sdk: "^0.2"
   visibility:
     reach: team
-    groups: [purchasing]
-  permissions:
-    - {kind: egress, channel: flow, targets: [suite-order]}
-`;
+    groups: [${["purchasing", ...groups].join(", ")}]
+${spec}`;
   const own: Record<string, string> = { "papaia-studio.yaml": manifest, "app.screens.json": screens, "app.screens.js": `export default ${screens};\n` };
   const files = [...templateFiles("block-app").filter((file) => own[file.path] === undefined), ...Object.entries(own).map(([path, text]) => ({ path, content_base64: encoded(text) }))];
-  const app = await api.json<{ id: string }>("POST", "/api/v1/apps", { slug, name: "Bestellungen", team: "purchasing", files, via: "ui" });
+  const app = await api.json<{ id: string }>("POST", "/api/v1/apps", { slug, name, team: "purchasing", files, via: "ui" });
   const me = await api.json<{ sub: string }>("GET", "/api/v1/me");
-  await api.json("PUT", `/api/v1/apps/${app.id}/owners`, { accountable: me.sub, deputy: await new IdpAdmin().userId(USERS.authorQ2) });
+  await api.json("PUT", `/api/v1/apps/${app.id}/owners`, { accountable: me.sub, deputy: await new IdpAdmin().userId(deputy) });
   const release = await api.json<{ id: string; status: string }>("POST", `/api/v1/apps/${app.id}/releases`, { draft: "main" });
   if (release.status !== "approved") await approveRelease(browser, slug);
   await expect.poll(async () => (await api.request("GET", `/api/v1/apps/${slug}/launch`)).status(), { timeout: 30_000 }).toBe(200);

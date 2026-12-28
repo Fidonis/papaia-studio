@@ -20,6 +20,7 @@ from fastapi import APIRouter, status
 from pydantic import BaseModel, ConfigDict, Field
 
 from papaia_studio_control_plane.context import ActorDep, ContextDep, SessionDep
+from papaia_studio_control_plane.services import free_shares
 from papaia_studio_control_plane.services import shares as service
 
 __all__ = ["router"]
@@ -60,17 +61,32 @@ class ShareOut(BaseModel):
     revoked_at: datetime | None
 
 
+class ShareReachOut(BaseModel):
+    """Who may open the app through the audience of its live version."""
+
+    audience_kind: str
+    principal: str | None
+    label: ShareLabel | None
+
+
 class SharesOut(BaseModel):
     """The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68)."""
 
     owner_active: bool
     shares: list[ShareOut]
+    #: True once a share took effect: from then on this list alone says who may open the
+    #: app, and the audience chosen when submitting changes nothing.
+    list_decides: bool
+    #: The recipients while the list does not decide yet.
+    from_release: list[ShareReachOut]
 
 
 class ShareGroupOut(BaseModel):
     """A directory group offered for sharing."""
 
     id: str
+    #: What sign-ins carry in ``groups`` and a table right therefore names.
+    path: str
     label: ShareLabel
     mine: bool
 
@@ -123,11 +139,20 @@ async def share_options(
 async def create_share(
     app_id: uuid.UUID, body: ShareIn, ctx: ContextDep, session: SessionDep, actor: ActorDep
 ) -> ShareOut:
-    """Share the app. ``only_me`` restricts at once; everything else waits for review."""
+    """Share the app. ``only_me`` restricts at once; everything else waits for review.
+
+    Where the approval rules ask nobody to approve a version of this kind, the
+    share takes effect at once too (state ``active``).
+    """
     data = service.ShareInput(
         audience_kind=body.audience_kind, principal=body.principal, role=body.role
     )
-    return ShareOut.model_validate(await service.create_share(ctx, session, actor, app_id, data))
+    share = await service.create_share(ctx, session, actor, app_id, data)
+    if share["state"] == "pending_review" and await free_shares.activate(
+        ctx, session, actor, app_id
+    ):
+        share = {**share, "state": "active"}
+    return ShareOut.model_validate(share)
 
 
 @router.post("/{app_id}/shares/{share_id}:revoke", response_model=ShareOut)

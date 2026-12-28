@@ -15,16 +15,15 @@ Die Startseite zeigt, was heute wichtig ist:
   dieselbe wie in den anderen papaia-Modulen.
 - **Meine Apps**: Ihre Favoriten, danach die zuletzt genutzten Apps.
 - **Neu für mich**: Apps, die in den letzten 14 Tagen mit Ihnen geteilt wurden und die Sie noch nicht
-  geöffnet haben.
+  geöffnet haben, danach neue und geänderte Apps aus dem Katalog, die Sie noch nicht genutzt haben.
 
 Lässt sich ein Teil nicht laden, steht dort ein kurzer Satz; der Rest funktioniert weiter.
 
 ## Eine App finden
 
 - Öffnen Sie den **Katalog** im Menü. Sie können nach Name, Beschreibung oder Zweck suchen; Abteilung, Team, Datenquelle,
-  Datenklasse und Prüfung wählen Sie unter **Filter**. Jede Karte sagt, wer die App geprüft hat:
-  *Ohne Prüfung*, *Vom Team geprüft*, *Von Datenverantwortlichen geprüft* oder *Mit Datenschutz
-  geprüft*. Auf dem Handy sind die Karten kompakter, und die Sortierung steht ebenfalls unter
+  Datenklasse und Risiko wählen Sie unter **Filter**. Jede Karte zeigt das Risiko der App und ob
+  jemand sie geprüft hat: *Geprüft*, *Prüfung ausstehend* oder *Keine Freigabe nötig*. Auf dem Handy sind die Karten kompakter, und die Sortierung steht ebenfalls unter
   **Filter**.
 - Die Ergebnisse erscheinen schon beim Tippen. Die Reihenfolge der Wörter ist egal, Groß- und
   Kleinschreibung, Umlaute („Übersicht“, „Uebersicht“, „Ubersicht“) und Bindestriche auch. Alle
@@ -50,9 +49,11 @@ App kann sie weder ändern noch verdecken. Sie zeigt:
 | In der Leiste | Bedeutung |
 |---|---|
 | Name der App und Verantwortliche | Wer für diese App zuständig ist |
-| Status **Entwurf** | Die App ist noch in Arbeit und nicht geprüft. Vorsicht |
-| Status **Team** | Im Team geteilt, bei Bedarf von einer Prüferin im Team geprüft |
-| Status **Geprüft** | Vor der Freigabe von den zuständigen Stellen geprüft |
+| Status **Privat** oder **Testgruppe** | Die App läuft nur für die Person, die sie gebaut hat, oder für wenige benannte Personen |
+| Status **Prüfung ausstehend** | Die App ist schon nutzbar und wird noch geprüft |
+| Status **Keine Freigabe nötig** | Diese Version musste niemand freigeben, und niemand hat sie geprüft |
+| Status **Geprüft** | Eine zuständige Person hat diese Version freigegeben |
+| Status **Nicht freigegeben** | Eine Prüfung hat die laufende Version abgelehnt. Die App ist eingefroren |
 | Datenzugriff | Was die App lesen oder ändern darf, in einfachen Worten, z. B. „liest Ihre Lieferantenliste“ |
 | „Nutzt ein Modell“ | Die App erzeugt automatische Antworten. Diese können falsch sein. Bitte prüfen |
 | **Zurück zu …** | Führt dorthin, wo Sie herkamen: in das papaia-Modul, das die App geöffnet hat (sofern es den Rückweg mitgibt), zu Ihrer Übersicht, zu Ihren Aufgaben oder zum Katalog |
@@ -128,6 +129,26 @@ aufnehmen**: Die Plattform, nicht die App, fragt nach der Kamera, zeigt eine Vor
 das Foto wiederholen. Das Foto wird mit dem Eintrag gespeichert und nur den Personen gezeigt, die
 den Eintrag sehen dürfen. Brechen Sie ab, wird nichts gespeichert.
 
+## Dokumente auslesen
+
+In manchen Apps fotografieren Sie ein Papier oder wählen ein PDF, und ein Modell füllt die Felder aus. Nehmen
+Sie jede Seite auf, glatt und bei gutem Licht. Das Auslesen kann ein bis zwei Minuten dauern. Vergleichen Sie
+danach **jedes** Feld mit der Seite daneben:
+
+- Ein leeres Feld mit einem Hinweis wurde nicht gelesen. Füllen Sie es aus, falls es im Dokument steht.
+- „Dieser Wert steht nicht eindeutig im gelesenen Text“ heißt: Sehen Sie genau hin. Der Wert kann erfunden oder
+  ein Trennzeichen falsch gelesen sein (2.350 kann 2350 oder 2,35 sein). Berichtigen Sie ihn oder drücken Sie
+  „Wert stimmt“. So lange bleibt die Ampel offen.
+- Gespeichert wird erst, wenn Sie den Knopf drücken.
+
+Manche Apps achten auf Hinweise auf Gefahrgut oder gefährlichen Abfall. Das Ergebnis steht über dem ersten Feld;
+drücken Sie darauf, um zu sehen, worauf es beruht. Es steht auch beim Knopf zum Speichern, wenn Sie es vorher
+wissen sollten. „Keine Hinweise gefunden“ heißt nicht,
+dass nichts davon dabei ist. Es entscheidet eine dafür ausgebildete Person. Andere vergleichen die Werte mit
+Grenzwerten Ihres Unternehmens: „Nicht entscheidbar“ heißt, dass ein Wert oder seine Einheit fehlt.
+
+Manche Apps nehmen auch einen Satz an, den Sie diktieren oder tippen. Prüfen Sie die Felder genauso.
+
 ## Dashboards: filtern und vergleichen
 
 - Ein **Filter** wirkt auf alles auf der Seite, das dieses Feld kennt; andere Teile sagen „Nicht
@@ -181,8 +202,26 @@ Hinweis.
 Apps selbst lassen sich ohne Verbindung nicht öffnen oder neu laden. Im Katalog tragen die Karten
 dann den Hinweis **Braucht Verbindung**, oben steht **Keine Verbindung**. Öffnen Sie papaia Studio
 ohne Verbindung, erscheint statt der Fehlerseite des Browsers eine kurze Erklärung mit einem Link
-zum erneuten Versuch. Auf dem Smartphone können Sie papaia Studio zum Startbildschirm hinzufügen;
-es erscheint dann mit eigenem Symbol.
+zum erneuten Versuch.
+
+## Eine App auf dem Startbildschirm
+
+Sie können eine App auf den Startbildschirm Ihres Handys legen. Sie bekommt ihren eigenen Namen und ihr
+eigenes Symbol und öffnet sich direkt.
+
+1. Öffnen Sie die App im Browser des Handys. Am Computer zeigt **Auf dem Handy** in der Leiste über der
+   App dafür einen QR-Code.
+2. Tippen Sie in der Leiste auf das Info-Symbol und dann auf **Zum Startbildschirm hinzufügen**.
+3. Folgen Sie den Schritten. Manche Browser bieten sofort **Installieren** an, bei anderen geht es über
+   deren Menü.
+
+- Die App braucht immer eine Verbindung und öffnet sich nicht offline.
+- Auf dem iPhone melden Sie sich beim ersten Öffnen vom Startbildschirm noch einmal an.
+- Ist die Seite in einer anderen App geöffnet, zum Beispiel in einem Chat, öffnen Sie sie zuerst in
+  Safari oder Chrome.
+- Ist papaia Studio selbst schon auf dem Gerät installiert, bietet der Browser für eine einzelne App
+  möglicherweise nichts an. Nutzen Sie dann das Menü des Browsers, oder entfernen Sie papaia Studio
+  zuerst vom Startbildschirm.
 
 ## Selbst eine App bauen
 

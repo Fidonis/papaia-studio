@@ -8,7 +8,8 @@ Who may open an app is kept in ``app_shares``, outside the manifest:
   are never accepted.
 * **Review** (S-13 no. 3): widening (a person, a group, the organisation)
   starts as ``pending_review`` and takes effect when the next review of the
-  app is approved. Restricting (``only_me``) and revoking act at once.
+  app is approved; a version requested while one waits is reviewed even when it
+  changes no rights. Restricting (``only_me``) and revoking act at once.
 * **Deadline** (S-13 no. 5): revoking sets ``revoked_at``; the very next
   visibility check refuses, and the trail event moves the policy version so
   the gateway clears its cached releases at its next poll (cache at most
@@ -60,11 +61,14 @@ __all__ = [
     "ShareFacts",
     "activate_pending",
     "create_share",
+    "has_waiting",
     "in_force_shares",
+    "is_shared",
     "list_shares",
     "revoke_share",
     "share_options",
     "share_verdict",
+    "suspend",
 ]
 
 AudienceKind = Literal["only_me", "persons", "idp_group", "organisation"]
@@ -249,7 +253,73 @@ async def list_shares(
             )
         ).scalar_one_or_none()
         active = record is not False
-    return {"owner_active": active, "shares": [share_out(r, labels[r.id]) for r in rows]}
+    return {
+        "owner_active": active,
+        "shares": [share_out(r, labels[r.id]) for r in rows],
+        "list_decides": any(r.state in _IN_FORCE for r in rows),
+        "from_release": await _reach_in_force(ctx, session, app, rows),
+    }
+
+
+async def _reach_in_force(
+    ctx: AppContext, session: AsyncSession, app: App, rows: Sequence[AppShare]
+) -> list[dict[str, Any]]:
+    """Who opens the app through the reach of its live version; empty once the list decides."""
+    if app.current_release_id is None or any(r.state in _IN_FORCE for r in rows):
+        return []
+    reaches = _manifest_audience(ctx, app, await session.get(Release, app.current_release_id))
+    subs = [r.principal for r in reaches if r.kind == "persons" and r.principal]
+    names: dict[str, str | None] = {}
+    if subs:
+        found = await session.execute(
+            select(PrincipalRecord.sub, PrincipalRecord.display_name).where(
+                PrincipalRecord.tenant_id == app.tenant_id, PrincipalRecord.sub.in_(subs)
+            )
+        )
+        names = {sub: name for sub, name in found.all()}
+    out: list[dict[str, Any]] = []
+    for reach in reaches:
+        label = names.get(reach.principal or "") if reach.kind == "persons" else reach.label
+        out.append(
+            {
+                "audience_kind": reach.kind,
+                "principal": reach.principal,
+                "label": _text(label) if label else None,
+            }
+        )
+    return out
+
+
+async def is_shared(session: AsyncSession, app: App, *, waiting: bool = False) -> bool:
+    """Whether a share in force opens the app to others (``waiting``: or will after a review)."""
+    states = ("active", "pending_review") if waiting else ("active",)
+    return (
+        await session.execute(
+            select(AppShare.id)
+            .where(
+                AppShare.tenant_id == app.tenant_id,
+                AppShare.app_id == app.id,
+                AppShare.state.in_(states),
+                AppShare.audience_kind != "only_me",
+            )
+            .limit(1)
+        )
+    ).first() is not None
+
+
+async def has_waiting(session: AsyncSession, app: App) -> bool:
+    """Whether a share of the app waits for the next review."""
+    return (
+        await session.execute(
+            select(AppShare.id)
+            .where(
+                AppShare.tenant_id == app.tenant_id,
+                AppShare.app_id == app.id,
+                AppShare.state == "pending_review",
+            )
+            .limit(1)
+        )
+    ).first() is not None
 
 
 async def share_options(
@@ -265,7 +335,8 @@ async def share_options(
         offered = list(directory.offerable())
         offered.sort(key=lambda g: (g.id not in mine, g.display_name["de"].casefold(), g.id))
         groups = [
-            {"id": g.id, "label": dict(g.display_name), "mine": g.id in mine} for g in offered
+            {"id": g.id, "path": g.path, "label": dict(g.display_name), "mine": g.id in mine}
+            for g in offered
         ]
     connections: list[str] = []
     tables: list[dict[str, Any]] = []
@@ -536,6 +607,22 @@ async def revoke_share(
     await _revoke(ctx, session, row, actor.sub, ctx.clock())
     labels = await _labels(ctx, session, app.tenant_id, [row])
     return share_out(row, labels[row.id])
+
+
+async def suspend(session: AsyncSession, app: App) -> int:
+    """Let every share in force wait for a review again; returns how many.
+
+    For a version turned back to its owners: the shares decide who opens the
+    app, so they must not outlive it. The caller writes the trail event.
+    """
+    active = [
+        r for r in await _rows(session, app) if r.state == "active" and r.audience_kind != "only_me"
+    ]
+    for row in active:
+        row.state = "pending_review"
+        row.activated_at = None
+    await session.flush()
+    return len(active)
 
 
 async def activate_pending(

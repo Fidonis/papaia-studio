@@ -53,6 +53,7 @@ from papaia_studio_core.manifest import MANIFEST_FILENAME, Manifest
 from papaia_studio_core.presets import Preset, load_preset
 from papaia_studio_core.principal import Principal
 from papaia_studio_core.risk import RiskAssessment
+from papaia_studio_core.screens import SCREENS_FILE, reviewed_screen_facts
 from papaia_studio_core.vetted import (
     VettedLibrary,
     check_vendor_files,
@@ -74,7 +75,10 @@ class CheckConfig:
     preset: Preset = field(default_factory=load_preset)
     catalog: CatalogView | None = None
     author: Principal | None = None
+    #: The version the diff compares with: the last one that met its requirement.
     previous: ReleaseSnapshot | None = None
+    #: Manifest of the version that runs now, when it is another one; its data exists.
+    running: Manifest | None = None
     dependency_allowlist: DependencyAllowlist | None = None
     license_policy: LicensePolicy = field(default_factory=LicensePolicy)
     size_limits: SizeLimits = field(default_factory=SizeLimits)
@@ -89,7 +93,7 @@ class CheckConfig:
 
 
 def snapshot_from_bundle(bundle: Bundle, manifest: Manifest) -> ReleaseSnapshot:
-    """Release snapshot for the capability diff: prompt digests and dependencies."""
+    """Release snapshot for the capability diff: prompts, dependencies and screen facts."""
     prompts = {
         path: hashlib.sha256(bundle.files[path]).hexdigest()
         for path in manifest.spec.llm.system_prompts
@@ -102,6 +106,7 @@ def snapshot_from_bundle(bundle: Bundle, manifest: Manifest) -> ReleaseSnapshot:
         prompt_digests=prompts,
         dependencies=dependencies,
         bundle_digest=bundle.digest,
+        screen_facts=reviewed_screen_facts(bundle.files.get(SCREENS_FILE)),
     )
 
 
@@ -238,7 +243,9 @@ def run_checks(bundle: Bundle, config: CheckConfig | None = None) -> CheckReport
                     f"{change.kind.value} {change.op.value} {change.subject} [{change.tier.value}]",
                 )
             )
-        previous_manifest = config.previous.manifest if config.previous is not None else None
+        previous_manifest = config.running or (
+            config.previous.manifest if config.previous is not None else None
+        )
         findings.extend(
             Finding(Severity.WARN, CheckCode.STORE_DATA_HIDDEN, config.manifest_path, None, column)
             for column in hidden_store_data(previous_manifest, manifest)

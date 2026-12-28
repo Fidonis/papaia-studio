@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 
 export const ICONS = [
   "activity", "app-window", "arrow-down", "arrow-right", "arrow-up", "arrow-up-down", "badge-check", "ban", "bell",
-  "blocks", "book-open", "boxes", "building-2", "calendar", "chart-bar", "chart-column", "chart-line", "chart-pie",
+  "blocks", "book-open", "boxes", "building-2", "calendar", "camera", "chart-bar", "chart-column", "chart-line", "chart-pie",
   "check", "chevron-down", "chevron-left", "chevron-right", "chevron-up", "chevrons-left", "chevrons-right",
   "chevrons-up-down", "circle", "circle-alert", "circle-check", "circle-dot", "circle-help", "circle-x", "clipboard-check",
   "clock", "columns-3", "command", "copy", "cpu", "database", "download", "ellipsis", "external-link", "eye", "eye-off",
@@ -23,10 +23,10 @@ export const ICONS = [
   "git-branch", "git-commit-horizontal", "git-compare", "git-pull-request", "globe", "graduation-cap", "hammer",
   "history", "house", "inbox", "info", "key-round", "landmark", "languages", "layers", "layout-grid", "lightbulb",
   "link", "list-checks", "list-filter", "loader-circle", "lock", "lock-open", "log-out", "mail", "menu",
-  "message-square", "mic", "minus", "monitor", "moon", "network", "panel-left", "panel-left-close", "panel-left-open",
+  "message-square", "mic", "minus", "monitor", "moon", "network", "package", "panel-left", "panel-left-close", "panel-left-open",
   "pause", "pencil", "play", "plug", "plus", "power", "refresh-cw", "rocket", "route", "scale", "scan-eye",
   "scroll-text", "search", "send", "server", "settings", "shield", "shield-alert", "shield-check", "shield-off",
-  "siren", "sliders-horizontal", "sparkles", "square-terminal", "star", "sun", "table-2", "trash-2", "triangle-alert",
+  "siren", "sliders-horizontal", "smartphone", "sparkles", "square-terminal", "star", "sun", "table-2", "trash-2", "triangle-alert", "truck",
   "upload", "user", "user-cog", "user-round", "users", "wifi-off", "workflow", "wrench", "x",
 ];
 

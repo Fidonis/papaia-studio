@@ -15,9 +15,9 @@
  * Paths are JSON Pointers (`/screens/0/blocks/2/source`); the root is `""`.
  */
 import schemaJson from "./schema/screens.v1.json" with { type: "json" };
-import { sourcesOf } from "./derive.js";
+import { confirmColumns, effectiveTableClass, sourcesOf } from "./derive.js";
 import { foldPhrase } from "./phrases.js";
-import { DATE_RANGE_NAMES, type Block, type BlockType, type Column, type FilterControl, type FilterField, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
+import { CHECK_STATES, DATA_CLASSES, DATE_RANGE_NAMES, LIMIT_STATES, type Block, type BlockType, type Column, type DocumentBlock, type FilterControl, type FilterField, type FormProcess, type ScreensV1, type Source, type Table, type VoiceAction } from "./types.js";
 
 export interface ValidationIssue {
   path: string;
@@ -263,7 +263,7 @@ export const CHECKLIST_COLUMNS: Readonly<Record<string, readonly string[]>> = {
 export const RESERVED_COLUMNS: readonly string[] = ["id"];
 
 /** Blocks a display app cannot hold: they write, ask, or run code of the author (ADR-0089). */
-export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "requests", "ask", "custom", "filter"];
+export const DISPLAY_REFUSED_BLOCKS: readonly BlockType[] = ["form", "checklist", "workflow", "requests", "assignments", "ask", "custom", "filter", "document"];
 
 /** Options a display app cannot use, per block type. */
 export const DISPLAY_REFUSED_OPTIONS: Readonly<Partial<Record<BlockType, readonly string[]>>> = {
@@ -435,6 +435,17 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
         add(`${cpath}/options`, "options are only allowed for choice columns");
       }
     });
+    const taken = new Set<string>();
+    (table.assignment?.steps ?? []).forEach((step, i) => {
+      for (const [key, type] of [["column", "datetime"], ["photo", "photo"]] as const) {
+        const name = step[key];
+        if (name === undefined) continue;
+        const spath = `${path}/assignment/steps/${String(i)}/${key}`;
+        if (taken.has(name)) add(spath, `the column "${name}" is used by two steps`);
+        taken.add(name);
+        if (table.columns.find((c) => c.name === name)?.type !== type) add(spath, `the table "${table.name}" needs a column "${name}" of type ${type}`);
+      }
+    });
   });
 
   const viewParams = new Map<string, string>();
@@ -508,6 +519,108 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
     return table;
   };
 
+  /** A setting of a document block that names a column with a fixed purpose. */
+  const checkTarget = (path: string, table: Table, name: string | undefined, types: readonly string[], taken: Set<string>): Column | undefined => {
+    if (name === undefined) return undefined;
+    if (taken.has(name)) add(path, `the column "${name}" is used twice in this block`);
+    taken.add(name);
+    const column = columnOf(table, name);
+    if (column === undefined) add(path, `the table "${table.name}" has no column "${name}"`);
+    else if (!types.includes(column.type)) add(path, `"${name}" is ${column.type}; needed is ${types.join(" or ")}`);
+    return column;
+  };
+  /** A column for a result: a text, or a choice that offers every state. */
+  const checkResult = (path: string, table: Table, name: string | undefined, states: readonly string[], taken: Set<string>): void => {
+    const result = checkTarget(path, table, name, ["choice", "text"], taken);
+    if (result?.type === "choice" && !states.every((s) => (result.options ?? []).includes(s))) {
+      add(path, `"${result.name}" needs the options ${states.join(", ")}`);
+    }
+  };
+  /** The customer's limits fit the fields they are about, and every unit can be compared. */
+  const checkLimits = (path: string, table: Table, block: DocumentBlock): void => {
+    const units = new Map<string, string>();
+    block.limits?.rules.forEach((rule, r) => {
+      const rpath = `${path}/limits/rules/${String(r)}`;
+      const field = block.fields.find((f) => f.column === rule.field);
+      const type = columnOf(table, rule.field)?.type;
+      if (field === undefined || type === undefined) {
+        add(`${rpath}/field`, `"${rule.field}" is no field of this block`);
+        return;
+      }
+      const number = type === "integer" || type === "decimal";
+      if (rule.op !== "eq" && !number) add(`${rpath}/op`, `"${rule.op}" compares numbers; "${rule.field}" is ${type}`);
+      else if (typeof rule.value !== (number ? "number" : type === "boolean" ? "boolean" : "string")) add(`${rpath}/value`, `this value does not fit "${rule.field}" (${type})`);
+      if ((field.unitColumn === undefined) !== (rule.unit === undefined)) {
+        add(`${rpath}/unit`, field.unitColumn === undefined ? `no field holds the unit of "${rule.field}" (unitColumn), so it cannot be compared` : `"${rule.field}" has a field for its unit; name the unit of this limit`);
+      } else if (rule.unit !== undefined && (units.get(rule.field) ?? rule.unit) !== rule.unit) {
+        add(`${rpath}/unit`, `the limits of "${rule.field}" need one and the same unit`);
+      }
+      if (rule.unit !== undefined && !units.has(rule.field)) units.set(rule.field, rule.unit);
+    });
+  };
+  /** The hand-over names columns of the table, each field of the process once (ADR-0104). */
+  const checkProcess = (path: string, table: Table | undefined, process: FormProcess | undefined): void => {
+    const names = new Set<string>();
+    (process?.fields ?? []).forEach((field, f) => {
+      const fpath = `${path}/process/fields/${String(f)}`;
+      if (names.has(field.name)) add(`${fpath}/name`, `the process field "${field.name}" is filled twice`);
+      names.add(field.name);
+      const column = table === undefined ? undefined : columnOf(table, field.column);
+      if (table !== undefined && column === undefined) add(`${fpath}/column`, `the table "${table.name}" has no column "${field.column}"`);
+      if (column?.type === "photo") add(`${fpath}/column`, "a photo cannot be handed over to a process; use the link to the entry");
+    });
+    const link = process?.link;
+    if (link !== undefined && names.has(link)) add(`${path}/process/link`, `the process field "${link}" is filled twice`);
+  };
+
+  const checkDocument = (path: string, block: DocumentBlock): void => {
+    const table = checkTable(`${path}/table`, block.table);
+    const kinds = new Set<string>();
+    (block.checks ?? []).forEach((check, c) => {
+      const cpath = `${path}/checks/${String(c)}`;
+      if (kinds.has(check.kind)) add(`${cpath}/kind`, `the check "${check.kind}" is there twice`);
+      kinds.add(check.kind);
+      const { articles } = check;
+      if (articles === undefined) return;
+      if (check.kind !== "dangerous_goods") add(`${cpath}/articles`, "a list of articles belongs to the check for dangerous goods");
+      const list = checkTable(`${cpath}/articles/table`, articles.table);
+      if (list === undefined) return;
+      const used = new Set<string>();
+      checkTarget(`${cpath}/articles/articleColumn`, list, articles.articleColumn, ["text", "integer"], used);
+      checkTarget(`${cpath}/articles/unColumn`, list, articles.unColumn, ["text", "integer"], used);
+    });
+    if (block.input === "text" && block.pageColumn !== undefined) add(`${path}/pageColumn`, "a text has no page to keep");
+    if (block.morePageColumns !== undefined && block.pageColumn === undefined) add(`${path}/morePageColumns`, "the first page has no column (pageColumn)");
+    if (table === undefined) return;
+    const taken = new Set<string>();
+    block.fields.forEach((field, f) => {
+      const fpath = `${path}/fields/${String(f)}/column`;
+      if (taken.has(field.column)) add(fpath, `the column "${field.column}" appears twice in the form`);
+      taken.add(field.column);
+      const column = columnOf(table, field.column);
+      if (column === undefined) add(fpath, `the table "${table.name}" has no column "${field.column}"`);
+      else if (column.type === "photo") add(fpath, `a photo cannot be read from a document; "${field.column}" can keep the first page instead (pageColumn)`);
+      if (field.unitColumn === undefined) return;
+      const upath = `${path}/fields/${String(f)}/unitColumn`;
+      const unit = columnOf(table, field.unitColumn);
+      if (column !== undefined && column.type !== "integer" && column.type !== "decimal") add(upath, `only a number has a unit; "${field.column}" is ${column.type}`);
+      else if (!block.fields.some((other) => other.column === field.unitColumn) || (unit?.type !== "text" && unit?.type !== "choice")) add(upath, `"${field.unitColumn}" has to be a field of this block of the type text or choice`);
+    });
+    checkTarget(`${path}/pageColumn`, table, block.pageColumn, ["photo"], taken);
+    (block.morePageColumns ?? []).forEach((name, i) => {
+      checkTarget(`${path}/morePageColumns/${String(i)}`, table, name, ["photo"], taken);
+    });
+    checkProcess(path, table, block.process);
+    checkTarget(`${path}/textColumn`, table, block.textColumn, ["longtext"], taken);
+    (block.checks ?? []).forEach((check, c) => {
+      checkResult(`${path}/checks/${String(c)}/resultColumn`, table, check.resultColumn, CHECK_STATES, taken);
+      checkTarget(`${path}/checks/${String(c)}/signsColumn`, table, check.signsColumn, ["longtext"], taken);
+    });
+    checkLimits(path, table, block);
+    checkResult(`${path}/limits/resultColumn`, table, block.limits?.resultColumn, LIMIT_STATES, taken);
+    checkTarget(`${path}/limits/reasonColumn`, table, block.limits?.reasonColumn, ["longtext"], taken);
+  };
+
   const screenIds = new Set<string>();
   const blockIds = new Set<string>();
   app.screens.forEach((screen, s) => {
@@ -516,6 +629,12 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
       add(`${spath}/id`, `the screen id "${screen.id}" is used twice`);
     }
     screenIds.add(screen.id);
+    if (screen.onlyFor !== undefined) {
+      const table = checkTable(`${spath}/onlyFor/table`, screen.onlyFor.table);
+      if (screen.onlyFor.right === "assign" && table !== undefined && table.assignment === undefined) add(`${spath}/onlyFor/right`, `the entries of the table "${table.name}" are not assigned to anybody`);
+      if (app.display !== undefined) add(`${spath}/onlyFor`, "a display shows the same to everybody");
+      if (s === 0 && app.screens.every((x) => x.onlyFor !== undefined)) add(`${spath}/onlyFor`, "one screen has to be there for everybody");
+    }
     filterFields = new Set();
     const screenSources = screen.blocks.flatMap(sourcesOf).flatMap((id) => {
       const source = sources[id];
@@ -585,7 +704,14 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
             if (table !== undefined && columnOf(table, field.column) === undefined) {
               add(fpath, `the table "${table.name}" has no column "${field.column}"`);
             }
+            if (table !== undefined && confirmColumns(table).includes(field.column)) {
+              add(fpath, `the person the entry is assigned to fills "${field.column}", not the form`);
+            }
           });
+          checkProcess(path, table, block.process);
+          if (block.offline === true && table !== undefined && DATA_CLASSES.indexOf(effectiveTableClass(table)) > DATA_CLASSES.indexOf("internal")) {
+            add(`${path}/offline`, "only entries up to the class internal may wait on a device");
+          }
           break;
         }
         case "checklist": {
@@ -634,8 +760,39 @@ function semanticIssues(app: ScreensV1): ValidationIssue[] {
             if (field.type !== "choice" && field.options !== undefined) add(fpath, "options are only allowed for choice fields");
           });
           break;
-        case "requests":
+        case "requests": {
+          if (block.table === undefined) {
+            for (const key of ["labelColumn", "columns"] as const) {
+              if (block[key] !== undefined) add(`${path}/${key}`, "columns need a table");
+            }
+            break;
+          }
+          const table = checkTable(`${path}/table`, block.table);
+          if (table === undefined) break;
+          const named = [...(block.labelColumn === undefined ? [] : [["labelColumn", block.labelColumn] as const]), ...(block.columns ?? []).map((c, i) => [`columns/${String(i)}`, c] as const)];
+          for (const [key, name] of named) {
+            if (columnOf(table, name) === undefined) add(`${path}/${key}`, `the table "${table.name}" has no column "${name}"`);
+          }
           break;
+        }
+        case "document":
+          checkDocument(path, block);
+          break;
+        case "assignments": {
+          const table = checkTable(`${path}/table`, block.table);
+          if (table === undefined) break;
+          if (table.assignment === undefined) add(`${path}/table`, `the entries of the table "${table.name}" are not assigned to anybody`);
+          const named = [
+            ...(["labelColumn", "dateColumn"] as const).flatMap((key) => (block[key] === undefined ? [] : [[key, block[key]] as const])),
+            ...(block.columns ?? []).map((c, i) => [`columns/${String(i)}`, c] as const),
+          ];
+          for (const [key, name] of named) {
+            if (columnOf(table, name) === undefined) add(`${path}/${key}`, `the table "${table.name}" has no column "${name}"`);
+          }
+          const date = block.dateColumn === undefined ? undefined : columnOf(table, block.dateColumn);
+          if (date !== undefined && !DATE_TYPES.includes(date.type)) add(`${path}/dateColumn`, "the due date needs a date column");
+          break;
+        }
         case "filter":
           block.fields.forEach((field, f) => {
             checkFilterField(`${path}/fields/${String(f)}`, field, screenSources);

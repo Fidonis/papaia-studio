@@ -45,7 +45,7 @@ redirect cannot sign people in.
      use it share one switch.
    - An id of its own gives a program its own name on the confirmation page, its own switch and its
      own ceiling. Register it under **Administration → Settings → External programs** with id, name and highest
-     data class; a second administrator approves it
+     data class; an administrator approves it, a second one while four eyes are on
      ([ADR-0099](../adr/0099-registered-chat-clients.md)).
 4. Enter the id as the OAuth client id in the program. It has no secret.
 
@@ -148,7 +148,7 @@ approved there and that Studio runs in the papaia stack (`PAPAIA_STUDIO_MODE=sui
 | Symptom | Cause and fix |
 |---|---|
 | "Connect" in LibreChat fails | It needs a browser authorization, which the gateway does not offer (section 1) |
-| The program gets `invalid_client` | Its id is not registered, or the registration still waits for a second administrator |
+| The program gets `invalid_client` | Its id is not registered, or the registration still waits for approval |
 | The program gets `invalid_target` | It asks for a resource other than `<PAPAIA_STUDIO_PUBLIC_URL>/builder/mcp` |
 | The page "This program cannot be connected", or every function, says that building from external programs is switched off | Builder clients are off in the active profile (`builder_clients_enabled`) |
 | The same, but it says that the administrators switched off **this program** | Its registration is switched off (Administration → Settings → External programs) |

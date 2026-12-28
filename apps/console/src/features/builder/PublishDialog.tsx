@@ -38,6 +38,7 @@ import { type SubmitEvent, type ReactNode, useState } from "react";
 import { useApi } from "../../api/context";
 import { useRead, useWrite } from "../../api/queries";
 import { publishOutcomeOf, type PublishPreview, type PublishRequestResult } from "../../api/types";
+import { ApprovalSentence } from "../../components/Approval";
 import { Button, LinkButton } from "../../components/Button";
 import { Dialog } from "../../components/Dialog";
 import { Alert, ErrorState, LoadingBlock } from "../../components/Feedback";
@@ -129,17 +130,39 @@ export function manifestChanges(
   return out;
 }
 
+/** Blocking findings the data sheet of this dialog asks for, two steps later. */
+const ANSWERED_IN_SHEET: ReadonlySet<string> = new Set(["manifest.purpose_missing", "manifest.retention_missing"]);
+
+/**
+ * The preview without the blockers the data sheet resolves, once nothing else
+ * blocks: they are questions still to come and must not end the way to them.
+ */
+export function withoutSheetBlockers<P extends Pick<PublishPreview, "check_report">>(preview: P): P {
+  const { findings, counts, blocked } = preview.check_report;
+  const blockers = findings.filter((f) => f.severity === "block");
+  if (!blocked || blockers.length === 0 || !blockers.every((f) => ANSWERED_IN_SHEET.has(f.code))) return preview;
+  return {
+    ...preview,
+    check_report: { ...preview.check_report, blocked: false, findings: findings.filter((f) => f.severity !== "block"), counts: { ...counts, block: 0 } },
+  };
+}
+
 const STEPS = ["checks", "changes", "sheet", "send"] as const;
 const SIMPLE_STEPS = ["audience", ...STEPS] as const;
 type StepId = (typeof SIMPLE_STEPS)[number];
 
 /** "Who should use the app?": one card per audience with its consequence. */
-function AudienceStep({ value, onChange, level, team }: { readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string }): ReactNode {
+function AudienceStep({ value, onChange, level, team, listDecides }: { readonly listDecides: boolean; readonly value: Reach; readonly onChange: (reach: Reach) => void; readonly level: number | undefined; readonly team: string }): ReactNode {
   const { t } = useI18n();
   return (
     <fieldset className="share-audience">
       <legend className="share-audience__legend">{t("share.audience.question")}</legend>
       <p className="meta">{t("share.audience.intro")}</p>
+      {listDecides ? (
+        <Alert tone="info">
+          <p>{t("share.audience.listDecides")}</p>
+        </Alert>
+      ) : null}
       <div className="share-audience__cards">
         {AUDIENCES.map((reach) => {
           const needed = AUDIENCE_LEVEL[reach];
@@ -181,6 +204,8 @@ function Prechecks({ preview }: { readonly preview: PublishPreview }): ReactNode
     owners.accountable_missing ? t("share.precheck.accountable") : undefined,
     owners.deputy_missing && !owners.accountable_missing ? t("share.precheck.deputy") : undefined,
     owners.emergency_contact_missing ? t("share.precheck.emergency") : undefined,
+    preview.check_report.findings.some((f) => f.code === "manifest.purpose_missing") ? t("share.precheck.purpose") : undefined,
+    preview.check_report.findings.some((f) => f.code === "manifest.retention_missing") ? t("share.precheck.retention") : undefined,
   ].filter((x) => x !== undefined);
   if (items.length === 0) return null;
   return (
@@ -311,6 +336,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
     };
   });
   const options = useRead("manifestOptions", [], { enabled: simple });
+  const listDecides = useRead("shares", [appId], { enabled: simple }).data?.list_decides === true;
   const level = options.data === undefined ? undefined : Number(/^Q([0-4])$/u.exec(options.data.author.level)?.[1] ?? "0");
   const [purpose, setPurpose] = useState(preview.data_sheet.purpose ?? "");
   const [retention, setRetention] = useState(preview.data_sheet.retention_days === null ? "" : String(preview.data_sheet.retention_days));
@@ -327,8 +353,10 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
   });
 
   const [changingDeputy, setChangingDeputy] = useState(false);
-  const checksBlocked = preview.check_report.blocked;
-  const blocked = checksBlocked || preview.forbidden_purpose || preview.outcome === "blocked" || !preview.authorization.allowed;
+  // The data sheet still asks for some answers, so they do not end the way to it.
+  const shown = withoutSheetBlockers(preview);
+  const checksBlocked = shown.check_report.blocked;
+  const blocked = preview.check_report.blocked || preview.forbidden_purpose || preview.outcome === "blocked" || !preview.authorization.allowed;
   const refusal = refusalOf(tr, preview);
   const index = steps.indexOf(step);
 
@@ -434,6 +462,7 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
             }}
             level={level}
             team={teamLabel}
+            listDecides={listDecides}
           />
           <ShareRights
             questions={questions}
@@ -465,9 +494,9 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
           <Prechecks preview={preview} />
           {simple ? (
             <>
-              <Ampel counts={severityCounts(preview.check_report.counts)} blocked={preview.check_report.blocked} />
+              <Ampel counts={severityCounts(shown.check_report.counts)} blocked={checksBlocked} />
               <PlainChecks
-                preview={preview}
+                preview={shown}
                 onChooseRights={() => {
                   setStep("audience");
                 }}
@@ -581,7 +610,16 @@ function PublishFlow({ preview, appId, draftId, headCommitId, onDone, onOpenFile
           <h3>{t("submit.sendTitle")}</h3>
           {refusal === undefined ? (
             <Alert tone={blocked ? "danger" : preview.review_required ? "info" : "success"} title={t(`submit.outcomeTitle.${preview.outcome}`)}>
-              <p>{t(`submit.outcome.${preview.outcome}`)}</p>
+              {blocked || preview.approval == null ? <p>{t(`submit.outcome.${preview.outcome}`)}</p> : <ApprovalSentence approval={preview.approval} />}
+              {preview.check_report.blocked ? (
+                <ul>
+                  {problemsOf(tr, preview.check_report.findings)
+                    .filter((p) => p.severity === "block")
+                    .map((p) => (
+                      <li key={p.text}>{p.text}</li>
+                    ))}
+                </ul>
+              ) : null}
             </Alert>
           ) : (
             <RefusalNote refusal={refusal} appId={appId} onOpenSettings={onOpenSettings} />
@@ -688,9 +726,16 @@ function SuccessStep({ result, reach, appId, appSlug, simple }: { readonly resul
   const [copied, setCopied] = useState<"yes" | "no" | undefined>();
   const link = appSlug === undefined ? undefined : `${window.location.origin}/a/${encodeURIComponent(appSlug)}`;
   const audience = label("share.audience.who", reach);
+  // Shares made by hand decide who may open the app, whatever audience the version names.
+  const listDecides = useRead("shares", [appId]).data?.list_decides === true;
+  const text = listDecides
+    ? t(live ? "share.success.listDecidesLive" : "share.success.listDecidesWaiting")
+    : simple
+      ? t(live ? "share.success.liveText" : "share.success.waitingText", { audience })
+      : label("publish.outcomeText", outcome);
   return (
     <Alert tone="success" title={simple ? t(`share.success.${live ? "live" : "waiting"}`) : label("publish.outcome", outcome)} live="polite">
-      <p>{simple ? t(live ? "share.success.liveText" : "share.success.waitingText", { audience }) : label("publish.outcomeText", outcome)}</p>
+      <p>{text}</p>
       <div className="btn-row">
         {live && appSlug !== undefined ? (
           <LinkButton to={`/a/${encodeURIComponent(appSlug)}`} size="sm" variant="primary" icon="play">
@@ -715,6 +760,11 @@ function SuccessStep({ result, reach, appId, appSlug, simple }: { readonly resul
             {t("share.success.copy")}
           </Button>
         )}
+        {listDecides ? (
+          <LinkButton to={`/apps/${encodeURIComponent(appId)}?tab=sharing`} size="sm">
+            {t("share.success.toSharing")}
+          </LinkButton>
+        ) : null}
         <LinkButton to={`/apps/${encodeURIComponent(appId)}?tab=releases`} size="sm">
           {t("submit.toReleases")}
         </LinkButton>

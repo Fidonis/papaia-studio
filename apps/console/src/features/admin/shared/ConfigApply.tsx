@@ -6,7 +6,7 @@
  *
  * The dialog always shows a dry run first. Collections that grant power
  * (role mappings, clearances, egress targets, builder clients) answer
- * `pending_confirmation`: nothing changes until a second administrator
+ * `pending_confirmation`: nothing changes until an administrator
  * approves the change under Policies -> Pending changes.
  */
 import { type ReactNode, useState } from "react";

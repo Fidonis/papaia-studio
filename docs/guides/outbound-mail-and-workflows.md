@@ -24,8 +24,8 @@ also shows what became of the request ([below](#workflows-in-papaia-flow)).
 ## Targets (administrator)
 
 Mail and webhook targets are configuration documents, applied with `papaia-studio config apply` or
-`PUT /api/v1/config/egress-targets/{name}`. New targets and changes take effect after a second
-administrator approves them under Administration → Policies → **Pending changes** (four eyes). The tab
+`PUT /api/v1/config/egress-targets/{name}`. New targets and changes take effect after an
+administrator approves them under Administration → Policies → **Pending changes**, a second one while four eyes are on. The tab
 Administration → Data directory → **Outgoing targets** lists every target; mail and webhook targets are
 shown there for viewing only.
 
@@ -60,7 +60,7 @@ Apps start a workflow through a target of the channel `flow`. Nothing has to be 
    for platform administrators; it opens **Outgoing targets** with the form filled in.
 2. A platform administrator checks name, highest data class and the groups that read requests in Flow, and
    proposes the target. Keep the suggested name: apps that are being built already use it.
-3. A second administrator approves the proposal. The request closes, and the workflow can be started.
+3. An administrator approves the proposal, a second one while four eyes are on. The request closes, and the workflow can be started.
 
 **Decline** closes a request without enabling anything; give a reason, the person who asked reads it in
 the builder. Integration administrators see open requests but cannot decide them. A request nobody
@@ -168,6 +168,16 @@ const { status } = await studio.flow.run("leave-request", runId);   // "waiting"
 const mine = await studio.flow.runs("leave-request");               // the person's own requests, newest first
 ```
 
+To keep the entry in a table of the app as well, save it and start the workflow in one step
+([ADR-0104](../adr/0104-entries-handed-over-to-a-process.md)):
+
+```js
+const key = crypto.randomUUID();                                    // one per entry; keep it until the outcome is known
+const process = { target: "driver-orders", fields: { customer: "customer", due_on: "due" }, link: { field: "order_link", screen: "orders" } };
+const { ids, process: outcome } = await studio.store.insert("orders", row, { process: { ...process, key } });
+if (outcome.status !== "started") await studio.flow.submit("orders", ids[0], process);   // later, as often as you like
+```
+
 The manifest declares `{kind: egress, channel: flow, targets: [leave-request]}`. The app learns the state and
 the word of the decision, never who decided or a comment.
 
@@ -189,4 +199,5 @@ For papaia Flow the message key names the reason (`gateway.<reason>`):
 | `flow_not_startable` | The workflow does not exist, is not active, or the person may not start it |
 | `flow_quota` | Flow takes no more requests of this kind right now |
 | `flow_input_invalid` | Entries do not fit the workflow; `error.fields` names field and rule, never a value |
+| `flow_target_missing` | The administration has not enabled the workflow for apps yet; an entry can be handed over later |
 | `flow_sign_in_again` | The sign-in is too old for the token exchange |

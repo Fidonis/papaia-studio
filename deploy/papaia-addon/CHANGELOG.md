@@ -7,7 +7,30 @@ operator has to do by hand are listed under `### Upgrade notes`.
 
 ## [Unreleased]
 
+### Changed
+- **The model gateway is addressed as `model-gateway`** (contract generation 32, Fidonis/papaia#1009): the add-on
+  attaches it under that name, and the model catalog document and the seeded model entries point at
+  `http://model-gateway:4000/v1`. Requires papaia 1.16.0 or later.
+
+### Upgrade notes
+- **Upgrade the core to 1.16.0 first.** An older core refuses this version and names the missing generation.
+- Model entries that exist keep `http://litellm:4000/v1`: the seed only creates entries that are missing. That
+  address answers only while LiteLLM is the active model gateway. If `PAPAIA_STUDIO_OUTBOUND_ALLOW_HOSTS` is set and
+  lists `litellm`, add `model-gateway` first.
+- To follow the gateway, change the address of the backends of the existing entries in the console; the change needs
+  the usual approval. Do this before adding a model: a new entry starts with the address of an existing one.
+- For `papaia-chat` and `papaia-structured` entries that nobody has changed,
+  `papaia-studio admin apply -f integration/papaia-studio/llm-catalog.yaml` does the same; run it with `--dry-run`
+  first and read the plan. It overwrites both entries with what the document says: one backend, class `internal`, no
+  required groups, switched on. Change a modified entry in the console instead.
+
+## [0.3.0] - 2026-12-26
+
 ### Added
+- A third model need, `papaia-documents`, for reading documents (ADR-0110): Studio's own key now opens a model the
+  operator gives this name in the model gateway. The core ships no such alias; without one Studio works as before, and
+  `papaia-ctl addon start` and `doctor` warn that the need has no route. The start after the update replaces
+  Studio's key once. Models are added and tested in the console; see README, "Reading documents".
 - Flow, Data, Me and the workplace without settings (ADR-0091): the gateway finds Flow and Data in the
   platform catalog and follows it without a restart; the new entry `studio.api` (audience
   `papaia-studio`) offers Studio's tasks to Me and Flow and the person's apps to Flow;
@@ -22,13 +45,24 @@ operator has to do by hand are listed under `### Upgrade notes`.
   [Setting up voice input](https://github.com/Fidonis/papaia-studio/blob/main/docs/guides/voice.md)
   before switching it on. A reverse proxy that sets `Permissions-Policy` itself has to allow
   `microphone=(self)` for the console.
+- Apps can read photographed documents and PDFs (ADR-0103). It works once a backend of the model catalog is
+  marked `images: true`; the pages then go to that backend. `PAPAIA_STUDIO_DOCUMENT_MAX_TOKENS` (default
+  8192) and `PAPAIA_STUDIO_DOCUMENT_TIMEOUT` (default 120 s) bound a reading. Read
+  [Reading documents](https://github.com/Fidonis/papaia-studio/blob/main/docs/guides/documents.md) first.
 - Platform updates: `/run/papaia-halt` also carries the core's `write-lock.json`. While it is active Studio
   refuses writes with `STUDIO-HALT-003` (ADR-0100); no new mount or variable.
+- `PAPAIA_STUDIO_METRICS_TOKEN` in `.env` reaches gateway, app host, builder server and control plane. Empty, the
+  first three answer 404 on `/metrics` as before, and the availability alerts have no data.
 - Restore without the core profile `lifecycle` (core 1.14.0): the control plane carries the label
   `de.fidonis.erasure.local-copy: "1"`, and `erasure-replay` with `PAPAIA_ERASURE_TARGET=none`
   applies the local copy of the erasure journal instead of refusing (#28).
 
 ### Changed
+- The install generates the six keys as `PAPAIA_STUDIO_*_COOKIE_SECRET` (ADR-0107, #19). `PAPAIA_STUDIO_*_KEY` is empty
+  in `.env.example` and takes keys of your own, which win over the generated ones.
+- `papaia-studio-migrate` and the control plane refuse to start with a key that does not fit the stored data and name it;
+  `PAPAIA_STUDIO_ALLOW_CHANGED_KEYS` starts anyway when the key is lost.
+- Approvals follow the platform setting `approvals.four_eyes` without exceptions (ADR-0106).
 - `papaia-studio-postgres` runs the image `ghcr.io/fidonis/papaia-studio-postgres` instead of the official
   `postgres:16.16-alpine`: the same PostgreSQL without the helper `gosu` (ADR-0101).
 - Requires papaia 1.14.0 or later (`addon_api` 24).
@@ -37,11 +71,16 @@ operator has to do by hand are listed under `### Upgrade notes`.
   browser authorization, which the gateway does not offer (ADR-0099).
 
 ### Upgrade notes
+- **Never empty or change a `PAPAIA_STUDIO_*_KEY` that is in use.** The update keeps these keys and adds six generated
+  values that stay unused beside them. Without its key an installation cannot read its data, pseudonyms and trail.
+- `approvals.four_eyes` is `off` by default in the platform. After the update whoever submitted a role mapping, policy,
+  outgoing target, chat client, branding, emergency stop or privacy request may then approve it alone. Set it to `on`
+  in the core before the update to keep a second person.
 - PostgreSQL: nothing to do. The new image opens the existing volume; version and sort order are the same, no
   reindex is needed. A value of your own in `PAPAIA_STUDIO_POSTGRES_IMAGE` stays in force: remove it, or mirror the
   new image. The image starts only as `70:70`, as the add-on sets it.
 - Confirm the pairings in the README ("Pairings"). Until then Me names Studio as not reachable in its task
-  list. Flow 0.2 does so in any case, until a Flow release joins `…-papaia-studio-modules`.
+  list. Flow 0.2 joins `…-papaia-studio-modules` and reaches Studio; Flow 0.1 does not.
 - Whoever holds the older role `reviewer` in the papaia realm can approve releases of every team; check its
   holders before the upgrade.
 - Under `PAPAIA_SECURITY_PROFILE=kritis` the gateway refuses to start with a `PAPAIA_STUDIO_FLOW_URL` or
@@ -51,8 +90,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
   (`killswitch`, `dpo`, `iso`, `works_council` and the others) out of its token scope at every run. Map
   them again after each sync; until then nobody can trigger the emergency stop in Studio (README,
   "Roles").
-- The control plane migrates its schema to `0036` (one table for started workflows, one for requests to
-  enable a workflow, the level of a person's last sign-in, and answer and lists of a privacy request); the gateway has no new migration. Take the usual restore point first.
+- The control plane migrates its schema to `0038` (one table for started workflows, one for requests to
+  enable a workflow, the level of a person's last sign-in, answer and lists of a privacy request, and the approval rules); the gateway has no new migration. Take the usual restore point first.
 - Behaviour that changes with this version stands in one list in
   [Upgrades](https://github.com/Fidonis/papaia-studio/blob/main/docs/operations/upgrades.md#before-the-upgrade-to-03).
   Read it first; the items here are those of the add-on.
@@ -64,8 +103,8 @@ operator has to do by hand are listed under `### Upgrade notes`.
 - An existing client `papaia-studio-gateway` keeps sending group names. Switch "Full group path" on in its mapper
   `groups` in Keycloak (README, Keycloak checklist, item 5).
 - Flow 0.1 is not reachable for Studio; update Flow to 0.2.
-- On core 1.14.0 the install needs `--insecure-images`, and three certificate folders have to be handed over by
-  hand (README, "Images and certificates on core 1.14.0").
+- The install needs `--accept-unlisted-images`, checked with core 1.15.0. On core 1.14.0 three certificate folders
+  have to be handed over by hand (README, "Images and certificates").
 - After installing Flow run `papaia-ctl addon start papaia-studio` once.
 
 ### Fixed

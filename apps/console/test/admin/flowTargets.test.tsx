@@ -90,8 +90,8 @@ describe("outgoing targets", () => {
     await waitFor(() => { expect(within(dialog).getByRole("button", { name: "Apply" })).toBeEnabled(); });
     await userEvent.click(within(dialog).getByRole("button", { name: "Apply" }));
     // Not in force: it waits, and the request says so.
-    expect(await screen.findByText("The change is waiting for approval by a second person.")).toBeInTheDocument();
-    expect((await screen.findAllByText("Waiting for a second person")).length).toBeGreaterThan(0);
+    expect(await screen.findByText("The change is waiting for approval.")).toBeInTheDocument();
+    expect((await screen.findAllByText("Waiting for approval")).length).toBeGreaterThan(0);
     // Closing leaves the address of the request behind, which the router does in its own time.
     await waitFor(() => { expect(screen.queryByRole("dialog")).toBeNull(); });
     expect(sent).toHaveLength(2);

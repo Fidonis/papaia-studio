@@ -2,8 +2,8 @@
 
 A dashboard on two pages, assembled from blocks (ADR-0088). *Revenue and invoices* shows key
 figures with a comparison, a target and a trend line, two charts, the overdue invoices with a
-state each and a list; one selection by date, status and customer applies to all of it. *Customers* shows
-industries and customer groups. Choosing a category in a chart sets the filter.
+state each and a list; one selection by date, status and customer number applies to all of it. *Customers* shows
+industries, customer groups and the customer numbers. Choosing a category in a chart sets the filter.
 
 | | |
 |---|---|

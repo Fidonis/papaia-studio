@@ -16,8 +16,11 @@ import { Checkbox, SelectField, Switch, TextArea, TextField } from "../../../com
 import { useI18n } from "../../../i18n";
 import { useBlockName, useEditor } from "./context";
 import { FilterInspector, StatusInspector } from "./DashboardInspectors";
+import { DocumentInspector } from "./DocumentInspector";
 import { FieldPicker, NumberText, type Patch, SourceField, usePatch } from "./fields";
 import { FieldFormatChoice, TableFormats } from "./FormatFields";
+import { FormProcessSettings } from "./FormProcessSettings";
+import { AssignmentsInspector } from "./AssignmentInspector";
 import { RequestsInspector, WorkflowInspector } from "./ProcessInspectors";
 import { fieldId, RequiredText } from "./RequiredText";
 import {
@@ -26,6 +29,7 @@ import {
   CHART_KINDS,
   type ChartBlock,
   type ChecklistBlock,
+  compact,
   type DocumentsBlock,
   duplicateBlock,
   findBlock,
@@ -33,6 +37,7 @@ import {
   type FormBlock,
   isChecklistTable,
   isDateType,
+  type KnownField,
   type KpiBlock,
   type PageBlock,
   type Period,
@@ -43,11 +48,14 @@ import {
   sourceFields,
   sources,
   type TableBlock,
+  type TableColumnRef,
+  type TableRight,
   tables,
   updateBlock,
   updateScreen,
   WIDTHS,
 } from "./model";
+import { readableName } from "./startFromSource";
 
 function WidthField({ block }: { readonly block: Block }): ReactNode {
   const { t } = useI18n();
@@ -320,6 +328,12 @@ function TableInspector({ block }: { readonly block: TableBlock }): ReactNode {
   const shown = block.columns?.map((c) => c.field);
   const isTable = sources(screens)[block.source]?.kind === "table";
   const id = useId();
+  /** The column as it is shown now; a field of a company system without a heading gets a readable one. */
+  const refOf = (f: KnownField): TableColumnRef => block.columns?.find((c) => c.field === f.name) ?? (isTable || f.label !== f.name ? { field: f.name } : { field: f.name, label: readableName(f.name).slice(0, 120) });
+  const setColumns = (next: readonly TableColumnRef[]): void => {
+    const all = next.length === fields.length && next.every((c) => c.label === undefined);
+    patch(t("simple.inspector.columns"), { columns: next.length === 0 || all ? undefined : next });
+  };
   return (
     <>
       <TextField label={t("simple.inspector.title")} value={block.title ?? ""} maxLength={120} onChange={(v) => { patch(t("simple.inspector.title"), { title: v === "" ? undefined : v }); }} />
@@ -337,11 +351,25 @@ function TableInspector({ block }: { readonly block: TableBlock }): ReactNode {
               checked={shown === undefined || shown.includes(f.name)}
               onChange={(on) => {
                 const base = shown ?? fields.map((x) => x.name);
-                const next = fields.map((x) => x.name).filter((n) => (n === f.name ? on : base.includes(n)));
-                patch(t("simple.inspector.columns"), { columns: next.length === fields.length || next.length === 0 ? undefined : next.map((field) => ({ field })) });
+                const next = fields.filter((x) => (x.name === f.name ? on : base.includes(x.name)));
+                setColumns(next.length === 0 ? [] : next.map(refOf));
               }}
             />
           ))}
+          {fields
+            .filter((f) => shown === undefined || shown.includes(f.name))
+            .map((f) => (
+              <TextField
+                key={f.name}
+                label={t("simple.inspector.columnHeading", { name: f.name })}
+                value={block.columns?.find((c) => c.field === f.name)?.label ?? ""}
+                maxLength={120}
+                placeholder={refOf(f).label ?? f.label}
+                onChange={(v) => {
+                  setColumns(fields.filter((x) => shown === undefined || shown.includes(x.name)).map((x) => (x.name === f.name ? compact({ field: x.name, label: v === "" ? undefined : v }) : refOf(x))));
+                }}
+              />
+            ))}
         </fieldset>
       )}
       <TableFormats names={shown ?? fields.map((f) => f.name)} />
@@ -413,6 +441,7 @@ function FormInspector({ block }: { readonly block: FormBlock }): ReactNode {
       <TextField label={t("simple.inspector.submitLabel")} value={block.submitLabel ?? ""} maxLength={40} onChange={(v) => { patch(t("simple.inspector.submitLabel"), { submitLabel: v === "" ? undefined : v }); }} />
       <TextField label={t("simple.inspector.successMessage")} value={block.successMessage ?? ""} maxLength={240} onChange={(v) => { patch(t("simple.inspector.successMessage"), { successMessage: v === "" ? undefined : v }); }} />
       <Switch label={t("simple.inspector.clearAfterSubmit")} checked={block.clearAfterSubmit ?? true} onChange={(on) => { patch(t("simple.inspector.clearAfterSubmit"), { clearAfterSubmit: on }); }} />
+      <FormProcessSettings block={block} />
     </>
   );
 }
@@ -563,8 +592,14 @@ export function BlockInspector({ blockId, onOpenCode }: { readonly blockId: stri
     case "workflow":
       body = <WorkflowInspector block={block} />;
       break;
+    case "assignments":
+      body = <AssignmentsInspector block={block} />;
+      break;
     case "requests":
       body = <RequestsInspector block={block} />;
+      break;
+    case "document":
+      body = <DocumentInspector block={block} />;
       break;
     case "custom":
       body = (
@@ -614,7 +649,14 @@ export function BlockInspector({ blockId, onOpenCode }: { readonly blockId: stri
 /** Settings of the current screen when no block is selected. */
 export function ScreenInspector({ screen }: { readonly screen: Screen }): ReactNode {
   const { t } = useI18n();
-  const { change } = useEditor();
+  const { change, screens } = useEditor();
+  // Only what the app has: a page to assign from, or one for people who may write into a table.
+  const rights = tables(screens).flatMap((table) => [
+    { value: `insert:${table.name}`, label: t("simple.inspector.onlyForInsert", { table: table.label ?? table.name }) },
+    ...(table.assignment === undefined ? [] : [{ value: `assign:${table.name}`, label: t("simple.inspector.onlyForAssign", { table: table.label ?? table.name }) }]),
+  ]);
+  const only = screen.onlyFor === undefined ? "" : `${screen.onlyFor.right}:${screen.onlyFor.table}`;
+  const alone = screens.screens.every((s) => s.id === screen.id || s.onlyFor !== undefined);
   return (
     <div className="simple-inspector" role="group" aria-label={t("simple.inspector.screenTitle", { screen: screen.title })}>
       <p className="meta">{t("simple.inspector.nothingSelected")}</p>
@@ -635,6 +677,21 @@ export function ScreenInspector({ screen }: { readonly screen: Screen }): ReactN
           change(t("simple.history.floorMode"), (s) => updateScreen(s, { ...(s.screens.find((x) => x.id === screen.id) ?? screen), mode: on ? "floor" : "normal" }));
         }}
       />
+      {screens.display !== undefined || rights.length === 0 ? null : (
+        <SelectField
+          id={fieldId("screen", screen.id, "onlyFor")}
+          label={t("simple.inspector.onlyFor")}
+          hint={t(alone ? "simple.inspector.onlyForLast" : "simple.inspector.onlyForHint")}
+          value={only}
+          disabled={alone && only === ""}
+          emptyLabel={t("simple.inspector.onlyForAll")}
+          options={only === "" || rights.some((r) => r.value === only) ? rights : [...rights, { value: only, label: only }]}
+          onChange={(value) => {
+            const [right, table] = value.split(":") as [TableRight, string | undefined];
+            change(t("simple.history.screenOnlyFor"), (s) => updateScreen(s, compact({ ...(s.screens.find((x) => x.id === screen.id) ?? screen), onlyFor: table === undefined ? undefined : { table, right } })));
+          }}
+        />
+      )}
     </div>
   );
 }

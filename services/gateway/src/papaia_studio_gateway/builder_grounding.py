@@ -250,6 +250,8 @@ class Grounding:
     allowed_tools: dict[str, dict[str, Any]] = field(default_factory=dict)
     #: Flow targets that start a process and that the author may request (ADR-0095).
     allowed_processes: list[str] = field(default_factory=list)
+    #: Aliases that read images and that the author may use (ADR-0103).
+    image_models: list[str] = field(default_factory=list)
     #: Views the author holds the groups for but may not request (reason code).
     unavailable_views: dict[str, str] = field(default_factory=dict)
 
@@ -410,4 +412,11 @@ def ground(
         for m in bundle.llm_models
         if m.state == "active" and _visible(m.required_groups, author.groups)
     ]
+    grounding.image_models = sorted(
+        m.alias
+        for m in bundle.llm_models
+        if m.state == "active"
+        and _visible(m.required_groups, author.groups)
+        and any(b.images for b in m.backends)
+    )
     return grounding

@@ -12,6 +12,7 @@ import { FieldPicker, NumberText, SourceField, usePatch } from "./fields";
 import { FieldFormatChoice } from "./FormatFields";
 import {
   type ColumnType,
+  compact,
   controlFor,
   DATE_RANGES,
   FILTER_CONTROLS,
@@ -134,6 +135,7 @@ export function FilterInspector({ block }: { readonly block: FilterBlock }): Rea
                     onChange={(v) => { update(i, { field: field.field, ...(field.label === undefined ? {} : { label: field.label }), control: v as FilterControl }); }}
                   />
                 ) : null}
+                <TextField label={t("simple.inspector.filterLabel")} value={field.label ?? ""} maxLength={120} placeholder={info?.label ?? field.field} onChange={(v) => { update(i, compact({ ...field, label: v === "" ? undefined : v })); }} />
                 <StartValue field={field} known={info} onChange={(next) => { update(i, next); }} />
                 <IconButton
                   icon="trash-2"
@@ -172,11 +174,11 @@ export function FilterInspector({ block }: { readonly block: FilterBlock }): Rea
 }
 
 /** Conditions that make sense for a field: sizes are only compared for numbers. */
-function opsFor(type: ColumnType | undefined): readonly StatusOp[] {
+export function opsFor(type: ColumnType | undefined): readonly StatusOp[] {
   return type === undefined || isNumberType(type) ? STATUS_OPS : ["eq"];
 }
 
-function RuleValue({ id, rule, field, onChange }: { readonly id: string; readonly rule: StatusRule; readonly field: KnownField | undefined; readonly onChange: (value: Scalar) => void }): ReactNode {
+export function RuleValue({ id, rule, field, onChange }: { readonly id: string; readonly rule: Pick<StatusRule, "op" | "value">; readonly field: KnownField | undefined; readonly onChange: (value: Scalar) => void }): ReactNode {
   const { t } = useI18n();
   const label = t("simple.inspector.ruleValue");
   if (field?.type === "boolean") {

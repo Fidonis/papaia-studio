@@ -10,7 +10,7 @@ import { readJson, referenceValidators, REPO_ROOT } from "./helpers.js";
 
 interface Case {
   readonly screens: unknown;
-  readonly derived?: { permissions: object[]; store: { tables: object[] } };
+  readonly derived?: { permissions: object[]; store: { tables: object[] }; offline?: { tables: string[] } };
   readonly issues?: { code: string; path: string; severity?: string }[];
 }
 
@@ -50,7 +50,7 @@ describe("shared cases", () => {
       return;
     }
     // The Python side always writes `store`, also without tables.
-    expect({ permissions: derived.permissions, store: derived.store ?? { tables: [] } }).toEqual(shared.derived);
+    expect({ permissions: derived.permissions, store: derived.store ?? { tables: [] }, ...(derived.offline === undefined ? {} : { offline: derived.offline }) }).toEqual(shared.derived);
   });
 });
 

@@ -51,17 +51,18 @@ def _networks_of(service: dict[str, Any]) -> set[str]:
 # --- manifest ----------------------------------------------------------------
 
 
-def test_manifest_requires_generation_24(manifest: dict[str, Any]) -> None:
+def test_manifest_requires_generation_32(manifest: dict[str, Any]) -> None:
     """A core with an older generation refuses the install instead of ignoring sections.
 
     20 includes 12 (ingress), 13 (`volumes`, the backup declaration), 14 (the
     reserved restore action `erasure-replay`) and the audit client certificate
     the core issues for papaia-studio before the add-on starts (20), the optional
     join of Flow's network (22), and with kit 0.4 the widgets in the catalog and
-    the roles in an exchanged token (24, ADR-0091).
+    the roles in an exchanged token (24, ADR-0091), and the neutral name of the
+    model gateway (32).
     """
-    assert manifest["requires"]["addon_api"] == [24]
-    assert manifest["papaia_compat"] == ">=1.14.0"
+    assert manifest["requires"]["addon_api"] == [32]
+    assert manifest["papaia_compat"] == ">=1.16.0"
 
 
 def test_data_and_flow_are_optional_neighbours(manifest: dict[str, Any]) -> None:
@@ -318,6 +319,30 @@ def test_console_reads_the_app_domain_of_the_core(tmp_path: Path) -> None:
     rendered = _render(tmp_path, INGRESS_APP_DOMAIN="example-apps.com")
     console = rendered["services"]["papaia-studio-console"]["environment"]
     assert console["PAPAIA_STUDIO_CORE_APP_DOMAIN"] == "example-apps.com"
+
+
+def test_a_key_in_use_wins_over_a_generated_one(tmp_path: Path) -> None:
+    """An update adds generated keys; what an installation set before stays in force (ADR-0107)."""
+    settings = {
+        "SESSION_ENCRYPTION": ("papaia-studio-gateway", "PAPAIA_STUDIO_SESSION_ENCRYPTION_KEY"),
+        "PSEUDONYM": ("papaia-studio-gateway", "PAPAIA_STUDIO_PSEUDONYM_KEY"),
+        "TRAIL_PSEUDONYM": ("papaia-studio-control-plane", "PAPAIA_STUDIO_CP_TRAIL_PSEUDONYM_KEY"),
+        "TRAIL_MAPPING": ("papaia-studio-control-plane", "PAPAIA_STUDIO_CP_TRAIL_MAPPING_KEY"),
+        "ATTRIBUTE_SIGNING": (
+            "papaia-studio-control-plane",
+            "PAPAIA_STUDIO_CP_ATTRIBUTE_SIGNING_KEY",
+        ),
+        "DATA_ENCRYPTION": ("papaia-studio-control-plane", "PAPAIA_STUDIO_CP_DATA_ENCRYPTION_KEY"),
+    }
+    generated = {f"PAPAIA_STUDIO_{name}_COOKIE_SECRET": f"generated-{name}" for name in settings}
+    used = {f"PAPAIA_STUDIO_{name}_KEY": f"in-use-{name}" for name in settings}
+    updated = _render(tmp_path, **generated, **used)["services"]
+    fresh = _render(tmp_path, **generated)["services"]
+    for name, (service, variable) in settings.items():
+        assert updated[service]["environment"][variable] == f"in-use-{name}"
+        assert fresh[service]["environment"][variable] == f"generated-{name}"
+    migrate = updated["papaia-studio-migrate"]["environment"]
+    assert migrate["PAPAIA_STUDIO_CP_TRAIL_PSEUDONYM_KEY"] == "in-use-TRAIL_PSEUDONYM"
 
 
 # --- single domain or second domain (E-20) -----------------------------------

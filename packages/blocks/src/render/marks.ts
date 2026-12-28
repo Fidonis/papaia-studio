@@ -30,3 +30,13 @@ export function ArrowMark({ direction }: { direction: keyof typeof ARROWS }): Co
 export function MicMark(): ComponentChild {
   return html`<svg class="pb-mark pb-mic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="pb-mark-line" d="M8 1.5a2.2 2.2 0 0 1 2.2 2.2v3.6a2.2 2.2 0 0 1-4.4 0V3.7A2.2 2.2 0 0 1 8 1.5ZM3.5 7.5a4.5 4.5 0 0 0 9 0M8 12v2.5M5.5 14.5h5" /></svg>`;
 }
+
+/** Marks of the refresh bar on phones, where the words have no room; their buttons carry the name. */
+const BAR_MARKS = {
+  refresh: "M13.6 8.6a5.6 5.6 0 1 1-1.5-4.4L13.7 6M13.7 2.4V6h-3.6",
+  clock: "M8 2a6 6 0 1 1 0 12A6 6 0 0 1 8 2ZM8 4.8V8l2.3 1.4",
+} as const;
+
+export function BarMark({ shape }: { shape: keyof typeof BAR_MARKS }): ComponentChild {
+  return html`<svg class="pb-mark pb-bar-mark" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path class="pb-mark-line" d=${BAR_MARKS[shape]} /></svg>`;
+}

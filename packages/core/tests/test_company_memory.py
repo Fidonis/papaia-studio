@@ -40,3 +40,15 @@ def test_switching_it_on_needs_a_review(make_manifest: Any, catalog: CatalogView
     assert (on.kind, on.tier, on.after) == (ChangeKind.LLM_COMPANY_MEMORY, RiskTier.T, "true")
     (off,) = capability_diff(new, old, catalog=catalog).changes
     assert off.tier is RiskTier.G
+
+
+def test_a_further_model_needs_a_review_of_its_own(
+    make_manifest: Any, catalog: CatalogView
+) -> None:
+    other = {"kind": "llm", "models": ["other"]}
+    old, new = (
+        ReleaseSnapshot(manifest=make_manifest([MEMORY, p]))
+        for p in (other, {**other, "company_memory": True})
+    )
+    (on,) = capability_diff(old, new, catalog=catalog).changes
+    assert (on.kind, on.subject, on.tier) == (ChangeKind.LLM_COMPANY_MEMORY, "other", RiskTier.T)

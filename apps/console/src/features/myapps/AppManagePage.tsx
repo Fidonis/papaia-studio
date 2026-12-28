@@ -16,9 +16,9 @@
  */
 import { classes } from "@papaia/kit";
 import { type ReactNode, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useParams, useSearchParams } from "react-router";
 
-import { describeError } from "../../api/errors";
+import { releaseWorksCouncilOf } from "../../api/contract02";
 import { useRead, useWrite } from "../../api/queries";
 import { asDataClass, type AppSummary, type Release } from "../../api/types";
 import { Button, LinkButton } from "../../components/Button";
@@ -39,6 +39,7 @@ import { DeputyPicker } from "./DeputyPicker";
 import { builderPath, isRunnable } from "./MyAppsPage";
 import { WorksCouncilReleaseNote } from "../workscouncil/ReleaseNote";
 import { AuditRelevantCard } from "./AuditRelevant";
+import { ReleaseProgress } from "./ReleaseProgress";
 import { SharingTab } from "./ShareDialog";
 import "./myapps.css";
 import { TableWrap } from "../../components/TableWrap";
@@ -58,6 +59,8 @@ function OverviewTab({ app }: { readonly app: AppSummary }): ReactNode {
   const warningText = useWarningText();
   const flows = useRead("appDataFlows", [app.id]);
   const sinks = flows.data?.sinks ?? [];
+  // Once a share took effect, the reach of the version says nothing about who may open the app.
+  const listDecides = useRead("shares", [app.id]).data?.list_decides === true;
   const allowed = sinks.reduce((sum, s) => sum + s.observed.allowed, 0);
   const denied = sinks.reduce((sum, s) => sum + s.observed.denied, 0);
   const violations = sinks.filter((s) => s.status === "violation").length;
@@ -76,7 +79,7 @@ function OverviewTab({ app }: { readonly app: AppSummary }): ReactNode {
             { term: t("myApps.state"), value: <LifecycleBadge state={app.state} /> },
             { term: t("myApps.tier"), value: <TierBadge tier={app.tier} /> },
             { term: t("browse.dataClass"), value: app.data_class === null ? "–" : <DataClassBadge value={asDataClass(app.data_class)} /> },
-            { term: t("browse.reach"), value: label("reach", app.reach) },
+            { term: t("browse.reach"), value: listDecides ? <Link to="?tab=sharing">{t("sharing.listDecides")}</Link> : label("reach", app.reach) },
             { term: t("browse.criticality"), value: label("criticality", app.criticality) },
             { term: t("browse.team"), value: app.team },
             { term: t("manage.created"), value: date(app.created_at) },
@@ -172,31 +175,36 @@ function useWarningText(): (warning: string) => string {
   };
 }
 
-function releaseState(release: Release, currentId: string | null): "live" | "ready" | "pending" | "rejected" | "returned" | "withdrawn" | "superseded" {
+function releaseState(release: Release, currentId: string | null): "live" | "ready" | "held" | "pending" | "rejected" | "returned" | "withdrawn" | "superseded" {
   if (release.id === currentId) return "live";
   if (release.status === "pending_review") return "pending";
   if (release.status === "rejected") return "rejected";
   if (release.status === "returned") return "returned";
   if (release.status === "withdrawn") return "withdrawn";
-  return release.promoted_at === null ? "ready" : "superseded";
+  if (release.promoted_at !== null) return "superseded";
+  return releaseWorksCouncilOf(release)?.holds === true ? "held" : "ready";
 }
 
 function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
   const { t, dateTime } = useI18n();
   const toast = useToast();
-  const tr = useI18n();
   const pages = usePageTokens();
   const releases = useRead("releases", [app.id, pages.token, "desc"]);
   const [pending, setPending] = useState<{ readonly release: Release; readonly action: "promote" | "rollback" } | undefined>();
+  // Today's rules may ask for an approval the version does not have: then it waits instead.
+  const moved = (release: Pick<Release, "status">, done: "manage.promoted" | "manage.rolledBack"): void => {
+    if (release.status === "pending_review") toast.show(t("manage.needsReview"), "info");
+    else toast.show(t(done), "success");
+  };
   const promote = useWrite("promoteRelease", {
-    onSuccess: () => {
-      toast.show(t("manage.promoted"), "success");
+    onSuccess: (release) => {
+      moved(release, "manage.promoted");
       setPending(undefined);
     },
   });
   const rollback = useWrite("rollbackRelease", {
-    onSuccess: () => {
-      toast.show(t("manage.rolledBack"), "success");
+    onSuccess: (release) => {
+      moved(release, "manage.rolledBack");
       setPending(undefined);
     },
   });
@@ -211,10 +219,11 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
         const state = releaseState(r, app.current_release_id);
         return (
           <span className="stack-xs">
-            <Badge tone={state === "live" ? "success" : state === "rejected" ? "danger" : state === "returned" ? "warning" : state === "pending" || state === "ready" ? "info" : "neutral"} dot>
+            <Badge tone={state === "live" ? "success" : state === "rejected" ? "danger" : state === "returned" || state === "held" ? "warning" : state === "pending" || state === "ready" ? "info" : "neutral"} dot>
               {t(`manage.releaseState.${state}`)}
             </Badge>
             <WorksCouncilReleaseNote subject={r} />
+            <ReleaseProgress release={r} />
           </span>
         );
       },
@@ -292,7 +301,7 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
         confirmLabel={pending?.action === "promote" ? t("manage.promote") : t("manage.rollback")}
         tone={pending?.action === "promote" ? "primary" : "danger"}
         busy={active.isPending}
-        {...(active.isError ? { error: describeError(tr, active.error).text } : {})}
+        {...(active.isError ? { failure: active.error } : {})}
         onCancel={() => {
           promote.reset();
           rollback.reset();
@@ -305,7 +314,6 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
         }}
       >
         <p className="meta">{t("manage.stepUpNote")}</p>
-        {active.isError && describeError(tr, active.error).stepUpUrl !== null ? <ErrorState error={active.error} /> : null}
       </ConfirmDialog>
     </div>
   );
@@ -313,7 +321,6 @@ function ReleasesTab({ app }: { readonly app: AppSummary }): ReactNode {
 
 function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
   const { t } = useI18n();
-  const tr = useI18n();
   const toast = useToast();
   const owners = useRead("owners", [app.id]);
   const me = useRead("me", []);
@@ -389,7 +396,7 @@ function OwnersTab({ app }: { readonly app: AppSummary }): ReactNode {
         confirmLabel={t("manage.transfer")}
         confirmPhrase={app.slug}
         busy={save.isPending}
-        {...(save.isError ? { error: describeError(tr, save.error).text } : {})}
+        {...(save.isError ? { failure: save.error } : {})}
         onCancel={() => {
           save.reset();
           setConfirming(false);
@@ -462,7 +469,6 @@ type LifecycleAction = "archive" | "restore" | "seasonal" | "keep";
 
 function LifecycleTab({ app }: { readonly app: AppSummary }): ReactNode {
   const { t } = useI18n();
-  const tr = useI18n();
   const toast = useToast();
   const [pending, setPending] = useState<LifecycleAction | undefined>();
   const action = useWrite("appAction", {
@@ -502,7 +508,7 @@ function LifecycleTab({ app }: { readonly app: AppSummary }): ReactNode {
         tone={pending === "archive" ? "danger" : "primary"}
         {...(pending === "archive" ? { confirmPhrase: app.slug } : {})}
         busy={action.isPending}
-        {...(action.isError ? { error: describeError(tr, action.error).text } : {})}
+        {...(action.isError ? { failure: action.error } : {})}
         onCancel={() => {
           action.reset();
           setPending(undefined);

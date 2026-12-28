@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import asyncio
 import datetime as dt
+import ssl
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
+import httpx2
 import pytest
 import uvicorn
 from cryptography import x509
@@ -21,6 +23,7 @@ from papaia_studio_gateway.controlplane import PolicyBundle
 from papaia_studio_gateway.mcp_client import (
     McpConnectorClient,
     McpError,
+    _UsualRoots,
     platform_http,
     tool_schema_hash,
 )
@@ -220,3 +223,26 @@ async def test_a_missing_or_broken_ca_file_changes_nothing_and_a_renewed_one_cou
             await _rows(client, port, pin, CORE_ORIGIN)
         path.write_bytes(ca.path.read_bytes())
         assert await _rows(client, port, pin, CORE_ORIGIN) == 10
+
+
+def test_the_usual_roots_are_read_once_a_minute_and_not_per_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    reads: list[ssl.SSLContext] = []
+    create = httpx2.create_ssl_context
+
+    def counted() -> ssl.SSLContext:
+        reads.append(create())
+        return reads[-1]
+
+    monkeypatch.setattr(httpx2, "create_ssl_context", counted)
+    now = [0.0]
+    roots = _UsualRoots(monotonic=lambda: now[0])
+    first = roots.context()
+    now[0] = 59.0
+    assert roots.context() is first
+    assert first.verify_mode is ssl.CERT_REQUIRED
+    assert first.check_hostname
+    now[0] = 60.0
+    assert roots.context() is not first
+    assert len(reads) == 2

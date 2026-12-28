@@ -18,6 +18,10 @@ const REVIEW: ReviewDetail = {
     kind: "pre",
     status: "open",
     required_roles: ["team_reviewer", "data_owner"],
+    entries: [
+      { key: "team_reviewer", origin: "preset", because: null, alternatives: [{ kind: "role", role: "team_reviewer", label: null }] },
+      { key: "data_owner", origin: "preset", because: null, alternatives: [{ kind: "role", role: "data_owner", label: null }] },
+    ],
     decisions: [{ role: "team_reviewer", decision: "approve", created_at: "2026-11-11T09:00:00Z", decided_by_name: "Rolf Second" }],
     claimed_by: null,
     claimed_by_me: false,
@@ -52,15 +56,16 @@ const REVIEW: ReviewDetail = {
   },
 };
 
-/** The code diff is loaded on demand: release -> commit -> diff. */
-const CODE_ROUTES = {
-  "GET /api/v1/apps/app-123/releases/rel-8": { id: "rel-8", commit_sha: "c-8" },
-  "GET /api/v1/apps/app-123/commits/c-8/diff": {
-    commit_id: "c-8",
-    base_commit_id: "c-7",
-    files: [{ path: "index.html", status: "modified", binary: false, hunks: [{ header: "@@ -1 +1 @@", lines: [{ op: "-", text: "<h1>Old</h1>" }, { op: "+", text: "<h1>New</h1>" }] }] }],
-  },
+/** Every change since the last version a review approved. */
+const CODE_DIFF = {
+  release_number: 8,
+  base_release_number: 5,
+  files: [
+    { path: "vendor/runtime.js", status: "modified", binary: true, hunks: [] },
+    { path: "index.html", status: "modified", binary: false, hunks: [{ header: "@@ -1 +1 @@", lines: [{ op: "-", text: "<h1>Old</h1>" }, { op: "+", text: "<h1>New</h1>" }] }] },
+  ],
 };
+const CODE_ROUTES = { "GET /api/v1/reviews/rv-1/code-diff": CODE_DIFF };
 
 describe("ReviewDecisionDialog", () => {
   it("requires a reason to reject and does not call the API without one", async () => {
@@ -86,6 +91,15 @@ describe("ReviewDecisionDialog", () => {
     expect(call?.headers["x-papaia-studio-csrf"]).toBe("csrf-from-session");
     expect(call?.headers["idempotency-key"]).toMatch(/^[0-9a-f-]{36}$/u);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it("says that an approved version waits for the app's owners when another one runs by now", async () => {
+    renderWithProviders(<ReviewDecisionDialog reviewId="rv-1" appName="Purchase requests" approverRole="data_owner" decision="approve" onClose={() => undefined} />, {
+      routes: { "POST /api/v1/reviews/rv-1:approve": { id: "rv-1", waits_for_owner: true } },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /Reason/u }), "Purpose and fields are fine");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(await screen.findByText(/The version does not run yet/u)).toBeInTheDocument();
   });
 
   it("requires a written reason for an approval too", async () => {
@@ -147,6 +161,16 @@ describe("ReviewDetailView", () => {
     // Only the role that has not decided yet is offered.
     expect(screen.getByText(/Data owner/u, { selector: "p" })).toBeInTheDocument();
     expect(await screen.findByText("<h1>New</h1>")).toBeInTheDocument();
+    expect(screen.getByText("All changes since version 5, the last version that a review approved.")).toBeInTheDocument();
+    // What the author wrote comes before the vetted runtime.
+    expect(screen.getAllByRole("region", { name: /index\.html|runtime\.js/u }).map((r) => r.querySelector(".diff__path")?.textContent)).toEqual(["index.html", "vendor/runtime.js"]);
+  });
+
+  it("says that a first version is shown as a whole, and why somebody decided as they did", async () => {
+    const refused = { ...REVIEW, review: { ...REVIEW.review, decisions: [{ role: "team_reviewer", decision: "reject", created_at: "2026-11-12T09:00:00Z", decided_by_name: "Rolf Second", reason: "Purpose and data do not match." }] } };
+    renderWithProviders(<ReviewDetailView detail={refused} />, { routes: { "GET /api/v1/reviews/rv-1/code-diff": { ...CODE_DIFF, base_release_number: null } } });
+    expect(await screen.findByText(/No version of this app has been approved in a review yet/u)).toBeInTheDocument();
+    expect(screen.getByText("Purpose and data do not match.")).toBeInTheDocument();
   });
 
   it("opens the decision dialog from the decision buttons", async () => {
@@ -224,7 +248,7 @@ describe("ReviewDetailView", () => {
 
   it("explains a code diff the caller may not read instead of a generic error", async () => {
     renderWithProviders(<ReviewDetailView detail={REVIEW} />, {
-      routes: { ...CODE_ROUTES, "GET /api/v1/apps/app-123/commits/c-8/diff": json({ code: "not_found" }, 404) },
+      routes: { ...CODE_ROUTES, "GET /api/v1/reviews/rv-1/code-diff": json({ code: "not_found" }, 404) },
     });
     expect(await screen.findByText(/code changes are not available to you/u)).toBeInTheDocument();
   });
@@ -263,6 +287,8 @@ describe("openRoles", () => {
     delete older.my_roles;
     expect(myOpenRoles({ ...REVIEW, review: older })).toEqual([]);
     expect(myOpenRoles(REVIEW)).toEqual(["data_owner"]);
-    expect(openRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["mystery", "iso"], decisions: [] } })).toEqual(["iso"]);
+    expect(openRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["entry-1f", "iso"], decisions: [] } })).toEqual(["entry-1f", "iso"]);
+    // A colleague decides as `peer` (profiles for small organisations).
+    expect(myOpenRoles({ ...REVIEW, review: { ...REVIEW.review, required_roles: ["peer"], my_roles: ["peer"], decisions: [] } })).toEqual(["peer"]);
   });
 });

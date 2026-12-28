@@ -94,7 +94,7 @@ async def _catalog(flow: Any) -> None:
                     "type": "object",
                     "properties": {
                         "query": {"type": "string", "description": "Words to look for"},
-                        "limit": {"type": "integer", "examples": [10]},
+                        "limit": {"type": "integer", "maximum": 100, "examples": [10]},
                         "kind": {"type": "string", "enum": ["person", "company"]},
                     },
                     "required": ["query"],
@@ -196,9 +196,19 @@ async def test_options_are_scoped_to_the_author(flow: Any) -> None:
     # Typed arguments for the builder; examples (possibly real values) are dropped.
     assert tools["search"]["input_schema"] == {
         "properties": {
-            "kind": {"type": "string", "enum": ["person", "company"], "description": None},
-            "limit": {"type": "integer", "enum": None, "description": None},
-            "query": {"type": "string", "enum": None, "description": "Words to look for"},
+            "kind": {
+                "type": "string",
+                "enum": ["person", "company"],
+                "description": None,
+                "maximum": None,
+            },
+            "limit": {"type": "integer", "enum": None, "description": None, "maximum": 100},
+            "query": {
+                "type": "string",
+                "enum": None,
+                "description": "Words to look for",
+                "maximum": None,
+            },
         },
         "required": ["query"],
     }
@@ -225,6 +235,7 @@ async def test_options_are_scoped_to_the_author(flow: Any) -> None:
     assert model["alias"] == "assist" and model["max_class"] == "confidential"
     assert model["decision"]["allowed"] is True
     assert model["with_data"]["allowed"] is False and model["with_data"]["tier"] == "H"
+    assert model["images"] is False
     assert "backends" not in model and "base_url" not in str(model)
 
     formats = {f["format"]: f for f in body["export_formats"]}

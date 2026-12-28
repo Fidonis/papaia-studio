@@ -13,9 +13,13 @@ with ``POST /gw/v1/attachments``. The gateway does not trust that step:
   ``media`` permission's declared class (the photo is new data from the
   person; the class says how sensitive the author expects it to be).
 
-Attachments belong to one app and one person (``owner_sub``). Store columns
-of type ``attachment`` accept only ids of the same app; reading one through
-``media.read`` or ``GET /gw/v1/attachments/{id}`` raises the frame label.
+Attachments belong to one app and one person (``owner_sub``). Somebody else
+reads one only through an entry: when they may read a row that holds the photo
+(grants and row scope of the table, ADR-0104). Knowing the id is no right.
+Store columns of type ``attachment`` accept only ids the writer may read
+themselves, so nobody gains a photo by writing its id into an own row. Reading
+one through ``media.read`` or ``GET /gw/v1/attachments/{id}`` raises the frame
+label.
 Erasure requests and table retention cover them (``owner_sub``, ``expires_at``).
 """
 
@@ -142,6 +146,10 @@ class AttachmentStore(Protocol):
         """Labels of the given ids that exist for this app (others are absent)."""
         ...
 
+    async def owners(self, tenant: str, app_id: str, ids: list[str]) -> dict[str, str]:
+        """``owner_sub`` of the given ids that exist for this app (others are absent)."""
+        ...
+
     async def delete_owner(self, tenant: str, owner_sub: str) -> int:
         """Erase every attachment of a person (subject request)."""
         ...
@@ -170,6 +178,14 @@ class MemoryAttachmentStore:
         """Labels of the app's own attachments."""
         return {
             i: r.label
+            for i in ids
+            if (r := self.rows.get(i)) is not None and r.tenant == tenant and r.app_id == app_id
+        }
+
+    async def owners(self, tenant: str, app_id: str, ids: list[str]) -> dict[str, str]:
+        """Owners of the app's own attachments."""
+        return {
+            i: r.owner_sub
             for i in ids
             if (r := self.rows.get(i)) is not None and r.tenant == tenant and r.app_id == app_id
         }
@@ -275,6 +291,16 @@ class PostgresAttachmentStore:
             )
             rows = await result.fetchall()
         return {str(r[0]): Label.from_json(r[1]) for r in rows}
+
+    async def owners(self, tenant: str, app_id: str, ids: list[str]) -> dict[str, str]:
+        """Owners of the app's own attachments."""
+        async with self._pool.connection() as conn:
+            result = await conn.execute(
+                "SELECT id::text, owner_sub FROM gateway.app_attachments "
+                "WHERE tenant_id = %s AND app_id = %s AND id::text = ANY(%s)",
+                (tenant, app_id, ids),
+            )
+            return {str(r[0]): str(r[1]) for r in await result.fetchall()}
 
     async def delete_owner(self, tenant: str, owner_sub: str) -> int:
         """Erase a person's attachments."""

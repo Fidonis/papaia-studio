@@ -28,6 +28,9 @@ platform's model gateway refuses a request above the class of its route; its
 refusals are recognised by their code, never by the status alone or the text
 (:func:`gateway_refusal_code`).
 
+Documents (ADR-0103): :meth:`LlmProxy.read_document` sends the pages of a
+document as images to ``/chat/completions`` of a backend marked ``images``.
+
 Speech (ADR-0090): :meth:`LlmProxy.transcribe` sends a recording to
 ``/audio/transcriptions`` of a backend of the same catalog, with the same class
 header, budgets and refusals. Neither the recording nor the text appears in an
@@ -38,7 +41,7 @@ from __future__ import annotations
 
 import asyncio
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any, Final, Protocol
 
@@ -69,6 +72,9 @@ __all__ = [
     "MAX_TRANSCRIPT_CHARS",
     "ROUTE_CLASS_UNKNOWN",
     "SPEECH_TOKENS_PER_SECOND",
+    "BackendStatusError",
+    "BackendTimeoutError",
+    "BackendUnreachableError",
     "BudgetExceededError",
     "BudgetLedger",
     "GatewayRefusalError",
@@ -95,6 +101,34 @@ GATEWAY_REFUSAL_CODES: Final = frozenset({CLASS_EXCEEDED, INVALID_DATA_CLASS, RO
 
 class LlmBackendError(RuntimeError):
     """The backend failed or answered outside the chat-completions contract."""
+
+
+class BackendUnreachableError(LlmBackendError):
+    """No connection: name, address, port or certificate."""
+
+
+class BackendTimeoutError(LlmBackendError):
+    """Connected, and no complete answer within the time allowed."""
+
+
+class BackendStatusError(LlmBackendError):
+    """The backend answered with a failure status.
+
+    ``code`` is one of :data:`KNOWN_ERROR_CODES` or ``None``, never foreign text.
+    """
+
+    def __init__(self, status: int, code: str | None = None) -> None:
+        super().__init__(f"backend answered {status}")
+        self.status = status
+        self.code = code
+
+
+#: Error codes that say which part of a model entry is wrong (ADR-0110).
+KNOWN_ERROR_CODES: Final = frozenset({"key_model_access_denied", "model_not_found"})
+
+
+#: Status codes with which backends refuse an unsupported ``response_format``.
+_FORMAT_REFUSED: Final = frozenset({400, 415, 422, 501})
 
 
 class GatewayRefusalError(LlmBackendError):
@@ -132,6 +166,21 @@ def gateway_refusal_code(response: httpx.Response) -> str | None:
     return None
 
 
+def _known_error_code(response: httpx.Response) -> str | None:
+    """An exact known code in ``error.type`` or ``error.code``; the message is never read."""
+    try:
+        data = response.json()
+    except ValueError:
+        return None
+    error = data.get("error") if isinstance(data, dict) else None
+    if not isinstance(error, dict):
+        return None
+    for code in (error.get("type"), error.get("code")):
+        if isinstance(code, str) and code in KNOWN_ERROR_CODES:
+            return code
+    return None
+
+
 class BudgetExceededError(RuntimeError):
     """A token budget is used up for the current period."""
 
@@ -141,14 +190,19 @@ def choose_backend(
     data_class: DataClass,
     preset: Preset,
     routes: PlatformRoutes | None = None,
+    *,
+    images: bool = False,
 ) -> LlmBackendConfig | None:
     """First backend whose location and clearance fit ``data_class`` under ``preset``.
 
     With ``routes`` (the papaia stack) each backend's clearance is bounded by
-    the class the platform catalog gives its route.
+    the class the platform catalog gives its route. ``images`` leaves only the
+    backends the catalog marks as able to read images (ADR-0103).
     """
     entries = [
-        backend_entry(f"{model.alias}#{index}", b, routes) for index, b in enumerate(model.backends)
+        backend_entry(f"{model.alias}#{index}", b, routes)
+        for index, b in enumerate(model.backends)
+        if b.images or not images
     ]
     route = route_llm(entries, data_class, preset)
     if route.model is None:
@@ -225,7 +279,7 @@ def _raise_for_status(response: httpx.Response) -> None:
     code = gateway_refusal_code(response)
     if code is not None:
         raise GatewayRefusalError(code)
-    raise LlmBackendError(f"backend answered {response.status_code}")
+    raise BackendStatusError(response.status_code, _known_error_code(response))
 
 
 def _estimate_tokens(messages: Sequence[dict[str, str]], completion: str) -> int:
@@ -240,6 +294,7 @@ SPEECH_TOKENS_PER_SECOND: Final = 50
 #: Longest text accepted for a recording (a minute of speech has about 1,000 characters).
 MAX_TRANSCRIPT_CHARS: Final = 4_000
 _TRANSCRIPTION_CAP: Final = 256 * 1024
+_LIST_TIMEOUT: Final = 10.0
 
 
 def _speech_tokens(usage: Any, recording: Recording, text: str) -> int:
@@ -280,6 +335,8 @@ class LlmProxy:
         self._max_tokens = max_tokens
         self._timeout = timeout
         self._clock = clock
+        #: Backends (address, model) that refused a JSON Schema for documents.
+        self._no_schema: set[tuple[str, str]] = set()
 
     def period(self) -> str:
         """Budget period key (calendar month, UTC)."""
@@ -329,13 +386,34 @@ class LlmProxy:
             body["stop"] = list(opts["stop"])
         if opts.get("response_format") == "json":
             body["response_format"] = {"type": "json_object"}
+        content, finish, usage_out = await self._complete(
+            backend, data_class, body, wait=self._timeout, company=company_memory
+        )
+        tokens = (
+            usage_out["prompt_tokens"] + usage_out["completion_tokens"]
+            if usage_out is not None
+            else _estimate_tokens(full, content)
+        )
+        result = {
+            "message": {"role": "assistant", "content": content},
+            "model": alias,
+            "finish_reason": finish,
+            "usage": usage_out,
+        }
+        return result, tokens
+
+    async def _complete(
+        self,
+        backend: LlmBackendConfig,
+        data_class: DataClass,
+        body: dict[str, Any],
+        *,
+        wait: float,
+        company: bool = False,
+    ) -> tuple[str, str | None, dict[str, int] | None]:
+        """Text, finish reason and reported usage of one chat completion."""
         response = await self._post(
-            backend,
-            "/chat/completions",
-            data_class,
-            wait=self._timeout,
-            json=body,
-            company=company_memory,
+            backend, "/chat/completions", data_class, wait=wait, json=body, company=company
         )
         try:
             data = response.json()
@@ -355,18 +433,60 @@ class LlmProxy:
             completion = usage.get("completion_tokens")
             if isinstance(prompt, int) and isinstance(completion, int):
                 usage_out = {"prompt_tokens": prompt, "completion_tokens": completion}
-        tokens = (
-            usage_out["prompt_tokens"] + usage_out["completion_tokens"]
-            if usage_out is not None
-            else _estimate_tokens(full, content)
-        )
-        result = {
-            "message": {"role": "assistant", "content": content},
-            "model": alias,
-            "finish_reason": finish,
-            "usage": usage_out,
+        return content, finish, usage_out
+
+    async def read_document(  # noqa: PLR0913 - the parts of one reading
+        self,
+        backend: LlmBackendConfig,
+        *,
+        data_class: DataClass,
+        messages: Sequence[dict[str, Any]],
+        schema: Mapping[str, Any],
+        image_tokens: int,
+        max_tokens: int,
+        max_seconds: float,
+    ) -> tuple[str | None, int]:
+        """The model's answer about the pages in ``messages`` and the tokens used (ADR-0103).
+
+        ``None`` stands for an answer cut off by the token limit: half a
+        document is no reading, but its tokens count. ``image_tokens`` stands
+        in for the images when the backend reports no usage. A backend that
+        refuses ``schema`` is asked for a JSON object, also the next time.
+        """
+        strict = {"name": "document", "schema": dict(schema), "strict": True}
+        constrained = {"type": "json_schema", "json_schema": strict}
+        plain = {"type": "json_object"}
+        place = (str(backend.base_url), backend.model)
+        by_schema = place not in self._no_schema
+        body: dict[str, Any] = {
+            "model": backend.model,
+            "messages": list(messages),
+            "stream": False,
+            "max_tokens": max_tokens,
+            "temperature": 0,
+            "response_format": constrained if by_schema else plain,
         }
-        return result, tokens
+        try:
+            async with asyncio.timeout(max_seconds):
+                try:
+                    content, finish, usage = await self._complete(
+                        backend, data_class, body, wait=max_seconds
+                    )
+                except BackendStatusError as exc:
+                    if not by_schema or exc.status not in _FORMAT_REFUSED:
+                        raise
+                    content, finish, usage = await self._complete(
+                        backend, data_class, {**body, "response_format": plain}, wait=max_seconds
+                    )
+                    self._no_schema.add(place)
+        except TimeoutError:
+            raise BackendTimeoutError("reading the document took too long") from None
+        tokens = (
+            usage["prompt_tokens"] + usage["completion_tokens"]
+            if usage is not None
+            else image_tokens + math.ceil(len(content) / 4)
+        )
+        return None if finish == "length" else content, max(1, tokens)
 
     async def transcribe(
         self,
@@ -398,7 +518,7 @@ class LlmProxy:
                     files={"file": (recording.filename, recording.data, recording.mime)},
                 )
         except TimeoutError:
-            raise LlmBackendError("speech recognition took too long") from None
+            raise BackendTimeoutError("speech recognition took too long") from None
         try:
             answer = response.json()
         except ValueError:
@@ -408,6 +528,30 @@ class LlmProxy:
             raise LlmBackendError("backend answer is not a transcription")
         text = _clean_transcript(answer.get("text"))
         return text, _speech_tokens(answer.get("usage"), recording, text)
+
+    async def listed_models(self, backend: LlmBackendConfig) -> frozenset[str] | None:
+        """Names the backend lists for this key; ``None`` when it gives no usable list."""
+        headers = {"Accept": "application/json"}
+        if backend.api_key_ref is not None:
+            headers["Authorization"] = f"Bearer {self._secrets.resolve(backend.api_key_ref)}"
+        try:
+            response = await capped_request(
+                self._http,
+                "GET",
+                str(backend.base_url).rstrip("/") + "/models",
+                headers=headers,
+                timeout=_LIST_TIMEOUT,
+                follow_redirects=False,
+            )
+            data = response.json() if response.status_code == 200 else None  # noqa: PLR2004
+        except (httpx.HTTPError, ResponseTooLargeError, ValueError):
+            return None
+        entries = data.get("data") if isinstance(data, dict) else None
+        if not isinstance(entries, list):
+            return None
+        return frozenset(
+            e["id"] for e in entries if isinstance(e, dict) and isinstance(e.get("id"), str)
+        )
 
     async def _post(
         self,
@@ -438,7 +582,11 @@ class LlmProxy:
         except ResponseTooLargeError as exc:
             raise LlmBackendError("backend answer is too large") from exc
         except httpx.HTTPError as exc:
-            raise LlmBackendError(f"backend unreachable: {type(exc).__name__}") from exc
+            slow = isinstance(exc, httpx.TimeoutException) and not isinstance(
+                exc, httpx.ConnectTimeout
+            )
+            kind = BackendTimeoutError if slow else BackendUnreachableError
+            raise kind(f"backend unreachable: {type(exc).__name__}") from exc
         _raise_for_status(response)
         return response
 

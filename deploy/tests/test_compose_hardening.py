@@ -338,6 +338,16 @@ def _mount(mount: Any) -> tuple[str, str, str, bool]:
     return kind, source, target, rest.endswith(":ro")
 
 
+def test_the_builder_server_reaches_the_gateway_inside_the_stack() -> None:
+    """The proxy answers on 8443 inside the networks, never on the port of the public URL."""
+    compose = load_yaml(COMPOSE_DIR / "docker-compose.yml")
+    services = dict(iter_services(compose))
+    origin = services["builder-mcp"]["environment"]["PAPAIA_STUDIO_BUILDER_GATEWAY_ORIGIN"]
+    assert origin.endswith(":-http://gateway:8080}")
+    shared = set(services["builder-mcp"]["networks"]) & set(services["gateway"]["networks"])
+    assert shared == {"shell"}
+
+
 def test_addon_state_lives_only_in_named_volumes(addon_compose: dict[str, Any]) -> None:
     """Writable mounts are the named volumes; bind mounts are read-only configuration.
 

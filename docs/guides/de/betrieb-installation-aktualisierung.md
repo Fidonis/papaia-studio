@@ -1,17 +1,34 @@
 # Studio installieren und aktualisieren
 
 Für Personen, die eine papAIa-Installation betreiben. Studio läuft als Erweiterung
-`papaia-studio` eines papAIa-Kerns ab Version 1.14.0. Die englische Fassung mit denselben
+`papaia-studio` eines papAIa-Kerns ab Version 1.16.0. Die englische Fassung mit denselben
 Schritten steht in [docs/operations/upgrades.md](../../operations/upgrades.md).
 
 ## Neu installieren
 
 ```bash
-tools/papaia-ctl addon install papaia-studio --path=<Studio-Checkout>/deploy/papaia-addon
+tools/papaia-ctl addon install papaia-studio --path=<Studio-Checkout>/deploy/papaia-addon --accept-unlisted-images
 ```
 
-Der Befehl fragt die Werte aus `papaia-app.yaml` ab, erzeugt die Geheimnisse, legt die
-Realm-Clients und die beiden Proxy-Hosts `studio` und `apps` an und startet Studio. Vor dem
+Die Stückliste des Kerns nennt die Images von Studio noch nicht. Ohne die Option nennt der Befehl sie mit ihren
+Digests und installiert nichts; mit ihr nimmt er genau diese Digests für Studio an. Vergleichen Sie sie vorher mit
+den Versionshinweisen.
+
+Der Befehl fragt die Werte aus `papaia-app.yaml` ab, erzeugt Passwörter, Tokens und die sechs
+Schlüssel und legt die Realm-Clients und die beiden Proxy-Hosts `studio` und `apps` an. Er startet
+Studio nicht. Drei Schritte bleiben; die Befehle dazu stehen in der
+[README der Erweiterung](../../../deploy/papaia-addon/README.md#installation-via-papaia-ctl) (englisch):
+
+1. **Schlüssel sichern.** Bewahren Sie die `.env` der Erweiterung sicher auf
+   (`addons/papaia-studio/.env` im Konfigurationsverzeichnis): Ohne die sechs Schlüssel
+   (`PAPAIA_STUDIO_*_COOKIE_SECRET`) sind gespeicherte Daten, Pseudonyme und Audit-Log nicht mehr
+   lesbar. Eigene Schlüssel tragen Sie nur vor dem ersten Start ein, in `PAPAIA_STUDIO_*_KEY`.
+   Installationen aus der Zeit vor 0.3 behalten ihre Schlüssel dort; leeren oder ändern Sie sie nie.
+2. **Zertifikate, wenn `papaia-ctl` nicht als root läuft:** einmal `sudo tools/papaia-ctl pki renew`
+   ([Gründe, und die Befehle für Kern 1.14.0](../../../deploy/papaia-addon/README.md#images-and-certificates)).
+3. **Starten:** `tools/papaia-ctl addon start papaia-studio`.
+
+Vor dem
 ersten Start der Steuerung legt der Einmal-Dienst `papaia-studio-migrate` das
 Datenbankschema an; das Gateway legt sein Schema beim eigenen Start an.
 

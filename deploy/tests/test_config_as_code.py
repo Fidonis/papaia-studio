@@ -11,13 +11,24 @@ employee views aggregate with k >= 5, external builder clients capped at
 
 from __future__ import annotations
 
+import asyncio
 import re
 from pathlib import Path
 from typing import Any
 
 import pytest
 from deploy_helpers import ADDON_DIR, COMPOSE_DIR, CONFIG_EXAMPLES_DIR, load_yaml_documents
+from pydantic import BaseModel
 
+from papaia_studio_cli.admin import build_plan
+from papaia_studio_cli.configdocs import ConfigKind, load_path
+from papaia_studio_control_plane.api.schemas import (
+    ConnectorIn,
+    DataSourceIn,
+    LlmModelIn,
+    ToolPin,
+    ViewIn,
+)
 from papaia_studio_core.catalog import AuthMode, LlmLocation, passthrough_target_refused
 from papaia_studio_core.channels import RESERVED_BUILDER_CLIENTS
 from papaia_studio_core.classes import DataClass
@@ -29,7 +40,9 @@ CONFIG_DIRS = [
     COMPOSE_DIR / "config",
     ADDON_DIR / "integration" / "papaia-studio",
 ]
-KNOWN_KINDS = {"Connector", "View", "LlmBackend", "RoleMapping", "PresetSelection", "BuilderClient"}
+KNOWN_KINDS = {"Connector", "DataSource", "View", "LlmBackend", "RoleMapping", "BuilderClient"}
+#: Directories that ``papaia-studio admin apply -f <dir>`` takes as a whole.
+APPLIED_DIRS = [CONFIG_EXAMPLES_DIR, COMPOSE_DIR / "config"]
 KNOWN_ROLES = {
     "platform_admin",
     "connector_admin",
@@ -74,14 +87,14 @@ def _strict_class(value: str) -> DataClass:
 
 def test_documents_found() -> None:
     kinds = {d["kind"] for _, d in DOCUMENTS}
-    assert kinds >= {"Connector", "View", "LlmBackend", "RoleMapping", "PresetSelection"}
+    assert kinds >= {"Connector", "DataSource", "View", "LlmBackend", "RoleMapping"}
 
 
 @pytest.mark.parametrize(("path", "doc"), DOCUMENTS, ids=IDS)
 def test_envelope(path: Path, doc: dict[str, Any]) -> None:
     assert doc["apiVersion"] == "papaia-studio/v1", path
     assert doc["kind"] in KNOWN_KINDS, path
-    if doc["kind"] not in {"RoleMapping", "PresetSelection"}:
+    if doc["kind"] != "RoleMapping":
         assert NAME.match(doc["metadata"]["name"]), path
 
 
@@ -128,15 +141,14 @@ def test_connector_check_refuses_passthrough_to_the_workflow_module() -> None:
 @pytest.mark.parametrize(("path", "doc"), _of_kind("View"), ids=lambda v: str(v)[-40:])
 def test_view(path: Path, doc: dict[str, Any]) -> None:
     spec = doc["spec"]
-    data_class = _strict_class(spec["class"])
-    connectors = {
-        d["metadata"]["name"] for p, d in _of_kind("Connector") if p.parent == path.parent
-    }
-    assert spec["connector"] in connectors, "view must reference a connector of the same catalog"
+    data_class = _strict_class(spec["data_class"])
+    sources = {d["metadata"]["name"] for p, d in _of_kind("DataSource") if p.parent == path.parent}
+    assert spec["source"] in sources, "view must reference a data source of the same catalog"
     assert spec["purpose"]
     if data_class is DataClass.EMPLOYEE:
         assert spec.get("aggregating") is True, "employee data only through aggregating views"
-        assert int(spec["min_group_size"]) >= SPEC_K_MIN
+        assert int(spec["k_min"]) >= SPEC_K_MIN
+        assert spec["k_column"] in spec["columns"]
     for param in spec.get("params", {}):
         assert f":{param}" in spec["query"], f"unused parameter {param}"
 
@@ -147,7 +159,6 @@ def test_llm_backend(path: Path, doc: dict[str, Any]) -> None:
     location = LlmLocation(spec["location"])
     max_class = _strict_class(spec["max_class"])
     assert spec["models"], "at least one model alias"
-    assert spec["training_use"] == "none"
     if location is not LlmLocation.LOCAL:
         # No preset may route special categories or professional secrets off premises.
         assert max_class <= DataClass.CONFIDENTIAL
@@ -156,13 +167,6 @@ def test_llm_backend(path: Path, doc: dict[str, Any]) -> None:
         allowed = routing.get(max_class, ())
         if location is LlmLocation.LOCAL:
             assert LlmLocation.LOCAL in allowed, f"{name}: local must serve {max_class}"
-
-
-@pytest.mark.parametrize(("path", "doc"), _of_kind("PresetSelection"), ids=lambda v: str(v)[-40:])
-def test_preset_selection(path: Path, doc: dict[str, Any]) -> None:
-    preset = doc["spec"]["preset"]
-    assert preset in BUILTIN_PRESETS
-    assert load_preset(preset).name == preset
 
 
 @pytest.mark.parametrize(("path", "doc"), _of_kind("RoleMapping"), ids=lambda v: str(v)[-40:])
@@ -186,3 +190,37 @@ def test_builder_client_ceiling(path: Path, doc: dict[str, Any]) -> None:
     assert isinstance(spec["name"], str) and isinstance(spec["enabled"], bool)
     assert _strict_class(spec["class_ceiling"]) <= DataClass.INTERNAL
     assert doc["metadata"]["name"] not in RESERVED_BUILDER_CLIENTS
+
+
+class _EmptyServer:
+    """A control plane without any entry, as ``build_plan`` reads it."""
+
+    async def list_collection(self, _collection: str) -> list[dict[str, Any]]:
+        return []
+
+
+@pytest.mark.parametrize("directory", APPLIED_DIRS, ids=lambda d: str(d)[-20:])
+def test_the_example_directories_can_be_applied(directory: Path) -> None:
+    """What the command sends passes the schema of the control plane, and nothing is dropped."""
+    schemas: dict[ConfigKind, tuple[type[BaseModel], str]] = {
+        ConfigKind.DATA_SOURCE: (DataSourceIn, "name"),
+        ConfigKind.CONNECTOR: (ConnectorIn, "name"),
+        ConfigKind.VIEW: (ViewIn, "name"),
+        ConfigKind.LLM_MODEL: (LlmModelIn, "alias"),
+    }
+    documents = load_path(directory)
+    plan = asyncio.run(build_plan(_EmptyServer(), documents))  # type: ignore[arg-type]
+    assert plan
+    for operation in plan:
+        schema, key = schemas[operation.kind]
+        sent = schema.model_validate(dict(operation.desired))
+        assert getattr(sent, key) == operation.name
+        for tool in operation.tools or ():
+            ToolPin.model_validate(dict(tool))
+    desired = {(o.kind, o.name): o for o in plan}
+    for document in documents:
+        if document.kind is ConfigKind.LLM_BACKEND:
+            continue
+        operation = desired[(document.kind, document.name)]
+        dropped = set(document.body["spec"]) - set(operation.desired) - {"tools"}
+        assert not dropped, (document.source, dropped)

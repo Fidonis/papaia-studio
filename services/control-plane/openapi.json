@@ -173,6 +173,28 @@
         "title": "AccessSimulationOut",
         "type": "object"
       },
+      "AdditionalRuleOut": {
+        "description": "One additional rule with its entry.",
+        "properties": {
+          "entry": {
+            "$ref": "#/components/schemas/RuleEntryOut"
+          },
+          "known": {
+            "title": "Known",
+            "type": "boolean"
+          },
+          "when": {
+            "$ref": "#/components/schemas/ApprovalBecauseOut"
+          }
+        },
+        "required": [
+          "when",
+          "known",
+          "entry"
+        ],
+        "title": "AdditionalRuleOut",
+        "type": "object"
+      },
       "AgreementIn": {
         "additionalProperties": false,
         "description": "Reference of the works agreement that settles the item.",
@@ -606,6 +628,62 @@
         "title": "AppPatch",
         "type": "object"
       },
+      "AppPeopleIn": {
+        "additionalProperties": false,
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search"
+          },
+          "subs": {
+            "anyOf": [
+              {
+                "items": {
+                  "maxLength": 255,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 500,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subs"
+          }
+        },
+        "required": [
+          "app_id"
+        ],
+        "title": "AppPeopleIn",
+        "type": "object"
+      },
       "ApplyFixesIn": {
         "additionalProperties": false,
         "description": "Fix ids from the report of the upload.",
@@ -690,6 +768,361 @@
           "change_id"
         ],
         "title": "ApplyResultOut",
+        "type": "object"
+      },
+      "ApprovalBecauseOut": {
+        "description": "The condition of the additional rule that asked for an entry.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "connection",
+              "data_source",
+              "target",
+              "team"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "ApprovalBecauseOut",
+        "type": "object"
+      },
+      "ApprovalEntryOut": {
+        "description": "One decision a version needs; any one of ``alternatives`` gives it (ADR-0109).",
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/ApproverOut"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "because": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalBecauseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "preset",
+              "rule",
+              "additional",
+              "egress",
+              "works_council"
+            ],
+            "title": "Origin",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "origin",
+          "alternatives"
+        ],
+        "title": "ApprovalEntryOut",
+        "type": "object"
+      },
+      "ApprovalOut": {
+        "description": "Who approves a version, and when: what the author reads before submitting.",
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "distinct_people": {
+            "title": "Distinct People",
+            "type": "boolean"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "harmless",
+              "unchanged",
+              "rule",
+              "required",
+              "import",
+              "service_account",
+              "owed",
+              "rejected"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "rules_version": {
+            "title": "Rules Version",
+            "type": "integer"
+          },
+          "when": {
+            "enum": [
+              "none",
+              "live_first",
+              "before_use"
+            ],
+            "title": "When",
+            "type": "string"
+          }
+        },
+        "required": [
+          "when",
+          "reason",
+          "entries",
+          "days",
+          "distinct_people",
+          "rules_version"
+        ],
+        "title": "ApprovalOut",
+        "type": "object"
+      },
+      "ApprovalRuleOptionsOut": {
+        "description": "What the editor offers. People are searched with ``GET /admin/users?active=true&q=``.",
+        "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Connections",
+            "type": "array"
+          },
+          "data_sources": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Data Sources",
+            "type": "array"
+          },
+          "directory": {
+            "enum": [
+              "ok",
+              "absent",
+              "invalid"
+            ],
+            "title": "Directory",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "teams": {
+            "items": {
+              "$ref": "#/components/schemas/RuleOptionOut"
+            },
+            "title": "Teams",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "directory",
+          "groups",
+          "connections",
+          "data_sources",
+          "targets",
+          "teams"
+        ],
+        "title": "ApprovalRuleOptionsOut",
+        "type": "object"
+      },
+      "ApprovalRulesOut": {
+        "description": "The rules, their effect and what needs attention.",
+        "properties": {
+          "additional": {
+            "items": {
+              "$ref": "#/components/schemas/AdditionalRuleOut"
+            },
+            "title": "Additional",
+            "type": "array"
+          },
+          "document": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document"
+          },
+          "four_eyes": {
+            "enum": [
+              "on",
+              "off"
+            ],
+            "title": "Four Eyes",
+            "type": "string"
+          },
+          "live_below": {
+            "items": {
+              "$ref": "#/components/schemas/LiveBelowOut"
+            },
+            "title": "Live Below",
+            "type": "array"
+          },
+          "pending_change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConfigChangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "pending_document": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending Document"
+          },
+          "preset_name": {
+            "title": "Preset Name",
+            "type": "string"
+          },
+          "profile_rows": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRowOut"
+            },
+            "title": "Profile Rows",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "updated_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated By Name"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "updated_at",
+          "updated_by_name",
+          "document",
+          "four_eyes",
+          "preset_name",
+          "rows",
+          "profile_rows",
+          "additional",
+          "pending_change",
+          "pending_document",
+          "live_below"
+        ],
+        "title": "ApprovalRulesOut",
+        "type": "object"
+      },
+      "ApproverOut": {
+        "description": "One of the alternatives that may decide an entry.\n\n``role`` is set for an approver role, ``label`` for a person or a group; an\naccount id or a group id is never part of it.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "person",
+              "group",
+              "role"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NameOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ApproverOut",
         "type": "object"
       },
       "AssistantMembersIn": {
@@ -1065,7 +1498,7 @@
         "type": "object"
       },
       "BrandingPendingOut": {
-        "description": "A branding change that waits for a second platform administrator.",
+        "description": "A branding change that waits for an approval.",
         "properties": {
           "accent": {
             "enum": [
@@ -1107,7 +1540,7 @@
             "type": "string"
           },
           "is_own": {
-            "description": "The caller proposed it, so someone else must decide.",
+            "description": "The caller proposed it; someone else decides while four eyes are on.",
             "title": "Is Own",
             "type": "boolean"
           },
@@ -1544,6 +1977,9 @@
               "testgroup",
               "post_review_pending",
               "reviewed",
+              "self_approved",
+              "no_approval_needed",
+              "rejected",
               "preview"
             ],
             "title": "Status",
@@ -2005,7 +2441,7 @@
         "type": "object"
       },
       "ConfigChangeOut": {
-        "description": "A change waiting for (or decided by) a second administrator.",
+        "description": "A change waiting for (or decided by) an administrator.",
         "properties": {
           "collection": {
             "title": "Collection",
@@ -3365,11 +3801,12 @@
                 "data_owner",
                 "iso",
                 "dpo",
-                "works_council"
+                "works_council",
+                "named"
               ],
               "type": "string"
             },
-            "maxItems": 5,
+            "maxItems": 6,
             "minItems": 1,
             "title": "Roles",
             "type": "array"
@@ -5222,6 +5659,7 @@
             "enum": [
               "kritis",
               "catalog",
+              "standalone",
               "unavailable"
             ],
             "title": "Source",
@@ -5462,6 +5900,30 @@
           "created_at"
         ],
         "title": "HandoverOut",
+        "type": "object"
+      },
+      "HomeScreenOut": {
+        "description": "How the app looks on a home screen (ADR-0105).",
+        "properties": {
+          "color": {
+            "title": "Color",
+            "type": "string"
+          },
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "icon",
+          "color"
+        ],
+        "title": "HomeScreenOut",
         "type": "object"
       },
       "ImpactOut": {
@@ -6259,6 +6721,71 @@
         "title": "KillTargetIn",
         "type": "object"
       },
+      "KillTargetOut": {
+        "description": "Something a kill switch can stop, by name.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release Number"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "release_number"
+        ],
+        "title": "KillTargetOut",
+        "type": "object"
+      },
+      "KillTargetsOut": {
+        "description": "Matches of a search for a target.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/KillTargetOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ],
+        "title": "KillTargetsOut",
+        "type": "object"
+      },
       "KilledRelease": {
         "description": "A bundle the app-host must stop serving.",
         "properties": {
@@ -6604,6 +7131,9 @@
             "title": "Granted Scopes",
             "type": "array"
           },
+          "home_screen": {
+            "$ref": "#/components/schemas/HomeScreenOut"
+          },
           "issued_at": {
             "format": "date-time",
             "title": "Issued At",
@@ -6710,6 +7240,9 @@
               "testgroup",
               "post_review_pending",
               "reviewed",
+              "self_approved",
+              "no_approval_needed",
+              "rejected",
               "preview"
             ],
             "title": "Status",
@@ -6750,6 +7283,7 @@
           "frozen",
           "llm_notice",
           "link_policy",
+          "home_screen",
           "issued_at",
           "expires_at",
           "signature"
@@ -7218,6 +7752,68 @@
         "title": "LinkPolicyOut",
         "type": "object"
       },
+      "ListedLevel": {
+        "enum": [
+          "app",
+          "release",
+          "owner",
+          "connector",
+          "source",
+          "view"
+        ],
+        "type": "string"
+      },
+      "LiveBelowOut": {
+        "description": "A running version the rules of today would not let run without an approval.",
+        "properties": {
+          "app_id": {
+            "format": "uuid",
+            "title": "App Id",
+            "type": "string"
+          },
+          "app_name": {
+            "title": "App Name",
+            "type": "string"
+          },
+          "app_slug": {
+            "title": "App Slug",
+            "type": "string"
+          },
+          "needs": {
+            "enum": [
+              "none",
+              "live_first",
+              "before_use"
+            ],
+            "title": "Needs",
+            "type": "string"
+          },
+          "release_number": {
+            "title": "Release Number",
+            "type": "integer"
+          },
+          "tier": {
+            "enum": [
+              "G",
+              "T",
+              "H",
+              "K"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_id",
+          "app_name",
+          "app_slug",
+          "release_number",
+          "tier",
+          "needs"
+        ],
+        "title": "LiveBelowOut",
+        "type": "object"
+      },
       "LlmBackendIn": {
         "additionalProperties": false,
         "description": "A chat-completions compatible endpoint serving one alias.",
@@ -7244,6 +7840,11 @@
             "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$",
             "title": "Id",
             "type": "string"
+          },
+          "images": {
+            "default": false,
+            "title": "Images",
+            "type": "boolean"
           },
           "location": {
             "enum": [
@@ -7426,6 +8027,10 @@
           "decision": {
             "$ref": "#/components/schemas/OptionDecisionOut"
           },
+          "images": {
+            "title": "Images",
+            "type": "boolean"
+          },
           "location": {
             "title": "Location",
             "type": "string"
@@ -7442,6 +8047,7 @@
           "alias",
           "location",
           "max_class",
+          "images",
           "decision",
           "with_data"
         ],
@@ -7579,6 +8185,15 @@
           "deputy_max_days": {
             "title": "Deputy Max Days",
             "type": "integer"
+          },
+          "four_eyes": {
+            "default": "on",
+            "enum": [
+              "on",
+              "off"
+            ],
+            "title": "Four Eyes",
+            "type": "string"
           },
           "groups": {
             "items": {
@@ -7858,6 +8473,30 @@
         "title": "MetricsUsageOut",
         "type": "object"
       },
+      "ModelTestIn": {
+        "additionalProperties": false,
+        "description": "Which address of a model alias the gateway is about to test (ADR-0110).",
+        "properties": {
+          "alias": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Alias",
+            "type": "string"
+          },
+          "backend": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Backend",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alias",
+          "backend"
+        ],
+        "title": "ModelTestIn",
+        "type": "object"
+      },
       "MyDataOut": {
         "description": "Everything the platform holds about the caller (counts for app data).",
         "properties": {
@@ -8115,6 +8754,70 @@
         "title": "MyProblemReportOut",
         "type": "object"
       },
+      "MyQualificationOut": {
+        "description": "The caller's qualification, and whether reviews may wait for them.",
+        "properties": {
+          "grace_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grace Until"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "maintenance_level": {
+            "title": "Maintenance Level",
+            "type": "string"
+          },
+          "reminder_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reminder Days"
+          },
+          "reviewer": {
+            "default": false,
+            "title": "Reviewer",
+            "type": "boolean"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "level",
+          "maintenance_level",
+          "state"
+        ],
+        "title": "MyQualificationOut",
+        "type": "object"
+      },
       "MyRequestIn": {
         "additionalProperties": false,
         "description": "Ask for a copy, for a correction or for erasure.",
@@ -8194,6 +8897,25 @@
           "due_at"
         ],
         "title": "MyRequestOut",
+        "type": "object"
+      },
+      "NameOut": {
+        "description": "A name in both console languages, as it was when it was written down.",
+        "properties": {
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "de",
+          "en"
+        ],
+        "title": "NameOut",
         "type": "object"
       },
       "NoticeClaimIn": {
@@ -9675,7 +10397,7 @@
       },
       "PresetSelectIn": {
         "additionalProperties": false,
-        "description": "Propose switching to a built-in preset (a second administrator approves).",
+        "description": "Propose switching to a built-in preset (an administrator approves).",
         "properties": {
           "preset": {
             "maxLength": 64,
@@ -10413,6 +11135,16 @@
       "PublishPreviewOut": {
         "description": "What requesting a release of the draft head would do (nothing is written).",
         "properties": {
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "approvers": {
             "items": {
               "type": "string"
@@ -11333,6 +12065,47 @@
         "title": "ReleaseCreate",
         "type": "object"
       },
+      "ReleaseDecisionOut": {
+        "description": "One approver decision as the people responsible for the app see it: no name.\n\n``reason`` is set for a rejection and for requested changes.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision": {
+            "title": "Decision",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "self_approval": {
+            "default": false,
+            "title": "Self Approval",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "role",
+          "decision",
+          "created_at"
+        ],
+        "title": "ReleaseDecisionOut",
+        "type": "object"
+      },
       "ReleaseDetailOut": {
         "description": "Release with manifest, check report and SBOM.",
         "properties": {
@@ -11416,6 +12189,16 @@
             ],
             "title": "Restored From Release Id"
           },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "reviewed": {
             "title": "Reviewed",
             "type": "boolean"
@@ -11441,6 +12224,16 @@
           "tier": {
             "title": "Tier",
             "type": "string"
+          },
+          "works_council": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseWorksCouncilOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11539,6 +12332,16 @@
             ],
             "title": "Restored From Release Id"
           },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "reviewed": {
             "title": "Reviewed",
             "type": "boolean"
@@ -11559,6 +12362,16 @@
           "tier": {
             "title": "Tier",
             "type": "string"
+          },
+          "works_council": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseWorksCouncilOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -11579,6 +12392,88 @@
           "created_at"
         ],
         "title": "ReleaseOut",
+        "type": "object"
+      },
+      "ReleaseReviewOut": {
+        "description": "Where the review of a release stands: who has to approve, who has, until when.",
+        "properties": {
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseDecisionOut"
+            },
+            "title": "Decisions",
+            "type": "array"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "required_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Required Roles",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "required_roles",
+          "due_at",
+          "decisions"
+        ],
+        "title": "ReleaseReviewOut",
+        "type": "object"
+      },
+      "ReleaseWorksCouncilOut": {
+        "description": "The works council's state of a release; reasons without the name of who objected.",
+        "properties": {
+          "holds": {
+            "title": "Holds",
+            "type": "boolean"
+          },
+          "objection_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objection Deadline"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "holds",
+          "reasons"
+        ],
+        "title": "ReleaseWorksCouncilOut",
         "type": "object"
       },
       "RestoreIn": {
@@ -11650,13 +12545,7 @@
             "title": "Comment"
           },
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           }
@@ -11678,13 +12567,7 @@
             "type": "string"
           },
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           }
@@ -11696,8 +12579,42 @@
         "title": "ReviewChangesIn",
         "type": "object"
       },
+      "ReviewCodeDiffOut": {
+        "description": "Every file that differs from the last version a reviewer approved.",
+        "properties": {
+          "base_release_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Release Number"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileDiffOut"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "release_number": {
+            "title": "Release Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "release_number",
+          "base_release_number",
+          "files"
+        ],
+        "title": "ReviewCodeDiffOut",
+        "type": "object"
+      },
       "ReviewDecisionOut": {
-        "description": "One approver decision on a review.\n\n``decided_by_name`` is the display name of the person who decided (never\nthe subject id): the next approver must know whom to ask (ADR-0065).",
+        "description": "One approver decision on a review.\n\n``decided_by_name`` is the display name of the person who decided (never\nthe subject id): the next approver must know whom to ask (ADR-0065).\n``reason`` is what the person wrote; everybody who may read the review reads it.",
         "properties": {
           "created_at": {
             "format": "date-time",
@@ -11719,9 +12636,25 @@
             "title": "Decision",
             "type": "string"
           },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
           "role": {
             "title": "Role",
             "type": "string"
+          },
+          "self_approval": {
+            "default": false,
+            "title": "Self Approval",
+            "type": "boolean"
           }
         },
         "required": [
@@ -11737,13 +12670,7 @@
         "description": "Delegate a role on one review.",
         "properties": {
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           },
@@ -11928,6 +12855,13 @@
             "title": "Due At",
             "type": "string"
           },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -12018,6 +12952,11 @@
           "tier": {
             "title": "Tier",
             "type": "string"
+          },
+          "waits_for_owner": {
+            "default": false,
+            "title": "Waits For Owner",
+            "type": "boolean"
           }
         },
         "required": [
@@ -12027,6 +12966,7 @@
           "kind",
           "tier",
           "required_roles",
+          "entries",
           "status",
           "claimed_by",
           "due_at",
@@ -12040,6 +12980,23 @@
         "title": "ReviewOut",
         "type": "object"
       },
+      "ReviewReassignIn": {
+        "additionalProperties": false,
+        "description": "Move the review to the approvers of the rule in force today.",
+        "properties": {
+          "reason": {
+            "maxLength": 2000,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ReviewReassignIn",
+        "type": "object"
+      },
       "ReviewRejectIn": {
         "additionalProperties": false,
         "description": "Rejection with a mandatory reason.",
@@ -12051,13 +13008,7 @@
             "type": "string"
           },
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           }
@@ -12071,16 +13022,10 @@
       },
       "ReviewRoleIn": {
         "additionalProperties": false,
-        "description": "Act under one approver role.",
+        "description": "Act on one entry of the review.\n\n``role`` is the entry's ``key``: the name of an approver role\n(``team_reviewer``, ``data_owner``, ``iso``, ``dpo``, ``works_council``,\n``peer``) for an entry of that role alone, else ``entry-\u2026``.",
         "properties": {
           "role": {
-            "enum": [
-              "team_reviewer",
-              "data_owner",
-              "iso",
-              "dpo",
-              "works_council"
-            ],
+            "pattern": "^[a-z][a-z0-9_-]{0,31}$",
             "title": "Role",
             "type": "string"
           }
@@ -12092,7 +13037,7 @@
         "type": "object"
       },
       "ReviewTierOut": {
-        "description": "Who reviews a tier under the active preset.",
+        "description": "Who approves a tier under the approval rules and the active preset.",
         "properties": {
           "approver_roles": {
             "items": {
@@ -12104,6 +13049,13 @@
           "blocked": {
             "title": "Blocked",
             "type": "boolean"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
           },
           "post_review": {
             "title": "Post Review",
@@ -12127,6 +13079,7 @@
         "required": [
           "tier",
           "approver_roles",
+          "entries",
           "sla_working_days",
           "post_review",
           "blocked"
@@ -12424,6 +13377,214 @@
           "mappings"
         ],
         "title": "RoleMappingsDocument",
+        "type": "object"
+      },
+      "RuleApproverOut": {
+        "description": "An alternative with its id, for the people who edit the rules.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "person",
+              "group",
+              "role"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NameOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "enum": [
+                  "person_inactive",
+                  "person_erased",
+                  "group_missing",
+                  "group_empty",
+                  "role_empty"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "RuleApproverOut",
+        "type": "object"
+      },
+      "RuleEntryOut": {
+        "description": "One entry; ``reachable`` is false when nobody can decide it: such versions wait.\n\n``only_one``: a single person can decide it. While four eyes are on, that\nperson's own versions wait, and everybody's while the person is away.",
+        "properties": {
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/RuleApproverOut"
+            },
+            "title": "Alternatives",
+            "type": "array"
+          },
+          "because": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalBecauseOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "only_one": {
+            "title": "Only One",
+            "type": "boolean"
+          },
+          "origin": {
+            "enum": [
+              "preset",
+              "rule",
+              "additional",
+              "egress",
+              "works_council"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "reachable": {
+            "title": "Reachable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "origin",
+          "alternatives",
+          "reachable",
+          "only_one"
+        ],
+        "title": "RuleEntryOut",
+        "type": "object"
+      },
+      "RuleOptionOut": {
+        "description": "Something a rule can name: ``id`` goes into the document.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "$ref": "#/components/schemas/NameOut"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "RuleOptionOut",
+        "type": "object"
+      },
+      "RuleRowOut": {
+        "description": "What a version of one tier needs under the rules and the active preset.",
+        "properties": {
+          "choices": {
+            "items": {
+              "enum": [
+                "none",
+                "live_first",
+                "before_use"
+              ],
+              "type": "string"
+            },
+            "title": "Choices",
+            "type": "array"
+          },
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/RuleEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "none",
+              "live_first",
+              "before_use"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "on_overdue": {
+            "anyOf": [
+              {
+                "enum": [
+                  "notify",
+                  "revert_private"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Overdue"
+          },
+          "tier": {
+            "enum": [
+              "G",
+              "T",
+              "H",
+              "K"
+            ],
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tier",
+          "choices",
+          "configured",
+          "mode",
+          "days",
+          "on_overdue",
+          "entries"
+        ],
+        "title": "RuleRowOut",
         "type": "object"
       },
       "SaveFileIn": {
@@ -12989,10 +14150,15 @@
           "mine": {
             "title": "Mine",
             "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
           }
         },
         "required": [
           "id",
+          "path",
           "label",
           "mine"
         ],
@@ -13190,6 +14356,43 @@
         "title": "ShareOut",
         "type": "object"
       },
+      "ShareReachOut": {
+        "description": "Who may open the app through the audience of its live version.",
+        "properties": {
+          "audience_kind": {
+            "title": "Audience Kind",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShareLabel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "principal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Principal"
+          }
+        },
+        "required": [
+          "audience_kind",
+          "principal",
+          "label"
+        ],
+        "title": "ShareReachOut",
+        "type": "object"
+      },
       "ShareSubjectOut": {
         "description": "Who a table grant is for: the owners, everyone who may open the app, or a group.",
         "properties": {
@@ -13254,6 +14457,17 @@
       "SharesOut": {
         "description": "The app's shares; ``owner_active`` is false once the accountable owner left (PLT-68).",
         "properties": {
+          "from_release": {
+            "items": {
+              "$ref": "#/components/schemas/ShareReachOut"
+            },
+            "title": "From Release",
+            "type": "array"
+          },
+          "list_decides": {
+            "title": "List Decides",
+            "type": "boolean"
+          },
           "owner_active": {
             "title": "Owner Active",
             "type": "boolean"
@@ -13268,7 +14482,9 @@
         },
         "required": [
           "owner_active",
-          "shares"
+          "shares",
+          "list_decides",
+          "from_release"
         ],
         "title": "SharesOut",
         "type": "object"
@@ -13531,6 +14747,11 @@
           "version": {
             "title": "Version",
             "type": "integer"
+          },
+          "waits_for_owner": {
+            "default": false,
+            "title": "Waits For Owner",
+            "type": "boolean"
           }
         },
         "required": [
@@ -13618,7 +14839,8 @@
             "enum": [
               "flow_run_starts",
               "flow_enable_requests",
-              "personal_apps"
+              "personal_apps",
+              "approver_names"
             ],
             "title": "Table",
             "type": "string"
@@ -13671,6 +14893,11 @@
           "table": {
             "title": "Table",
             "type": "string"
+          },
+          "written": {
+            "default": false,
+            "title": "Written",
+            "type": "boolean"
           }
         },
         "required": [
@@ -13718,6 +14945,17 @@
       "SubjectRequestOut": {
         "description": "A data subject request (no identifiers).",
         "properties": {
+          "approved_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approved By Name"
+          },
           "completed_at": {
             "anyOf": [
               {
@@ -13824,7 +15062,7 @@
       },
       "SubjectRequestRejectIn": {
         "additionalProperties": false,
-        "description": "Reject a request (second person).",
+        "description": "Reject a request (another person while the platform four-eyes setting is on).",
         "properties": {
           "reason": {
             "anyOf": [
@@ -14060,8 +15298,10 @@
               "tool_change",
               "privacy_request",
               "app_view",
+              "assigned_entry",
               "build_request",
-              "integration_request"
+              "integration_request",
+              "approval_unreachable"
             ],
             "title": "Kind",
             "type": "string"
@@ -14684,6 +15924,17 @@
               }
             ],
             "title": "Enum"
+          },
+          "maximum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximum"
           },
           "type": {
             "anyOf": [
@@ -16466,6 +17717,22 @@
             "title": "Release Number",
             "type": "integer"
           },
+          "release_status": {
+            "title": "Release Status",
+            "type": "string"
+          },
+          "review_waiting": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Waiting"
+          },
           "sources": {
             "default": [],
             "items": {
@@ -16504,7 +17771,8 @@
           "published_at",
           "decided_at",
           "agreement_ref",
-          "can_object"
+          "can_object",
+          "release_status"
         ],
         "title": "WcFeedItemOut",
         "type": "object"
@@ -17167,7 +18435,7 @@
     },
     "/api/v1/admin/branding/pending-logo": {
       "get": {
-        "description": "The logo that waits for approval, so the second administrator sees what they approve.",
+        "description": "The logo that waits for approval, so administrators see what they approve.",
         "operationId": "get_pending_logo_api_v1_admin_branding_pending_logo_get",
         "responses": {
           "200": {
@@ -17959,7 +19227,7 @@
     },
     "/api/v1/admin/settings/preset": {
       "post": {
-        "description": "Propose a built-in preset; a second administrator approves it under ``/policies``.",
+        "description": "Propose a built-in preset; an administrator approves it under ``/policies``.",
         "operationId": "select_preset_api_v1_admin_settings_preset_post",
         "requestBody": {
           "content": {
@@ -18362,6 +19630,50 @@
         "summary": "Revoke Access",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/api/v1/approval-rules": {
+      "get": {
+        "description": "The approval rules with their effect (administrators and compliance readers).",
+        "operationId": "read_rules_api_v1_approval_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRulesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Rules",
+        "tags": [
+          "config"
+        ]
+      }
+    },
+    "/api/v1/approval-rules/options": {
+      "get": {
+        "description": "Roles, groups, connections, data sources, targets and teams a rule can name.",
+        "operationId": "rule_options_api_v1_approval_rules_options_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRuleOptionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Rule Options",
+        "tags": [
+          "config"
         ]
       }
     },
@@ -21049,7 +22361,7 @@
     },
     "/api/v1/apps/{app_id}/releases/{release_id}:promote": {
       "post": {
-        "description": "Make an approved release current.",
+        "description": "Make an approved release current, or `pending_review` if today's rules ask for more.",
         "operationId": "promote_api_v1_apps__app_id__releases__release_id__promote_post",
         "parameters": [
           {
@@ -21157,7 +22469,7 @@
     },
     "/api/v1/apps/{app_id}/releases/{release_id}:rollback": {
       "post": {
-        "description": "Roll the current release back; returns the release that is now current.",
+        "description": "Roll back; returns the earlier release, live or `pending_review` under today's rules.",
         "operationId": "rollback_api_v1_apps__app_id__releases__release_id__rollback_post",
         "parameters": [
           {
@@ -21351,7 +22663,7 @@
         ]
       },
       "post": {
-        "description": "Share the app. ``only_me`` restricts at once; everything else waits for review.",
+        "description": "Share the app. ``only_me`` restricts at once; everything else waits for review.\n\nWhere the approval rules ask nobody to approve a version of this kind, the\nshare takes effect at once too (state ``active``).",
         "operationId": "create_share_api_v1_apps__app_id__shares_post",
         "parameters": [
           {
@@ -21770,7 +23082,7 @@
     },
     "/api/v1/apps/{app_id}:set-audit-relevant": {
       "post": {
-        "description": "Force review of every change of an app (platform administrators, ISO).\n\nClearing the forced flag weakens protection, so a different person than\nthe one who set it must do it (``403 four_eyes_required``).",
+        "description": "Force review of every change of an app (platform administrators, ISO).\n\nClearing the forced flag weakens protection, so it follows the platform\nfour-eyes setting (Fidonis/papaia#808): while it is on, a different person\nthan the one who set it must do it (``403 four_eyes_required``); while it\nis off, she may clear it herself, flagged ``selbstfreigabe: true``.",
         "operationId": "set_audit_relevant_api_v1_apps__app_id__set_audit_relevant_post",
         "parameters": [
           {
@@ -21904,6 +23216,47 @@
           }
         },
         "summary": "Signed launch descriptor",
+        "tags": [
+          "runner"
+        ]
+      }
+    },
+    "/api/v1/apps/{app_ref}/manifest.webmanifest": {
+      "get": {
+        "description": "The web app manifest of an app the caller may open; else 404, as for an unknown app.\n\nBrowsers read it in the background and again after the app was put on the\nhome screen, so it is no use of the app: \"recently used\" stays as it is.",
+        "operationId": "web_app_manifest_api_v1_apps__app_ref__manifest_webmanifest_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "app_ref",
+            "required": true,
+            "schema": {
+              "title": "App Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Web app manifest of one app, for the home screen",
         "tags": [
           "runner"
         ]
@@ -22121,7 +23474,7 @@
     },
     "/api/v1/config-changes": {
       "get": {
-        "description": "Configuration changes that wait for (or received) a second administrator's decision.",
+        "description": "Configuration changes that wait for (or received) a decision.",
         "operationId": "list_changes_api_v1_config_changes_get",
         "parameters": [
           {
@@ -22211,7 +23564,7 @@
     },
     "/api/v1/config-changes/{change_id}:approve": {
       "post": {
-        "description": "A second person applies the change (catalog changes: platform admin or data owner).\n\nA connector change that names a data owner needs two approvals (ADR-0070):\na catalog approver and that data owner, two people other than the proposer.\nThe first one is recorded (HTTP 202); the second applies the change.\n\nConnections follow the platform four-eyes setting (E-18): while it is off\n(never in ``kritis``) the proposer may approve her own connection and one\nperson may give both approvals; the trail flags it ``selbstfreigabe``.\nEvery other configuration keeps its second person.",
+        "description": "Apply the change (catalog changes: platform admin or data owner).\n\nA connector change that names a data owner needs two approvals (ADR-0070):\na catalog approver and that data owner. The first one is recorded (HTTP\n202); the second applies the change.\n\nEvery change follows the platform four-eyes setting (Fidonis/papaia#808):\nwhile it is on (always in ``kritis``) the approvers are people other than\nthe proposer and two approvals come from two people; while it is off the\nproposer may approve her own change and one person may give both\napprovals; the trail flags it ``selbstfreigabe``.",
         "operationId": "approve_change_api_v1_config_changes__change_id__approve_post",
         "parameters": [
           {
@@ -22272,7 +23625,7 @@
     },
     "/api/v1/config-changes/{change_id}:reject": {
       "post": {
-        "description": "A second person rejects the change; a rejected creation removes its placeholder.\n\nThe data owner a connector change waits for may reject it too.",
+        "description": "Reject the change; a rejected creation removes its placeholder.\n\nThe data owner a connector change waits for may reject it too. Same\nperson rule as the approval (platform four-eyes setting).",
         "operationId": "reject_change_api_v1_config_changes__change_id__reject_post",
         "parameters": [
           {
@@ -22352,7 +23705,8 @@
                 "egress-targets",
                 "clearances",
                 "qualification-courses",
-                "tenant-settings"
+                "tenant-settings",
+                "approval-rules"
               ],
               "title": "Collection",
               "type": "string"
@@ -22412,7 +23766,8 @@
                 "egress-targets",
                 "clearances",
                 "qualification-courses",
-                "tenant-settings"
+                "tenant-settings",
+                "approval-rules"
               ],
               "title": "Collection",
               "type": "string"
@@ -22459,6 +23814,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplyResultOut"
+                }
+              }
+            },
+            "description": "The change waits for an approval."
           },
           "422": {
             "content": {
@@ -22703,7 +24068,7 @@
     },
     "/api/v1/connectors/{name}/tools/{tool}:approve-change": {
       "post": {
-        "description": "A data owner (not the proposer) applies a pending weakening of a tool's protection.\n\nPart of a connection's approval, so it follows the platform four-eyes\nsetting (E-18): while it is off, a data owner may approve her own\nproposal, flagged ``selbstfreigabe: true`` in the trail.",
+        "description": "A data owner applies a pending weakening of a tool's protection.\n\nIt follows the platform four-eyes setting (ADR-0106): while it is on, the\nproposer cannot approve; while it is off, a data owner may approve her\nown proposal, flagged ``selbstfreigabe: true`` in the trail.",
         "operationId": "approve_tool_change_api_v1_connectors__name__tools__tool__approve_change_post",
         "parameters": [
           {
@@ -23500,7 +24865,7 @@
     },
     "/api/v1/killswitches/{switch_id}:confirm": {
       "post": {
-        "description": "Second-person confirmation.",
+        "description": "Confirm a kill switch (another person while the platform four-eyes setting is on).",
         "operationId": "confirm_killswitch_api_v1_killswitches__switch_id__confirm_post",
         "parameters": [
           {
@@ -23544,7 +24909,7 @@
     },
     "/api/v1/killswitches/{switch_id}:lift": {
       "post": {
-        "description": "Request lifting a kill switch, or complete a request of another person (KE-15).\n\nThe answer shows the switch still ``active`` with ``lift_requested_at`` set\nafter a request, and ``active: false`` once a second person completed it.",
+        "description": "Request lifting a kill switch, or complete a request (KE-15).\n\nThe answer shows the switch still ``active`` with ``lift_requested_at`` set\nafter a request, and ``active: false`` once the second call completed it.\nWhile the platform four-eyes setting is on, that call comes from another\nperson than the requester and the one who set the switch.",
         "operationId": "lift_killswitch_api_v1_killswitches__switch_id__lift_post",
         "parameters": [
           {
@@ -23684,6 +25049,61 @@
           }
         },
         "summary": "Kill Impact",
+        "tags": [
+          "killswitches"
+        ]
+      }
+    },
+    "/api/v1/killswitches:targets": {
+      "get": {
+        "description": "What a switch of ``level`` can stop: names and ids only (role ``killswitch``).",
+        "operationId": "find_kill_targets_api_v1_killswitches_targets_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "level",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ListedLevel"
+            }
+          },
+          {
+            "description": "Words of the name, or the exact id",
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "description": "Words of the name, or the exact id",
+              "maxLength": 300,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillTargetsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Find Kill Targets",
         "tags": [
           "killswitches"
         ]
@@ -24140,7 +25560,7 @@
     },
     "/api/v1/me/deputies/candidates": {
       "get": {
-        "description": "Active personal accounts holding an approver role the caller holds.\n\nOnly roles the caller holds are considered, so the list shows nobody to a\nperson without a review role, and ``roles`` names only those shared roles,\nnever the rest of a person's roles.",
+        "description": "Active personal accounts holding an approver role the caller holds.\n\nOnly roles the caller holds are considered, so the list shows nobody to a\nperson without a review role, and ``roles`` names only those shared roles,\nnever the rest of a person's roles. ``named`` stands for people who may\ndecide an entry of the approval rules that the caller may decide too, by\nname or through a group.",
         "operationId": "deputy_candidates_api_v1_me_deputies_candidates_get",
         "responses": {
           "200": {
@@ -24360,7 +25780,7 @@
     },
     "/api/v1/notifications": {
       "get": {
-        "description": "Notifications addressed to the caller or to one of the caller's roles.",
+        "description": "Notifications addressed to the caller, or to a role or group of the caller.",
         "operationId": "notifications_api_v1_notifications_get",
         "parameters": [
           {
@@ -24573,7 +25993,7 @@
     },
     "/api/v1/platform-sources/{source_id}:connect": {
       "post": {
-        "description": "Propose a connector for the source; a second administrator and the data owner approve.",
+        "description": "Propose a connector for the source; an administrator and the data owner approve.",
         "operationId": "connect_source_api_v1_platform_sources__source_id__connect_post",
         "parameters": [
           {
@@ -24868,7 +26288,7 @@
     },
     "/api/v1/policies/{policy_id}:approve": {
       "post": {
-        "description": "Activate a proposal (second person).",
+        "description": "Activate a proposal (another person while the platform four-eyes setting is on).",
         "operationId": "approve_policy_api_v1_policies__policy_id__approve_post",
         "parameters": [
           {
@@ -24912,7 +26332,7 @@
     },
     "/api/v1/policies/{policy_id}:reject": {
       "post": {
-        "description": "Reject a proposal (second person).",
+        "description": "Reject a proposal (another person while the platform four-eyes setting is on).",
         "operationId": "reject_policy_api_v1_policies__policy_id__reject_post",
         "parameters": [
           {
@@ -25072,14 +26492,14 @@
     },
     "/api/v1/qualifications/me": {
       "get": {
-        "description": "Effective qualification of the caller.",
+        "description": "Effective qualification of the caller, and whether reviews may wait for them.",
         "operationId": "my_qualification_api_v1_qualifications_me_get",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/QualificationOut"
+                  "$ref": "#/components/schemas/MyQualificationOut"
                 }
               }
             },
@@ -25776,6 +27196,50 @@
         ]
       }
     },
+    "/api/v1/reviews/{review_id}/code-diff": {
+      "get": {
+        "description": "All files that changed since the last version a reviewer approved.\n\nWithout one, every file of the version. Changes that reached the live app\nwithout a review since then are part of it.",
+        "operationId": "get_code_diff_api_v1_reviews__review_id__code_diff_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewCodeDiffOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Code Diff",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/api/v1/reviews/{review_id}/diff": {
       "get": {
         "description": "Capability diff, risk triggers and check findings of the reviewed release.",
@@ -25982,6 +27446,60 @@
         ]
       }
     },
+    "/api/v1/reviews/{review_id}:reassign": {
+      "post": {
+        "description": "Move an open review to the approvers of the rule in force (administrators, with a reason).\n\nDecides nothing: the review stays open and approvals given so far no longer\ncount. ``409 approvers_unchanged`` when the rule names the same approvers.",
+        "operationId": "reassign_api_v1_reviews__review_id__reassign_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewReassignIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reassign",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/api/v1/reviews/{review_id}:reject": {
       "post": {
         "description": "Reject with a reason.",
@@ -26182,7 +27700,7 @@
     },
     "/api/v1/subjects/requests/{request_id}": {
       "get": {
-        "description": "A request (without identifiers); a correction names whose entry it is about.",
+        "description": "A request (without identifiers), with the name of the person who asked.",
         "operationId": "subject_request_api_v1_subjects_requests__request_id__get",
         "parameters": [
           {
@@ -26274,7 +27792,7 @@
     },
     "/api/v1/subjects/requests/{request_id}:approve": {
       "post": {
-        "description": "Second person approves the pending export or erasure.",
+        "description": "Approve the pending export or erasure (platform four-eyes setting decides who).",
         "operationId": "approve_subject_request_api_v1_subjects_requests__request_id__approve_post",
         "parameters": [
           {
@@ -26318,7 +27836,7 @@
     },
     "/api/v1/subjects/requests/{request_id}:approve-erasure": {
       "post": {
-        "description": "Second person approves; rows are deleted and journaled.",
+        "description": "Approve the erasure; rows are deleted and journaled (four-eyes setting as for export).",
         "operationId": "subject_approve_erasure_api_v1_subjects_requests__request_id__approve_erasure_post",
         "parameters": [
           {
@@ -26362,7 +27880,7 @@
     },
     "/api/v1/subjects/requests/{request_id}:approve-export": {
       "post": {
-        "description": "Second person approves the export.",
+        "description": "Approve the export (another person while the platform four-eyes setting is on).",
         "operationId": "subject_approve_export_api_v1_subjects_requests__request_id__approve_export_post",
         "parameters": [
           {
@@ -26460,7 +27978,7 @@
     },
     "/api/v1/subjects/requests/{request_id}:reject": {
       "post": {
-        "description": "Second person rejects; nothing is read or deleted.",
+        "description": "Reject; nothing is read or deleted (platform four-eyes setting decides who).",
         "operationId": "reject_subject_request_api_v1_subjects_requests__request_id__reject_post",
         "parameters": [
           {
@@ -27428,6 +28946,62 @@
         ]
       }
     },
+    "/internal/v1/apps/people": {
+      "post": {
+        "description": "People who may open an app, for assigning its entries (ADR-0104).\n\nThe gateway decides with the grants of the table who may assign and who can\ntake an entry; it needs subject, name and groups of the accounts for that.\nOnly active personal accounts that may open the app are listed. With\n``subs`` the answer holds the names of exactly these accounts, so an entry\nstill shows whom it was assigned to after that person has left. The caller\nmust be able to open the app, otherwise the answer is ``404``, and a grant of\nthe release in force must let them assign entries of some table, otherwise it\nis ``403``. Owners also try out versions that are not in force yet; for them\nthe gateway alone decides about the right.",
+        "operationId": "app_people_internal_v1_apps_people_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppPeopleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response App People Internal V1 Apps People Post",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "App People",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
     "/internal/v1/assistant/apps": {
       "get": {
         "description": "Apps the requesting person may open that offer queries to assistants.\n\nOnly the app's *current* release counts, and only when it was reviewed:\na query is offered from a reviewed release whose approved scopes contain\n``assistant:<query>``. Killed apps are left out. The gateway enforces\neverything again per call; this list only decides what is shown.",
@@ -28034,6 +29608,53 @@
           }
         },
         "summary": "Verify Launch",
+        "tags": [
+          "internal"
+        ]
+      }
+    },
+    "/internal/v1/llm-model-tests": {
+      "post": {
+        "description": "Allow and record a test request for the asserted person, before the gateway sends it.\n\nOnly platform administrators, who also propose models, and only an address in\nforce: a model that waits for approval or is switched off is not found.",
+        "operationId": "record_model_test_internal_v1_llm_model_tests_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "tenant",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$",
+              "title": "Tenant",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModelTestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record Model Test",
         "tags": [
           "internal"
         ]

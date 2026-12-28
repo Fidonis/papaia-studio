@@ -88,6 +88,8 @@ export function AppFrame({ title, src, appContext, transport, host, className, o
       openLink: (request) => hostRef.current.openLink?.(request) ?? false,
       capturePhoto: (request, signal) =>
         hostRef.current.capturePhoto?.(request, signal) ?? Promise.resolve({ status: "refused", code: "unsupported" }),
+      captureDocument: (request, signal) =>
+        hostRef.current.captureDocument?.(request, signal) ?? Promise.resolve({ status: "refused", code: "unsupported" }),
       listen: (request, signal) =>
         hostRef.current.listen?.(request, signal) ?? Promise.resolve({ status: "refused", code: "unsupported" }),
       speak: (request, signal) => hostRef.current.speak?.(request, signal) ?? false,

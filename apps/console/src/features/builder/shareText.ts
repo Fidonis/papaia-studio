@@ -145,21 +145,34 @@ function scopeSentence(tr: Translator, labels: PlainLabels, subject: string, add
 const OPERATIONS = ["read", "insert", "update", "delete"] as const;
 
 /** What a right allows, in words ("read, add, change (only their own entries)"). */
-export function rightsWords(tr: Translator, operations: readonly string[], rows: string): string {
+export function rightsWords(tr: Translator, operations: readonly string[], rows: string, assign = false): string {
   const words = OPERATIONS.filter((op) => operations.includes(op)).map((op) => tr.t(`share.rights.operations.${op}`));
-  return tr.t(rows === "own" ? "share.rights.ownRows" : "share.rights.allRows", { operations: words.join(", ") });
+  if (assign) words.push(tr.t("share.rights.operations.assign"));
+  return tr.t(rows === "own" ? "share.rights.ownRows" : rows === "involved" ? "share.rights.involvedRows" : "share.rights.allRows", { operations: words.join(", ") });
 }
 
 /** The right a change describes (`{"ops": [...], "rows": "own"}`); `undefined` when it cannot be read. */
-function grantSignature(value: string | null): { readonly ops: readonly string[]; readonly rows: string } | undefined {
+function grantSignature(value: string | null): { readonly ops: readonly string[]; readonly rows: string; readonly assign: boolean } | undefined {
   try {
     const parsed: unknown = JSON.parse(value ?? "null");
     if (typeof parsed !== "object" || parsed === null) return undefined;
-    const { ops, rows } = parsed as { ops?: unknown; rows?: unknown };
-    return Array.isArray(ops) && typeof rows === "string" ? { ops: ops.map(String), rows } : undefined;
+    const { ops, rows, assign } = parsed as { ops?: unknown; rows?: unknown; assign?: unknown };
+    return Array.isArray(ops) && typeof rows === "string" ? { ops: ops.map(String), rows, assign: assign === true } : undefined;
   } catch {
     return undefined;
   }
+}
+
+/** What the person an entry is assigned to may fill in (ADR-0104), by the names of the columns. */
+function assigneeSentence(tr: Translator, table: string, change: CapabilityChange): string {
+  if (change.op === "removed") return tr.t("share.plain.assigneeRemoved", { table });
+  try {
+    const { columns } = JSON.parse(change.after ?? "null") as { columns?: unknown };
+    if (Array.isArray(columns)) return tr.t("share.plain.assigneeWrites", { table, columns: columns.map(String).join(", ") });
+  } catch {
+    // Told without the columns.
+  }
+  return tr.t("share.plain.grantChanged", { table });
 }
 
 /**
@@ -171,13 +184,21 @@ function grantSentence(tr: Translator, labels: PlainLabels, change: CapabilityCh
   const name = tableName(labels, table);
   const fallback = tr.t("share.plain.grantChanged", { table: name });
   const group = rest.join(":");
+  if (kind === "assignee") return assigneeSentence(tr, name, change);
   const known = labels.teams?.[group];
   const who = kind === "owner" || kind === "audience" ? tr.t(`share.rights.who.${kind}`) : known === undefined ? tr.t("share.rights.who.group") : tr.t("share.rights.who.team", { team: known });
   if (change.op === "removed") return grantSignature(change.before) === undefined ? fallback : tr.t("share.plain.grantRemoved", { who, table: name });
   const after = grantSignature(change.after);
   if (after === undefined) return fallback;
   if (kind === "owner" && after.rows === "all" && after.ops.length === OPERATIONS.length) return null;
-  return tr.t("share.plain.grantAdded", { who, table: name, rights: rightsWords(tr, after.ops, after.rows) });
+  return tr.t("share.plain.grantAdded", { who, table: name, rights: rightsWords(tr, after.ops, after.rows, after.assign) });
+}
+
+/** Which value a process gets, or no longer gets (ADR-0104): `<target>:<field>` and `<table>.<column>`. */
+function handoverSentence(tr: Translator, change: CapabilityChange): string {
+  const cut = change.subject.lastIndexOf(":");
+  const values = { process: change.subject.slice(0, cut), field: change.subject.slice(cut + 1) };
+  return change.op === "removed" ? tr.t("share.plain.handoverRemoved", values) : tr.t("share.plain.handover", { ...values, value: change.after ?? "" });
 }
 
 function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityChange): string | null {
@@ -193,6 +214,18 @@ function changeSentence(tr: Translator, labels: PlainLabels, change: CapabilityC
     }
     case "store_grant":
       return grantSentence(tr, labels, change);
+    case "handover":
+      return handoverSentence(tr, change);
+    case "screen_rule":
+      return tr.t(`share.plain.rule.${change.op}`, { rule: tr.label("share.plain.ruleName", change.subject.slice(change.subject.lastIndexOf(":") + 1)) });
+    case "document_reading":
+      return tr.t(change.op === "removed" ? "share.plain.readingRemoved" : "share.plain.reading");
+    case "connection_call": {
+      const target = change.subject.replace(/^egress:[a-z]+\/|^tool:|:(?:read|write|delete)$/gu, "");
+      return tr.t("share.plain.call", { target });
+    }
+    case "label":
+      return change.before === null || change.after === null ? tr.t("share.plain.label", { name: change.subject }) : tr.t("share.plain.labelChanged", { name: change.subject, before: change.before, after: change.after });
     case "store_column":
     case "form_field": {
       const dot = change.subject.indexOf(".");

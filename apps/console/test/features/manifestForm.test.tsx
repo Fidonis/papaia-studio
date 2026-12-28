@@ -56,7 +56,7 @@ const OPTIONS: ManifestOptions = {
       ],
     },
   ],
-  llm_models: [{ alias: "local", location: "on_prem", max_class: "confidential", decision: allowed("G", "Q1"), with_data: refused("H") }],
+  llm_models: [{ alias: "local", location: "on_prem", max_class: "confidential", images: false, decision: allowed("G", "Q1"), with_data: refused("H") }],
   export_formats: [
     { ...allowed("G"), format: "xlsx" },
     { ...allowed("G"), format: "csv" },
@@ -73,17 +73,18 @@ const OPTIONS: ManifestOptions = {
     works_council_enabled: true,
     purpose_categories: { allowed: ["quality", "absence_statistics_aggregated"], case_by_case: ["performance"], forbidden: ["surveillance"] },
     export_rules: {},
-    review: [{ tier: "G", approver_roles: [], sla_working_days: 0, post_review: true, blocked: false }],
+    review: [{ tier: "G", approver_roles: [], entries: [], sla_working_days: 0, post_review: true, blocked: false }],
   },
 };
 
 const ROUTES = { "GET /api/v1/builder/manifest-options": OPTIONS };
 
 /** Holds the text like the builder does and exposes the latest value. */
-function Harness({ initial, onText }: { readonly initial: string; readonly onText: (text: string) => void }): ReactNode {
+function Harness({ appId, initial, onText }: { readonly appId?: string; readonly initial: string; readonly onText: (text: string) => void }): ReactNode {
   const [text, setText] = useState(initial);
   return (
     <ManifestSettings
+      {...(appId === undefined ? {} : { appId })}
       text={text}
       saved={initial}
       onChange={(next) => {
@@ -292,6 +293,36 @@ describe("manifest settings form", () => {
     expect(latest()).not.toContain("grants:");
   });
 
+  it("offers a directory group the author is not in for the rights of a table", async () => {
+    let current = MANIFEST;
+    renderWithProviders(<Harness appId="app-1" initial={MANIFEST} onText={(text) => { current = text; }} />, {
+      routes: {
+        ...ROUTES,
+        "GET /api/v1/apps/app-1/share-options": {
+          directory: "ok",
+          audiences: ["only_me", "idp_group"],
+          groups: [
+            { id: "g-purchasing", path: "/purchasing", label: { de: "Einkauf", en: "Purchasing" }, mine: true },
+            { id: "g-dispatch", path: "/dispatch", label: { de: "Disposition", en: "Dispatch" }, mine: false },
+          ],
+          list_limit: 12,
+          connections: [],
+          tables: [],
+        },
+      },
+    });
+    await userEvent.type(await screen.findByRole("textbox", { name: /Name of the new table/u }), "orders");
+    await userEvent.click(screen.getByRole("button", { name: "Add table" }));
+    const more = await screen.findByRole("combobox", { name: "Another group" });
+    expect(within(more).getAllByRole("option").map((option) => option.textContent)).toEqual(["Choose a group", "Dispatch"]);
+    await userEvent.selectOptions(more, "Dispatch");
+    await userEvent.click(within(screen.getByRole("group", { name: "Who may read" })).getByRole("checkbox", { name: "Dispatch" }));
+    const tables = (parse(current) as { spec: { store: { tables: { grants?: unknown[] }[] } } }).spec.store.tables;
+    expect(tables[0]?.grants).toContainEqual({ who: { kind: "group", id: "/dispatch", label: "Dispatch" }, read: true });
+    // Every group stands below now, so there is nothing left to choose.
+    expect(screen.queryByRole("combobox", { name: "Another group" })).toBeNull();
+  });
+
   it("turns the language model on with an allowed model and explains data use", async () => {
     const { latest } = setup();
     await userEvent.click(await screen.findByRole("checkbox", { name: /Use a language model/u }));
@@ -450,5 +481,29 @@ describe("sharing with assistants (ADR-0072)", () => {
     const box = await screen.findByRole("checkbox", { name: "Allow questions about the data view open-orders" });
     expect(box).toBeDisabled();
     expect(screen.getByText(/only up to Public/iu)).toBeInTheDocument();
+  });
+});
+
+describe("the app on the home screen (ADR-0105)", () => {
+  const look = (yaml: string): unknown => (parse(yaml) as { spec: { home_screen?: unknown } }).spec.home_screen;
+
+  it("sets name, symbol and colour and shows the picture people get", async () => {
+    const { latest, container } = setup();
+    expect(look(latest())).toBeUndefined();
+    await userEvent.type(await screen.findByRole("textbox", { name: /^Label on the start screen/u }), "My orders ");
+    await userEvent.click(screen.getByRole("radio", { name: "Lorry" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Teal" }));
+    // The space at the end is not part of the name.
+    expect(look(latest())).toEqual({ name: "My orders", icon: "truck", color: "teal" });
+    expect(container.querySelector(".home-screen__icon")?.getAttribute("src")).toBe("/gw/v1/home-screen-icons/truck-teal-192.png");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it("reports a value the list does not have at its field and shows the default", async () => {
+    const { container } = setup(`${MANIFEST}  home_screen:\n    icon: skull\n`);
+    const symbol = await screen.findByRole("group", { name: "Symbol" });
+    expect(within(symbol).getByRole("radio", { name: "Tiles" })).toBeChecked();
+    expect(container.querySelector(".manifest-issues")?.textContent).toContain("On the phone");
   });
 });

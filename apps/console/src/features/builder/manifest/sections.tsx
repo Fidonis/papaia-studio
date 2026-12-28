@@ -34,7 +34,7 @@ function itemPattern(def: string, property: string): RegExp | undefined {
   return node?.pattern === undefined ? undefined : new RegExp(node.pattern, "u");
 }
 
-function maxLength(def: string, property: string): number {
+export function maxLength(def: string, property: string): number {
   const node = propertySchema(def, property);
   const direct = node["maxLength"];
   if (typeof direct === "number") return direct;

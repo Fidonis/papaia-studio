@@ -48,6 +48,7 @@ __all__ = [
     "MANAGER",
     "NAV_TEXTS",
     "PAGES",
+    "REVIEWER",
     "REMOVED_PAGES",
     "NavPage",
     "PageRule",
@@ -74,13 +75,20 @@ _CATALOG_READERS: Final = (
 _TOOL_CHANGE_READERS: Final = _CATALOG_READERS | {"data_owner"}
 _POLICY_READERS: Final = frozenset({"platform_admin"}) | _COMPLIANCE_READERS
 _PLATFORM_WRITERS: Final = frozenset({"platform_admin"})
+#: Legacy name of a review role; it also stands for a person who may approve
+#: without any review role (``routes_console.page_roles``).
+REVIEWER: Final = "reviewer"
 #: Every approver role and compliance reader (``GET /reviews``); ``reviewer``
 #: stays for realms that still map the legacy role name.
 _REVIEWERS: Final = (
-    frozenset({"reviewer", "team_reviewer", "data_owner", "iso", "dpo", "works_council"})
+    frozenset({REVIEWER, "team_reviewer", "data_owner", "iso", "dpo", "works_council"})
     | _COMPLIANCE_READERS
 )
 _TRAIL_READERS: Final = _COMPLIANCE_READERS | {"platform_admin", "iso_breakglass"}
+#: ``GET /works-council/feed``.
+_COUNCIL_READERS: Final = frozenset({"works_council", "works_council_reader"})
+#: ``GET /subjects/requests`` and ``GET /exports/vvt``: the page shows each what they may use.
+_PRIVACY_READERS: Final = _ADMIN_READERS | {"privacy_coordinator", "dpo"}
 #: Qualification level of a team reviewer ("champion") who reviews without a role.
 _REVIEW_LEVEL: Final = 4
 #: Building starts at Q1 (private builder).
@@ -155,6 +163,20 @@ PAGES: Final[tuple[NavPage, ...]] = (
         path="/reviews",
     ),
     NavPage(
+        "studio.nav.works_council",
+        GROUPS[1],
+        "clock",
+        PageRule(_COUNCIL_READERS),
+        path="/compliance/works-council",
+    ),
+    NavPage(
+        "studio.nav.privacy",
+        GROUPS[1],
+        "lock",
+        PageRule(_PRIVACY_READERS),
+        path="/compliance/privacy",
+    ),
+    NavPage(
         "studio.nav.emergency_stop",
         GROUPS[2],
         "octagon-alert",
@@ -181,6 +203,13 @@ PAGES: Final[tuple[NavPage, ...]] = (
         "arrow-right",
         PageRule(_ADMIN_READERS),
         path="/admin/data-paths",
+    ),
+    NavPage(
+        "studio.nav.approvals",
+        GROUPS[2],
+        "circle-check",
+        PageRule(_POLICY_READERS),
+        path="/admin/approvals",
     ),
     NavPage(
         "studio.nav.policies",
@@ -213,8 +242,11 @@ _OWN_TEXTS: Final[Mapping[str, Mapping[str, str]]] = {
     "studio.nav.my_apps": {"de": "Meine Apps", "en": "My apps"},
     "studio.nav.new_app": {"de": "Neue App", "en": "New app"},
     "studio.nav.my_tasks": {"de": "Meine Aufgaben", "en": "My tasks"},
+    "studio.nav.works_council": {"de": "Betriebsrat", "en": "Works council"},
+    "studio.nav.privacy": {"de": "Datenschutz", "en": "Data protection"},
     "studio.nav.tool_changes": {"de": "Werkzeugänderungen", "en": "Function changes"},
     "studio.nav.data_paths": {"de": "Datenwege", "en": "Data paths"},
+    "studio.nav.approvals": {"de": "Freigaben", "en": "Approvals"},
     "studio.nav.policies": {"de": "Richtlinien", "en": "Policies"},
     "studio.nav.setup": {"de": "Einrichtung", "en": "Setup"},
 }

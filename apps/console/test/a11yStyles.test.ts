@@ -157,5 +157,9 @@ describe("the platform frame keeps the kit's look", () => {
     const bare = base.split("\n").filter((line) => /^(?::is\()?(?:h[1-6]|p|ul|ol|a|button)\b.*\{/u.test(line));
     expect(bare.length).toBeGreaterThanOrEqual(9);
     for (const line of bare) expect(line).toContain(OUTSIDE);
+    // A link that looks like a button keeps the button's text colour on its fill.
+    const links = bare.filter((line) => /^a\b/u.test(line));
+    expect(links).toHaveLength(2);
+    for (const line of links) expect(line).toContain(":not(:where(.pk-btn))");
   });
 });

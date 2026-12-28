@@ -9,7 +9,7 @@ import type { SubjectRequestDetail } from "../../api/types";
 import { Alert } from "../../components/Feedback";
 import { useI18n } from "../../i18n";
 
-const LISTS = ["flow_run_starts", "flow_enable_requests", "personal_apps"] as const;
+const LISTS = ["flow_run_starts", "flow_enable_requests", "personal_apps", "approver_names"] as const;
 
 /** Entries per list; an older control plane names none. */
 export function listEntries(detail: SubjectRequestDetail): readonly { readonly table: (typeof LISTS)[number]; readonly entries: number }[] {
@@ -20,7 +20,7 @@ export function listEntries(detail: SubjectRequestDetail): readonly { readonly t
   });
 }
 
-export function OwnLists({ detail, erasure }: { readonly detail: SubjectRequestDetail; readonly erasure: boolean }): ReactNode {
+export function OwnLists({ detail, erasure, done = false }: { readonly detail: SubjectRequestDetail; readonly erasure: boolean; /** The erasure is done: the numbers say what was deleted. */ readonly done?: boolean }): ReactNode {
   const { t, number } = useI18n();
   const lists = listEntries(detail);
   // The search recognised nobody, so the lists are not covered; an older request does not say.
@@ -34,7 +34,7 @@ export function OwnLists({ detail, erasure }: { readonly detail: SubjectRequestD
   if (lists.length === 0) return null;
   return (
     <>
-      <p>{t("subjectLists.intro")}</p>
+      <p>{t(done ? "privacy.erasedLists" : "subjectLists.intro")}</p>
       <ul>
         {lists.map(({ table, entries }) => (
           <li key={table}>
@@ -42,7 +42,7 @@ export function OwnLists({ detail, erasure }: { readonly detail: SubjectRequestD
           </li>
         ))}
       </ul>
-      {erasure ? <p className="meta">{t("subjectLists.flowKeeps")}</p> : null}
+      {erasure && !done ? <p className="meta">{t("subjectLists.flowKeeps")}</p> : null}
     </>
   );
 }

@@ -9,7 +9,7 @@
  */
 import { useRead } from "../../../api/queries";
 import type { FlowProcess, FlowProcessList } from "../../../api/gateway";
-import type { WorkflowField } from "../simple/model";
+import type { Column, FormProcess, WorkflowField } from "../simple/model";
 
 export type { FlowProcess } from "../../../api/gateway";
 
@@ -82,4 +82,54 @@ export function startOf(process: FlowProcess, locale: "de" | "en"): ProcessStart
 export function firstStart(items: readonly FlowProcess[], locale: "de" | "en"): ProcessStart | undefined {
   const process = items.find(isUsable) ?? items.find((p) => p.unsupported.length === 0);
   return process === undefined ? undefined : startOf(process, locale);
+}
+
+/** Whether a column holds what a field of the process takes. */
+export function fitsColumn(field: Pick<WorkflowField, "type">, column: Pick<Column, "type">): boolean {
+  switch (field.type) {
+    case "number":
+      return column.type === "integer" || column.type === "decimal";
+    case "date":
+    case "boolean":
+      return column.type === field.type;
+    case "choice":
+      return column.type === "choice" || column.type === "text";
+    default:
+      return column.type === "text" || column.type === "longtext" || column.type === "choice" || column.type === "date";
+  }
+}
+
+/** A field the process needs and the form does not hand over. */
+export function isUnfilled(field: FlowProcess["fields"][number], process: FormProcess): boolean {
+  return field.required && process.link !== field.name && !process.fields.some((f) => f.name === field.name);
+}
+
+/** Whether the form fills a field the process no longer has. */
+export function isStale(process: FlowProcess, handOver: FormProcess): boolean {
+  const names = new Set(process.fields.map((f) => f.name));
+  return handOver.fields.some((f) => !names.has(f.name)) || (handOver.link !== undefined && !names.has(handOver.link));
+}
+
+const LINK_NAME = /link|url|address|adresse|verweis/iu;
+const folded = (text: string): string => text.toLowerCase().replace(/[^\p{L}\d]+/gu, "");
+
+/**
+ * The hand-over to `process` from a table with `columns`. What the author chose
+ * before stays where it still fits; other fields get the column of the same name
+ * or label, and one text field that asks for a link gets the entry's address.
+ */
+export function mapFields(process: FlowProcess, columns: readonly Column[], before?: FormProcess): FormProcess {
+  const taken = new Set<string>();
+  const fields = process.fields.flatMap((field) => {
+    const free = columns.filter((c) => fitsColumn(field, c) && !taken.has(c.name));
+    const names = new Set([folded(field.name), folded(field.label)]);
+    const kept = before?.fields.find((f) => f.name === field.name)?.column;
+    const column = free.find((c) => c.name === kept) ?? free.find((c) => names.has(folded(c.name)) || names.has(folded(c.label ?? c.name)));
+    if (column === undefined) return [];
+    taken.add(column.name);
+    return [{ name: field.name, column: column.name }];
+  });
+  const open = process.fields.filter((f) => (f.type === "text" || f.type === "longtext") && !fields.some((x) => x.name === f.name));
+  const link = open.find((f) => f.name === before?.link) ?? open.find((f) => LINK_NAME.test(f.name) || LINK_NAME.test(f.label));
+  return { target: targetOf(process), fields, ...(link === undefined ? {} : { link: link.name }) };
 }

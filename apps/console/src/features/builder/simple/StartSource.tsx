@@ -18,7 +18,7 @@ import { NoConnection } from "./DataPanel";
 import { fieldsFrom } from "./infer";
 import { catalogFields, isNumberType, type ParamBinding, type Scalar } from "./model";
 import { FixedValue, ParamInput } from "./SourceInputs";
-import { type CompanyData, listChoices, readableName, readingTools, type Refusal, requiredArgs, type StartData, toolRefusal, viewInput, viewRefusal } from "./startFromSource";
+import { type CompanyData, listChoices, pageLimit, readableName, readingTools, type Refusal, requiredArgs, type StartData, toolRefusal, viewInput, viewRefusal } from "./startFromSource";
 
 type Way = StartData["kind"];
 
@@ -188,6 +188,7 @@ export function StartSource({ kind, options, optionsError, onRetry, busy, onBack
                   }}
                 />
               )}
+              {pageLimit(picked?.tool) === undefined ? null : <p className="meta">{t("simple.data.toolLimitHint", { max: pageLimit(picked?.tool) ?? 0 })}</p>}
               {inputs.map((spec) => (
                 <FixedValue key={`${toolKey} ${spec.name}`} label={t("simple.source.argument", { argument: spec.name })} spec={spec} value={args[spec.name]} missing={missing} onChange={(v) => { setArgs((current) => ({ ...current, [spec.name]: v })); }} />
               ))}

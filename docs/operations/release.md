@@ -191,9 +191,15 @@ Pin a release branch:
    with all seven digests. Never pin a digest of a local build: on an arm64
    workstation the amd64 half is built under emulation.
 3. Commit the pins (they change no image input, so the images stay the same)
-   and push again; the run must now pass the pin check. The pin commit is the
-   last change before the merge, and the push run on the release branch after
-   the merge must pass with the same digests.
+   and push again; the run must now pass the pin check.
+4. **Merge a pull request that changes an image input with a merge commit, not
+   with a squash.** Revision label and build time come from the last commit
+   that changed an input; a squash writes a new one, and with it every digest
+   changes. The pin commit is the last change before the merge, and the push
+   run on the release branch after the merge must pass with the same digests.
+   When a squash happened anyway, that run fails and prints the new call:
+   write those pins in a second pull request. A pin changes no input, so this
+   one may be squashed.
 
 On release, the job of each image builds again with the pin check, pushes
 that same build by digest (`scripts/release_images.py push`, no tag yet),
@@ -286,8 +292,15 @@ maintainer then adds one row here:
 
 | Date | Run | Without fix per image | Actions |
 |---|---|---|---|
+| 2026-12-26 (due 2026-12-01) | [51952803392](https://github.com/Fidonis/papaia-studio/actions/runs/51952803392), `releases/0.3.0` at `68c33bbc`, both platforms | gateway, control plane, app host, builder MCP, demo connector: 2 critical, 87 high each, all in Debian 12 packages of the common base; console and PostgreSQL: 0 | None possible: Debian 12 ships no fixed package. |
 
-No review yet; the first is due on 2026-12-01.
+What the review of 2026-12-26 found, the same in all five Python based images:
+
+- `zlib1g`, CVE-2023-45853 (critical): the flaw is in MiniZip, which Debian does not build into this package.
+- `libsqlite3-0`, CVE-2025-7458 (critical) and 7 high: no service of Studio opens an SQLite database.
+- The four `krb5` libraries (68 of the 87 high findings): no service of Studio uses Kerberos.
+- `dpkg`, `gzip`, `perl-base`, `ncurses`, `libacl1`, `libsystemd0`, `libudev1` and `glibc` (12 high): packages of the base
+  system. The containers never run as root and have a read-only file system and no capability.
 
 State at the last pin (Trivy 0.70.0, 2026-11-21, recorded under the earlier
 rule that gated only critical findings; the row of PostgreSQL is of
@@ -360,21 +373,37 @@ as private: right after the first push the owner sets it to public in the packag
 organisation must allow public packages). Until then an add-on without registry credentials cannot
 pull its database, and the upgrade stops there.
 
-Which
-registry the images are published to is still open; until then the images are
-built locally or pushed to a local test registry with a test key, marked "not
-published".
-
 ## Cutting a release
 
-1. Move the entries of `## [Unreleased]` in `CHANGELOG.md` into
+Before the cut, on the milestone branch:
+
+1. **Review due?** The monthly review above has a row for the current month.
+2. **Changelog.** Move the entries of `## [Unreleased]` in `CHANGELOG.md` into
    `## [X.Y.Z] - YYYY-MM-DD`; leave `## [Unreleased]` empty. Do the same in
    `deploy/papaia-addon/CHANGELOG.md`.
-2. Set ADR-0070 to ADR-0074 to the status that matches the code (`accepted`,
-   `rejected`, `deprecated` or `superseded by ADR-NNNN`).
-3. If the version changes, change it in every place listed above; `make
+3. **Decisions.** Set every ADR whose feature ships to the status that matches the
+   code (`accepted`, `rejected`, `deprecated` or `superseded by ADR-NNNN`):
+   `grep -il "status.*proposed" docs/adr/*.md` lists the open ones. The check of step 7
+   covers only ADR-0070 to ADR-0074. For 0.3.0 this is done.
+4. **Supported versions.** Update the table in `SECURITY.md` and the status in
+   `README.md`.
+5. **Version.** If it changes, change it in every place listed above; `make
    check-release` lists what is missing.
-4. Check the cut: `uv run --locked python scripts/ci/release_check.py --tag vX.Y.Z`.
-5. Merge the milestone branch into `main` (`--no-ff`) and publish the release
-   `vX.Y.Z` from `main`. The workflow repeats the check of step 4 before it
+6. **Pins.** The pins of the add-on come from a CI build, never from a
+   workstation: the latest run "Images with the pin check" of this branch is
+   green ("Pin a release branch" above). A pin commit names the run it was
+   taken from.
+7. **Check the cut:** `uv run --locked python scripts/ci/release_check.py --tag vX.Y.Z`.
+
+The release:
+
+8. **Repository setup** (once, see above): the signing secrets, and write access of the
+   workflow to **every** package, `papaia-studio-postgres` included, which is new with
+   0.3.0.
+9. Merge the milestone branch into `main` (`--no-ff`) and publish the release
+   `vX.Y.Z` from `main`. The workflow repeats the check of step 7 before it
    builds anything.
+10. **Visibility.** Set every new package to public right after the first push, for 0.3.0
+    `papaia-studio-postgres`. Check it without a login: `docker logout ghcr.io && docker
+    pull ghcr.io/fidonis/papaia-studio-postgres:X.Y.Z`. While it is private, an add-on without
+    registry credentials cannot pull its database and every upgrade stops there.

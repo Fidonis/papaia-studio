@@ -23,8 +23,8 @@ Postfach, als Aufruf eines anderen Systems (Webhook) oder als Ablauf in papaia F
 2. Die Aufgabe öffnet **Datenkatalog › Ausgehende Ziele** mit einem ausgefüllten Formular. Prüfen Sie
    Name, höchste Datenklasse und die Gruppen, die Anträge in papaia Flow lesen. Behalten Sie den
    vorgeschlagenen Namen: Die App, die gerade gebaut wird, benutzt ihn schon.
-3. Eine zweite Person aus der Verwaltung gibt den Vorschlag unter **Richtlinien und Regelwerke › Offene
-   Änderungen** frei. Damit ist die Anfrage erledigt, und der Ablauf lässt sich starten.
+3. Jemand aus der Verwaltung gibt den Vorschlag unter **Richtlinien und Regelwerke › Offene
+   Änderungen** frei, bei eingeschaltetem Vier-Augen-Prinzip eine zweite Person. Damit ist die Anfrage erledigt, und der Ablauf lässt sich starten.
 
 **Ablehnen** schließt eine Anfrage, ohne etwas freizuschalten. Nennen Sie einen Grund; die Person, die
 angefragt hat, liest ihn im Baukasten. Die Anbindungsverwaltung sieht offene Anfragen, entscheidet aber
@@ -36,7 +36,7 @@ und ein Flow außerhalb des Plattformkatalogs werden als Konfiguration eingerich
 ## Mail- und Webhook-Ziele
 
 Diese Ziele sind Konfigurationsdokumente. Sie werden mit `papaia-studio config apply` eingespielt und
-ebenfalls von einer zweiten Person freigegeben. Unter **Ausgehende Ziele** stehen sie nur zur Ansicht.
+ebenso freigegeben. Unter **Ausgehende Ziele** stehen sie nur zur Ansicht.
 Beispiele, die Einstellungen für den Mailversand und die Prüfung der Signatur im empfangenden System stehen
 in der [englischen Fassung](../outbound-mail-and-workflows.md#targets-administrator).
 

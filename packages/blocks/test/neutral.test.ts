@@ -5,9 +5,9 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { foldPhrase, neutralScreens, STARTER_KINDS, starterScreens, validateScreens } from "../src/index.js";
+import { foldPhrase, NEUTRAL_KINDS, neutralScreens, starterScreens, validateScreens } from "../src/index.js";
 
-const KINDS = STARTER_KINDS;
+const KINDS = NEUTRAL_KINDS;
 
 describe("neutral starting points", () => {
   it.each(KINDS.flatMap((kind) => (["de", "en"] as const).map((locale) => [kind, locale] as const)))("%s (%s) is valid without and with fields", (kind, locale) => {

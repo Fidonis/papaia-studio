@@ -103,7 +103,10 @@ Never push directly to `main` or `releases/*`, and never force-push shared branc
   trailing period. `!` marks a breaking change. CI checks the title.
   Examples: `feat(gateway): mint audience-bound tokens per connector call`,
   `fix(console): keep the frame bar above app overlays`.
-- **Squash-merge only.** Commit messages on feature branches may be informal; the PR title counts.
+- **Squash-merge.** Commit messages on feature branches may be informal; the PR title counts. One
+  exception: a pull request into `releases/<x.y.z>` that changes an image input and carries the pins of the
+  add-on is merged with a merge commit, because a squash changes every image digest
+  ([release.md](docs/operations/release.md#pin-check-on-release-branches)).
   Milestone branches are integrated into `main` with a merge commit at release time.
 - **Fill in the pull request template**: summary, linked issues (`Closes #123`), type of change,
   test plan, checklist.

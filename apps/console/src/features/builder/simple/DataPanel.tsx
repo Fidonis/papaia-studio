@@ -20,7 +20,7 @@ import { levelNumber, PERSONAL_DATA_LEVEL, useBlockName, useEditor } from "./con
 import { FormatSection } from "./FormatFields";
 import { fieldId, RequiredText } from "./RequiredText";
 import { FixedValue, ParamInput } from "./SourceInputs";
-import { requiredArgs, viewInput } from "./startFromSource";
+import { largestPage, PAGE_SIZE, pageLimit, requiredArgs, viewInput } from "./startFromSource";
 import {
   addColumn,
   answerLists,
@@ -36,19 +36,20 @@ import {
   newColumn,
   newTable,
   type ParamBinding,
+  removeAssignment,
   removeSource,
   removeTable,
   RESERVED_COLUMNS,
   setLabel,
   setSource,
   sources,
+  stepColumns,
   type Table,
   tables,
   tidyFormats,
   type ToolSource,
   upsertTable,
-  usages,
-} from "./model";
+  usages, withoutColumn } from "./model";
 
 /** Choices of a choice column, written as a comma-separated list. */
 export function parseOptions(text: string): string[] {
@@ -86,6 +87,8 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
   const { change, viewFields } = useEditor();
   const label = column.label ?? column.name;
   const tableLabel = table.label ?? table.name;
+  // Filled by the person an entry is assigned to: the steps decide about it, not this row.
+  const step = stepColumns(table).has(column.name);
   const update = (what: string, patch: Partial<Column>): void => {
     change(t("simple.history.columnChanged", { column: label, field: what }), (s) => {
       const current = tables(s).find((x) => x.name === table.name);
@@ -100,6 +103,7 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
         <SelectField
           label={t("simple.data.columnType")}
           value={column.type}
+          disabled={step}
           options={COLUMN_TYPES.map((type) => ({ value: type, label: t(`simple.data.types.${type}`) }))}
           onChange={(v) => {
             const type = v as ColumnType;
@@ -121,23 +125,23 @@ function ColumnRow({ table, column }: { readonly table: Table; readonly column: 
         />
       ) : null}
       <div className="simple-column__flags">
-        <Checkbox label={t("simple.data.required")} checked={column.required === true} onChange={(on) => { update(t("simple.data.required"), { required: on ? true : undefined }); }} />
+        <Checkbox label={t("simple.data.required")} checked={column.required === true} disabled={step} onChange={(on) => { update(t("simple.data.required"), { required: on ? true : undefined }); }} />
         <PersonalFlag checked={column.personal === true} onChange={(on) => { update(t("simple.data.personal"), { personal: on ? true : undefined }); }} />
         <IconButton
           icon="trash-2"
           size="sm"
           label={t("simple.data.removeColumn", { column: label })}
-          disabled={table.columns.length <= 1}
+          disabled={step || table.columns.length <= 1}
           onClick={() => {
             change(t("simple.history.columnRemoved", { column: label, table: tableLabel }), (s) => {
               const current = tables(s).find((x) => x.name === table.name);
               if (current === undefined || current.columns.length <= 1) return s;
               const next = upsertTable(s, { ...current, columns: current.columns.filter((c) => c.name !== column.name) });
-              // Form fields of the removed column go with it.
+              // What blocks say about the removed column goes with it.
               return tidyFormats(
                 {
                   ...next,
-                  screens: next.screens.map((sc) => ({ ...sc, blocks: sc.blocks.map((b) => (b.type === "form" && b.table === table.name && b.fields.length > 1 ? { ...b, fields: b.fields.filter((f) => f.column !== column.name) } : b)) })),
+                  screens: next.screens.map((sc) => ({ ...sc, blocks: sc.blocks.map((b) => withoutColumn(b, table.name, column.name)) })),
                 },
                 viewFields,
               );
@@ -233,6 +237,16 @@ function TableEditor({ table }: { readonly table: Table }): ReactNode {
           ))}
         </ul>
         <AddColumn table={table} />
+        {table.assignment !== undefined && !used.some((b) => b.type === "assignments") ? (
+          <Button
+            size="sm"
+            onClick={() => {
+              change(t("simple.assign.stopped", { table: label }), (s) => removeAssignment(s, table.name));
+            }}
+          >
+            {t("simple.assign.stop")}
+          </Button>
+        ) : null}
         {used.length > 0 ? (
           <p className="meta">{t("simple.data.usedBy", { names: used.map(blockName).join(", ") })}</p>
         ) : (
@@ -276,17 +290,20 @@ function ParamField({ sourceId, param, binding }: { readonly sourceId: string; r
   );
 }
 
-/** The required arguments of a function the app reads, as fixed values. */
+/** The required arguments of a function the app reads, and how many entries it loads, as fixed values. */
 function ArgFields({ id, name, source, tool }: { readonly id: string; readonly name: string; readonly source: ToolSource; readonly tool: ManifestOptions["connectors"][number]["tools"][number] }): ReactNode {
   const { t } = useI18n();
   const { change } = useEditor();
-  return requiredArgs(tool).inputs.map((spec) => (
+  const { inputs } = requiredArgs(tool);
+  const limit = pageLimit(tool);
+  const size = limit === undefined || inputs.some((i) => i.name === PAGE_SIZE) ? [] : [{ name: PAGE_SIZE, type: "integer" as const }];
+  const fields = [...inputs, ...size].map((spec) => (
     <FixedValue
       key={spec.name}
-      label={t("simple.source.argument", { argument: spec.name })}
+      label={spec.name === PAGE_SIZE && limit !== undefined ? t("simple.data.toolLimit", { max: limit }) : t("simple.source.argument", { argument: spec.name })}
       spec={spec}
       value={source.args?.[spec.name]}
-      missing
+      missing={spec.name !== PAGE_SIZE}
       onChange={(value) => {
         change(t("simple.history.toolArgument", { argument: spec.name, function: name }), (s) => {
           const current = sources(s)[id];
@@ -297,6 +314,12 @@ function ArgFields({ id, name, source, tool }: { readonly id: string; readonly n
       }}
     />
   ));
+  return (
+    <>
+      {fields}
+      {limit === undefined ? null : <p className="meta">{t("simple.data.toolLimitHint", { max: limit })}</p>}
+    </>
+  );
 }
 
 function ViewSources(): ReactNode {
@@ -562,7 +585,12 @@ function ToolSources(): ReactNode {
             if (picked === undefined) return;
             // The list of entries is known from the function's schema; with several the author chooses below.
             const lists = answerLists(options, picked.connector, picked.tool.name);
-            change(t("simple.history.toolAdded", { function: picked.key }), (s) => ensureToolSource(s, picked.connector, picked.tool.name, lists.length === 1 ? lists[0]?.path : undefined).screens);
+            change(t("simple.history.toolAdded", { function: picked.key }), (s) => {
+              const { screens: next, id } = ensureToolSource(s, picked.connector, picked.tool.name, lists.length === 1 ? lists[0]?.path : undefined);
+              const added = sources(next)[id];
+              const args = largestPage(picked.tool);
+              return added?.kind !== "tool" || Object.keys(args).length === 0 ? next : setSource(next, id, { ...added, args: { ...args, ...added.args } });
+            });
             setChoice("");
           }}
         >

@@ -23,12 +23,18 @@ export interface GrantChoices {
   readonly write: readonly string[];
   /** Every group sees and changes only the rows its members created. */
   readonly ownRows: boolean;
+  /** Entries are assigned to people (ADR-0104): own rows then include the assigned ones. */
+  readonly assigned: boolean;
+  /** Subjects that may say whom an entry is assigned to. */
+  readonly assign: readonly string[];
   /** Display names of groups, as stored with their grants. */
   readonly labels: Readonly<Record<string, string>>;
   /** Grants as written in the file, per subject. */
   readonly written: Readonly<Record<string, Value>>;
   /** Subjects changed in the form; the others keep their written grant verbatim. */
   readonly touched: readonly string[];
+  /** Subjects whose right to assign was changed in the form: their rows follow the form's choice. */
+  readonly assignTouched?: readonly string[];
 }
 
 function subjectOf(grant: Record<string, unknown>): string | undefined {
@@ -47,6 +53,7 @@ export function grantChoices(table: unknown): GrantChoices {
   const write: string[] = [];
   const labels: Record<string, string> = {};
   const written: Record<string, Value> = {};
+  const assign: string[] = [];
   let ownRows = false;
   for (const grant of items(table, ["grants"])) {
     if (!isRecord(grant)) continue;
@@ -62,16 +69,22 @@ export function grantChoices(table: unknown): GrantChoices {
     )
       write.push(subject);
     if (grant["read"] === true || write.includes(subject)) read.push(subject);
-    if (subject !== OWNER && grant["rows"] === "own") ownRows = true;
+    if (grant["assign"] === true) assign.push(subject);
+    if (subject !== OWNER && (grant["rows"] === "own" || grant["rows"] === "involved")) ownRows = true;
   }
-  return { read, write, ownRows, labels, written, touched: [] };
+  return { read, write, ownRows, assigned: isRecord(table) && isRecord(table["assignment"]), assign, labels, written, touched: [] };
 }
 
-/** Whether `subject` sees only its own rows: as written in the file, else the form's choice. */
-function ownRowsOf(choices: GrantChoices, subject: string): boolean {
+/** Whether `subject` sees only its own rows: as written in the file, else the form's choice. Whoever assigns sees all. */
+function rowsOf(choices: GrantChoices, subject: string): "own" | "involved" | undefined {
+  if (subject === OWNER || choices.assign.includes(subject)) return undefined;
   const original = choices.written[subject];
-  if (isRecord(original)) return original["rows"] === "own";
-  return choices.ownRows;
+  if (isRecord(original) && !choices.assignTouched?.includes(subject)) return original["rows"] === "own" || original["rows"] === "involved" ? original["rows"] : undefined;
+  return choices.ownRows ? narrow(choices.assigned) : undefined;
+}
+
+function narrow(assigned: boolean): "own" | "involved" {
+  return assigned ? "involved" : "own";
 }
 
 /** The grants for a set of choices; `undefined` when nothing is chosen (owner default). */
@@ -85,6 +98,7 @@ export function grantsFor(choices: GrantChoices): Value[] | undefined {
     if (original !== undefined && !choices.touched.includes(subject)) return original;
     const writes = choices.write.includes(subject);
     const label = choices.labels[subject];
+    const rows = rowsOf(choices, subject);
     const who: Value =
       subject === OWNER
         ? { kind: "owner" }
@@ -99,7 +113,8 @@ export function grantsFor(choices: GrantChoices): Value[] | undefined {
       who,
       read: true,
       ...(writes ? { insert: true, update: true, delete: true } : {}),
-      ...(subject !== OWNER && ownRowsOf(choices, subject) ? { rows: "own" } : {}),
+      ...(choices.assign.includes(subject) ? { assign: true } : {}),
+      ...(rows === undefined ? {} : { rows }),
     };
   });
 }
@@ -127,22 +142,34 @@ export function toggle(
       : read.filter((s) => s !== subject);
     if (!on) write = write.filter((s) => s !== subject);
   }
+  const assign = read.includes(subject) ? (empty && on && choices.assigned ? [...new Set([OWNER, ...choices.assign])] : choices.assign) : choices.assign.filter((s) => s !== subject);
   const labels =
     label === undefined
       ? choices.labels
       : { ...choices.labels, [subject]: label };
   const touched = choices.touched.includes(subject) ? choices.touched : [...choices.touched, subject];
-  return { ...choices, read, write, labels, touched };
+  return { ...choices, read, write, assign, labels, touched };
+}
+
+/** Choices after the right to assign was given or taken; it includes reading. */
+export function setAssign(choices: GrantChoices, subject: string, on: boolean, label?: string): GrantChoices {
+  const base = on && !choices.read.includes(subject) ? toggle(choices, subject, "read", true, label) : choices;
+  return {
+    ...base,
+    assign: on ? [...base.assign.filter((s) => s !== subject), subject] : base.assign.filter((s) => s !== subject),
+    touched: [...new Set([...base.touched, subject])],
+    assignTouched: [...new Set([...(base.assignTouched ?? []), subject])],
+  };
 }
 
 /** Choices after "only their own entries" was switched; kept grants keep their operations. */
 export function setOwnRows(choices: GrantChoices, on: boolean): GrantChoices {
   const written = Object.fromEntries(
     Object.entries(choices.written).map(([subject, grant]): [string, Value] => {
-      if (subject === OWNER || typeof grant !== "object" || grant === null || Array.isArray(grant))
+      if (subject === OWNER || choices.assign.includes(subject) || typeof grant !== "object" || grant === null || Array.isArray(grant))
         return [subject, grant];
       const rest = Object.fromEntries(Object.entries(grant).filter(([key]) => key !== "rows"));
-      return [subject, on ? { ...rest, rows: "own" } : rest];
+      return [subject, on ? { ...rest, rows: narrow(choices.assigned) } : rest];
     }),
   );
   return { ...choices, ownRows: on, written };

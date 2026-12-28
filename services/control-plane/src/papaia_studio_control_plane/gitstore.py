@@ -26,12 +26,13 @@ import re
 import shutil
 import stat
 import uuid
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import cast
 
+from dulwich.diff_tree import tree_changes
 from dulwich.errors import NotCommitError
 from dulwich.objects import Blob, Commit, ObjectID, ShaFile, Tree
 from dulwich.refs import Ref
@@ -40,7 +41,14 @@ from dulwich.walk import Walker
 
 from papaia_studio_core.checks.bundle import normalize_bundle_path
 
-__all__ = ["BRANCH_PATTERN", "FileChange", "GitConflictError", "GitStore", "GitStoreError"]
+__all__ = [
+    "BRANCH_PATTERN",
+    "CommitsBehind",
+    "FileChange",
+    "GitConflictError",
+    "GitStore",
+    "GitStoreError",
+]
 
 BRANCH_PATTERN = r"^[a-z0-9][a-z0-9-]{0,39}$"
 _BRANCH_RE = re.compile(BRANCH_PATTERN)
@@ -63,6 +71,14 @@ class FileChange:
 
     path: str
     content: bytes | None
+
+
+@dataclass(frozen=True, slots=True)
+class CommitsBehind:
+    """Commits whose work a version contains; ``reaches_start``: one of them has no parent."""
+
+    commits: frozenset[str]
+    reaches_start: bool
 
 
 def _ref(branch: str) -> Ref:
@@ -251,6 +267,60 @@ class GitStore:
                 return [entry.commit.id.decode("ascii") for entry in walker]
             except (KeyError, NotCommitError) as exc:  # pragma: no cover - corruption
                 raise GitStoreError("history is not readable") from exc
+
+    def commits_behind(
+        self, tenant: str, app_id: str, head: str, reviewed: Collection[str]
+    ) -> CommitsBehind:
+        """Commits whose work is in ``head`` but in none of the ``reviewed`` versions.
+
+        Those since the reviewed versions ``head`` builds on, and every commit of
+        the app, on any draft, that wrote a file of ``head`` which no reviewed
+        version has at this path. Content equal to a reviewed version has none.
+        """
+        with self._open(tenant, app_id) as repo:
+            top = self._commit(repo, head)
+            trees = [self._commit(repo, sha).tree for sha in sorted(set(reviewed))]
+            if top.tree in trees:
+                return CommitsBehind(frozenset(), reaches_start=False)
+            try:
+                history = [e.commit for e in Walker(repo.object_store, [_oid(head)])]
+                known = {c.id for c in history}
+                built_on = [_oid(sha) for sha in reviewed if _oid(sha) in known]
+                walk = Walker(repo.object_store, [_oid(head)], exclude=built_on or None)
+                found = {e.commit.id: e.commit for e in walk}
+                seen: set[tuple[str, ObjectID]] = set()
+                for tree in set(trees):
+                    seen |= self._flatten(repo, tree).items()
+                fresh = {
+                    blob
+                    for path, blob in self._flatten(repo, top.tree).items()
+                    if (path, blob) not in seen
+                }
+                if fresh:
+                    for entry in Walker(repo.object_store, [*self._heads(repo), _oid(head)]):
+                        commit = entry.commit
+                        if commit.id not in found and self._writes(repo, commit, fresh):
+                            found[commit.id] = commit
+            except (KeyError, NotCommitError) as exc:  # pragma: no cover - corruption
+                raise GitStoreError("history is not readable") from exc
+            return CommitsBehind(
+                frozenset(sha.decode("ascii") for sha in found),
+                reaches_start=any(not c.parents for c in found.values()),
+            )
+
+    @staticmethod
+    def _heads(repo: Repo) -> list[ObjectID]:
+        return sorted({repo.refs[r] for r in repo.refs.allkeys() if r.startswith(b"refs/heads/")})
+
+    @staticmethod
+    def _writes(repo: Repo, commit: Commit, blobs: Collection[ObjectID]) -> bool:
+        """Whether ``commit`` put one of ``blobs`` at a path its parent did not have it at."""
+        parent = repo[commit.parents[0]] if commit.parents else None
+        before = parent.tree if isinstance(parent, Commit) else None
+        return any(
+            change.new is not None and change.new.sha in blobs
+            for change in tree_changes(repo.object_store, before, commit.tree)
+        )
 
     def is_ancestor(self, tenant: str, app_id: str, ancestor: str, descendant: str) -> bool:
         """True when ``ancestor`` is reachable from ``descendant``."""

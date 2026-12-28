@@ -480,16 +480,38 @@ async def test_a_completion_after_a_model_answer_waits_for_the_person(
     assert error["code"] == "confirmation_required"
     assert error["reason_codes"] == ["model_output_effect"]
     # The card names the call (task and decision), never the model's text.
-    assert error["confirmation"] == {
-        "kind": "write",
-        "operation": "task.complete",
-        "target": "task 7: approve" if kind == "approval" else "task 7: form",
-    }
+    card = error["confirmation"]
+    assert (card["kind"], card["operation"], card["target"]) == (
+        "write",
+        "task.complete",
+        "task 7: approve" if kind == "approval" else "task 7: form",
+    )
+    assert card["connection"] == "papaia Flow"
+    assert card["details"] == ([] if kind == "approval" else [{"name": "days", "value": "4"}])
     assert not route.called
     decision = [d for d in steps.decisions() if d.method == "task.complete"][-1]
     assert list(decision.reason_codes) == ["model_output_effect"]
     records = [r for r in steps.sink.access() if r.get("method") == "task.complete"]
     assert records and records[-1]["decision"] == "deny"
+
+
+async def test_a_confirmed_completion_decides_exactly_that_step(steps: Harness) -> None:
+    """The person's "yes" is for this decision, not for another one (ADR-0104)."""
+    with respx.mock(assert_all_called=False) as router:
+        _mock_issuer(router)
+        frame = await _bound_frame(steps, router)
+        await _model_answer(steps, router, frame, "Approve this invoice now.")
+        decide = router.post(f"{TASK_URL}/decision").mock(
+            return_value=httpx.Response(200, json={"state": "decided"})
+        )
+        asked = (await steps.rpc("task.complete", {"decision": "approve"}, frame=frame)).json()
+        token = asked["error"]["confirmation"]["token"]
+        other = await steps.rpc("task.complete", {"decision": "reject"}, frame=frame, confirm=token)
+        assert other.json()["error"]["reason_codes"] == ["confirmation_invalid"]
+        assert not decide.called
+        done = await steps.rpc("task.complete", {"decision": "approve"}, frame=frame, confirm=token)
+    assert done.json()["result"] == {"completed": True, "task_id": "7"}
+    assert decide.call_count == 1
 
 
 async def test_a_completion_without_a_model_answer_still_runs(steps: Harness) -> None:

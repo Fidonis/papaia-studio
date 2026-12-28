@@ -38,11 +38,17 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Final
 
+from papaia_studio_core.approvals import (
+    ApprovalEntry,
+    ApprovalRules,
+    effective_requirement,
+    facts_from_manifest,
+)
 from papaia_studio_core.catalog import CatalogView
 from papaia_studio_core.manifest import ManifestError, manifest_from_mapping
 from papaia_studio_core.presets import Preset
 from papaia_studio_core.principal import Principal
-from papaia_studio_core.risk import ApproverRole, TriggerCode, classify
+from papaia_studio_core.risk import ApproverRole, RiskTier, TriggerCode, classify
 from papaia_studio_core.scopes import format_scope, scopes_from_manifest
 from papaia_studio_core.screens import (
     apply_manifest_spec,
@@ -62,6 +68,7 @@ from papaia_studio_gateway.builder import (
 )
 from papaia_studio_gateway.builder_grounding import Grounding
 from papaia_studio_gateway.builder_prompt import screens_response_schema, screens_system_prompt
+from papaia_studio_gateway.controlplane import PolicyBundle
 
 __all__ = [
     "ScreensInvalidError",
@@ -140,6 +147,8 @@ _BLOCK_NAMES: Final[dict[str, tuple[str, str]]] = {
     "filter": ("filter", "Filter"),
     "status": ("status list", "Statusliste"),
     "requests": ("list of own requests", "Liste der eigenen Anträge"),
+    "document": ("document reader", "Dokument-Auslesen"),
+    "assignments": ("list of assigned entries", "Liste zugewiesener Einträge"),
 }
 
 
@@ -403,7 +412,11 @@ def _check_tool(
 
 def _flow_targets(document: Mapping[str, Any] | None) -> set[str]:
     blocks = _blocks(document or {}).values()
-    return {str(b["target"]) for b in blocks if b.get("type") in {"workflow", "requests"}}
+    return {
+        str(b["target"] if b.get("type") in {"workflow", "requests"} else b["process"]["target"])
+        for b in blocks
+        if b.get("type") in {"workflow", "requests"} or "process" in b
+    }
 
 
 def _check_processes(
@@ -420,6 +433,10 @@ def _check_processes(
             for b in screen.get("blocks", [])
             if b.get("type") not in {"workflow", "requests"} or b["target"] in allowed
         ]
+        for form in screen["blocks"]:
+            # The form stays: it saves its entries, only the hand-over goes.
+            if "process" in form and form["process"]["target"] not in allowed:
+                del form["process"]
     names = ", ".join(repr(name) for name in gone)
     return [
         f"Der Ablauf {names} steht für Apps nicht zur Verfügung; der Baustein wurde entfernt. "
@@ -427,6 +444,49 @@ def _check_processes(
         if _de(locale)
         else f"The process {names} is not available to apps; its block was removed. "
         "Add “Start process” in the builder and choose a process there."
+    ]
+
+
+def _image_models(document: Mapping[str, Any] | None) -> set[str]:
+    blocks = _blocks(document or {}).values()
+    return {str(b["model"]) for b in blocks if b.get("type") == "document"}
+
+
+def _check_image_models(
+    document: dict[str, Any], grounding: Grounding, known: set[str], locale: str
+) -> list[str]:
+    """Keep document blocks only for a model that reads images (ADR-0103).
+
+    With exactly one such model a wrong name is corrected; otherwise the block goes.
+    """
+    allowed = known | set(grounding.image_models)
+    wrong = sorted(_image_models(document) - allowed)
+    if not wrong:
+        return []
+    names = ", ".join(repr(name) for name in wrong)
+    if len(grounding.image_models) == 1:
+        (only,) = grounding.image_models
+        for screen in document.get("screens", []):
+            for block in screen.get("blocks", []):
+                if block.get("type") == "document" and block["model"] in wrong:
+                    block["model"] = only
+        return [
+            f"Das Modell {names} liest keine Bilder; verwendet wird {only!r}."
+            if _de(locale)
+            else f"The model {names} does not read images; {only!r} is used."
+        ]
+    for screen in document.get("screens", []):
+        screen["blocks"] = [
+            b
+            for b in screen.get("blocks", [])
+            if b.get("type") != "document" or b["model"] in allowed
+        ]
+    return [
+        f"Das Modell {names} liest keine Bilder; der Baustein zum Auslesen wurde entfernt. "
+        "Fügen Sie ihn im Baukasten hinzu, sobald die Verwaltung ein Modell dafür eingerichtet hat."
+        if _de(locale)
+        else f"The model {names} does not read images; the block that reads documents was "
+        "removed. Add it in the builder once the administration has set up such a model."
     ]
 
 
@@ -479,10 +539,37 @@ def check_sources(
                 continue
         notes.extend(_check_fields(result, key, allowed[name], locale))
     notes.extend(_check_processes(result, grounding, _flow_targets(current), locale))
+    notes.extend(_check_image_models(result, grounding, _image_models(current), locale))
     notes.extend(_check_filters(result, grounding, locale))
     _check_formats(result, grounding)
     notes.extend(_check_commands(result, locale))
     return result, list(dict.fromkeys(notes))
+
+
+@dataclass(frozen=True, slots=True)
+class Approvals:
+    """The administrators' approval rules and what their conditions need (ADR-0109)."""
+
+    rules: ApprovalRules | None = None
+    #: Data view to the data source behind it.
+    view_sources: Mapping[str, str] = field(default_factory=dict)
+
+    @classmethod
+    def of(cls, bundle: PolicyBundle) -> Approvals:
+        """From the tenant's policy bundle."""
+        return cls(bundle.parsed_rules(), {v.name: v.source for v in bundle.views})
+
+
+def _entry_text(entry: ApprovalEntry, locale: str) -> str:
+    """The alternatives of one entry in words: "A or B"."""
+    lang = "de" if _de(locale) else "en"
+    names = [
+        _t(_ROLES[ApproverRole(a.id)], locale)
+        if a.kind == "role"
+        else (a.id if a.label is None else getattr(a.label, lang))
+        for a in entry.alternatives
+    ]
+    return (" oder " if _de(locale) else " or ").join(names)
 
 
 def governance(
@@ -493,8 +580,10 @@ def governance(
     preset: Preset,
     now: datetime,
     locale: str,
+    approvals: Approvals | None = None,
 ) -> dict[str, Any]:
     """What publishing would need: tier, plain reasons and approvers (core risk logic)."""
+    approvals = approvals or Approvals()
     model = manifest_from_mapping(manifest)
     assessment = classify(model, catalog, author, preset=preset)
     reasons = [
@@ -523,10 +612,20 @@ def governance(
         "reasons": reasons,
         "data_class": assessment.data_class.value,
     }
-    if assessment.required_approver_roles:
+    needed = effective_requirement(
+        assessment,
+        preset,
+        approvals.rules,
+        facts_from_manifest(model, approvals.view_sources),
+    )
+    if needed.entries:
         joiner = " und " if _de(locale) else " and "
-        result["approver"] = joiner.join(
-            _t(_ROLES[r], locale) for r in assessment.required_approver_roles if r in _ROLES
+        result["approver"] = joiner.join(_entry_text(e, locale) for e in needed.entries)
+    elif assessment.tier is not RiskTier.G:
+        reasons.append(
+            "Nach den Freigaberegeln muss niemand diese App freigeben."
+            if _de(locale)
+            else "The approval rules ask nobody to approve this app."
         )
     if assessment.blocked:
         result["blocked"] = True
@@ -694,6 +793,8 @@ def _messages(
         }
     if processes:
         sources["processes"] = [{"target": name} for name in processes]
+    if grounding.image_models:
+        sources["image models"] = [{"model": name} for name in grounding.image_models]
     parts = [
         DATA_RULE.format(nonce=nonce),
         block(
@@ -741,6 +842,7 @@ async def build_screens(
     preset: Preset,
     now: datetime,
     locale: str,
+    approvals: Approvals | None = None,
 ) -> ScreensOutcome:
     """Ask for screens, validate (one repair round), post-check, derive and classify."""
     messages = _messages(description, current, grounding)
@@ -778,7 +880,13 @@ async def build_screens(
     merged = apply_manifest_spec(base, spec)
     try:
         facts = governance(
-            merged, catalog=catalog, author=author, preset=preset, now=now, locale=locale
+            merged,
+            catalog=catalog,
+            author=author,
+            preset=preset,
+            now=now,
+            locale=locale,
+            approvals=approvals,
         )
     except (ManifestError, ValueError) as exc:
         raise BuilderError("derived manifest is not valid") from exc

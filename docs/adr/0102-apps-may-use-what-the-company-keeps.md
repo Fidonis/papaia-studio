@@ -40,6 +40,9 @@ Chosen option 3, because only the author and the reviewers of an app know who re
   the call (ADR-0086). The answer therefore never holds more than the label the frame has.
 - The builder does not send the header: it writes an app that others read later, and an entry
   would end up in its source.
+- Reading a document into fields (ADR-0103) does not send it either: the fields are to say what
+  the document says, not what the company knows.
+- The comparison of versions lists every model that gets or loses the entries.
 
 ### Consequences
 

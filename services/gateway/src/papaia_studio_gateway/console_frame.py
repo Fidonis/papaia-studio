@@ -23,11 +23,11 @@ import json
 import logging
 import re
 import secrets
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Final
-from urllib.parse import parse_qsl, quote, urlencode
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from markupsafe import Markup
 from papaia_kit import __version__ as KIT_VERSION  # noqa: N812 - a constant
@@ -38,7 +38,7 @@ from papaia_kit.ui.prefs import language_from_accept, parse_ui_cookie
 from papaia_kit.ui.shell import INPUT_FORMAT
 
 from papaia_studio_gateway import __version__
-from papaia_studio_gateway.console_nav import navigation
+from papaia_studio_gateway.console_nav import manager_link, navigation
 from papaia_studio_gateway.console_paths import takes_way_back
 from papaia_studio_gateway.console_routes import Match, RouteTable
 
@@ -46,6 +46,7 @@ __all__ = [
     "KIT_VERSION",
     "DEFAULT_INSTALLATION",
     "DEFAULT_MANIFEST",
+    "PEOPLE_META",
     "PROFILE_META",
     "SIGNED_OUT_PATH",
     "WAY_BACK_META",
@@ -81,6 +82,9 @@ SIGNED_OUT_PATH: Final = "/_kit/signed-out"
 #: (``standalone``): in the platform, name and logo are the frame's and the
 #: console's own tenant branding is off (PLT-28, STU-30-A3).
 PROFILE_META: Final = "papaia-studio-profile"
+#: Present while the catalog names a manager with a user page: only then does the old address
+#: of the page "Personen" lead somewhere, and the console links to it.
+PEOPLE_META: Final = "papaia-studio-people"
 #: The module the person came from, as JSON ``{"title", "url"}``: title and address are
 #: the catalog's; the element is missing when there is no way back.
 WAY_BACK_META: Final = "papaia-way-back"
@@ -411,6 +415,12 @@ class ConsoleFrame:
         me = catalog.surface("me") if catalog is not None else None
         return me.public_url if me is not None else None
 
+    def _my_area_origin(self) -> str | None:
+        parts = urlsplit(self.my_area() or "")
+        if parts.scheme not in {"http", "https"} or not parts.netloc:
+            return None
+        return f"{parts.scheme}://{parts.netloc}"
+
     @property
     def platform_dir(self) -> Path | None:
         """The folder of the catalog (the logo lies next to it)."""
@@ -427,11 +437,13 @@ class ConsoleFrame:
         title: str,
         level: int = 0,
         breadcrumb: Sequence[tuple[str, str]] = (),
+        nav_roles: Collection[str] | None = None,
     ) -> dict[str, Any]:
         """A ``papaia.shell-input/1`` document for one console page.
 
-        The navigation lists the entries the person's roles and qualification
-        ``level`` pass (:mod:`papaia_studio_gateway.console_nav`).
+        The navigation lists the entries the person's roles (``nav_roles``
+        when they differ from those shown) and qualification ``level`` pass
+        (:mod:`papaia_studio_gateway.console_nav`).
         """
         catalog = self.current_catalog()
         doc: dict[str, Any] = {
@@ -454,7 +466,11 @@ class ConsoleFrame:
             },
             # The kit adds "Übersicht" first.
             "nav": navigation(
-                path=path, roles=roles, level=level, lang=shown.lang, catalog=catalog
+                path=path,
+                roles=roles if nav_roles is None else nav_roles,
+                level=level,
+                lang=shown.lang,
+                catalog=catalog,
             ),
         }
         if catalog is None or catalog.branding is None:
@@ -472,6 +488,8 @@ class ConsoleFrame:
         ]
         parts.append(Markup('<meta name="papaia-csp-nonce" content="{}">').format(nonce))
         parts.append(Markup('<meta name="{}" content="{}">').format(PROFILE_META, self.profile))
+        if manager_link(self.current_catalog(), "users") is not None:
+            parts.append(Markup('<meta name="{}" content="manager">').format(PEOPLE_META))
         if back:
             parts.append(back)
         parts.append(Markup('<script type="module" src="{}"></script>').format(self.assets.script))
@@ -491,6 +509,7 @@ class ConsoleFrame:
         content: Markup | None = None,
         level: int = 0,
         query: str = "",
+        nav_roles: Collection[str] | None = None,
     ) -> str:
         """The HTML document of a console page.
 
@@ -507,6 +526,7 @@ class ConsoleFrame:
             title=page_title,
             level=level,
             breadcrumb=breadcrumb,
+            nav_roles=nav_roles,
         )
         if content is None:
             back = way_back(path, query, self.current_catalog(), shown.lang)
@@ -570,7 +590,10 @@ class ConsoleFrame:
         """
         base = self.public_url.rstrip("/")
         frames = self.app_origin or "'none'"
-        forms = " ".join(("'self'", self.issuer_origin)) if self.issuer_origin else "'self'"
+        # Signing out ends at the issuer; language and appearance end in My area, on
+        # its own host. The browser checks the target of the redirect as well.
+        targets = dict.fromkeys(filter(None, (self.issuer_origin, self._my_area_origin())))
+        forms = " ".join(("'self'", *targets))
         scripts = " ".join(
             (base + self.assets.script, base + "/assets/", f"{base}/_kit/{KIT_VERSION}/js/shell.js")
         )

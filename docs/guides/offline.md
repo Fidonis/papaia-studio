@@ -12,6 +12,7 @@ connection.
 |---|---|
 | Reloading the console shell, also from the start screen (installable web app) | The device was online once; the shell's service worker caches only the console's static files, never data, answers of the platform or app bundles. Without a connection the shell then says that the platform cannot be reached. Before the first visit, or after the browser's storage was cleared, a static offline page (`/offline.html`, cached at install) explains the situation in German and English instead of the browser's error page (ADR-0063) |
 | **Adding** rows to an app table while the app is open | The app declares the table in `spec.offline.tables`, the table's class is at most the preset's `offline_max_class` (at most `internal`), and nothing the app has read in this frame is above `internal` |
+| **Handing entries over** to a process of papaia Flow | The process waits with the entry and starts when the entry is stored, once. In an app that uses a model the entry is stored and the person hands it over in the app, because Studio asks first there |
 | Sending the queued rows | Automatically, once the device is online **and the same person** is signed in |
 
 ## What does not work
@@ -39,7 +40,10 @@ without a data protection concept for lost devices.
   reloaded), then this page's limits in short, "Send now" and "Discard entries".
 - Catalog cards say "Needs a connection" while the device is offline. Kiosk devices, which have no
   queue, still show "No connection" in the header.
-- When entries are sent, a short notice confirms it. When entries are discarded, a notice says how
+- An attempt without an answer for 20 seconds counts as a lost connection, also when the device believes it
+  is online.
+- When entries are sent, a short notice confirms it. A second one says how many of them are stored but not handed
+  over to their process. When entries are discarded, a notice says how
   many and why: older than 72 hours, refused by the platform, app stopped, another person's entries,
   or signed out.
 
@@ -75,6 +79,9 @@ replay is recognised and the row is stored only once. The app sees `queued: true
 even though the row already exists; the ids of the replay's answer are those of the stored row.
 
 ## For app authors
+
+In the builder: the switch **Record without a connection too** in the settings of a form. In the
+manifest:
 
 ```yaml
 spec:

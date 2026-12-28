@@ -169,6 +169,8 @@ export class DataHub {
   private readonly failures = new Set<string>();
   /** When the rows in the cache were read, by definition. */
   private readonly times = new Map<string, Date>();
+  /** Lists that blocks read themselves (requests, entries), by block; `false` when the last reading failed. */
+  private readonly lists = new Map<string, Promise<boolean>>();
   /** Colours of the values in the charts of this app. */
   readonly colors = new ColorSlots();
 
@@ -269,6 +271,30 @@ export class DataHub {
     return pending;
   }
 
+  /**
+   * A block reads a list of its own: the one line about the last refresh counts it
+   * like a source. Returns `pending`, which says whether the list is there.
+   */
+  reads(block: string, pending: Promise<boolean>): Promise<boolean> {
+    this.lists.set(block, pending);
+    const key = `list:${block}`;
+    void pending.then((done) => {
+      if (this.lists.get(block) !== pending) return;
+      if (done) {
+        this.failures.delete(key);
+        this.times.set(key, new Date());
+      } else this.failures.add(key);
+    });
+    return pending;
+  }
+
+  /** The block is gone, and its list with it. */
+  forget(block: string): void {
+    this.lists.delete(block);
+    this.failures.delete(`list:${block}`);
+    this.times.delete(`list:${block}`);
+  }
+
   /** Whether the last load of every source brought rows. */
   get complete(): boolean {
     return this.failures.size === 0;
@@ -297,9 +323,10 @@ export class DataHub {
       const fresh = <T>(all: Iterable<Promise<T>>): Promise<T>[] => [...all].filter((pending) => !seen.has(pending));
       const open = fresh(this.cache.values());
       const answers = fresh([...this.answers.values()].map((answer) => answer.pending));
-      if (open.length === 0 && answers.length === 0) return complete;
-      for (const pending of [...open, ...answers]) seen.add(pending);
-      const [results] = await Promise.all([Promise.allSettled(open), Promise.allSettled(answers)]);
+      const lists = fresh(this.lists.values());
+      if (open.length === 0 && answers.length === 0 && lists.length === 0) return complete && ![...this.failures].some((key) => key.startsWith("list:"));
+      for (const pending of [...open, ...answers, ...lists]) seen.add(pending);
+      const [results] = await Promise.all([Promise.allSettled(open), Promise.allSettled(answers), Promise.allSettled(lists)]);
       complete = complete && results.every((result) => result.status === "fulfilled");
     }
   }

@@ -51,6 +51,10 @@ await studio.egress.send("mail", "purchasing-approvals", { subject: "Open reques
 // Start a papaia Flow workflow and show the person their own requests (ADR-0092):
 const run = await studio.flow.start("leave-request", { days: 3 });
 const mine = await studio.flow.runs("leave-request"); // [{ runId, startedAt, status, decision? }]
+// Save an entry and hand it over to a workflow in one step; one entry starts at most one (ADR-0104):
+const process = { target: "driver-orders", fields: { customer: "customer" }, link: { field: "order_link", screen: "orders" } };
+const saved = await studio.store.insert("orders", { customer: "Example Ltd" }, { process: { ...process, key: crypto.randomUUID() } });
+if (saved.process?.status !== "started") await studio.flow.submit("orders", saved.ids[0], process); // later, again
 
 // Mail or a workflow webhook to a target the administrator defined (S12):
 await studio.egress.send("mail", "purchasing-approvals", { subject: "New request", text: "Request 2026-117 waits for you." });
@@ -66,6 +70,16 @@ try {
 } catch (error) {
   if (!(error instanceof MediaCancelledError)) throw error; // the person closed the dialog
 }
+
+// Documents (needs the photo permission and `{kind: llm, models: [documents], with_data: true}` for a model
+// that reads images, ADR-0103): photos or a PDF, read into declared fields. Show every value next to the page
+// and save only what the person confirmed; `status` says what was not read, `inText` what may be made up.
+const { pages } = await studio.media.captureDocument({ maxPages: 4 });
+const reading = await studio.documents.read({
+  model: "documents",
+  pages: pages.map((p) => p.attachmentId),
+  fields: [{ name: "number", label: "Delivery note no.", type: "text", hint: "top right" }],
+}); // { pages: ["<text>"], complete, fields: { number: { status: "read", value: "LS-1", inText: true } } }
 
 // Speech (needs `{kind: media, capture: [speech], class: internal}`): the shell records in its own
 // dialog, the platform turns it into text and drops the recording.

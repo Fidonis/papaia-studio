@@ -99,8 +99,8 @@ describe("chat clients", () => {
       },
     });
     await userEvent.click(await screen.findByRole("button", { name: "Switch on “Old tool”" }));
-    expect(await screen.findByText("The change is waiting for approval by a second person.")).toBeInTheDocument();
-    await waitFor(async () => { expect(await row(/Old tool/u)).toHaveTextContent(/Switched off.*Waiting for a second person/u); });
+    expect(await screen.findByText("The change is waiting for approval.")).toBeInTheDocument();
+    await waitFor(async () => { expect(await row(/Old tool/u)).toHaveTextContent(/Switched off.*Waiting for approval/u); });
     expect(screen.getByRole("button", { name: "Switch on “Old tool”" })).toBeDisabled();
     expect(sent[0]?.body).toEqual({ spec: { name: "Old tool", class_ceiling: "public", enabled: true } });
   });
@@ -123,14 +123,14 @@ describe("chat clients", () => {
     await userEvent.type(within(dialog).getByRole("textbox", { name: /^Name/u }), "Notes");
     await userEvent.selectOptions(within(dialog).getByRole("combobox", { name: /Highest data class/u }), "public");
     await userEvent.click(within(dialog).getByRole("button", { name: "Add" }));
-    expect(await screen.findByText("The change is waiting for approval by a second person.")).toBeInTheDocument();
+    expect(await screen.findByText("The change is waiting for approval.")).toBeInTheDocument();
     expect(sent.map((r) => r.body)).toEqual([{ spec: { name: "Notes", class_ceiling: "public", enabled: true } }]);
   });
 
   it("lowers the ceiling and says that a waiting change is replaced", async () => {
     const sent: Recorded[] = [];
     open({ ...answer("desk", "applied", sent), "GET /api/v1/config-changes": { items: [change("desk")], next_page_token: null } });
-    await waitFor(async () => { expect(await row(/Desk assistant/u)).toHaveTextContent(/Waiting for a second person/u); });
+    await waitFor(async () => { expect(await row(/Desk assistant/u)).toHaveTextContent(/Waiting for approval/u); });
     await userEvent.click(screen.getByRole("button", { name: "Edit “Desk assistant”" }));
     const dialog = await screen.findByRole("dialog", { name: "Edit “Desk assistant”" });
     expect(within(dialog).getByText(/Your new change replaces it/u)).toBeInTheDocument();

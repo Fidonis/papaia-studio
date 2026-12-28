@@ -405,6 +405,14 @@ def test_titles_become_one_plain_line() -> None:
     assert link == "https://studio.example.org/a/urlaubsplan"
 
 
+def test_an_approval_that_waits_for_an_owner_says_that_the_version_does_not_run() -> None:
+    notice = _result("approved", shared_with=None, waits_for_owner=True)
+    _, body, _ = compose(notice, SETTINGS)
+    assert "Sie läuft noch nicht" in body
+    _, body, _ = compose({**notice, "waits_for_owner": False}, SETTINGS)
+    assert "läuft noch nicht" not in body
+
+
 def test_the_whole_organisation_is_worded_in_the_installation_language() -> None:
     notice = _result("approved", shared_with=None, shared_with_organisation=True)
     _, body, _ = compose(notice, SETTINGS)
@@ -653,6 +661,39 @@ def test_the_address_book_keeps_only_plain_addresses() -> None:
     assert book.get("u-eve") is None and book.get("u-zoe") is None
     book.forget("u-ben")
     assert book.get("u-ben") is None
+
+
+async def test_an_address_this_gateway_has_not_seen_comes_from_the_running_session() -> None:
+    asked: list[str] = []
+    held = {"u-eve": "eve@example.org", "u-bad": "a@example.org\r\nBcc: x@evil.example"}
+
+    async def stored(sub: str) -> str | None:
+        asked.append(sub)
+        if sub == "u-down":
+            raise RuntimeError("database away")
+        return held.get(sub)
+
+    book = AddressBook(stored=stored)
+    book.remember("u-ben", "ben@example.org")
+    assert await book.find("u-ben") == "ben@example.org"
+    assert asked == []
+    assert await book.find("u-eve") == "eve@example.org"
+    # The session is asked again each time: after a sign-out there is no address left.
+    held.clear()
+    assert await book.find("u-eve") is None
+    assert [await book.find(s) for s in ("u-bad", "u-down", "u-none")] == [None, None, None]
+
+
+async def test_a_notice_reaches_a_person_who_used_another_gateway() -> None:
+    world = _World([_shared(persons=["u-zoe"], groups=[])])
+    notifier, mailer, _ = _notifier(world)
+
+    async def stored(sub: str) -> str | None:
+        return "zoe@example.org" if sub == "u-zoe" else None
+
+    notifier.addresses = AddressBook(stored=stored)
+    await notifier.run_once()
+    assert [m["To"] for m in mailer.sent] == ["zoe@example.org"]
 
 
 @pytest.mark.parametrize(

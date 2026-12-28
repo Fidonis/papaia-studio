@@ -39,7 +39,7 @@
         {
           "id": "intro",
           "type": "text",
-          "text": "Rechnungen seit Juli 2026, überfällige aus allen Jahren. Der Filter gilt für alle Zahlen und Diagramme auf dieser Seite."
+          "text": "Rechnungen seit Juli 2026, überfällige aus allen Jahren. Der Filter gilt für alle Zahlen und Diagramme auf dieser Seite. Nach einem Kunden suchen Sie mit der Kundennummer, zum Beispiel C-0036. Sie steht auf der Seite „Kunden“."
         },
         {
           "id": "filter",
@@ -58,7 +58,7 @@
             },
             {
               "field": "customer_id",
-              "label": "Kunde",
+              "label": "Kundennummer",
               "control": "search"
             }
           ]
@@ -150,7 +150,7 @@
         {
           "id": "overdue-list",
           "type": "status",
-          "width": "half",
+          "width": "full",
           "source": "overdue",
           "title": "Überfällige Rechnungen, alle Jahre",
           "labelField": "invoice_id",
@@ -180,7 +180,7 @@
         {
           "id": "list",
           "type": "table",
-          "width": "half",
+          "width": "full",
           "source": "invoices",
           "title": "Rechnungen seit Juli 2026",
           "columns": [
@@ -190,7 +190,7 @@
             },
             {
               "field": "customer_id",
-              "label": "Kunde"
+              "label": "Kundennummer"
             },
             {
               "field": "issue_date",
@@ -273,6 +273,10 @@
             {
               "field": "name",
               "label": "Name"
+            },
+            {
+              "field": "customer_id",
+              "label": "Kundennummer"
             },
             {
               "field": "industry",

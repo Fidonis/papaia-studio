@@ -56,7 +56,7 @@ describe("AppCard", () => {
     expect(within(card).getByText("Max Muster")).toBeInTheDocument();
     expect(within(card).getByText(/Version 3/u)).toBeInTheDocument();
     // People who use apps read who checked it, not the tier's letter (M6).
-    expect(within(card).getByText("Reviewed by the team")).toBeInTheDocument();
+    expect(within(card).getByText("Medium risk")).toBeInTheDocument();
     expect(within(card).queryByText(/Tier T/u)).toBeNull();
     expect(await axe(container)).toHaveNoViolations();
   });

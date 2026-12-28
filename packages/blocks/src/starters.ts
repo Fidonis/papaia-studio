@@ -7,15 +7,28 @@ import type { ScreensV1 } from "./types.js";
 
 /**
  * `display` is a show-only app for a screen on the wall (ADR-0089), `voice` an
- * app for the shop floor that takes spoken or typed commands (ADR-0090).
+ * app for the shop floor that takes spoken or typed commands (ADR-0090),
+ * `document` reads a delivery note and looks for dangerous goods (ADR-0103);
+ * `orders` is one for people on the road, whose entries go on to a process of
+ * papaia Flow (ADR-0104).
  */
-export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice";
+export type StarterKind = "dashboard" | "form" | "checklist" | "list" | "display" | "voice" | "document" | "orders";
 
-export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice"];
+/** Ready-made apps: every kind has one, and `lab` reads laboratory reports against the author's own limits (ADR-0103). */
+export type TemplateKind = StarterKind | "lab";
+
+export const STARTER_KINDS: readonly StarterKind[] = ["dashboard", "form", "checklist", "list", "display", "voice", "document", "orders"];
+export const TEMPLATE_KINDS: readonly TemplateKind[] = [...STARTER_KINDS, "lab"];
 
 export interface StarterOptions {
   /** Title of the first screen. */
   title?: string;
+  /** Alias of a model that reads images, for `document` and `lab`; default `default`. */
+  model?: string;
+  /** For `document`: also check for hazardous waste. */
+  waste?: boolean;
+  /** For `document`: hand every checked delivery note over to a papaia Flow process (ADR-0104). */
+  handOver?: boolean;
   /** Language of the texts; default German. */
   locale?: "de" | "en";
 }
@@ -145,6 +158,31 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "tone.ok": "Läuft",
     "tone.watch": "Im Auge behalten",
     "tone.fault": "Bitte beheben",
+    "orders.title": "Aufträge für Fahrer",
+    "orders.table": "Aufträge",
+    "orders.count": "Aufträge",
+    "orders.pallets": "Paletten",
+    "orders.list": "Erfasste Aufträge",
+    "orders.new": "Neuer Auftrag",
+    "orders.mine": "Meine Aufträge heute",
+    "orders.assign": "Aufträge zuweisen",
+    "orders.accepted": "Angenommen",
+    "orders.done": "Erledigt",
+    "col.accepted_at": "Angenommen am",
+    "col.done_at": "Erledigt am",
+    "col.done_photo": "Foto der Lieferung",
+    "orders.intro": "Erfassen Sie den Auftrag direkt vor Ort. Nach dem Speichern geht er zur Freigabe weiter. Ohne Verbindung bleibt er auf dem Gerät und wird später gesendet.",
+    "orders.submit": "Auftrag speichern und übergeben",
+    "col.pickup": "Abholung",
+    "col.delivery": "Lieferung",
+    "col.due_on": "Termin",
+    "col.goods": "Ware",
+    "col.dangerous": "Gefahrgut dabei?",
+    "help.customer": "Name der Firma, keine Namen von Personen",
+    "help.pickup": "Ort und Tor, zum Beispiel: Lager Nord, Tor 3",
+    "help.dangerous": "Im Zweifel „Ja“ wählen und in der Disposition nachfragen.",
+    "answer.yes": "Ja",
+    "answer.no": "Nein",
     "say.entry.1": "Eintrag anlegen",
     "say.entry.2": "etwas eintragen",
     "say.back.1": "zurück zur Übersicht",
@@ -163,6 +201,64 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "say.fill_condition.1": "Zustand",
     "say.remark.1": "Bemerkung",
     "say.remark.2": "notiere",
+    "document.title": "Lieferschein prüfen",
+    "document.table": "Geprüfte Lieferscheine",
+    "document.articles": "Gefahrgut-Artikel",
+    "document.articles_page": "Artikelliste",
+    "document.intro": "Fotografieren Sie einen Lieferschein oder wählen Sie ein PDF. Vergleichen Sie die Werte mit dem Dokument und speichern Sie erst dann. Ob es sich um Gefahrgut handelt, entscheidet eine dafür ausgebildete Person.",
+    "document.articles_intro": "Tragen Sie Artikel ein, die bei Ihnen Gefahrgut sind, mit ihrer UN-Nummer. Steht ein solcher Artikel auf einem Lieferschein, weist die App darauf hin.",
+    "document.list_page": "Geprüfte Lieferscheine",
+    "document.add_article": "Artikel eintragen",
+    "document.article_saved": "Der Artikel steht in der Liste.",
+    "document.saved": "Der geprüfte Lieferschein ist gespeichert.",
+    "document.states": "Letzte Prüfungen",
+    "document.handed_over": "Lieferscheine mit Stand der Freigabe",
+    "col.page_n": "Seite {n}",
+    "col.note_no": "Lieferschein-Nr.",
+    "col.supplier": "Lieferant",
+    "col.delivered_on": "Lieferdatum",
+    "col.weight": "Gesamtgewicht (kg)",
+    "col.dg_result": "Gefahrgut-Prüfung",
+    "col.dg_signs": "Hinweise",
+    "col.full_text": "Volltext des Lieferscheins",
+    "col.page": "Bild der ersten Seite",
+    "col.article": "Artikel-Nr.",
+    "col.article_name": "Bezeichnung",
+    "col.un_number": "UN-Nummer",
+    "hint.note_no": "Steht meist oben, zum Beispiel LS-20417",
+    "hint.goods": "Die Bezeichnungen der gelieferten Artikel",
+    "dg.found": "Hinweise gefunden",
+    "dg.possible": "Möglich",
+    "dg.none": "Keine Hinweise gefunden",
+    "dg.unreadable": "Nicht lesbar",
+    "col.waste_result": "Prüfung auf gefährlichen Abfall",
+    "col.waste_signs": "Hinweise auf Abfall",
+    "lab.title": "Laborwerte prüfen",
+    "lab.table": "Geprüfte Laborberichte",
+    "lab.intro": "Fotografieren Sie einen Laborbericht oder wählen Sie ein PDF, und vergleichen Sie jeden Wert und jede Einheit mit dem Bericht. Diese Vorlage enthält keine Grenzwerte: Bis Sie im Baukasten eigene eintragen, ist jedes Ergebnis „nicht entscheidbar“.",
+    "lab.limits": "Bewertung nach Ihren Grenzwerten",
+    "lab.saved": "Der geprüfte Laborbericht ist gespeichert.",
+    "lab.states": "Letzte Ergebnisse",
+    "col.report_no": "Bericht-Nr.",
+    "col.sample": "Probe",
+    "col.laboratory": "Labor",
+    "col.sampled_on": "Probenahme am",
+    "col.lead": "Blei",
+    "col.lead_unit": "Einheit Blei",
+    "col.pah": "PAK",
+    "col.pah_unit": "Einheit PAK",
+    "col.hydrocarbons": "Kohlenwasserstoffe",
+    "col.hydrocarbons_unit": "Einheit Kohlenwasserstoffe",
+    "col.ph": "pH-Wert",
+    "col.light": "Ergebnis",
+    "col.reasons": "Gründe",
+    "col.report_text": "Volltext des Berichts",
+    "hint.lab_value": "Die Zahl aus der Spalte Ergebnis. Steht dort „<“ oder „n. n.“, bleibt das Feld leer.",
+    "hint.lab_unit": "Genau wie gedruckt, zum Beispiel mg/kg",
+    "light.good": "Eingehalten",
+    "light.warn": "Achtung",
+    "light.bad": "Nicht eingehalten",
+    "light.undecided": "Nicht entscheidbar",
   },
   en: {
     "dashboard.title": "Order overview",
@@ -286,6 +382,31 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "tone.ok": "Running",
     "tone.watch": "Keep an eye on it",
     "tone.fault": "Please repair",
+    "orders.title": "Driver orders",
+    "orders.table": "Orders",
+    "orders.count": "Orders",
+    "orders.pallets": "Pallets",
+    "orders.list": "Recorded orders",
+    "orders.new": "New order",
+    "orders.mine": "My orders today",
+    "orders.assign": "Assign orders",
+    "orders.accepted": "Accepted",
+    "orders.done": "Done",
+    "col.accepted_at": "Accepted on",
+    "col.done_at": "Done on",
+    "col.done_photo": "Photo of the delivery",
+    "orders.intro": "Record the order right on site. Once saved, it goes on for approval. Without a connection it stays on the device and is sent later.",
+    "orders.submit": "Save and hand over",
+    "col.pickup": "Pick-up",
+    "col.delivery": "Delivery",
+    "col.due_on": "Date",
+    "col.goods": "Goods",
+    "col.dangerous": "Any dangerous goods?",
+    "help.customer": "Name of the company, no names of people",
+    "help.pickup": "Place and gate, for example: warehouse north, gate 3",
+    "help.dangerous": "When in doubt, choose \"Yes\" and ask the dispatcher.",
+    "answer.yes": "Yes",
+    "answer.no": "No",
     "say.entry.1": "add an entry",
     "say.entry.2": "record something",
     "say.back.1": "back to the overview",
@@ -304,6 +425,64 @@ const TEXT: Readonly<Record<"de" | "en", Texts>> = {
     "say.fill_condition.1": "condition",
     "say.remark.1": "remark",
     "say.remark.2": "write down",
+    "document.title": "Check a delivery note",
+    "document.table": "Checked delivery notes",
+    "document.articles": "Dangerous goods articles",
+    "document.articles_page": "Article list",
+    "document.intro": "Photograph a delivery note or choose a PDF. Compare the values with the document and only then save. A qualified person decides whether these are dangerous goods.",
+    "document.articles_intro": "Enter articles that are dangerous goods in your company, with their UN number. When such an article is on a delivery note, the app points it out.",
+    "document.list_page": "Checked delivery notes",
+    "document.add_article": "Add an article",
+    "document.article_saved": "The article is on the list.",
+    "document.saved": "The checked delivery note is saved.",
+    "document.states": "Latest checks",
+    "document.handed_over": "Delivery notes and their approval",
+    "col.page_n": "Page {n}",
+    "col.note_no": "Delivery note no.",
+    "col.supplier": "Supplier",
+    "col.delivered_on": "Delivery date",
+    "col.weight": "Total weight (kg)",
+    "col.dg_result": "Dangerous goods check",
+    "col.dg_signs": "Signs",
+    "col.full_text": "Full text of the note",
+    "col.page": "Picture of the first page",
+    "col.article": "Article no.",
+    "col.article_name": "Description",
+    "col.un_number": "UN number",
+    "hint.note_no": "Usually at the top, for example LS-20417",
+    "hint.goods": "The descriptions of the delivered articles",
+    "dg.found": "Signs found",
+    "dg.possible": "Possible",
+    "dg.none": "No indication found",
+    "dg.unreadable": "Not readable",
+    "col.waste_result": "Hazardous waste check",
+    "col.waste_signs": "Signs of hazardous waste",
+    "lab.title": "Check laboratory values",
+    "lab.table": "Checked laboratory reports",
+    "lab.intro": "Photograph a laboratory report or choose a PDF, and compare every value and every unit with the report. This template holds no limits: until you enter your own in the builder, every result is \"not decidable\".",
+    "lab.limits": "Assessment by your limits",
+    "lab.saved": "The checked laboratory report is saved.",
+    "lab.states": "Latest results",
+    "col.report_no": "Report no.",
+    "col.sample": "Sample",
+    "col.laboratory": "Laboratory",
+    "col.sampled_on": "Sampled on",
+    "col.lead": "Lead",
+    "col.lead_unit": "Unit of lead",
+    "col.pah": "PAH",
+    "col.pah_unit": "Unit of PAH",
+    "col.hydrocarbons": "Hydrocarbons",
+    "col.hydrocarbons_unit": "Unit of hydrocarbons",
+    "col.ph": "pH value",
+    "col.light": "Result",
+    "col.reasons": "Reasons",
+    "col.report_text": "Full text of the report",
+    "hint.lab_value": "The number in the result column. If it says \"<\" or \"n.d.\", the field stays empty.",
+    "hint.lab_unit": "Exactly as printed, for example mg/kg",
+    "light.good": "Within the limits",
+    "light.warn": "Attention",
+    "light.bad": "Not within the limits",
+    "light.undecided": "Not decidable",
   },
 };
 
@@ -666,13 +845,321 @@ function voice(x: (key: string) => string, title: string, language: "de" | "en")
   };
 }
 
-const BUILDERS: Readonly<Record<StarterKind, (x: (key: string) => string, title: string, locale: "de" | "en") => ScreensV1>> = { dashboard, form, checklist, list, display, voice };
-const TITLES: Readonly<Record<StarterKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title" };
+/** Columns for the pages after the first one; the template reads up to four. */
+const MORE_PAGES = ["page_2", "page_3", "page_4"] as const;
+
+/** Reads delivery notes, checks them for signs of dangerous goods and keeps what a person confirmed (ADR-0103). */
+function document(x: (key: string) => string, title: string, _locale: "de" | "en", model: string, waste: boolean, handOver: boolean): ScreensV1 {
+  const states = { found: x("dg.found"), possible: x("dg.possible"), none: x("dg.none"), unreadable: x("dg.unreadable") };
+  return {
+    version: 1,
+    sources: { notes: { kind: "table", table: "delivery_notes" }, articles: { kind: "table", table: "dg_articles" } },
+    tables: [
+      {
+        name: "delivery_notes",
+        label: x("document.table"),
+        class: "internal",
+        columns: [
+          { name: "note_no", label: x("col.note_no"), type: "text", required: true },
+          { name: "supplier", label: x("col.supplier"), type: "text" },
+          { name: "delivered_on", label: x("col.delivered_on"), type: "date" },
+          { name: "goods", label: x("col.goods"), type: "longtext" },
+          { name: "weight", label: x("col.weight"), type: "decimal" },
+          { name: "dg_result", label: x("col.dg_result"), type: "choice", options: ["found", "possible", "none", "unreadable"] },
+          { name: "dg_signs", label: x("col.dg_signs"), type: "longtext" },
+          ...(waste
+            ? [
+                { name: "waste_result", label: x("col.waste_result"), type: "choice" as const, options: ["found", "possible", "none", "unreadable"] },
+                { name: "waste_signs", label: x("col.waste_signs"), type: "longtext" as const },
+              ]
+            : []),
+          { name: "full_text", label: x("col.full_text"), type: "longtext" },
+          { name: "page", label: x("col.page"), type: "photo" },
+          ...MORE_PAGES.map((name, n) => ({ name, label: x("col.page_n").replace("{n}", String(n + 2)), type: "photo" as const })),
+        ],
+      },
+      {
+        name: "dg_articles",
+        label: x("document.articles"),
+        class: "internal",
+        columns: [
+          { name: "article", label: x("col.article"), type: "text", required: true },
+          { name: "name", label: x("col.article_name"), type: "text" },
+          { name: "un_number", label: x("col.un_number"), type: "text", required: true },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "check",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("document.intro") },
+          {
+            id: "read-note",
+            type: "document",
+            title,
+            model,
+            table: "delivery_notes",
+            fields: [{ column: "note_no", hint: x("hint.note_no") }, { column: "supplier" }, { column: "delivered_on" }, { column: "goods", hint: x("hint.goods") }, { column: "weight" }],
+            maxPages: 4,
+            pageColumn: "page",
+            morePageColumns: [...MORE_PAGES],
+            textColumn: "full_text",
+            checks: [{ kind: "dangerous_goods", resultColumn: "dg_result", signsColumn: "dg_signs", articles: { table: "dg_articles", articleColumn: "article", unColumn: "un_number" } }, ...(waste ? [{ kind: "hazardous_waste" as const, resultColumn: "waste_result", signsColumn: "waste_signs" }] : [])],
+            ...(handOver
+              ? {
+                  process: {
+                    target: "delivery-note",
+                    fields: [
+                      { name: "note_no", column: "note_no" },
+                      { name: "supplier", column: "supplier" },
+                      { name: "delivered_on", column: "delivered_on" },
+                      { name: "goods", column: "goods" },
+                      { name: "dangerous_goods", column: "dg_result" },
+                      { name: "signs", column: "dg_signs" },
+                    ],
+                    link: "note_link",
+                  },
+                }
+              : { successMessage: x("document.saved") }),
+          },
+        ],
+      },
+      {
+        id: "notes",
+        title: x("document.list_page"),
+        blocks: [
+          ...(handOver
+            ? [{ id: "note-list", type: "requests" as const, target: "delivery-note", title: x("document.handed_over"), table: "delivery_notes", labelColumn: "note_no", columns: ["supplier", "delivered_on", "goods", "dg_result", "dg_signs", "page", ...MORE_PAGES] }]
+            : []),
+          {
+            id: "note-states",
+            type: "status",
+            source: "notes",
+            title: x("document.states"),
+            labelField: "note_no",
+            valueField: "dg_result",
+            rules: [
+              { op: "eq", value: "found", tone: "bad", text: x("dg.found") },
+              { op: "eq", value: "possible", tone: "warn", text: x("dg.possible") },
+              { op: "eq", value: "unreadable", tone: "warn", text: x("dg.unreadable") },
+              { op: "eq", value: "none", tone: "neutral", text: x("dg.none") },
+            ],
+            limit: 10,
+          },
+          { id: "notes-table", type: "table", source: "notes", title: x("document.table"), columns: [{ field: "note_no" }, { field: "supplier" }, { field: "delivered_on" }, { field: "weight" }, { field: "dg_result" }, { field: "dg_signs" }, ...(waste ? [{ field: "waste_result" }, { field: "waste_signs" }] : [])], search: true, pageSize: 25 },
+        ],
+      },
+      {
+        id: "articles",
+        title: x("document.articles_page"),
+        blocks: [
+          { id: "articles-intro", type: "text", text: x("document.articles_intro") },
+          { id: "articles-form", type: "form", width: "half", table: "dg_articles", title: x("document.add_article"), fields: [{ column: "article" }, { column: "name" }, { column: "un_number" }], successMessage: x("document.article_saved") },
+          { id: "articles-table", type: "table", width: "half", source: "articles", title: x("document.articles"), search: true, pageSize: 25 },
+        ],
+      },
+    ],
+    labels: { dg_result: states, ...(waste ? { waste_result: states } : {}) },
+  };
+}
+
+/** Values of a laboratory report and the field each unit is read into. */
+const MEASURED = ["lead", "pah", "hydrocarbons"] as const;
+
+/**
+ * Reads laboratory reports and shows a traffic light from the author's limits
+ * (ADR-0103). It comes without any limit, so that nobody takes an example for a
+ * real one: until the author enters some, every result is undecided.
+ */
+function lab(x: (key: string) => string, title: string, _locale: "de" | "en", model: string): ScreensV1 {
+  const light = { good: x("light.good"), warn: x("light.warn"), bad: x("light.bad"), undecided: x("light.undecided") };
+  return {
+    version: 1,
+    sources: { reports: { kind: "table", table: "lab_reports" } },
+    tables: [
+      {
+        name: "lab_reports",
+        label: x("lab.table"),
+        class: "internal",
+        columns: [
+          { name: "report_no", label: x("col.report_no"), type: "text", required: true },
+          { name: "sample", label: x("col.sample"), type: "text" },
+          { name: "laboratory", label: x("col.laboratory"), type: "text" },
+          { name: "sampled_on", label: x("col.sampled_on"), type: "date" },
+          ...MEASURED.flatMap((name) => [
+            { name, label: x(`col.${name}`), type: "decimal" as const },
+            { name: `${name}_unit`, label: x(`col.${name}_unit`), type: "text" as const },
+          ]),
+          { name: "ph", label: x("col.ph"), type: "decimal" },
+          { name: "light", label: x("col.light"), type: "choice", options: ["good", "warn", "bad", "undecided"] },
+          { name: "reasons", label: x("col.reasons"), type: "longtext" },
+          { name: "full_text", label: x("col.report_text"), type: "longtext" },
+          { name: "page", label: x("col.page"), type: "photo" },
+        ],
+      },
+    ],
+    screens: [
+      {
+        id: "check",
+        title,
+        blocks: [
+          { id: "intro", type: "text", text: x("lab.intro") },
+          {
+            id: "read-report",
+            type: "document",
+            title,
+            model,
+            table: "lab_reports",
+            fields: [
+              { column: "report_no" },
+              { column: "sample" },
+              { column: "laboratory" },
+              { column: "sampled_on" },
+              ...MEASURED.flatMap((name) => [{ column: name, hint: x("hint.lab_value"), unitColumn: `${name}_unit` }, { column: `${name}_unit`, hint: x("hint.lab_unit") }]),
+              { column: "ph" },
+            ],
+            maxPages: 4,
+            pageColumn: "page",
+            textColumn: "full_text",
+            limits: { title: x("lab.limits"), rules: [], resultColumn: "light", reasonColumn: "reasons" },
+            successMessage: x("lab.saved"),
+          },
+        ],
+      },
+      {
+        id: "reports",
+        title: x("lab.table"),
+        blocks: [
+          {
+            id: "report-states",
+            type: "status",
+            source: "reports",
+            title: x("lab.states"),
+            labelField: "report_no",
+            valueField: "light",
+            rules: [
+              { op: "eq", value: "bad", tone: "bad", text: light.bad },
+              { op: "eq", value: "warn", tone: "warn", text: light.warn },
+              { op: "eq", value: "undecided", tone: "neutral", text: light.undecided },
+              { op: "eq", value: "good", tone: "good", text: light.good },
+            ],
+            limit: 10,
+          },
+          { id: "reports-table", type: "table", source: "reports", title: x("lab.table"), columns: [{ field: "report_no" }, { field: "sample" }, { field: "sampled_on" }, { field: "light" }, { field: "reasons" }], search: true, pageSize: 25 },
+        ],
+      },
+    ],
+    labels: { light },
+  };
+}
+
+/**
+ * Usable at once: until the administration enables the process, an entry is
+ * saved and waits in the list; from then on it can be handed over there.
+ */
+function orders(x: (key: string) => string, title: string): ScreensV1 {
+  return {
+    version: 1,
+    sources: { orders: { kind: "table", table: "orders" } },
+    tables: [
+      {
+        name: "orders",
+        label: x("orders.table"),
+        class: "internal",
+        columns: [
+          { name: "customer", label: x("col.customer"), type: "text", required: true },
+          { name: "pickup", label: x("col.pickup"), type: "text", required: true },
+          { name: "delivery", label: x("col.delivery"), type: "text", required: true },
+          { name: "due_on", label: x("col.due_on"), type: "date", required: true },
+          { name: "goods", label: x("col.goods"), type: "text", required: true },
+          { name: "pallets", label: x("col.pallets"), type: "integer" },
+          { name: "dangerous", label: x("col.dangerous"), type: "choice", options: [x("answer.yes"), x("answer.no")], required: true },
+          { name: "photo", label: x("col.photo"), type: "photo" },
+          { name: "accepted_at", label: x("col.accepted_at"), type: "datetime" },
+          { name: "done_at", label: x("col.done_at"), type: "datetime" },
+          { name: "done_photo", label: x("col.done_photo"), type: "photo" },
+        ],
+        assignment: {
+          steps: [
+            { label: x("orders.accepted"), column: "accepted_at" },
+            { label: x("orders.done"), column: "done_at", photo: "done_photo" },
+          ],
+        },
+      },
+    ],
+    screens: [
+      {
+        id: "orders",
+        title,
+        blocks: [
+          { id: "kpi-count", type: "kpi", width: "half", source: "orders", label: x("orders.count"), aggregate: "count", compare: { field: "due_on", period: "week" } },
+          { id: "kpi-pallets", type: "kpi", width: "half", source: "orders", label: x("orders.pallets"), aggregate: "sum", field: "pallets", compare: { field: "due_on", period: "week" } },
+          { id: "order-list", type: "requests", target: "driver-orders", title: x("orders.list"), table: "orders", labelColumn: "customer" },
+        ],
+      },
+      {
+        id: "mine",
+        title: x("orders.mine"),
+        blocks: [{ id: "my-orders", type: "assignments", table: "orders", view: "mine", title: x("orders.mine"), labelColumn: "customer", columns: ["pickup", "delivery", "due_on", "goods", "pallets", "dangerous", "photo"], dateColumn: "due_on" }],
+      },
+      {
+        id: "new",
+        title: x("orders.new"),
+        blocks: [
+          { id: "intro", type: "text", text: x("orders.intro") },
+          {
+            id: "order-form",
+            type: "form",
+            table: "orders",
+            title: x("orders.new"),
+            fields: [
+              { column: "customer", help: x("help.customer") },
+              { column: "pickup", help: x("help.pickup") },
+              { column: "delivery" },
+              { column: "due_on" },
+              { column: "goods" },
+              { column: "pallets" },
+              { column: "dangerous", help: x("help.dangerous") },
+              { column: "photo" },
+            ],
+            submitLabel: x("orders.submit"),
+            clearAfterSubmit: true,
+            offline: true,
+            process: {
+              target: "driver-orders",
+              fields: [
+                { name: "customer", column: "customer" },
+                { name: "pickup", column: "pickup" },
+                { name: "delivery", column: "delivery" },
+                { name: "due_on", column: "due_on" },
+                { name: "goods", column: "goods" },
+                { name: "pallets", column: "pallets" },
+                { name: "dangerous_goods", column: "dangerous" },
+              ],
+              link: "order_link",
+            },
+          },
+        ],
+      },
+      {
+        id: "assign",
+        title: x("orders.assign"),
+        onlyFor: { table: "orders", right: "assign" },
+        blocks: [{ id: "assign-orders", type: "assignments", table: "orders", view: "all", title: x("orders.assign"), labelColumn: "customer", columns: ["pickup", "delivery", "due_on", "goods", "dangerous"], dateColumn: "due_on" }],
+      },
+    ],
+  };
+}
+
+const BUILDERS: Readonly<Record<TemplateKind, (x: (key: string) => string, title: string, locale: "de" | "en", model: string, waste: boolean, handOver: boolean) => ScreensV1>> = { dashboard, form, checklist, list, display, voice, document, orders, lab };
+const TITLES: Readonly<Record<TemplateKind, string>> = { dashboard: "dashboard.title", form: "form.title", checklist: "check.title", list: "list.title", display: "display.title", voice: "voice.title", document: "document.title", orders: "orders.title", lab: "lab.title" };
 
 /** A complete, valid starter app of the given kind. */
-export function starterScreens(kind: StarterKind, opts: StarterOptions = {}): ScreensV1 {
+export function starterScreens(kind: TemplateKind, opts: StarterOptions = {}): ScreensV1 {
   const texts = TEXT[opts.locale ?? "de"];
   const x = (key: string): string => texts[key] ?? key;
   const title = opts.title !== undefined && opts.title.trim() !== "" ? opts.title.trim().slice(0, 120) : x(TITLES[kind]);
-  return BUILDERS[kind](x, title, opts.locale ?? "de");
+  return BUILDERS[kind](x, title, opts.locale ?? "de", opts.model ?? "default", opts.waste === true, opts.handOver === true);
 }

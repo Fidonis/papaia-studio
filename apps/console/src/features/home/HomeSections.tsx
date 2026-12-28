@@ -4,9 +4,9 @@
  * sentence and "Try again"; the others stay as they are.
  *
  * New apps are the "view app" items of the task list: Studio keeps one for
- * 14 days after an app was shared with the person, until they open it. When
- * the task list cannot be read, the section falls back to recently updated
- * apps of the catalog the person has not used yet.
+ * 14 days after an app was shared with the person, until they open it. An app
+ * released for a team or for everyone makes no such item (ADR-0080), so new
+ * and changed apps of the catalog the person has not used yet follow.
  */
 import { type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
@@ -152,8 +152,8 @@ export function MyAppsSection(): ReactNode {
   );
 }
 
-/** Newly shared apps from the catalog, for when the task list cannot be read. */
-function UpdatedApps(): ReactNode {
+/** New and changed apps of the catalog the person has not used; `listed` are the names already shown above. */
+function UpdatedApps({ listed = [] }: { readonly listed?: readonly string[] }): ReactNode {
   const { t } = useI18n();
   const catalog = useRead("catalog", [{}]);
   const lists = useRead("myAppLists", []);
@@ -162,11 +162,17 @@ function UpdatedApps(): ReactNode {
   if (catalog.isError) return <Unavailable onRetry={() => void catalog.refetch()} />;
   const used = new Set([...(lists.data?.favourites ?? []), ...(lists.data?.recent ?? [])].map((app) => app.id));
   const apps = catalog.data.items
-    .filter((app) => !used.has(app.id) && new Date(app.updated_at).getTime() >= since)
+    .filter((app) => !used.has(app.id) && !listed.includes(app.name) && new Date(app.updated_at).getTime() >= since)
     .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
     .slice(0, NEW_SHOWN)
     .map((app) => ({ id: app.id, name: app.name, to: runnerPath(app.slug) }));
-  return apps.length === 0 ? <p>{t("home.new.none")}</p> : <AppTiles apps={apps} />;
+  if (apps.length === 0) return listed.length === 0 ? <p>{t("home.new.none")}</p> : null;
+  return (
+    <>
+      <p className="meta">{t("home.new.catalog")}</p>
+      <AppTiles apps={apps} />
+    </>
+  );
 }
 
 export function NewAppsSection(): ReactNode {
@@ -177,6 +183,13 @@ export function NewAppsSection(): ReactNode {
   );
   let body: ReactNode = <Loading />;
   if (tasks.isError) body = <UpdatedApps />;
-  else if (tasks.isSuccess) body = apps.length === 0 ? <p>{t("home.new.none")}</p> : <AppTiles apps={apps.slice(0, NEW_SHOWN)} />;
+  else if (tasks.isSuccess) {
+    body = (
+      <>
+        {apps.length === 0 ? null : <AppTiles apps={apps.slice(0, NEW_SHOWN)} />}
+        <UpdatedApps listed={apps.map((app) => app.name)} />
+      </>
+    );
+  }
   return <Section title={t("home.new.title")}>{body}</Section>;
 }

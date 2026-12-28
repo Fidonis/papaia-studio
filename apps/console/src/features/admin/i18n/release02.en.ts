@@ -1,5 +1,7 @@
 /** English administration texts of release 0.2 (`adminArea.*` additions). */
+import { approvalsEn } from "./approvals.en";
 import { clientsEn } from "./clients.en";
+import { modelsEn } from "./models.en";
 import { presetEditorEn } from "./presetEditor.en";
 
 export const adminArea02En = {
@@ -37,9 +39,9 @@ export const adminArea02En = {
     preview: "Preview for the selected profile ({name}). Active today: {active}.",
     singleAdmin: {
       title: "You are the only platform administrator",
-      bootstrap: "No profile has been activated yet. You can activate a profile that needs only one administrator (small or professional practice) yourself, once. This is recorded in the audit log and shown to every later administrator and to the works council. Every later change needs a second person.",
+      bootstrap: "No profile has been activated yet. You can activate a profile that needs only one administrator (small or professional practice) yourself, once. This is recorded in the audit log and shown to every later administrator and to the works council. Every later change needs an approval, by a second person while the four-eyes principle is on.",
       activateNow: "Activate now as the only administrator",
-      activateNowHint: "One time only. Without this, the choice waits for a second administrator.",
+      activateNowHint: "One time only. Without this, the choice waits for an approval.",
       needsTwo: "This profile needs at least two platform administrators. Give a second person the role in the identity provider first, or choose the profile at installation (setting {setting}).",
       later: "A profile is already active, so changes need a second platform administrator. Give a second person the role in the identity provider. The operations handbook describes this in the size profiles section “With one administrator”.",
     },
@@ -50,9 +52,9 @@ export const adminArea02En = {
     preset: "Active rule set: {name}",
     hidden: "Hidden in the menu: {areas}",
     areas: { "data-flows": "Data paths", quotas: "Quotas", "security-events": "Security events", "llm-models": "Language models", policies: "Policies" },
-    fourEyes: "The change is saved as a proposal. A second platform administrator confirms it under Policies.",
+    fourEyes: "The change is saved as a proposal and confirmed under Policies. While the four-eyes principle is on, a second platform administrator confirms it.",
     propose: "Propose change",
-    proposed: "Proposal saved. It takes effect once a second person confirms it.",
+    proposed: "Proposal saved. It takes effect once it is confirmed.",
     notChosen: "No profile has been chosen yet. Until then all areas are visible.",
     pending: "A profile change is waiting for confirmation.",
     pendingLink: "Go to policies",
@@ -120,14 +122,12 @@ export const adminArea02En = {
   },
   users: {
     revokeAccess: "End all sessions and sign-ins",
-    revokeAccessTitle: "End access of {name}",
-    revokeAccessIntro: "Immediately ends every console and app session and invalidates every sign-in of the apps. The account at the identity provider stays unchanged; disable it there if the person may no longer sign in.",
     revokeAccessStepUp: "This action needs a fresh sign-in.",
     revokeAccessDone: "All sessions of {name} have been ended.",
   },
   catalog: {
     pendingCreation: "Awaiting confirmation",
-    pendingCreationHint: "Newly created. It cannot be used until a second person confirms it.",
+    pendingCreationHint: "Newly created. It cannot be used until it is approved.",
     identity: "Whose rights",
     identities: { service: "Platform service account", user_context: "Signed-in person (row-level security)", user_token: "Person's own sign-in" },
     mutableClaim: "Changeable name",
@@ -142,4 +142,6 @@ export const adminArea02En = {
   },
   policies: { editor: presetEditorEn },
   clients: clientsEn,
+  models: modelsEn,
+  approvalRules: approvalsEn,
 };

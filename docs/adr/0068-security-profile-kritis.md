@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-11-20
 decision-makers: papaia Studio maintainers
 consulted: papaia core maintainers (the platform-wide security profile)
